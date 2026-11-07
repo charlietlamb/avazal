@@ -1,4 +1,4 @@
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 import { GmailSourceMark } from "@/components/mail/gmail-source-mark";
 import { ReaderBackRow } from "@/components/mail/reader-back-row";
 import { ReaderFooter } from "@/components/mail/reader-footer";

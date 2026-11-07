@@ -1,5 +1,5 @@
-import type { SlackListViewTarget } from "@avazal/schema/desktop-slack-list-views";
-import type { TaskSource, TaskView } from "@avazal/schema/tasks";
+import type { SlackListViewTarget } from "@avazal/schema/desktop/slack-list-views";
+import type { TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { showTodoToast } from "@/components/tasks/todo-toast";

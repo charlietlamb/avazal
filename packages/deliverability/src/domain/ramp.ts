@@ -1,10 +1,13 @@
-import type { RampIncrease, RampProgress } from "@avazal/schema/deliverability";
+import type {
+  RampIncrease,
+  RampProgress,
+} from "@avazal/schema/mail/sending/deliverability";
 import {
   addDays,
   type LocalDate,
   localDateTime,
   zonedInstant,
-} from "@avazal/schema/zoned-time";
+} from "@avazal/schema/time/zoned-time";
 
 export interface RampSettings {
   readonly startPerDay: number;

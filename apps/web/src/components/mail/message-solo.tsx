@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { MessageContent } from "@/components/mail/message-content";
 import { MessageHeader } from "@/components/mail/message-header";
 import { type Owner, senderLabel } from "@/mail/people";

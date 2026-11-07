@@ -1,11 +1,11 @@
-import type { Member, Usergroup } from "@avazal/schema/chat";
+import type { Member, Usergroup } from "@avazal/schema/chat/chat";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { useState } from "react";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useChatDirectory } from "@/components/chat/chat-context";

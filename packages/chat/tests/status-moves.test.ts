@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ChatAccountStatus, WorkspaceStatus } from "@avazal/schema/chat";
+import { ChatAccountStatus, WorkspaceStatus } from "@avazal/schema/chat/chat";
 import {
   accountSourcesOf,
   canMoveAccount,

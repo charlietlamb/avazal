@@ -1,4 +1,4 @@
-import { Pill } from "@avazal/ui/components/pill";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 
 const HEX = /^#[0-9a-f]{3,8}$/i;

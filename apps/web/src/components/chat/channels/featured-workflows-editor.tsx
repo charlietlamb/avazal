@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
-import { Button } from "@avazal/ui/components/button";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { FeaturedWorkflow } from "@avazal/schema/chat/featured-workflows";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { cn } from "@avazal/ui/lib/utils";
 import { FeaturedWorkflowRow } from "@/components/chat/channels/featured-workflow-row";

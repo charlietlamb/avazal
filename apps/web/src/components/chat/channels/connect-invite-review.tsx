@@ -1,7 +1,7 @@
-import { ConnectCommand } from "@avazal/schema/chat-connect";
-import { Checkbox } from "@avazal/ui/components/checkbox";
+import { ConnectCommand } from "@avazal/schema/chat/connections/connect";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { Schema } from "effect";
 import { ChatTextField } from "@/components/chat/chat-text-field";

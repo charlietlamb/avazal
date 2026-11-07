@@ -1,4 +1,4 @@
-import type { ImportBackfill } from "@avazal/schema/chat-message-import";
+import type { ImportBackfill } from "@avazal/schema/chat/messages/import";
 
 export interface BackfillColumns {
   readonly claimedElsewhere: boolean;

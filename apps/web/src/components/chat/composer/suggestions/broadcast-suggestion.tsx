@@ -1,5 +1,5 @@
-import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
-import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import type { BroadcastRange } from "@avazal/schema/chat/messages/rich-text";
+import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import { useComposer } from "@/components/chat/composer/composer-context";
 import type { SuggestionProps } from "@/components/chat/composer/suggestions/suggestion-row";
 

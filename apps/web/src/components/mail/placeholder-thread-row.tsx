@@ -1,5 +1,5 @@
-import type { ThreadRow } from "@avazal/schema/mail-ai";
-import { List } from "@avazal/ui/components/list";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
+import { List } from "@avazal/ui/components/list/list";
 import { RescueDot } from "@/components/mail/rescue-dot";
 import { RowSquare } from "@/components/mail/row-square";
 import { RowTime } from "@/components/mail/row-time";

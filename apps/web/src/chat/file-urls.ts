@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { workspacePath } from "@/chat/chat-http";
 
 /* Bumped when cached file bodies may be wrong: Slack sign-in pages were once served as images and cached for a week. */

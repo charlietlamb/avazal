@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { Usergroup } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import type { Usergroup } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   groupCommand,
   groupDraft,

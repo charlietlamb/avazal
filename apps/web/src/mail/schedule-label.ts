@@ -1,5 +1,9 @@
-import { dayOffset, formatIn, sameDayIn } from "@avazal/ui/lib/format-date";
-import { clock12, weekdayClock } from "@avazal/ui/lib/time-label";
+import {
+  dayOffset,
+  formatIn,
+  sameDayIn,
+} from "@avazal/ui/lib/time/format-date";
+import { clock12, weekdayClock } from "@avazal/ui/lib/time/time-label";
 
 const day = (at: Date, timeZone: string) =>
   formatIn(at, "EEE, MMM d", timeZone);

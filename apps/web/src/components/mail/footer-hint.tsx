@@ -1,6 +1,6 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { keyGlyphs, keySpeech } from "@avazal/ui/lib/key-glyphs";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
+import { keyGlyphs, keySpeech } from "@avazal/ui/lib/keyboard/key-glyphs";
 import type { ComponentProps } from "react";
 import type { FooterHint as Hint } from "@/mail/reader-hints";
 

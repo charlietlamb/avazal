@@ -1,8 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { UpdateConversationRequest } from "@avazal/schema/chat-channels-api";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type { UpdateConversationRequest } from "@avazal/schema/chat/api/channels";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";

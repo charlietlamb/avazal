@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { CalendarDate } from "@avazal/schema/calendar";
-import type { CalendarEventDetail } from "@avazal/schema/calendar-api";
+import type { CalendarEventDetail } from "@avazal/schema/calendar/api";
+import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import {
   MutationObserver,
   QueryClient,

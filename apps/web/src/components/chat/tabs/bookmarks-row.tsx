@@ -1,4 +1,4 @@
-import type { Bookmark } from "@avazal/schema/chat-surfaces";
+import type { Bookmark } from "@avazal/schema/chat/surfaces";
 import type { BookmarkNode } from "@/chat/bookmark-cache";
 import { AddBookmarkButton } from "@/components/chat/tabs/add-bookmark-button";
 import { BookmarkItems } from "@/components/chat/tabs/bookmark-items";

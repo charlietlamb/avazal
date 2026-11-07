@@ -1,4 +1,4 @@
-import type { ContactId } from "@avazal/schema/contacts";
+import type { ContactId } from "@avazal/schema/contacts/contacts";
 import {
   type QueryClient,
   queryOptions,

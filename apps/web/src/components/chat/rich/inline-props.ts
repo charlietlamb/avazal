@@ -1,4 +1,4 @@
-import type { Inline } from "@avazal/schema/chat-rich-text";
+import type { Inline } from "@avazal/schema/chat/messages/rich-text";
 
 export type InlineTag = Inline["_tag"];
 

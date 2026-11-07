@@ -1,4 +1,4 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ConversationPanel } from "@/chat/chat-view";
 import { CanvasTab } from "@/components/chat/tabs/canvas-tab";
 import { FilesPanel } from "@/components/chat/tabs/files-panel";

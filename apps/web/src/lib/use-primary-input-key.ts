@@ -1,4 +1,4 @@
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { togglePrimaryInput } from "@/lib/primary-input";
 
 export function usePrimaryInputKey() {

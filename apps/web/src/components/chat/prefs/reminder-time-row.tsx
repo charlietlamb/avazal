@@ -1,4 +1,4 @@
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import { reminderClock, reminderTimes } from "@/chat/reminder-times";
 import { useNotificationPrefs } from "@/components/chat/prefs/notification-prefs-context";
 import { OptionSelect } from "@/components/settings/option-select";

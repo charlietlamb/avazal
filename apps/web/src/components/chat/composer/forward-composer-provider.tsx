@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { ReactNode } from "react";
 import { ComposerProvider } from "@/components/chat/composer/composer-provider";
 import { ForwardContext } from "@/components/chat/composer/forward-context";

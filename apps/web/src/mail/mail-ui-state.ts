@@ -1,4 +1,4 @@
-import type { ComposeCreate, ComposeDraftId } from "@avazal/schema/mail-ai";
+import type { ComposeCreate, ComposeDraftId } from "@avazal/schema/mail/ai";
 import {
   NO_SESSION,
   type OpenIntent,

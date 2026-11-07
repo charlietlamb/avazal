@@ -1,6 +1,6 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
-import { CODE_LINE_PX, CodeText } from "@avazal/ui/components/code-text";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import { CODE_LINE_PX, CodeText } from "@avazal/ui/components/code/code-text";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { fileTitle } from "@/chat/file-kinds";

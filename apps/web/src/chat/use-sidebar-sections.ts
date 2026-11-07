@@ -1,13 +1,13 @@
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import type { SidebarPage } from "@avazal/schema/chat-read-api";
+import type { SidebarPage } from "@avazal/schema/chat/api/read";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import {
   applySidebarEdit,
   type SidebarEdit,
-} from "@avazal/schema/chat-sidebar-edits";
+} from "@avazal/schema/chat/sidebar/edits";
 import {
   DEFAULT_SECTIONS,
   type SidebarSection,
-} from "@avazal/schema/chat-sidebar-sections";
+} from "@avazal/schema/chat/sidebar/sections";
 import {
   type QueryClient,
   useMutation,

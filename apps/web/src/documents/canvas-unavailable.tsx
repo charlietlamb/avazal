@@ -1,5 +1,5 @@
-import { Notice } from "@avazal/ui/components/notice";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { Notice } from "@avazal/ui/components/notice/notice";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { urlLink } from "@/chat/provider-links";
 import { ProviderAnchor } from "@/components/chat/surfaces/provider-anchor";
 import { ApiError } from "@/lib/api";

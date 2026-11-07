@@ -1,4 +1,4 @@
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
 import { CheckIcon } from "@/components/chat/chat-icons";
 import { JoinButton } from "@/components/chat/directory/join-button";
 

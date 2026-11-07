@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import { cn } from "@avazal/ui/lib/utils";
 import { avatarSource } from "@/chat/avatar-source";
 import { ContactAvatar } from "@/contacts/contact-avatar";

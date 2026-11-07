@@ -1,5 +1,5 @@
 import { Auth } from "@avazal/auth";
-import { probeKeyProvider } from "@avazal/crypto/key-probe";
+import { probeKeyProvider } from "@avazal/crypto/keys/key-probe";
 import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
 import { Context, Effect, Layer, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";

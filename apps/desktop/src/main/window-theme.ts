@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { WindowTheme } from "@avazal/schema/desktop";
+import type { WindowTheme } from "@avazal/schema/desktop/desktop";
 import { Either } from "effect";
 import { app, BrowserWindow, nativeTheme } from "electron";
 import { readWindowTheme } from "./window-state";

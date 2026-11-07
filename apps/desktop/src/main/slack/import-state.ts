@@ -1,9 +1,9 @@
-import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import type {
   ImportBackfill,
   ImportPlanConversation,
-} from "@avazal/schema/chat-message-import";
+} from "@avazal/schema/chat/messages/import";
 import { Effect, Option, Ref, SubscriptionRef, SynchronizedRef } from "effect";
 import type { ImportStatus } from "./sync-error";
 

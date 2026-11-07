@@ -1,28 +1,28 @@
 import { expect } from "bun:test";
-import { CAPABILITIES } from "@avazal/chat/capabilities";
-import type { ChatChange } from "@avazal/chat/changes";
-import type { ChatSession } from "@avazal/chat/chat-provider";
-import { ChatReads } from "@avazal/chat/chat-reads";
-import { ChatStore } from "@avazal/chat/chat-store";
-import { ChatSurfaceReads } from "@avazal/chat/chat-surface-reads";
-import { Rejected } from "@avazal/chat/errors";
-import type { ChatCapabilities } from "@avazal/schema/chat";
+import { CAPABILITIES } from "@avazal/chat/domain/capabilities";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { Rejected } from "@avazal/chat/domain/errors";
+import type { ChatSession } from "@avazal/chat/ports/chat-provider";
+import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
+import { ChatSurfaceReads } from "@avazal/chat/repositories/surfaces/surfaces";
+import type { ChatCapabilities } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Duration, Effect, Layer, Option, Ref, TestClock } from "effect";
 import {
   ChatTabTitles,
   ChatTabTitlesLive,
-} from "../src/services/chat-tab-titles";
+} from "../src/services/surfaces/chat-tab-titles";
 import {
   type ConversationWriter,
   WriteContext,
   WriteNotFound,
-} from "../src/services/write-context";
+} from "../src/services/writes/write-context";
 
 const WORKSPACE = ChatWorkspaceId.make("chws_titles");
 const CHANNEL = ConversationId.make("chcv_titles");

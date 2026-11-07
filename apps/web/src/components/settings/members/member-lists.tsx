@@ -1,7 +1,7 @@
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { OrganizationSettings } from "@avazal/schema/organization";
-import { List } from "@avazal/ui/components/list";
-import { plural } from "@avazal/ui/lib/plural";
+import { List } from "@avazal/ui/components/list/list";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { MemberRow } from "@/components/settings/members/member-row";

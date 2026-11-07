@@ -3,7 +3,7 @@ import type {
   InboxTab,
   SmartLabel,
   SmartLabelId,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { FOLDERS } from "@/mail/folders";
 import { INBOX_TABS, TAB_ORDER } from "@/mail/tabs";
 

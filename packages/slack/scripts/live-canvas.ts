@@ -1,8 +1,17 @@
 import { fileURLToPath } from "node:url";
 import { Effect, Layer, Redacted } from "effect";
-import { type CanvasSnapshot, verifiesCanvas } from "../src/canvas-contract";
-import { canvasWriteIssue, slackEditMarkdown } from "../src/canvas-profile";
-import { SlackCanvasSource, SlackCanvasSourceLive } from "../src/canvas-source";
+import {
+  type CanvasSnapshot,
+  verifiesCanvas,
+} from "../src/canvas/canvas-contract";
+import {
+  canvasWriteIssue,
+  slackEditMarkdown,
+} from "../src/canvas/canvas-profile";
+import {
+  SlackCanvasSource,
+  SlackCanvasSourceLive,
+} from "../src/canvas/canvas-source";
 import { SandboxConfig, SandboxWire } from "./sandbox";
 import { assertSandboxTeam, SANDBOX_TEAM } from "./sandbox-team";
 import { slackWebApi } from "./slack-web-api";

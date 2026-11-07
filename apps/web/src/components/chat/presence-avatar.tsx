@@ -1,5 +1,5 @@
-import type { Presence } from "@avazal/schema/chat";
-import { Avatar } from "@avazal/ui/components/avatar";
+import type { Presence } from "@avazal/schema/chat/chat";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import { cn } from "@avazal/ui/lib/utils";
 import type { Speaker } from "@/chat/chat-directory";
 import { presenceLook } from "@/chat/realtime-model";

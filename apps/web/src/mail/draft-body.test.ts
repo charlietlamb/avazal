@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DraftId, type Gap } from "@avazal/schema/mail-ai";
+import { DraftId, type Gap } from "@avazal/schema/mail/ai";
 import {
   type DraftSegment,
   draftParagraphs,

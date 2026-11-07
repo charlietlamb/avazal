@@ -1,10 +1,10 @@
-import { fieldWithRole, type Task } from "@avazal/schema/tasks";
+import { fieldWithRole, type Task } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import {

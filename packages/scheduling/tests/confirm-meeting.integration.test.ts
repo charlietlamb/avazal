@@ -1,14 +1,14 @@
 import { describe, expect } from "bun:test";
-import { CalendarHarness } from "@avazal/calendar/calendar-harness";
-import { CalendarProvider } from "@avazal/calendar/calendar-provider";
-import { insertEvents } from "@avazal/contacts/sealed-seed";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { CalendarProvider } from "@avazal/calendar/ports/calendar-provider";
+import { CalendarHarness } from "@avazal/calendar/testing/calendar-harness";
+import { insertEvents } from "@avazal/contacts/testing/sealed-seed";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { MailDrafts } from "@avazal/mail/sealed-drafts";
-import type { MailAccountId } from "@avazal/schema/mail-events";
-import { MeetingRequest } from "@avazal/schema/meeting";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { MailDrafts } from "@avazal/mail/repositories/sealing/sealed-drafts";
+import { MeetingRequest } from "@avazal/schema/calendar/meeting";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
@@ -20,7 +20,7 @@ import {
 } from "../src/services/confirm-meeting";
 import { Holds, HoldsLive } from "../src/services/holds";
 import { ProposalsLive } from "../src/services/proposals";
-import { HOLD_SUBJECT, seedCalendarDraft } from "./hold-seed";
+import { HOLD_SUBJECT, seedCalendarDraft } from "./holds/hold-seed";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
 const SLOTS = [14, 15, 16].map((hour) => ({

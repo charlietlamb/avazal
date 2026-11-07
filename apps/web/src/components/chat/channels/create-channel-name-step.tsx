@@ -1,8 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { Checkbox } from "@avazal/ui/components/checkbox";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { isChannelName } from "@/chat/channel-admin";

@@ -1,5 +1,5 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { FileEntry, FilesPage } from "@avazal/schema/chat-surfaces";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { FileEntry, FilesPage } from "@avazal/schema/chat/surfaces";
 import { hostedFile } from "@/chat/blank-message";
 
 const NAMES = [

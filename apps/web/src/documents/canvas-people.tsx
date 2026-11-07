@@ -1,10 +1,10 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { AvatarStack } from "@avazal/ui/components/avatar/avatar-stack";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";

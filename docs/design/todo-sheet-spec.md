@@ -16,7 +16,7 @@ Decisions the boards carry:
 
 | Part | Change | Files |
 |---|---|---|
-| Table | `DataTable variant="sheet"` with `frozen`; retire `grid` | `task-table.tsx`, `packages/ui/src/components/data-table.tsx` |
+| Table | `DataTable variant="sheet"` with `frozen`; retire `grid` | `task-table.tsx`, `packages/ui/src/components/tables/data-table.tsx` |
 | Wrapper | Drop `rounded-md border` and `px-6`; rows run edge to edge, first and last cells own the 24px inset | `task-table.tsx`, `tasks-tab.tsx` |
 | Title cell | Remove Open; whole cell opens the pane; hover pencil (24px, `chip`) starts rename | `title-cell.tsx` |
 | Title editor | Floating, wrapping editor over the row instead of the one-line input | `inline-editor.tsx`, `field-cell.tsx` |

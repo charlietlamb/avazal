@@ -4,7 +4,7 @@ import {
   type ContactPatch,
   ContactSuggestion,
   ContactSummary,
-} from "@avazal/schema/contacts";
+} from "@avazal/schema/contacts/contacts";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/api";
 import type { Address } from "@/mail/addresses";

@@ -1,7 +1,7 @@
 import type {
   SlackListCommentsOutcome,
   SlackListCommentsRequest,
-} from "@avazal/schema/desktop-slack-list-comments";
+} from "@avazal/schema/desktop/slack-list-comments";
 import { Context, Effect, Layer } from "effect";
 import { ImportApi } from "./import-api";
 import { sessionTeam } from "./session-team";

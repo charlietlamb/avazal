@@ -1,7 +1,7 @@
 import { join } from "node:path";
-import { SmartLabelId } from "@avazal/schema/mail-ai";
+import { SmartLabelId } from "@avazal/schema/mail/ai";
 import { Effect, Schema } from "effect";
-import type { AskedLabel } from "../src/domain/label-questions";
+import type { AskedLabel } from "../src/domain/labels/label-questions";
 import { EvalLabel } from "./classify-case";
 import { readJson } from "./load-cases";
 

@@ -1,5 +1,5 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { dayRange } from "@avazal/ui/lib/time-label";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { dayRange } from "@avazal/ui/lib/time/time-label";
 import {
   type Address,
   firstName,

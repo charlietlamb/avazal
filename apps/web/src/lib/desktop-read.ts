@@ -1,4 +1,4 @@
-import { DESKTOP_READ_ID } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_READ_ID } from "@avazal/schema/desktop/bridge";
 import { desktop } from "@/lib/desktop";
 
 export const fetchRead = async (path: string, init: RequestInit) => {

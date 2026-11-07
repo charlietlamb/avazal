@@ -1,4 +1,4 @@
-import { DropdownMenuSubTrigger } from "@avazal/ui/components/dropdown-menu";
+import { DropdownMenuSubTrigger } from "@avazal/ui/components/overlays/dropdown-menu";
 import {
   AccountBellOffIcon,
   AccountChevronIcon,

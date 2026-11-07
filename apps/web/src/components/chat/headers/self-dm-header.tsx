@@ -1,4 +1,4 @@
-import { Badge } from "@avazal/ui/components/badge";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { conversationTitle, memberSpeaker } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationBar } from "@/components/chat/conversation-bar";

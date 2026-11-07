@@ -1,4 +1,4 @@
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 
 const SAMPLES = [
   [

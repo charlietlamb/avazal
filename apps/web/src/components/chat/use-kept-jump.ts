@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useState } from "react";
 
 export interface Jump {

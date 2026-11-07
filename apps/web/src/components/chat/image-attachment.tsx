@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { sentPreview } from "@/chat/composer/sent-previews";
 import { fitBox } from "@/chat/file-kinds";
 import { ImageFrame } from "@/components/chat/image-frame";

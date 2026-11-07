@@ -1,26 +1,32 @@
-import { ChatAccountsLive } from "@avazal/chat/chat-accounts";
-import { ChatDeletion, ChatDeletionLive } from "@avazal/chat/chat-deletion";
-import { ChatStoreLive } from "@avazal/chat/chat-store";
-import type { ChatJob } from "@avazal/chat/jobs";
+import type { ChatJob } from "@avazal/chat/domain/jobs";
+import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
+import {
+  ChatDeletion,
+  ChatDeletionLive,
+} from "@avazal/chat/repositories/accounts/chat-deletion";
+import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { Clock, Context, Duration, Effect, Layer, Match, Option } from "effect";
-import { ChatAccountControlLive } from "./account-control";
-import { Backfill, BackfillLive } from "./backfill";
-import { BackfillStoreLive } from "./backfill-store";
-import { ChatTokensLive } from "./chat-tokens";
-import { DirectoryStoreLive } from "./directory-store";
-import { DirectorySyncLive } from "./directory-sync";
-import { ChatImportSettingsLive } from "./import-settings";
-import { ChatImportSettingsStoreLive } from "./import-settings-store";
-import { ChatIngest, ChatIngestLive } from "./ingest";
-import { MemberResolve, MemberResolveLive } from "./member-resolve";
-import { PresencePoll, PresencePollLive } from "./poll-presence";
-import { ProviderAccessLive, type SyncError } from "./provider-access";
-import { Reconcile, ReconcileLive } from "./reconcile";
-import { ReconcileStoreLive } from "./reconcile-store";
-import { SearchBackfill, SearchBackfillLive } from "./search-backfill";
-import { SearchStoreLive } from "./search-store";
-import { Sweep, SweepLive } from "./sweep";
-import { SweepStoreLive } from "./sweep-store";
+import { Backfill, BackfillLive } from "./backfill/backfill";
+import { BackfillStoreLive } from "./backfill/backfill-store";
+import { SearchBackfill, SearchBackfillLive } from "./backfill/search-backfill";
+import { SearchStoreLive } from "./backfill/search-store";
+import { ChatAccountControlLive } from "./connections/account-control";
+import { ChatTokensLive } from "./connections/chat-tokens";
+import {
+  ProviderAccessLive,
+  type SyncError,
+} from "./connections/provider-access";
+import { DirectoryStoreLive } from "./directory/directory-store";
+import { DirectorySyncLive } from "./directory/directory-sync";
+import { MemberResolve, MemberResolveLive } from "./directory/member-resolve";
+import { PresencePoll, PresencePollLive } from "./directory/poll-presence";
+import { ChatImportSettingsLive } from "./imports/import-settings";
+import { ChatImportSettingsStoreLive } from "./imports/import-settings-store";
+import { ChatIngest, ChatIngestLive } from "./ingest/ingest";
+import { Reconcile, ReconcileLive } from "./reconcile/reconcile";
+import { ReconcileStoreLive } from "./reconcile/reconcile-store";
+import { Sweep, SweepLive } from "./reconcile/sweep";
+import { SweepStoreLive } from "./reconcile/sweep-store";
 import { SyncStoreLive } from "./sync-store";
 import { WorkspaceSync, WorkspaceSyncLive } from "./workspace-sync";
 

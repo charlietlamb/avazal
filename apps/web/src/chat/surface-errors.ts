@@ -1,4 +1,4 @@
-import { ChatRejected } from "@avazal/schema/chat-api";
+import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import { apiErrorBody } from "@/lib/api";
 
 const TRAILING_PERIOD = /\.$/;

@@ -1,4 +1,4 @@
-import type { DomainHealth } from "@avazal/schema/deliverability";
+import type { DomainHealth } from "@avazal/schema/mail/sending/deliverability";
 
 export const lastRejectedAt = (domains: readonly DomainHealth[]) =>
   domains

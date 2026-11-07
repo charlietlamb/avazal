@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DocumentId, type FileNode } from "@avazal/schema/documents";
+import { DocumentId, type FileNode } from "@avazal/schema/documents/documents";
 import {
   containsNode,
   fileAncestors,

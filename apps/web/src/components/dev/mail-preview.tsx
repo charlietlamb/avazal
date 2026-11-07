@@ -1,5 +1,5 @@
-import type { OutboxId } from "@avazal/schema/outbox";
-import { panelUndo } from "@avazal/ui/lib/panel-toasts";
+import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
+import { panelUndo } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useState } from "react";
 import { DESIGN_NOW } from "@/components/dev/design-fixtures";
 import {

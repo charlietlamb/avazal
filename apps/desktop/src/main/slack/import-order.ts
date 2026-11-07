@@ -1,5 +1,5 @@
-import type { ImportPlanConversation } from "@avazal/schema/chat-message-import";
-import { compareTs } from "@avazal/slack/ts";
+import type { ImportPlanConversation } from "@avazal/schema/chat/messages/import";
+import { compareTs } from "@avazal/slack/mapping/ts";
 import { Option } from "effect";
 import { tsOrEpoch } from "./message-ts";
 import type { ConversationCount } from "./web-api";

@@ -1,4 +1,7 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowSquareOutIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { downloadHref } from "@/chat/download-href";

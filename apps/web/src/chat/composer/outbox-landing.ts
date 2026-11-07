@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { QueryClient } from "@tanstack/react-query";
 import { messagesQuery, repliesQuery } from "@/chat/chat-queries";
 import {

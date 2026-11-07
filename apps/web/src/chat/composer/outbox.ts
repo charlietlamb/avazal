@@ -1,12 +1,18 @@
+import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
+import type { UploadedFile } from "@avazal/schema/chat/api/write";
 import {
   type ChatWorkspaceId,
   type ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
-import type { MessagePage, ThreadPage } from "@avazal/schema/chat-read-api";
-import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
-import type { UploadedFile } from "@avazal/schema/chat-write-api";
+} from "@avazal/schema/chat/ids";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
+import {
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import { blankMessage, hostedFile } from "@/chat/blank-message";
 import { createListeners } from "@/lib/external-store";
 

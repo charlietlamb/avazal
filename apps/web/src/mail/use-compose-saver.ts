@@ -1,4 +1,4 @@
-import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail-ai";
+import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail/ai";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";

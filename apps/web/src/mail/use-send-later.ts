@@ -1,4 +1,4 @@
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useRef, useState } from "react";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { hasCommandModifier } from "@/lib/modifier-keys";

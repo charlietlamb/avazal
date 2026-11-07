@@ -1,4 +1,4 @@
-import { ProgressTrack } from "@avazal/ui/components/progress-track";
+import { ProgressTrack } from "@avazal/ui/components/media/progress-track";
 import { PlayIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { AttachmentPreview } from "@/chat/composer/attachment-preview";

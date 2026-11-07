@@ -1,5 +1,5 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { ImportSettings } from "@avazal/schema/chat-import-settings";
+import type { ImportSettings } from "@avazal/schema/chat/connections/import-settings";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { queryOptions, skipToken } from "@tanstack/react-query";
 import { fetchSidebar } from "@/chat/chat-api";
 import { chatKeys } from "@/chat/chat-keys";

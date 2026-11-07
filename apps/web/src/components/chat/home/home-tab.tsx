@@ -1,4 +1,4 @@
-import { Tabs } from "@avazal/ui/components/tabs";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/chat-view";

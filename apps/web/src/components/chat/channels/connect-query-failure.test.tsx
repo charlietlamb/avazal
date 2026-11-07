@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ChatRejected } from "@avazal/schema/chat-api";
+import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ConnectQueryFailure } from "@/components/chat/channels/connect-query-failure";
 import { ApiError } from "@/lib/api";

@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { Bookmark } from "@avazal/schema/chat-surfaces";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { Bookmark } from "@avazal/schema/chat/surfaces";
 import { useSyncExternalStore } from "react";
 import { createListeners } from "@/lib/external-store";
 

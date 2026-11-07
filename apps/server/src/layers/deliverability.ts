@@ -1,13 +1,13 @@
-import { DeliveryFailuresLive } from "@avazal/deliverability/delivery-failures";
-import { DeliveryReportsLive } from "@avazal/deliverability/delivery-reports";
-import { PostmasterLive } from "@avazal/deliverability/postmaster";
-import { RampHistoriesLive } from "@avazal/deliverability/ramp-histories";
-import { RecipientSuppressionsLive } from "@avazal/deliverability/recipient-suppressions";
-import { SendGuardLive } from "@avazal/deliverability/send-guard";
-import { SendVerdictsLive } from "@avazal/deliverability/send-verdicts";
-import { SendingDomainsLive } from "@avazal/deliverability/sending-domains";
-import { SendingHealthLive } from "@avazal/deliverability/sending-health";
-import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
+import { DeliveryFailuresLive } from "@avazal/deliverability/repositories/delivery-failures";
+import { RecipientSuppressionsLive } from "@avazal/deliverability/repositories/recipient-suppressions";
+import { SendingDomainsLive } from "@avazal/deliverability/repositories/sending-domains";
+import { DeliveryReportsLive } from "@avazal/deliverability/services/delivery-reports";
+import { PostmasterLive } from "@avazal/deliverability/services/postmaster/postmaster";
+import { RampHistoriesLive } from "@avazal/deliverability/services/sending/ramp-histories";
+import { SendGuardLive } from "@avazal/deliverability/services/sending/send-guard";
+import { SendVerdictsLive } from "@avazal/deliverability/services/sending/send-verdicts";
+import { SendingHealthLive } from "@avazal/deliverability/services/sending/sending-health";
+import { OutboxRepositoryLive } from "@avazal/mail/repositories/outbox/outbox";
 import { Layer } from "effect";
 
 export const SendChecksLive = SendGuardLive.pipe(

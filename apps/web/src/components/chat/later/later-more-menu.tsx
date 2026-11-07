@@ -1,11 +1,11 @@
-import type { LaterState } from "@avazal/schema/chat-saved";
+import type { LaterState } from "@avazal/schema/chat/messages/saved";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MoreIcon } from "@/components/chat/chat-icons";
 
 export function LaterMoreMenu({

@@ -1,4 +1,4 @@
-import { Tabs } from "@avazal/ui/components/tabs";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 export function MoreTabsFace() {

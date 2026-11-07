@@ -1,19 +1,19 @@
 import { describe, expect, test } from "bun:test";
+import type { SidebarPage } from "@avazal/schema/chat/api/read";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { SidebarPage } from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/ids";
 import {
   type ChatPreferences,
   DEFAULT_CHAT_PREFERENCES,
-} from "@avazal/schema/chat-saved";
+} from "@avazal/schema/chat/messages/saved";
 import {
   DEFAULT_SECTIONS,
   SidebarSectionId,
-} from "@avazal/schema/chat-sidebar-sections";
-import type { Bookmark, BookmarkList } from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/sidebar/sections";
+import type { Bookmark, BookmarkList } from "@avazal/schema/chat/surfaces";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import { sidebarQuery } from "@/chat/chat-queries";

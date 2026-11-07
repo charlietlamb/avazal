@@ -1,4 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";

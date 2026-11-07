@@ -1,4 +1,7 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
 import { fileTitle } from "@/chat/file-kinds";
 import { PlayBadge } from "@/components/chat/play-badge";
 import { VideoActions } from "@/components/chat/video/video-actions";

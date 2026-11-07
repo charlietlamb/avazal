@@ -1,30 +1,30 @@
 import { AuthLive } from "@avazal/auth";
 import { AccountHooks } from "@avazal/auth/account-hooks";
 import { AuthConfigLive } from "@avazal/auth/config";
-import { ConnectionsLive } from "@avazal/auth/connections";
+import { ConnectionsLive } from "@avazal/auth/connections/connections";
 import {
   MemberAccounts,
   MemberLifecycleLive,
-} from "@avazal/auth/member-lifecycle";
-import { OrganizationBrand } from "@avazal/auth/organization-brand";
-import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
-import { BillingOff } from "@avazal/billing/billing";
+} from "@avazal/auth/membership/member-lifecycle";
+import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
+import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
+import { BillingOff } from "@avazal/billing/ports/billing";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { mailAccount } from "@avazal/db/schema";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
-import { MailAccountsLive } from "@avazal/mail/mail-accounts";
-import { MailProvider } from "@avazal/mail/mail-provider";
-import { MailTokensLive } from "@avazal/mail/mail-tokens";
-import { toMailAccountId } from "@avazal/schema/mail-events";
+import { MailProvider } from "@avazal/mail/ports/mail-provider";
+import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
+import { MailTokensLive } from "@avazal/mail/services/mailboxes/mail-tokens";
+import { toMailAccountId } from "@avazal/schema/mail/events";
 import { FetchHttpClient } from "@effect/platform";
 import { and, eq } from "drizzle-orm";
 import { Console, Effect, Layer } from "effect";
 import { GmailConfigLive } from "../src/config";
 import { GmailProviderLive } from "../src/gmail-provider";
-import { GmailQuota, GmailQuotaLive } from "../src/quota";
+import { GmailQuota, GmailQuotaLive } from "../src/transport/quota";
 
 const email = process.argv[2];
 

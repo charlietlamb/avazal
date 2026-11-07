@@ -1,5 +1,5 @@
-import { List } from "@avazal/ui/components/list";
-import { ListContext } from "@avazal/ui/lib/list-context";
+import { List } from "@avazal/ui/components/list/list";
+import { ListContext } from "@avazal/ui/lib/state/list-context";
 import { type ReactNode, use, useSyncExternalStore } from "react";
 import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";

@@ -2,22 +2,25 @@ import type {
   BoardConversation,
   BoardMessage,
   ChatBoard,
-} from "@avazal/chat-fixtures/chat-board-builders";
+} from "@avazal/fixtures/chat-board-builders";
+import type { SidebarRow, ThreadPage } from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type {
   ChatCapabilities,
   Conversation,
   Member,
-} from "@avazal/schema/chat";
+} from "@avazal/schema/chat/chat";
 import {
   ChatAccountId,
   ChatWorkspaceId,
   ConversationId,
   type ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { SidebarRow, ThreadPage } from "@avazal/schema/chat-read-api";
-import { mentionTargets, previewText } from "@avazal/schema/chat-rich-text";
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
+} from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import {
+  mentionTargets,
+  previewText,
+} from "@avazal/schema/chat/messages/rich-text";
 import { FIXTURE_TABS } from "@/components/dev/chat-surface-tabs";
 
 export const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");

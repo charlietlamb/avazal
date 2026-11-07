@@ -1,7 +1,7 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
-import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { SlackListViewWrite } from "@avazal/schema/desktop/slack-list-views";
+import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
 import { taskComment } from "@/components/dev/chat-task-comments-fixture";

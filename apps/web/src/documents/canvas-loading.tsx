@@ -1,4 +1,4 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { CanvasFrame } from "@/documents/canvas-frame";
 import { CanvasSkeleton } from "@/documents/canvas-skeleton";
 import { CANVAS_ACTIONS } from "@/documents/document-header-actions";

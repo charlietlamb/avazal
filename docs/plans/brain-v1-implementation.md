@@ -587,17 +587,17 @@ The model named by the Poteto adapter is unavailable in this toolset. Planning u
 
 | Concern | Read before editing |
 | --- | --- |
-| Auth configuration and connection credentials | [auth.ts](../../packages/auth/src/auth.ts), [connections.ts](../../packages/auth/src/connections.ts) |
+| Auth configuration and connection credentials | [auth.ts](../../packages/auth/src/auth.ts), [connections.ts](../../packages/auth/src/connections/connections.ts) |
 | Shared RBAC and resolved principal | [org-permissions.ts](../../packages/schema/src/access/org-permissions.ts), [principal.ts](../../packages/schema/src/principal.ts), [permit.ts](../../apps/server/src/http/permit.ts) |
-| Current membership and departures | [membership.ts](../../packages/auth/src/membership.ts), [member-lifecycle.ts](../../packages/auth/src/member-lifecycle.ts), [member-accounts-live.ts](../../apps/server/src/member-accounts-live.ts) |
-| Source-specific visibility | [viewer.ts](../../packages/chat/src/repositories/viewer.ts), [chat-lookups.ts](../../packages/chat/src/repositories/chat-lookups.ts) |
-| HTTP contracts and composition | [avazal-api.ts](../../packages/schema/src/avazal-api.ts), [api.ts](../../apps/server/src/routes/api.ts), [app.ts](../../apps/server/src/app.ts) |
-| Storage and encryption | [client.ts](../../packages/db/src/client.ts), [cipher.ts](../../packages/crypto/src/cipher.ts), [S3 attachments](../../packages/mail/src/services/s3-attachment-store.ts), [sealed registry](../../packages/keys/src/repositories/sealed-registry.ts) |
-| Encrypted search | [blind-index.ts](../../packages/crypto/src/blind-index.ts), [search.ts](../../packages/chat/src/repositories/search.ts), [chat-search.ts](../../packages/chat-sync/src/services/chat-search.ts) |
+| Current membership and departures | [membership.ts](../../packages/auth/src/membership/membership.ts), [member-lifecycle.ts](../../packages/auth/src/membership/member-lifecycle.ts), [member-accounts-live.ts](../../apps/server/src/member-accounts-live.ts) |
+| Source-specific visibility | [viewer.ts](../../packages/chat/src/repositories/db/viewer.ts), [chat-lookups.ts](../../packages/chat/src/repositories/chat-lookups.ts) |
+| HTTP contracts and composition | [avazal-api.ts](../../packages/schema/src/api/avazal-api.ts), [api.ts](../../apps/server/src/routes/api.ts), [app.ts](../../apps/server/src/app.ts) |
+| Storage and encryption | [client.ts](../../packages/db/src/client.ts), [cipher.ts](../../packages/crypto/src/sealing/cipher.ts), [S3 attachments](../../packages/mail/src/services/attachments/s3-attachment-store.ts), [sealed registry](../../apps/server/src/keys/repositories/sealed-registry.ts) |
+| Encrypted search | [blind-index.ts](../../packages/crypto/src/blind/blind-index.ts), [search.ts](../../packages/chat/src/repositories/search/search.ts), [chat-search.ts](../../packages/chat-sync/src/services/chat-search.ts) |
 | Jobs and scoped workers | [job-queue.ts](../../packages/jobs/src/job-queue.ts), [worker-live.ts](../../apps/server/src/worker/worker-live.ts), [local-schedules.ts](../../apps/server/src/worker/local-schedules.ts) |
-| Source reconciliation | [sync-runner.ts](../../packages/google-sync/src/services/sync-runner.ts), [ingest.ts](../../packages/chat-sync/src/services/ingest.ts) |
-| Existing draft revalidation | [proposal-checks.ts](../../packages/ai/src/services/proposal-checks.ts), [scripted model](../../packages/ai/src/services/draft-model-scripted.ts) |
-| Test fixtures | [effect-test.ts](../../packages/testing/src/effect-test.ts), [test-database.ts](../../packages/testing/src/test-database.ts), [test-bucket.ts](../../packages/testing/src/test-bucket.ts), [auth-session.ts](../../packages/testing/src/auth-session.ts) |
+| Source reconciliation | [sync-runner.ts](../../packages/google-sync/src/services/sync-runner.ts), [ingest.ts](../../packages/chat-sync/src/services/ingest/ingest.ts) |
+| Existing draft revalidation | [proposal-checks.ts](../../packages/ai/src/services/scheduling/proposal-checks.ts), [scripted model](../../packages/ai/src/services/drafts/draft-model-scripted.ts) |
+| Test fixtures | [effect-test.ts](../../packages/testing/src/effect-test.ts), [test-database.ts](../../packages/testing/src/test-database.ts), [test-bucket.ts](../../packages/testing/src/aws/test-bucket.ts), [auth-session.ts](../../packages/testing/src/auth-session.ts) |
 | Integration and E2E | [worker-harness.ts](../../apps/server/tests/worker-harness.ts), [api-client.ts](../../apps/server/tests/api-client.ts), [stack.sh](../../apps/web/e2e/stack.sh), [CI](../../.github/workflows/ci.yml) |
 | Trace and logging foundations | [error-envelope.ts](../../apps/server/src/http/error-envelope.ts), [log-redaction.ts](../../packages/crypto/src/log-redaction.ts) |
 

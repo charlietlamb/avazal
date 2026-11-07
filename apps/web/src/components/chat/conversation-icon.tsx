@@ -1,4 +1,4 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import type { SVGProps } from "react";
 import { HashIcon, LockIcon, SharedIcon } from "@/components/chat/chat-icons";
 

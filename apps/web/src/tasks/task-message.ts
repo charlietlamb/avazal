@@ -1,4 +1,4 @@
-import type { Task, TaskField, TaskRef } from "@avazal/schema/tasks";
+import type { Task, TaskField, TaskRef } from "@avazal/schema/tasks/tasks";
 
 export const messageOf = (
   task: Task,

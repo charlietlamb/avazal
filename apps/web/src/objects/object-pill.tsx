@@ -4,12 +4,12 @@ import {
   type ObjectSummary,
 } from "@avazal/schema/refs/object-summary";
 import { Kbd } from "@avazal/ui/components/kbd";
-import { Pill } from "@avazal/ui/components/pill";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";

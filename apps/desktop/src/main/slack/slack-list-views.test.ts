@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
-import { VIEWER } from "@avazal/schema/tasks";
+import type { SlackListViewWrite } from "@avazal/schema/desktop/slack-list-views";
+import { VIEWER } from "@avazal/schema/tasks/tasks";
 import { Duration, Effect, Layer, Logger, LogLevel } from "effect";
 import { slackPacerLayer } from "./pacer";
 import { makeFakeServer, makeFakeSlack } from "./slack-fake";

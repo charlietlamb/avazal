@@ -2,7 +2,7 @@ import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import {
   Bookmark,
   BookmarkList,
@@ -15,7 +15,7 @@ import {
   FilesPage,
   HuddlesPage,
   TabTitles,
-} from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/surfaces";
 import { conversationPath, workspacePath } from "@/chat/chat-http";
 import { fileUrl } from "@/chat/file-urls";
 import { jsonBody, request, requestJson } from "@/lib/api";

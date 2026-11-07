@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { Bookmark, BookmarkList } from "@avazal/schema/chat-surfaces";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { Bookmark, BookmarkList } from "@avazal/schema/chat/surfaces";
 import {
   bookmarkRequest,
   bookmarkTree,

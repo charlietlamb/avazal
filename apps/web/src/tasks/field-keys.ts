@@ -1,10 +1,10 @@
-import { plainText } from "@avazal/schema/chat-rich-text";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import {
   EMPTY_VALUE,
   type FieldKind,
   type FieldValue,
   type TaskField,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 
 export interface FieldKey {
   readonly id: string;

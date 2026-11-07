@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
-import { DocumentSync } from "@avazal/documents/document-sync";
-import { DocumentOperation } from "@avazal/schema/document-sync";
-import { Document } from "@avazal/schema/documents";
-import { SlackFake } from "@avazal/slack-fake";
+import { DocumentSync } from "@avazal/documents/sync/document-sync";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import { Document } from "@avazal/schema/documents/documents";
+import { DocumentOperation } from "@avazal/schema/documents/sync";
 import { Effect, Schema } from "effect";
 import { connectSlack, SLACK } from "./chat-write-harness";
 

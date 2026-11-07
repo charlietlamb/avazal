@@ -1,4 +1,4 @@
-import { RecipientLine } from "@avazal/schema/recipient";
+import { RecipientLine } from "@avazal/schema/mail/sending/recipient";
 import { Schema } from "effect";
 import { hasModifier, isPlainEnter, type KeyPress } from "@/lib/modifier-keys";
 import { type Address, formatAddress, parseAddress } from "@/mail/addresses";

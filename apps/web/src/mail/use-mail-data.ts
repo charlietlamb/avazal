@@ -1,5 +1,5 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import {
   keepPreviousData,
   useQuery,

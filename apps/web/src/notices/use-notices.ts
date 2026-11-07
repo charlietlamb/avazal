@@ -1,9 +1,9 @@
+import { noticeFeed } from "@avazal/schema/chat/notices/feed";
 import {
   type Notice,
   noticeAction,
   rememberShown,
-} from "@avazal/schema/notice";
-import { noticeFeed } from "@avazal/schema/notice-feed";
+} from "@avazal/schema/chat/notices/notice";
 import { useRouter } from "@tanstack/react-router";
 import { Effect, Fiber, Schema, Stream } from "effect";
 import { useEffect, useEffectEvent } from "react";

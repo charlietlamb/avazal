@@ -1,4 +1,4 @@
-import type { DomainHealth } from "@avazal/schema/deliverability";
+import type { DomainHealth } from "@avazal/schema/mail/sending/deliverability";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import {

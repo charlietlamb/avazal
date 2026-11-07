@@ -1,6 +1,6 @@
-import type { DocumentId, FileNode } from "@avazal/schema/documents";
-import { IconButton } from "@avazal/ui/components/icon-button";
-import { SearchField } from "@avazal/ui/components/search-field";
+import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import {
   FolderPlusIcon,
   MagnifyingGlassIcon,

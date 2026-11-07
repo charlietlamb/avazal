@@ -1,4 +1,4 @@
-import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail/ai";
 import type { QueryClient } from "@tanstack/react-query";
 import { inboxQueries, threadQuery } from "@/mail/mail-queries";
 

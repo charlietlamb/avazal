@@ -1,4 +1,4 @@
-import type { DocumentId, FileNode } from "@avazal/schema/documents";
+import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
 
 export const fileAncestors = (
   nodes: readonly FileNode[],

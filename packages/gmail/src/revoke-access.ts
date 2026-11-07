@@ -1,7 +1,7 @@
-import type { MailTokensShape } from "@avazal/mail/mail-tokens";
-import type { MailAccountId } from "@avazal/schema/mail-events";
-import { Transient } from "@avazal/schema/provider-errors";
-import { transientBackoff } from "@avazal/schema/provider-retry";
+import type { MailTokensShape } from "@avazal/mail/services/mailboxes/mail-tokens";
+import type { MailAccountId } from "@avazal/schema/mail/events";
+import { Transient } from "@avazal/schema/providers/errors";
+import { transientBackoff } from "@avazal/schema/providers/retry";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Redacted } from "effect";
 import type { GmailConfigShape } from "./config";

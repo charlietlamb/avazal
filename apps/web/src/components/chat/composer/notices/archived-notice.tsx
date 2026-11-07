@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { Notice } from "@avazal/ui/components/notice";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { Notice } from "@avazal/ui/components/notice/notice";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { ArchiveIcon } from "@/components/chat/chat-icons";
 

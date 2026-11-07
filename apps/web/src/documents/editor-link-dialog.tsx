@@ -1,6 +1,6 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
 

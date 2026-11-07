@@ -1,4 +1,4 @@
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { useNavigate } from "@tanstack/react-router";
 import { useCommandSource } from "@/command-menu/command-sources";
 import {

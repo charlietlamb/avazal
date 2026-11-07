@@ -1,4 +1,4 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import { isPaused } from "@/chat/dnd-durations";
 import { presenceLook } from "@/chat/realtime-model";
 import { useChatDirectory } from "@/components/chat/chat-context";

@@ -1,13 +1,16 @@
 import { expect, test } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import type { SealedTables } from "@avazal/crypto/sealed-tables";
+import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
   chatConversation,
   documentBinding,
 } from "@avazal/db/schema";
-import { type DocumentId, DocumentNotFound } from "@avazal/schema/documents";
+import {
+  type DocumentId,
+  DocumentNotFound,
+} from "@avazal/schema/documents/documents";
 import type { Member } from "@avazal/schema/principal";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { seedOrganization } from "@avazal/testing/fixtures";
@@ -16,7 +19,7 @@ import { Effect, Either, Layer } from "effect";
 import { Documents } from "../src/documents";
 import { DocumentsLive } from "../src/documents-live";
 import { makeDocumentObjectKind } from "../src/repositories/document-object-kind";
-import { DocumentSourceAccess } from "../src/source-access";
+import { DocumentSourceAccess } from "../src/sources/source-access";
 import { seedChatWorkspace, TestDocumentContentStore } from "./testing";
 
 let providerAllows = false;

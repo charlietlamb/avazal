@@ -6,12 +6,12 @@ import {
   mailDeliveryFailure,
   mailRecipientSuppression,
 } from "@avazal/db/schema";
-import { toMailAccountId } from "@avazal/schema/mail-events";
+import { toMailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option } from "effect";
-import type { DeliveryFailure } from "../src/domain/records";
+import type { DeliveryFailure } from "../src/domain/dns/records";
 import {
   DeliveryFailures,
   DeliveryFailuresLive,

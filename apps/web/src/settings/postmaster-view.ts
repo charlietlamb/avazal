@@ -2,7 +2,7 @@ import type {
   DomainHealth,
   HealthItem,
   PostmasterSetup,
-} from "@avazal/schema/deliverability";
+} from "@avazal/schema/mail/sending/deliverability";
 
 export interface PostmasterCopy {
   readonly action: string;

@@ -3,8 +3,8 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatAgentStatusFrame } from "@avazal/schema/chat-live-events";
+} from "@avazal/schema/chat/ids";
+import type { ChatAgentStatusFrame } from "@avazal/schema/chat/live-events";
 import {
   type AgentStatusEntry,
   agentStatusLines,

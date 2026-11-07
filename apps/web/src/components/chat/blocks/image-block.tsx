@@ -1,4 +1,4 @@
-import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { AppImageSource } from "@/chat/app-content/app-content";
 import { fileUrl } from "@/chat/file-urls";
 import { BlockImage } from "@/components/chat/blocks/block-image";

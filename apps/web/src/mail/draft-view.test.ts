@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { OutboxId } from "@avazal/schema/outbox";
+import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { DESIGN_NOW, DESIGN_THREADS } from "@/components/dev/design-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";

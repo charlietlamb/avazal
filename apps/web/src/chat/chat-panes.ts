@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatSearch, DetailsTab, PreferencesPage } from "@/chat/chat-view";
 
 export interface ChatPanes {

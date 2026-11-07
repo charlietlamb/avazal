@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
 import { memberName } from "@/chat/chat-directory";
 import { sharedInLabel } from "@/chat/file-kinds";
 import { useChatDirectory } from "@/components/chat/chat-context";

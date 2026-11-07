@@ -5,7 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { type ReactNode, useState } from "react";
 import { PickerSearch } from "@/components/tasks/picker-search";
 import { toggle } from "@/tasks/view-edits";

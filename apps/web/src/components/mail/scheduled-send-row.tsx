@@ -1,5 +1,5 @@
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { clock12, timeUntil } from "@avazal/ui/lib/time-label";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import { clock12, timeUntil } from "@avazal/ui/lib/time/time-label";
 import { MailRow } from "@/components/mail/mail-row";
 import { RowChip } from "@/components/mail/row-chip";
 import { RowFace } from "@/components/mail/row-face";

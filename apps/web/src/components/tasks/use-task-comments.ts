@@ -1,4 +1,4 @@
-import type { Task } from "@avazal/schema/tasks";
+import type { Task } from "@avazal/schema/tasks/tasks";
 import { useQuery } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import {

@@ -1,8 +1,8 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import type { TaskPreview } from "@avazal/schema/chat-message";
-import { fieldWithRole } from "@avazal/schema/tasks";
-import { localDateKey } from "@avazal/schema/zoned-time";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { TaskPreview } from "@avazal/schema/chat/messages/message";
+import { fieldWithRole } from "@avazal/schema/tasks/tasks";
+import { localDateKey } from "@avazal/schema/time/zoned-time";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { ListChecksIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";

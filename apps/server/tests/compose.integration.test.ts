@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
-import { DraftStore } from "@avazal/ai/draft-store";
+import { DraftStore } from "@avazal/ai/repositories/drafts/draft-store";
 import { Database } from "@avazal/db/client";
 import { mailMessage } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import { Draft, DraftId } from "@avazal/schema/mail-ai";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
+import { Draft, DraftId } from "@avazal/schema/mail/ai";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { seedMailAccount } from "@avazal/testing/fixtures";

@@ -1,5 +1,5 @@
-import type { RecentPage } from "@avazal/chat/chat-provider-types";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { RecentPage } from "@avazal/chat/ports/chat-provider-types";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 
 export const SEED_SCREEN = 50;
 export const SEED_PAGE_SIZE = 100;

@@ -1,5 +1,5 @@
-import type { DocumentRevision } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
+import type { DocumentRevision } from "@avazal/schema/documents/documents";
+import { Button } from "@avazal/ui/components/buttons/button";
 
 export function DocumentHistoryRow({
   onOpen,

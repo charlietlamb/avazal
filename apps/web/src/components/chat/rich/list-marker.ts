@@ -1,4 +1,4 @@
-import type { RichTextBlock } from "@avazal/schema/chat-rich-text";
+import type { RichTextBlock } from "@avazal/schema/chat/messages/rich-text";
 
 type ListBlock = Extract<RichTextBlock, { readonly _tag: "List" }>;
 

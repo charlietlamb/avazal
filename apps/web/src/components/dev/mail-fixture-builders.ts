@@ -1,4 +1,3 @@
-import { draftSummary } from "@avazal/schema/draft-summary";
 import type {
   SmartLabelId,
   ThreadDetail,
@@ -6,7 +5,8 @@ import type {
   ThreadDraftSummary,
   ThreadMessage,
   ThreadRow,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import { draftSummary } from "@avazal/schema/mail/content/draft-summary";
 
 export const FIXTURE_NOW = new Date(2026, 9, 19, 10, 15);
 export const ACCOUNT_ID = "macc_charlie";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { membersById } from "@/chat/chat-directory";
 import {
   membershipSummary,

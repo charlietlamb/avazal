@@ -1,12 +1,12 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { Inline } from "@avazal/schema/chat-rich-text";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { Inline } from "@avazal/schema/chat/messages/rich-text";
 import type {
   FieldValue,
   Task,
   TaskField,
   TaskRef,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import {
   conversationIdOf,
   FIXTURE_WORKSPACE_ID,

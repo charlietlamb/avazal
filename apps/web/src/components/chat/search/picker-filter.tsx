@@ -2,7 +2,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { FilterChip } from "@/components/chat/search/filter-chip";

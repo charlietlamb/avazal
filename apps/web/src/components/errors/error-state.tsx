@@ -1,4 +1,4 @@
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import type { ReactNode } from "react";
 
 export function ErrorState({

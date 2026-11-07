@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
 import { ErrorState } from "@/components/errors/error-state";
 import { toAppError } from "@/errors/app-error";

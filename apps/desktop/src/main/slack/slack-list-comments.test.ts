@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackListCommentsRequest } from "@avazal/schema/desktop-slack-list-comments";
+import type { SlackListCommentsRequest } from "@avazal/schema/desktop/slack-list-comments";
 import {
   Duration,
   Effect,

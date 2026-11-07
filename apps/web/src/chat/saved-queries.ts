@@ -1,5 +1,5 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { LaterState } from "@avazal/schema/chat-saved";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { LaterState } from "@avazal/schema/chat/messages/saved";
 import {
   keepPreviousData,
   queryOptions,

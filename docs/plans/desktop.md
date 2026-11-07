@@ -84,7 +84,7 @@ apps/desktop/                          ~12 files
   src/preload/index.ts                 exposes `avazalDesktop` from the contract
   e2e/                                 Playwright _electron specs + launch helper
   bench/startup.ts
-packages/schema/src/desktop.ts         IPC contract (channels + Schemas)
+packages/schema/src/desktop/desktop.ts         IPC contract (channels + Schemas)
 apps/web/src/platform/                 platform.ts, web.ts, desktop.ts, use-platform.ts
 packages/auth/src/auth.ts              + electron() plugin, + desktop link-ticket plugin
 ```

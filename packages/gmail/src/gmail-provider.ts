@@ -1,6 +1,7 @@
-import { authorizedClient } from "@avazal/google-sync/google-api";
-import type { SyncCursor } from "@avazal/mail/cursor";
-import { CursorExpired } from "@avazal/mail/errors";
+import { authorizedClient } from "@avazal/google-sync/services/google-api";
+import type { SyncCursor } from "@avazal/mail/domain/cursor";
+import { CursorExpired } from "@avazal/mail/domain/errors";
+import type { MessageId } from "@avazal/mail/domain/mime/outgoing";
 import {
   CAPTURED_HEADERS,
   MailProvider,
@@ -8,11 +9,10 @@ import {
   type Priority,
   type ProviderMailbox,
   type SemanticOp,
-} from "@avazal/mail/mail-provider";
-import { MailTokens } from "@avazal/mail/mail-tokens";
-import type { MessageId } from "@avazal/mail/outgoing";
-import type { MailAccountId } from "@avazal/schema/mail-events";
-import { Transient } from "@avazal/schema/provider-errors";
+} from "@avazal/mail/ports/mail-provider";
+import { MailTokens } from "@avazal/mail/services/mailboxes/mail-tokens";
+import type { MailAccountId } from "@avazal/schema/mail/events";
+import { Transient } from "@avazal/schema/providers/errors";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import {
   Array as Arr,
@@ -23,27 +23,27 @@ import {
   type Schema,
   Stream,
 } from "effect";
+import { GmailConfig } from "./config";
 import {
   type AttachmentPart,
   listedAttachments,
   receivedFiles,
-} from "./attachments";
-import { BATCH_SIZE, decodeBatch, encodeBatch } from "./batch";
-import { missingInlineImages, toBody } from "./body";
-import { GmailConfig } from "./config";
+} from "./messages/attachments";
+import { missingInlineImages, toBody } from "./messages/body";
+import { emptyChangeSet, foldHistory } from "./messages/history";
+import { folderLabel, OP_LABELS, toProviderMessage } from "./messages/messages";
+import { verifiedAliases } from "./messages/send-as";
+import { rawMessage, sendRequest } from "./messages/send-request";
+import { revokeAccess } from "./revoke-access";
+import { BATCH_SIZE, decodeBatch, encodeBatch } from "./transport/batch";
 import {
   decodeJson,
   GMAIL_API_PATH,
   makeGmailTransport,
   transientRetry,
-} from "./gmail-transport";
-import { emptyChangeSet, foldHistory } from "./history";
-import { folderLabel, OP_LABELS, toProviderMessage } from "./messages";
-import { type GmailMethod, GmailQuota } from "./quota";
-import { failureFor, modifyFailureFor } from "./responses";
-import { revokeAccess } from "./revoke-access";
-import { verifiedAliases } from "./send-as";
-import { rawMessage, sendRequest } from "./send-request";
+} from "./transport/gmail-transport";
+import { type GmailMethod, GmailQuota } from "./transport/quota";
+import { failureFor, modifyFailureFor } from "./transport/responses";
 import {
   AttachmentBody,
   HistoryList,
@@ -54,7 +54,7 @@ import {
   Sent,
   SentList,
   WatchResponse,
-} from "./wire";
+} from "./transport/wire";
 
 const METADATA_QUERY = [
   "format=metadata",

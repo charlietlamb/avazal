@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { Divider } from "@avazal/ui/components/divider";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { Divider } from "@avazal/ui/components/divider/divider";
 import { memo } from "react";
 import type { OutboxEntry } from "@/chat/composer/outbox";
 import type { StreamItem } from "@/chat/stream-items";

@@ -1,7 +1,7 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail-ai";
-import type { OutboxId } from "@avazal/schema/outbox";
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { EmptyReader } from "@/components/mail/empty-reader";
 import { ReaderNotice } from "@/components/mail/reader-notice";
 import { ReaderSkeleton } from "@/components/mail/reader-skeleton";

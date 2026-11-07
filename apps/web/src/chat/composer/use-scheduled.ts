@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
+import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { scheduledQuery } from "@/chat/chat-queries";
 import type { ScheduleBody } from "@/chat/chat-write-api";

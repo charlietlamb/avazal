@@ -1,5 +1,5 @@
-import { SOFT_FILL } from "@avazal/ui/lib/button-variants";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { SOFT_FILL } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CopyIcon,

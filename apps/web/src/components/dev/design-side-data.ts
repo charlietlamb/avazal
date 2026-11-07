@@ -1,9 +1,12 @@
-import { MAIL_SUBJECTS } from "@avazal/chat-fixtures/mail-scenarios";
-import { ContactId, type ContactSummary } from "@avazal/schema/contacts";
-import { ComposeDraft, ComposeDraftId } from "@avazal/schema/mail-ai";
-import { OutboxId } from "@avazal/schema/outbox";
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { EmailAddress } from "@avazal/schema/recipient";
+import { MAIL_SUBJECTS } from "@avazal/fixtures/mail-scenarios";
+import {
+  ContactId,
+  type ContactSummary,
+} from "@avazal/schema/contacts/contacts";
+import { ComposeDraft, ComposeDraftId } from "@avazal/schema/mail/ai";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import { OutboxId } from "@avazal/schema/mail/sending/outbox";
+import { EmailAddress } from "@avazal/schema/mail/sending/recipient";
 import { Schema } from "effect";
 import { DESIGN_THREADS } from "@/components/dev/design-fixtures";
 import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";

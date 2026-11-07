@@ -1,8 +1,8 @@
 import {
   DESKTOP_CONNECT_PATH,
   DESKTOP_RETURN_PATH,
-} from "@avazal/schema/desktop-bridge";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+} from "@avazal/schema/desktop/bridge";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useState } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";

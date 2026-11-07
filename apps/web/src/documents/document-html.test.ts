@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import realCanvases from "@avazal/slack/canvas-real";
-import shapes from "@avazal/slack/canvas-shapes";
+import realCanvases from "@avazal/slack/testing/fixtures/canvas-real.json";
+import shapes from "@avazal/slack/testing/fixtures/canvas-shapes.json";
 import { Window } from "happy-dom";
 import {
   type DocumentFileHref,

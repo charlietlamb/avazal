@@ -1,4 +1,4 @@
-import type { RestoredDraft } from "@avazal/schema/outbox-api";
+import type { RestoredDraft } from "@avazal/schema/mail/api/outbox";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import { composeQuery, refreshMail, threadQuery } from "@/mail/mail-queries";

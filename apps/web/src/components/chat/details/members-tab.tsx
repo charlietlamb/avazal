@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { List } from "@avazal/ui/components/list";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { List } from "@avazal/ui/components/list/list";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";

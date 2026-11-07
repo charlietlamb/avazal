@@ -1,11 +1,14 @@
-import { ChatOperations } from "@avazal/chat/chat-operations";
-import { Rejected } from "@avazal/chat/errors";
-import { WriteContext, type WriteError } from "@avazal/chat-sync/write-context";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import { Rejected } from "@avazal/chat/domain/errors";
+import { ChatOperations } from "@avazal/chat/repositories/chat-operations";
+import {
+  WriteContext,
+  type WriteError,
+} from "@avazal/chat-sync/services/writes/write-context";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import {
   newOperationId,
   type OperationHeaders,
-} from "@avazal/schema/chat-operation-result";
+} from "@avazal/schema/chat/operations/operation-result";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect, type Schema } from "effect";
 

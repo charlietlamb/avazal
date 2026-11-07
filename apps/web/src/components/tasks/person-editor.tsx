@@ -1,5 +1,5 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { EMPTY_VALUE } from "@avazal/schema/tasks";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { EMPTY_VALUE } from "@avazal/schema/tasks/tasks";
 import type { EditorProps } from "@/components/tasks/editor-props";
 import { PeopleView } from "@/components/tasks/people-view";
 import { PickerMenu } from "@/components/tasks/picker-menu";

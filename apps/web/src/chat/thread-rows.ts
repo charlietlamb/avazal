@@ -1,8 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-read-api";
-import { plainText } from "@avazal/schema/chat-rich-text";
-import { shortcodeText } from "@avazal/schema/emoji-text";
+import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { type DayGroup, groupByDay } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/chat-view";
 import { placeholderActivity } from "@/chat/placeholders";

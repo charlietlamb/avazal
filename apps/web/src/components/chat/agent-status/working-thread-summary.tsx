@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useAgentStatusViews } from "@/components/chat/agent-status/use-agent-status-views";
 import { ThreadSummaryBar } from "@/components/chat/thread-summary-bar";
 

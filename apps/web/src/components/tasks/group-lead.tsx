@@ -1,4 +1,4 @@
-import type { TaskSource } from "@avazal/schema/tasks";
+import type { TaskSource } from "@avazal/schema/tasks/tasks";
 import { PriorityBars } from "@/components/tasks/priority-bars";
 import { priorityLevel } from "@/tasks/priority-level";
 

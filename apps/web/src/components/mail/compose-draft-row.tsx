@@ -1,4 +1,4 @@
-import type { ComposeDraft } from "@avazal/schema/mail-ai";
+import type { ComposeDraft } from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { MailRow } from "@/components/mail/mail-row";
 import { RowFace } from "@/components/mail/row-face";

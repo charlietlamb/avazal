@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { OutboxUpdate } from "@avazal/schema/outbox";
+import type { OutboxUpdate } from "@avazal/schema/mail/sending/outbox";
 import { type ActionFailed, makeMailFeed } from "@/mail/mail-feed";
 
 const event = (seq: number, payload: unknown) => ({

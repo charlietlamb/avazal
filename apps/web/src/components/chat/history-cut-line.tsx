@@ -1,11 +1,11 @@
-import type { ALL_HISTORY, HistoryDays } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ALL_HISTORY, HistoryDays } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { historyStart } from "@/chat/history-depth";
 import { useChatDirectory } from "@/components/chat/chat-context";

@@ -1,4 +1,4 @@
-import type { Attachment } from "@avazal/schema/attachment";
+import type { Attachment } from "@avazal/schema/mail/content/attachment";
 import { useMutation } from "@tanstack/react-query";
 import { type DragEvent, useReducer, useRef, useState } from "react";
 import { INLINE_ERRORS } from "@/errors/error-policy";

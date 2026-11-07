@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { toAppError } from "@/errors/app-error";

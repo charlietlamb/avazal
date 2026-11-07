@@ -1,4 +1,4 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { DraftPanel } from "@/components/mail/draft-panel";
 import { SkippedBar } from "@/components/mail/skipped-bar";
 import { WaitingLine } from "@/components/mail/waiting-line";

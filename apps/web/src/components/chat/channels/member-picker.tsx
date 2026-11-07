@@ -1,6 +1,6 @@
-import type { Member } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { RecipientField } from "@avazal/ui/components/recipient-field";
+import type { Member } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
 import { cn } from "@avazal/ui/lib/utils";
 import type { KeyboardEvent } from "react";
 import { orgsById } from "@/chat/channel-admin";

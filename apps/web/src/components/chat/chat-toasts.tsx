@@ -1,8 +1,11 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { Toast } from "@avazal/ui/components/toast";
 import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
-import { copyText } from "@avazal/ui/lib/copy-text";
-import { dismissThen, panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { Toast } from "@avazal/ui/components/toast/toast";
+import {
+  dismissThen,
+  panelToasts,
+} from "@avazal/ui/lib/notifications/panel-toasts";
+import { copyText } from "@avazal/ui/lib/text/copy-text";
 import { failureReason } from "@/chat/composer/send-failure";
 import { ToastAlertIcon, ToastBellIcon } from "@/components/chat/toast-icons";
 import { CheckIcon, CloseIcon } from "@/components/icons/app-icons";

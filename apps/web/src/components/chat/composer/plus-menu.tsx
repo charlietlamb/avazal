@@ -1,3 +1,4 @@
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -5,8 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { KbdChord } from "@avazal/ui/components/kbd";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
 import type { ComponentType, ReactElement, SVGProps } from "react";
 import { useOpenLink } from "@/chat/provider-links";

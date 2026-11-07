@@ -1,5 +1,5 @@
-import type { Capability } from "@avazal/schema/deliverability";
 import type { ConnectFailure } from "@avazal/schema/errors";
+import type { Capability } from "@avazal/schema/mail/sending/deliverability";
 import type { ErrorCopy, ErrorToast } from "@/errors/error-copy";
 
 const toastOf = (id: string, copy: ErrorCopy): ErrorToast => ({

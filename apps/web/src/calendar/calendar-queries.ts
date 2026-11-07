@@ -1,7 +1,7 @@
 import type {
   CalendarEventDetail,
   CalendarEventView,
-} from "@avazal/schema/calendar-api";
+} from "@avazal/schema/calendar/api";
 import {
   keepPreviousData,
   type QueryClient,

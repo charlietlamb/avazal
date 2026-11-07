@@ -1,4 +1,4 @@
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import { OptionSelect } from "@/components/settings/option-select";
 import { CalendarRow } from "@/components/settings/scheduling/calendar-row";
 import { SettingsCard } from "@/components/settings/settings-card";

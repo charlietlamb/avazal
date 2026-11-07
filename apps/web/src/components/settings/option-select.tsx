@@ -4,8 +4,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avazal/ui/components/ui/select";
-import { SelectContent } from "@avazal/ui/components/ui/select-content";
+} from "@avazal/ui/components/ui/select/select";
+import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
 import { cn } from "@avazal/ui/lib/utils";
 
 export const SETTINGS_SELECT_TRIGGER =

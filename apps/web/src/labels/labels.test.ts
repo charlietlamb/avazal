@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
+import {
+  LabelLimitReached,
+  LabelNameTaken,
+} from "@avazal/schema/mail/api/labels";
 import {
   FIXTURE_LABELS,
   INVESTORS,

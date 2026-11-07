@@ -1,8 +1,8 @@
-import { ChatActivityDone } from "@avazal/chat/chat-activity-done";
-import { ChatDrafts } from "@avazal/chat/chat-drafts";
-import { ChatLater } from "@avazal/chat/chat-later";
-import { ChatPreferencesStore } from "@avazal/chat/chat-preferences";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { ChatActivityDone } from "@avazal/chat/repositories/activity/chat-activity-done";
+import { ChatPreferencesStore } from "@avazal/chat/repositories/chat-preferences";
+import { ChatDrafts } from "@avazal/chat/repositories/messages/chat-drafts";
+import { ChatLater } from "@avazal/chat/repositories/messages/chat-later";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";

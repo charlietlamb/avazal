@@ -1,8 +1,11 @@
-import { linkUrls, type RichText } from "@avazal/schema/chat-rich-text";
+import {
+  linkUrls,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import {
   LINK_ICON_PATH,
   LINK_IMAGE_PATH,
-} from "@avazal/schema/link-titles-api";
+} from "@avazal/schema/mail/api/link-titles";
 
 export type LinkIconScheme = "light" | "dark";
 

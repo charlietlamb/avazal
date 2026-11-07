@@ -3,8 +3,8 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { clock12, weekdayClock } from "@avazal/ui/lib/time-label";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { clock12, weekdayClock } from "@avazal/ui/lib/time/time-label";
 import {
   REMINDER_PRESETS,
   type ReminderPreset,

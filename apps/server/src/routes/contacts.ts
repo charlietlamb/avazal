@@ -1,6 +1,6 @@
-import { ContactBook } from "@avazal/contacts/contact-book";
-import { ContactSearch } from "@avazal/contacts/contact-search";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { ContactBook } from "@avazal/contacts/services/contact-book";
+import { ContactSearch } from "@avazal/contacts/services/contact-search";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";

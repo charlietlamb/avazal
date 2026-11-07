@@ -1,5 +1,5 @@
-import type { DocumentOperation } from "@avazal/schema/document-sync";
-import type { Document } from "@avazal/schema/documents";
+import type { Document } from "@avazal/schema/documents/documents";
+import type { DocumentOperation } from "@avazal/schema/documents/sync";
 import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";

@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
-import { makeConnectionsMemory } from "@avazal/auth/connections";
-import { Membership } from "@avazal/auth/membership";
-import { ChatLookupsLive } from "@avazal/chat/chat-lookups";
-import { ChatTokensLive } from "@avazal/chat-sync/chat-tokens";
+import { makeConnectionsMemory } from "@avazal/auth/connections/connections";
+import { Membership } from "@avazal/auth/membership/membership";
+import { ChatLookupsLive } from "@avazal/chat/repositories/chat-lookups";
+import { ChatTokensLive } from "@avazal/chat-sync/services/connections/chat-tokens";
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
@@ -12,8 +12,8 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { DocumentSourceRef } from "@avazal/schema/document-sync";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { DocumentSourceRef } from "@avazal/schema/documents/sync";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";

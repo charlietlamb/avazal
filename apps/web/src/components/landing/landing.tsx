@@ -1,6 +1,6 @@
-import { Dither } from "@avazal/ui/components/ui/dither";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
-import { LANDING_DITHER } from "@avazal/ui/lib/dither-presets";
+import { Dither } from "@avazal/ui/components/ui/dither/dither";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { LANDING_DITHER } from "@avazal/ui/lib/theme/dither-presets";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";

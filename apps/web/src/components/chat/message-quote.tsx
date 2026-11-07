@@ -1,6 +1,6 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { plainText } from "@avazal/schema/chat-rich-text";
-import { clock12 } from "@avazal/ui/lib/time-label";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   conversationTitle,

@@ -1,16 +1,16 @@
-import { TaskViewStore } from "@avazal/chat/task-views";
-import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
-import { ChatTabTitles } from "@avazal/chat-sync/chat-tab-titles";
-import { TaskCommentsService } from "@avazal/chat-sync/task-comments";
-import { AvazalApi } from "@avazal/schema/avazal-api";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { TaskViewStore } from "@avazal/chat/repositories/surfaces/task-views";
+import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
+import { ChatTabTitles } from "@avazal/chat-sync/services/surfaces/chat-tab-titles";
+import { TaskCommentsService } from "@avazal/chat-sync/services/tasks/task-comments";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type {
   CanvasDirectory,
   FileFilter,
   FileSort,
-} from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/surfaces";
 import { CurrentMember, type Session } from "@avazal/schema/principal";
-import { taskViewKey } from "@avazal/schema/tasks";
+import { taskViewKey } from "@avazal/schema/tasks/tasks";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { answered, stored } from "./chat-errors";

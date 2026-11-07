@@ -1,5 +1,5 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import { Button } from "@avazal/ui/components/button";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { UnpluggedIcon } from "@/components/chat/chat-icons";

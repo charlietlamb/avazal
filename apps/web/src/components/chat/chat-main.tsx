@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView } from "@/chat/chat-view";
 import { workspaceState } from "@/chat/workspace-state";

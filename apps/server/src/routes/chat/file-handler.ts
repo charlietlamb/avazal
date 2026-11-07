@@ -1,9 +1,9 @@
-import type { FileVariant } from "@avazal/chat/chat-provider-types";
-import type { ChatReads } from "@avazal/chat/chat-reads";
-import type { FileUnreachable } from "@avazal/chat/errors";
-import type { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
-import type { WriteError } from "@avazal/chat-sync/write-context";
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { FileUnreachable } from "@avazal/chat/domain/errors";
+import type { FileVariant } from "@avazal/chat/ports/chat-provider-types";
+import type { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import type { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
+import type { WriteError } from "@avazal/chat-sync/services/writes/write-context";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { CurrentMember } from "@avazal/schema/principal";
 import {
   HttpApiError,

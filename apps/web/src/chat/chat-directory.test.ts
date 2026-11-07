@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { Member } from "@avazal/schema/chat";
-import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { Member } from "@avazal/schema/chat/chat";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { firstName, firstWord, membersById } from "@/chat/chat-directory";
 
 const maya: Member = {

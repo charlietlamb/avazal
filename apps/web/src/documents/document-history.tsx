@@ -1,5 +1,8 @@
-import type { DocumentId, DocumentRevisionId } from "@avazal/schema/documents";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type {
+  DocumentId,
+  DocumentRevisionId,
+} from "@avazal/schema/documents/documents";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useState } from "react";
 import { DocumentHistoryList } from "@/documents/document-history-list";
 import { DocumentRevisionPreview } from "@/documents/document-revision-preview";

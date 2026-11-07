@@ -1,13 +1,13 @@
 import type {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
-import type {
   SearchHas,
   SearchSort,
   SearchType,
-} from "@avazal/schema/chat-search-api";
+} from "@avazal/schema/chat/api/search";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
 import type { SearchInput } from "@/chat/directory-api";
 
 export const SEARCH_TYPES = [

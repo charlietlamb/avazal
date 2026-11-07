@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import type { MessagePlace } from "@/chat/message-ui-store";
 import { createStore, useStore } from "@/lib/external-store";
 

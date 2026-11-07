@@ -1,8 +1,8 @@
 import { Schema } from "effect";
-import { EventTime } from "../calendar";
-import { ConversationKind } from "../chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat-ids";
-import { DocumentId } from "../documents";
+import { EventTime } from "../calendar/calendar";
+import { ConversationKind } from "../chat/chat";
+import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import { DocumentId } from "../documents/documents";
 import { FileProvider } from "./object-ref";
 
 const Base = { url: Schema.String, title: Schema.String };

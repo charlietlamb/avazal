@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
-import { AiQueue } from "@avazal/ai/ai-queue";
-import { Classifier } from "@avazal/ai/classify";
-import { DraftReply } from "@avazal/ai/draft-reply";
+import { Classifier } from "@avazal/ai/services/classification/classify";
+import { DraftReply } from "@avazal/ai/services/drafts/draft-reply";
+import { AiQueue } from "@avazal/ai/services/queue/ai-queue";
 import type { Delivery, JobQueueShape, Outcome } from "@avazal/jobs";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer, Ref } from "effect";

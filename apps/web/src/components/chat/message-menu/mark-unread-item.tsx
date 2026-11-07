@@ -1,4 +1,4 @@
-import { DropdownMenuShortcut } from "@avazal/ui/components/dropdown-menu";
+import { DropdownMenuShortcut } from "@avazal/ui/components/overlays/dropdown-menu";
 import { UnreadIcon } from "@/components/chat/chat-icons";
 import { useMessage } from "@/components/chat/message/message-context";
 import { MessageMenuIcon } from "@/components/chat/message-menu/message-menu-icon";

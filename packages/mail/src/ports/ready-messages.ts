@@ -1,5 +1,5 @@
-import type { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
-import type { Transient } from "@avazal/schema/provider-errors";
+import type { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
+import type { Transient } from "@avazal/schema/providers/errors";
 import { Context, Effect, Layer } from "effect";
 import type { Priority } from "./mail-provider";
 

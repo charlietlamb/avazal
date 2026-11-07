@@ -1,7 +1,7 @@
 import {
   HEADER_BAR_SIZE,
   HeaderBarContext,
-} from "@avazal/ui/lib/header-bar-styles";
+} from "@avazal/ui/lib/styles/navigation/header-bar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

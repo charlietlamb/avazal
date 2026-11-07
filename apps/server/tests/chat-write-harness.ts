@@ -1,8 +1,7 @@
 import { Auth } from "@avazal/auth";
-import { ChatAccounts } from "@avazal/chat/chat-accounts";
-import { ChatStore } from "@avazal/chat/chat-store";
-import { id } from "@avazal/chat-fixtures/chat-board-builders";
-import { ChatSync } from "@avazal/chat-sync/chat-sync";
+import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
+import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -10,14 +9,15 @@ import {
   chatWorkspace,
   user,
 } from "@avazal/db/schema";
-import type { ImportMode } from "@avazal/schema/chat";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
+import { id } from "@avazal/fixtures/chat-board-builders";
+import type { ImportMode } from "@avazal/schema/chat/chat";
 import {
   type ChatWorkspaceId,
   toConversationId,
   toWorkspaceId,
-} from "@avazal/schema/chat-ids";
-import { SlackFake } from "@avazal/slack-fake";
-import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+} from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/testing/auth-session";
 import { eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";

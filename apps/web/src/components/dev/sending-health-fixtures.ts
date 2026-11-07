@@ -1,4 +1,7 @@
-import type { DomainHealth, HealthItem } from "@avazal/schema/deliverability";
+import type {
+  DomainHealth,
+  HealthItem,
+} from "@avazal/schema/mail/sending/deliverability";
 import type { SendingHealthState } from "@/components/dev/dev-states";
 
 const DOMAIN = "avazal.com";

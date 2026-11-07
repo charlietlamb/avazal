@@ -1,8 +1,8 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailComposeDraft, mailOutbox } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { ComposeDrafts } from "@avazal/mail/repositories/sealing/sealed-drafts";
 import { count, eq } from "drizzle-orm";
 import {
   Chunk,

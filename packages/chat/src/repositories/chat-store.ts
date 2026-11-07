@@ -1,8 +1,8 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
-import type { ChatFeedEvent } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Runtime } from "effect";
 import type { ChatChange, ChatChangeOf } from "../domain/changes";
@@ -10,7 +10,7 @@ import {
   type ApplyContext,
   loadAccountsByMember,
   loadConversations,
-} from "./apply-context";
+} from "./apply/apply-context";
 import {
   removeConversation,
   setConversationMember,
@@ -19,15 +19,15 @@ import {
   setReadCursor,
   setThreadState,
   upsertConversation,
-} from "./apply-conversations";
-import { deleteMessage, pinMessage } from "./apply-message-lifecycle";
-import { glimpseMessages, upsertMessages } from "./apply-messages";
-import { markLiveMessages } from "./apply-messages-live";
+} from "./apply/apply-conversations";
+import { deleteMessage, pinMessage } from "./apply/apply-message-lifecycle";
+import { glimpseMessages, upsertMessages } from "./apply/apply-messages";
+import { markLiveMessages } from "./apply/apply-messages-live";
 import {
   addReaction,
   removeReaction,
   replaceReactions,
-} from "./apply-reactions";
+} from "./apply/apply-reactions";
 import {
   changeEmoji,
   deleteFile,
@@ -37,9 +37,9 @@ import {
   upsertFile,
   upsertMember,
   upsertOrg,
-} from "./apply-workspace";
+} from "./apply/apply-workspace";
 import { appendChatEvents } from "./chat-events";
-import { MemberNames, MemberNamesLive } from "./member-names";
+import { MemberNames, MemberNamesLive } from "./members/member-names";
 
 type Handler<Tag extends ChatChange["_tag"]> = (
   context: ApplyContext,

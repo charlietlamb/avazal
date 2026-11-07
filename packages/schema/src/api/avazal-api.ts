@@ -1,0 +1,66 @@
+import { HttpApi } from "@effect/platform";
+import { BillingApi } from "../billing";
+import { CalendarApi } from "../calendar/api";
+import { SchedulingApi } from "../calendar/scheduling";
+import { ChangeRequestsApi } from "../change-requests";
+import { ChatChannelsApi } from "../chat/api/channels";
+import { ChatEventsApi } from "../chat/api/events";
+import { ChatPeopleApi } from "../chat/api/people";
+import { ChatReadApi } from "../chat/api/read";
+import { RealtimeApi } from "../chat/api/realtime";
+import { ChatSearchApi } from "../chat/api/search";
+import { ChatSavedApi, ChatSurfacesApi } from "../chat/api/surfaces";
+import { ChatWebhooksApi } from "../chat/api/webhooks";
+import { ChatWorkspacesApi } from "../chat/api/workspaces";
+import { ChatWriteApi } from "../chat/api/write";
+import { NoticesApi } from "../chat/notices/notice";
+import { ContactsApi } from "../contacts/api";
+import { DocumentsApi } from "../documents/api";
+import { AttachmentsApi } from "../mail/api/attachments";
+import { ComposeApi } from "../mail/api/compose";
+import { DraftsApi } from "../mail/api/drafts";
+import { MailEventsApi } from "../mail/api/events";
+import { ImagesApi } from "../mail/api/images";
+import { InboxApi } from "../mail/api/inbox";
+import { LabelsApi } from "../mail/api/labels";
+import { LinkTitlesApi } from "../mail/api/link-titles";
+import { OutboxApi } from "../mail/api/outbox";
+import { WebhooksApi } from "../mail/api/webhooks";
+import { SendingHealthApi } from "../mail/sending/sending-health";
+import { MailSettingsApi } from "../mail/settings";
+import { OrganizationApi } from "../organization";
+import { RefsApi } from "../refs/refs-api";
+
+export class AvazalApi extends HttpApi.make("avazal")
+  .add(DocumentsApi)
+  .add(InboxApi)
+  .add(LabelsApi)
+  .add(DraftsApi)
+  .add(ComposeApi)
+  .add(OutboxApi)
+  .add(AttachmentsApi)
+  .add(ImagesApi)
+  .add(LinkTitlesApi)
+  .add(MailEventsApi)
+  .add(MailSettingsApi)
+  .add(SendingHealthApi)
+  .add(OrganizationApi)
+  .add(BillingApi)
+  .add(ChangeRequestsApi)
+  .add(SchedulingApi)
+  .add(ContactsApi)
+  .add(CalendarApi)
+  .add(RefsApi)
+  .add(ChatWorkspacesApi)
+  .add(ChatReadApi)
+  .add(ChatPeopleApi)
+  .add(ChatChannelsApi)
+  .add(ChatSearchApi)
+  .add(ChatSavedApi)
+  .add(ChatSurfacesApi)
+  .add(ChatEventsApi)
+  .add(NoticesApi)
+  .add(ChatWriteApi)
+  .add(RealtimeApi)
+  .add(ChatWebhooksApi)
+  .add(WebhooksApi) {}

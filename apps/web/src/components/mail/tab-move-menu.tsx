@@ -1,4 +1,4 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +8,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { DoneIcon } from "@/components/icons/app-icons";

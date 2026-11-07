@@ -1,4 +1,4 @@
-import { Notice } from "@avazal/ui/components/notice";
+import { Notice } from "@avazal/ui/components/notice/notice";
 import type { ReactNode } from "react";
 import { ReaderHeader } from "@/components/mail/reader-header";
 

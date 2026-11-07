@@ -1,4 +1,4 @@
-import type { ChatCapabilities } from "@avazal/schema/chat";
+import type { ChatCapabilities } from "@avazal/schema/chat/chat";
 import {
   type QueryClient,
   useQueries,

@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Outbox, OutboxEntry, OutboxStatus } from "@/chat/composer/outbox";
 import type { SendFailureStatus } from "@/chat/composer/send-failure";
 

@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { EmailAddress } from "@avazal/schema/recipient";
-import type { SendAsAlias, SendAsAliases } from "@avazal/schema/send-as";
+import { EmailAddress } from "@avazal/schema/mail/sending/recipient";
+import type {
+  SendAsAlias,
+  SendAsAliases,
+} from "@avazal/schema/mail/sending/send-as";
 import { aliasLabel, chosenAlias, showsFromPicker } from "@/mail/send-as";
 
 const alias = (

@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { createContext, use } from "react";
 import type { Speaker } from "@/chat/chat-directory";
 import type { MessageActions } from "@/chat/message-mutations";

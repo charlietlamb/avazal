@@ -1,4 +1,4 @@
-import type { Workspace } from "@avazal/schema/chat";
+import type { Workspace } from "@avazal/schema/chat/chat";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { disconnectCopy } from "@/chat/workspace-copy";
 

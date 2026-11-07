@@ -1,4 +1,4 @@
-import { pluralForm } from "@avazal/ui/lib/plural";
+import { pluralForm } from "@avazal/ui/lib/text/plural";
 import type { ChannelRow } from "@/settings/slack-import-rows";
 
 export const CHANNEL_FILTERS = ["all", "on", "off", "external"] as const;

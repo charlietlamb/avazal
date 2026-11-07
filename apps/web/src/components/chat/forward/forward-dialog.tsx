@@ -1,4 +1,4 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { useForward } from "@/components/chat/composer/forward-context";

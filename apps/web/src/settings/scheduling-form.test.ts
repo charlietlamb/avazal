@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { TimeZone, type WeeklyRange } from "@avazal/schema/scheduling";
+import { TimeZone, type WeeklyRange } from "@avazal/schema/calendar/scheduling";
 import { Schema } from "effect";
 import {
   addRange,

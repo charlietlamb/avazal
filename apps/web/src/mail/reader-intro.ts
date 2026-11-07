@@ -1,4 +1,3 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
 import type {
   Folder,
   InboxTab,
@@ -6,8 +5,9 @@ import type {
   Tab,
   TabCounts,
   ThreadRow,
-} from "@avazal/schema/mail-ai";
-import { plural } from "@avazal/ui/lib/plural";
+} from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { plural } from "@avazal/ui/lib/text/plural";
 import type { CommandId } from "@/mail/keymap";
 import { type MailView, matchView } from "@/mail/mail-view";
 

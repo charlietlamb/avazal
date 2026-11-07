@@ -1,4 +1,4 @@
-import type { OutboxId } from "@avazal/schema/outbox";
+import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import type { ComposeTarget } from "@/mail/mail-search";

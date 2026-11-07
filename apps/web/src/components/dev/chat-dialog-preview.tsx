@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useState } from "react";
 import { archiveCopy, leaveCopy } from "@/chat/channel-copy";
 import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";

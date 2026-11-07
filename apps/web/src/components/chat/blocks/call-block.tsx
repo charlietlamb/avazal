@@ -1,5 +1,5 @@
-import { plural } from "@avazal/ui/lib/plural";
-import { clock12 } from "@avazal/ui/lib/time-label";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import type { AppCall } from "@/chat/app-content/app-content";
 import { durationLabel } from "@/chat/huddle-text";
 import type { BlockProps } from "@/components/chat/blocks/block-props";

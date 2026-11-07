@@ -1,4 +1,4 @@
-import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 
 export function useTabBarHidden() {

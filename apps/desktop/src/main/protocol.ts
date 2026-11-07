@@ -1,6 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, relative, resolve } from "node:path";
-import { DESKTOP_READ_ID } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_READ_ID } from "@avazal/schema/desktop/bridge";
 import { ServerUnreachable } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { net, protocol } from "electron";

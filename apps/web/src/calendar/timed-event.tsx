@@ -1,5 +1,5 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import { clock24 } from "@avazal/ui/lib/time-label";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import { clock24 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { type CSSProperties, use } from "react";
 import type { TimedBlock } from "@/calendar/calendar-layout";

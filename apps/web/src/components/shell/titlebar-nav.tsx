@@ -1,5 +1,5 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
-import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { useRouter } from "@tanstack/react-router";
 import { BackGlyph, ForwardGlyph } from "@/components/tabs/tab-icons";
 import { useHistoryMoves } from "@/tabs/use-history-moves";

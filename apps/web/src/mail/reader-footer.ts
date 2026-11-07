@@ -1,4 +1,4 @@
-import type { ThreadDetail, Waiting } from "@avazal/schema/mail-ai";
+import type { ThreadDetail, Waiting } from "@avazal/schema/mail/ai";
 
 export type ReaderFooter =
   | { readonly kind: "none" }

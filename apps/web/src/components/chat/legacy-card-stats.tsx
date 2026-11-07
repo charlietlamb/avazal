@@ -1,4 +1,4 @@
-import type { CardField } from "@avazal/schema/chat-message";
+import type { CardField } from "@avazal/schema/chat/messages/message";
 import { LegacyStatusDot } from "@/components/chat/legacy-status-dot";
 import { RichTextView } from "@/components/chat/rich-text";
 

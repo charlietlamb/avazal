@@ -1,15 +1,15 @@
 import type {
   CalendarProviderShape,
   EventChanges,
-} from "@avazal/calendar/calendar-provider";
+} from "@avazal/calendar/ports/calendar-provider";
 import type { Database } from "@avazal/db/client";
-import { makeId } from "@avazal/ids";
 import {
   type Hold,
   type HoldExpiry,
   HoldsUnavailable,
-} from "@avazal/schema/holds";
-import type { ProposedSlot } from "@avazal/schema/mail-ai";
+} from "@avazal/schema/calendar/holds";
+import { makeId } from "@avazal/schema/ids/make-id";
+import type { ProposedSlot } from "@avazal/schema/mail/ai";
 import { DateTime, Duration, Effect, Option } from "effect";
 import { holdEventId, holdTitle } from "../domain/hold";
 import type { PreferencesShape } from "../preferences";

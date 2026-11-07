@@ -3,7 +3,7 @@ import type {
   DomainHealth,
   HealthItem,
   RampProgress,
-} from "@avazal/schema/deliverability";
+} from "@avazal/schema/mail/sending/deliverability";
 import {
   checkableDomains,
   checkedLabel,

@@ -1,4 +1,7 @@
-import { formatSize, type ReceivedAttachment } from "@avazal/schema/attachment";
+import {
+  formatSize,
+  type ReceivedAttachment,
+} from "@avazal/schema/mail/content/attachment";
 import { cn, SPIN } from "@avazal/ui/lib/utils";
 import { FileIcon, SpinnerIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";

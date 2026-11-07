@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ConversationId } from "@avazal/schema/chat-ids";
+import { ConversationId } from "@avazal/schema/chat/ids";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ChannelRow } from "@/settings/slack-import-rows";
 import { ChannelImportList } from "./channel-import-list";

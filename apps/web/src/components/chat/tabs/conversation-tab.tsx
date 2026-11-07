@@ -1,4 +1,4 @@
-import { Tabs } from "@avazal/ui/components/tabs";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { panelSearch } from "@/chat/chat-search-patches";

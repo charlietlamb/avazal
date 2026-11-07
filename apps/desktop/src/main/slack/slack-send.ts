@@ -1,8 +1,8 @@
 import type {
   SlackSendOutcome,
   SlackSendRequest,
-} from "@avazal/schema/desktop-slack-send";
-import { postMessageForm } from "@avazal/slack/post-params";
+} from "@avazal/schema/desktop/slack-send";
+import { postMessageForm } from "@avazal/slack/mapping/messages/post-params";
 import { Context, Effect, Layer, Schema } from "effect";
 import { ImportApi } from "./import-api";
 import { sessionTeam } from "./session-team";

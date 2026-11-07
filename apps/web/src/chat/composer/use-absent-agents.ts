@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { absentAgents, absentNotice } from "@/chat/composer/absent-mentions";
 import { useDirectoryBackend } from "@/chat/directory-backend";

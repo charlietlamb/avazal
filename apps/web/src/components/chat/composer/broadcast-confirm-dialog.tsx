@@ -1,4 +1,4 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import { useQueryClient } from "@tanstack/react-query";
 import { conversationTitle, isDirect } from "@/chat/chat-directory";
 import { conversationQuery } from "@/chat/chat-queries";

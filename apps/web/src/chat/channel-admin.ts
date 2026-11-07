@@ -1,11 +1,11 @@
-import type { ChatOrg, Conversation, Member } from "@avazal/schema/chat";
-import { ChannelName } from "@avazal/schema/chat-channels-api";
+import { ChannelName } from "@avazal/schema/chat/api/channels";
 import type {
   ConversationDetail,
   SidebarRow,
-} from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/api/read";
+import type { ChatOrg, Conversation, Member } from "@avazal/schema/chat/chat";
 import { matchesWords } from "@avazal/schema/match";
-import { fullDate } from "@avazal/ui/lib/time-label";
+import { fullDate } from "@avazal/ui/lib/time/time-label";
 import { Schema } from "effect";
 
 export const CHANNEL_NAME_MAX = 80;

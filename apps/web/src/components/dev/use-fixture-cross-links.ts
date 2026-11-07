@@ -1,8 +1,8 @@
 import {
   launchTracker,
   PILOT_PLAN_FILE,
-} from "@avazal/chat-fixtures/chat-board-surfaces";
-import { ExternalId } from "@avazal/schema/chat-ids";
+} from "@avazal/fixtures/chat-board-surfaces";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";

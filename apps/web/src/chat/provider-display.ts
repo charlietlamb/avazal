@@ -1,4 +1,4 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 
 export const PROVIDER_LABEL: Readonly<Record<ChatProviderId, string>> = {
   slack: "Slack",

@@ -2,7 +2,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { ChoiceItem } from "@/components/chat/search/choice-item";
 import { FilterChip } from "@/components/chat/search/filter-chip";
 

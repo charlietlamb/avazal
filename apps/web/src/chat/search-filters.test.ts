@@ -3,7 +3,7 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import {
   chipLabel,
   clearFilters,

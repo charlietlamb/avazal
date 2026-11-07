@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { TrashIcon } from "@phosphor-icons/react";
 import { AttachButton } from "@/components/mail/attach-button";
 import { SendButton } from "@/components/mail/send-button";

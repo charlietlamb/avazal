@@ -65,7 +65,7 @@ Slack's public API has no view writes. Slack's own client keeps views with `list
 
 `lists.views.create` needs `type` (`table`), takes the same parameters, and answers the new view's `id`. `lists.views.delete` takes `list_id` and `id`.
 
-Mapping (`packages/slack/src/mapping/list-view-filters.ts`): `contains` is Contains on text columns and Is elsewhere, `does_not_contain` is IsNot, `is_empty` / `is_not_empty` are Empty / NotEmpty, `less_than` / `greater_than` with a `YYYY-MM-DD` value are Before / After. Anything else is dropped on read.
+Mapping (`packages/slack/src/mapping/lists/list-view-filters.ts`): `contains` is Contains on text columns and Is elsewhere, `does_not_contain` is IsNot, `is_empty` / `is_not_empty` are Empty / NotEmpty, `less_than` / `greater_than` with a `YYYY-MM-DD` value are Before / After. Anything else is dropped on read.
 
 Behaviour, the same as Slack's own Save:
 
@@ -75,7 +75,7 @@ Behaviour, the same as Slack's own Save:
 - Person filters offer "me", saved to Slack as `viewer`.
 - In a browser there is no Slack session, so views stay local and Save view doesn't show.
 
-The desktop call is `writeSlackListView` (`packages/schema/src/desktop-slack-list-views.ts`); `apps/desktop/src/main/slack/slack-list-views.ts` encodes it with `slackViewParams`. The Slack fake implements both methods and reads them back through `files.info`.
+The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-list-views.ts`); `apps/desktop/src/main/slack/slack-list-views.ts` encodes it with `slackViewParams`. The Slack fake implements both methods and reads them back through `files.info`.
 
 ## Layout (01, full-app-*)
 

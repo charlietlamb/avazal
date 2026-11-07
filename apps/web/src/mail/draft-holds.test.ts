@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Hold } from "@avazal/schema/holds";
+import type { Hold } from "@avazal/schema/calendar/holds";
 import { allHeld, anyHeld, holdStates } from "@/mail/draft-holds";
 
 const hold = (label: string, state: Hold["state"]): Hold => ({

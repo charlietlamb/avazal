@@ -1,5 +1,5 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { IconButton } from "@avazal/ui/components/icon-button";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { validateChatSearch } from "@/chat/chat-search";

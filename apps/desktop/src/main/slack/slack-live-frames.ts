@@ -1,10 +1,10 @@
-import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
 import {
   AGENT_STATUS_MESSAGES_MAX,
   AGENT_STATUS_TEXT_MAX,
   agentStatusTtl,
   type SlackAgentStatusSeen,
-} from "@avazal/schema/chat-realtime-api";
+} from "@avazal/schema/chat/api/realtime";
+import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
 import { Schema } from "effect";
 
 const MS_PER_SECOND = 1000;

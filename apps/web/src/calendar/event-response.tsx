@@ -1,11 +1,11 @@
-import type { Attendee } from "@avazal/schema/calendar";
-import { Button } from "@avazal/ui/components/button";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
+import { Button } from "@avazal/ui/components/buttons/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RESPONSES, responseLabel } from "@/calendar/event-details";

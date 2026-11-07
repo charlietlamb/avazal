@@ -1,6 +1,6 @@
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { Link } from "@tanstack/react-router";
 import { panelSearch } from "@/chat/chat-search-patches";
 import { fileTitle } from "@/chat/file-kinds";

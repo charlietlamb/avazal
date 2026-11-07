@@ -1,4 +1,4 @@
-import type { DraftKey } from "@avazal/schema/chat-saved";
+import type { DraftKey } from "@avazal/schema/chat/messages/saved";
 import type { ComposerAttachment } from "@/chat/composer/composer-state";
 
 type Attachments = readonly ComposerAttachment[];

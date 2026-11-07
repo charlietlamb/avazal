@@ -1,5 +1,5 @@
-import { EmailAddress } from "@avazal/schema/recipient";
-import type { ComposeSenders } from "@avazal/schema/send-as";
+import { EmailAddress } from "@avazal/schema/mail/sending/recipient";
+import type { ComposeSenders } from "@avazal/schema/mail/sending/send-as";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";

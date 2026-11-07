@@ -1,5 +1,5 @@
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 
 export type RowSync = "ready" | "waiting" | "active";
 

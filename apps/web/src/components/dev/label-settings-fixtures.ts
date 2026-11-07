@@ -1,4 +1,4 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
+import type { SmartLabel } from "@avazal/schema/mail/ai";
 import type { LabelSettingsState } from "@/components/dev/dev-states";
 import {
   FIXTURE_LABELS,

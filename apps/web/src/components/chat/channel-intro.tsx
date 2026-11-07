@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { conversationTitle, memberName } from "@/chat/chat-directory";

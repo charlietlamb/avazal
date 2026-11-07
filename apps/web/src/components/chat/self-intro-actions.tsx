@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useState } from "react";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { StatusDialog } from "@/components/chat/status/status-dialog";

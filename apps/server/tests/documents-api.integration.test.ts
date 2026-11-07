@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { Document, FileNode } from "@avazal/schema/documents";
+import { Document, FileNode } from "@avazal/schema/documents/documents";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Schema } from "effect";
 import { ApiHarness, apiClient } from "./api-client";

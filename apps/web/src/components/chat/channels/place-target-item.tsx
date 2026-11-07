@@ -1,4 +1,4 @@
-import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
+import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
 import { SmallCheckIcon } from "@/components/chat/chat-icons";
 

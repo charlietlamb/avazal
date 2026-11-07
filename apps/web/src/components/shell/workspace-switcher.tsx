@@ -3,7 +3,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { CheckIcon } from "@phosphor-icons/react";
 import { OrganizationLogo } from "@/components/shell/organization-logo";

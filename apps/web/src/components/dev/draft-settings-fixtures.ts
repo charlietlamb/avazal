@@ -1,4 +1,4 @@
-import type { AiSettings } from "@avazal/schema/mail-ai";
+import type { AiSettings } from "@avazal/schema/mail/ai";
 import type { DraftSettingsFixture } from "@/components/dev/dev-states";
 import { settle } from "@/components/dev/settle";
 import type { DraftSettingsActions } from "@/drafts/draft-settings-state";

@@ -1,4 +1,4 @@
-import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop/bridge";
 import type { BetterAuthPlugin } from "better-auth";
 import {
   APIError,

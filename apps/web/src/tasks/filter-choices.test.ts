@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
-import { ConversationId } from "@avazal/schema/chat-ids";
-import type { TaskField, TaskSource } from "@avazal/schema/tasks";
+import { launchTracker } from "@avazal/fixtures/chat-board-surfaces";
+import { ConversationId } from "@avazal/schema/chat/ids";
+import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { describeFilter, filterChoices } from "@/tasks/filter-choices";
 
 const source: TaskSource = {

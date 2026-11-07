@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
 export function useConversationById() {

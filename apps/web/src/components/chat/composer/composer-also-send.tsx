@@ -1,4 +1,4 @@
-import { Checkbox } from "@avazal/ui/components/checkbox";
+import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
 import { cn } from "@avazal/ui/lib/utils";
 import { useId } from "react";
 import { useComposer } from "@/components/chat/composer/composer-context";

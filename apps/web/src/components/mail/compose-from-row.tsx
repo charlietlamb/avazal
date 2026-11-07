@@ -1,11 +1,11 @@
-import type { SendAsAliases } from "@avazal/schema/send-as";
+import type { SendAsAliases } from "@avazal/schema/mail/sending/send-as";
 import {
   Select,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avazal/ui/components/ui/select";
-import { SelectContent } from "@avazal/ui/components/ui/select-content";
+} from "@avazal/ui/components/ui/select/select";
+import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
 import { ComposeField, FIELD_LABEL } from "@/components/mail/compose-field";
 import { aliasLabel, chosenAlias } from "@/mail/send-as";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   sharedFileIds,
   sharedMessageContent,

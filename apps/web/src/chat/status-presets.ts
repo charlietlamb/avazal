@@ -3,7 +3,7 @@ import {
   localDateTime,
   weekday,
   zonedInstant,
-} from "@avazal/schema/zoned-time";
+} from "@avazal/schema/time/zoned-time";
 
 const MINUTE_MS = 60_000;
 const END_OF_DAY = { hour: 23, minute: 59 } as const;

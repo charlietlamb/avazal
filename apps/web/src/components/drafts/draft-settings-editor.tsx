@@ -1,4 +1,4 @@
-import type { AiSettings } from "@avazal/schema/mail-ai";
+import type { AiSettings } from "@avazal/schema/mail/ai";
 import { DraftSettingsCard } from "@/components/drafts/draft-settings-card";
 import { DraftSettingsFrame } from "@/components/drafts/draft-settings-frame";
 import { LeaveGuard } from "@/components/settings/leave-guard";

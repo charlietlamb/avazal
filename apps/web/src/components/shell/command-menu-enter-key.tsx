@@ -1,5 +1,5 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { CommandShortcut } from "@avazal/ui/components/ui/command";
+import { CommandShortcut } from "@avazal/ui/components/ui/dialog/command";
 
 export function CommandMenuEnterKey() {
   return (

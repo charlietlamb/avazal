@@ -1,4 +1,4 @@
-import type { Task } from "@avazal/schema/tasks";
+import type { Task } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { CommentGlyph, PencilGlyph } from "@/components/tasks/sheet-icons";
 

@@ -1,8 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";

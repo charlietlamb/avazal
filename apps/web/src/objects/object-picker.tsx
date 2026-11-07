@@ -2,7 +2,7 @@ import {
   isPaneSummary,
   type PaneSummary,
 } from "@avazal/schema/refs/object-summary";
-import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import {
   type ComponentProps,
   type KeyboardEvent,

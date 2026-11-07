@@ -1,16 +1,16 @@
-import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
-import type { FollowedThreadsSnapshot } from "@avazal/schema/chat-followed-threads";
-import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type {
+  SlackAgentStatusSeen,
+  SlackTypingSeen,
+} from "@avazal/schema/chat/api/realtime";
+import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type {
   ImportBackfill,
   ImportPlanConversation,
   MessageImportBatch,
-} from "@avazal/schema/chat-message-import";
-import type {
-  SlackAgentStatusSeen,
-  SlackTypingSeen,
-} from "@avazal/schema/chat-realtime-api";
-import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
+} from "@avazal/schema/chat/messages/import";
+import type { FollowedThreadsSnapshot } from "@avazal/schema/chat/sidebar/followed-threads";
+import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
 import { Effect, Layer, Option } from "effect";
 import { ImportApi } from "./import-api";
 import { ImportRejected } from "./import-api-errors";

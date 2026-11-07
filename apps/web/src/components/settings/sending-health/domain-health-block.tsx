@@ -1,4 +1,4 @@
-import type { DomainHealth } from "@avazal/schema/deliverability";
+import type { DomainHealth } from "@avazal/schema/mail/sending/deliverability";
 import { DomainCard } from "@/components/settings/sending-health/domain-card";
 import { HealthGroupList } from "@/components/settings/sending-health/health-group-list";
 import { PostmasterGroup } from "@/components/settings/sending-health/postmaster-group";

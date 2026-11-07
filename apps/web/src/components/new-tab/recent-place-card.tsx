@@ -1,5 +1,5 @@
-import { plural } from "@avazal/ui/lib/plural";
-import { shortAge } from "@avazal/ui/lib/time-label";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { shortAge } from "@avazal/ui/lib/time/time-label";
 import { useQuery } from "@tanstack/react-query";
 import { messagesQuery } from "@/chat/chat-queries";
 import type { RecentPlace } from "@/command-menu/recent-places";

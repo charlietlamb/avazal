@@ -1,6 +1,6 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useMutation } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useServiceLabel } from "@/components/chat/chat-context";

@@ -1,12 +1,12 @@
-import type { HoldExpiry } from "@avazal/schema/holds";
-import { Button } from "@avazal/ui/components/button";
+import type { HoldExpiry } from "@avazal/schema/calendar/holds";
+import { Button } from "@avazal/ui/components/buttons/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { CalendarCheckIcon } from "@phosphor-icons/react";
 import { HOLD_EXPIRIES } from "@/mail/draft-holds";

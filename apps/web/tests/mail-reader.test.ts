@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ThreadDetail, ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadDetail, ThreadMessage } from "@avazal/schema/mail/ai";
 import { messageLayout } from "../src/mail/message-layout";
 import { readerFooter } from "../src/mail/reader-footer";
 import { readerIntro } from "../src/mail/reader-intro";

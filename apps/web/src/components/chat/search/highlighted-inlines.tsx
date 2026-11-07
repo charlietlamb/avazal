@@ -1,4 +1,4 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { searchInlines } from "@/chat/search-highlight";
 import { RichInline } from "@/components/chat/rich/rich-inline";
 import { HighlightedText } from "@/components/chat/search/highlighted-text";

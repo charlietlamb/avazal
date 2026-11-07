@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { DEFAULT_TASK_VIEW, type TaskView } from "@avazal/schema/tasks";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { DEFAULT_TASK_VIEW, type TaskView } from "@avazal/schema/tasks/tasks";
 import {
   MutationObserver,
   QueryClient,

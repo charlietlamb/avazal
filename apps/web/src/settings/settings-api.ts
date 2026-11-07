@@ -1,4 +1,4 @@
-import { ConnectedMailbox, SenderRule } from "@avazal/schema/mail-settings";
+import { ConnectedMailbox, SenderRule } from "@avazal/schema/mail/settings";
 import {
   OrganizationSettings,
   RefreshedBrand,

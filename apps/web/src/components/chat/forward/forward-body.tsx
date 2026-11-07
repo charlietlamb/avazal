@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { conversationWithId } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ForwardComposerProvider } from "@/components/chat/composer/forward-composer-provider";

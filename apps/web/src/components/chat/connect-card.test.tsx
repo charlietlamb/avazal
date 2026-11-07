@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {

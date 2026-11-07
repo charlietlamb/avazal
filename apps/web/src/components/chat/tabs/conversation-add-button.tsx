@@ -1,12 +1,12 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { IconButton } from "@avazal/ui/components/icon-button";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useOpenLink } from "@/chat/provider-links";
 import { setSurfacesUi } from "@/chat/surfaces-ui";

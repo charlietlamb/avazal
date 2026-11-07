@@ -1,8 +1,11 @@
-import type { ChatChange } from "@avazal/chat/changes";
-import type { ChatSession } from "@avazal/chat/chat-provider";
-import type { ChangePage, SendRequest } from "@avazal/chat/chat-provider-types";
-import { Rejected } from "@avazal/chat/errors";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { Rejected } from "@avazal/chat/domain/errors";
+import type { ChatSession } from "@avazal/chat/ports/chat-provider";
+import type {
+  ChangePage,
+  SendRequest,
+} from "@avazal/chat/ports/chat-provider-types";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { Effect, Option, Ref } from "effect";
 import {
   type SandboxState,

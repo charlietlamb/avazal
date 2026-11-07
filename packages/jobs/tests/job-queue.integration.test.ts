@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
+import { TestQueue } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
-import { TestQueue } from "@avazal/testing/test-queue";
 import { GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 import { Cause, Clock, Duration, Effect, Logger } from "effect";
 import {

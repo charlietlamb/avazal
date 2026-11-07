@@ -3,7 +3,7 @@ import type {
   DraftBefore,
   ThreadDetail,
   ThreadDraft,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { firstName, senderName } from "@/mail/addresses";
 import { emptyGapIds, parseDraftBody } from "@/mail/draft-body";
 import { listTime } from "@/mail/mail-time";

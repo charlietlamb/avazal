@@ -1,5 +1,5 @@
-import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
-import { List } from "@avazal/ui/components/list";
+import type { LaterKey, LaterState } from "@avazal/schema/chat/messages/saved";
+import { List } from "@avazal/ui/components/list/list";
 import {
   ArchiveIcon,
   BookmarkSimpleIcon,

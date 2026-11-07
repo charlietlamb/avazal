@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
-import { ChatSync } from "@avazal/chat-sync/chat-sync";
-import { ingestPayloads } from "@avazal/chat-sync/ingest-payload";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { SlackFake } from "@avazal/slack-fake";
+import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
+import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Clock, Effect, Option } from "effect";
 import type { ApiCall } from "./api-client";

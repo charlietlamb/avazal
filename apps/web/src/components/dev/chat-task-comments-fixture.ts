@@ -1,7 +1,7 @@
-import { plain } from "@avazal/chat-fixtures/chat-board-builders";
-import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import { plain } from "@avazal/fixtures/chat-board-builders";
+import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 
 export const taskComment = (
   conversationId: ConversationId,

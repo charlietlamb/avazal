@@ -1,4 +1,4 @@
-import { MessageKind, Restriction } from "@avazal/schema/chat-message";
+import { MessageKind, Restriction } from "@avazal/schema/chat/messages/message";
 import { sql } from "drizzle-orm";
 import {
   boolean,

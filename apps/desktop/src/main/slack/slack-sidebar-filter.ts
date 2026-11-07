@@ -1,11 +1,11 @@
-import { SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS } from "@avazal/schema/chat-sidebar-sections";
+import { SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS } from "@avazal/schema/chat/sidebar/sections";
 import type {
   SlackConversationActivity,
   SlackSectionSort,
   SlackSidebarFilter,
   SlackSidebarPrefs,
-} from "@avazal/schema/chat-slack-sidebar";
-import { compareTs, tsToDate } from "@avazal/slack/ts";
+} from "@avazal/schema/chat/sidebar/slack-sidebar";
+import { compareTs, tsToDate } from "@avazal/slack/mapping/ts";
 import { Effect, Option, Schema } from "effect";
 import { tsOrEpoch } from "./message-ts";
 import { SlackWeb } from "./web-api";

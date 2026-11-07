@@ -1,14 +1,14 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import {
-  DocumentOperation,
-  type PublishDocument,
-} from "@avazal/schema/document-sync";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import {
   Document,
   type DocumentId,
   type DocumentOperationId,
   type SaveDocumentDraft,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
+import {
+  DocumentOperation,
+  type PublishDocument,
+} from "@avazal/schema/documents/sync";
 import { jsonBody, requestJson } from "@/lib/api";
 
 const path = (id: DocumentId) => `/v1/documents/${encodeURIComponent(id)}`;

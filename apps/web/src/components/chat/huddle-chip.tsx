@@ -1,5 +1,5 @@
-import type { Conversation, Huddle } from "@avazal/schema/chat";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { Conversation, Huddle } from "@avazal/schema/chat/chat";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { useOpenLink } from "@/chat/provider-links";

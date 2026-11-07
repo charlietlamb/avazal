@@ -1,4 +1,4 @@
-import type { FileNode } from "@avazal/schema/documents";
+import type { FileNode } from "@avazal/schema/documents/documents";
 import { CanvasSkeleton } from "@/documents/canvas-skeleton";
 import { DocumentHeader } from "@/documents/document-header";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";

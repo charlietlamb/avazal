@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
+import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
 import { it } from "@avazal/testing/effect-test";
 import { Data, Duration, Effect, Fiber, Option, TestClock } from "effect";
 import {

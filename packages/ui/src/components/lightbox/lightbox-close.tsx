@@ -1,4 +1,4 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "@phosphor-icons/react";
 

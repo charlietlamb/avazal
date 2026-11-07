@@ -1,20 +1,23 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { CryptoLive } from "@avazal/crypto/layers";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
-import { MailBodies, MailMessages } from "@avazal/mail/sealed-tables";
-import { parseAddress } from "@avazal/schema/recipient";
+import {
+  MailBodies,
+  MailMessages,
+} from "@avazal/mail/repositories/sealing/sealed-tables";
+import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import { FetchHttpClient } from "@effect/platform";
 import { sql } from "drizzle-orm";
 import { Clock, Config, Effect, Layer, Schema } from "effect";
 import { displayName } from "../src/domain/address";
-import { draftRequest } from "../src/domain/draft-request";
-import { pickExamples } from "../src/domain/examples";
-import { toPromptMessage } from "../src/domain/prompt-thread";
-import { generateChecked } from "../src/services/draft-attempts";
-import { DraftModelLive } from "../src/services/draft-model";
+import { draftRequest } from "../src/domain/drafts/draft-request";
+import { pickExamples } from "../src/domain/prompts/examples";
+import { toPromptMessage } from "../src/domain/prompts/prompt-thread";
+import { generateChecked } from "../src/services/drafts/draft-attempts";
+import { DraftModelLive } from "../src/services/drafts/draft-model";
 
 const StoredRow = Schema.Struct({
   accountId: Schema.String,

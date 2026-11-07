@@ -1,5 +1,5 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { DropdownMenuShortcut } from "@avazal/ui/components/dropdown-menu";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { DropdownMenuShortcut } from "@avazal/ui/components/overlays/dropdown-menu";
 import { isChannel } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { PinIcon } from "@/components/chat/chat-icons";

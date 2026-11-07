@@ -1,6 +1,6 @@
-import type { DomainHealth } from "@avazal/schema/deliverability";
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import type { DomainHealth } from "@avazal/schema/mail/sending/deliverability";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { DomainHealthBlock } from "@/components/settings/sending-health/domain-health-block";
 import { RecheckButton } from "@/components/settings/sending-health/recheck-button";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";

@@ -1,10 +1,10 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   BroadcastRange,
   type Inline,
   SkinTone,
-} from "@avazal/schema/chat-rich-text";
-import { mentionClass } from "@avazal/ui/lib/mention";
+} from "@avazal/schema/chat/messages/rich-text";
+import { mentionClass } from "@avazal/ui/lib/text/mention";
 import { Option, Schema } from "effect";
 import { type EmojiGlyph, withSkinTone } from "@/chat/emoji";
 

@@ -1,4 +1,4 @@
-import { SmartLabelId } from "@avazal/schema/mail-ai";
+import { SmartLabelId } from "@avazal/schema/mail/ai";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 import type { LabelEditTarget } from "@/labels/label-settings-state";

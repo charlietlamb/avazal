@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import type { VideoFailure } from "@/chat/video-failure";
 
 export interface ChatVideoProps {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { Window } from "happy-dom";
 import type { TokenLabels } from "@/chat/composer/composer-tokens";
 import {

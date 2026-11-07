@@ -1,7 +1,7 @@
-import { TestAiQueueResources } from "@avazal/ai/test-ai-queue";
-import { TestOutboxQueueResources } from "@avazal/mail/test-outbox-queue";
+import { TestAiQueueResources } from "@avazal/ai/services/queue/test-ai-queue";
+import { TestOutboxQueueResources } from "@avazal/mail/services/outbox/test-outbox-queue";
+import { queueDrained, TestQueue } from "@avazal/testing/aws/test-queue";
 import { eventually } from "@avazal/testing/eventually";
-import { queueDrained, TestQueue } from "@avazal/testing/test-queue";
 import { Effect } from "effect";
 
 const allDrained = Effect.gen(function* () {

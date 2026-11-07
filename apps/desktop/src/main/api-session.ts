@@ -1,4 +1,4 @@
-import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_SCHEME } from "@avazal/schema/desktop/bridge";
 import type { CookieJar } from "./cookie-jar";
 
 type SessionJar = Pick<CookieJar, "header" | "merge">;

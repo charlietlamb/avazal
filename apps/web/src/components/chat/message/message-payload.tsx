@@ -1,5 +1,8 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { cn } from "@avazal/ui/lib/utils";
 import { coversText } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";

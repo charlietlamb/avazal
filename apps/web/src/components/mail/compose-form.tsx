@@ -1,4 +1,4 @@
-import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail-ai";
+import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail/ai";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
 import { ComposeBody } from "@/components/mail/compose-body";
 import { ComposeCopyToggles } from "@/components/mail/compose-copy-toggles";

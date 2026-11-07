@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Member, Usergroup } from "@avazal/schema/chat";
-import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { Member, Usergroup } from "@avazal/schema/chat/chat";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import {
   firstNames,
   MAX_RECIPIENTS,

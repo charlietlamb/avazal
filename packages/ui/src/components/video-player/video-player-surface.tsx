@@ -1,8 +1,11 @@
 import { VideoPlayerSpinner } from "@avazal/ui/components/video-player/video-player-spinner";
 import { useDelayedFlag } from "@avazal/ui/hooks/use-delayed-flag";
+import {
+  useMedia,
+  useVideoPlayer,
+} from "@avazal/ui/lib/media/video-player-context";
+import { MEDIA_FOCUS } from "@avazal/ui/lib/media/video-player-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import { useMedia, useVideoPlayer } from "@avazal/ui/lib/video-player-context";
-import { MEDIA_FOCUS } from "@avazal/ui/lib/video-player-styles";
 import { PlayIcon } from "@phosphor-icons/react";
 
 const BUFFERING_AFTER_MS = 300;

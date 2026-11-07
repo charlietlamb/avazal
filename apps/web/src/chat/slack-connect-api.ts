@@ -2,8 +2,8 @@ import {
   type ConnectCommand,
   ConnectInvites,
   ConnectResult,
-} from "@avazal/schema/chat-connect";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/connections/connect";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 import { workspacePath } from "@/chat/chat-http";
 import { requestJson } from "@/lib/api";

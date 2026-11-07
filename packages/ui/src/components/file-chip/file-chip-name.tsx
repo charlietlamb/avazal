@@ -1,4 +1,4 @@
-import { FILE_CHIP_NAME } from "@avazal/ui/lib/file-chip-styles";
+import { FILE_CHIP_NAME } from "@avazal/ui/lib/styles/file-chip-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

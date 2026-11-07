@@ -1,4 +1,4 @@
-import type { WeeklyRange } from "@avazal/schema/scheduling";
+import type { WeeklyRange } from "@avazal/schema/calendar/scheduling";
 import { DayRow } from "@/components/settings/scheduling/day-row";
 import { WEEK } from "@/settings/scheduling-form";
 

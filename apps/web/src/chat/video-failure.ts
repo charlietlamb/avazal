@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 
 export type VideoFailure = "error" | "format" | "deleted" | "unavailable";
 

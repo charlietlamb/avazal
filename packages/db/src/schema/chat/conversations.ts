@@ -1,4 +1,4 @@
-import { ConversationKind, SharedState } from "@avazal/schema/chat";
+import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { sql } from "drizzle-orm";
 import {
   boolean,

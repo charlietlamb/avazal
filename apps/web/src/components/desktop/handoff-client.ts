@@ -1,5 +1,5 @@
-import type { SignInFlow } from "@avazal/schema/desktop";
-import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop/bridge";
+import type { SignInFlow } from "@avazal/schema/desktop/desktop";
 import { electronProxyClient } from "@better-auth/electron/proxy";
 import { createAuthClient } from "better-auth/react";
 import { Schema } from "effect";

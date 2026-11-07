@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { SearchPage } from "@avazal/schema/chat-search-api";
+import type { SearchPage } from "@avazal/schema/chat/api/search";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import { type Members, membersById } from "@/chat/chat-directory";
 
 export interface SearchLookups {

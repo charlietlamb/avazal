@@ -1,4 +1,4 @@
-import { fromRichTextBlocks } from "@avazal/slack/rich-text";
+import { fromRichTextBlocks } from "@avazal/slack/mapping/rich-text/rich-text";
 import { Option, Schema } from "effect";
 import type { AppTask } from "@/chat/app-content/app-content";
 

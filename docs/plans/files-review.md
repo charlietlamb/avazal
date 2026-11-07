@@ -35,8 +35,8 @@ The review server is on port 3015. Verification uses Bun 1.3.14, matching CI; th
 | --- | --- |
 | Encrypted immutable Markdown through Files SDK | `packages/documents/src/repositories/content-store.ts` |
 | Native documents, revisions and drafts | `packages/documents/src/documents-live.ts`, `revision-writes.ts` |
-| Durable publish state and recovery | `packages/documents/src/publish-worker.ts`, `publish-execution.ts`, `operation-repository.ts` |
-| Provider contract and Slack adapter | `packages/documents/src/document-providers.ts`, `packages/slack/src/canvas-source.ts` |
+| Durable publish state and recovery | `packages/documents/src/publish/publish-worker.ts`, `publish-execution.ts`, `operation-repository.ts` |
+| Provider contract and Slack adapter | `packages/documents/src/sources/document-providers.ts`, `packages/slack/src/canvas/canvas-source.ts` |
 | Existing auth and source access | `apps/server/src/document-source-identity.ts`, `document-sources.ts` |
 | Shared editor and conflict comparison | `apps/web/src/documents/` |
 | Reproducible tests and live evidence | `docs/plans/files-sync-validation.md`, `.audit/files-sync/` |

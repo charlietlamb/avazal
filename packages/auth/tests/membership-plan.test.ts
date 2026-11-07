@@ -4,7 +4,7 @@ import {
   planMembership,
   workspaceName,
   workspaceSlug,
-} from "../src/membership-plan";
+} from "../src/membership/membership-plan";
 
 describe("planMembership", () => {
   test("joins the domain org when the user has none", () => {

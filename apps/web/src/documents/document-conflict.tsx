@@ -1,16 +1,16 @@
-import type { Document } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
+import type { Document } from "@avazal/schema/documents/documents";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFailure } from "@avazal/ui/components/dialog-frame/dialog-failure";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
 import { PauseIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { resolveDocumentDraft } from "@/documents/document-sync-api";

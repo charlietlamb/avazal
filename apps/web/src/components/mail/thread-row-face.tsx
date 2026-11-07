@@ -1,4 +1,4 @@
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { RowFace } from "@/components/mail/row-face";
 import { ContactAvatar } from "@/contacts/contact-avatar";

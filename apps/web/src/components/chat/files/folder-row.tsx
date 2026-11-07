@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, FolderIcon } from "@phosphor-icons/react";
 import type { KeyboardEvent } from "react";

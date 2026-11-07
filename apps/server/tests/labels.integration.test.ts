@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { GmailFake } from "@avazal/gmail-fake";
-import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";

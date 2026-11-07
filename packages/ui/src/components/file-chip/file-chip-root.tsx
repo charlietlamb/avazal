@@ -3,7 +3,7 @@ import {
   FILE_CHIP_STATE,
   FileChipContext,
   type FileChipState,
-} from "@avazal/ui/lib/file-chip-styles";
+} from "@avazal/ui/lib/styles/file-chip-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

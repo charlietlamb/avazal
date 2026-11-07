@@ -1,6 +1,6 @@
-import { AuthTest } from "@avazal/slack/auth-test";
-import { nextCursor } from "@avazal/slack/cursor-stream";
-import { paged } from "@avazal/slack/responses";
+import { AuthTest } from "@avazal/slack/schemas/auth-test";
+import { paged } from "@avazal/slack/schemas/responses";
+import { nextCursor } from "@avazal/slack/transport/cursor-stream";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SlackPacer } from "./pacer";
 import {

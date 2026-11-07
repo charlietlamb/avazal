@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { person } from "@avazal/chat-fixtures/chat-board-builders";
-import type { ChatOrg, Member } from "@avazal/schema/chat";
+import { person } from "@avazal/fixtures/chat-board-builders";
+import type { ChatOrg, Member } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import {
   channelNameDraft,
   conversationUrl,

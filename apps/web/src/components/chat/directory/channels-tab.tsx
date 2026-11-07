@@ -1,5 +1,5 @@
-import { List } from "@avazal/ui/components/list";
-import { SearchField } from "@avazal/ui/components/search-field";
+import { List } from "@avazal/ui/components/list/list";
+import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import {

@@ -1,5 +1,5 @@
-import { Input } from "@avazal/ui/components/input";
-import { List } from "@avazal/ui/components/list";
+import { Input } from "@avazal/ui/components/inputs/input";
+import { List } from "@avazal/ui/components/list/list";
 import type { ReactNode } from "react";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import {

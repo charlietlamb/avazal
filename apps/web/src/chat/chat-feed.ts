@@ -1,12 +1,12 @@
-import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import {
   ChatAgentStatusFrame,
   ChatCanvasFrame,
   ChatChangedFrame,
   ChatPresenceFrame,
   ChatTypingFrame,
-} from "@avazal/schema/chat-live-events";
+} from "@avazal/schema/chat/live-events";
 import type { QueryKey } from "@tanstack/react-query";
 import { Match, Schema } from "effect";
 import { chatKeys } from "@/chat/chat-keys";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { InboxPage } from "@avazal/schema/inbox-api";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import type {
   ObjectSummary,
   SearchSummary,

@@ -1,12 +1,12 @@
-import type { Bookmark } from "@avazal/schema/chat-surfaces";
+import type { Bookmark } from "@avazal/schema/chat/surfaces";
 import {
   ContextMenu,
   ContextMenuTrigger,
-} from "@avazal/ui/components/context-menu";
+} from "@avazal/ui/components/overlays/context-menu";
 import {
   DropdownMenuContent,
   DropdownMenuSeparator,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import { PencilIcon, TrashIcon } from "@/components/chat/chat-icons";

@@ -1,4 +1,4 @@
-import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment } from "react";
 import { suggestionKey, type Trigger } from "@/chat/composer/autocomplete";

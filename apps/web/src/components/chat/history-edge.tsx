@@ -1,6 +1,6 @@
-import { ALL_HISTORY } from "@avazal/schema/chat";
-import { Button } from "@avazal/ui/components/button";
-import { RingSpinner } from "@avazal/ui/components/ring-spinner";
+import { ALL_HISTORY } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import type { ReactNode } from "react";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";

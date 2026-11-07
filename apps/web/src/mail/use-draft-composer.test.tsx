@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ThreadDraft } from "@avazal/schema/mail-ai";
+import type { ThreadDraft } from "@avazal/schema/mail/ai";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createRef } from "react";
 import { createRoot } from "react-dom/client";

@@ -1,11 +1,11 @@
-import type { ChatChange } from "@avazal/chat/changes";
+import type { ChatChange } from "@avazal/chat/domain/changes";
 import type {
   MessageCursor,
   RecentMatch,
-} from "@avazal/chat/chat-provider-types";
+} from "@avazal/chat/ports/chat-provider-types";
 import { Option, Schema } from "effect";
-import { SlackMessage } from "../schemas/message";
-import { messageChanges } from "./from-history";
+import { SlackMessage } from "../schemas/messages/message";
+import { messageChanges } from "./history/from-history";
 import { toId } from "./ids";
 import { decodeSearchHit, threadTsOf } from "./search";
 import { compareTs, isTs, tsToDate } from "./ts";

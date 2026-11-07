@@ -1,4 +1,4 @@
-import { Pill } from "@avazal/ui/components/pill";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { useChatDirectory } from "@/components/chat/chat-context";
 

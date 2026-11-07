@@ -1,4 +1,4 @@
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 
 export function SettingsNotice({
   description,

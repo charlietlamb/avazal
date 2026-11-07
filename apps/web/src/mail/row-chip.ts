@@ -1,6 +1,6 @@
-import type { SmartLabel, ThreadRow } from "@avazal/schema/mail-ai";
-import { plural } from "@avazal/ui/lib/plural";
-import { daysBetween } from "@avazal/ui/lib/time-label";
+import type { SmartLabel, ThreadRow } from "@avazal/schema/mail/ai";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { daysBetween } from "@avazal/ui/lib/time/time-label";
 import { isOverdue } from "@/mail/list-items";
 import { typicalReplySpan } from "@/mail/mail-time";
 import { type MailView, matchView } from "@/mail/mail-view";

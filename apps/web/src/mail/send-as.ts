@@ -2,7 +2,7 @@ import {
   defaultAlias,
   type SendAsAlias,
   type SendAsAliases,
-} from "@avazal/schema/send-as";
+} from "@avazal/schema/mail/sending/send-as";
 
 export const aliasLabel = (alias: SendAsAlias) => {
   const name = alias.displayName.trim();

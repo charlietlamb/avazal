@@ -4,7 +4,7 @@ import {
   loadedHighlighter,
   plainLines,
   subscribeHighlighter,
-} from "@avazal/ui/lib/code-highlight";
+} from "@avazal/ui/lib/text/code-highlight";
 import { useMemo, useSyncExternalStore } from "react";
 
 const serverHighlighter = () => null;

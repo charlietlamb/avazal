@@ -1,6 +1,6 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { Command, CommandInput } from "@avazal/ui/components/ui/command";
-import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
+import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
+import { CommandDialog } from "@avazal/ui/components/ui/dialog/command-dialog";
 import {
   PALETTE_BAND,
   PALETTE_PANEL,

@@ -1,4 +1,4 @@
-import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
+import type { SearchPage, SearchType } from "@avazal/schema/chat/api/search";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { SearchChannelRow } from "@/components/chat/search/search-channel-row";
 import { SearchFileRow } from "@/components/chat/search/search-file-row";

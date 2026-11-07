@@ -1,4 +1,4 @@
-import type { MailboxConnection } from "@avazal/schema/mail-settings";
+import type { MailboxConnection } from "@avazal/schema/mail/settings";
 import {
   useMutation,
   useMutationState,

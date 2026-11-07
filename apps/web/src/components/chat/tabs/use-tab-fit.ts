@@ -1,4 +1,4 @@
-import { observeResize } from "@avazal/ui/lib/observe-resize";
+import { observeResize } from "@avazal/ui/lib/state/observe-resize";
 import { useLayoutEffect, useState } from "react";
 import type { TabFit } from "@/chat/conversation-tabs";
 

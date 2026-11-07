@@ -1,5 +1,5 @@
-import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
-import type { ImportPlanConversation } from "@avazal/schema/chat-message-import";
+import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
+import type { ImportPlanConversation } from "@avazal/schema/chat/messages/import";
 import { Effect, Option } from "effect";
 import type { ImportApi } from "./import-api";
 import { type Counts, hasNewer, importOrder } from "./import-order";

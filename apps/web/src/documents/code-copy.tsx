@@ -1,4 +1,4 @@
-import { CodeBlockBar } from "@avazal/ui/components/code-block-bar";
+import { CodeBlockBar } from "@avazal/ui/components/code/code-block-bar";
 import { createRoot } from "react-dom/client";
 
 const TRAILING_NEWLINE = /\n$/;

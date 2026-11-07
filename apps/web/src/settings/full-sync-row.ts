@@ -1,5 +1,5 @@
-import type { SlackImportStatus } from "@avazal/schema/desktop";
-import type { StatusTone } from "@avazal/ui/lib/badge-styles";
+import type { SlackImportStatus } from "@avazal/schema/desktop/desktop";
+import type { StatusTone } from "@avazal/ui/lib/styles/buttons/badge-styles";
 
 export interface FullSyncRowView {
   readonly action: "turn_on" | "turn_off" | "switch" | null;

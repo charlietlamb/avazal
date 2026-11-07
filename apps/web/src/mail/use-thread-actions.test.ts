@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import {
   MutationObserver,
   QueryClient,

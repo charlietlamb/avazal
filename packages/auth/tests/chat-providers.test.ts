@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { ConfigProvider, Effect, Layer } from "effect";
-import { connectableChatProviders } from "../src/chat-providers";
 import { AuthConfig, AuthConfigLive } from "../src/config";
+import { connectableChatProviders } from "../src/connections/chat-providers";
 
 const connectableFrom = (env: ReadonlyMap<string, string>) =>
   Effect.runPromise(

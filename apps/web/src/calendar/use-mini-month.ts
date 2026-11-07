@@ -1,4 +1,4 @@
-import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
+import { type LocalDate, localDateKey } from "@avazal/schema/time/zoned-time";
 import { useState } from "react";
 import { firstOfMonth, stepDate } from "@/calendar/calendar-range";
 

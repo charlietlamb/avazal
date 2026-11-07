@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import { DocumentId } from "@avazal/schema/documents";
+import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
+import { DocumentId } from "@avazal/schema/documents/documents";
 import { recentPlaceSpace } from "@/command-menu/recent-place-space";
 import type { RecentPlace } from "@/command-menu/recent-places";
 import type { RailSpace } from "@/components/shell/rail-spaces";

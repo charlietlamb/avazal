@@ -1,4 +1,4 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useComposer } from "@/components/chat/composer/composer-context";
 import { ComposerPlusIcon } from "@/components/chat/composer/composer-icons";

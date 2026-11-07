@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { Inline } from "@avazal/schema/chat-rich-text";
-import { parseSlackLink } from "@avazal/schema/slack-link";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { Inline } from "@avazal/schema/chat/messages/rich-text";
+import { parseSlackLink } from "@avazal/schema/chat/slack/link";
 
 const bareUrl = (inline: Inline) => {
   if (inline._tag === "Text") {

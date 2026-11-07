@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { SlackFake } from "@avazal/slack-fake";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";

@@ -1,4 +1,4 @@
-import type { ChatOrg, Conversation } from "@avazal/schema/chat";
+import type { ChatOrg, Conversation } from "@avazal/schema/chat/chat";
 import { cn } from "@avazal/ui/lib/utils";
 import type { Speaker } from "@/chat/chat-directory";
 import { ChannelRowIcon } from "@/components/chat/channels/channel-row-icon";

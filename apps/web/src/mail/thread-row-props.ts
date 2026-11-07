@@ -1,4 +1,4 @@
-import type { SmartLabel, ThreadRow } from "@avazal/schema/mail-ai";
+import type { SmartLabel, ThreadRow } from "@avazal/schema/mail/ai";
 import type { MailView } from "@/mail/mail-view";
 
 export interface ThreadRowProps {

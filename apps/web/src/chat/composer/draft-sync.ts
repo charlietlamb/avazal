@@ -1,11 +1,11 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
-import { isBlankRichText } from "@avazal/schema/chat-rich-text";
+import type { UploadedFile } from "@avazal/schema/chat/api/write";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { isBlankRichText } from "@avazal/schema/chat/messages/rich-text";
 import type {
   ChatDraft,
   DraftKey,
   DraftsPage,
-} from "@avazal/schema/chat-saved";
-import type { UploadedFile } from "@avazal/schema/chat-write-api";
+} from "@avazal/schema/chat/messages/saved";
 
 export const DRAFT_SAVE_DELAY_MS = 800;
 

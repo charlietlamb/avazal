@@ -1,4 +1,4 @@
-import { now } from "@avazal/ui/lib/now";
+import { now } from "@avazal/ui/lib/time/now";
 import { useQuery } from "@tanstack/react-query";
 import { useStoredValue } from "@/lib/use-stored-value";
 import type { RejectionNotice } from "@/mail/mailbox-status";

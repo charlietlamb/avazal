@@ -1,4 +1,4 @@
-import type { AiSettings } from "@avazal/schema/mail-ai";
+import type { AiSettings } from "@avazal/schema/mail/ai";
 
 export type AiSettingsPatch = Partial<AiSettings>;
 

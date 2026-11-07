@@ -5,7 +5,7 @@ import {
   type DraftTimes,
   type Gap,
   type ThreadDraft,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 
 const SIGNATURE = "Charlie Lamb\nFounder, Avazal";
 

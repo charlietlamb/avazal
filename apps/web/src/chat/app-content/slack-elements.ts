@@ -1,4 +1,4 @@
-import { shortcodeText } from "@avazal/schema/emoji-text";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import { Option, Schema } from "effect";
 import type {
   AppAction,

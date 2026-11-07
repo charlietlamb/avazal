@@ -1,5 +1,5 @@
 import { Database } from "@avazal/db/client";
-import { DeepHealthResponseSchema } from "@avazal/schema/api";
+import { DeepHealthResponseSchema } from "@avazal/schema/api/api";
 import { sql } from "drizzle-orm";
 import { Config, Effect, Runtime } from "effect";
 import { json } from "../../http/json";

@@ -1,5 +1,5 @@
 import { dedupHash } from "@avazal/jobs/dedup-hash";
-import { MailAccountId } from "@avazal/schema/mail-events";
+import { MailAccountId } from "@avazal/schema/mail/events";
 import { Schema } from "effect";
 
 export const CalendarJob = Schema.Union(

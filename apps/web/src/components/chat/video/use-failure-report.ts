@@ -1,4 +1,4 @@
-import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
+import { useVideoPlayer } from "@avazal/ui/lib/media/video-player-context";
 import { useEffect, useEffectEvent } from "react";
 import { playbackFailure, type VideoFailure } from "@/chat/video-failure";
 

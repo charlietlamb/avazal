@@ -1,4 +1,4 @@
-import { localDateKey } from "@avazal/schema/zoned-time";
+import { localDateKey } from "@avazal/schema/time/zoned-time";
 import { localDateFromKey } from "@/calendar/calendar-layout";
 
 const MONTHS = [

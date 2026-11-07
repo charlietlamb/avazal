@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { CalendarTimeZoneLive } from "@avazal/scheduling/calendar-time-zone";
 import { CalendarTimeZone } from "@avazal/scheduling/preferences";
 import { it } from "@avazal/testing/effect-test";

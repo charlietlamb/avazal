@@ -1,10 +1,13 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatMessage } from "@avazal/db/schema";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import {
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -14,11 +17,11 @@ import type { ChatChange, IncomingMessage } from "../src/domain/changes";
 import {
   ChatAccounts,
   ChatAccountsLive,
-} from "../src/repositories/chat-accounts";
+} from "../src/repositories/accounts/chat-accounts";
 import { ChatEvents, ChatEventsLive } from "../src/repositories/chat-events";
 import { ChatStore, ChatStoreLive } from "../src/repositories/chat-store";
-import { loadReactions } from "../src/repositories/hydrate-loaders";
-import { ChatMessages } from "../src/repositories/sealed-tables";
+import { loadReactions } from "../src/repositories/hydrate/hydrate-loaders";
+import { ChatMessages } from "../src/repositories/sealing/sealed-tables";
 
 const Live = Layer.mergeAll(
   ChatStoreLive,

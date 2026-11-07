@@ -1,20 +1,20 @@
 import { expect } from "bun:test";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailComposeDraft, mailOutbox } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { AttachmentStore } from "@avazal/mail/attachment-store";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { ComposeDrafts } from "@avazal/mail/repositories/sealing/sealed-drafts";
+import { AttachmentStore } from "@avazal/mail/services/attachments/attachment-store";
 import {
   ForwardAttachments,
   ForwardAttachmentsLive,
   type ForwardedMessage,
-} from "@avazal/mail/forward-attachments";
-import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
-import type { Attachment } from "@avazal/schema/attachment";
+} from "@avazal/mail/services/attachments/forward-attachments";
+import type { Attachment } from "@avazal/schema/mail/content/attachment";
 import {
   type MailAccountId,
   toMailAccountId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";

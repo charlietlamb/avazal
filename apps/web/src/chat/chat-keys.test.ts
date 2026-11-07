@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import { chatKeys, isSidebarKey } from "@/chat/chat-keys";
 
 const workspace = ChatWorkspaceId.make("chws_a");

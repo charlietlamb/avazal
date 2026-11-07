@@ -1,10 +1,4 @@
-import { ChatEmoji } from "@avazal/schema/chat";
-import { ChatEventPage } from "@avazal/schema/chat-events-api";
-import type {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
+import { ChatEventPage } from "@avazal/schema/chat/api/events";
 import {
   ActivityPage,
   type ActivityTab,
@@ -14,11 +8,17 @@ import {
   type SidebarScope,
   ThreadPage,
   ThreadsPage,
-} from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/api/read";
 import {
   ChatProviders,
   WorkspaceConnection,
-} from "@avazal/schema/chat-workspaces-api";
+} from "@avazal/schema/chat/api/workspaces";
+import { ChatEmoji } from "@avazal/schema/chat/chat";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 import { conversationPath, messagePath, workspacePath } from "@/chat/chat-http";
 import { requestJson } from "@/lib/api";

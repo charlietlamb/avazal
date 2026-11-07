@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { InboxArt } from "@/components/shell/empty-art";
 import { useMailActions } from "@/mail/mail-actions";
 

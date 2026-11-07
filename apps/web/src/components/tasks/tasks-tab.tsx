@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { SidePane } from "@avazal/ui/components/side-pane";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskPane } from "@/components/tasks/task-pane";
 import { TaskTable } from "@/components/tasks/task-table";

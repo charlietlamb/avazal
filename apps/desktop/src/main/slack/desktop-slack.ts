@@ -4,19 +4,19 @@ import type {
   SlackThreadRequest,
   SlackTypingRequest,
   SlackWorkspaceRef,
-} from "@avazal/schema/desktop";
+} from "@avazal/schema/desktop/desktop";
 import type {
   SlackListCommentsOutcome,
   SlackListCommentsRequest,
-} from "@avazal/schema/desktop-slack-list-comments";
+} from "@avazal/schema/desktop/slack-list-comments";
 import type {
   SlackListViewOutcome,
   SlackListViewWrite,
-} from "@avazal/schema/desktop-slack-list-views";
+} from "@avazal/schema/desktop/slack-list-views";
 import type {
   SlackSendOutcome,
   SlackSendRequest,
-} from "@avazal/schema/desktop-slack-send";
+} from "@avazal/schema/desktop/slack-send";
 import { Cause, Effect, type Layer, type ManagedRuntime, Stream } from "effect";
 import type { ApiResult } from "../protocol";
 import { gateFullSync } from "./full-sync-gate";

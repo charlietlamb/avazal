@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ReactNode } from "react";
 import { BroadcastConfirmDialog } from "@/components/chat/composer/broadcast-confirm-dialog";
 import { ComposerProvider } from "@/components/chat/composer/composer-provider";

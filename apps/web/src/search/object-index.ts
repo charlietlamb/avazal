@@ -1,7 +1,7 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import type { FileNode } from "@avazal/schema/documents";
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import type { FileNode } from "@avazal/schema/documents/documents";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import {
   CalendarEventId,
   MailThreadId,

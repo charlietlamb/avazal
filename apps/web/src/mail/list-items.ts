@@ -1,6 +1,6 @@
-import type { ComposeDraft, ThreadRow } from "@avazal/schema/mail-ai";
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { dayKey, dayLabel } from "@avazal/ui/lib/time-label";
+import type { ComposeDraft, ThreadRow } from "@avazal/schema/mail/ai";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import { dayKey, dayLabel } from "@avazal/ui/lib/time/time-label";
 import { isLabelView, isTabView, type MailView } from "@/mail/mail-view";
 
 export type ListRow =

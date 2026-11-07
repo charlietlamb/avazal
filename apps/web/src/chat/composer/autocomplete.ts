@@ -3,9 +3,9 @@ import type {
   Conversation,
   Member,
   Usergroup,
-} from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
+} from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { BroadcastRange } from "@avazal/schema/chat/messages/rich-text";
 import { labelRank, rankBy } from "@avazal/schema/match";
 import {
   isPaneSummary,

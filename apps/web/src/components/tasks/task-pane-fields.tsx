@@ -1,4 +1,4 @@
-import type { Task } from "@avazal/schema/tasks";
+import type { Task } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { PANE_LOOK } from "@/components/tasks/cell-look";
 import { FieldCell } from "@/components/tasks/field-cell";

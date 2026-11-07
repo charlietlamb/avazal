@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import { isAppMember } from "@/chat/app-profile";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { useChatDirectory } from "@/components/chat/chat-context";

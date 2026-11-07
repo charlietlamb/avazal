@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { ComposeDraft } from "@avazal/schema/mail-ai";
+import { ComposeDraft } from "@avazal/schema/mail/ai";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,

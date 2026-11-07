@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useNavigate } from "@tanstack/react-router";
 import {
   type ChatKeyCommand,

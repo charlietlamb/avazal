@@ -1,5 +1,5 @@
 import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
-import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { CheckIcon } from "@/components/icons/app-icons";
 import { displaySubject } from "@/mail/thread-row-text";
 

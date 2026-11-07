@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { OP_LABELS } from "../src/messages";
+import { OP_LABELS } from "../src/messages/messages";
 
 describe("OP_LABELS", () => {
   test("unarchive only restores INBOX and never rescues trash or spam", () => {

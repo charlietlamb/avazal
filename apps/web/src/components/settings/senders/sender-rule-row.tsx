@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";

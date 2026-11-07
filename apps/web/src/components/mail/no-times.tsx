@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { useCalendarGrant } from "@/settings/use-calendar-grant";

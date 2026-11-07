@@ -1,6 +1,6 @@
-import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
-import { EmptyState } from "@avazal/ui/components/empty-state";
-import { List } from "@avazal/ui/components/list";
+import type { HuddlesPage } from "@avazal/schema/chat/surfaces";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { List } from "@avazal/ui/components/list/list";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";

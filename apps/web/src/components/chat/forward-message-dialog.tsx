@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { ForwardMessage } from "@/components/chat/composer/use-forward-composer";
 import { ForwardBody } from "@/components/chat/forward/forward-body";
 

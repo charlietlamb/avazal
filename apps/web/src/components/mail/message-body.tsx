@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { MessageHtml } from "@/components/mail/message-html";
 import { MessagePlain } from "@/components/mail/message-plain";
 import { estimateBodyHeight } from "@/mail/frame-sizes";

@@ -1,24 +1,24 @@
 import {
+  SlackAgentStatusSeen,
+  SlackTypingSeen,
+} from "@avazal/schema/chat/api/realtime";
+import {
   activeSlackConnections,
   type SlackConnectionRef,
-} from "@avazal/schema/chat-connection-ref";
-import {
-  FollowedThreadsImported,
-  FollowedThreadsSnapshot,
-} from "@avazal/schema/chat-followed-threads";
+} from "@avazal/schema/chat/connections/connection-ref";
 import {
   ImportPlan,
   MessageImportBatch,
   MessageImported,
-} from "@avazal/schema/chat-message-import";
+} from "@avazal/schema/chat/messages/import";
 import {
-  SlackAgentStatusSeen,
-  SlackTypingSeen,
-} from "@avazal/schema/chat-realtime-api";
+  FollowedThreadsImported,
+  FollowedThreadsSnapshot,
+} from "@avazal/schema/chat/sidebar/followed-threads";
 import {
   SidebarImported,
   SlackSidebarSnapshot,
-} from "@avazal/schema/chat-sidebar-sections";
+} from "@avazal/schema/chat/sidebar/sections";
 import { Context, Effect, Layer, Schema } from "effect";
 import { net } from "electron";
 import { absorbCookies, apiHeaders } from "../api-session";

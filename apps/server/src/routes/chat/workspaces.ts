@@ -1,15 +1,18 @@
 import { Auth } from "@avazal/auth";
-import { connectableChatProviders } from "@avazal/auth/chat-providers";
 import { AuthConfig } from "@avazal/auth/config";
-import { type AuthLink, ChatAccounts } from "@avazal/chat/chat-accounts";
-import { ChatReads } from "@avazal/chat/chat-reads";
-import { ChatAccountControl } from "@avazal/chat-sync/account-control";
-import { ChatDisconnect } from "@avazal/chat-sync/chat-disconnect";
-import { ChatImportSettings } from "@avazal/chat-sync/import-settings";
-import { ChatImportSettingsStore } from "@avazal/chat-sync/import-settings-store";
-import { AvazalApi } from "@avazal/schema/avazal-api";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
+import { connectableChatProviders } from "@avazal/auth/connections/chat-providers";
+import {
+  type AuthLink,
+  ChatAccounts,
+} from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import { ChatAccountControl } from "@avazal/chat-sync/services/connections/account-control";
+import { ChatDisconnect } from "@avazal/chat-sync/services/connections/chat-disconnect";
+import { ChatImportSettings } from "@avazal/chat-sync/services/imports/import-settings";
+import { ChatImportSettingsStore } from "@avazal/chat-sync/services/imports/import-settings-store";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
 import { Effect, Option } from "effect";

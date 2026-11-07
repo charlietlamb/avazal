@@ -1,4 +1,7 @@
-import type { MessageAuthor, WorkObject } from "@avazal/schema/chat-message";
+import type {
+  MessageAuthor,
+  WorkObject,
+} from "@avazal/schema/chat/messages/message";
 import { speakerOf } from "@/chat/chat-directory";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";

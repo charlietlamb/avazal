@@ -1,5 +1,5 @@
-import { SendVerdict } from "@avazal/schema/deliverability";
-import { VerdictRequest } from "@avazal/schema/sending-health";
+import { SendVerdict } from "@avazal/schema/mail/sending/deliverability";
+import { VerdictRequest } from "@avazal/schema/mail/sending/sending-health";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/api";
 

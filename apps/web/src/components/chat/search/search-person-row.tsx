@@ -1,6 +1,6 @@
-import type { Member } from "@avazal/schema/chat";
-import { List } from "@avazal/ui/components/list";
-import { clock12 } from "@avazal/ui/lib/time-label";
+import type { Member } from "@avazal/schema/chat/chat";
+import { List } from "@avazal/ui/components/list/list";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { type Members, memberSpeaker } from "@/chat/chat-directory";

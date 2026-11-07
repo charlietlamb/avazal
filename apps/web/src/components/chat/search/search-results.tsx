@@ -1,5 +1,5 @@
-import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
-import { List } from "@avazal/ui/components/list";
+import type { SearchPage, SearchType } from "@avazal/schema/chat/api/search";
+import { List } from "@avazal/ui/components/list/list";
 import { providerNote } from "@/chat/search-format";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { useServiceLabel } from "@/components/chat/chat-context";

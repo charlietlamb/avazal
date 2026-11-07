@@ -1,4 +1,4 @@
-import type { ComposeDraft } from "@avazal/schema/mail-ai";
+import type { ComposeDraft } from "@avazal/schema/mail/ai";
 import { ConnectPrompt } from "@/components/mail/connect-prompt";
 import { InboxEmpty } from "@/components/mail/inbox-empty";
 import { RetryMessage } from "@/components/mail/retry-message";

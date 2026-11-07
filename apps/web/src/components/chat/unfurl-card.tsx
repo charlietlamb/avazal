@@ -1,4 +1,4 @@
-import type { Unfurl } from "@avazal/schema/chat-message";
+import type { Unfurl } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   AttachmentSource,

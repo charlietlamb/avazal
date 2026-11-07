@@ -1,4 +1,4 @@
-import { Tabs } from "@avazal/ui/components/tabs";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import type { ReactNode } from "react";
 import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";

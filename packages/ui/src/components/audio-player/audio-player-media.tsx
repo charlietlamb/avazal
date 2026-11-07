@@ -1,4 +1,4 @@
-import { useAudioPlayer } from "@avazal/ui/lib/audio-player-context";
+import { useAudioPlayer } from "@avazal/ui/lib/media/audio-player-context";
 import type { ComponentProps } from "react";
 
 export function AudioPlayerMedia(

@@ -1,5 +1,5 @@
-import type { ChatOrg, Member } from "@avazal/schema/chat";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { ChatOrg, Member } from "@avazal/schema/chat/chat";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { profileSearch } from "@/chat/chat-search-patches";

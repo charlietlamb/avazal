@@ -1,9 +1,9 @@
-import type { LabelColor } from "@avazal/schema/mail-ai";
+import type { LabelColor } from "@avazal/schema/mail/ai";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import { MENU_SURFACE } from "@avazal/ui/lib/popup";
 import { useState } from "react";
 import { LabelColorPicker } from "@/components/labels/label-color-picker";

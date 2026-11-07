@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ImportPlanConversation } from "@avazal/schema/chat-message-import";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ImportPlanConversation } from "@avazal/schema/chat/messages/import";
 import { Option } from "effect";
 import { hasNewer, importOrder } from "./import-order";
 import { newestTs } from "./message-ts";

@@ -1,14 +1,14 @@
-import { Billing } from "@avazal/billing/billing";
+import { Billing } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
 import { ac, roles } from "@avazal/schema/access/org-permissions";
-import { scopesFor } from "@avazal/schema/deliverability";
 import {
   DESKTOP_SCHEME,
   DEV_DESKTOP_SCHEME,
-} from "@avazal/schema/desktop-bridge";
+} from "@avazal/schema/desktop/bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
+import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { electron } from "@better-auth/electron";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
@@ -30,22 +30,25 @@ import {
   Schema,
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
+import { AuthConfig, type GmailOAuthConfig } from "./config";
 import {
   CHAT_PROVIDER_IDS,
   chatLinkOrigins,
   chatProviders,
-} from "./chat-providers";
-import { AuthConfig, type GmailOAuthConfig } from "./config";
+} from "./connections/chat-providers";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
-import { makeMemberResolver } from "./ensure-membership";
-import { MemberLifecycle } from "./member-lifecycle";
-import { existingMember, sessionOrganizationId } from "./member-queries";
-import { membershipHooks } from "./membership-hooks";
-import { membershipPlugin } from "./membership-plugin";
-import { OrganizationBrand } from "./organization-brand";
-import { OrganizationDeletion } from "./organization-deletion";
-import { makeBrandWorkspace } from "./workspace-branding";
+import { makeMemberResolver } from "./membership/ensure-membership";
+import { MemberLifecycle } from "./membership/member-lifecycle";
+import {
+  existingMember,
+  sessionOrganizationId,
+} from "./membership/member-queries";
+import { membershipHooks } from "./membership/membership-hooks";
+import { membershipPlugin } from "./membership/membership-plugin";
+import { OrganizationBrand } from "./organizations/organization-brand";
+import { OrganizationDeletion } from "./organizations/organization-deletion";
+import { makeBrandWorkspace } from "./organizations/workspace-branding";
 
 export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];

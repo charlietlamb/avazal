@@ -1,6 +1,6 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { InboxTab } from "@avazal/schema/mail-ai";
-import { Tabs } from "@avazal/ui/components/tabs";
+import type { InboxTab } from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { cn } from "@avazal/ui/lib/utils";
 import { FilterPill } from "@/components/mail/filter-pill";
 import { LabelDot } from "@/components/mail/label-dot";

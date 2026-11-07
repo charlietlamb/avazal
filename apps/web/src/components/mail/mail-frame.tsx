@@ -1,7 +1,7 @@
-import type { ComposeDraft } from "@avazal/schema/mail-ai";
-import type { OutboxId } from "@avazal/schema/outbox";
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { PanelToaster } from "@avazal/ui/components/sonner";
+import type { ComposeDraft } from "@avazal/schema/mail/ai";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
+import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";

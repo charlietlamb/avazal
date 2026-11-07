@@ -1,4 +1,4 @@
-import type { Draft } from "@avazal/schema/mail-ai";
+import type { Draft } from "@avazal/schema/mail/ai";
 import { LanguageModel } from "@effect/ai";
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
 import {

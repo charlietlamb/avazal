@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { DomainHealth, HealthItem } from "@avazal/schema/deliverability";
+import type {
+  DomainHealth,
+  HealthItem,
+} from "@avazal/schema/mail/sending/deliverability";
 import { postmasterCopy, postmasterRow } from "@/settings/postmaster-view";
 
 const postmasterItem: HealthItem = {

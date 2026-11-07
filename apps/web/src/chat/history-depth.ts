@@ -1,4 +1,4 @@
-import { ALL_HISTORY, type HistoryDays } from "@avazal/schema/chat";
+import { ALL_HISTORY, type HistoryDays } from "@avazal/schema/chat/chat";
 
 export const HISTORY_OPTIONS: readonly {
   readonly days: HistoryDays;

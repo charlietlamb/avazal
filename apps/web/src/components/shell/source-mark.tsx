@@ -2,8 +2,8 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+} from "@avazal/ui/components/overlays/tooltip";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 

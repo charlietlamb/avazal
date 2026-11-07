@@ -1,10 +1,10 @@
-import { Avatar } from "@avazal/ui/components/avatar";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import {
   AVATAR_SIZE,
   type AvatarSize,
   avatarToneFor,
-} from "@avazal/ui/lib/avatar-styles";
-import { initials } from "@avazal/ui/lib/initials";
+} from "@avazal/ui/lib/styles/avatar-styles";
+import { initials } from "@avazal/ui/lib/text/initials";
 
 export function ContactAvatar({
   className,

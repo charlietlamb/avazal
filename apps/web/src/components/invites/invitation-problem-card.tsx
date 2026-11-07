@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { Link } from "@tanstack/react-router";
 import { InvitationHeading } from "@/components/invites/invitation-heading";
 import { startGoogleSignIn } from "@/errors/show-error-toast";

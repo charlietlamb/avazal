@@ -1,6 +1,6 @@
-import type { LocalDate } from "@avazal/schema/zoned-time";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import type { LocalDate } from "@avazal/schema/time/zoned-time";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import type { ReactNode } from "react";
 import type { CalendarPlace } from "@/calendar/calendar-range";
 import { MiniMonth } from "@/calendar/mini-month";

@@ -1,5 +1,5 @@
-import type { Weekday, WeeklyRange } from "@avazal/schema/scheduling";
-import { IconButton } from "@avazal/ui/components/icon-button";
+import type { Weekday, WeeklyRange } from "@avazal/schema/calendar/scheduling";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";

@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import type { AttachmentPreview } from "@/chat/composer/attachment-preview";
 
 interface SentPreview {

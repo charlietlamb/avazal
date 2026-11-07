@@ -1,4 +1,4 @@
-import { observeResize } from "@avazal/ui/lib/observe-resize";
+import { observeResize } from "@avazal/ui/lib/state/observe-resize";
 import { useCallback, useState } from "react";
 import type { AppChart } from "@/chat/app-content/app-content";
 import { chartGeometry } from "@/chat/app-content/chart-geometry";

@@ -1,4 +1,7 @@
-import { BADGE_DOT, type StatusTone } from "@avazal/ui/lib/badge-styles";
+import {
+  BADGE_DOT,
+  type StatusTone,
+} from "@avazal/ui/lib/styles/buttons/badge-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

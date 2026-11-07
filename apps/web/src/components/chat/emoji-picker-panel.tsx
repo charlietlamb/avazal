@@ -1,4 +1,4 @@
-import { TabsPrimitive } from "@avazal/ui/components/tabs-primitive";
+import { TabsPrimitive } from "@avazal/ui/components/tabs/tabs-primitive";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   AirplaneIcon,

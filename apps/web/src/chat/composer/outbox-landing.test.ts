@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
+import type { MessagePage } from "@avazal/schema/chat/api/read";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { MessagePage } from "@avazal/schema/chat-read-api";
-import { textSection } from "@avazal/schema/chat-rich-text";
+} from "@avazal/schema/chat/ids";
+import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import { QueryClient } from "@tanstack/react-query";
 import { blankMessage } from "@/chat/blank-message";
 import { messagesQuery } from "@/chat/chat-queries";

@@ -1,4 +1,7 @@
-import { EMPTY_RICH_TEXT, type RichText } from "@avazal/schema/chat-rich-text";
+import {
+  EMPTY_RICH_TEXT,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import {
   type ClipboardEvent,
   type Dispatch,

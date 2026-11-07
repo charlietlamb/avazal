@@ -1,4 +1,4 @@
-import { MAX_SMART_LABELS } from "@avazal/schema/mail-ai";
+import { MAX_SMART_LABELS } from "@avazal/schema/mail/ai";
 import type { ReactNode } from "react";
 import { SettingsCard } from "@/components/settings/settings-card";
 

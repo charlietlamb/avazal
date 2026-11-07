@@ -1,6 +1,6 @@
-import { Badge } from "@avazal/ui/components/badge";
-import { List } from "@avazal/ui/components/list";
-import { plural } from "@avazal/ui/lib/plural";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { List } from "@avazal/ui/components/list/list";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { speakerOf } from "@/chat/chat-directory";

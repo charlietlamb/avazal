@@ -1,27 +1,30 @@
 import type {
   AttachmentsOverLimit,
   AttachmentUnavailable,
-} from "@avazal/mail/attachment-domain";
-import type { SendRefused, SendUnconfirmed } from "@avazal/mail/errors";
-import type { InvalidSendTime as SendTimeRejected } from "@avazal/mail/outbox-domain";
+} from "@avazal/mail/domain/attachment";
+import type { SendRefused, SendUnconfirmed } from "@avazal/mail/domain/errors";
+import type { InvalidSendTime as SendTimeRejected } from "@avazal/mail/domain/outbox/outbox";
+import { RateLimited, ReconnectRequired } from "@avazal/schema/errors";
 import {
   AttachmentsTooLarge,
   InvalidAttachment,
-} from "@avazal/schema/attachment";
-import type { BlockId, SendBlock } from "@avazal/schema/deliverability";
-import { RateLimited, ReconnectRequired } from "@avazal/schema/errors";
-import { InvalidSendTime } from "@avazal/schema/outbox";
+} from "@avazal/schema/mail/content/attachment";
 import type {
-  AuthRevoked,
-  RateLimited as ProviderRateLimited,
-} from "@avazal/schema/provider-errors";
+  BlockId,
+  SendBlock,
+} from "@avazal/schema/mail/sending/deliverability";
+import { InvalidSendTime } from "@avazal/schema/mail/sending/outbox";
 import {
   AttachmentBlocked,
   RecipientSuppressed,
   SenderAuthFailing,
   SendLimitReached,
   SendNeedsConfirmation,
-} from "@avazal/schema/send-errors";
+} from "@avazal/schema/mail/sending/send-errors";
+import type {
+  AuthRevoked,
+  RateLimited as ProviderRateLimited,
+} from "@avazal/schema/providers/errors";
 import { Duration, Effect } from "effect";
 import { unreachable } from "../../http/api-errors";
 

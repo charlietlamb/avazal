@@ -1,5 +1,5 @@
-import type { InboxMailbox } from "@avazal/schema/inbox-api";
-import { MailAccountStatusTag } from "@avazal/schema/mail-events";
+import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
+import { MailAccountStatusTag } from "@avazal/schema/mail/events";
 import { Schema } from "effect";
 
 export type SyncTone = "quiet" | "progress" | "warning" | "error";

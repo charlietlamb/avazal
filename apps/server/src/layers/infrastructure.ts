@@ -1,20 +1,20 @@
 import { AuthConfigLive } from "@avazal/auth/config";
-import { OrganizationBrandLive } from "@avazal/auth/organization-brand";
-import { CalendarConfigLive } from "@avazal/calendar/calendar-config";
+import { OrganizationBrandLive } from "@avazal/auth/organizations/organization-brand";
+import { CalendarConfigLive } from "@avazal/calendar/services/calendar-config";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
-import { SystemDnsResolverLive } from "@avazal/deliverability/system-dns-resolver";
+import { SystemDnsResolverLive } from "@avazal/deliverability/services/dns/system-dns-resolver";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
-import { GmailQuotaLive } from "@avazal/gmail/quota";
+import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
-import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { SlackConfigLive } from "@avazal/slack/config";
 import { FetchHttpClient } from "@effect/platform";
 import { Layer } from "effect";
+import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
 import { PushVerifierLive } from "../adapters/push-verifier";
 import { DevSandboxLive } from "../dev/dev-sandbox";
 

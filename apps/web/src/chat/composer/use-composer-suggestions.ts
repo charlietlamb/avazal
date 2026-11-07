@@ -1,4 +1,4 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { memberName } from "@/chat/chat-directory";

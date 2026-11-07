@@ -1,4 +1,4 @@
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";

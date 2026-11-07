@@ -1,4 +1,4 @@
-import type { Inline } from "@avazal/schema/chat-rich-text";
+import type { Inline } from "@avazal/schema/chat/messages/rich-text";
 import {
   type SheetItem,
   TODO_SHEET_ME,

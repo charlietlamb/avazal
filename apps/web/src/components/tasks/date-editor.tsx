@@ -1,10 +1,10 @@
-import { EMPTY_VALUE } from "@avazal/schema/tasks";
+import { EMPTY_VALUE } from "@avazal/schema/tasks/tasks";
 import { Calendar } from "@avazal/ui/components/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import { useState } from "react";
 import type { EditorProps } from "@/components/tasks/editor-props";
 import { useTasks } from "@/components/tasks/tasks-context";

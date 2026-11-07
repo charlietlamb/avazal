@@ -1,4 +1,4 @@
-import type { ChatProviderId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId, ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { cn } from "@avazal/ui/lib/utils";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { RailPlusButton } from "@/components/shell/rail-plus-button";

@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { RecipientField } from "@avazal/ui/components/recipient-field";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
 import {
   conversationTitle,
   conversationWithId,

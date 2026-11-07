@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useState } from "react";
 import { conversationSearch, useChatNavigate } from "@/chat/use-chat-navigate";
 import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";

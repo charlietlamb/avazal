@@ -1,4 +1,4 @@
-import type { ThreadDetail, ThreadDraft } from "@avazal/schema/mail-ai";
+import type { ThreadDetail, ThreadDraft } from "@avazal/schema/mail/ai";
 import type { Dispatch, SetStateAction } from "react";
 import {
   discardedDraft,

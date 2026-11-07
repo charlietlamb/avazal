@@ -1,5 +1,5 @@
-import type { DraftBefore, ThreadDetail } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
+import type { DraftBefore, ThreadDetail } from "@avazal/schema/mail/ai";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useMutation } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { staleNote } from "@/mail/draft-view";

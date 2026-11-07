@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
 import { useEffect, useEffectEvent } from "react";
 import { RecordStrip } from "@/components/settings/sending-health/record-strip";
 import { SettingsLane } from "@/components/settings/settings-lane";

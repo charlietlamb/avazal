@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { RingSpinner } from "@avazal/ui/components/ring-spinner";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { SmallCheckIcon } from "@/components/chat/chat-icons";

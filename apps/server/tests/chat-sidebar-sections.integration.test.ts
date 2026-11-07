@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { ChatSidebarSections } from "@avazal/chat/sealed-tables";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { ChatSidebarSections } from "@avazal/chat/repositories/sealing/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,

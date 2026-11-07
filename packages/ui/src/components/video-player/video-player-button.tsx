@@ -3,10 +3,10 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
+import { useVideoPlayer } from "@avazal/ui/lib/media/video-player-context";
+import { MEDIA_BUTTON } from "@avazal/ui/lib/media/video-player-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
-import { MEDIA_BUTTON } from "@avazal/ui/lib/video-player-styles";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 export function VideoPlayerButton({

@@ -2,10 +2,10 @@ import {
   PreviewCard,
   PreviewCardContent,
   PreviewCardTrigger,
-} from "@avazal/ui/components/preview-card";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { mentionClass } from "@avazal/ui/lib/mention";
+} from "@avazal/ui/components/overlays/preview-card";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
+import { mentionClass } from "@avazal/ui/lib/text/mention";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { profileSearch } from "@/chat/chat-search-patches";

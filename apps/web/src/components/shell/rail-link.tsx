@@ -1,6 +1,6 @@
-import { Badge } from "@avazal/ui/components/badge";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { Kbd } from "@avazal/ui/components/kbd";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";

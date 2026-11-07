@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
-import type { MessagePage } from "@avazal/schema/chat-read-api";
+import type { MessagePage } from "@avazal/schema/chat/api/read";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { mediaWorthWarming } from "@/chat/media-warmup";
 
 const file = (id: string, mimeType: string, deleted = false): ChatFile => ({

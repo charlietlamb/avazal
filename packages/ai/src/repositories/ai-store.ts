@@ -1,60 +1,60 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { tracedQuery } from "@avazal/db/traced-query";
-import { MailMessages } from "@avazal/mail/sealed-tables";
-import { draftSummary } from "@avazal/schema/draft-summary";
+import { MailMessages } from "@avazal/mail/repositories/sealing/sealed-tables";
 import {
   DraftId,
   SenderOverride,
   SmartLabelId,
   StoredTab,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import { draftSummary } from "@avazal/schema/mail/content/draft-summary";
 import {
   type MailAccountId,
   type MailMessageId,
   toMailAccountId,
   toMailMessageId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
+import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import type { Session } from "@avazal/schema/principal";
-import { parseAddress } from "@avazal/schema/recipient";
 import { Context, Effect, Layer, Schema } from "effect";
+import type { StoredClassification } from "../domain/drafts/supersedes";
+import type { SpamCandidateRow } from "../domain/labels/spam-rescue";
 import type { MailboxSortCounts } from "../domain/sort-progress";
-import type { SpamCandidateRow } from "../domain/spam-rescue";
-import type { StoredClassification } from "../domain/supersedes";
 import type { ThreadFacts } from "../domain/thread-rows";
-import {
-  type ClassificationWrite,
-  writeClassification,
-} from "./classification-writes";
-import { inboxMailboxes } from "./inbox-mailboxes";
 import {
   knownContactThreads,
   type StoredFacts,
   type StoredMessage,
   storedFacts,
   threadMessages,
-} from "./message-facts";
-import {
-  recentInbound,
-  type SweepWindow,
-  unclassifiedReady,
-} from "./ready-sweep";
-import {
-  accountOrganization,
-  latestInboundFromSender,
-  type OverrideWrite,
-  overrideAction,
-  writeOverride,
-} from "./sender-overrides";
-import { spamCandidates } from "./spam-candidates";
-import { storedClassification } from "./stored-classification";
+} from "./facts/message-facts";
 import {
   inboxThreadFacts,
   oneThreadFacts,
   type ThreadFactsRow,
   type ThreadWindows,
   threadFactsIn,
-} from "./thread-facts";
+} from "./facts/thread-facts";
+import { inboxMailboxes } from "./inbox-mailboxes";
+import {
+  type ClassificationWrite,
+  writeClassification,
+} from "./labels/classification-writes";
+import {
+  accountOrganization,
+  latestInboundFromSender,
+  type OverrideWrite,
+  overrideAction,
+  writeOverride,
+} from "./labels/sender-overrides";
+import { spamCandidates } from "./labels/spam-candidates";
+import { storedClassification } from "./labels/stored-classification";
+import {
+  recentInbound,
+  type SweepWindow,
+  unclassifiedReady,
+} from "./outbox/ready-sweep";
 
 export interface LoadedFacts extends StoredFacts {
   readonly contactThreads: number;

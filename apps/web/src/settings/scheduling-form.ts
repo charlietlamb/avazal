@@ -1,5 +1,9 @@
-import { TimeZone, type Weekday, WeeklyRange } from "@avazal/schema/scheduling";
-import { plural } from "@avazal/ui/lib/plural";
+import {
+  TimeZone,
+  type Weekday,
+  WeeklyRange,
+} from "@avazal/schema/calendar/scheduling";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { Either, Option, ParseResult, Schema } from "effect";
 
 const HOUR = 60;

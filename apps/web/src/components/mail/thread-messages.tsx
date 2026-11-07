@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { Fragment } from "react";
 import { MessageExpanded } from "@/components/mail/message-expanded";
 import { MessageFoldRow } from "@/components/mail/message-fold-row";

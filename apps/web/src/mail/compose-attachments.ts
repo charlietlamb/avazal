@@ -4,7 +4,7 @@ import {
   encodedTotal,
   formatSize,
   MESSAGE_LIMIT_BYTES,
-} from "@avazal/schema/attachment";
+} from "@avazal/schema/mail/content/attachment";
 
 export type AttachmentInput = typeof Attachment.Encoded;
 

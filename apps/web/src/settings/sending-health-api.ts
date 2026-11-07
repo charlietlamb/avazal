@@ -1,4 +1,7 @@
-import { type Capability, DomainHealth } from "@avazal/schema/deliverability";
+import {
+  type Capability,
+  DomainHealth,
+} from "@avazal/schema/mail/sending/deliverability";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/api";
 import { browserTimeZone } from "@/lib/browser-time-zone";

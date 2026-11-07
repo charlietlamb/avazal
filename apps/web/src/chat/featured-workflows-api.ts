@@ -1,8 +1,8 @@
 import {
   type FeaturedWorkflowCommand,
   FeaturedWorkflowList,
-} from "@avazal/schema/chat-featured-workflows";
-import type { ConversationId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/featured-workflows";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 import { conversationPath } from "@/chat/chat-http";
 import { requestJson } from "@/lib/api";

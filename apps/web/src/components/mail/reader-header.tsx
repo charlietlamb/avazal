@@ -1,5 +1,5 @@
-import { HeaderBar } from "@avazal/ui/components/header-bar";
-import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/icon-button-looks";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
+import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/styles/buttons/icon-button-looks";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
 

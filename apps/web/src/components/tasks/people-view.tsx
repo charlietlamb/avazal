@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment } from "react";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";

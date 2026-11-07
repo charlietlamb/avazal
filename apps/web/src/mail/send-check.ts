@@ -3,7 +3,7 @@ import type {
   SendBlock,
   SendVerdict,
   SendWarning,
-} from "@avazal/schema/deliverability";
+} from "@avazal/schema/mail/sending/deliverability";
 
 export interface SendIssue {
   readonly id: string;

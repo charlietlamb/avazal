@@ -1,8 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ThreadPage } from "@avazal/schema/chat-read-api";
-import { HeaderBar } from "@avazal/ui/components/header-bar";
-import { IconButton } from "@avazal/ui/components/icon-button";
-import { SidePane } from "@avazal/ui/components/side-pane";
+import type { ThreadPage } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useSearch } from "@tanstack/react-router";
 import { useRef } from "react";
 import type { LoadFailure } from "@/chat/chat-data";

@@ -1,4 +1,4 @@
-import type { Task } from "@avazal/schema/tasks";
+import type { Task } from "@avazal/schema/tasks/tasks";
 import { type CheckSize, TaskCheckbox } from "@/components/tasks/task-checkbox";
 import { useTasks } from "@/components/tasks/tasks-context";
 

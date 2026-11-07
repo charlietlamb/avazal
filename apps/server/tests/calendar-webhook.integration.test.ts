@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
-import { CalendarSync } from "@avazal/calendar/calendar-sync";
+import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { Database } from "@avazal/db/client";
 import { calendarCalendar, mailAccount } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { TestQueue } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
-import { TestQueue } from "@avazal/testing/test-queue";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

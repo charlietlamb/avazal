@@ -1,4 +1,7 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
 import { Suspense } from "react";
 import { createPortal } from "react-dom";
 import type { Box } from "@/chat/file-kinds";

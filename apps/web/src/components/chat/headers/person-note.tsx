@@ -1,7 +1,7 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { shortcodeText } from "@avazal/schema/emoji-text";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import { Dot } from "@avazal/ui/components/dot";
-import { clock12 } from "@avazal/ui/lib/time-label";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { presenceNotes } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";

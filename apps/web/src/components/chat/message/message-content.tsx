@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { usePendingThread } from "@/chat/composer/use-pending-thread";

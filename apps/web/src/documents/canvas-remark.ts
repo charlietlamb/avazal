@@ -1,9 +1,12 @@
-import { type SourceStart, splitFencedDivs } from "@avazal/slack/canvas-fences";
+import {
+  type SourceStart,
+  splitFencedDivs,
+} from "@avazal/slack/canvas/canvas-fences";
 import {
   MASKED_TOKEN_PARTS,
   maskSlackTokens,
   restoreSlackTokens,
-} from "@avazal/slack/canvas-tokens";
+} from "@avazal/slack/canvas/canvas-tokens";
 import type { MarkdownNode, RemarkPluginRaw } from "@milkdown/kit/transformer";
 import { dedentedListLines } from "@/documents/orphan-lists";
 

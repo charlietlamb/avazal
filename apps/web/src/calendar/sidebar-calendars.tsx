@@ -1,5 +1,5 @@
-import type { CalendarView } from "@avazal/schema/calendar-api";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import type { CalendarView } from "@avazal/schema/calendar/api";
+import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { CalendarToggleRow } from "@/calendar/calendar-toggle-row";
 import { useCalendarSelection } from "@/calendar/use-calendar-selection";

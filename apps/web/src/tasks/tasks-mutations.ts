@@ -1,5 +1,5 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks/tasks";
 import {
   type QueryClient,
   useMutation,

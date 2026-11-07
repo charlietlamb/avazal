@@ -1,4 +1,4 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { Option, Schema } from "effect";
 import type { ConversationPanel } from "@/chat/chat-view";
 

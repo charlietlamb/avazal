@@ -1,4 +1,4 @@
-import type { Document } from "@avazal/schema/documents";
+import type { Document } from "@avazal/schema/documents/documents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import {

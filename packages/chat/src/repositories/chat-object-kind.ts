@@ -1,4 +1,4 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -8,10 +8,10 @@ import {
   chatWorkspace,
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
-import { objectKind } from "@avazal/refs/object-kinds";
-import { ConversationKind } from "@avazal/schema/chat";
-import { toConversationId, toWorkspaceId } from "@avazal/schema/chat-ids";
+import { ConversationKind } from "@avazal/schema/chat/chat";
+import { toConversationId, toWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
+import { objectKind } from "@avazal/schema/refs/object-kinds";
 import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
@@ -20,11 +20,14 @@ import { and, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { ChatProviders } from "../ports/chat-provider";
 import { webLink } from "../services/chat-links";
-import { resolvePersonRefs } from "./chat-person-refs";
-import { resolveSurfaceRefs, type SurfaceRef } from "./chat-surface-refs";
-import { keyed } from "./keyed";
-import { ChatConversations, ChatMembers } from "./sealed-tables";
-import { ownedBy } from "./viewer";
+import { keyed } from "./db/keyed";
+import { ownedBy } from "./db/viewer";
+import { resolvePersonRefs } from "./members/chat-person-refs";
+import { ChatConversations, ChatMembers } from "./sealing/sealed-tables";
+import {
+  resolveSurfaceRefs,
+  type SurfaceRef,
+} from "./surfaces/chat-surface-refs";
 
 const toKind = Schema.decodeUnknownSync(ConversationKind);
 const traced = tracedQuery("ChatObjectKind");

@@ -1,3 +1,4 @@
+import { DocumentHistory, DocumentNodes } from "@avazal/schema/documents/api";
 import {
   type CreateDocument,
   Document,
@@ -9,8 +10,7 @@ import {
   type RestoreDocument,
   type SaveDocument,
   type SaveDocumentDraft,
-} from "@avazal/schema/documents";
-import { DocumentHistory, DocumentNodes } from "@avazal/schema/documents-api";
+} from "@avazal/schema/documents/documents";
 import { jsonBody, request, requestJson } from "@/lib/api";
 
 const ROOT = "/v1/documents";

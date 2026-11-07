@@ -1,5 +1,3 @@
-import type { ChatEmoji } from "@avazal/schema/chat";
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import type {
   ActivityCounts,
   ActivityPage,
@@ -8,8 +6,10 @@ import type {
   SidebarPage,
   ThreadPage,
   ThreadsPage,
-} from "@avazal/schema/chat-read-api";
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
+} from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import type { ChatEmoji } from "@avazal/schema/chat/chat";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import type { OlderMessages } from "@/chat/use-older-messages";
 
 export interface Slot<T> {

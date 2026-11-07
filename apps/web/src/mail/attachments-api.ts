@@ -1,7 +1,7 @@
 import {
   AttachmentUpload,
   type AttachmentUploadRequest,
-} from "@avazal/schema/attachment";
+} from "@avazal/schema/mail/content/attachment";
 import { Data, Schema } from "effect";
 import { ApiError, jsonBody, request } from "@/lib/api";
 import { saveBlob } from "@/lib/save-blob";

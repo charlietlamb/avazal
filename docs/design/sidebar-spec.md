@@ -13,12 +13,12 @@ Decisions the boards carry:
 
 | Primitive | Path | Used for |
 |---|---|---|
-| Sidebar row | `packages/ui/src/components/sidebar-item.tsx` `SidebarItem`, `.Button` (`SIDEBAR_ITEM`, the `List` `compact` geometry), `.Icon`, `.Label`, `.Slot` | every nav, channel and DM row |
+| Sidebar row | `packages/ui/src/components/sidebar-item/sidebar-item.tsx` `SidebarItem`, `.Button` (`SIDEBAR_ITEM`, the `List` `compact` geometry), `.Icon`, `.Label`, `.Slot` | every nav, channel and DM row |
 | Count slot | `SidebarItem.Slot variant="count"` (`Badge variant="tally"` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
 | Keycap | `packages/ui/src/components/kbd.tsx` via `KbdKeys` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click and workspace menu |
-| Command list | `packages/ui/src/components/ui/command.tsx`, `packages/ui/src/lib/popup.ts` (`PALETTE_*`), `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
-| Connect screen | `EmptyState variant="connect"` (`packages/ui/src/components/empty-state.tsx`), `apps/web/src/components/shell/empty-art.tsx` | chat not connected and connecting main area (same layout as Inbox and Calendar) |
+| Command list | `packages/ui/src/components/ui/dialog/command.tsx`, `packages/ui/src/lib/popup.ts` (`PALETTE_*`), `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
+| Connect screen | `EmptyState variant="connect"` (`packages/ui/src/components/feedback/empty-state.tsx`), `apps/web/src/components/shell/empty-art.tsx` | chat not connected and connecting main area (same layout as Inbox and Calendar) |
 | Avatar | `apps/web/src/components/chat/chat-avatar.tsx` `size="xs"` | DM rows |
 
 ## 11 · Nav rows
@@ -105,7 +105,7 @@ Browse channels, styled like ⌘K:
 
 ## 17 · Slack connection (R17)
 
-Owner: `apps/web/src/components/chat/chat-sidebar.tsx`, `workspace-title.tsx`, `connect-workspace-title.tsx`, `packages/ui/src/components/ring-spinner.tsx`, `sidebar-placeholder.tsx` (new), `sidebar-sync-strip.tsx` (new), `sidebar-disconnected-card.tsx` (new), `connect-card.tsx`, `connecting-screen.tsx` (new), `chat-panel-body.tsx`, `composer-slot.tsx`, `reconnect-composer-notice.tsx` (new); `chat/workspace-state.ts` (`syncPercent`, `isUnsynced`, `RowSync`), `chat/connect-pending.ts` (new), `chat/connect-chat.ts`, `ChatData.linking`, `ChatDirectory.sendingPaused`, `components/shell/empty-art.tsx` (`ChatArt`). Dev scenes: `/dev/chat?state=empty|connecting|syncing|disconnected`.
+Owner: `apps/web/src/components/chat/chat-sidebar.tsx`, `workspace-title.tsx`, `connect-workspace-title.tsx`, `packages/ui/src/components/feedback/ring-spinner.tsx`, `sidebar-placeholder.tsx` (new), `sidebar-sync-strip.tsx` (new), `sidebar-disconnected-card.tsx` (new), `connect-card.tsx`, `connecting-screen.tsx` (new), `chat-panel-body.tsx`, `composer-slot.tsx`, `reconnect-composer-notice.tsx` (new); `chat/workspace-state.ts` (`syncPercent`, `isUnsynced`, `RowSync`), `chat/connect-pending.ts` (new), `chat/connect-chat.ts`, `ChatData.linking`, `ChatDirectory.sendingPaused`, `components/shell/empty-art.tsx` (`ChatArt`). Dev scenes: `/dev/chat?state=empty|connecting|syncing|disconnected`.
 
 States come from what the app has: no connection (not connected); a chat link started in the desktop app and not yet back (connecting: `connect-pending.ts`, set after `desktop.invoke("link")` resolves, cleared by Cancel or when a connection arrives; the web build redirects to Slack so it never shows); `workspaceState` `connecting` or `syncing` (first sync: workspace status `connecting`, or `sync.backfilled < sync.conversations`); `disconnected` (workspace disconnected or `account.status !== "active"`).
 

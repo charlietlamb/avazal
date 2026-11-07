@@ -1,5 +1,5 @@
-import { Input } from "@avazal/ui/components/input";
-import { List } from "@avazal/ui/components/list";
+import { Input } from "@avazal/ui/components/inputs/input";
+import { List } from "@avazal/ui/components/list/list";
 import { InlineTextRow } from "@/components/settings/inline-text-row";
 import { LogoRow } from "@/components/settings/organization/logo-row";
 import { SettingsCard } from "@/components/settings/settings-card";

@@ -1,5 +1,5 @@
-import { AiSettings, type DraftId, ReplyRequest } from "@avazal/schema/mail-ai";
-import { SendAccepted } from "@avazal/schema/outbox";
+import { AiSettings, type DraftId, ReplyRequest } from "@avazal/schema/mail/ai";
+import { SendAccepted } from "@avazal/schema/mail/sending/outbox";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/api";
 import type { DraftEdit } from "@/mail/mail-state";

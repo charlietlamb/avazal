@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
-import { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
+import { Keyring } from "@avazal/crypto/keys/keyring";
+import { mailScope } from "@avazal/crypto/scopes/scope";
 import { Outcome } from "@avazal/jobs";
-import { KeyLifecycle } from "@avazal/keys/key-lifecycle";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
+import { KeyLifecycle } from "@/keys/key-lifecycle";
 import { ApiHarness } from "./api-client";
 import { keysOf, rawMessages, syncedMailbox } from "./key-probes";
 import { messagesOf } from "./sealed-mail";

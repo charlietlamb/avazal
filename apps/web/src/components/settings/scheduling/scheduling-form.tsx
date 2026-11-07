@@ -1,4 +1,4 @@
-import type { SchedulingPreferences } from "@avazal/schema/scheduling";
+import type { SchedulingPreferences } from "@avazal/schema/calendar/scheduling";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { FormSaveActions } from "@/components/settings/form-save-actions";
 import { MeetingsCard } from "@/components/settings/scheduling/meetings-card";

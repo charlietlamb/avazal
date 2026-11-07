@@ -1,4 +1,4 @@
-import type { Gap } from "@avazal/schema/mail-ai";
+import type { Gap } from "@avazal/schema/mail/ai";
 import { gapAttributes } from "@/mail/draft-dom";
 
 export function GapChip({ gap }: { readonly gap: Gap }) {

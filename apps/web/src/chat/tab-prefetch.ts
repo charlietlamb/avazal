@@ -2,7 +2,7 @@ import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import type { QueryClient } from "@tanstack/react-query";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { canvasDocumentQuery } from "@/documents/canvas-document-query";

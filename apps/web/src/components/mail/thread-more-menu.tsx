@@ -1,4 +1,5 @@
-import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail-ai";
+import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail/ai";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,8 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { IconButton } from "@avazal/ui/components/icon-button";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";

@@ -1,18 +1,18 @@
-import { makeDraftModelScripted } from "@avazal/ai/draft-model-scripted";
-import type { Jev } from "@avazal/ai/jev";
-import { makeJevMemory } from "@avazal/ai/jev-memory";
-import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
-import { TestAiQueue } from "@avazal/ai/test-ai-queue";
+import { makeDraftModelScripted } from "@avazal/ai/services/drafts/draft-model-scripted";
+import type { Jev } from "@avazal/ai/services/jev/jev";
+import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
+import { ReadyMessagesLive } from "@avazal/ai/services/outbox/ready-messages-live";
+import { TestAiQueue } from "@avazal/ai/services/queue/test-ai-queue";
 import { Auth } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
-import { Membership, MembershipLive } from "@avazal/auth/membership";
-import { OrganizationBrand } from "@avazal/auth/organization-brand";
-import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
-import { CalendarConfig } from "@avazal/calendar/calendar-config";
-import { CalendarSync } from "@avazal/calendar/calendar-sync";
-import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
-import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
-import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
+import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
+import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
+import { OrganizationSettingsLive } from "@avazal/auth/organizations/organization-settings";
+import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
+import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
+import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
+import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
+import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
@@ -21,37 +21,35 @@ import {
   mailAccount,
   user,
 } from "@avazal/db/schema";
-import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
-import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
-import { PostmasterConfig } from "@avazal/deliverability/postmaster-config";
-import { RampConfig } from "@avazal/deliverability/ramp-config";
 import {
   ANY_HOST,
   TestDnsResolver,
-} from "@avazal/deliverability/test-dns-resolver";
-import { WebRiskConfig } from "@avazal/deliverability/web-risk-config";
-import { TestDocumentContentStore } from "@avazal/documents/testing";
+} from "@avazal/deliverability/ports/test-dns-resolver";
+import { GooglePostmasterLive } from "@avazal/deliverability/services/postmaster/google-postmaster";
+import { PostmasterConfig } from "@avazal/deliverability/services/postmaster/postmaster-config";
+import { RampConfig } from "@avazal/deliverability/services/sending/ramp-config";
+import { GoogleWebRiskLive } from "@avazal/deliverability/services/web-risk/google-web-risk";
+import { WebRiskConfig } from "@avazal/deliverability/services/web-risk/web-risk-config";
+import { TestDocumentContentStore } from "@avazal/documents/testing/testing";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
+import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
+import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
 import { GmailConfig } from "@avazal/gmail/config";
-import { GmailQuotaLive } from "@avazal/gmail/quota";
-import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
+import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
-import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
-import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
-import { OutboxConfig } from "@avazal/mail/outbox-config";
-import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
-import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
-import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
-import { mailEventsOf } from "@avazal/mail/testing/fake-gmail-account";
-import { scopesFor } from "@avazal/schema/deliverability";
+import { ReadyMessagesNoop } from "@avazal/mail/ports/ready-messages";
+import { TestAttachmentStore } from "@avazal/mail/services/attachments/test-attachment-store";
+import { OutboxConfig } from "@avazal/mail/services/outbox/outbox-config";
+import { TestOutboxQueue } from "@avazal/mail/services/outbox/test-outbox-queue";
+import { mailEventsOf } from "@avazal/mail/testing/mailboxes/fake-gmail-account";
 import {
   type MailAccountId,
   toMailAccountId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
+import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
 import { UserId } from "@avazal/schema/principal";
 import { SlackConfig } from "@avazal/slack/config";
-import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";
 import {
   browserSession,
   linkGmail as linkProviderGmail,
@@ -62,6 +60,8 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
+import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
+import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
 import { AiServicesLive } from "../src/layers/ai";
 import { SendChecksLive } from "../src/layers/deliverability";

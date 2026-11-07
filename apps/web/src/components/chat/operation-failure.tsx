@@ -1,6 +1,6 @@
-import type { OperationReceipt } from "@avazal/schema/chat-operation-result";
-import { Button } from "@avazal/ui/components/button";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type { OperationReceipt } from "@avazal/schema/chat/operations/operation-result";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import { failureReason } from "@/chat/composer/send-failure";

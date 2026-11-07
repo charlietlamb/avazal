@@ -4,7 +4,7 @@ import {
   ChatWithoutOrganization,
   ConnectChat,
   type ConnectChatShape,
-} from "@avazal/chat-sync/connect-chat";
+} from "@avazal/chat-sync/services/connections/connect-chat";
 import { Effect, Logger } from "effect";
 import { makeChatAccountHooks } from "../src/adapters/account-hooks";
 

@@ -1,4 +1,4 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { PlusIcon } from "@phosphor-icons/react";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 

@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
+import { Contacts } from "@avazal/contacts/repositories/sealing/sealed-tables";
 import {
   insertContactEmails,
   insertContacts,
   insertInteractionRows,
-} from "@avazal/contacts/sealed-seed";
-import { Contacts } from "@avazal/contacts/sealed-tables";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+} from "@avazal/contacts/testing/sealed-seed";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { contact, mailThread } from "@avazal/db/schema";
-import type { Strength } from "@avazal/schema/contacts";
+import type { Strength } from "@avazal/schema/contacts/contacts";
 import { it } from "@avazal/testing/effect-test";
 import { seedMailAccount } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";

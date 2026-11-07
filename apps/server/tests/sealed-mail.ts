@@ -1,11 +1,11 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
 import {
   MailMessages,
   MailOutbox,
   MailThreads,
-} from "@avazal/mail/sealed-tables";
+} from "@avazal/mail/repositories/sealing/sealed-tables";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 

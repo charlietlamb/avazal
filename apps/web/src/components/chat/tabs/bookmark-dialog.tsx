@@ -1,4 +1,4 @@
-import type { BookmarkRequest } from "@avazal/schema/chat-surfaces";
+import type { BookmarkRequest } from "@avazal/schema/chat/surfaces";
 import {
   type BookmarkDialog as DialogState,
   setSurfacesUi,

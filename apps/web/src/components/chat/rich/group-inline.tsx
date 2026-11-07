@@ -2,10 +2,10 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { mentionClass } from "@avazal/ui/lib/mention";
-import { plural } from "@avazal/ui/lib/plural";
+} from "@avazal/ui/components/overlays/popover";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { mentionClass } from "@avazal/ui/lib/text/mention";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { useUsergroups } from "@/chat/use-directory-data";
 import { useChatDirectory } from "@/components/chat/chat-context";

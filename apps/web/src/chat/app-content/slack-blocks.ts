@@ -1,7 +1,7 @@
-import type { Inline, RichText } from "@avazal/schema/chat-rich-text";
-import { blockInlines } from "@avazal/schema/chat-rich-text";
-import { shortcodeText } from "@avazal/schema/emoji-text";
-import { fromRichTextBlocks } from "@avazal/slack/rich-text";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import type { Inline, RichText } from "@avazal/schema/chat/messages/rich-text";
+import { blockInlines } from "@avazal/schema/chat/messages/rich-text";
+import { fromRichTextBlocks } from "@avazal/slack/mapping/rich-text/rich-text";
 import { Option, Schema } from "effect";
 import type {
   AppBlock,

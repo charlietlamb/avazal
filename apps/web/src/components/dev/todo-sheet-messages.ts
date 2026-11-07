@@ -1,4 +1,4 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type { QueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";

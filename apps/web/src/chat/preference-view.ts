@@ -1,5 +1,5 @@
-import type { Member } from "@avazal/schema/chat";
-import type { ChatPreferences } from "@avazal/schema/chat-saved";
+import type { Member } from "@avazal/schema/chat/chat";
+import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 
 export type NameStyle = ChatPreferences["names"];
 

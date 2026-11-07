@@ -1,5 +1,5 @@
-import { SlackViewColumn } from "@avazal/slack/list-views";
-import { ListItems, SurfaceFileInfo } from "@avazal/slack/surfaces";
+import { SlackViewColumn } from "@avazal/slack/schemas/lists/list-views";
+import { ListItems, SurfaceFileInfo } from "@avazal/slack/schemas/surfaces";
 import { Either, Schema } from "effect";
 
 export const SLACK_POSITIONS_NOTE =

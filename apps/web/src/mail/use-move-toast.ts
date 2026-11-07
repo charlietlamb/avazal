@@ -2,7 +2,7 @@ import type {
   SenderOverride,
   StoredTab,
   ThreadRow,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { useMailActions } from "@/mail/mail-actions";
 import { showUndoToast } from "@/mail/show-undo-toast";
 import { TABS } from "@/mail/tabs";

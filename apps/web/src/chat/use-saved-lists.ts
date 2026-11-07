@@ -1,6 +1,6 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { DraftKey, DraftsPage } from "@avazal/schema/chat-saved";
-import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
+import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { DraftKey, DraftsPage } from "@avazal/schema/chat/messages/saved";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatKeys } from "@/chat/chat-keys";

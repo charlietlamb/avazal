@@ -1,4 +1,4 @@
-import { DraftStatusTag } from "@avazal/schema/mail-ai";
+import { DraftStatusTag } from "@avazal/schema/mail/ai";
 import {
   boolean,
   index,

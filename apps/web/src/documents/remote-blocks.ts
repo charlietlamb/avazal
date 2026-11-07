@@ -1,4 +1,4 @@
-import { canvasMarkdownBlocks } from "@avazal/slack/canvas-markdown-blocks";
+import { canvasMarkdownBlocks } from "@avazal/slack/canvas/canvas-markdown-blocks";
 
 const textsOf = (markdown: string) =>
   (canvasMarkdownBlocks(markdown) ?? []).map(({ text }) => text);

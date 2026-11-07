@@ -1,9 +1,9 @@
-import type { ChatChange } from "@avazal/chat/changes";
+import type { ChatChange } from "@avazal/chat/domain/changes";
 import type {
   BoardConversation,
   BoardMessage,
   ChatBoard,
-} from "@avazal/chat-fixtures/chat-board-builders";
+} from "@avazal/fixtures/chat-board-builders";
 
 const DAY = 86_400_000;
 

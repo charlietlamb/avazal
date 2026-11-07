@@ -1,7 +1,7 @@
-import { List } from "@avazal/ui/components/list";
-import { Switch } from "@avazal/ui/components/switch";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { List } from "@avazal/ui/components/list/list";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { themeById } from "@avazal/ui/lib/themes";
+import { themeById } from "@avazal/ui/lib/theme/themes";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { ChatAppearanceCard } from "@/components/settings/appearance/chat-appearance-card";
 import { ThemeSelect } from "@/components/settings/appearance/theme-select";

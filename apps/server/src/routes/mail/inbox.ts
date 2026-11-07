@@ -1,7 +1,7 @@
-import { Inbox } from "@avazal/ai/inbox";
-import { ThreadView } from "@avazal/ai/thread-view";
-import { ThreadActions } from "@avazal/mail/thread-actions";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { Inbox } from "@avazal/ai/services/inbox";
+import { ThreadView } from "@avazal/ai/services/thread-view";
+import { ThreadActions } from "@avazal/mail/services/threads/thread-actions";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";

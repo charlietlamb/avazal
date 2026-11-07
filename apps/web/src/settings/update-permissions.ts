@@ -1,4 +1,4 @@
-import type { Capability } from "@avazal/schema/deliverability";
+import type { Capability } from "@avazal/schema/mail/sending/deliverability";
 import { linkCapability } from "@/lib/auth-linking";
 import { requestPermission } from "@/settings/sending-health-api";
 

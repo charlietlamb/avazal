@@ -1,4 +1,4 @@
-import type { FilesPage } from "@avazal/schema/chat-surfaces";
+import type { FilesPage } from "@avazal/schema/chat/surfaces";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useState } from "react";
 import { filterFiles, groupFiles } from "@/chat/file-kinds";

@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ConversationPanel } from "@/chat/chat-view";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";

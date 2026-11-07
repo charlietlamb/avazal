@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { chatKeys } from "@/chat/chat-keys";
 import { channelRefreshKeys } from "@/chat/use-channel-actions";
 

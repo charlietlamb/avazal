@@ -1,4 +1,4 @@
-import { Pill } from "@avazal/ui/components/pill";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { useQuery } from "@tanstack/react-query";
 import { linkLabel, needsTitle } from "@/chat/link-label";

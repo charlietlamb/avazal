@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { parseSlackLink } from "@avazal/schema/slack-link";
-import type { TaskRef } from "@avazal/schema/tasks";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { parseSlackLink } from "@avazal/schema/chat/slack/link";
+import type { TaskRef } from "@avazal/schema/tasks/tasks";
 
 export const linkedMessage = (
   ref: TaskRef,

@@ -1,8 +1,8 @@
-import type { Member } from "@avazal/schema/chat";
-import { Button } from "@avazal/ui/components/button";
+import type { Member } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useRef, useState } from "react";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/operation-failure";

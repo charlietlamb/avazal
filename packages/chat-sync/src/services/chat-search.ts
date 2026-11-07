@@ -1,29 +1,33 @@
-import { ChatDirectory } from "@avazal/chat/chat-directory";
-import { ChatLookups } from "@avazal/chat/chat-lookups";
-import type {
-  SearchMatch,
-  SearchMatches,
-} from "@avazal/chat/chat-provider-types";
 import {
   type SearchPlan,
   searchPlan,
   wantsProvider,
-} from "@avazal/chat/search-plan";
-import {
-  type ConversationId,
-  type ExternalId,
-  toExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+} from "@avazal/chat/domain/search/search-plan";
+import type {
+  SearchMatch,
+  SearchMatches,
+} from "@avazal/chat/ports/chat-provider-types";
+import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
+import { ChatDirectory } from "@avazal/chat/repositories/members/chat-directory";
 import type {
   MessageHit,
   ProviderSearchState,
   SearchPage,
   SearchParams,
-} from "@avazal/schema/chat-search-api";
+} from "@avazal/schema/chat/api/search";
+import {
+  type ConversationId,
+  type ExternalId,
+  toExternalId,
+} from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Either, Layer, Option } from "effect";
-import { WriteContext, type WriteNotFound, type Writer } from "./write-context";
+import {
+  WriteContext,
+  type WriteNotFound,
+  type Writer,
+} from "./writes/write-context";
 
 export interface ChatSearchShape {
   readonly search: (

@@ -1,7 +1,7 @@
 import {
   defaultPreferences,
   UTC,
-} from "@avazal/scheduling/default-preferences";
+} from "@avazal/scheduling/domain/default-preferences";
 import { useQuery } from "@tanstack/react-query";
 import { InlineError } from "@/components/errors/inline-error";
 import {

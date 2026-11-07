@@ -4,8 +4,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { preferencesSearch } from "@/chat/chat-search-patches";

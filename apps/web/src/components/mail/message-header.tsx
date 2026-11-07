@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { MessageAvatar } from "@/components/mail/message-avatar";

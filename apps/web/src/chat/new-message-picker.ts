@@ -1,5 +1,5 @@
-import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation, Member, Usergroup } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { matchesWords } from "@avazal/schema/match";
 import { isInvitable } from "@/chat/channel-admin";
 

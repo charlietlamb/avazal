@@ -1,6 +1,6 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { useQuery } from "@tanstack/react-query";
 import { unreadTotal } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";

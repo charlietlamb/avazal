@@ -1,9 +1,9 @@
 import {
   LAUNCH_TRACKER_FILE,
   PILOT_PLAN_FILE,
-} from "@avazal/chat-fixtures/chat-board-surfaces";
-import type { ConversationTab } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
+} from "@avazal/fixtures/chat-board-surfaces";
+import type { ConversationTab } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
 
 export const FIXTURE_TAB_TITLES: Readonly<Record<string, string | null>> = {
   [PILOT_PLAN_FILE.id]: "Pilot plan",

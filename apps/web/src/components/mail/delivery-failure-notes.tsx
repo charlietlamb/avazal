@@ -1,4 +1,4 @@
-import type { DeliveryFailureView } from "@avazal/schema/deliverability";
+import type { DeliveryFailureView } from "@avazal/schema/mail/sending/deliverability";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { failureLine } from "@/mail/delivery-failure-copy";

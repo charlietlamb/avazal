@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import type { ChatCapabilities } from "@avazal/schema/chat";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatCapabilities } from "@avazal/schema/chat/chat";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { MessageActions } from "@/chat/message-mutations";

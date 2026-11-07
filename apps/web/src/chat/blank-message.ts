@@ -1,4 +1,7 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
 
 type BlankMessage = Pick<
   ChatMessage,

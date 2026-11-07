@@ -1,10 +1,13 @@
-import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
 import {
   MAX_SMART_LABELS,
   SmartLabel,
   SmartLabelId,
   type SmartLabelInput,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import {
+  LabelLimitReached,
+  LabelNameTaken,
+} from "@avazal/schema/mail/api/labels";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { settle } from "@/components/dev/settle";

@@ -1,4 +1,4 @@
-import type { Workspace } from "@avazal/schema/chat";
+import type { Workspace } from "@avazal/schema/chat/chat";
 import { cn } from "@avazal/ui/lib/utils";
 
 export function WorkspaceLogo({

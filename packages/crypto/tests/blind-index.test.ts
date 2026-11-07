@@ -1,17 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { matchesQuery, parseSearchQuery } from "@avazal/schema/search-query";
-import { normalise } from "@avazal/schema/search-text";
+import { matchesQuery, parseSearchQuery } from "@avazal/schema/search/query";
+import { normalise } from "@avazal/schema/search/text";
 import { Effect } from "effect";
 import {
   indexTerms,
   lookupCandidates,
   lookupHash,
   queryHashes,
-} from "../src/blind-index";
-import { Keyring } from "../src/keyring";
+} from "../src/blind/blind-index";
+import { Keyring } from "../src/keys/keyring";
 import { CryptoMemoryLive } from "../src/layers";
-import { chatScope } from "../src/scope";
-import type { ScopeKeys } from "../src/scope-keys";
+import { chatScope } from "../src/scopes/scope";
+import type { ScopeKeys } from "../src/scopes/scope-keys";
 
 const withKeys = <A>(body: (keys: ScopeKeys, other: ScopeKeys) => A) =>
   Effect.runPromise(

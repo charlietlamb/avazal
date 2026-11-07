@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 import { readerPosition } from "@/mail/reader-position";
 
 const NOW = new Date(2026, 9, 21, 10, 15);

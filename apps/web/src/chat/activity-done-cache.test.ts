@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { withDone, withoutDone } from "@/chat/activity-done-cache";
 
 const key = {

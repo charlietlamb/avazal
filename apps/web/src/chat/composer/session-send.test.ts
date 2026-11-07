@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import type { RecordSentRequest } from "@avazal/schema/chat/api/write";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { RecordSentRequest } from "@avazal/schema/chat-write-api";
-import type { DesktopCallRequest } from "@avazal/schema/desktop";
+} from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { DesktopCallRequest } from "@avazal/schema/desktop/desktop";
 import type { OutboxEntry } from "@/chat/composer/outbox";
 import { pendingId } from "@/chat/composer/outbox";
 import { SentNotStored } from "@/chat/composer/send-failure";

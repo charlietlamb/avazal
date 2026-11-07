@@ -1,4 +1,4 @@
-import type { HoldExpiry } from "@avazal/schema/holds";
+import type { HoldExpiry } from "@avazal/schema/calendar/holds";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { allHeld, holdStates } from "@/mail/draft-holds";
 import { placeDraftHolds } from "@/mail/holds-api";

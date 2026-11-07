@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEV_DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import { DEV_DESKTOP_SCHEME } from "@avazal/schema/desktop/bridge";
 import {
   type Browser,
   type ElectronApplication,

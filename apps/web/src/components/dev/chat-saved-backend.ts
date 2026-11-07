@@ -1,6 +1,7 @@
-import { clockOf, plain } from "@avazal/chat-fixtures/chat-board-builders";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import { clockOf, plain } from "@avazal/fixtures/chat-board-builders";
+import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   type ActivityDone,
   type ChatDraft,
@@ -10,8 +11,7 @@ import {
   type LaterItem,
   type LaterKey,
   type LaterState,
-} from "@avazal/schema/chat-saved";
-import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
+} from "@avazal/schema/chat/messages/saved";
 import { messageKeyOf } from "@/chat/message-key";
 import type { SavedBackend } from "@/chat/saved-backend";
 import {

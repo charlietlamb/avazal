@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 
 export type MessageEntry =
   | { readonly kind: "collapsed"; readonly message: ThreadMessage }

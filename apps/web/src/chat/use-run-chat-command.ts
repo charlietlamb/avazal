@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useNavigate } from "@tanstack/react-router";
 import { type ChatCommandId, chatCommandView } from "@/chat/chat-commands";
 import { patchChatSearch } from "@/chat/chat-search-patches";

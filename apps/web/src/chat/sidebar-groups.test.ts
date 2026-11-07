@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import type { Conversation } from "@avazal/schema/chat";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/ids";
 import {
   DEFAULT_SECTIONS,
   type SidebarSection,
   SidebarSectionId,
   type SidebarSectionType,
-} from "@avazal/schema/chat-sidebar-sections";
-import type { SlackSidebarPrefs } from "@avazal/schema/chat-slack-sidebar";
+} from "@avazal/schema/chat/sidebar/sections";
+import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { type SidebarGroup, sidebarGroups } from "@/chat/sidebar-groups";
 
 const row = (

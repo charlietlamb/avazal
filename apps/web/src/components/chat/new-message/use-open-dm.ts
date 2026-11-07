@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatKeys } from "@/chat/chat-keys";

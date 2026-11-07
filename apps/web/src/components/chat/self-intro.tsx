@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { Badge } from "@avazal/ui/components/badge";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";

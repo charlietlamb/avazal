@@ -9,8 +9,8 @@ import {
   plain,
   readThrough,
   say,
-} from "@avazal/chat-fixtures/chat-board-builders";
-import type { ChatFile } from "@avazal/schema/chat-message";
+} from "@avazal/fixtures/chat-board-builders";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 
 const VOICE_NOTE_HREF = "/dev/audio/voice-note.mp3";
 const UNREACHABLE_AUDIO_HREF = "https://media.invalid/standup.mp3";

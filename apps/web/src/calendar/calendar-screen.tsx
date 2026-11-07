@@ -1,6 +1,6 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import { SidePane } from "@avazal/ui/components/side-pane";
-import { Sidebar } from "@avazal/ui/components/ui/sidebar";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarBody } from "@/calendar/calendar-body";
 import { CalendarHeader } from "@/calendar/calendar-header";

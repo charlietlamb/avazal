@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReadOnlyCanvasTab } from "@/components/chat/tabs/read-only-canvas-tab";
 import { SlackCanvasDocument } from "@/documents/slack-canvas-document";

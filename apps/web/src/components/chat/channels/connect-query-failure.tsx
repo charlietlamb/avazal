@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { failureReason } from "@/chat/composer/send-failure";
 import { connectRecovery } from "@/chat/connect-recovery";
 import { startChatConnect } from "@/errors/show-error-toast";

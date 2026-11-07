@@ -1,4 +1,4 @@
-import { CodeBlock } from "@avazal/ui/components/code-block";
+import { CodeBlock } from "@avazal/ui/components/code/code-block";
 import type { RichBlockProps } from "@/components/chat/rich/block-props";
 import { Inlines } from "@/components/chat/rich/inlines";
 

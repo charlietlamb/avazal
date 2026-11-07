@@ -1,5 +1,5 @@
-import type { MenuCommand } from "@avazal/schema/desktop";
-import { type KeyInput, keyToken } from "@avazal/ui/lib/key-chord";
+import type { MenuCommand } from "@avazal/schema/desktop/desktop";
+import { type KeyInput, keyToken } from "@avazal/ui/lib/keyboard/key-chord";
 import type { ChatView } from "@/chat/chat-view";
 import {
   acceleratorOf,

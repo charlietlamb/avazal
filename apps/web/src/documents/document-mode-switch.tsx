@@ -1,9 +1,9 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import type { DocumentMode } from "@/documents/document-editors";
 import { CANVAS_ACTIONS } from "@/documents/document-header-actions";

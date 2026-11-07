@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { type Box, fitBox } from "@/chat/file-kinds";
 
 const MAX_BOX: Box = { width: 480, height: 360 };

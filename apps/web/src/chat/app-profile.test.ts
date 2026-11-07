@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
-import type { Member } from "@avazal/schema/chat";
-import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import type { AppAuthor, ChatMessage } from "@avazal/schema/chat-message";
+import type { Member } from "@avazal/schema/chat/chat";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
+import type {
+  AppAuthor,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
 import { QueryClient } from "@tanstack/react-query";
 import {
   appProfile,

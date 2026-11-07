@@ -4,7 +4,7 @@ import {
   type TaskFilter,
   type TaskSource,
   VIEWER,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import {
   compareKeys,

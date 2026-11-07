@@ -1,4 +1,4 @@
-import type { Attendee } from "@avazal/schema/calendar";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
 
 interface EventPeople {
   readonly attendees: readonly Attendee[];

@@ -1,4 +1,4 @@
-import type { FilterOp } from "@avazal/schema/tasks";
+import type { FilterOp } from "@avazal/schema/tasks/tasks";
 import type { FieldKey } from "@/tasks/field-keys";
 
 export const matchesFilter = (

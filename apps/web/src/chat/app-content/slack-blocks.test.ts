@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { slackBlocks } from "@/chat/app-content/slack-blocks";
 
 const plain = (text: string) => ({ type: "plain_text", text });

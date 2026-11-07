@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { ReactNode } from "react";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import { useComposerEngine } from "@/chat/composer/use-composer-engine";

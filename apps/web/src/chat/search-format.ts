@@ -1,4 +1,4 @@
-import type { ProviderSearchState } from "@avazal/schema/chat-search-api";
+import type { ProviderSearchState } from "@avazal/schema/chat/api/search";
 
 const LOCAL_FIRST = "Recent messages come from Avazal first.";
 

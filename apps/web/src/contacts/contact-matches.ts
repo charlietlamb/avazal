@@ -1,4 +1,4 @@
-import type { ContactSummary } from "@avazal/schema/contacts";
+import type { ContactSummary } from "@avazal/schema/contacts/contacts";
 import { labelRank, matchesWords } from "@avazal/schema/match";
 import type { Address } from "@/mail/addresses";
 

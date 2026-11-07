@@ -1,4 +1,8 @@
-import { EMPTY_VALUE, type Task, type TaskField } from "@avazal/schema/tasks";
+import {
+  EMPTY_VALUE,
+  type Task,
+  type TaskField,
+} from "@avazal/schema/tasks/tasks";
 import type { CellExit } from "@/components/tasks/cell-input";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { focusCell } from "@/tasks/cell-focus";

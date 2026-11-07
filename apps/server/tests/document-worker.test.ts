@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { DocumentSync } from "@avazal/documents/document-sync";
+import { DocumentSync } from "@avazal/documents/sync/document-sync";
 import { it } from "@avazal/testing/effect-test";
 import {
   Cause,

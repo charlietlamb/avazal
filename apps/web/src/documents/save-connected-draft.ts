@@ -1,4 +1,7 @@
-import type { Document, DocumentRevisionId } from "@avazal/schema/documents";
+import type {
+  Document,
+  DocumentRevisionId,
+} from "@avazal/schema/documents/documents";
 import { fetchDocument, saveDocumentDraft } from "@/documents/documents-api";
 import { hasStatus } from "@/lib/api";
 

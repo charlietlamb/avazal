@@ -1,6 +1,6 @@
-import { ImageLinks } from "@avazal/mail/image-links";
-import { RemoteImages } from "@avazal/mail/remote-images";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { ImageLinks } from "@avazal/mail/services/media/image-links";
+import { RemoteImages } from "@avazal/mail/services/media/remote-images";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { imageResponse } from "../../http/image-response";

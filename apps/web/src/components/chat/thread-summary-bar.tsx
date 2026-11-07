@@ -1,6 +1,6 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { Avatar } from "@avazal/ui/components/avatar";
-import { plural } from "@avazal/ui/lib/plural";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { replyStamp } from "@/chat/chat-time";

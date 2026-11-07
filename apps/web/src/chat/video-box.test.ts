@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { videoBox } from "@/chat/video-box";
 
 const video = (overrides: Partial<ChatFile>): ChatFile => ({

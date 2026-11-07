@@ -1,5 +1,8 @@
-import type { OutboxId } from "@avazal/schema/outbox";
-import { panelToasts, panelUndo } from "@avazal/ui/lib/panel-toasts";
+import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
+import {
+  panelToasts,
+  panelUndo,
+} from "@avazal/ui/lib/notifications/panel-toasts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { SendToast } from "@/components/mail/send-toast";

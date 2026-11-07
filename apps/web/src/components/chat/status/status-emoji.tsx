@@ -1,9 +1,9 @@
-import { shortcodeText } from "@avazal/schema/emoji-text";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import { useState } from "react";
 import { EmojiPicker } from "@/components/chat/emoji-picker";
 

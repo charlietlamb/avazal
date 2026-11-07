@@ -2,8 +2,8 @@ import { expect } from "bun:test";
 import {
   insertContactEmails,
   insertContacts,
-} from "@avazal/contacts/sealed-seed";
-import type { Strength } from "@avazal/schema/contacts";
+} from "@avazal/contacts/testing/sealed-seed";
+import type { Strength } from "@avazal/schema/contacts/contacts";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";

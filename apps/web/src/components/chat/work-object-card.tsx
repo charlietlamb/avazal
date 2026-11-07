@@ -1,4 +1,7 @@
-import type { MessageAuthor, WorkObject } from "@avazal/schema/chat-message";
+import type {
+  MessageAuthor,
+  WorkObject,
+} from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import { slackDate } from "@/chat/slack-date";
 import { LINK_TEXT, LINK_TITLE } from "@/components/chat/attachment-source";

@@ -1,10 +1,10 @@
-import { Attachment } from "@avazal/schema/attachment";
 import type {
   Draft,
   ReplyRequest,
   ThreadDetail,
   ThreadDraft,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import { Attachment } from "@avazal/schema/mail/content/attachment";
 import { useMutation } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { useRef, useState } from "react";

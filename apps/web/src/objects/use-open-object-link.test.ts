@@ -3,7 +3,7 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { Window } from "happy-dom";
 import type { ChatSearchInput } from "@/chat/chat-view";

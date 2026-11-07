@@ -1,5 +1,5 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import { Notice } from "@avazal/ui/components/notice";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
+import { Notice } from "@avazal/ui/components/notice/notice";
 import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { useMailActions } from "@/mail/mail-actions";
 import { useMailNavigate } from "@/mail/mail-navigation";

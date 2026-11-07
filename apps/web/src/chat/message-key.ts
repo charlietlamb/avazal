@@ -1,5 +1,5 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { LaterKey } from "@avazal/schema/chat-saved";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { LaterKey } from "@avazal/schema/chat/messages/saved";
 
 export type MessageKey = LaterKey;
 

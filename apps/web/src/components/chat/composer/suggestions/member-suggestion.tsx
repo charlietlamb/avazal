@@ -1,5 +1,5 @@
-import { Avatar } from "@avazal/ui/components/avatar";
-import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
+import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import { externalOrg } from "@/chat/people-filters";
 import { presenceLook } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";

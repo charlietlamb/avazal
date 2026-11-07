@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { makeImageLinks } from "@avazal/mail/image-links";
+import { makeImageLinks } from "@avazal/mail/services/media/image-links";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";

@@ -1,4 +1,4 @@
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import { PlaceholderThreadRow } from "@/components/mail/placeholder-thread-row";
 import { ThreadListHeading } from "@/components/mail/thread-list-heading";
 import { itemHeight, type ListHeading } from "@/mail/list-items";

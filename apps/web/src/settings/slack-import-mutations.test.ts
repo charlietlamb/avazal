@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import type { ImportSettings } from "@avazal/schema/chat-import-settings";
+import type { ImportSettings } from "@avazal/schema/chat/connections/import-settings";
+import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import {
   MutationObserver,
   QueryClient,

@@ -1,7 +1,7 @@
-import type { DraftTimes } from "@avazal/schema/mail-ai";
-import { addDays, type LocalDate } from "@avazal/schema/zoned-time";
-import { IconButton } from "@avazal/ui/components/icon-button";
-import { formatLocalDay } from "@avazal/ui/lib/format-date";
+import type { DraftTimes } from "@avazal/schema/mail/ai";
+import { addDays, type LocalDate } from "@avazal/schema/time/zoned-time";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";

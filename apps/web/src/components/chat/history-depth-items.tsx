@@ -1,6 +1,6 @@
-import type { HistoryDays } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
+import type { HistoryDays } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { HISTORY_OPTIONS } from "@/chat/history-depth";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";

@@ -1,4 +1,4 @@
-import type { ChatRejected } from "@avazal/schema/chat-api";
+import type { ChatRejected } from "@avazal/schema/chat/api/chat";
 import type { OutboxStatus } from "@/chat/composer/outbox";
 import { reasonOf, rejectionOf } from "@/chat/surface-errors";
 import { ApiError } from "@/lib/api";

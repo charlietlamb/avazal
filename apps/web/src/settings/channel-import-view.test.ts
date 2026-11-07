@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ConversationId } from "@avazal/schema/chat-ids";
+import { ConversationId } from "@avazal/schema/chat/ids";
 import {
   channelDescription,
   channelMatches,

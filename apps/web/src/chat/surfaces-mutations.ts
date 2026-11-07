@@ -2,12 +2,12 @@ import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import type {
   BookmarkList,
   BookmarkPatch,
   BookmarkRequest,
-} from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/surfaces";
 import {
   type QueryClient,
   useMutation,

@@ -1,4 +1,4 @@
-import { clock12 } from "@avazal/ui/lib/time-label";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import type { ReactNode } from "react";
 
 const ROW = "flex min-h-8 shrink-0 items-center gap-2 px-6 py-1";

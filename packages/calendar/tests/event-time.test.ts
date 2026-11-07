@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CalendarDate } from "@avazal/schema/calendar";
+import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import { eventTimeOf } from "../src/domain/event-time";
 
 describe("eventTimeOf", () => {

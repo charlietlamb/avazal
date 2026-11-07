@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ComposeDraftId } from "@avazal/schema/mail-ai";
+import { ComposeDraftId } from "@avazal/schema/mail/ai";
 import { type ListEntry, rowEntries, threadTarget } from "@/mail/list-entries";
 import { step } from "@/mail/thread-navigation";
 

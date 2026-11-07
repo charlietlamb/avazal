@@ -1,4 +1,4 @@
-import type { ConversationKind } from "@avazal/schema/chat";
+import type { ConversationKind } from "@avazal/schema/chat/chat";
 import type { ComponentType } from "react";
 import { ChannelHeader } from "@/components/chat/headers/channel-header";
 import { DmHeader } from "@/components/chat/headers/dm-header";

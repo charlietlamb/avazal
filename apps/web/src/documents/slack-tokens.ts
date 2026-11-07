@@ -1,6 +1,6 @@
-import { slackTokenParts } from "@avazal/slack/canvas-tokens";
-import { mentionClass } from "@avazal/ui/lib/mention";
+import { slackTokenParts } from "@avazal/slack/canvas/canvas-tokens";
 import { pillClass } from "@avazal/ui/lib/pill";
+import { mentionClass } from "@avazal/ui/lib/text/mention";
 import { slackDate } from "@/chat/slack-date";
 
 const EPOCH = /^\d+$/;

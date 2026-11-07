@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { SentFileChip } from "@/components/chat/sent-file-chip";
 
 export function FileChips({ files }: { readonly files: readonly ChatFile[] }) {

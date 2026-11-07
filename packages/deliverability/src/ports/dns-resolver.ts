@@ -1,5 +1,5 @@
 import { Context, type Effect } from "effect";
-import type { DnsRecordType } from "../domain/dns";
+import type { DnsRecordType } from "../domain/dns/dns";
 import type { DnsLookupFailed } from "../domain/errors";
 
 export interface DnsResolverShape {

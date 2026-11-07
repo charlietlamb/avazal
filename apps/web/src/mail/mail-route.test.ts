@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ComposeDraftId, SmartLabelId } from "@avazal/schema/mail-ai";
-import { OutboxId } from "@avazal/schema/outbox";
+import { ComposeDraftId, SmartLabelId } from "@avazal/schema/mail/ai";
+import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { parseMailRoute } from "@/mail/mail-route";
 import type { MailSearchInput } from "@/mail/mail-search";
 

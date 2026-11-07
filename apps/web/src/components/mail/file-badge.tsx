@@ -1,5 +1,5 @@
-import { Badge } from "@avazal/ui/components/badge";
-import type { BadgeTone } from "@avazal/ui/lib/badge-styles";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import type { BadgeTone } from "@avazal/ui/lib/styles/buttons/badge-styles";
 import { fileExtension } from "@/lib/file-name";
 
 const TONES: Readonly<Record<string, BadgeTone<"file">>> = {

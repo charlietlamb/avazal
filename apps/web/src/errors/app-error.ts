@@ -1,11 +1,4 @@
 import {
-  AttachmentsTooLarge,
-  InvalidAttachment,
-} from "@avazal/schema/attachment";
-import { NoMailbox } from "@avazal/schema/compose-api";
-import { SendBlock } from "@avazal/schema/deliverability";
-import { InvalidRecipients } from "@avazal/schema/drafts-api";
-import {
   AccessPending,
   NoOrganization,
   PermissionRequired,
@@ -14,18 +7,28 @@ import {
   ServerError,
   ServerUnreachable,
 } from "@avazal/schema/errors";
-import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
-import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
-import { InvalidSendTime } from "@avazal/schema/outbox";
-import { AlreadySent } from "@avazal/schema/outbox-api";
-import { InvalidSender } from "@avazal/schema/send-as";
+import { NoMailbox } from "@avazal/schema/mail/api/compose";
+import { InvalidRecipients } from "@avazal/schema/mail/api/drafts";
+import {
+  LabelLimitReached,
+  LabelNameTaken,
+} from "@avazal/schema/mail/api/labels";
+import { AlreadySent } from "@avazal/schema/mail/api/outbox";
+import {
+  AttachmentsTooLarge,
+  InvalidAttachment,
+} from "@avazal/schema/mail/content/attachment";
+import { SendBlock } from "@avazal/schema/mail/sending/deliverability";
+import { InvalidSendTime } from "@avazal/schema/mail/sending/outbox";
+import { InvalidSender } from "@avazal/schema/mail/sending/send-as";
 import {
   AttachmentBlocked,
   RecipientSuppressed,
   SenderAuthFailing,
   SendLimitReached,
   SendNeedsConfirmation,
-} from "@avazal/schema/send-errors";
+} from "@avazal/schema/mail/sending/send-errors";
+import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { Option, Schema } from "effect";
 import { fromStatus, type Received } from "@/errors/app-error-status";
 import { ApiError } from "@/lib/api";

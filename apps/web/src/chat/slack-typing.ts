@@ -1,4 +1,4 @@
-import type { SlackTypingRequest } from "@avazal/schema/desktop";
+import type { SlackTypingRequest } from "@avazal/schema/desktop/desktop";
 import { desktop } from "@/lib/desktop";
 
 const IGNORE = () => undefined;

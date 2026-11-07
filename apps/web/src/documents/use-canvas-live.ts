@@ -1,4 +1,4 @@
-import type { Document } from "@avazal/schema/documents";
+import type { Document } from "@avazal/schema/documents/documents";
 import { useEffect, useState } from "react";
 import { CONNECTABLE } from "@/chat/provider-display";
 import type { CanvasSyncState } from "@/documents/canvas-sync-status";

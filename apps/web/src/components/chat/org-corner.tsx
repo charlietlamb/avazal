@@ -1,4 +1,4 @@
-import type { ChatOrg } from "@avazal/schema/chat";
+import type { ChatOrg } from "@avazal/schema/chat/chat";
 import { cn } from "@avazal/ui/lib/utils";
 import { OrgIcon } from "@/components/chat/org-badge";
 

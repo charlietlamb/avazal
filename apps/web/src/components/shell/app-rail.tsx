@@ -1,6 +1,6 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import { Logo } from "@avazal/ui/components/logo";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
+import { Logo } from "@avazal/ui/components/brand/logo";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { FileTextIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";

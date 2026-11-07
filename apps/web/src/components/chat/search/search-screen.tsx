@@ -1,5 +1,5 @@
-import type { SearchType } from "@avazal/schema/chat-search-api";
-import { Notice } from "@avazal/ui/components/notice";
+import type { SearchType } from "@avazal/schema/chat/api/search";
+import { Notice } from "@avazal/ui/components/notice/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { queryTerms } from "@/chat/search-highlight";

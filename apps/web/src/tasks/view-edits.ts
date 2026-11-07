@@ -4,7 +4,7 @@ import type {
   TaskField,
   TaskFilter,
   TaskView,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 
 export type ViewEdit = (view: TaskView) => TaskView;
 

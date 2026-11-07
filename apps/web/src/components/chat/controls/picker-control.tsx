@@ -1,10 +1,10 @@
 import { Calendar } from "@avazal/ui/components/calendar";
-import { Input } from "@avazal/ui/components/input";
+import { Input } from "@avazal/ui/components/inputs/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import { CalendarBlankIcon, ClockIcon } from "@phosphor-icons/react";
 import { format, isValid, parseISO } from "date-fns";
 import { useState } from "react";

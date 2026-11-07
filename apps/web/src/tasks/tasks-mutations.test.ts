@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks/tasks";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { taskCreateMutation, taskValueMutation } from "@/tasks/tasks-mutations";
 import { type TaskSourceKey, tasksKey } from "@/tasks/tasks-queries";

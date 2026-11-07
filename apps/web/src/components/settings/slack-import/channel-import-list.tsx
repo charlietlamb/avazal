@@ -1,8 +1,8 @@
-import type { ImportMode } from "@avazal/schema/chat";
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import { List } from "@avazal/ui/components/list";
-import { SearchField } from "@avazal/ui/components/search-field";
-import { Switch } from "@avazal/ui/components/switch";
+import type { ImportMode } from "@avazal/schema/chat/chat";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { List } from "@avazal/ui/components/list/list";
+import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useState } from "react";
 import { SearchIcon } from "@/components/chat/chat-icons";

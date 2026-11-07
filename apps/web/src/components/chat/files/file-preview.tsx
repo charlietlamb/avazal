@@ -1,6 +1,6 @@
-import { formatSize } from "@avazal/schema/attachment";
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
-import { Button } from "@avazal/ui/components/button";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
+import { formatSize } from "@avazal/schema/mail/content/attachment";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
 import { fileDay, fileKindLabel, fileTitle } from "@/chat/file-kinds";

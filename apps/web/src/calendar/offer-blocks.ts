@@ -1,5 +1,5 @@
-import type { DraftTimes, ProposedSlot } from "@avazal/schema/mail-ai";
-import type { LocalDate } from "@avazal/schema/zoned-time";
+import type { DraftTimes, ProposedSlot } from "@avazal/schema/mail/ai";
+import type { LocalDate } from "@avazal/schema/time/zoned-time";
 import {
   dayWindow,
   localToday,

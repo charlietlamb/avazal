@@ -702,7 +702,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: medium
 - Files: apps/server/src/routes/chat/events.ts:23, apps/server/src/routes/chat/events.ts:26, apps/server/src/routes/mail/events.ts:23, apps/web/src/chat/chat-feed.ts:15, apps/web/src/chat/chat-feed.ts:20, apps/web/src/chat/chat-feed.ts:25, packages/schema/src/mail.ts:44
 - Problem: the chat hint lines (`{workspaceId, seq}`, the `typing` payload and the `presence` envelope) are written with `JSON.stringify` on hand-built objects. The web declares its own `ChangedHint`, `PresenceEvent` and `TypingEvent` schemas in apps/web, so the server and client contracts can drift without a type error. On the mail side, `MailHint` already exists in packages/schema, but the server still writes `JSON.stringify({ accountId, seq })` instead of encoding through it.
-- Fix: move `ChangedHint`, `PresenceEvent` and `TypingEvent` from apps/web/src/chat/chat-feed.ts into packages/schema/src/chat.ts, next to `Presence`, and import them in chat-feed.ts. In routes/chat/events.ts, encode each line with `Schema.encodeSync(<schema>)` before `JSON.stringify`. In routes/mail/events.ts, use `Schema.encodeSync(MailHint)` for the `Changed` line. The bytes on the wire stay the same.
+- Fix: move `ChangedHint`, `PresenceEvent` and `TypingEvent` from apps/web/src/chat/chat-feed.ts into packages/schema/src/chat/chat.ts, next to `Presence`, and import them in chat-feed.ts. In routes/chat/events.ts, encode each line with `Schema.encodeSync(<schema>)` before `JSON.stringify`. In routes/mail/events.ts, use `Schema.encodeSync(MailHint)` for the `Changed` line. The bytes on the wire stay the same.
 - Crosses areas: yes (WEB: apps/web/src/chat/chat-feed.ts)
 - Risk: low ; Test: apps/server/tests/chat-events-stream.test.ts, apps/server/tests/mail-event-stream.test.ts
 - Status: duplicate of DB-3
@@ -746,7 +746,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 ### SRV-9: Raw Drizzle SQL in apps/server adapters and the change-requests service
 - Severity: medium
 - Files: apps/server/src/adapters/document-source-identity.ts:87, apps/server/src/adapters/document-source-identity.ts:118, apps/server/src/adapters/member-accounts.ts:23, apps/server/src/change-requests/change-requests.ts:50
-- Problem: the server app queries `chat_conversation`, `chat_account` joined with `account`, and `user` directly. Persistence for these tables lives in packages/chat and packages/auth repositories. The `ne(chatAccount.status, "revoked")` filter is repeated from packages/chat/src/repositories/chat-deletion.ts:228 and packages/chat-sync/src/services/sync-store.ts:258. document-source-identity.ts is also 184 lines and mixes service wiring, SQL and scope parsing.
+- Problem: the server app queries `chat_conversation`, `chat_account` joined with `account`, and `user` directly. Persistence for these tables lives in packages/chat and packages/auth repositories. The `ne(chatAccount.status, "revoked")` filter is repeated from packages/chat/src/repositories/accounts/chat-deletion.ts:228 and packages/chat-sync/src/services/sync-store.ts:258. document-source-identity.ts is also 184 lines and mixes service wiring, SQL and scope parsing.
 - Fix: add repository methods: `ChatAccounts.liveIdsOf(member)` (member-accounts), `ChatLookups.conversationWorkspace(member, conversationId)` and `ChatAccounts.authScopeOf(member, accountId)` (document-source-identity), and a user-profile lookup in packages/auth (change-requests `requesterOf`). Have the adapters call them and keep the same error mapping.
 - Crosses areas: yes (packages/chat, packages/auth)
 - Risk: medium ; Test: apps/server/tests/document-source-identity.integration.test.ts, apps/server/tests/membership.integration.test.ts, apps/server/tests/change-requests-api.integration.test.ts
@@ -754,8 +754,8 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRV-10: Slack scope-string parsing is copied in four places with different separators
 - Severity: medium
-- Files: apps/server/src/adapters/document-source-identity.ts:42, apps/server/src/adapters/document-source-identity.ts:153, packages/chat-sync/src/services/chat-featured-workflows.ts:16, packages/chat-sync/src/services/chat-connect-invites.ts:16, packages/chat/src/domain/operation-availability.ts:9
-- Problem: each file declares its own `SCOPE_SEPARATOR` (`/[\s,]+/` here, `/[ ,]+/` elsewhere) and splits or `.includes` the Slack scope string by hand. packages/slack/src/scopes.ts already owns the scope list but has no parser.
+- Files: apps/server/src/adapters/document-source-identity.ts:42, apps/server/src/adapters/document-source-identity.ts:153, packages/chat-sync/src/services/surfaces/chat-featured-workflows.ts:16, packages/chat-sync/src/services/connections/chat-connect-invites.ts:16, packages/chat/src/domain/operation-availability.ts:9
+- Problem: each file declares its own `SCOPE_SEPARATOR` (`/[\s,]+/` here, `/[ ,]+/` elsewhere) and splits or `.includes` the Slack scope string by hand. packages/slack/src/auth/scopes.ts already owns the scope list but has no parser.
 - Fix: export `grantedSlackScopes(scope: string | null): ReadonlySet<string>` (split on `/[\s,]+/`, filter empty) from packages/slack/src/scopes.ts. Replace the four copies with `grantedSlackScopes(x).has("canvases:write")` and the like.
 - Crosses areas: yes (packages/chat, packages/chat-sync, packages/slack)
 - Risk: low ; Test: apps/server/tests/document-source-identity.integration.test.ts, apps/server/tests/chat-connect* / chat-write-api.integration.test.ts
@@ -829,7 +829,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WRK-1: AI worker does not finish jobs whose key scope was destroyed
 - Severity: high
-- Files: apps/server/src/worker/ai-worker-live.ts:14-23, apps/server/src/worker/worker-live.ts:158-159, apps/server/src/worker/destroyed-scope.ts:9-20, packages/crypto/src/sealed-tables.ts:112-118
+- Files: apps/server/src/worker/ai-worker-live.ts:14-23, apps/server/src/worker/worker-live.ts:158-159, apps/server/src/worker/destroyed-scope.ts:9-20, packages/crypto/src/sealing/sealed-tables.ts:112-118
 - Problem: `MailWorkerLive` wraps its handler in `finishWhenScopeDestroyed`, so a job that hits a `KeyDestroyed` defect is acked as Done. `AiWorkerLive.run` does not. `SealedTables.seal` throws `KeyDestroyed` as a defect when the scope's keys are gone. Classify loads facts, calls the model, then calls `writeClassification`, which seals. Draft writes seal too. If the account's key is destroyed while that is running, the AI job dies and SQS redelivers it until it lands in the DLQ.
 - Fix: in `ai-worker-live.ts`, pipe the `run` generator through `finishWhenScopeDestroyed` (the same import `worker-live.ts` uses) before it is handed to `lane.consume`.
 - Crosses areas: no
@@ -910,7 +910,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WRK-10: `perf/push-signer.ts` copies the testing PubSubSigner
 - Severity: medium
-- Files: apps/server/scripts/perf/push-signer.ts:1-35, packages/testing/src/pubsub-signer.ts:22-58
+- Files: apps/server/scripts/perf/push-signer.ts:1-35, packages/testing/src/aws/pubsub-signer.ts:22-58
 - Problem: the script regenerates an RS256 key pair, serves a JWKS and signs the same Google push claims (`email`, `email_verified`, issuer, audience, subject, one-hour expiry) as `PubSubSignerLive`. It uses `Date.now()` and a top-level `await`.
 - Fix: rewrite the script as `PubSubSignerLive` plus a small `Bun.serve` that exposes `/sign` through `signer.sign`, and run it with `BunRuntime.runMain`. The JWKS server can be reused or proxied to `signer.jwksUrl`. The `/certs` path and `kid` change, so update `GMAIL_PUSH_JWKS_URL` in push-lane.sh and apps/web/scripts/perf/inbox-lane.sh to match.
 - Crosses areas: yes (packages/testing, apps/web/scripts/perf)
@@ -919,7 +919,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WRK-11: The Gmail OAuth link flow is copied into perf scripts
 - Severity: medium
-- Files: apps/server/scripts/perf/connect-fake.ts:19-29, apps/server/scripts/perf/push-lane.ts:68-81, packages/testing/src/auth-session.ts:66, packages/mail/tests/auth-harness.ts:118, apps/web/scripts/perf/inbox-lane.ts:74
+- Files: apps/server/scripts/perf/connect-fake.ts:19-29, apps/server/scripts/perf/push-lane.ts:68-81, packages/testing/src/auth-session.ts:66, packages/mail/tests/mailboxes/auth-harness.ts:118, apps/web/scripts/perf/inbox-lane.ts:74
 - Problem: the sequence "POST /api/auth/oauth2/link, cast `{ url }`, pull `state`, GET the callback with a code" is written out in several places with an `as { url: string }` cast. push-lane.ts also hand-rolls the sign-up that `signUp` in `@avazal/testing/auth-session` already provides.
 - Fix: add `linkGmail(session, webUrl, code)` next to `signUp` in `packages/testing/src/auth-session.ts`, decoding the link response with a `Schema.Struct({ url: Schema.String })`. Use it, and `signUp`, from both scripts and from the other call sites.
 - Crosses areas: yes (packages/testing, packages/mail tests, apps/web/scripts)
@@ -928,7 +928,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WRK-12: The seed MIME builder hand-writes the Gmail `MessagePart` type and decodes its own in-memory value
 - Severity: medium
-- Files: apps/server/src/dev/seed/mime.ts:1-16, apps/server/src/dev/seed/seed-body.ts:19-27, packages/gmail/src/wire.ts:10-51
+- Files: apps/server/src/dev/seed/mime.ts:1-16, apps/server/src/dev/seed/seed-body.ts:19-27, packages/gmail/src/transport/wire.ts:10-51
 - Problem: `MimePart` and `MimeHeader` restate `MessagePart` and its `Header` from `@avazal/gmail/wire`. `seedBody` then runs `Schema.decodeUnknownSync(Message)` on an object the code just built, only to get the decoded type.
 - Fix: type the builders' return as `MessagePart` from `@avazal/gmail/wire` and delete `MimePart` and `MimeHeader`. In `seedBody`, build the `Message` value directly (`{ id, threadId, labelIds: [], snippet, internalDate: 0, payload }`) and drop the runtime decode.
 - Crosses areas: no
@@ -1030,7 +1030,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-1: Outbox settle-grace and lease tests race the wall clock
 - Severity: high
-- Files: apps/server/tests/outbox.integration.test.ts:625-646, apps/server/tests/outbox.integration.test.ts:228-235, apps/server/tests/worker-harness.ts:191-199, packages/mail/src/services/outbox.ts:291-305
+- Files: apps/server/tests/outbox.integration.test.ts:625-646, apps/server/tests/outbox.integration.test.ts:228-235, apps/server/tests/worker-harness.ts:191-199, packages/mail/src/services/outbox/outbox.ts:291-305
 - Problem: The "crash after the sent write" test captures `now`, finishes the row at `now`, runs `compose.get` + a first `outbox.sweep()` and expects the draft to still exist (`withinGrace` is `Right`), then `wait(300)` against a 200 ms `settleGrace`. `sweep` settles rows older than `Clock.now - settleGrace`, so if the DB round trips between `finish` and the first sweep take over 200 ms (CI load), the draft is deleted early and the test fails. The lease test likewise sleeps a real 2.1 s (`wait(lease + 100)`) even though `claim` takes an explicit timestamp.
 - Fix: Run both bodies under the existing `underClock` / `TestClock` pattern already used in the same file (lines 334-345, 716): `TestClock.setTime(AT)`, claim/finish with `new Date(AT)`, sweep, then `TestClock.adjust(TEST_OUTBOX_CONFIG.settleGrace)` (plus 1 ms) and sweep again. Do the same for the lease case with `TestClock.adjust(TEST_OUTBOX_CONFIG.lease)`. Then remove both `wait` calls.
 - Crosses areas: no
@@ -1057,7 +1057,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-4: Chat link rejection mapping has no test anywhere
 - Severity: medium
-- Files: apps/server/src/adapters/account-hooks.ts:11-43, packages/chat-sync/src/services/connect-chat.ts
+- Files: apps/server/src/adapters/account-hooks.ts:11-43, packages/chat-sync/src/services/connections/connect-chat.ts
 - Problem: `makeChatAccountHooks` maps `ChatConnectAccountMismatch` to `LinkRejected{wrong_account}` and `ChatWithoutOrganization` to `LinkRejected{no_organization}`, and it rethrows `Cause.squash` into better-auth. Neither error tag appears in any test in the repo, and the auth-handler unit test only covers the redirect after `LinkRejected`. If the mapping regresses, a Slack link with the wrong account ends in a raw 500 or links the wrong identity.
 - Fix: In chat-slack-identity.integration.test.ts, add two cases. First, consent as a different Slack user than the one already linked (SlackFake `consentAs`), and assert that the callback redirects with `error=wrong_account` and that no new `chat_account` row exists. Second, link from a session with no active organization, and assert `error=no_organization`.
 - Crosses areas: no
@@ -1075,7 +1075,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-6: `eventually` / `wait` are hand-rolled and copied across packages
 - Severity: medium
-- Files: apps/server/tests/worker-harness.ts:285-307, packages/ai/tests/pipeline.integration.test.ts:26-46, packages/jobs/tests/job-queue.integration.test.ts:16-28, packages/jobs/tests/standard-queue.integration.test.ts:28, packages/jobs/tests/queue-restart.integration.test.ts:17, apps/server/tests/outbox-rows.ts:118-137
+- Files: apps/server/tests/worker-harness.ts:285-307, packages/ai/tests/pipeline/pipeline.integration.test.ts:26-46, packages/jobs/tests/job-queue.integration.test.ts:16-28, packages/jobs/tests/standard-queue.integration.test.ts:28, packages/jobs/tests/queue-restart.integration.test.ts:17, apps/server/tests/outbox-rows.ts:118-137
 - Problem: Five copies of `wait = Effect.promise(() => new Promise(r => setTimeout(r, ms)))` and three copies of a `for(;;)` / `while` polling loop exist, each timed with `Date.now()`. Every one of them is something Effect provides directly (`Effect.sleep`, `Effect.repeat` with `Schedule`, `Effect.timeout`).
 - Fix: Add `packages/testing/src/eventually.ts` (export `./eventually`) that implements `eventually(probe, done, timeout)` as `probe.pipe(Effect.repeat({ until: done, schedule: Schedule.spaced("100 millis") }), Effect.timeoutFail(...))` and keeps the same die message. Point worker-harness, packages/ai and packages/jobs at it. Replace each `wait(n)` with `Effect.sleep(Duration.millis(n))` and delete the local copies.
 - Crosses areas: yes (packages/testing, packages/ai, packages/jobs)
@@ -1199,7 +1199,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: medium
 - Files: apps/web/src/chat/chat-feed.ts:15-38, apps/server/src/routes/chat/events.ts:23-38
 - Problem: `ChangedHint`, `PresenceEvent` and `TypingEvent` are defined only in web code. The server builds the same objects with `JSON.stringify` inline. Nothing checks at compile time that the two sides agree. `ChangedHint.workspaceId` is even a plain `Schema.String` rather than `ChatWorkspaceId`.
-- Fix: move the three structs (with `workspaceId: ChatWorkspaceId`) to `packages/schema/src/chat.ts` (or a new `chat-stream.ts`). Encode them with `Schema.encodeSync` in `events.ts` `line`, and import them in `chat-feed.ts`. The wire format does not change.
+- Fix: move the three structs (with `workspaceId: ChatWorkspaceId`) to `packages/schema/src/chat/chat.ts` (or a new `chat-stream.ts`). Encode them with `Schema.encodeSync` in `events.ts` `line`, and import them in `chat-feed.ts`. The wire format does not change.
 - Crosses areas: yes (apps/server routes/chat, packages/schema)
 - Risk: low ; Test: apps/web/src/chat/chat-feed.test.ts plus the server events tests
 - Status: duplicate of DB-3. same SSE wire-schema finding; DB-3/SRV-4 are deferred to the cross-cutting SSE schema batch
@@ -1287,7 +1287,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: medium
 - Files: apps/web/src/chat/app-content/slack-text.ts:13-16, apps/web/src/chat/composer/use-share-snippet.ts:17-24, apps/web/src/components/chat/legacy-card-fields.ts:6-11, apps/web/src/tasks/value-input.ts:110-115
 - Problem: four copies build `{ blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }] }`, with slightly different empty-string handling: `plainRich` and `plainContent` return empty for blank input, the other two do not.
-- Fix: add `plainRichText(text)` next to `EMPTY_RICH_TEXT` in `packages/schema/src/chat-rich-text.ts`, returning empty blocks for `""`. Use it in `plainRich` and `plainContent`, with `.trim()` at the call site for the snippet. Use the unconditional single-section form in the legacy-card and tasks sites so their behaviour does not change.
+- Fix: add `plainRichText(text)` next to `EMPTY_RICH_TEXT` in `packages/schema/src/chat/messages/rich-text.ts`, returning empty blocks for `""`. Use it in `plainRich` and `plainContent`, with `.trim()` at the call site for the snippet. Use the unconditional single-section form in the legacy-card and tasks sites so their behaviour does not change.
 - Crosses areas: yes (components/chat, tasks, packages/schema)
 - Risk: low ; Test: apps/web/src/chat/app-content/slack-blocks.test.ts
 - Status: fixed dbdd2dbd. textSection/plainRichText beside EMPTY_RICH_TEXT in @avazal/schema/chat-rich-text; slack-text, snippet share, slack table/rich blocks, legacy card fields and task values use them (blank handling unchanged; test added)
@@ -1469,7 +1469,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: medium
 - Files: apps/web/src/components/chat/legacy-card-fields.ts:6-14, apps/web/src/components/chat/legacy-card-stats.tsx:20-33, apps/web/src/chat/app-content/slack-text.ts:13-16, apps/web/src/tasks/value-input.ts:110-114, apps/web/src/chat/composer/use-share-snippet.ts:22
 - Problem: `{ blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }] }` is built by hand in four files, and `plainRich` already exists in slack-text.ts. In `legacy-card-fields.ts`, `fieldValue`'s string branch is dead. Its only caller, `Stats`, already renders strings through `fieldText`, and it only calls `fieldValue` when the value is *not* a string.
-- Fix: Move `plainRich` to `packages/schema/src/chat-rich-text.ts` next to `plainText`. Note that it returns `{ blocks: [] }` for `""`, so keep the old shape where an empty string must still yield one block. Use it in the four sites. Delete `legacy-card-fields.ts`, inline `typeof field.value === "string"` in `Stats`, and pass `field.value` straight to `RichTextView`.
+- Fix: Move `plainRich` to `packages/schema/src/chat/messages/rich-text.ts` next to `plainText`. Note that it returns `{ blocks: [] }` for `""`, so keep the old shape where an empty string must still yield one block. Use it in the four sites. Delete `legacy-card-fields.ts`, inline `typeof field.value === "string"` in `Stats`, and pass `field.value` straight to `RichTextView`.
 - Crosses areas: yes (packages/schema, apps/web/src/chat, apps/web/src/tasks)
 - Risk: low ; Test: needs characterisation test for `Stats` with string and rich fields
 - Status: fixed b6698f27. legacy-card-fields.ts deleted; Stats inlines the string check (characterisation test). plainRich move landed separately as WCH-12 (dbdd2dbd)
@@ -1604,7 +1604,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: low
 - Files: apps/web/src/components/chat/sync-bar.tsx:1-10, apps/web/src/components/mail/attachment-chip.tsx:19-22, apps/web/src/components/settings/sending-health/warm-up-row.tsx:37, packages/ui/src/components/file-chip/file-chip-progress.tsx:15
 - Problem: Each one re-implements a `scaleX` progress track with its own clamp/percent conversion (`percent / 100`, a raw 0–1 value, `Math.min(Math.max(...))`). DESIGN.md's "Progress" section names the scaleX pattern but no shared primitive exists.
-- Fix: Add `packages/ui/src/components/progress-track.tsx` taking `value` (0–1, clamped), `className` for the track and `fillClassName` for the fill, so each caller keeps its current colours and height, and use it in all four. Update the DESIGN.md Progress section.
+- Fix: Add `packages/ui/src/components/media/progress-track.tsx` taking `value` (0–1, clamped), `className` for the track and `fillClassName` for the fill, so each caller keeps its current colours and height, and use it in all four. Update the DESIGN.md Progress section.
 - Crosses areas: yes (packages/ui, components/mail, components/settings)
 - Risk: low ; Test: e2e layout-shift spec; needs a small unit test for clamping
 - Status: fixed 7f084f05. ProgressTrack + progressScale in packages/ui used by sync bar, attachment upload bar, warm-up meter and file chip; DESIGN.md Progress updated; warm-up meter measured identical in light and dark
@@ -1885,7 +1885,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-4: Web address parsing duplicates @avazal/schema/recipient with different rules, plus four overlapping "display name" helpers
 - Severity: medium
-- Files: apps/web/src/mail/addresses.ts:12, apps/web/src/mail/addresses.ts:23, apps/web/src/mail/addresses.ts:44, apps/web/src/mail/compose-recipients.ts:7, apps/web/src/mail/compose-summary.ts:6, apps/web/src/mail/send-phase.ts:88, apps/web/src/mail/send-as.ts:7, packages/schema/src/recipient.ts:8, packages/schema/src/recipient.ts:12, apps/web/src/components/mail/thread-more-menu.tsx:27, apps/web/src/components/mail/tab-chip-menu.tsx:63, apps/web/src/components/mail/skipped-bar.tsx:8
+- Files: apps/web/src/mail/addresses.ts:12, apps/web/src/mail/addresses.ts:23, apps/web/src/mail/addresses.ts:44, apps/web/src/mail/compose-recipients.ts:7, apps/web/src/mail/compose-summary.ts:6, apps/web/src/mail/send-phase.ts:88, apps/web/src/mail/send-as.ts:7, packages/schema/src/mail/sending/recipient.ts:8, packages/schema/src/mail/sending/recipient.ts:12, apps/web/src/components/mail/thread-more-menu.tsx:27, apps/web/src/components/mail/tab-chip-menu.tsx:63, apps/web/src/components/mail/skipped-bar.tsx:8
 - Problem: `parseAddress`, `formatAddress`, `parseAddressList`, the `NEEDS_QUOTES` regex and the quote-aware list splitter are re-implemented here, although `@avazal/schema/recipient` exports them and the server uses that copy. The web copy fills a missing name from the local part, and its `EMAIL` regex accepts `"`, `(`, `:` and a trailing dot, which the server's `SINGLE_ADDRESS` rejects. The client can therefore commit a recipient the server answers with `InvalidRecipients`. Separately, `senderName`, `recipientNames`, `recipientName` (compose-summary), `recipientLabel` (send-phase) and the hand-formatted `aliasLabel` (`${name} <${email}>`, no quoting) each derive a display name from an address string. Three components call `senderName(thread.from, thread.fromEmail)`, which duplicates `threadSender`.
 - Fix: Make `mail/addresses.ts` a thin layer over `@avazal/schema/recipient`: import `parseAddress`, `parseAddressList` and `formatAddress`, and keep only the web-specific `displayName(address) = name ?? localPart(email)` fallback. Replace `EMAIL.test(...)` with `Schema.is(RecipientLine)` (recipient.ts:54). Fold `recipientName` and `recipientNames` into one `displayName` export and have `recipientLabel` use it. Make `aliasLabel` call `formatAddress({ name, email })`, and use `threadSender` in the three components.
 - Crosses areas: yes (packages/schema is the target; components/mail call sites)
@@ -1930,7 +1930,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-9: Holds and meeting endpoints skip schema encoding and hand-write a partial error schema
 - Severity: medium
-- Files: apps/web/src/mail/holds-api.ts:10, apps/web/src/mail/holds-api.ts:15, apps/web/src/mail/holds-api.ts:20, apps/web/src/mail/use-meeting-invite.ts:9, packages/schema/src/holds.ts:32, packages/schema/src/holds.ts:38, packages/schema/src/holds.ts:48
+- Files: apps/web/src/mail/holds-api.ts:10, apps/web/src/mail/holds-api.ts:15, apps/web/src/mail/holds-api.ts:20, apps/web/src/mail/use-meeting-invite.ts:9, packages/schema/src/calendar/holds.ts:32, packages/schema/src/calendar/holds.ts:38, packages/schema/src/calendar/holds.ts:48
 - Problem: `placeDraftHolds` and `confirmMeeting` post raw object literals although `HoldRequest` and `ConfirmRequest` exist in `@avazal/schema/holds`. Every other mail API module encodes its bodies (`encodeOptions`, `encodeReply`, `encodeReschedule`). `use-meeting-invite` decodes conflicts with an inline `Schema.Struct({ reason: Literal("Conflict") })` instead of the shared `HoldsUnavailable` error. `fetchDraftHolds` drops the query `signal`, so holds polling cannot be cancelled.
 - Fix: Use `Schema.encodeSync(HoldRequest)` and `Schema.encodeSync(ConfirmRequest)` in holds-api. Replace `conflictOf` with `apiErrorBody(HoldsUnavailable)` plus `?.reason === "Conflict"`. Thread `signal` through `fetchDraftHolds` and `draftHoldsQuery` (`queryFn: ({ signal }) => ...`). The wire shape is unchanged.
 - Crosses areas: no
@@ -2233,7 +2233,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-7: Task date helpers hand-roll what zoned-time already provides
 - Severity: medium
-- Files: apps/web/src/tasks/value-input.ts:28-52,80-91, packages/schema/src/zoned-time.ts:50-84, apps/web/src/calendar/calendar-layout.ts:57-86
+- Files: apps/web/src/tasks/value-input.ts:28-52,80-91, packages/schema/src/time/zoned-time.ts:50-84, apps/web/src/calendar/calendar-layout.ts:57-86
 - Problem: `pad` and `isoDay` re-implement `localDateKey`, and `shiftDay` re-implements `addDays` plus `parseLocalDate`. `isoOf`'s round-trip validity check duplicates `localDateFromKey`. `isoDay` uses the machine's local zone, while the calendar uses `localToday(now, browserTimeZone())`. The 153-line file also mixes date parsing and formatting with field-value input parsing.
 - Fix: move `parseTaskDate` and `formatTaskDate` into `tasks/task-date.ts` built on `localDateKey`, `addDays`, `parseLocalDate` and `localDateFromKey` (`shiftDay(iso, n)` becomes `localDateKey(addDays(parseLocalDate(iso), n))`). Replace `isoDay(now)` with `localDateKey(localToday(now, browserTimeZone()))`. Keep `valueInput`, `parseValueInput` and `sameValue` in `value-input.ts`.
 - Crosses areas: yes (apps/web/src/components/chat/task-preview-card.tsx imports `isoDay`)
@@ -2470,7 +2470,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-11: `DocumentSource.workspaceId` is a plain string, so the web re-validates it
 - Severity: medium
-- Files: packages/schema/src/documents.ts:53, apps/web/src/documents/slack-document-directory.tsx:14, apps/web/src/documents/slack-document-directory.tsx:30, apps/web/src/documents/slack-document-directory.tsx:34-38, apps/server/src/adapters/document-source-identity.ts:71-72
+- Files: packages/schema/src/documents/documents.ts:53, apps/web/src/documents/slack-document-directory.tsx:14, apps/web/src/documents/slack-document-directory.tsx:30, apps/web/src/documents/slack-document-directory.tsx:34-38, apps/server/src/adapters/document-source-identity.ts:71-72
 - Problem: The contract types `workspaceId` as `Schema.String`, so both the server (`Schema.decodeUnknown(ChatWorkspaceId)`) and the web (`Schema.is(ChatWorkspaceId)` on a `string | undefined` prop) re-check it after decoding.
 - Fix: Change the field to `Schema.optional(ChatWorkspaceId)` (the encoded form is still a string, so the wire format does not change). Then type the prop as `ChatWorkspaceId | undefined` and delete `isWorkspaceId`. Before the change, confirm that no stored source row holds a non-matching value, because the client would then fail to decode the whole `Document`. If that can't be guaranteed, mark this as a Local follow-up.
 - Crosses areas: yes (packages/schema, apps/server)
@@ -3091,9 +3091,9 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-6: Fixture `draftSummary` duplicates the server's, with different gap counting
 - Severity: medium
-- Files: apps/web/src/components/dev/mail-fixture-builders.ts:49-69, packages/ai/src/domain/draft-text.ts:14, packages/ai/src/domain/draft-text.ts:50-75
+- Files: apps/web/src/components/dev/mail-fixture-builders.ts:49-69, packages/ai/src/domain/drafts/draft-text.ts:14, packages/ai/src/domain/drafts/draft-text.ts:50-75
 - Problem: The dev builder rebuilds `ThreadDraftSummary` from scratch. It counts gaps as `gapTokenIds(body).length`, while the server uses `new Set(gapTokenIds(body)).size`. A body that repeats a gap token therefore shows a different "N gaps" count in `/dev/mail` than in the product. The builder also keeps summaries for `Sent`, `Discarded` and `Superseded` drafts, which the server drops.
-- Fix: Move `draftSummary(id, status, editedBody)` and its `currentBody` and `unfilledGaps` helpers from `packages/ai/src/domain/draft-text.ts` into `@avazal/schema/mail-ai`, which is pure and already exports `gapTokenIds` and `draftPreview`. Re-point `packages/ai` to it. Make the dev builder `draft ? { draft: draftSummary(draft.id, draft.status, draft.editedBody) } : {}` and filter out `undefined`.
+- Fix: Move `draftSummary(id, status, editedBody)` and its `currentBody` and `unfilledGaps` helpers from `packages/ai/src/domain/drafts/draft-text.ts` into `@avazal/schema/mail-ai`, which is pure and already exports `gapTokenIds` and `draftPreview`. Re-point `packages/ai` to it. Make the dev builder `draft ? { draft: draftSummary(draft.id, draft.status, draft.editedBody) } : {}` and filter out `undefined`.
 - Crosses areas: yes (packages/ai, packages/schema)
 - Risk: low ; Test: packages/ai tests covering draft-text, apps/web/src/mail/draft-view.test.ts
 - Status: fixed d0af7b66. draftSummary moved to @avazal/schema/draft-summary (test moved); ai-store and dev builder use it
@@ -3105,7 +3105,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `packages/testing/src/mail-scenarios.ts` holding the shared scenarios (people, subjects, relative message times, draft bodies, label names). Have `apps/server/src/dev/seed/cases/*` map it to `SeedThread` and `components/dev/mail-fixtures-*` map it to `ThreadDetail` through `thread()`/`message()`. Keep each side's extra cases local.
 - Crosses areas: yes (apps/server dev seed, packages/testing)
 - Risk: medium (fixture text and addresses shift slightly) ; Test: needs characterisation test (snapshot of `fixtureInbox("default", …)` counts before and after)
-- Status: fixed 2105dad7. decided: share only the word-for-word duplicates (11 subjects, 4 message/draft bodies) via @avazal/chat-fixtures/mail-scenarios (the package both sides already share for chat boards); people, addresses, ids and times stay per side because the web fixtures use a fixed clock + own ids/addresses and ~20 unit/e2e/integration tests assert them; content unchanged, all tests green (server integration: only the env-only canary pg_dump-18 failure + its leak check)
+- Status: fixed 2105dad7. decided: share only the word-for-word duplicates (11 subjects, 4 message/draft bodies) via @avazal/fixtures/mail-scenarios (the package both sides already share for chat boards); people, addresses, ids and times stay per side because the web fixtures use a fixed clock + own ids/addresses and ~20 unit/e2e/integration tests assert them; content unchanged, all tests green (server integration: only the env-only canary pg_dump-18 failure + its leak check)
 
 ### WDEV-8: The preview-state toolbar is copy-pasted four times
 - Severity: medium
@@ -3246,9 +3246,9 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-8: Slack auth error codes and the response envelope are copied from packages/slack
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-errors.ts:7-13, apps/desktop/src/main/slack/slack-errors.ts:41-46, packages/slack/src/wire.ts:52-58, packages/slack/src/schemas/responses.ts:14-19
+- Files: apps/desktop/src/main/slack/slack-errors.ts:7-13, apps/desktop/src/main/slack/slack-errors.ts:41-46, packages/slack/src/transport/wire.ts:52-58, packages/slack/src/schemas/responses.ts:14-19
 - Problem: `AUTH_ERRORS` in the desktop code is the same five-code set as `AUTH_ERRORS` in `@avazal/slack/wire`. `Envelope` is a looser copy of `@avazal/slack/responses` `Envelope`. A new Slack auth code added in one place would be missed in the other.
-- Fix: Export `AUTH_ERRORS` as `SLACK_AUTH_ERRORS` from packages/slack/src/wire.ts and import it in slack-errors.ts. Import `Envelope` from `@avazal/slack/responses`. A missing `ok` already falls back to `{ ok: undefined, error: undefined }` through `Option.getOrElse`, so the classification stays the same.
+- Fix: Export `AUTH_ERRORS` as `SLACK_AUTH_ERRORS` from packages/slack/src/transport/wire.ts and import it in slack-errors.ts. Import `Envelope` from `@avazal/slack/responses`. A missing `ok` already falls back to `{ ok: undefined, error: undefined }` through `Option.getOrElse`, so the classification stays the same.
 - Crosses areas: yes (packages/slack)
 - Risk: low ; Test: apps/desktop/src/main/slack/web-api.test.ts
 - Status: fixed 58416c47. new leaf @avazal/slack/error-codes (no chat/google-sync/platform deps); desktop slack-errors imports SLACK_AUTH_ERRORS and narrows @avazal/slack/responses Envelope with partial(pick(ok,error)) so classification is unchanged
@@ -3339,7 +3339,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-2: `useShortcut` ignores Shift and Alt, so `mod+s` also fires on ⌘⇧S and `mod+enter` on ⌘⇧↵
 - Severity: high
-- Files: packages/ui/src/hooks/use-shortcut.ts:3-14, packages/ui/src/hooks/use-shortcut.ts:31-49, packages/ui/src/hooks/use-shortcut.ts:53-57, packages/ui/src/components/dialog-frame/dialog-footer.tsx:27, apps/web/src/components/settings/save-button.tsx:16, apps/web/src/components/layout/theme-shortcut.tsx:7, apps/web/src/components/tasks/tasks-toolbar.tsx:28
+- Files: packages/ui/src/hooks/keyboard/use-shortcut.ts:3-14, packages/ui/src/hooks/keyboard/use-shortcut.ts:31-49, packages/ui/src/hooks/keyboard/use-shortcut.ts:53-57, packages/ui/src/components/dialog-frame/dialog-footer.tsx:27, apps/web/src/components/settings/save-button.tsx:16, apps/web/src/components/layout/theme-shortcut.tsx:7, apps/web/src/components/tasks/tasks-toolbar.tsx:28
 - Problem: The hook matches with `event.key.toLowerCase() === key` and a meta check only. Any Shift or Alt combination still triggers: ⌘⇧S saves settings, ⇧T or ⌥T toggles the theme, and ⌘⇧↵ confirms every `DialogFooter`. The listener is a global capture listener with `stop: true`. The hook also carries its own `isTyping`, which duplicates `isTypingIn` in `lib/key-chord.ts:39`, even though `lib/key-chord.ts` already has exact-token matching (`keyToken`, `ChordMap`). `isMac` sits in this hook file but is a platform helper.
 - Fix: rewrite `useShortcut` on top of `useKeymap` with a `ChordMap` keyed by `keyToken` (`meta ? "mod+" + key : key`). That makes modifier matching exact. Keep the typing and overlay guards as an `ignore` predicate that reuses `isTypingIn`. Keep the current closing-dialog semantics deliberately, or document the difference. Move `isMac` to `lib/platform.ts` and update `use-meta-key-label.ts`.
 - Crosses areas: yes (apps/web settings, tasks, layout, chat consumers)
@@ -3357,7 +3357,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-4: Document dialogs bypass `useAppForm` fields and use a native `<select>`
 - Severity: medium
-- Files: apps/web/src/documents/file-properties-dialog.tsx:136-175, apps/web/src/documents/editor-link-dialog.tsx:14-50, packages/ui/src/hooks/use-app-form.ts:8-19
+- Files: apps/web/src/documents/file-properties-dialog.tsx:136-175, apps/web/src/documents/editor-link-dialog.tsx:14-50, packages/ui/src/hooks/form/use-app-form.ts:8-19
 - Problem: Both dialogs use raw `useForm` and hand-build label + `Input`/`<input>` + error markup. `file-properties-dialog` renders a native `<select>`, which AGENTS.md "Product controls" forbids. Elsewhere (`invite-dialog`, `send-time-dialog`, `snippet-dialog`, `link-dialog`) the shared `field.TextField` / `field.SelectField` from `useAppForm` are used, and they wire `aria-invalid`/`aria-describedby` and `FieldInfo`. The hand-built fields have none of that.
 - Fix: switch both dialogs to `useAppForm`, `form.AppField` + `field.TextField` and `field.SelectField` (options = `[{value:"",label:"Workspace"}, ...folders]`). This changes how the select and the labels look, so it is a **Local follow-up** that needs a Paper board check.
 - Crosses areas: yes (apps/web documents)
@@ -3375,7 +3375,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-6: Contact card and shortcuts sheet duplicate the same side-sheet frame
 - Severity: medium
-- Files: apps/web/src/contacts/contact-card.tsx:48-79, apps/web/src/components/mail/shortcuts-sheet.tsx:22-54, packages/ui/src/components/ui/sheet.tsx:34-73
+- Files: apps/web/src/contacts/contact-card.tsx:48-79, apps/web/src/components/mail/shortcuts-sheet.tsx:22-54, packages/ui/src/components/ui/dialog/sheet.tsx:34-73
 - Problem: Both files repeat the same `Sheet` setup character for character: `onOpenChange` close adapter, the long `SheetContent` className with `SCRIM_BACKDROP`, `showCloseButton={false}`, `side="right"`, a 48px header with `SheetTitle` and an `esc` Kbd close button, and an sr-only `SheetDescription`. As a side effect, `SheetContent`'s `showCloseButton` close button never shows: these two callers turn it off, and `Sidebar` hides it with `[&>button]:hidden`.
 - Fix: add a compound `SidePanel` to packages/ui (`side-panel/`: Root(open,onClose,initialFocus), Header, Title, Close(label), Description) that holds the className and markup once. Use it in both files. Then remove `showCloseButton` and the close-button branch from `SheetContent` along with the `[&>button]:hidden` workaround in `sidebar.tsx:54`.
 - Crosses areas: yes (apps/web contacts, mail)
@@ -3384,7 +3384,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-7: `Sidebar` and `SidebarMenuButton` carry dead shadcn modes; every consumer passes the same three props
 - Severity: medium
-- Files: packages/ui/src/components/ui/sidebar.tsx:16-112, packages/ui/src/components/ui/sidebar.tsx:114-127, packages/ui/src/components/ui/sidebar-menu.tsx:36-101, apps/web/src/components/mail/mail-sidebar.tsx:79, apps/web/src/components/chat/chat-sidebar.tsx:46, apps/web/src/components/settings/settings-sidebar.tsx:35, apps/web/src/documents/files-screen.tsx:42, apps/web/src/calendar/calendar-screen.tsx:109
+- Files: packages/ui/src/components/ui/sidebar/sidebar.tsx:16-112, packages/ui/src/components/ui/sidebar/sidebar.tsx:114-127, packages/ui/src/components/ui/sidebar/sidebar-menu.tsx:36-101, apps/web/src/components/mail/mail-sidebar.tsx:79, apps/web/src/components/chat/chat-sidebar.tsx:46, apps/web/src/components/settings/settings-sidebar.tsx:35, apps/web/src/documents/files-screen.tsx:42, apps/web/src/calendar/calendar-screen.tsx:109
 - Problem: All five callers pass `className="p-0" collapsible="offcanvas" variant="inset"`, so the `collapsible="none"|"icon"`, `variant="sidebar"|"floating"` and `side` branches never run. `p-0` cancels the `p-2` that `inset` adds. `SidebarInset` is never imported. `SidebarMenuButton` is only reached through `SidebarItem.Button`, which leaves out `size` and `variant` and never passes `tooltip`. That makes the `cva` variants (`outline`, `sm`, `lg`), the tooltip branch, its `useSidebar()` call and every `group-data-[collapsible=icon]` class dead. knip misses all of this because `src/components/ui/**` is ignored (UI-9).
 - Fix: fix `Sidebar` to the offcanvas + inset behaviour (no `side`, `variant` or `collapsible` props), keep `data-variant="inset"`/`data-collapsible` for the existing CSS hooks, drop `p-2` and the caller `className="p-0"`, delete `SidebarInset`. Reduce `SidebarMenuButton` to a `useRender` button with the default classes and `active` state, and move it into `sidebar-item/sidebar-item-button.tsx`.
 - Crosses areas: yes (apps/web shells)
@@ -3393,7 +3393,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-8: Dead form components registered in `useAppForm` (and the boolean props they carry)
 - Severity: medium
-- Files: packages/ui/src/hooks/use-app-form.ts:2-16, packages/ui/src/components/form/submit-button.tsx:1-49, packages/ui/src/components/form/textarea-field.tsx:1-47, packages/ui/src/components/kbd.tsx:53-67, packages/ui/src/components/form/text-field.tsx:8, packages/ui/src/components/form/field-shell.tsx:28, packages/ui/src/components/form/labelled-field.tsx:17
+- Files: packages/ui/src/hooks/form/use-app-form.ts:2-16, packages/ui/src/components/form/submit-button.tsx:1-49, packages/ui/src/components/form/textarea-field.tsx:1-47, packages/ui/src/components/kbd.tsx:53-67, packages/ui/src/components/form/text-field.tsx:8, packages/ui/src/components/form/field-shell.tsx:28, packages/ui/src/components/form/labelled-field.tsx:17
 - Problem: No form anywhere calls `form.SubmitButton` or `field.TextareaField`. `SubmitButton` is the boolean-prop component in the package (`fullWidth`, `shortcut`, `disabled`) and the only user of `KbdShortcut`. `hideLabel` is threaded through TextField, FieldShell and LabelledField, but no caller passes it.
 - Fix: delete `submit-button.tsx`, `textarea-field.tsx` and `KbdShortcut` (plus `Kbd.Shortcut`), remove them from `createFormHook`, and remove `hideLabel` from the three field components.
 - Crosses areas: no
@@ -3411,7 +3411,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-10: Unused exports and files in packages/ui
 - Severity: low
-- Files: packages/ui/src/lib/bleed-row.ts:1, packages/ui/src/lib/brand.ts:160-194, packages/ui/src/components/toolbar.tsx:21-35, packages/ui/src/components/disclosure.tsx:62-73, packages/ui/src/components/tooltip.tsx:4-9, packages/ui/src/lib/format-date.ts:64-70, packages/ui/src/components/ui/resizable.tsx:27-44, packages/ui/src/components/dropdown-menu.tsx:76-92
+- Files: packages/ui/src/lib/bleed-row.ts:1, packages/ui/src/lib/theme/brand.ts:160-194, packages/ui/src/components/toolbar.tsx:21-35, packages/ui/src/components/disclosure.tsx:62-73, packages/ui/src/components/overlays/tooltip.tsx:4-9, packages/ui/src/lib/time/format-date.ts:64-70, packages/ui/src/components/ui/resizable.tsx:27-44, packages/ui/src/components/overlays/dropdown-menu.tsx:76-92
 - Problem: Nothing references any of these: `BLEED_ROW_FULL` (whole file), `wordmarkSvg`/`faviconSvg`/`devFaviconSvg`/`BRAND_ASSETS` and their raw-hex constants (the generator script that used them is gone), `ToolbarDivider`, `ToolbarCount`, `DisclosureLink`, `TooltipProvider`, `localeUsesTwelveHourClock`, the `withHandle` prop of `ResizableHandle`, and the `caret` boolean on `DropdownMenuSubTrigger` (never passed as `false`).
 - Fix: delete them. Keep `MARK_PATH`/`MARK_VIEWBOX`/`NAME_PATH`/`WORDMARK_*` in brand.ts, which are still used.
 - Crosses areas: no
@@ -3420,7 +3420,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-11: Two `useContext` + `.Provider` holdouts (React 19 rule)
 - Severity: low
-- Files: packages/ui/src/components/ui/sidebar-provider.tsx:24-33, packages/ui/src/components/ui/sidebar-provider.tsx:77-93, apps/web/src/mail/mail-actions.tsx:1-28
+- Files: packages/ui/src/components/ui/sidebar/sidebar-provider.tsx:24-33, packages/ui/src/components/ui/sidebar/sidebar-provider.tsx:77-93, apps/web/src/mail/mail-actions.tsx:1-28
 - Problem: Everywhere else the repo uses `use(Context)` and `<Context value>`. These two files still use `React.useContext` and `<X.Provider>`, which the `react19-no-forwardref` rule and the charlie skill forbid. `forwardRef` itself does not appear anywhere.
 - Fix: replace `useContext` with `use` and `<Ctx.Provider value>` with `<Ctx value>` in both files. No behaviour change.
 - Crosses areas: yes (apps/web mail)
@@ -3449,14 +3449,14 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: low
 - Files: apps/web/src/components/chat/ring-spinner.tsx:1-33, packages/ui/src/components/video-player/video-player-spinner.tsx:1-12
 - Problem: `RingSpinner` is generic (track + arc, `size`/`strokeWidth`) and used by 6 files, including settings (`full-sync-section.tsx`), yet it sits under `components/chat`. Unlike the video player spinner it has no `motion-reduce:animate-none`. `VideoPlayerSpinner` is a second copy of the same track + arc drawing.
-- Fix: move `RingSpinner` to `packages/ui/src/components/ring-spinner.tsx` and update the 6 imports. Leave out reduced-motion, which would be a visible change: that is a Local follow-up. Leave `VideoPlayerSpinner` alone because its geometry differs.
+- Fix: move `RingSpinner` to `packages/ui/src/components/feedback/ring-spinner.tsx` and update the 6 imports. Leave out reduced-motion, which would be a visible change: that is a Local follow-up. Leave `VideoPlayerSpinner` alone because its geometry differs.
 - Crosses areas: yes (apps/web chat, settings)
 - Risk: low ; Test: typecheck
 - Status: fixed 6cfffa5a. RingSpinner moved to packages/ui; reduced-motion left as local follow-up (visible)
 
 ### UI-15: Two icon-button APIs (`IconButton` vs `Button size="icon-*"/"mail-icon"`)
 - Severity: low
-- Files: packages/ui/src/components/icon-button.tsx:1-20, packages/ui/src/lib/icon-button-variants.ts:1-27, packages/ui/src/lib/button-variants.ts:39-46, apps/web/src/documents/document-header-actions.ts:1-2, apps/web/src/components/settings/scheduling/row-icon-button.tsx:4-25
+- Files: packages/ui/src/components/buttons/icon-button.tsx:1-20, packages/ui/src/lib/styles/buttons/icon-button-variants.ts:1-27, packages/ui/src/lib/styles/buttons/button-variants.ts:39-46, apps/web/src/documents/document-header-actions.ts:1-2, apps/web/src/components/settings/scheduling/row-icon-button.tsx:4-25
 - Problem: `IconButton` (which requires an `aria-label`) is used in 9 files. 31 other icon-only buttons use `Button` with `size="icon-sm"|"icon-xs"|"mail-icon"` plus per-file className overrides. Two of those overrides have become local primitives, `HEADER_ICON_BUTTON` and `RowIconButton`. Labelling, focus ring and sizing differ by file.
 - Fix: add the existing looks to `iconButtonVariants` with the exact current classes (`mail` = the `mail-icon` classes plus the BUTTON base, `header` = `HEADER_ICON_BUTTON`). Migrate the 31 call sites to `IconButton`, then remove the icon sizes from `buttonVariants`, `HEADER_ICON_BUTTON` and `RowIconButton`.
 - Crosses areas: yes (apps/web shell, mail, documents, calendar, chat, settings)
@@ -3474,7 +3474,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-17: Two different exports named `Tabs`
 - Severity: low
-- Files: packages/ui/src/components/tabs-primitive.tsx:1-2, packages/ui/src/components/tabs.tsx:6-10, apps/web/src/components/chat/emoji-picker.tsx:1
+- Files: packages/ui/src/components/tabs/tabs-primitive.tsx:1-2, packages/ui/src/components/tabs/tabs.tsx:6-10, apps/web/src/components/chat/emoji-picker.tsx:1
 - Problem: `components/tabs-primitive.tsx` re-exports Base UI's `Tabs` (Root/List/Tab/Panel) under the same name as the design-system `Tabs` compound (`Tabs.Tab active`, `Tabs.Count`), even though the two APIs are unrelated. Its only consumer is the emoji picker. It is also a bare re-export, which code-standards forbids.
 - Fix: rename the export to `TabsPrimitive` (file `tabs-primitive.tsx` already says so) and update `emoji-picker.tsx`.
 - Crosses areas: yes (apps/web chat)
@@ -3483,7 +3483,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-18: Compound components export each part twice
 - Severity: low
-- Files: packages/ui/src/components/empty-state.tsx:117-175, packages/ui/src/components/kbd.tsx:29-73
+- Files: packages/ui/src/components/feedback/empty-state.tsx:117-175, packages/ui/src/components/kbd.tsx:29-73
 - Problem: `EmptyState` exports `EmptyStateIcon/Content/Title/Description/Actions` and also attaches them as statics, but every consumer uses the statics. `Kbd` attaches `Chord/Keys/Shortcut` statics, but every consumer imports the named functions. `empty-state.tsx` also keeps 6 components in one 175-line file, while the other compounds (`list/`, `pill/`, `notice/`) put one part per file.
 - Fix: drop the redundant named exports from empty-state, and the unused statics from `Kbd`. Optionally split empty-state into `empty-state/` to match the other compounds.
 - Crosses areas: no
@@ -3531,7 +3531,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-4: Pinned and conversation-member reads skip the membership check
 - Severity: medium
-- Files: packages/chat/src/repositories/surfaces.ts:372-388, packages/chat/src/repositories/chat-directory.ts:310-330
+- Files: packages/chat/src/repositories/surfaces/surfaces.ts:372-388, packages/chat/src/repositories/members/chat-directory.ts:310-330
 - Problem: `ChatSurfaceReads.pinned(viewer, conversationId)` and `ChatDirectory.conversationMembers(viewer, conversationId)` filter only on `conversationId`. They do not check that the `Viewer` (workspace-scoped) is a member, or even that the conversation is in the same workspace. Today the only callers in `packages/chat-sync` (chat-surfaces.ts:228-236, chat-channels.ts:303) check first through `context.inConversation`. A new caller that passes a workspace viewer and a raw ID would leak private-channel pins and members.
 - Fix: Make both methods take `ConversationViewer`, which already carries the membership-checked conversation, and read `viewer.conversation.id`. Alternatively, add the `chatMembership` join plus `eq(chatConversation.workspaceId, viewer.workspace.id)`. The current callers already hold a `ConversationWriter.viewer` and need only a type change.
 - Crosses areas: yes (chat-sync callers)
@@ -3540,11 +3540,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-5: Message pages leave out huddle participants and inviters from `members`
 - Severity: medium
-- Files: packages/chat/src/repositories/hydrate.ts:796-807, packages/chat/src/domain/member-refs.ts:9-36
+- Files: packages/chat/src/repositories/hydrate/hydrate.ts:796-807, packages/chat/src/domain/members/member-refs.ts:9-36
 - Problem: `referencedMembers` (used by `membersOf` for every message, thread, later, search and pinned page) collects members from system events only through `"memberId" in message.system`. It therefore misses `joined.inviterId` and `huddle.memberIds`. The web renders both by name or avatar (`apps/web/src/chat/system-text.ts:18`, `huddle-chip.tsx:31`). `domain/member-refs.ts` already has the correct `systemMembers` for `IncomingMessage`. The two copies have drifted apart.
 - Fix: Export `systemMembers(system: SystemEvent | null)` from `domain/member-refs.ts`, make it take the `SystemEvent`, and use it in both `messageMembers` and `referencedMembers`. The `members` array in responses only grows, so the schema does not change.
 - Crosses areas: no
-- Risk: low (adds rows to `members`; names that showed as a fallback now resolve) ; Test: packages/chat/src/domain/member-refs.test.ts (extend for the shared helper)
+- Risk: low (adds rows to `members`; names that showed as a fallback now resolve) ; Test: packages/chat/src/domain/members/member-refs.test.ts (extend for the shared helper)
 - Status: fixed 3a90400f. inviters and huddle members via shared systemMembers(SystemEvent) in member-refs, used by hydrate.referencedMembers; unit test
 
 ### CHAT-6: The chat_events NOTIFY payload is built without a schema
@@ -3558,25 +3558,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-7: ChatBotGrants.link parses Slack auth account IDs itself
 - Severity: medium
-- Files: packages/chat/src/repositories/chat-bot-grants.ts:56-65, packages/slack/src/slack-provider.ts:135-143, packages/chat-sync/src/services/connect-chat.ts:55-67
+- Files: packages/chat/src/repositories/accounts/chat-bot-grants.ts:56-65, packages/slack/src/provider/slack-provider.ts:135-143, packages/chat-sync/src/services/connections/connect-chat.ts:55-67
 - Problem: A provider-agnostic repository splits `linked.accountId` on `:` to get `team:member`. This copies `SlackProvider.connectionOf`, which `ChatProviderShape.connectionOf` already exposes, and puts a Slack ID format inside `packages/chat`.
 - Fix: Change `link` to take a `ConnectionIdentity` (`workspaceExternalId`, `memberId`) plus `authAccountId` and `userId`. In `connect-chat.linkBot`, resolve the identity with `provider.connectionOf(account.accountId)` as `onLinked` already does for user accounts, and fail with `ChatConnectAccountMismatch` on `None`.
 - Crosses areas: yes (chat-sync, slack)
-- Risk: low ; Test: packages/chat/tests/bot-grants.integration.test.ts
+- Risk: low ; Test: packages/chat/tests/members/bot-grants.integration.test.ts
 - Status: fixed 0daf16e4. ChatBotGrants.link takes a ConnectionIdentity; connect-chat.linkBot resolves it via the Slack provider's connectionOf and fails with ChatConnectAccountMismatch on None
 
 ### CHAT-8: The file search query is written twice
 - Severity: medium
-- Files: packages/chat/src/repositories/search.ts:40-110, packages/chat/src/repositories/surfaces.ts:212-291
+- Files: packages/chat/src/repositories/search/search.ts:40-110, packages/chat/src/repositories/surfaces/surfaces.ts:212-291
 - Problem: `searchFiles` and `ChatSurfaceReads.files` contain the same `selectDistinctOn(chatFile.externalId)` join (chatFile, chatMessageFile, chatMessage, chatMembership), the same open-and-`ChatFiles.matches` filter and the same mapping into a hit. They differ only in caps, sort and the optional conversation and kind filters. One copy filters `isNull(chatMessage.deletedAt)` and the other does not.
 - Fix: Extract one `visibleFileRows(db, sealed, viewer, { text, conversationId? })` into a new `repositories/visible-files.ts` that returns opened rows plus share info. Make `searchFiles` and `files` thin wrappers that apply their own filter, sort and cap. Keep the `deletedAt` filter in the shared query; `deleteMessage` already removes `chat_message_files` rows, so results do not change.
 - Crosses areas: no
-- Risk: low ; Test: packages/chat/tests/chat-search.integration.test.ts, packages/chat/tests/file-titles.integration.test.ts
+- Risk: low ; Test: packages/chat/tests/search/chat-search.integration.test.ts, packages/chat/tests/messages/file-titles.integration.test.ts
 - Status: fixed 93b4722f. visibleFiles in repositories/visible-files.ts shared by searchFiles and ChatSurfaceReads.files (deletedAt filter now in both; deleteMessage already removes file links)
 
 ### CHAT-9: The "shows in channel" rule is repeated four times
 - Severity: medium
-- Files: packages/chat/src/repositories/message-stream.ts:18-25, packages/chat/src/repositories/activity.ts:277-281, packages/chat/src/repositories/sidebar-unread.ts:20, packages/chat/src/domain/message-merge.ts:39-48
+- Files: packages/chat/src/repositories/messages/message-stream.ts:18-25, packages/chat/src/repositories/activity/activity.ts:277-281, packages/chat/src/repositories/sidebar/sidebar-unread.ts:20, packages/chat/src/domain/messages/message-merge.ts:39-48
 - Problem: Four places spell out the same rule: a message is top-level if `threadRootId is null OR threadRootId = externalId OR isBroadcast`. These are two drizzle expressions, one raw SQL string and one TS predicate. A change to the rule has to be made in four places.
 - Fix: Export `showsInChannelSql` next to `joinedMembership` in a new `repositories/message-visibility.ts` and use it in `inStream`, activity `topLevel` and `unreadOf`. Keep the TS `showsInChannel` beside it so the two stay together.
 - Crosses areas: no
@@ -3585,17 +3585,17 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-10: The "live membership" predicate is rewritten in seven places
 - Severity: medium
-- Files: packages/chat/src/repositories/search.ts:34-38, packages/chat/src/repositories/surfaces.ts:87-91, packages/chat/src/repositories/activity.ts:264-269, packages/chat/src/repositories/chat-later.ts:35-39, packages/chat/src/repositories/chat-drafts.ts:81-86, packages/chat/src/repositories/directory.ts:132-137, packages/chat/src/repositories/membership.ts:10-13, packages/chat/src/repositories/chat-directory.ts:163-168
+- Files: packages/chat/src/repositories/search/search.ts:34-38, packages/chat/src/repositories/surfaces/surfaces.ts:87-91, packages/chat/src/repositories/activity/activity.ts:264-269, packages/chat/src/repositories/messages/chat-later.ts:35-39, packages/chat/src/repositories/messages/chat-drafts.ts:81-86, packages/chat/src/repositories/members/directory.ts:132-137, packages/chat/src/repositories/members/membership.ts:10-13, packages/chat/src/repositories/members/chat-directory.ts:163-168
 - Problem: `accountId = viewer.accountId AND leftAt IS NULL` is redefined under several names (`visibleTo` twice, `memberOf`, `heldInMembership`, inline joins). It sits next to `joinedMembership` in `membership.ts`, which adds `preview = false`. Which surfaces include preview memberships is decided implicitly at each copy. `ChatDirectory.reachable` also re-spells `ownedBy(session)` from `viewer.ts` inline.
 - Fix: In `membership.ts`, add `heldBy(accountId)`, which returns `and(eq(chatMembership.accountId, accountId), isNull(chatMembership.leftAt))`, and use it at every site above. Do not touch `joinedMembership`. In `chat-directory.reachable`, replace the four inline `chatAccount` conditions with `ownedBy(session)`; it is the same predicate.
 - Crosses areas: no
-- Risk: low ; Test: packages/chat/tests/chat-search.integration.test.ts, chat-store.integration.test.ts
+- Risk: low ; Test: packages/chat/tests/search/chat-search.integration.test.ts, chat-store.integration.test.ts
 - Status: fixed d8069ef1. heldBy(accountId) in membership.ts used at the search, surfaces, activity (x2), chat-later, chat-drafts, directory, chat-lookups, message-search and chat-reads sites; ChatDirectory.reachable uses ownedBy
 
 ### CHAT-11: The human-member count is written twice, once with hard-coded kinds
 - Severity: medium
-- Files: packages/chat/src/repositories/directory.ts:22-47, packages/chat/src/repositories/chat-directory.ts:270
-- Problem: `memberCount` excludes `NOT_PEOPLE` through a drizzle subquery. `ChatDirectory.channels` builds the same count as a raw SQL string with `in ('bot', 'app', 'system')` typed in by hand. If `MemberKind` (packages/schema/src/chat.ts:158) changes, the two counts diverge.
+- Files: packages/chat/src/repositories/members/directory.ts:22-47, packages/chat/src/repositories/members/chat-directory.ts:270
+- Problem: `memberCount` excludes `NOT_PEOPLE` through a drizzle subquery. `ChatDirectory.channels` builds the same count as a raw SQL string with `in ('bot', 'app', 'system')` typed in by hand. If `MemberKind` (packages/schema/src/chat/chat.ts:158) changes, the two counts diverge.
 - Fix: Export `humanMemberCount(conversationColumn)` from `directory.ts`, a correlated `sql<number>` subquery built from `isNonPersonMember`. Use it in `memberCount` and in the `channels` select.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (channel list memberCount excludes bots)
@@ -3612,8 +3612,8 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-13: Effect and ES helpers are rebuilt by hand
 - Severity: low
-- Files: packages/chat/src/repositories/apply-messages.ts:32-47, packages/chat/src/repositories/apply-context.ts:73-79, packages/chat/src/repositories/message-stream.ts:222-227, packages/chat/src/repositories/hydrate.ts:515-521
-- Problem: There is a hand-written `chunks`, a `groupByConversation` and three manual `Map<string, X[]>` push loops. Elsewhere in the repo, `Arr.chunksOf` is used (packages/mail/src/repositories/apply-changes.ts:60), and `Map.groupBy` is already used in this package (sidebar-sections.ts:50, group-titles.ts:50).
+- Files: packages/chat/src/repositories/apply/apply-messages.ts:32-47, packages/chat/src/repositories/apply/apply-context.ts:73-79, packages/chat/src/repositories/messages/message-stream.ts:222-227, packages/chat/src/repositories/hydrate/hydrate.ts:515-521
+- Problem: There is a hand-written `chunks`, a `groupByConversation` and three manual `Map<string, X[]>` push loops. Elsewhere in the repo, `Arr.chunksOf` is used (packages/mail/src/repositories/sync/apply-changes.ts:60), and `Map.groupBy` is already used in this package (sidebar-sections.ts:50, group-titles.ts:50).
 - Fix: Replace `chunks` with `Arr.chunksOf` from `effect`. Replace `groupByConversation`, the `loadAccountsByMember` loop and the `threadRepliesOf` and `loadReactions` loops with `Map.groupBy`, mapping values where needed.
 - Crosses areas: no
 - Risk: low ; Test: packages/chat/tests/chat-store.integration.test.ts
@@ -3621,16 +3621,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-14: The composite-key `IN` clause is built four ways
 - Severity: low
-- Files: packages/chat/src/repositories/hydrate.ts:482-493, packages/chat/src/repositories/hydrate.ts:685-691, packages/chat/src/repositories/surfaces.ts:181-184, packages/chat/src/repositories/message-stream.ts:212-217, packages/chat/src/repositories/chat-later.ts:69-76, packages/chat/src/repositories/chat-object-kind.ts:52-59
+- Files: packages/chat/src/repositories/hydrate/hydrate.ts:482-493, packages/chat/src/repositories/hydrate/hydrate.ts:685-691, packages/chat/src/repositories/surfaces/surfaces.ts:181-184, packages/chat/src/repositories/messages/message-stream.ts:212-217, packages/chat/src/repositories/messages/chat-later.ts:69-76, packages/chat/src/repositories/chat-object-kind.ts:52-59
 - Problem: `hydrate.keyed` builds a `(a, b) in (...)` tuple clause. `surfaces.loadNotes`, `message-stream.threadRepliesOf` and `loadShareReplyCounts` rebuild it by hand, and `chat-later.liveMessages` and `chat-object-kind.memberNames` use `or(...and())`, which grows the SQL linearly.
 - Fix: Export `keyed` from a new `repositories/keyed.ts` (generalised to N columns) and use it at all six sites.
 - Crosses areas: no
-- Risk: low ; Test: packages/chat/tests/message-previews.integration.test.ts
+- Risk: low ; Test: packages/chat/tests/messages/message-previews.integration.test.ts
 - Status: fixed d6640a38. keyed(columns, tuples) in repositories/keyed.ts used by hydrate (4 sites + share reply counts), surfaces.loadNotes, message-stream.threadRepliesOf, chat-later.liveMessages, chat-object-kind.memberNames
 
 ### CHAT-15: The message map key uses three separators
 - Severity: low
-- Files: packages/chat/src/domain/message-key.ts:1-2, packages/chat/src/repositories/chat-later.ts:32-33, packages/chat/src/repositories/surfaces.ts:142, packages/chat/src/repositories/surfaces.ts:188
+- Files: packages/chat/src/domain/messages/message-key.ts:1-2, packages/chat/src/repositories/messages/chat-later.ts:32-33, packages/chat/src/repositories/surfaces/surfaces.ts:142, packages/chat/src/repositories/surfaces/surfaces.ts:188
 - Problem: `messageKey` uses `\u0000`. `chat-later.keyOf` and the huddle-notes map build the same conversation and message key with `:`.
 - Fix: Use `messageKey` in `chat-later.ts` and in `surfaces.loadNotes` and `partitionHuddles`, and delete `keyOf`.
 - Crosses areas: no
@@ -3639,7 +3639,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-16: Promise.all inside repositories
 - Severity: low
-- Files: packages/chat/src/repositories/activity.ts:246-252, packages/chat/src/repositories/chat-later.ts:155-170, packages/chat/src/services/realtime.ts:111-115
+- Files: packages/chat/src/repositories/activity/activity.ts:246-252, packages/chat/src/repositories/messages/chat-later.ts:155-170, packages/chat/src/services/realtime.ts:111-115
 - Problem: Concurrency is built with nested `Promise.all` inside `Effect.promise`/`traced`. This goes against the code-standards table and loses per-branch spans.
 - Fix: Make `activityHits` and `beatIn` return Effects (wrap each query in `Effect.promise`/`tracedQuery`). Combine them with `Effect.all(..., { concurrency: "unbounded" })`, as `hydrateMessages` does. In `ChatLater.list`, use `Effect.all` over the two queries.
 - Crosses areas: no
@@ -3657,7 +3657,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-18: Exported values used only in their own file
 - Severity: low
-- Files: packages/chat/src/repositories/chat-store.ts:96, packages/chat/src/repositories/chat-events.ts:47, packages/chat/src/repositories/presence.ts:15, packages/chat/src/domain/search-plan.ts:26, packages/chat/src/domain/jobs.ts:68
+- Files: packages/chat/src/repositories/chat-store.ts:96, packages/chat/src/repositories/chat-events.ts:47, packages/chat/src/repositories/members/presence.ts:15, packages/chat/src/domain/search/search-plan.ts:26, packages/chat/src/domain/jobs.ts:68
 - Problem: `planSteps`, `uniqueEvents`, `POLL_EVERY_MS`, `normalizeQuery` and `CHAT_SCHEDULE_GROUP` are exported, but no file in apps or packages imports them, tests included.
 - Fix: Remove the `export` keyword from each.
 - Crosses areas: no
@@ -3668,14 +3668,14 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: low
 - Files: packages/chat/src/repositories/chat-lookups.ts:27
 - Problem: `export type { ConversationViewer, Viewer } from "./viewer"` is a re-export, which breaks the no-barrel rule. `@avazal/chat/viewer` is already a public export.
-- Fix: Change the importers (apps/server/src/adapters/document-source-identity.ts:2, packages/chat-sync/src/services/write-context.ts:6-7) to import these types from `@avazal/chat/viewer`, then delete the re-export.
+- Fix: Change the importers (apps/server/src/adapters/document-source-identity.ts:2, packages/chat-sync/src/services/writes/write-context.ts:6-7) to import these types from `@avazal/chat/viewer`, then delete the re-export.
 - Crosses areas: yes (chat-sync, server)
 - Risk: low ; Test: `bun run typecheck`
 - Status: fixed 3a90400f. re-export removed; server and chat-sync import viewer types from @avazal/chat/viewer
 
 ### CHAT-20: `SearchHasFilter` duplicates the `SearchHas` schema
 - Severity: low
-- Files: packages/chat/src/ports/chat-provider.ts:138, packages/schema/src/chat-search-api.ts:18
+- Files: packages/chat/src/ports/chat-provider.ts:138, packages/schema/src/chat/api/search.ts:18
 - Problem: `SearchHasFilter` is a hand-written union with the same literals as the `SearchHas` schema type.
 - Fix: Delete `SearchHasFilter` and type `ProviderSearchQuery.has` as `SearchHas | null`. Update the one other importer.
 - Crosses areas: yes (provider implementing ProviderSearchQuery)
@@ -3684,7 +3684,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-21: Raw table name in `mentionedIn`
 - Severity: low
-- Files: packages/chat/src/repositories/sidebar-unread.ts:26-35
+- Files: packages/chat/src/repositories/sidebar/sidebar-unread.ts:26-35
 - Problem: The subquery uses the literal `chat_mentions mn` and its column names instead of the `chatMention` drizzle table that `apply-messages.ts` uses. A rename in the schema would not be caught by typecheck.
 - Fix: Rewrite with `${chatMention}`, `${chatMention.conversationId}`, `${chatMention.messageId}` and `${chatMention.target}`, or `inArray(chatMention.target, targets)`.
 - Crosses areas: no
@@ -3693,25 +3693,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-22: Sealed-table definitions live in two kinds of place
 - Severity: low
-- Files: packages/chat/src/repositories/chat-preferences.ts:15-19, packages/chat/src/repositories/task-views.ts:11-15, packages/chat/src/repositories/chat-drafts.ts:27-31, packages/chat/src/repositories/chat-scheduled-metadata.ts:15-19, packages/chat/src/repositories/chat-operations.ts:298-307, packages/chat/src/repositories/sealed-tables.ts
+- Files: packages/chat/src/repositories/chat-preferences.ts:15-19, packages/chat/src/repositories/surfaces/task-views.ts:11-15, packages/chat/src/repositories/messages/chat-drafts.ts:27-31, packages/chat/src/repositories/messages/chat-scheduled-metadata.ts:15-19, packages/chat/src/repositories/chat-operations.ts:298-307, packages/chat/src/repositories/sealing/sealed-tables.ts
 - Problem: Nine sealed tables are defined in `sealed-tables.ts`. The other five are declared inside their service files, so `sealed-registry.ts` has to import from five services.
 - Fix: Move the five `sealedTable(...)` declarations (and the operations `Record` schema) into `sealed-tables.ts`, and point the services and `sealed-registry.ts` at it. The definitions stay identical, so the sealed format does not change.
 - Crosses areas: no
-- Risk: low ; Test: packages/chat/tests/key-lifecycle.integration.test.ts, chat-at-rest.integration.test.ts
+- Risk: low ; Test: packages/chat/tests/security/key-lifecycle.integration.test.ts, chat-at-rest.integration.test.ts
 - Status: fixed 72a93631. Drafts, Preferences, ScheduledMetadata, TaskViews, Operations (+ OperationRecord) declared in sealed-tables.ts, unchanged; registry imports only sealed-tables
 
 ### CHAT-23: Sidebar sections are upserted one row at a time
 - Severity: low
-- Files: packages/chat/src/repositories/sidebar-writes.ts:31-45
+- Files: packages/chat/src/repositories/sidebar/sidebar-writes.ts:31-45
 - Problem: `writeSidebar` runs one `INSERT ... ON CONFLICT` per section inside the advisory-locked transaction.
 - Fix: Run a single `tx.insert(chatSidebarSection).values([...rows]).onConflictDoUpdate({ target: id, set: { name: sql\`excluded.name\`, emoji: sql\`excluded.emoji\`, position: sql\`excluded.position\`, collapsed: sql\`excluded.collapsed\`, updatedAt: at } })`, guarded by `rows.length > 0`.
 - Crosses areas: no (note: another session is editing sidebar membership here; coordinate)
-- Risk: low ; Test: packages/chat/tests/chat-tables.integration.test.ts
+- Risk: low ; Test: packages/chat/tests/security/chat-tables.integration.test.ts
 - Status: rejected. one INSERT ... ON CONFLICT fails ("cannot affect row a second time") if a request repeats a section id, which the per-row loop tolerates; not worth a behaviour change in the contended sidebar file
 
 ### CHAT-24: Service methods missing spans and `Tag.of`
 - Severity: low
-- Files: packages/chat/src/repositories/chat-scheduled-metadata.ts:55-63, packages/chat/src/repositories/chat-bot-grants.ts:190-195, packages/chat/src/repositories/chat-events.ts:196, packages/chat/src/repositories/chat-reads.ts:745-757, packages/chat/src/repositories/chat-accounts.ts:318-327, packages/chat/src/repositories/chat-reads.ts:712-729
+- Files: packages/chat/src/repositories/messages/chat-scheduled-metadata.ts:55-63, packages/chat/src/repositories/accounts/chat-bot-grants.ts:190-195, packages/chat/src/repositories/chat-events.ts:196, packages/chat/src/repositories/chat-reads.ts:745-757, packages/chat/src/repositories/accounts/chat-accounts.ts:318-327, packages/chat/src/repositories/chat-reads.ts:712-729
 - Problem: `ChatScheduledMetadata.snapshot` and `ChatBotGrants.remove` have no `withSpan`, which the effect skill requires for every exported method. `ChatEvents`, `ChatReads` and `ChatAccounts` return plain objects instead of `Tag.of(...)`. `ChatReads.members` re-implements the `forViewer` helper that its siblings use.
 - Fix: Add `Effect.withSpan("ChatScheduledMetadata.snapshot")` and `Effect.withSpan("ChatBotGrants.remove")`. Wrap the three returns in `ChatEvents.of`, `ChatReads.of` and `ChatAccounts.of`. Rewrite `members` with `forViewer("members")`.
 - Crosses areas: no
@@ -3720,7 +3720,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CHAT-25: Oversized files that mix responsibilities
 - Severity: low
-- Files: packages/chat/src/repositories/chat-reads.ts (759), packages/chat/src/repositories/apply-messages.ts (636), packages/chat/src/ports/chat-provider.ts (502), packages/chat/src/repositories/chat-directory.ts (496), packages/chat/src/repositories/surfaces.ts (440), packages/chat/src/repositories/hydrate.ts (405)
+- Files: packages/chat/src/repositories/chat-reads.ts (759), packages/chat/src/repositories/apply/apply-messages.ts (636), packages/chat/src/ports/chat-provider.ts (502), packages/chat/src/repositories/members/chat-directory.ts (496), packages/chat/src/repositories/surfaces/surfaces.ts (440), packages/chat/src/repositories/hydrate/hydrate.ts (405)
 - Problem: Six files are two to four times the 200-line limit:
   - `chat-reads.ts` holds eleven unrelated read surfaces (workspaces, sidebar, messages, threads, activity, emoji and more).
   - `apply-messages.ts` mixes stored-row loading, merge planning, writes, derived-table rebuilds, pin and delete.
@@ -3739,7 +3739,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-1: A transient history failure marks the conversation's backfill complete for good
 - Severity: high
-- Files: packages/chat-sync/src/services/backfill.ts:96-128, packages/chat-sync/src/services/backfill-store.ts:268-289, packages/chat-sync/src/services/backfill-store.ts:80-89, packages/chat-sync/src/services/backfill-store.ts:314-326
+- Files: packages/chat-sync/src/services/backfill/backfill.ts:96-128, packages/chat-sync/src/services/backfill/backfill-store.ts:268-289, packages/chat-sync/src/services/backfill/backfill-store.ts:80-89, packages/chat-sync/src/services/backfill/backfill-store.ts:314-326
 - Problem: `Backfill.step` turns a `Transient` from `session.history` into an empty page with `next: none`. It does the same when `asAccount` returns `None` because auth was revoked. It then calls `backfills.record`, which treats `next: none` as finished, so it sets `backfillCompletedAt = now` and `backfillPageToken = null`. One 5xx or timeout therefore ends that conversation's history import for good. `reopen` (used when historyDays grows) requires a non-null page token, so it can't revive the conversation either.
 - Fix: In `step`, remove the `catchTag("Transient", ...)` so the error reaches the queue's retry, which is how every other history job already behaves. When `page` is `Option.none()` (auth revoked), return `false` without calling `backfills.record` or enqueuing the next step. Delete the `Option.getOrElse` empty-page fallback.
 - Crosses areas: no
@@ -3748,25 +3748,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-2: The membership sync race can mark a channel left and delete it
 - Severity: high
-- Files: packages/chat-sync/src/services/workspace-sync.ts:173-200, packages/chat/src/repositories/apply-conversations.ts:199-227, packages/chat/src/repositories/apply-conversations.ts:147-168
+- Files: packages/chat-sync/src/services/workspace-sync.ts:173-200, packages/chat/src/repositories/apply/apply-conversations.ts:199-227, packages/chat/src/repositories/apply/apply-conversations.ts:147-168
 - Problem: `syncConversations` pages through `listConversations` first, which can take minutes on large workspaces. Only after that does it read `store.joinedConversations(account.id)` and mark every joined conversation missing from the listing as `left`. A join that lands in the meantime counts as unlisted: it can come from webhook ingest (queue group `chat:<ws>`) or from `ChatChannels.join`, while this job runs in `chat:<ws>:sync`. `leave` has no timestamp guard, so the membership is set to left. `dropIfOrphaned` then deletes the conversation row and emits `conversation.removed`.
 - Fix: Read `store.joinedConversations(account.id)` once before `access.asAccount(... changePages(session.listConversations) ...)` starts, and use that snapshot as `joined` in `unlistedMemberships`. Take `at` from the same pre-listing clock read. Memberships joined during the listing are then never candidates.
 - Crosses areas: no
-- Risk: low ; Test: packages/chat-sync/tests/membership-truth.integration.test.ts (add a case that applies a join between listing pages)
+- Risk: low ; Test: packages/chat-sync/tests/membership/membership-truth.integration.test.ts (add a case that applies a join between listing pages)
 - Status: fixed 090e95a8. joined memberships and clock read before listing; integration test joins mid-listing
 
 ### CSYNC-3: Webhook follow-up fetches swallow Transient, so the job succeeds and data is lost
 - Severity: high
-- Files: packages/chat-sync/src/services/ingest.ts:163-199, packages/chat-sync/src/services/ingest.ts:315-342, packages/chat-sync/src/services/ingest.ts:367-387
+- Files: packages/chat-sync/src/services/ingest/ingest.ts:163-199, packages/chat-sync/src/services/ingest/ingest.ts:315-342, packages/chat-sync/src/services/ingest/ingest.ts:367-387
 - Problem: `firstSeeing` maps each account's `Transient` to `succeedNone` without logging and moves to the next account. If every account fails transiently, `fetchConversation` logs the misleading "no account can see conversation" and `fetchReplies` just returns. In `process`, the changes are then applied for a conversation that is still unknown, and `ChatStore.apply` silently drops changes for unknown conversation ids. The ingest or replies job completes, so the new conversation's message is never stored. Reconcile only covers known conversations.
 - Fix: In `firstSeeing`, keep the last `Transient` (for example with `Effect.either` per account) and log it with `Effect.logWarning` and `reason`. If no account returned a page and at least one failed with `Transient`, fail with that `Transient` so the job retries. Return `false` only when every account answered `None` (auth revoked).
 - Crosses areas: no
-- Risk: medium (more retries of ChatIngest/ChatFetchReplies under provider outages) ; Test: packages/chat-sync/tests/sync-reliability.integration.test.ts (add a Transient-on-conversationInfo case)
+- Risk: medium (more retries of ChatIngest/ChatFetchReplies under provider outages) ; Test: packages/chat-sync/tests/sync/sync-reliability.integration.test.ts (add a Transient-on-conversationInfo case)
 - Status: fixed ee250f1a. firstSeeing logs each Transient and fails with it when no account answered; integration test
 
 ### CSYNC-4: `catchAllCause` after a successful provider write hides defects and interrupts
 - Severity: high
-- Files: packages/chat-sync/src/services/chat-writes.ts:397-407, packages/chat-sync/src/services/chat-writes.ts:457-467, packages/chat-sync/src/services/chat-featured-workflows.ts:90-100, packages/chat-sync/src/services/chat-me.ts:136-145
+- Files: packages/chat-sync/src/services/writes/chat-writes.ts:397-407, packages/chat-sync/src/services/writes/chat-writes.ts:457-467, packages/chat-sync/src/services/surfaces/chat-featured-workflows.ts:90-100, packages/chat-sync/src/services/chat-me.ts:136-145
 - Problem: Four sites wrap a local follow-up in `Effect.catchAllCause(() => Effect.fail(new Rejected({ outcome: "delivered" })))`: `metadata.save`, `metadata.remove`, the featured-workflows re-read, and the profile refresh. The cause is never logged, so database defects and fiber interruption (including client disconnects) become a user-facing `Rejected` with no trace. The same block is copied four times.
 - Fix: Add one helper in `domain/write-rejection.ts`, `deliveredButStale(reason)`, that does `Effect.catchAllCause((cause) => Cause.isInterruptedOnly(cause) ? Effect.failCause(cause) : Effect.logError("chat write follow-up failed", cause).pipe(Effect.zipRight(Effect.fail(new Rejected({ reason, outcome: "delivered" })))))`. Use it at all four sites. The copy strings stay the same.
 - Crosses areas: no
@@ -3784,7 +3784,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-6: An import batch with `hasMore` but no readable messages completes the backfill
 - Severity: medium
-- Files: packages/chat-sync/src/services/chat-message-import.ts:64-90, packages/chat-sync/src/services/chat-message-import.ts:121-149, packages/chat-sync/src/domain/message-trust.ts:23-32
+- Files: packages/chat-sync/src/services/imports/chat-message-import.ts:64-90, packages/chat-sync/src/services/imports/chat-message-import.ts:121-149, packages/chat-sync/src/domain/message-trust.ts:23-32
 - Problem: `recordPage` takes the boundary from `oldestTs(page.messages)`, where `messages` has already dropped undecodable and future-dated entries. If a batch has `backfill.hasMore === true` but none of its messages survive, the boundary is `None`. `backfills.record` then treats that as finished and permanently completes the conversation with a null page token, the same end state as CSYNC-1.
 - Fix: In `recordPage`, when `backfill.hasMore` is true and `oldestTs` is `None`, skip `backfills.record`, return `Option.none()` and log a warning. Equivalently, take the boundary from the raw batch's `ts` values before the decode and clock filters.
 - Crosses areas: yes (DESKTOP: apps/desktop/src/main/slack/import-api is the caller)
@@ -3793,7 +3793,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-7: A failed prune in the sweep blocks every recovery enqueue
 - Severity: medium
-- Files: packages/chat-sync/src/services/sweep.ts:72-111, packages/chat-sync/src/services/sweep.ts:244-280
+- Files: packages/chat-sync/src/services/reconcile/sweep.ts:72-111, packages/chat-sync/src/services/reconcile/sweep.ts:244-280
 - Problem: `sweep()` runs `prune(now)` first: four unbounded `DELETE`s in one `Effect.promise`, so any rejection is a defect. A statement timeout on a large `chat_events` or `chat_messages` delete kills the sweep before it enqueues reconciles, resumes stuck `connecting` workspaces or restarts stalled backfills. Those recovery paths are what the rest of the package relies on ("the sweep reconciles later").
 - Fix: Run the recovery enqueues before `prune`. Alternatively, wrap `prune` with `Effect.tryPromise` plus `Effect.catchAll(logWarning("chat sweep prune failed"))` so it's isolated. Keep the queries as they are.
 - Crosses areas: no
@@ -3802,16 +3802,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-8: Search seed and window loops throw away completed progress on a mid-loop failure
 - Severity: medium
-- Files: packages/chat-sync/src/services/search-backfill.ts:224-290, packages/chat-sync/src/services/search-backfill.ts:305-362
+- Files: packages/chat-sync/src/services/backfill/search-backfill.ts:224-290, packages/chat-sync/src/services/backfill/search-backfill.ts:305-362
 - Problem: `runSeed` makes up to 30 `search.messages` calls in `Effect.iterate`, and `windowPages` makes up to 3. A `RateLimited` or `Transient` on call k discards the plan. No `searches.record` happens for conversations already marked full (`plan.excluded`), and `markAccountSeeded` isn't set. Every retry starts from page 1 and spends the same budget again. On Slack's tier-2 search limit this can repeat indefinitely.
 - Fix: Carry the latest plan in a `Ref` during `runSeed`. On failure, run `seedOutcomes` on that plan and record the conversations that are already full before re-raising. The next run's `startSeed` then excludes them through `seededConversations`.
 - Crosses areas: no
-- Risk: medium ; Test: packages/chat-sync/tests/search-backfill.integration.test.ts (add RateLimited mid-seed)
+- Risk: medium ; Test: packages/chat-sync/tests/sync/search-backfill.integration.test.ts (add RateLimited mid-seed)
 - Status: fixed fd0dbe9f. seed tracks the latest plan in a Ref and records filled conversations before a mid-seed error propagates; integration test (window loop unchanged)
 
 ### CSYNC-9: Slack-specific runtime imports are declared as a devDependency
 - Severity: medium
-- Files: packages/chat-sync/package.json:44-62, packages/chat-sync/src/services/chat-message-import.ts:15-16, packages/chat-sync/src/domain/message-trust.ts:1
+- Files: packages/chat-sync/package.json:44-62, packages/chat-sync/src/services/imports/chat-message-import.ts:15-16, packages/chat-sync/src/domain/message-trust.ts:1
 - Problem: `chat-message-import.ts` imports runtime values from `@avazal/slack` (`historyChanges`, the `SlackMessage` schema), but `@avazal/slack` is only listed under `devDependencies`. It resolves today only through workspace hoisting. It also ties the provider-agnostic sync package to Slack's wire types.
 - Fix: Move `@avazal/slack` from `devDependencies` to `dependencies` in packages/chat-sync/package.json. Local follow-up: route import decoding through a `ChatProviderShape` method so chat-sync stops importing Slack directly.
 - Crosses areas: yes (SLACK)
@@ -3820,7 +3820,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-10: Slack timestamp helpers are re-implemented with float math
 - Severity: medium
-- Files: packages/chat-sync/src/domain/message-trust.ts:4-32, packages/chat-sync/src/services/chat-message-import-plan.ts:5-12, packages/slack/src/mapping/ts.ts:8-31, packages/slack/src/slack-writes.ts:135
+- Files: packages/chat-sync/src/domain/message-trust.ts:4-32, packages/chat-sync/src/services/imports/chat-message-import-plan.ts:5-12, packages/slack/src/mapping/ts.ts:8-31, packages/slack/src/provider/writes/slack-writes.ts:135
 - Problem: `message-trust.ts` converts and compares Slack `ts` with `Number(ts) * 1000` and `Number(a) < Number(b)`. `chat-message-import-plan.ts` builds ts strings by hand. `packages/slack` already has `tsToDate` and `compareTs`, which are exact to the microsecond, plus a millis-to-ts formatter. `Number()` on a 16-digit ts can't separate neighbouring microseconds, so `oldestTs` can pick the wrong boundary.
 - Fix: Export `./ts` (`tsToDate`, `compareTs`, and a `millisToTs` lifted from slack-writes.ts:135) from packages/slack/package.json. Use them in `notAfter`, `trustedImport`, `oldestTs` and `tsOf`, and drop `MILLIS_PER_SECOND`.
 - Crosses areas: yes (SLACK)
@@ -3829,34 +3829,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-11: ProviderAccess and WriteContext duplicate token and session resolution
 - Severity: medium
-- Files: packages/chat-sync/src/services/provider-access.ts:47-69, packages/chat-sync/src/services/write-context.ts:94-119
+- Files: packages/chat-sync/src/services/connections/provider-access.ts:47-69, packages/chat-sync/src/services/writes/write-context.ts:94-119
 - Problem: Both services repeat the same logic: if the provider is `tokenless`, use `Redacted.make("")`, otherwise call `tokens.accessToken`, then `provider.session(token, self?)`, and on `AuthRevoked` call `accounts.requireReconnect(accountId)`. A change to token handling has to be made twice.
 - Fix: Add `sessionFor(provider, accountId, self?)` to `ChatTokens` (or a small module next to it) that returns `{ session, token }`. Have `ProviderAccess.asAccount` and `WriteContext.writerFor` call it. Each keeps its own `AuthRevoked` mapping (to `Option.none` or `Rejected`).
 - Crosses areas: no
-- Risk: low ; Test: packages/chat-sync/tests/chat-sync.integration.test.ts
+- Risk: low ; Test: packages/chat-sync/tests/sync/chat-sync.integration.test.ts
 - Status: fixed 5f666780. providerToken helper in chat-tokens used by ProviderAccess and WriteContext; AuthRevoked mapping stays per caller
 
 ### CSYNC-12: SQL lives in orchestration services, with mixed Effect.promise and tracedQuery
 - Severity: medium
-- Files: packages/chat-sync/src/services/sweep.ts:72-235, packages/chat-sync/src/services/reconcile.ts:363-409, packages/chat-sync/src/services/directory-sync.ts:55-126, packages/chat-sync/src/services/member-resolve.ts:49-111, packages/chat-sync/src/services/poll-presence.ts:304-306, packages/chat-sync/src/services/import-settings.ts:61-127
+- Files: packages/chat-sync/src/services/reconcile/sweep.ts:72-235, packages/chat-sync/src/services/reconcile/reconcile.ts:363-409, packages/chat-sync/src/services/directory/directory-sync.ts:55-126, packages/chat-sync/src/services/directory/member-resolve.ts:49-111, packages/chat-sync/src/services/directory/poll-presence.ts:304-306, packages/chat-sync/src/services/imports/import-settings.ts:61-127
 - Problem: These services build drizzle queries inline next to provider calls and job orchestration. The package already uses `*-store` services for persistence (`SyncStore`, `BackfillStore`, `SearchStore`). The inline queries use bare `Effect.promise`, so they get no `Store.method` spans, unlike `SyncStore`, which goes through `tracedQuery`.
 - Fix: Move the queries into the existing stores as named methods (`SyncStore` or a new `SweepStore` for `prune`, `active`, `backedUp`, `stuckConnecting` and `stalledBackfills`). Wrap them with `tracedQuery`. The services keep only orchestration.
 - Crosses areas: no
-- Risk: low ; Test: packages/chat-sync/tests/chat-sync.integration.test.ts
+- Risk: low ; Test: packages/chat-sync/tests/sync/chat-sync.integration.test.ts
 - Status: fixed 7372e06e. remainder: ReconcileStore, DirectoryStore (directory-sync + member-resolve), ChatImportSettingsStore writes, traced presence poll query
 
 ### CSYNC-13: `refreshReads` fetches a token and the full conversation list for each conversation
 - Severity: low
-- Files: packages/chat-sync/src/services/reconcile.ts:463-468, packages/chat-sync/src/services/reconcile.ts:477-519
+- Files: packages/chat-sync/src/services/reconcile/reconcile.ts:463-468, packages/chat-sync/src/services/reconcile/reconcile.ts:477-519
 - Problem: `refreshReads` calls `access.asAccount` once per conversation, which means one token lookup each (a DB query plus Connections), for up to 50 per job. `reconcile` calls `refreshReads(accountId, [id])` for each unread account, and each call loads every conversation of that account just to pick out one.
 - Fix: Call `access.asAccount` once around the `Effect.forEach`, keeping the per-conversation `catchTag("Transient")` inside. In `reconcile`, build the `SyncConversation` directly from `target` instead of reloading through `store.accountConversations`.
 - Crosses areas: no
-- Risk: low ; Test: packages/chat-sync/tests/chat-sync.integration.test.ts
+- Risk: low ; Test: packages/chat-sync/tests/sync/chat-sync.integration.test.ts
 - Status: fixed 94e643f1. one asAccount around the read refresh batch; reconcile passes the target conversation instead of reloading the account's list
 
 ### CSYNC-14: Silent provider fallbacks in pins and tab titles
 - Severity: low
-- Files: packages/chat-sync/src/services/chat-surfaces.ts:218-226, packages/chat-sync/src/services/chat-tab-titles.ts:143-156
+- Files: packages/chat-sync/src/services/surfaces/chat-surfaces.ts:218-226, packages/chat-sync/src/services/surfaces/chat-tab-titles.ts:143-156
 - Problem: `pins` maps `RateLimited` and `Transient` to `succeedNone` without logging. `titles` runs `Effect.forkDaemon(Effect.ignore(fetched))` and `Effect.orElseSucceed(() => null)`, so title fetch failures leave no trace.
 - Fix: Add `Effect.tapError((error) => Effect.logWarning("chat pins refresh skipped").pipe(Effect.annotateLogs({ reason: error._tag })))` before the fallbacks. In tab titles, replace `Effect.ignore` with `Effect.ignoreLogged` and put the same `tapError` log before `orElseSucceed`.
 - Crosses areas: no
@@ -3865,7 +3865,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-15: Roster offset paging skips or repeats channels when memberships change
 - Severity: low
-- Files: packages/chat-sync/src/services/directory-sync.ts:177-221, packages/chat-sync/src/services/workspace-sync.ts:325-346
+- Files: packages/chat-sync/src/services/directory/directory-sync.ts:177-221, packages/chat-sync/src/services/workspace-sync.ts:325-346
 - Problem: Each `ChatSyncRosters` job recomputes `rosterPairs` from live memberships and slices by a numeric `offset`. A join or leave between chunks shifts the list, so some channels are never refreshed in that pass and others are refreshed twice.
 - Fix: Local follow-up, because it changes the queued job payload shape: page by the last `externalId` instead of an offset. In the meantime, sort `rosterPairs` deterministically by `externalId` across accounts, so only real membership changes shift the list.
 - Crosses areas: no
@@ -3874,7 +3874,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-16: `setHistoryDays` reads then writes without atomicity
 - Severity: low
-- Files: packages/chat-sync/src/services/sync-store.ts:169-183, packages/chat-sync/src/services/account-control.ts:44-63
+- Files: packages/chat-sync/src/services/sync-store.ts:169-183, packages/chat-sync/src/services/connections/account-control.ts:44-63
 - Problem: The previous `historyDays` is read with a SELECT and then overwritten with a separate UPDATE, outside a transaction. Two concurrent admin changes can both see the same "before", so `ChatAccountControl` reopens backfills wrongly or misses a reopen.
 - Fix: Do it in a single statement: `UPDATE chat_workspaces w SET history_days = $1 FROM (SELECT id, history_days FROM chat_workspaces WHERE id = $2 FOR UPDATE) old WHERE w.id = old.id RETURNING old.history_days`. Alternatively, wrap both statements in `db.transaction` with `.for("update")` on the select.
 - Crosses areas: no
@@ -3883,16 +3883,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-17: Duplicated `importable` predicate in sweep
 - Severity: low
-- Files: packages/chat-sync/src/services/sweep.ts:132-135, packages/chat-sync/src/services/sync-store.ts:36-40
+- Files: packages/chat-sync/src/services/reconcile/sweep.ts:132-135, packages/chat-sync/src/services/sync-store.ts:36-40
 - Problem: `sweep.active` re-implements the importable rule (`importEnabled OR workspace.importMode = 'all'`) that `sync-store.ts` already exports as `importable`.
 - Fix: Import `importable` from `./sync-store` and use it in place of the inline `or(...)` (the workspace join already exists, and the predicate is self-contained).
 - Crosses areas: no
-- Risk: low ; Test: packages/chat-sync/tests/chat-sync.integration.test.ts
+- Risk: low ; Test: packages/chat-sync/tests/sync/chat-sync.integration.test.ts
 - Status: fixed 38d1fb7a. sweep.active uses importable from sync-store
 
 ### CSYNC-18: connect-chat builds a second ChatTokens layer by hand
 - Severity: low
-- Files: packages/chat-sync/src/services/connect-chat.ts:162, packages/chat-sync/src/services/chat-tokens.ts:20-60
+- Files: packages/chat-sync/src/services/connections/connect-chat.ts:162, packages/chat-sync/src/services/connections/chat-tokens.ts:20-60
 - Problem: `ChatConnectLive` provides `Layer.effect(ChatTokens, makeChatTokens)`, which is the same thing as the exported `ChatTokensLive`. `makeChatTokens` is exported only to make this copy possible.
 - Fix: Use `ChatTokensLive` in connect-chat.ts and stop exporting `makeChatTokens`.
 - Crosses areas: no
@@ -3901,7 +3901,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-19: Exports used only inside their own file
 - Severity: low
-- Files: packages/chat-sync/src/services/chat-sync.ts:20, packages/chat-sync/src/services/backfill.ts:26
+- Files: packages/chat-sync/src/services/chat-sync.ts:20, packages/chat-sync/src/services/backfill/backfill.ts:26
 - Problem: `HISTORY_JOB_STALE_AFTER` and `HistoryLimits` are exported but never referenced outside their file.
 - Fix: Remove the `export` keyword from both.
 - Crosses areas: no
@@ -3910,7 +3910,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-20: Repeated id decoder constants
 - Severity: low
-- Files: packages/chat-sync/src/services/sync-store.ts:27-30, packages/chat-sync/src/services/sweep.ts:42-43, packages/chat-sync/src/services/write-context.ts:36-38, packages/chat-sync/src/services/chat-channels.ts:35-36, packages/chat-sync/src/services/reconcile.ts:322, packages/chat/src/repositories/chat-reads.ts:93-96
+- Files: packages/chat-sync/src/services/sync-store.ts:27-30, packages/chat-sync/src/services/reconcile/sweep.ts:42-43, packages/chat-sync/src/services/writes/write-context.ts:36-38, packages/chat-sync/src/services/chat-channels.ts:35-36, packages/chat-sync/src/services/reconcile/reconcile.ts:322, packages/chat/src/repositories/chat-reads.ts:93-96
 - Problem: `const toWorkspaceId/toAccountId/toConversationId/toExternalId = Schema.decode...Sync(...)` is redefined 52 times across chat-sync and chat. Some files decode `ExternalId` while others use `ExternalId.make` on the same database columns.
 - Fix: Export these decoders once from `@avazal/schema/chat-ids` (next to the brands), import them everywhere, and use the decoder consistently for DB rows.
 - Crosses areas: yes (CHAT, SCHEMA)
@@ -3919,11 +3919,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CSYNC-21: Oversized service files mixing responsibilities
 - Severity: low
-- Files: packages/chat-sync/src/services/chat-writes.ts:1-549, packages/chat-sync/src/services/chat-channels.ts:1-421, packages/chat-sync/src/services/chat-surfaces.ts:1-414, packages/chat-sync/src/services/ingest.ts:1-391, packages/chat-sync/src/services/workspace-sync.ts:1-353
+- Files: packages/chat-sync/src/services/writes/chat-writes.ts:1-549, packages/chat-sync/src/services/chat-channels.ts:1-421, packages/chat-sync/src/services/surfaces/chat-surfaces.ts:1-414, packages/chat-sync/src/services/ingest/ingest.ts:1-391, packages/chat-sync/src/services/workspace-sync.ts:1-353
 - Problem: All five files are well past the 200-line limit. `chat-writes.ts` mixes message writes, scheduling (schedule, scheduled, unschedule, plus metadata reconciliation) and read cursors. `ingest.ts` mixes webhook receipt and enqueue with job-side processing and follow-up dispatch.
 - Fix: Split along existing seams. From chat-writes, move scheduling to `chat-scheduled-writes.ts` and `read` to `chat-read-writes.ts`. From ingest, move `receive`/`enqueueDelivery` to `ingest-receive.ts` and `followUp` to `ingest-follow-ups.ts`. From workspace-sync, move `drainUntil` to `domain/`. Package exports stay the same.
 - Crosses areas: no
-- Risk: low ; Test: packages/chat-sync/tests/chat-sync.integration.test.ts
+- Risk: low ; Test: packages/chat-sync/tests/sync/chat-sync.integration.test.ts
 - Status: fixed 1633fae7. chat-writes, ingest, workspace-sync, chat-channels, chat-surfaces split along seams (1633fae7, ff8a2cf5, 5d2266d6, df1b4686, a81d4c17); pure moves
 
 
@@ -3931,25 +3931,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SLK-1: Thread replies fetch only the first page, capped at 15 replies for an unlisted app
 - Severity: high
-- Files: packages/slack/src/slack-session.ts:221, packages/slack/src/tiers.ts:103, packages/slack/src/tiers.ts:123, packages/chat-sync/src/services/ingest.ts:367, packages/chat/src/ports/chat-provider.ts:379
+- Files: packages/slack/src/auth/slack-session.ts:221, packages/slack/src/transport/tiers.ts:103, packages/slack/src/transport/tiers.ts:123, packages/chat-sync/src/services/ingest/ingest.ts:367, packages/chat/src/ports/chat-provider.ts:379
 - Problem: `session.replies` makes one `conversations.replies` call with `limit: pageLimit(..., 200)`. That is 15 when `SLACK_APP_LISTED` is false, which is the default. It returns `nextCursor(result)`, but the port has no cursor parameter, and `ChatIngest.fetchReplies`/`firstSeeing` apply only `page.changes`. Slack returns replies oldest first, so a backfilled thread longer than 15 replies (200 when listed) never gets its newer replies, and nothing reports the gap. `taskComments` is the only caller that reads `next`, and only as a "has more" flag.
 - Fix: in `slack-session.ts`, build `replies` on `cursorPages` (as `scheduled`/`memberIds` already do), passing `cursor` and collecting every page's messages into one `historyChanges` call. Return `Option.none()` when the walk completes, or keep the last cursor when a page bound such as `Stream.take(n)` is hit, so `taskComments` still gets its flag. With the unlisted budget (one call per minute) a long thread hits `MAX_BUDGET_WAIT` and fails `RateLimited`. The job then retries, so check that `ChatFetchReplies` retry semantics allow this before shipping. The port and job payload stay unchanged.
 - Crosses areas: yes (chat-sync ingest consumes it)
-- Risk: medium ; Test: needs characterisation test (slack-fake already pages `conversations.replies`, see packages/slack-fake/src/methods/conversations.ts:114)
+- Risk: medium ; Test: needs characterisation test (slack-fake already pages `conversations.replies`, see packages/fakes/src/slack/methods/conversations.ts:114)
 - Status: fixed 0c201429. replies walk every conversations.replies page via cursorPages (slack-replies.ts); a rate limit after page 1 keeps pages read, logs, returns the cursor as next (unlisted apps get what they got before, no retry loop); port and job payload unchanged; fake-backed test added
 
 ### SLK-2: Signed deliveries and known events that fail to decode are dropped without a log
 - Severity: medium
-- Files: packages/slack/src/slack-provider.ts:55, packages/slack/src/slack-provider.ts:145, packages/slack/src/mapping/event-handler.ts:21
+- Files: packages/slack/src/provider/slack-provider.ts:55, packages/slack/src/provider/slack-provider.ts:145, packages/slack/src/mapping/events/event-handler.ts:21
 - Problem: `decodeSlackDelivery` maps a delivery that fails `SlackDelivery` to `deliveryId: "undecodable:<hash>"` with no changes. `decoded(...)` maps a known event type (`message`, `reaction_added`, `channel_rename`, …) whose payload fails its schema to `NOTHING`. No code in the repo logs either case (`rg undecodable` finds nothing in chat-sync or the server), so if Slack changes an event shape, events are silently lost after the signature was verified.
 - Fix: add an `undecoded: Option<string>` (the event type, or `"delivery"`) to the internal `MappedEvent`/decode result, set it in `decoded`'s `onNone` and in the `Either.isLeft` branch. In `provider.decode` (already an Effect), `Effect.logWarning("slack delivery undecodable")` with `annotateLogs({ eventType, deliveryId })` when it is set. `DecodedDelivery` returned to chat stays the same.
 - Crosses areas: no
-- Risk: low ; Test: packages/slack/tests/mapping-events.test.ts (add a case asserting the warning)
+- Risk: low ; Test: packages/slack/tests/mapping/mapping-events.test.ts (add a case asserting the warning)
 - Status: fixed fab62b92. undecodable deliveries and known events failing their schema log a warning with eventType and deliveryId
 
 ### SLK-3: An HTTP 200 `ratelimited` body neither penalizes the bucket nor retries
 - Severity: medium
-- Files: packages/slack/src/wire.ts:91, packages/slack/src/wire.ts:233, packages/slack/src/wire.ts:253, packages/slack/src/wire.ts:282
+- Files: packages/slack/src/transport/wire.ts:91, packages/slack/src/transport/wire.ts:233, packages/slack/src/transport/wire.ts:253, packages/slack/src/transport/wire.ts:282
 - Problem: only the `status === 429` branch calls `penalize` and reads `Retry-After`. An `ok:false, error:"ratelimited"` envelope goes through `failureOf`, which returns `RateLimited({ retryAfter: 30s })`. That skips `penalize`, so other fibers keep spending the same bucket. Because 30s > `MAX_BUDGET_WAIT` (10s), the call is never retried either, even when the response carried a short `Retry-After`. The desktop client treats both cases the same way (apps/desktop/src/main/slack/slack-errors.ts:59).
 - Fix: in `once`, treat `envelope.value.error === "ratelimited"` like the 429 branch: compute `wait` with `retryAfter(response.headers["retry-after"], RATE_LIMIT_FALLBACK)`, `penalize`, then fail `RateLimited({ retryAfter: wait })`. Drop the `"ratelimited"` case from `failureOf`.
 - Crosses areas: no
@@ -3958,34 +3958,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SLK-4: `updateTask` reports "no longer in the list" after a successful write on large lists
 - Severity: medium
-- Files: packages/slack/src/slack-surfaces.ts:67, packages/slack/src/slack-surfaces.ts:96, packages/slack/src/slack-surfaces.ts:251
+- Files: packages/slack/src/provider/reads/slack-surfaces.ts:67, packages/slack/src/provider/reads/slack-surfaces.ts:96, packages/slack/src/provider/reads/slack-surfaces.ts:251
 - Problem: `listItems` stops after `ITEM_PAGES` (10 × 100) with `Stream.take`, without saying it stopped. `tasks` silently returns a truncated list. `updateTask` writes the cell and then rereads up to 10 pages to find the row, so when the row sits past item 1000 the user gets `Rejected("This item is no longer in the list")` for an update Slack applied. Each update also costs up to 10 extra tier-3 calls (about 12s of budget).
 - Fix: after `slackLists.items.update`, stop rereading the whole list: walk `cursorPages` with `Stream.find((item) => item.id === itemId)` (or `Stream.takeUntil`) and no page cap, so the reread stops at the row. If the row is still not found, fail `OutcomeUnknown` rather than `Rejected`, because the write went through.
 - Crosses areas: no
-- Risk: low ; Test: needs characterisation test (packages/slack/tests/list-real.test.ts covers mapping only)
+- Risk: low ; Test: needs characterisation test (packages/slack/tests/lists/list-real.test.ts covers mapping only)
 - Status: fixed a155cb17. reread walks pages until the row is found and stops (no 10-page cap). Kept Rejected (not OutcomeUnknown) for a truly missing row so user-facing copy is unchanged
 
 ### SLK-5: HTTP calls outside `SlackWire` have no timeout
 - Severity: medium
-- Files: packages/slack/src/slack-writes.ts:373, packages/slack/src/slack-files.ts:69, packages/slack/src/slack-files.ts:101, packages/slack/src/oauth.ts:42
+- Files: packages/slack/src/provider/writes/slack-writes.ts:373, packages/slack/src/provider/files/slack-files.ts:69, packages/slack/src/provider/files/slack-files.ts:101, packages/slack/src/auth/oauth.ts:42
 - Problem: `SlackWire` caps every API call at `REQUEST_TIMEOUT` (30s), but the upload POST to `upload_url`, `download` (canvas HTML), `fileStream`'s `http.execute`, and `postOAuth` (code exchange, `auth.test`, `users.info`, `auth.revoke`) call `HttpClient.execute` with no timeout. A stalled Slack file host or OAuth endpoint holds the request fiber (and, for OAuth, the sign-in callback) open indefinitely.
 - Fix: add `Effect.timeoutFail({ duration, onTimeout: () => new Transient(...) })` (or `SlackOAuthError` for `postOAuth`) to each `execute`. For `fileStream`, time out only the `execute` (headers), not the body stream. Reuse one exported duration constant from `wire.ts`.
 - Crosses areas: no
-- Risk: low ; Test: packages/slack/tests/mapping-files.test.ts / connect.test.ts (add a hanging-host case with `TestClock`)
+- Risk: low ; Test: packages/slack/tests/mapping/mapping-files.test.ts / connect.test.ts (add a hanging-host case with `TestClock`)
 - Status: fixed 6ab44cbd. upload POST, canvas download and postOAuth time out at the exported REQUEST_TIMEOUT; fileStream already timed out headers (slack-file-fetch)
 
 ### SLK-6: OAuth path re-implements the wire and duplicates the identity lookup
 - Severity: medium
-- Files: packages/slack/src/oauth.ts:26, packages/slack/src/oauth.ts:107, packages/slack/src/oauth-bot.ts:152
+- Files: packages/slack/src/auth/oauth.ts:26, packages/slack/src/auth/oauth.ts:107, packages/slack/src/auth/oauth-bot.ts:152
 - Problem: `postOAuth` builds its own form POST, decodes a second envelope (`Ok`/`Failed`), and ignores HTTP status. A 5xx HTML page surfaces as `SlackOAuthError("<url>: ParseError")`, and a 429 is not distinguished. `identify` and `identifyBot` both run the same `auth.test` → `users.info` pair and name fallback, written two ways (`??` in one, `||` in the other).
 - Fix: have `postOAuth` reuse `Envelope` from schemas/responses.ts and map `status >= 500`/429 to distinct reasons, keeping `SlackOAuthError` as the outer type. Extract `whoAndProfile(apiUrl, token, userId?)` into oauth.ts and call it from both `identify` and `identifyBot`, keeping each caller's own validation and name fallback unchanged.
-- Crosses areas: yes (packages/auth/src/chat-providers.ts consumes these)
-- Risk: low ; Test: packages/slack/tests/connect.test.ts
+- Crosses areas: yes (packages/auth/src/connections/chat-providers.ts consumes these)
+- Risk: low ; Test: packages/slack/tests/connect/connect.test.ts
 - Status: fixed 70316b9f. postOAuth uses Envelope and names 5xx/429; tests added. Not done: shared whoAndProfile - identifyBot validates team/bot before users.info and looks up the installer, not the caller, so a shared helper would add a call before validation; the two name fallbacks stay as they are
 
 ### SLK-7: Desktop duplicates Slack error classification instead of importing it
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-errors.ts:7, apps/desktop/src/main/slack/slack-errors.ts:41, packages/slack/src/wire.ts:52, packages/slack/src/schemas/responses.ts:14
+- Files: apps/desktop/src/main/slack/slack-errors.ts:7, apps/desktop/src/main/slack/slack-errors.ts:41, packages/slack/src/transport/wire.ts:52, packages/slack/src/schemas/responses.ts:14
 - Problem: desktop redefines the same `AUTH_ERRORS` set (identical five codes) and its own `Envelope` schema. It already imports `@avazal/slack/auth-test`, so the two lists can drift (for example if `account_inactive` handling changes on one side).
 - Fix: move `AUTH_ERRORS` (and the transient-code set) from `wire.ts` into a small `src/error-codes.ts`, export it via a new package subpath, and import it in `slack-errors.ts`. Import `Envelope` from `@avazal/slack/responses` (already exported) in place of the local copy, keeping `ok` optional with `Schema.partial` if the desktop needs that.
 - Crosses areas: yes (apps/desktop)
@@ -3994,7 +3994,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SLK-8: Desktop `collectPages` reports a repeated cursor as a complete listing
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-pages.ts:20, apps/desktop/src/main/slack/slack-pages.ts:48, apps/desktop/src/main/slack/slack-followed-threads.ts:39, packages/slack/src/cursor-pages.ts:24
+- Files: apps/desktop/src/main/slack/slack-pages.ts:20, apps/desktop/src/main/slack/slack-pages.ts:48, apps/desktop/src/main/slack/slack-followed-threads.ts:39, packages/slack/src/transport/cursor-pages.ts:24
 - Problem: `slackPages` filters a repeated cursor to `None`, so `collectPages` returns `complete: true` for a partial listing. `followedThreads` trusts `complete` before it snapshots followed threads. The server's `cursorPages` fails `Transient` on a repeated cursor for exactly this reason (tested in packages/slack/tests/scheduled-pagination.test.ts:69).
 - Fix: in `slackPages`, fail with a typed error (or set an `incomplete` flag) when `page.next` is `Some` and already in `seen`, so that `collectPages` returns `complete: false`. Better still, export `cursorPages`/`nextCursor` from `@avazal/slack` and use them in desktop to remove the duplicate pager.
 - Crosses areas: yes (apps/desktop)
@@ -4003,7 +4003,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SLK-9: The session `call` signature is redeclared in four modules
 - Severity: medium
-- Files: packages/slack/src/slack-writes.ts:43, packages/slack/src/slack-admin.ts:29, packages/slack/src/slack-surfaces.ts:39, packages/slack/src/slack-files.ts:42
+- Files: packages/slack/src/provider/writes/slack-writes.ts:43, packages/slack/src/provider/writes/slack-admin.ts:29, packages/slack/src/provider/reads/slack-surfaces.ts:39, packages/slack/src/provider/files/slack-files.ts:42
 - Problem: `WriteCall`, `Call<E>`, `Call` and `FileDeps.call` all spell out the same `<A, I>(method, params, schema) => Effect<{ result: A; self }, E>` shape. `slack-connect.ts:162` and `:257` also repeat the same `error._tag === "Rejected" ? error : mapWriteError(error)` lambda.
 - Fix: export `type SessionCall<E> = ...` once from `wire.ts` (next to `Params`) and use it in all four modules (`slack-files` uses `SessionCall<ChatWriteError>`, which already returns `self`). Name the connect error mapper `keepRejected` once in slack-connect.ts.
 - Crosses areas: no
@@ -4012,7 +4012,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SLK-10: Slack depends on google-sync only for shared provider errors and backoff
 - Severity: low
-- Files: packages/slack/src/wire.ts:3, packages/slack/src/wire.ts:8, packages/slack/src/cursor-pages.ts:1, packages/slack/src/socket-mode.ts:1, packages/chat/src/domain/errors.ts:1
+- Files: packages/slack/src/transport/wire.ts:3, packages/slack/src/transport/wire.ts:8, packages/slack/src/transport/cursor-pages.ts:1, packages/slack/src/transport/socket-mode.ts:1, packages/chat/src/domain/errors.ts:1
 - Problem: `RateLimited`/`AuthRevoked`/`Transient`, `retryAfter` and `transientBackoff` live in `@avazal/google-sync`, so the Slack provider (and chat's own error union) depends on the Google sync package for provider-neutral pieces.
 - Fix: move these errors and the two helpers into a provider-neutral module (for example `@avazal/chat/errors`, which already re-types them). Re-point imports in google-sync, chat and slack, and delete the originals. Tag names stay the same, so errors serialised on the wire are unchanged.
 - Crosses areas: yes (google-sync, chat, gmail)
@@ -4030,34 +4030,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SLK-12: The HTTP verb for one method is hard-coded inside `SlackWire.once`
 - Severity: low
-- Files: packages/slack/src/wire.ts:204, packages/slack/src/wire.ts:215, packages/slack/src/tiers.ts:7
+- Files: packages/slack/src/transport/wire.ts:204, packages/slack/src/transport/wire.ts:215, packages/slack/src/transport/tiers.ts:7
 - Problem: `once` always builds a POST and then swaps it for a GET when `method === "conversations.declineSharedInvite"`. The per-method table (`SLACK_METHODS`) already holds tier and retry policy, so the verb is the only per-method fact stored elsewhere.
 - Fix: add an optional `verb: "GET"` to `MethodSpec`, set it on `conversations.declineSharedInvite`, and export `verbOf(method)`. In `once`, build only the request that the verb needs.
 - Crosses areas: no
-- Risk: low ; Test: packages/slack/tests/connect-wire.test.ts
+- Risk: low ; Test: packages/slack/tests/connect/connect-wire.test.ts
 - Status: fixed af90b3f7. verb in SLACK_METHODS + verbOf; wire builds only the request the verb needs
 
 ### SLK-13: Writes build blocks as a JSON string, parse it back, and synthesize messages with a throwing decoder
 - Severity: low
-- Files: packages/slack/src/slack-writes.ts:37, packages/slack/src/slack-writes.ts:120, packages/slack/src/slack-writes.ts:197, packages/slack/src/slack-writes.ts:289
+- Files: packages/slack/src/provider/writes/slack-writes.ts:37, packages/slack/src/provider/writes/slack-writes.ts:120, packages/slack/src/provider/writes/slack-writes.ts:197, packages/slack/src/provider/writes/slack-writes.ts:289
 - Problem: `messageParams` calls `JSON.stringify([toRichTextBlock(content)])`, and `postedShare`/`edit` then `JSON.parse` that string to rebuild `blocks`. They pass the result through `Schema.decodeUnknownSync(SlackMessage)`, which would throw a defect rather than a typed failure, after the post/update already succeeded in Slack.
 - Fix: keep the block array (`const blocks = content.blocks.length === 0 ? [] : [toRichTextBlock(content)]`) and stringify only when building params. Construct the local `SlackMessage` as a typed literal (`satisfies typeof SlackMessage.Type`, with the defaults filled) rather than decoding, or use `Schema.decodeUnknown` and map to `OutcomeUnknown`.
 - Crosses areas: no
-- Risk: low ; Test: packages/slack/tests/mapping-writes.test.ts
+- Risk: low ; Test: packages/slack/tests/mapping/mapping-writes.test.ts
 - Status: fixed e9b5f5a2. messageBlocks keeps the block array; local SlackMessage built as a typed value (no JSON round trip, no throwing decoder); characterisation test for edit fallback
 
 ### SLK-14: List cells are validated by hand-written type guards and an `as` cast
 - Severity: low
-- Files: packages/slack/src/mapping/tasks.ts:42, packages/slack/src/mapping/tasks.ts:51, packages/slack/src/mapping/tasks.ts:57, packages/slack/src/schemas/surfaces.ts:70
+- Files: packages/slack/src/mapping/tasks/tasks.ts:42, packages/slack/src/mapping/tasks/tasks.ts:51, packages/slack/src/mapping/tasks/tasks.ts:57, packages/slack/src/schemas/surfaces.ts:70
 - Problem: `SlackListField.value` is `Schema.Unknown`, and `strings`/`numbers`/`record` narrow it with `typeof`/`Array.isArray` and a `value as Readonly<Record<string, unknown>>` cast, which goes against the schema-at-boundary rule.
 - Fix: replace the three helpers with `Schema.decodeUnknownOption` of `Schema.Union(Schema.String, Schema.Array(Schema.Unknown))` filtered to strings, `Schema.Union(Schema.Number, Schema.Array(Schema.Unknown))` filtered to finite numbers, and `Schema.Record({ key: Schema.String, value: Schema.Unknown })`, keeping the same empty-value fallbacks.
 - Crosses areas: no
-- Risk: low ; Test: packages/slack/tests/list-real.test.ts
+- Risk: low ; Test: packages/slack/tests/lists/list-real.test.ts
 - Status: fixed a50972bd. strings/numbers/record decode via Schema unions and Schema.Record, same empty fallbacks
 
 ### SLK-15: Socket mode drops undecodable frames silently and forks handlers outside its scope
 - Severity: low
-- Files: packages/slack/src/socket-mode.ts:45, packages/slack/src/socket-mode.ts:49
+- Files: packages/slack/src/transport/socket-mode.ts:45, packages/slack/src/transport/socket-mode.ts:49
 - Problem: a frame that fails `SocketEnvelope` returns early with no log. Each `events_api` handler runs through `Runtime.runFork`, which creates root fibers that keep running after `runSocketMode` is interrupted (server shutdown or reconnect).
 - Fix: log `Effect.logWarning("socket frame undecodable")` on `None`. Create a `FiberSet` in the session scope (`FiberSet.makeRuntime`) and fork handlers through it, so they are interrupted with the socket.
 - Crosses areas: no
@@ -4066,7 +4066,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SLK-16: Several modules exceed the size target and mix responsibilities
 - Severity: low
-- Files: packages/slack/src/mapping/tasks.ts:1, packages/slack/src/canvas-profile.ts:1, packages/slack/src/slack-writes.ts:1, packages/slack/src/slack-session.ts:1, packages/slack/src/slack-admin.ts:1
+- Files: packages/slack/src/mapping/tasks/tasks.ts:1, packages/slack/src/canvas/canvas-profile.ts:1, packages/slack/src/provider/writes/slack-writes.ts:1, packages/slack/src/auth/slack-session.ts:1, packages/slack/src/provider/writes/slack-admin.ts:1
 - Problem: `tasks.ts` (509 lines) holds field codecs, cell write planning and list-record unfurl parsing. `canvas-profile.ts` (509) holds read validation, write validation, structure canonicalisation and edit-markdown rewriting. `slack-writes.ts` (408) holds the error-reason table, send/edit, scheduling and upload. `slack-session.ts` (395) holds reads plus presence/status/DnD writes. `slack-admin.ts` (313) holds channels, usergroups, search, profile and team.
 - Fix: split along those seams: `tasks.ts` → `task-codecs.ts`, `task-cells.ts`, `list-record.ts`. `canvas-profile.ts` → `canvas-read-issue.ts`, `canvas-write-issue.ts`, `canvas-structure.ts`, `canvas-edit-markdown.ts`. Move `REASONS`/`mapWriteError` to `write-errors.ts` and scheduling to `slack-scheduled.ts`. Move presence/status/DnD from the session into `slack-profile.ts`, and search out of admin. Import paths for package subpaths stay unchanged.
 - Crosses areas: no
@@ -4078,7 +4078,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### FAKE-1: Gmail fake `failNext` and `setLatency` silently miss the upload-send, batch, postmaster and web-risk paths
 - Severity: high
-- Files: packages/gmail-fake/src/routes.ts:725-737, packages/gmail-fake/src/routes.ts:720-724, packages/gmail-fake/src/routes.ts:557-597, packages/gmail-fake/src/routes.ts:680, packages/gmail-fake/src/routes.ts:747, packages/gmail-fake/src/gmail-fake.ts:83-86, packages/gmail/src/gmail-provider.ts:327-344
+- Files: packages/fakes/src/gmail/http/routes.ts:725-737, packages/fakes/src/gmail/http/routes.ts:720-724, packages/fakes/src/gmail/http/routes.ts:557-597, packages/fakes/src/gmail/http/routes.ts:680, packages/fakes/src/gmail/http/routes.ts:747, packages/fakes/src/gmail/gmail-fake.ts:83-86, packages/gmail/src/gmail-provider.ts:327-344
 - Problem: Failure injection uses two different keys, and several paths never check it:
   - `takeFailure` is keyed by the path *without* `/gmail/v1/users/me` for Gmail REST (line 747), but by the *full* pathname for Calendar (line 680).
   - The multipart upload-send path never consults it, nor do `/batch/gmail/v1` sub-requests, `/v2/domains*` or `/v1/uris:search`.
@@ -4090,12 +4090,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   3. Make `isGmailApi` match `/upload/gmail/` too.
   4. Keep the existing callers working: `"/messages/send"` and `"/messages/batchModify"` already use the relative form, and no test injects calendar failures today (grep `failNext` returns none).
 - Crosses areas: no
-- Risk: low ; Test: needs characterisation test (in packages/gmail-fake/tests/fake.test.ts, add `failNext("/messages/send")` followed by an `uploadType=multipart` send, expecting 503)
+- Risk: low ; Test: needs characterisation test (in packages/fakes/tests/gmail/fake.test.ts, add `failNext("/messages/send")` followed by an `uploadType=multipart` send, expecting 503)
 - Status: fixed 8861dcfc. failNext keyed by path under its API root, checked once before dispatch and per batch part (upload, calendar, postmaster, web risk too); uploads delayed by setLatency; characterisation test for multipart send
 
 ### FAKE-2: Server plumbing duplicated between the two fakes
 - Severity: medium
-- Files: packages/gmail-fake/src/gmail-fake.ts:152-153, packages/slack-fake/src/slack-fake.ts:64-65, packages/gmail-fake/src/gmail-fake.ts:178-193, packages/slack-fake/src/slack-fake.ts:91-113, packages/gmail-fake/src/gmail-fake.ts:184-186, packages/slack-fake/src/routes.ts:235-237, packages/gmail-fake/src/routes.ts:599-602, packages/slack-fake/src/harness.ts:249-258, packages/gmail-fake/src/consent.ts:49-99, packages/slack-fake/src/consent.ts:16-70
+- Files: packages/fakes/src/gmail/gmail-fake.ts:152-153, packages/fakes/src/slack/slack-fake.ts:64-65, packages/fakes/src/gmail/gmail-fake.ts:178-193, packages/fakes/src/slack/slack-fake.ts:91-113, packages/fakes/src/gmail/gmail-fake.ts:184-186, packages/fakes/src/slack/http/routes.ts:235-237, packages/fakes/src/gmail/http/routes.ts:599-602, packages/fakes/src/slack/harness.ts:249-258, packages/fakes/src/gmail/auth/consent.ts:49-99, packages/fakes/src/slack/consent.ts:16-70
 - Problem: Both fakes hand-roll the same scaffolding:
   - the `Effect.runtime` + `Runtime.runSync(Clock.currentTimeMillis)` `now()` bridge;
   - `Effect.acquireRelease(Bun.serve({hostname:"127.0.0.1",port}), stop(true))` plus `baseUrl`;
@@ -4110,12 +4110,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   2. It cannot go in `@avazal/testing`: that package devDepends on `@avazal/gmail-fake`, so importing it from a fake would create a cycle. Use a new tiny package (for example `packages/fake-server`, depending only on `effect`), or a shared file that both fakes import through a workspace path.
   3. Move both fakes onto it. Keep each fake's protocol-specific consent logic, but share the `refuseNext` / `requested` / `codes` bookkeeping.
 - Crosses areas: no
-- Risk: low ; Test: packages/gmail-fake/tests/fake.test.ts, packages/slack-fake/tests/fake.test.ts, packages/slack-fake/tests/auth.test.ts
+- Risk: low ; Test: packages/fakes/tests/gmail/fake.test.ts, packages/fakes/tests/slack/fake.test.ts, packages/fakes/tests/slack/auth.test.ts
 - Status: fixed b7cbce0e. new @avazal/fake-server (fakeRuntime now/warn, serveFake/serveSocketFake, takeFirst) used by both fakes; consent bookkeeping left per fake (shapes differ)
 
 ### FAKE-3: The fakes hand-write wire types that the client packages already define as schemas, and no hermetic test ties them together
 - Severity: medium
-- Files: packages/gmail-fake/src/mailbox.ts:7-20, packages/gmail/src/wire.ts:10-38, packages/gmail-fake/src/resources.ts:282-358, packages/slack-fake/src/workspace-state.ts:13-39, packages/slack/src/schemas/message.ts:24-72, packages/slack/src/schemas/user.ts:35-50, packages/slack-fake/src/events.ts:7-26, packages/slack/src/schemas/events.ts:3-22, packages/contract/src/slack.contract.test.ts:62, packages/contract/src/gmail.contract.test.ts
+- Files: packages/fakes/src/gmail/mail/mailbox.ts:7-20, packages/gmail/src/transport/wire.ts:10-38, packages/fakes/src/gmail/http/resources.ts:282-358, packages/fakes/src/slack/workspace/workspace-state.ts:13-39, packages/slack/src/schemas/messages/message.ts:24-72, packages/slack/src/schemas/user.ts:35-50, packages/fakes/src/slack/http/events.ts:7-26, packages/slack/src/schemas/events/events.ts:3-22, packages/contract/src/slack.contract.test.ts:62, packages/contract/src/gmail.contract.test.ts
 - Problem:
   - `FakePart` is a field-for-field copy of the `Part` interface behind `MessagePart` in packages/gmail.
   - `SlackMessageJson`, `SlackUserJson`, `SlackReactionJson` and `Envelope` restate `SlackMessage`, `SlackUser` and `EventCallback`.
@@ -4132,19 +4132,19 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### FAKE-4: Slack fake re-implements request signing that `@avazal/slack/signature` already exports
 - Severity: medium
-- Files: packages/slack-fake/src/events.ts:60-61, packages/slack/src/signature.ts:11-12, packages/slack-fake/tests/events.test.ts:40
+- Files: packages/fakes/src/slack/http/events.ts:60-61, packages/slack/src/auth/signature.ts:11-12, packages/fakes/tests/slack/events.test.ts:40
 - Problem: `signatureOf` is a byte-for-byte copy of `signBody` (`v0=` + HMAC-SHA256 of `v0:${ts}:${body}`), and the fake's own test copies it a third time. If one copy changes, webhook verification in chat-sync tests breaks in a way that is hard to trace.
 - Fix:
   1. Import `signBody` from `@avazal/slack/signature` in events.ts and in events.test.ts.
   2. This needs the cycle from FAKE-3 broken first. Until then, mark it Local follow-up and have events.test.ts check the fake's header with `isValidSignature` from contract-level tests instead of a third HMAC copy.
 - Crosses areas: yes (SLACK)
-- Risk: low ; Test: packages/slack-fake/tests/events.test.ts
+- Risk: low ; Test: packages/fakes/tests/slack/events.test.ts
 - Status: fixed 3a3d25b5. slack-fake signs webhook deliveries with signBody from @avazal/slack/signature
 
 ### FAKE-5: Request bodies parsed with `as` casts and no schema; bad input crashes the handler with a non-Google 500
 - Severity: medium
-- Files: packages/gmail-fake/src/routes.ts:175-176, packages/gmail-fake/src/routes.ts:234, packages/gmail-fake/src/routes.ts:272, packages/gmail-fake/src/calendar.ts:455-459, packages/gmail-fake/src/calendar.ts:492-496, packages/gmail-fake/src/calendar.ts:556, packages/gmail-fake/src/calendar.ts:581-586, packages/gmail-fake/src/calendar.ts:610, packages/gmail-fake/src/postmaster.ts:218, packages/gmail-fake/src/postmaster.ts:240, packages/slack-fake/src/params.ts:70-72
-- Problem: Every JSON body in the Gmail, Calendar and Postmaster fakes is read with `(await request.json()) as {...}`, and `uploadSend` does `JSON.parse(...) as Record<string, unknown>`. Slack's `bodyParams` calls `JSON.parse` with no guard. A malformed or missing body makes Bun return its default 500 instead of the provider's error envelope. That hides client bugs in tests that would get a 400 `INVALID_ARGUMENT` / `invalid_json` from the real API. The precedent already exists in the same package: `packages/slack-fake/src/methods/canvases.ts:211-225` decodes with `Schema.decodeUnknownOption`.
+- Files: packages/fakes/src/gmail/http/routes.ts:175-176, packages/fakes/src/gmail/http/routes.ts:234, packages/fakes/src/gmail/http/routes.ts:272, packages/gmail-fake/src/calendar.ts:455-459, packages/gmail-fake/src/calendar.ts:492-496, packages/gmail-fake/src/calendar.ts:556, packages/gmail-fake/src/calendar.ts:581-586, packages/gmail-fake/src/calendar.ts:610, packages/fakes/src/gmail/postmaster.ts:218, packages/fakes/src/gmail/postmaster.ts:240, packages/fakes/src/slack/http/params.ts:70-72
+- Problem: Every JSON body in the Gmail, Calendar and Postmaster fakes is read with `(await request.json()) as {...}`, and `uploadSend` does `JSON.parse(...) as Record<string, unknown>`. Slack's `bodyParams` calls `JSON.parse` with no guard. A malformed or missing body makes Bun return its default 500 instead of the provider's error envelope. That hides client bugs in tests that would get a 400 `INVALID_ARGUMENT` / `invalid_json` from the real API. The precedent already exists in the same package: `packages/fakes/src/slack/methods/canvases.ts:211-225` decodes with `Schema.decodeUnknownOption`.
 - Fix:
   1. Define small `Schema.Struct`s next to each handler: `DraftBody`, `ModifyBody`, `FreeBusyBody`, `EventBody`, `ChannelBody`, `StopBody`, `QueryBody`, `CreateDomainBody`.
   2. Decode with `Schema.decodeUnknownOption(Schema.parseJson(X))` on `await request.text()`.
@@ -4152,12 +4152,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   4. In Slack `bodyParams`, catch a failed parse and throw `SlackError("invalid_json")`.
   5. Valid input behaves exactly as before.
 - Crosses areas: no
-- Risk: low ; Test: packages/gmail-fake/tests/calendar-contract.test.ts, packages/gmail-fake/tests/fake.test.ts
+- Risk: low ; Test: packages/fakes/tests/gmail/calendar-contract.test.ts, packages/fakes/tests/gmail/fake.test.ts
 - Status: fixed 6071a934. Gmail/Calendar/Postmaster bodies decoded with schemas (400 on bad JSON), upload metadata guarded, Slack bad JSON answers invalid_json
 
 ### FAKE-6: Delivery failures swallowed with `.catch(() => undefined)`
 - Severity: medium
-- Files: packages/slack-fake/src/slack-fake.ts:103, packages/gmail-fake/src/calendar.ts:261-274
+- Files: packages/fakes/src/slack/slack-fake.ts:103, packages/gmail-fake/src/calendar.ts:261-274
 - Problem:
   - Slack: events emitted from API calls are delivered with `emitEvent(...).catch(() => undefined)`. Webhook errors are already folded into `FakeDelivery` inside `postToWebhook`, so the only rejections this catch hides are programming errors in envelope building or socket push.
   - Calendar: push notifications drop every `fetch` failure. A test pointed at the wrong webhook port sees `flushNotifications()` succeed and then waits on a notification that never arrives.
@@ -4166,23 +4166,23 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   - Calendar: record the outcome the way Slack's `FakeDelivery` does. Push `{ channelId, status | "unreachable" }` onto `state.deliveries`, and log the failure with `Effect.logWarning` through the runtime passed in from `makeGmailFake`.
   - Delivery stays best-effort.
 - Crosses areas: no
-- Risk: low ; Test: packages/gmail-fake/tests/calendar-contract.test.ts, packages/slack-fake/tests/events.test.ts
+- Risk: low ; Test: packages/fakes/tests/gmail/calendar-contract.test.ts, packages/fakes/tests/slack/events.test.ts
 - Status: fixed 30e499f0. calendar push and Slack emit failures logged via Effect.logWarning; delivery outcome not recorded on state (no reader for it)
 
 ### FAKE-7: Dead Gmail fake endpoints: `POST /drafts` and `POST /messages/{id}/modify`
 - Severity: low
-- Files: packages/gmail-fake/src/routes.ts:314-320, packages/gmail-fake/src/routes.ts:364-374, packages/gmail-fake/src/routes.ts:401, packages/gmail-fake/src/routes.ts:404
+- Files: packages/fakes/src/gmail/http/routes.ts:314-320, packages/fakes/src/gmail/http/routes.ts:364-374, packages/fakes/src/gmail/http/routes.ts:401, packages/fakes/src/gmail/http/routes.ts:404
 - Problem: Nothing calls either route. packages/gmail only uses `messages/batchModify` (gmail-provider.ts:201) and `messages/send`, and no test, e2e script or perf script hits `/drafts` or `/messages/:id/modify`. With `createDraft` gone, the `label` parameter of `createOutgoing` / `storeOutgoing` only ever receives `"SENT"`.
 - Fix:
   1. Delete `createDraft`, `modify` and their two route entries.
   2. Inline `"SENT"` into `storeOutgoing`, which also removes the `if (label === "SENT")` branch.
 - Crosses areas: no
-- Risk: low ; Test: packages/gmail-fake/tests/fake.test.ts
+- Risk: low ; Test: packages/fakes/tests/gmail/fake.test.ts
 - Status: fixed 1efbf3e4. removed POST /drafts and /messages/{id}/modify; storeOutgoing always SENT
 
 ### FAKE-8: Dead fake API surface: `GmailFake.watchExpiration`, `GmailFake.grantedScopes`, Slack `dnd.info`
 - Severity: low
-- Files: packages/gmail-fake/src/gmail-fake.ts:100, packages/gmail-fake/src/gmail-fake.ts:128, packages/gmail-fake/src/gmail-fake.ts:266, packages/gmail-fake/src/gmail-fake.ts:279-282, packages/gmail-fake/src/routes.ts:64, packages/gmail-fake/src/routes.ts:302-310, packages/slack-fake/src/methods/people.ts:232-240
+- Files: packages/fakes/src/gmail/gmail-fake.ts:100, packages/fakes/src/gmail/gmail-fake.ts:128, packages/fakes/src/gmail/gmail-fake.ts:266, packages/fakes/src/gmail/gmail-fake.ts:279-282, packages/fakes/src/gmail/http/routes.ts:64, packages/fakes/src/gmail/http/routes.ts:302-310, packages/fakes/src/slack/methods/people.ts:232-240
 - Problem:
   - `watchExpiration()` and `grantedScopes()` have no caller anywhere in the repo.
   - `state.watchExpiration` is only read by that dead getter, so `watch` and `stop` maintain it for nothing.
@@ -4192,12 +4192,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   2. In `watch`, return `expiration: String(now + WATCH_TTL_MS)` directly, and make `stop` return 204 without touching state.
   3. Delete the `dnd.info` entry.
 - Crosses areas: no
-- Risk: low ; Test: packages/gmail-fake/tests/fake.test.ts
+- Risk: low ; Test: packages/fakes/tests/gmail/fake.test.ts
 - Status: fixed 1efbf3e4. removed GmailFake.watchExpiration, grantedScopes, state field and Slack dnd.info
 
 ### FAKE-9: gmail-fake routes.ts (758 lines) and calendar.ts (688 lines) mix unrelated responsibilities
 - Severity: low
-- Files: packages/gmail-fake/src/routes.ts:1-758, packages/gmail-fake/src/calendar.ts:1-688, packages/gmail-fake/src/gmail-fake.ts:150-341
+- Files: packages/fakes/src/gmail/http/routes.ts:1-758, packages/gmail-fake/src/calendar.ts:1-688, packages/fakes/src/gmail/gmail-fake.ts:150-341
 - Problem:
   - routes.ts holds `FakeState` (built in gmail-fake.ts), the Gmail REST routes, multipart upload parsing, the batch multipart codec, the OAuth token / id_token / userinfo endpoints, Web Risk, request logging and top-level dispatch.
   - calendar.ts holds RRULE expansion, push-channel notification, free/busy merging and every HTTP handler.
@@ -4208,24 +4208,24 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   - calendar.ts becomes `calendar-state.ts`, `recurrence.ts` (rule, occurrences, shift, instanceSuffix), `calendar-channels.ts` (sendNotification, notifyChannel, notifyCalendar, watch, stop), `free-busy.ts` and `calendar-routes.ts`.
   - Move the operations object out of gmail-fake.ts into `operations.ts`, mirroring slack-fake.
 - Crosses areas: no
-- Risk: low ; Test: packages/gmail-fake/tests/calendar-contract.test.ts, packages/gmail-fake/tests/fake.test.ts
+- Risk: low ; Test: packages/fakes/tests/gmail/calendar-contract.test.ts, packages/fakes/tests/gmail/fake.test.ts
 - Status: fixed 2de2c668. split gmail-fake routes.ts/calendar.ts along seams, operations.ts mirrors slack-fake
 
 ### FAKE-10: Request logging copy-pasted eight times in the Gmail dispatcher
 - Severity: low
-- Files: packages/gmail-fake/src/routes.ts:569-573, packages/gmail-fake/src/routes.ts:637, packages/gmail-fake/src/routes.ts:641, packages/gmail-fake/src/routes.ts:672-676, packages/gmail-fake/src/routes.ts:698-702, packages/gmail-fake/src/routes.ts:713-717, packages/gmail-fake/src/routes.ts:726-730, packages/gmail-fake/src/routes.ts:742-746
+- Files: packages/fakes/src/gmail/http/routes.ts:569-573, packages/fakes/src/gmail/http/routes.ts:637, packages/fakes/src/gmail/http/routes.ts:641, packages/fakes/src/gmail/http/routes.ts:672-676, packages/fakes/src/gmail/http/routes.ts:698-702, packages/fakes/src/gmail/http/routes.ts:713-717, packages/fakes/src/gmail/http/routes.ts:726-730, packages/fakes/src/gmail/http/routes.ts:742-746
 - Problem: Each branch of `handle` pushes `{ method, path: url.pathname, query: url.search }` itself, and `/token` and `/revoke` hard-code `query: ""`. The set of logged routes is implicit: `/o/oauth2/v2/auth`, `/userinfo` and the `/batch` envelope are not logged. That is easy to break when adding a route.
 - Fix:
   1. Add `const logRequest = (state, method, url) => state.requests.push({ method, path: url.pathname, query: url.search })`.
   2. Call it from each branch. Keep `query: ""` for `/token` and `/revoke`, which have no query, so the output is identical.
   3. Fold the `console.info` at line 678 into it, so the `GOOGLE_FAKE_LOG_REQUESTS` flag applies to every logged route, not only calendar.
 - Crosses areas: no
-- Risk: low ; Test: packages/gmail-fake/tests/fake.test.ts (`requests()` assertions)
+- Risk: low ; Test: packages/fakes/tests/gmail/fake.test.ts (`requests()` assertions)
 - Status: fixed 8861dcfc. one logRequest helper; GOOGLE_FAKE_LOG_REQUESTS now covers every logged route
 
 ### FAKE-11: Small helpers duplicated inside gmail-fake
 - Severity: low
-- Files: packages/gmail-fake/src/gmail-fake.ts:136-148, packages/gmail-fake/src/routes.ts:181-184, packages/gmail-fake/src/bounces.ts:10, packages/gmail-fake/src/bounces.ts:24-28, packages/gmail-fake/src/resources.ts:219-225, packages/gmail-fake/src/bounces.ts:14-21, packages/gmail-fake/src/routes.ts:504-507, packages/gmail-fake/src/consent.ts:99-100
+- Files: packages/fakes/src/gmail/gmail-fake.ts:136-148, packages/fakes/src/gmail/http/routes.ts:181-184, packages/fakes/src/gmail/mail/bounces.ts:10, packages/fakes/src/gmail/mail/bounces.ts:24-28, packages/fakes/src/gmail/http/resources.ts:219-225, packages/fakes/src/gmail/mail/bounces.ts:14-21, packages/fakes/src/gmail/http/routes.ts:504-507, packages/fakes/src/gmail/auth/consent.ts:99-100
 - Problem:
   - `ANGLE_ADDRESS` plus the extract-trim-lowercase logic is defined three times: `filedBySender`, `addressOf` and `recipientsOf`.
   - `textPart` exists in both resources.ts and bounces.ts.
@@ -4235,21 +4235,21 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   2. Have bounces.ts build its parts with a shared `textPart`. The only difference, `partId` / `filename`, can be added by resources.ts at its own call site.
   3. Make `authorized` call `bearerOf(request)`.
 - Crosses areas: no
-- Risk: low ; Test: packages/gmail-fake/tests/fake.test.ts, apps/server/tests/bounce.integration.test.ts
+- Risk: low ; Test: packages/fakes/tests/gmail/fake.test.ts, apps/server/tests/bounce.integration.test.ts
 - Status: fixed 1eccbc68. shared addressOf and textPart; guard uses bearerOf
 
 ### FAKE-12: Slack `FakeFile` construction and `F0…` id minting repeated in three places
 - Severity: low
-- Files: packages/slack-fake/src/methods/files.ts:155-166, packages/slack-fake/src/media.ts:248-261, packages/slack-fake/src/surfaces.ts:138-160
+- Files: packages/fakes/src/slack/methods/files.ts:155-166, packages/fakes/src/slack/messages/media.ts:248-261, packages/fakes/src/slack/workspace/surfaces.ts:138-160
 - Problem: Three call sites each build the same `FakeFile` record and each mint the id inline: `files.getUploadURLExternal`, `shareMedia` and `makeSurfaceOperations.addFile`. The record is `{ id, name, title, user, created: Math.floor(now/1000), snippetType, mimeType, bytes, shares: new Map() }`, and the id is `F0${prefix}${String(nextSequence(workspace)).padStart(6,"0")}`.
 - Fix: in files.ts, add `createFile(workspace, now, { prefix, name, user, mimeType?, bytes?, snippetType?, preview? })`. It mints the id, stores the file and returns it. Call it from all three sites with prefixes `FAKE`, `MEDIA`, `CANVAS` / `LIST`, so ids stay the same.
 - Crosses areas: no
-- Risk: low ; Test: packages/slack-fake/tests/media.test.ts, packages/slack-fake/tests/surfaces.test.ts
+- Risk: low ; Test: packages/fakes/tests/slack/media.test.ts, packages/fakes/tests/slack/surfaces.test.ts
 - Status: fixed 301a7502. createFile in files.ts mints F0 ids for all three call sites
 
 ### FAKE-13: Slack surface state kept in a hidden module-level WeakMap instead of on WorkspaceState
 - Severity: low
-- Files: packages/slack-fake/src/surfaces.ts:48-63, packages/slack-fake/src/workspace-state.ts:122-152
+- Files: packages/fakes/src/slack/workspace/surfaces.ts:48-63, packages/fakes/src/slack/workspace/workspace-state.ts:122-152
 - Problem:
   - Bookmarks, canvases and lists live in `const states = new WeakMap<WorkspaceState, SurfaceState>()`, created lazily by `surfacesOf`. Every other piece of fake state (`agents`, `files`, `scheduled`, `usergroups`) is an explicit field built by `makeWorkspaceState`.
   - This side channel is invisible in `WorkspaceState`.
@@ -4259,19 +4259,19 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   2. Delete the WeakMap.
   3. Export `isRecord` from params.ts and import it in methods/surfaces.ts.
 - Crosses areas: no
-- Risk: low ; Test: packages/slack-fake/tests/surfaces.test.ts
+- Risk: low ; Test: packages/fakes/tests/slack/surfaces.test.ts
 - Status: fixed 301a7502. surfaces held on WorkspaceState; WeakMap gone; isRecord shared
 
 ### FAKE-14: `SlackError extends Error` is an ad hoc Error subclass
 - Severity: low
-- Files: packages/slack-fake/src/params.ts:3-10, packages/slack-fake/src/routes.ts:213-218
+- Files: packages/fakes/src/slack/http/params.ts:3-10, packages/fakes/src/slack/http/routes.ts:213-218
 - Problem: The repo rule is `Data.TaggedError` instead of hand-written `Error` subclasses. `SlackError` is used for throw-based control flow across every method module.
 - Fix:
   1. Replace it with `export class SlackError extends Data.TaggedError("SlackError")<{ readonly code: string }> {}`.
   2. Change the `throw new SlackError("x")` call sites to `throw new SlackError({ code: "x" })`.
   3. `instanceof SlackError` in `run` and the `.code` read keep working, because `Data.TaggedError` instances are `Error`s.
 - Crosses areas: no
-- Risk: low ; Test: packages/slack-fake/tests/fake.test.ts, packages/slack-fake/tests/auth.test.ts
+- Risk: low ; Test: packages/fakes/tests/slack/fake.test.ts, packages/fakes/tests/slack/auth.test.ts
 - Status: fixed 301a7502. SlackError is a Data.TaggedError
 
 
@@ -4288,7 +4288,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### GOOG-2: Gmail retries token-refresh failures 3 times, so one call records 4 token failures
 - Severity: high
-- Files: packages/gmail/src/gmail-provider.ts:66, packages/gmail/src/gmail-provider.ts:156, packages/gmail/src/gmail-provider.ts:194, packages/gmail/src/gmail-provider.ts:215, packages/gmail/src/gmail-provider.ts:483, packages/google-sync/src/services/sync-runner.ts:19, packages/mail/src/services/mail-tokens.ts:32
+- Files: packages/gmail/src/gmail-provider.ts:66, packages/gmail/src/gmail-provider.ts:156, packages/gmail/src/gmail-provider.ts:194, packages/gmail/src/gmail-provider.ts:215, packages/gmail/src/gmail-provider.ts:483, packages/google-sync/src/services/sync-runner.ts:19, packages/mail/src/services/mailboxes/mail-tokens.ts:32
 - Problem: `MailTokens.failed` records a token failure (`recordTokenFailure` plus a `SyncFailed` signal) on every refresh attempt and returns `Transient({ reason: TOKEN_REFRESH_FAILED })`. SyncRunner deliberately skips retrying that reason ("would trip reauth three times faster"), but Gmail's `transientRetry` checks only `_tag === "Transient"`. So every Gmail `call`, `batchGet`, `batchModify` and `stopWatch` makes 4 refresh attempts against Better Auth and records 4 failures. The `failures >= 3` reauth threshold is met on the first failing call, and one more failure 15 minutes later marks the mailbox Revoked. Calendar and Postmaster do not retry inside the provider, so only Gmail breaks the policy.
 - Fix: export `isRetryableTransient` (the current `isRetryable`) from `@avazal/google-sync/google-api` next to `transientBackoff`. Use it as the `while` in Gmail's `transientRetry` and in SyncRunner's `drain`. Keep `revoke-access.ts` as it is: `refreshToken` does not record failures.
 - Crosses areas: yes (mail token policy)
@@ -4315,7 +4315,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### GOOG-5: Rate-limit and error-body classification is copied three times, with different reason sets
 - Severity: medium
-- Files: packages/gmail/src/responses.ts:10, packages/gmail/src/responses.ts:35, packages/gmail/src/responses.ts:44, packages/gmail/src/wire.ts:123, packages/calendar/src/domain/google-failure.ts:3, packages/calendar/src/domain/google-failure.ts:21, packages/calendar/src/services/google-calendar.ts:128, packages/deliverability/src/services/google-postmaster.ts:72
+- Files: packages/gmail/src/transport/responses.ts:10, packages/gmail/src/transport/responses.ts:35, packages/gmail/src/transport/responses.ts:44, packages/gmail/src/transport/wire.ts:123, packages/calendar/src/domain/google-failure.ts:3, packages/calendar/src/domain/google-failure.ts:21, packages/calendar/src/services/google-calendar.ts:128, packages/deliverability/src/services/postmaster/google-postmaster.ts:72
 - Problem: Gmail (`ErrorBody`, `RATE_LIMIT_REASONS`, `isRateLimit`, `errorReasons`), Calendar (`ErrorBody`, `RATE_LIMIT_REASONS`, `errorReasons`, `isRateLimited`) and Postmaster (`ErrorResponse`) each decode the same Google error envelope. Their reason sets have drifted. Calendar treats `quotaExceeded` as a rate limit and Gmail does not, so a Gmail 403 `quotaExceeded` becomes `Transient` and, on `batchModify`, `isRejection` turns it into a permanent `Rejected`.
 - Fix: move `ErrorBody`, `RATE_LIMIT_REASONS`, `errorReasons` and `isRateLimited` from `packages/calendar/src/domain/google-failure.ts` to `packages/google-sync/src/domain/google-failure.ts` (exported as `./google-failure`). Have Gmail's `responses.ts` and Calendar's `read` import them, and delete the Gmail copies (keeping only Gmail's "Retry after <iso>" body parsing). Postmaster can reuse `errorReasons` for its `details` once the schema accepts both `errors` and `details`. Using one reason set changes Gmail's handling of `quotaExceeded`, so say so in the PR.
 - Crosses areas: yes (deliverability for the Postmaster copy)
@@ -4387,7 +4387,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### GOOG-13: Gmail declares runtime imports as devDependencies
 - Severity: low
-- Files: packages/gmail/package.json:27, packages/gmail/src/gmail-provider.ts:1, packages/gmail/src/send-as.ts:1
+- Files: packages/gmail/package.json:27, packages/gmail/src/gmail-provider.ts:1, packages/gmail/src/messages/send-as.ts:1
 - Problem: `src/` imports `@avazal/google-sync` (gmail-provider, responses, revoke-access) and `@avazal/schema` (send-as), but both are listed under `devDependencies`. They only resolve now because of workspace hoisting.
 - Fix: move `@avazal/google-sync` and `@avazal/schema` from `devDependencies` to `dependencies` in packages/gmail/package.json.
 - Crosses areas: no
@@ -4396,7 +4396,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### GOOG-14: Duplicate header lookup in Gmail
 - Severity: low
-- Files: packages/gmail/src/messages.ts:38, packages/gmail/src/wire.ts:53
+- Files: packages/gmail/src/messages/messages.ts:38, packages/gmail/src/transport/wire.ts:53
 - Problem: `messages.ts` defines a private `header(message, name)` that re-implements `headerOf(part, name)` from `wire.ts` (the same case-insensitive `find`).
 - Fix: replace it with `headerOf(message.payload, name) ?? ""` and delete `header`.
 - Crosses areas: no
@@ -4417,7 +4417,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-1: Hint listener dies permanently on a failed Postgres connect (and startup can hang)
 - Severity: high
-- Files: packages/mail/src/services/mail-hints.ts:84, packages/mail/src/services/mail-hints.ts:110, packages/chat/src/services/chat-hints.ts:104
+- Files: packages/mail/src/services/threads/mail-hints.ts:84, packages/mail/src/services/threads/mail-hints.ts:110, packages/chat/src/services/chat-hints.ts:104
 - Problem: The listener acquires the pg client with `Effect.promise(async () => { await client.connect(); ... LISTEN ... })`. A rejected connect or LISTEN is a defect, not a failure, so `Effect.retry(Schedule.spaced("1 second"))` does not retry it and `tapError` does not log it. If the DB is briefly unreachable on reconnect, the forked fiber dies silently and realtime mail hints stop until the process restarts. If it fails at boot, `Deferred.await(listening)` never completes and layer construction hangs. The half-connected `Client` is also never ended on that path. `chat-hints.ts` has the same code and the same bug.
 - Fix: Replace `Effect.promise` with `Effect.tryPromise({ try, catch })`, mapping errors to a `Data.TaggedError("HintListenerFailed")` and calling `client.end()` in the catch path, so `retry` and `tapError` see the error. Make the same change in chat-hints, or share one helper (see MAIL-4).
 - Crosses areas: yes (chat: packages/chat/src/services/chat-hints.ts)
@@ -4426,25 +4426,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-2: Remote image and page fetches leak the HTTP response on timeout
 - Severity: high
-- Files: packages/mail/src/services/remote-images.ts:49, packages/mail/src/services/remote-images.ts:64, packages/mail/src/services/remote-images.ts:72, packages/mail/src/services/page-html.ts:34, packages/mail/src/services/page-html.ts:44, packages/mail/src/services/public-http.ts:40
+- Files: packages/mail/src/services/media/remote-images.ts:49, packages/mail/src/services/media/remote-images.ts:64, packages/mail/src/services/media/remote-images.ts:72, packages/mail/src/services/media/page-html.ts:34, packages/mail/src/services/media/page-html.ts:44, packages/mail/src/services/media/public-http.ts:40
 - Problem: After `publicHttp.open` resolves, the body is read with `Effect.tryPromise(() => readCapped/readPrefix(response, ...))`. This read has no abort signal and no finalizer. When `Effect.timeoutFail` or `Effect.timeout` interrupts it (a slow or trickling server on the image proxy or link-preview path), the fiber gives up but the `IncomingMessage` is never destroyed, so the socket stays open and keeps buffering up to 5 MB per request. An attacker-controlled URL in an email can trigger this repeatedly.
 - Fix: Acquire the response with `Effect.acquireRelease(publicHttp.open(url), discard)` and wrap each fetch body in `Effect.scoped` (keep the existing timeout outside the scope). The response is then destroyed on success, failure or interrupt. The explicit `discard` calls on the non-2xx branch can go.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/remote-images.test.ts, packages/mail/tests/page-titles.test.ts (add a slow-body server case that asserts the socket closes)
+- Risk: low ; Test: packages/mail/tests/media/remote-images.test.ts, packages/mail/tests/media/page-titles.test.ts (add a slow-body server case that asserts the socket closes)
 - Status: fixed 70fd792a. publicHttp.open registers a finalizer that destroys the response; image/page fetches run scoped inside their timeouts (slow-body test added)
 
 ### MAIL-3: Page titles cut off at the first apostrophe or quote
 - Severity: high
-- Files: packages/mail/src/domain/page-title.ts:5, packages/mail/src/domain/page-title.ts:6, packages/mail/src/domain/page-title.ts:19
+- Files: packages/mail/src/domain/pages/page-title.ts:5, packages/mail/src/domain/pages/page-title.ts:6, packages/mail/src/domain/pages/page-title.ts:19
 - Problem: `CONTENT = /content=["']([^"']*)["']/` stops at either quote character. So `<meta property="og:title" content="Bob's Burgers — Home">` returns `"Bob"` (I checked this with bun). Link chips show truncated titles for any og:title that contains an apostrophe. `page-media.ts` already has a correct `attribute()` parser that matches the opening quote.
 - Fix: Move `attribute()` and `META_TAG` from `domain/page-media.ts` into a small `domain/html-attributes.ts`. Use them in `pageTitle` the same way `metaImage` does: scan the meta tags and match `og:title`/`twitter:title` on `property` or `name`. Then delete `OG_TITLE` and `CONTENT`.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/page-titles.test.ts (add apostrophe and single-quoted-attribute cases)
+- Risk: low ; Test: packages/mail/tests/media/page-titles.test.ts (add apostrophe and single-quoted-attribute cases)
 - Status: fixed 09d6f545. pageTitle reads og:title/twitter:title with the quote-aware attribute parser in domain/html-attributes.ts
 
 ### MAIL-4: Postgres LISTEN loop is copy-pasted between mail-hints and chat-hints
 - Severity: medium
-- Files: packages/mail/src/services/mail-hints.ts:71, packages/chat/src/services/chat-hints.ts:91
+- Files: packages/mail/src/services/threads/mail-hints.ts:71, packages/chat/src/services/chat-hints.ts:91
 - Problem: The ~40-line connect / LISTEN / on("notification") / error-or-end async / Deferred first-connect / RESYNC-on-reconnect / retry block is duplicated almost verbatim. That is why MAIL-1 exists in both copies.
 - Fix: Add one helper in packages/db, e.g. `@avazal/db/listen`: `listenChannels(channels, onPayload)`, a scoped effect that owns the client and the retry and signals `connected`/`reconnected`. Have both MailHintsLive and ChatHintsLive call it with their decoder and hub.
 - Crosses areas: yes (chat, db)
@@ -4453,7 +4453,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-5: Hint payloads on the mail_events channel have no shared schema, and decode failures are silent
 - Severity: medium
-- Files: packages/mail/src/repositories/events.ts:74, packages/contacts/src/repositories/contact-book.ts:400, packages/mail/src/services/mail-hints.ts:20, packages/mail/src/services/mail-hints.ts:78
+- Files: packages/mail/src/repositories/sync/events.ts:74, packages/contacts/src/repositories/contact-book.ts:400, packages/mail/src/services/threads/mail-hints.ts:20, packages/mail/src/services/threads/mail-hints.ts:78
 - Problem: Producers build the NOTIFY payload with `JSON.stringify` of hand-written objects in two packages. The only schema is a private `Notification` inside mail-hints, and `publish` drops anything it cannot decode (`onNone: () => undefined`) with no log. If a producer and the consumer drift, realtime updates stop silently.
 - Fix: Export the `Notification` union schema from mail, e.g. `domain/hint-payload.ts`, keeping the shape unchanged. Encode with `Schema.encodeSync` in `notifyAccountChanged` and `notifyContactsChanged` (the SQL still adds `userId`, so make that field optional on the encode side or encode the pre-merge struct). Change `onNone` to run `Effect.logWarning("mail hint dropped")` with the channel annotated.
 - Crosses areas: yes (contacts)
@@ -4462,25 +4462,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-6: AccountHooks promise bridge duplicated between mail and server, and the adapter lives in a service file
 - Severity: medium
-- Files: packages/mail/src/services/connect-mailbox.ts:196, packages/mail/src/services/connect-mailbox.ts:242, apps/server/src/adapters/account-hooks.ts:11
+- Files: packages/mail/src/services/mailboxes/connect-mailbox.ts:196, packages/mail/src/services/mailboxes/connect-mailbox.ts:242, apps/server/src/adapters/account-hooks.ts:11
 - Problem: `makeMailAccountHooks` (`linking`) and the server's `makeChatAccountHooks` (`link`) repeat the same steps: `runPromiseExit`, `catchTag` to `LinkRejected`, `tapErrorCause` with `logError`, then `throw Cause.squash`. The mail copy also sits inside the ConnectMailbox service file, which mixes an Effect service with a Promise adapter. `AccountHooksLive` in mail is used only by `tests/auth-harness.ts`; production uses the server's composite.
 - Fix: Add `runLinkHook(runtime, effect, annotations)` to `@avazal/auth/account-hooks` and use it from both adapters. Move `makeMailAccountHooks` to `src/adapters/mail-account-hooks.ts`, or into apps/server next to the chat adapter. Move the test-only `AccountHooksLive` into `tests/auth-harness.ts`.
 - Crosses areas: yes (auth, apps/server, chat-sync)
-- Risk: low ; Test: packages/mail/tests/connect-mailbox.integration.test.ts
+- Risk: low ; Test: packages/mail/tests/mailboxes/connect-mailbox.integration.test.ts
 - Status: fixed 9b2b2724. makeMailAccountHooks moved to src/adapters/mail-account-hooks.ts, test-only AccountHooksLive moved to tests/auth-harness.ts; shared runLinkHook in @avazal/auth deferred: crosses SEC/SRV
 
 ### MAIL-7: Upload URL path hard-coded in the service, duplicating the HTTP API route
 - Severity: medium
-- Files: packages/mail/src/services/attachment-store.ts:98, packages/schema/src/attachments-api.ts:30
+- Files: packages/mail/src/services/attachments/attachment-store.ts:98, packages/schema/src/mail/api/attachments.ts:30
 - Problem: `uploadPath` builds `/v1/mail/attachments/${id}/content?grant=` by hand while the route is defined separately in the HttpApi contract. If the route is renamed, presigned upload URLs break with no type error. It also puts HTTP routing knowledge inside the storage service.
 - Fix: Export `ATTACHMENT_CONTENT_PATH` (or an `attachmentContentPath(id)` builder) from `@avazal/schema/attachments-api`. Use it in the endpoint definition and in `uploadPath`. The output stays byte-identical.
 - Crosses areas: yes (schema)
-- Risk: low ; Test: packages/mail/tests/outbox-attachments.test.ts
+- Risk: low ; Test: packages/mail/tests/outbox/outbox-attachments.test.ts
 - Status: fixed 050f8fb5. ATTACHMENT_CONTENT_PATH/attachmentContentPath in @avazal/schema/attachments-api used by the endpoint and uploadPath
 
 ### MAIL-8: Inline provider-label SQL bypasses the provider-labels helpers
 - Severity: medium
-- Files: packages/mail/src/repositories/message-lookups.ts:119, packages/mail/src/repositories/thread-summaries.ts:36, packages/mail/src/repositories/thread-summaries.ts:95, packages/mail/src/repositories/provider-labels.ts:3
+- Files: packages/mail/src/repositories/messages/message-lookups.ts:119, packages/mail/src/repositories/messages/thread-summaries.ts:36, packages/mail/src/repositories/messages/thread-summaries.ts:95, packages/mail/src/repositories/messages/provider-labels.ts:3
 - Problem: `sentAddressesSince` writes `'SENT' = ANY(...)` inline even though `isSent` exists in `provider-labels.ts`. thread-summaries inlines `'DRAFT' = ANY`, `'INBOX' = ANY` and `'UNREAD' = ANY`. Other packages copy the same literals too (ai/owner-replies, ai/spam-candidates, contacts/interactions).
 - Fix: Use `isSent(mailMessage.providerLabels)` in message-lookups. Add `hasLabel(labels, label)` (or `isDraft`) to `provider-labels.ts` and use it in thread-summaries. Callers in ai and contacts can switch later.
 - Crosses areas: yes (ai, contacts for the follow-up)
@@ -4489,25 +4489,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-9: Hand-rolled JSON.parse and type narrowing for CleanShot page data
 - Severity: medium
-- Files: packages/mail/src/domain/page-media.ts:81
+- Files: packages/mail/src/domain/pages/page-media.ts:81
 - Problem: External page content goes through `try { JSON.parse(...) } catch { return null }` and is then checked with a chain of `typeof`/`in` tests. This is a hand-written validator on untrusted data, which the standards say to replace with Schema.
 - Fix: `const CleanshotMedia = Schema.parseJson(Schema.Struct({ is_image: Schema.Literal(true), media_url: Schema.String }))`, then `Schema.decodeUnknownOption(CleanshotMedia)(unescapeJs(raw)).pipe(Option.map((m) => m.media_url), Option.getOrNull)`.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/page-media.test.ts
+- Risk: low ; Test: packages/mail/tests/media/page-media.test.ts
 - Status: fixed 09d6f545. CleanShot page data decoded with Schema.parseJson + decodeUnknownOption
 
 ### MAIL-10: Two different `ProviderError` types with the same name
 - Severity: medium
-- Files: packages/mail/src/domain/errors.ts:23, packages/mail/src/ports/mail-provider.ts:118, packages/mail/src/services/outbox-delivery.ts:12, packages/mail/src/services/outbox-delivery.ts:23
+- Files: packages/mail/src/domain/errors.ts:23, packages/mail/src/ports/mail-provider.ts:118, packages/mail/src/services/outbox/outbox-delivery.ts:12, packages/mail/src/services/outbox/outbox-delivery.ts:23
 - Problem: `domain/errors.ts` exports `ProviderError` with `CursorExpired`; `ports/mail-provider.ts` exports `ProviderError` without it. The only consumer of the domain version (outbox-delivery) immediately removes `CursorExpired` again, which gives exactly the port type. An import picked by autocomplete can widen or narrow error channels without anyone noticing.
 - Fix: Delete `ProviderError` from `domain/errors.ts`. In outbox-delivery, import `ProviderError` from `../ports/mail-provider` and use it as `SendError` directly.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/outbox.test.ts
+- Risk: low ; Test: packages/mail/tests/outbox/outbox.test.ts
 - Status: fixed 138319a8. deleted domain ProviderError; outbox-delivery uses the port ProviderError
 
 ### MAIL-11: Viewer ownership predicate re-implemented outside viewer.ts
 - Severity: medium
-- Files: packages/mail/src/repositories/event-feed.ts:80, packages/mail/src/repositories/mail-accounts.ts:188, packages/mail/src/repositories/viewer.ts:8
+- Files: packages/mail/src/repositories/sync/event-feed.ts:80, packages/mail/src/repositories/accounts/mail-accounts.ts:188, packages/mail/src/repositories/viewer.ts:8
 - Problem: `viewer.ts` exists to hold the "account belongs to this org + user" rule, but `eventsAfter` and `requestPermission` each rebuild `eq(organizationId) && eq(userId)` on `mailAccount` by hand. That is a tenancy rule repeated in three places.
 - Fix: Export `ownedBy(viewer): SQL` from `viewer.ts` and use it in `viewerAccountIds`, `eventsAfter` and `requestPermission`.
 - Crosses areas: no (ai and scheduling have more copies and could adopt it later)
@@ -4516,16 +4516,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-12: Hand-rolled "now as Date" repeated across services
 - Severity: low
-- Files: packages/mail/src/services/outbox.ts:85, packages/mail/src/services/connect-mailbox.ts:69, packages/mail/src/services/sandbox-provider.ts:46, packages/mail/src/services/push-changes.ts:25, packages/mail/src/services/outbox-delivery.ts:142, packages/mail/src/services/mail-tokens.ts:34
+- Files: packages/mail/src/services/outbox/outbox.ts:85, packages/mail/src/services/mailboxes/connect-mailbox.ts:69, packages/mail/src/services/providers/sandbox-provider.ts:46, packages/mail/src/services/sync/push-changes.ts:25, packages/mail/src/services/outbox/outbox-delivery.ts:142, packages/mail/src/services/mailboxes/mail-tokens.ts:34
 - Problem: There are three local `Effect.map(Clock.currentTimeMillis, (m) => new Date(m))` helpers and about 12 inline `new Date(yield* Clock.currentTimeMillis)` calls. `gmail-resource.ts` in the same package and 22 files elsewhere already use `DateTime.nowAsDate`.
 - Fix: Replace all of them with `yield* DateTime.nowAsDate` and delete the local `now`/`currentDate` constants. It is still Clock-backed, so TestClock tests are unaffected.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/outbox.test.ts
+- Risk: low ; Test: packages/mail/tests/outbox/outbox.test.ts
 - Status: fixed fd9cee9b. DateTime.nowAsDate replaces local now/currentDate helpers and inline new Date(Clock...) calls
 
 ### MAIL-13: Banned `//` comment
 - Severity: low
-- Files: packages/mail/src/services/gmail-resource.ts:95
+- Files: packages/mail/src/services/sync/gmail-resource.ts:95
 - Problem: A two-line `//` comment above `stateOf`; `//` comments are banned.
 - Fix: Convert it to a one-line `/* */` that states the reason ("Gmail's first sync is the backfill job, so no cursor means still backfilling").
 - Crosses areas: no
@@ -4534,25 +4534,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-14: Unused type re-exports
 - Severity: low
-- Files: packages/mail/src/services/link-media.ts:12, packages/mail/src/services/remote-images.ts:16, packages/mail/src/services/remote-images.ts:17
+- Files: packages/mail/src/services/media/link-media.ts:12, packages/mail/src/services/media/remote-images.ts:16, packages/mail/src/services/media/remote-images.ts:17
 - Problem: `export type { ColorScheme }` and `export type { ResolveHost }` are re-exports, which are banned, and nothing in the repo imports them. `RemoteImagesOptions` is only an alias of `PublicHttpOptions` and is used only in its own file.
 - Fix: Delete both re-exports. Replace `RemoteImagesOptions` with `PublicHttpOptions`.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/remote-images.test.ts
+- Risk: low ; Test: packages/mail/tests/media/remote-images.test.ts
 - Status: fixed 7284df0c. dropped ColorScheme/ResolveHost re-exports and RemoteImagesOptions alias
 
 ### MAIL-15: ColorScheme hand-written beside the HTTP schema literal
 - Severity: low
-- Files: packages/mail/src/domain/page-media.ts:4, packages/schema/src/link-titles-api.ts:28
+- Files: packages/mail/src/domain/pages/page-media.ts:4, packages/schema/src/mail/api/link-titles.ts:28
 - Problem: `type ColorScheme = "light" | "dark"` duplicates `Schema.Literal("light", "dark")` in the link API contract.
 - Fix: Export `ColorScheme = Schema.Literal("light", "dark")` and its type from `@avazal/schema/link-titles-api`. Use it in the endpoint and in page-media.
 - Crosses areas: yes (schema)
-- Risk: low ; Test: packages/mail/tests/page-media.test.ts
+- Risk: low ; Test: packages/mail/tests/media/page-media.test.ts
 - Status: fixed 09d6f545. ColorScheme schema exported from @avazal/schema/link-titles-api, used by the endpoint and page-media
 
 ### MAIL-16: Gmail provider id and active-status rule duplicated in NotifyMailbox
 - Severity: low
-- Files: packages/mail/src/services/notify-mailbox.ts:41, packages/mail/src/services/notify-mailbox.ts:42, packages/mail/src/services/sync-deps.ts:5, packages/auth/src/auth.ts:53
+- Files: packages/mail/src/services/sync/notify-mailbox.ts:41, packages/mail/src/services/sync/notify-mailbox.ts:42, packages/mail/src/services/sync-deps.ts:5, packages/auth/src/auth.ts:53
 - Problem: The query uses the literal `"gmail"` where `GMAIL_PROVIDER_ID` exists, and it inlines `notInArray(["ReauthRequired","Disconnected"])`, the same rule as `isActive` in sync-deps. `sync-deps.ts` is also a grab-bag name, which the standards discourage.
 - Fix: Use `GMAIL_PROVIDER_ID`. Add `INACTIVE_STATUSES` (`as const satisfies StatusTag[]`) in `domain/account.ts` next to `SYNCING_STATUSES`. Derive `isActive` from it, move `isActive` into `domain/account.ts`, and rename what remains of sync-deps to `new-ids.ts`.
 - Crosses areas: no
@@ -4561,7 +4561,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-17: Duplicated "enqueue, warn on failure" blocks
 - Severity: low
-- Files: packages/mail/src/services/connect-mailbox.ts:78, packages/mail/src/services/connect-mailbox.ts:89, packages/mail/src/services/thread-actions.ts:284
+- Files: packages/mail/src/services/mailboxes/connect-mailbox.ts:78, packages/mail/src/services/mailboxes/connect-mailbox.ts:89, packages/mail/src/services/threads/thread-actions.ts:284
 - Problem: Three copies of `jobs.enqueue(job).pipe(Effect.catchAll((e) => Effect.logWarning(msg).pipe(Effect.annotateLogs({ reason: e.reason }))))`.
 - Fix: Add `enqueueBestEffort(job, message)` to the `MailJobs` service, or as a helper in `mail-jobs.ts`, and call it from all three places.
 - Crosses areas: no
@@ -4570,25 +4570,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-18: Read failures are all reported as "too large"
 - Severity: low
-- Files: packages/mail/src/services/public-http.ts:51, packages/mail/src/services/remote-images.ts:64
+- Files: packages/mail/src/services/media/public-http.ts:51, packages/mail/src/services/media/remote-images.ts:64
 - Problem: `readCapped` signals the size cap with `throw new Error("too large")`, and the caller maps every rejection, including socket resets mid-body, to `unavailable("too large")`. The logs then show the wrong reason.
 - Fix: Make `readCapped` return `Option<Uint8Array>` (None means over the cap) and let real I/O errors reject. In remote-images, map None to "too large" and rejections to "read failed". This can be done together with the MAIL-2 scoped rewrite.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/remote-images.test.ts
+- Risk: low ; Test: packages/mail/tests/media/remote-images.test.ts
 - Status: fixed 70fd792a. readCapped returns Option; over-cap maps to "too large", socket errors to "read failed"
 
 ### MAIL-19: Promise.all inside outbox transactions for a single row
 - Severity: low
-- Files: packages/mail/src/repositories/outbox.ts:204, packages/mail/src/repositories/outbox.ts:238
+- Files: packages/mail/src/repositories/outbox/outbox.ts:204, packages/mail/src/repositories/outbox/outbox.ts:238
 - Problem: `transition` and `insert` both run `Promise.all(rows.map(recordUpdate))`. The update is keyed by id, so there is at most one row. Promise.all is banned and implies concurrency that a single pg transaction client does not have.
 - Fix: Use `for (const row of rows) await recordUpdate(tx, row, now)`, or build all events and make one `appendEvents` call per account.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/outbox.test.ts
+- Risk: low ; Test: packages/mail/tests/outbox/outbox.test.ts
 - Status: fixed 3504b290. outbox transition/insert record update events sequentially (recordUpdates) instead of Promise.all
 
 ### MAIL-20: `latestPerKey(..., () => false)` actually means "first per key"
 - Severity: low
-- Files: packages/mail/src/repositories/upsert-messages.ts:51, packages/mail/src/repositories/upsert-messages.ts:90, packages/mail/src/repositories/upsert-messages.ts:259
+- Files: packages/mail/src/repositories/sync/upsert-messages.ts:51, packages/mail/src/repositories/sync/upsert-messages.ts:90, packages/mail/src/repositories/sync/upsert-messages.ts:259
 - Problem: The helper is called with constant predicates to mean "first wins" (threads) and "last wins" (messages), so the name says the opposite of what one call site does.
 - Fix: Replace it with two named helpers, `firstPerKey` and `lastPerKey`, built on `Arr.dedupeWith` or a Map, and drop the predicate argument.
 - Crosses areas: no
@@ -4597,20 +4597,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### MAIL-21: Sandbox send encodes the whole MIME message to read one header
 - Severity: low
-- Files: packages/mail/src/services/sandbox-provider.ts:37
+- Files: packages/mail/src/services/providers/sandbox-provider.ts:37
 - Problem: `contentTypeOf` runs `encodeMime`, which base64-encodes every attachment, only to regex out the top `Content-Type`.
 - Fix: Export a `topContentType(email)` from `domain/mime.ts` (multipart/mixed when there are attachments, multipart/alternative when there is html, otherwise text/plain, with the same boundary) and use it in both `encodeMime` and the sandbox.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/mime.test.ts
+- Risk: low ; Test: packages/mail/tests/mime/mime.test.ts
 - Status: fixed 0c418de0. topContentType in domain/mime shares builders with encodeMime; sandbox no longer encodes MIME
 
 ### MAIL-22: Oversized files that mix responsibilities
 - Severity: low
-- Files: packages/mail/src/repositories/mail-accounts.ts:1 (369 lines), packages/mail/src/repositories/outbox.ts:1 (418 lines), packages/mail/src/repositories/upsert-messages.ts:1 (321 lines), packages/mail/src/services/connect-mailbox.ts:1 (245 lines)
+- Files: packages/mail/src/repositories/accounts/mail-accounts.ts:1 (369 lines), packages/mail/src/repositories/outbox/outbox.ts:1 (418 lines), packages/mail/src/repositories/sync/upsert-messages.ts:1 (321 lines), packages/mail/src/services/mailboxes/connect-mailbox.ts:1 (245 lines)
 - Problem: `mail-accounts.ts` holds lifecycle (create/remove/status), permission requests/grants and token-failure streaks in one service. `outbox.ts` puts state-transition writes and read queries in one module. `connect-mailbox.ts` also contains the hooks adapter (MAIL-6).
 - Fix: Split mail-accounts into `mail-account-lifecycle.ts`, `mail-account-permissions.ts` and `mail-account-tokens.ts`, spread into the same `MailAccounts` tag the way `MailStoreLive` composes its parts. Split the outbox repository into `outbox-transitions.ts` and `outbox-queries.ts`, composed the same way. The public Tag shapes stay unchanged.
 - Crosses areas: no
-- Risk: low ; Test: packages/mail/tests/outbox.test.ts, packages/mail/tests/connect-mailbox.integration.test.ts
+- Risk: low ; Test: packages/mail/tests/outbox/outbox.test.ts, packages/mail/tests/mailboxes/connect-mailbox.integration.test.ts
 - Status: fixed 86f9d045. mail-accounts split into lifecycle/permissions/tokens parts and outbox repository into transitions/queries/rows, composed into the same Tags; upsert-messages (318 lines) left as is (no concrete split proposed)
 
 
@@ -4622,12 +4622,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `writeHoldState` updates `WHERE id = row.id AND state = row.state` but its result is never read, and `settle` / `writeHoldStateTo` return `void`. If `Holds.expire` (worker `ReleaseExpiredHolds`) moves a due `Held` row to `Expired` while `Holds.confirm` is patching the same event, confirm's `settle(row, "Confirmed")` matches 0 rows and nothing notices. Confirm then returns `state: "Confirmed"` (holds.ts:243) while the DB keeps `Expired`, and the slot can be held again. The expire path's `deleteEvent` gets `EventChanged` (the etag moved after the patch) and still settles to Expired.
 - Fix: Add `.returning({ id: calendarHold.id })` to `writeHoldState` and return `rows.length > 0`. Change `WriteHoldState` to `Effect.Effect<boolean>` and have `settle` return that value. When it is false, log `Effect.logWarning("hold state changed concurrently")` annotated with `holdId`, `from` and `to`; this part keeps behaviour. In `confirm`, when the Confirmed settle did not apply, re-read `slotRow` and return `toHold` of the stored row, or fail `unavailable("Changed")`. That changes the result, so agree it as a local follow-up.
 - Crosses areas: no
-- Risk: medium ; Test: needs characterisation test (add an expire-during-confirm case to packages/scheduling/tests/holds.integration.test.ts; packages/scheduling/tests/hold-release.test.ts covers the release fake)
+- Risk: medium ; Test: needs characterisation test (add an expire-during-confirm case to packages/scheduling/tests/holds/holds.integration.test.ts; packages/scheduling/tests/holds/hold-release.test.ts covers the release fake)
 - Status: fixed 0762c11b. decided: when confirm's Confirmed write loses (expire moved the hold), re-read the slot; return it if already Confirmed, else fail the existing HoldsUnavailable "Changed" (no new wire shape, existing web error path); expire-during-confirm integration test added
 
 ### CTS-2: Calendar sealed-table definitions live in contacts, so calendar depends on contacts for its own tables
 - Severity: medium
-- Files: packages/contacts/src/repositories/sealed-calendar.ts:7, packages/contacts/src/repositories/sealed-calendar.ts:13, packages/contacts/src/repositories/sealed-registry.ts:15, packages/calendar/src/repositories/calendars.ts:1, packages/calendar/src/repositories/events.ts:4, packages/scheduling/src/repositories/calendar-busy.ts:5, packages/contacts/package.json:18
+- Files: packages/contacts/src/repositories/sealed-calendar.ts:7, packages/contacts/src/repositories/sealed-calendar.ts:13, packages/contacts/src/repositories/sealing/sealed-registry.ts:15, packages/calendar/src/repositories/calendars.ts:1, packages/calendar/src/repositories/events.ts:4, packages/scheduling/src/repositories/calendar-busy.ts:5, packages/contacts/package.json:18
 - Problem: `CalendarCalendars` and `CalendarEventsTable` seal `calendar_calendar` and `calendar_event`, but they are defined and registered in `@avazal/contacts`. `@avazal/calendar` and `@avazal/scheduling` import the calendar package's own table definitions from contacts. Ownership is inverted: a contacts change ripples into calendar sealing.
 - Fix: Move `sealed-calendar.ts` into `packages/calendar/src/repositories/` and export it as `@avazal/calendar/sealed-calendar`. Register the two tables from a calendar sealed registry with the same table objects, so the sealing format does not change. Update the imports in contacts (`meetings.ts`, `contact-book.ts`, `tests/sealed-seed.ts`), scheduling (`calendar-busy.ts`) and calendar. Calendar already imports `ContactJobs` from contacts (`calendar-resource.ts:2`), so first break that edge to avoid a workspace cycle: define the enqueue port as a tag in calendar and provide it from `ContactJobsLive` in server wiring. This is a local follow-up.
 - Crosses areas: yes (calendar, crypto registry wiring in apps/server)
@@ -4645,7 +4645,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CTS-4: addressesOf duplicates contactAddresses
 - Severity: medium
-- Files: packages/contacts/src/repositories/contact-book.ts:54, packages/contacts/src/repositories/contacts.ts:117
+- Files: packages/contacts/src/repositories/contact-book.ts:54, packages/contacts/src/repositories/contacts/contacts.ts:117
 - Problem: `addressesOf` runs the same `select(emailColumns).from(contactEmail).where(inArray(contactId, ids))` and `sealed.open(ContactEmails, ...)` as the exported `contactAddresses`, then groups the rows.
 - Fix: Have `addressesOf` call `contactAddresses(db, sealed, contactIds)` (keep its empty-ids short-circuit) and only do the `Map.groupBy` and sort.
 - Crosses areas: no
@@ -4654,7 +4654,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CTS-5: The "contacts changed" pg_notify payload is hand-built JSON with no shared schema
 - Severity: medium
-- Files: packages/contacts/src/repositories/contact-book.ts:400, packages/mail/src/services/mail-hints.ts:20
+- Files: packages/contacts/src/repositories/contact-book.ts:400, packages/mail/src/services/threads/mail-hints.ts:20
 - Problem: `notifyContactsChanged` builds `{kind:"contacts",organizationId,userId}` with `JSON.stringify`. The decoder is a private `Notification` schema in mail-hints.ts. A field rename on either side compiles but makes `decodeUnknownOption` drop every contacts hint without a trace.
 - Fix: Export the contacts-hint struct from `@avazal/mail/event-log`, beside `MAIL_EVENTS_CHANNEL`, and reuse it in mail-hints' union. Encode with `Schema.encodeSync(Schema.parseJson(ContactsHint))`. Move `notifyContactsChanged` next to `notifyAccountChanged` in packages/mail/src/repositories/events.ts. The wire payload stays identical.
 - Crosses areas: yes (mail)
@@ -4667,7 +4667,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: Three services repeat `Effect.promise(() => readGmailAccounts(db, userId))` followed by `calendarAccount(...)`. Both helpers live in the busy-time repository, which has nothing to do with busy time, and each service takes `Database` only to do this.
 - Fix: Add `repositories/calendar-accounts.ts` with `readGmailAccounts`, `calendarAccount` and an Effect `calendarAccountOf(userId)` returning `{ accounts, calendar: Option<...> }`. Use it in Availability (accounts and calendar id), in Holds.holdCalendar and in ProposalsLive.hasCalendar, and drop the repeated Database plumbing.
 - Crosses areas: no
-- Risk: low ; Test: packages/scheduling/tests/proposals.test.ts, packages/scheduling/tests/holds.integration.test.ts
+- Risk: low ; Test: packages/scheduling/tests/proposals.test.ts, packages/scheduling/tests/holds/holds.integration.test.ts
 - Status: fixed 7dc0cdd5. repositories/calendar-accounts.ts calendarAccountOf used by Availability, Holds, Proposals; Database dropped from Availability/Proposals
 
 ### CTS-7: `//` line comments (banned)
@@ -4685,21 +4685,21 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `withoutEvidence` is declared outside the per-owner loop but flushed inside it. Each later owner's `deleteContactsWithoutEvidence` re-sends every earlier owner's ids. The extra deletes are no-ops today, but the scoping is wrong and the DELETE grows with each owner.
 - Fix: Declare `const withoutEvidence: string[] = []` inside the `for (const owned of ...)` body.
 - Crosses areas: no
-- Risk: low ; Test: packages/contacts/tests/contact-projection.integration.test.ts
+- Risk: low ; Test: packages/contacts/tests/projection/contact-projection.integration.test.ts
 - Status: fixed 37d2723b. withoutEvidence scoped per owner
 
 ### CTS-9: Promise.all used instead of Effect.all
 - Severity: low
-- Files: packages/contacts/src/repositories/contact-directory.ts:122, packages/contacts/src/repositories/people.ts:10, packages/scheduling/src/repositories/calendar-busy.ts:171
+- Files: packages/contacts/src/repositories/contacts/contact-directory.ts:122, packages/contacts/src/repositories/people.ts:10, packages/scheduling/src/repositories/calendar-busy.ts:171
 - Problem: Three places wrap `Promise.all` of two queries in `Effect.promise`, which the code standards ban, and the queries get no spans.
 - Fix: Replace with `Effect.all([Effect.promise(() => a), Effect.promise(() => b)], { concurrency: "unbounded" })`. In people.ts, make `accountsWithPeople` return an Effect and drop the `Effect.promise` wrapper at people-cleanup.ts:48.
 - Crosses areas: no
-- Risk: low ; Test: packages/contacts/tests/people-cleanup.integration.test.ts, packages/contacts/tests/contact-search.integration.test.ts, packages/scheduling/tests/holds.integration.test.ts
+- Risk: low ; Test: packages/contacts/tests/people-cleanup.integration.test.ts, packages/contacts/tests/contact-search.integration.test.ts, packages/scheduling/tests/holds/holds.integration.test.ts
 - Status: fixed 37d2723b. Promise.all -> Effect.all in people, directory (and calendarBusy in 7dc0cdd5)
 
 ### CTS-10: Strength ordering defined twice (SQL CASE and JS map)
 - Severity: low
-- Files: packages/contacts/src/repositories/contacts.ts:220, packages/contacts/src/repositories/contact-directory.ts:13
+- Files: packages/contacts/src/repositories/contacts/contacts.ts:220, packages/contacts/src/repositories/contacts/contact-directory.ts:13
 - Problem: `strengthRank` hard-codes `strong 0, good 1, weak 2, else 3` in SQL and `STRENGTH_ORDER` repeats it in JS. The list order and the search order can drift.
 - Fix: Export one `STRENGTH_ORDER` from contacts.ts and build the CASE from it: `sql.join(Object.entries(STRENGTH_ORDER).map(([s, n]) => sql\`when ${s} then ${n}\`))`. Import it in contact-directory.ts.
 - Crosses areas: no
@@ -4708,7 +4708,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CTS-11: ContactDirectory cache key encodes the owner as a string and parses it back
 - Severity: low
-- Files: packages/contacts/src/repositories/contact-directory.ts:41, packages/contacts/src/repositories/contact-directory.ts:115
+- Files: packages/contacts/src/repositories/contacts/contact-directory.ts:41, packages/contacts/src/repositories/contacts/contact-directory.ts:115
 - Problem: `ownerKey` joins `organizationId/userId` and `load` splits on `/` with `""` defaults. An id containing `/` would load the wrong owner, and a malformed key quietly queries empty ids.
 - Fix: Key the `Cache` by `Data.struct({ organizationId, userId })`, which has structural equality, and destructure it in `load`.
 - Crosses areas: no
@@ -4721,7 +4721,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `export const sealedRows = SealedTables` re-exports a tag under a second name. Two services use the alias and every other file imports `SealedTables` directly.
 - Fix: Delete the alias and `yield* SealedTables` from `@avazal/crypto/sealed-tables` in both services.
 - Crosses areas: no
-- Risk: low ; Test: packages/contacts/tests/contact-projection.integration.test.ts
+- Risk: low ; Test: packages/contacts/tests/projection/contact-projection.integration.test.ts
 - Status: rejected. alias exists on purpose: crypto boundary test forbids services importing @avazal/crypto, so services reach SealedTables through the repository
 
 ### CTS-13: Hold write-change type duplicated
@@ -4730,7 +4730,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `HoldWrite` in hold-release.ts restates the inline `changes` parameter type of `writeHoldState`.
 - Fix: Export `type HoldWrite` from repositories/holds.ts, use it in `writeHoldState`, and import it in hold-release.ts.
 - Crosses areas: no
-- Risk: low ; Test: packages/scheduling/tests/hold-release.test.ts
+- Risk: low ; Test: packages/scheduling/tests/holds/hold-release.test.ts
 - Status: fixed 7dc0cdd5. HoldWrite exported from repositories/holds.ts
 
 ### CTS-14: `as` casts brand DB ids instead of using the schema
@@ -4744,11 +4744,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### CTS-15: Needlessly exported internals
 - Severity: low
-- Files: packages/contacts/src/repositories/sealed-tables.ts:13, packages/contacts/src/domain/eligibility.ts:42
+- Files: packages/contacts/src/repositories/sealing/sealed-tables.ts:13, packages/contacts/src/domain/eligibility.ts:42
 - Problem: `emailTag` and `isAutomated` are exported but referenced only inside their own files. A repo-wide grep finds no other users, and they widen the package surface.
 - Fix: Drop the `export` keyword on both.
 - Crosses areas: no
-- Risk: low ; Test: packages/contacts/tests/eligibility.test.ts
+- Risk: low ; Test: packages/contacts/tests/projection/eligibility.test.ts
 - Status: fixed 37d2723b. emailTag and isAutomated unexported
 
 ### CTS-16: Oversized files mixing responsibilities
@@ -4784,20 +4784,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-1: Background refresh failures mark bindings unavailable without logging
 - Severity: high
-- Files: packages/documents/src/document-sync-live.ts:78-100
+- Files: packages/documents/src/sync/document-sync-live.ts:78-100
 - Problem: `refreshBinding` ends with `Effect.catchAll(() => ... sync.unavailable(binding, time))`. Every failure in `refresh` is turned into a silent `unavailableAt` write with no log. That covers a database error, a Slack 5xx or rate limit, a content-store or cipher failure, and a `prepare` size rejection. The scheduled `refreshAll` and the `refreshSource` webhook path therefore give no signal when canvases stop syncing.
 - Fix: before the `catchAll`, add `Effect.tapErrorCause((cause) => Effect.logWarning("Document refresh failed", cause).pipe(Effect.annotateLogs({ documentId: binding.documentId, workspaceId: binding.workspaceId })))`. This uses the same shape as `publish-execution.ts:108-112`. The recovery behaviour stays the same.
 - Crosses areas: no
-- Risk: low ; Test: packages/documents/tests/document-sync.integration.test.ts ("oldest-first repair reaches every binding beyond its batch size")
+- Risk: low ; Test: packages/documents/tests/sync/document-sync.integration.test.ts ("oldest-first repair reaches every binding beyond its batch size")
 - Status: fixed 9b3209a5. refreshBinding logs the cause before marking the binding unavailable
 
 ### DOC-2: Reconcile failures are swallowed into "unknown" with no log
 - Severity: high
-- Files: packages/documents/src/publish-worker.ts:87-90
+- Files: packages/documents/src/publish/publish-worker.ts:87-90
 - Problem: `reconcile(actor, binding, op).pipe(Effect.catchAll(() => Effect.asVoid(mark(op, "unknown"))))` drops the cause. Failures include a corrupt or undecodable saved plan (`DocumentStorageFailed "Saved publish plan could not be decoded"`), S3 or cipher errors, and provider verify errors. The operation simply backs off forever in `unknown`, and nothing records why. `execute` and `apply` both log before they catch, so this path is the only one that doesn't.
 - Fix: add `Effect.tapErrorCause((cause) => Effect.logWarning("Document publish reconcile failed", cause).pipe(Effect.annotateLogs({ operationId: op.id })))` before the `catchAll`.
 - Crosses areas: no
-- Risk: low ; Test: packages/documents/tests/document-sync.integration.test.ts ("temporary saved-plan read failure stays typed and later recovery succeeds")
+- Risk: low ; Test: packages/documents/tests/sync/document-sync.integration.test.ts ("temporary saved-plan read failure stays typed and later recovery succeeds")
 - Status: fixed 9b3209a5. reconcile failure logged before marking unknown
 
 ### DOC-3: Documents.list hides connected documents on any access failure without logging
@@ -4806,12 +4806,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `visible` maps every `sourceAccess.check` failure to `false` through `Effect.match({ onFailure: () => false })`. The test at document-sync.integration.test.ts:617 relies on hiding the document. But a `DocumentStorageFailed` such as "Slack connection is temporarily unavailable" (apps/server/src/adapters/document-source-identity.ts:146) makes canvases vanish from the sidebar with no trace on the server.
 - Fix: keep the `false` result, but log failures other than `DocumentNotFound` first: `sourceAccess.check(member, binding).pipe(Effect.tapError((error) => error._tag === "DocumentNotFound" ? Effect.void : Effect.logWarning("Connected document hidden from list").pipe(Effect.annotateLogs({ documentId: binding.documentId, reason: error._tag }))), Effect.match(...))`.
 - Crosses areas: no
-- Risk: low ; Test: packages/documents/tests/document-sync.integration.test.ts ("unavailable connected rows do not prevent listing native documents")
+- Risk: low ; Test: packages/documents/tests/sync/document-sync.integration.test.ts ("unavailable connected rows do not prevent listing native documents")
 - Status: fixed 9b3209a5. list logs non-NotFound access failures before hiding the row
 
 ### DOC-4: Transient errors while authorizing a queued publish fail it permanently
 - Severity: high
-- Files: packages/documents/src/publish-worker.ts:25-49, packages/documents/src/publish-worker.ts:23-24, packages/documents/src/publish-worker.ts:81-85
+- Files: packages/documents/src/publish/publish-worker.ts:25-49, packages/documents/src/publish/publish-worker.ts:23-24, packages/documents/src/publish/publish-worker.ts:81-85
 - Problem: `authorize` catches every error and returns `Option.none()`, and `refuse` then marks a `queued` operation `failed`. A database blip in `members.lookup` or `sync.binding`, or a Slack `DocumentStorageFailed` from `access.check`, is therefore treated the same as a revoked membership: the user's publish is dropped for good. An `unknown` operation in the same situation only backs off.
 - Fix: in `authorize`, change `Effect.catchAll(() => Effect.succeedNone)` to `Effect.catchTag("DocumentNotFound", () => Effect.succeedNone)`. Make `process` let other errors propagate after the existing log, so the operation stays `queued` and `recover` picks it up again. If an unbounded retry is a concern, call the existing `retry(op)` from publish-execution instead, which already caps at `MAX_ATTEMPTS`.
 - Crosses areas: no
@@ -4821,7 +4821,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 ### DOC-5: Root cause dropped on every database and content-store failure
 - Severity: medium
 - Files: packages/documents/src/repositories/document-codec.ts:14-25, packages/documents/src/repositories/content-store.ts:29-32, packages/documents/src/repositories/content-store.ts:54-58, packages/documents/src/repositories/content-store.ts:69-78
-- Problem: `databaseCall` replaces any non-domain throw with `DocumentStorageFailed({ reason: "Document database operation failed" })` and discards `cause`. Content-store `failed()` does the same for S3 and cipher errors. Its outer `Effect.mapError(failed)` also overwrites cipher `OpenError` and `SealError`. These become HTTP 502 responses (packages/schema/src/documents.ts:126), and the original error is never logged anywhere.
+- Problem: `databaseCall` replaces any non-domain throw with `DocumentStorageFailed({ reason: "Document database operation failed" })` and discards `cause`. Content-store `failed()` does the same for S3 and cipher errors. Its outer `Effect.mapError(failed)` also overwrites cipher `OpenError` and `SealError`. These become HTTP 502 responses (packages/schema/src/documents/documents.ts:126), and the original error is never logged anywhere.
 - Fix: in `databaseCall`, keep the mapping but add `Effect.tapError((error) => error._tag === "DocumentStorageFailed" ? Effect.logError("Document database call failed", cause) : Effect.void)`. To do that, capture `cause` in `catch` with `Effect.tryPromise({ try, catch: (cause) => cause })` and map it afterwards. In content-store, replace `catch: failed` and `Effect.mapError(failed)` with one `Effect.tapErrorCause(Effect.logWarning)` followed by `Effect.mapError(failed)`. The error schema stays the same, so the API is unchanged.
 - Crosses areas: no
 - Risk: low ; Test: packages/documents/tests/documents.integration.test.ts ("failed object upload never creates a visible file or revision")
@@ -4829,7 +4829,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-6: Each draft autosave, refresh and restore repeats the remote source-access check
 - Severity: medium
-- Files: packages/documents/src/documents-live.ts:65,82, packages/documents/src/documents-live.ts:126,138, packages/documents/src/document-history.ts:64-68,95, packages/documents/src/document-sync-live.ts:55,76, packages/documents/src/document-content.ts:119-130
+- Files: packages/documents/src/documents-live.ts:65,82, packages/documents/src/documents-live.ts:126,138, packages/documents/src/sync/document-history.ts:64-68,95, packages/documents/src/sync/document-sync-live.ts:55,76, packages/documents/src/document-content.ts:119-130
 - Problem: `read` always calls `authorize` again, and for connected documents that is a Slack `access` API call (apps/server/src/adapters/document-sources.ts:160-163). So:
   - `saveDraft`/`resolveDraft` check access twice per autosave.
   - `refresh` checks access twice: an explicit `access.check`, then again in `docs.read`.
@@ -4852,11 +4852,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-8: Object-key formats built in two places
 - Severity: medium
-- Files: packages/documents/src/publish-execution.ts:84, packages/documents/src/repositories/content-store.ts:21-26
+- Files: packages/documents/src/publish/publish-execution.ts:84, packages/documents/src/repositories/content-store.ts:21-26
 - Problem: the publish plan key `org/${org}/documents/${doc}/operations/${op}/plan.enc` is written inline in `apply`. The revision key lives in content-store. Both share the sealed AAD namespace (`document_content:${key}`), so a drift in either one breaks decryption of stored objects.
 - Fix: add `planObjectKey(op: { organizationId, documentId, id })` next to `revisionObjectKey` in content-store.ts. Keep the string byte-identical, because the stored format must not change, and use it in `apply`.
 - Crosses areas: no
-- Risk: low ; Test: packages/documents/tests/document-sync.integration.test.ts (the recovery tests read the plan back)
+- Risk: low ; Test: packages/documents/tests/sync/document-sync.integration.test.ts (the recovery tests read the plan back)
 - Status: fixed a61e4226. planObjectKey next to revisionObjectKey, byte-identical, pinned by tests/object-keys.test.ts
 
 ### DOC-9: Connected-document visibility rule differs between object refs and Documents
@@ -4870,7 +4870,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-10: Content uploaded before the transaction leaves orphaned blobs on every conflict
 - Severity: medium
-- Files: packages/documents/src/document-content.ts:43-77, packages/documents/src/documents-live.ts:67-81, packages/documents/src/document-sync-live.ts:64-75,136-163, packages/documents/src/publish-execution.ts:46-54
+- Files: packages/documents/src/document-content.ts:43-77, packages/documents/src/documents-live.ts:67-81, packages/documents/src/sync/document-sync-live.ts:64-75,136-163, packages/documents/src/publish/publish-execution.ts:46-54
 - Problem: `prepare` uploads the encrypted body to S3 before the conditional database write. If the write then fails, the object is never referenced: draft generation conflicts on every stale autosave, `import` skipping because of a base race or active operation, `connect` losing the dedupe race, and `finish` returning early. Nothing deletes these objects, so they pile up without bound in the bucket.
 - Fix (Local follow-up, because it needs a sweep job): add a scheduled sweep that lists `org/*/documents/*/revisions/*` keys older than one hour without a `document_revision` row, and deletes them. Alternatively, on a typed `DocumentConflict` from the write, delete the just-uploaded key with `Effect.onError`. That would need a `delete` on `DocumentContentStore`.
 - Crosses areas: no
@@ -4879,7 +4879,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-11: recover logs that reconciliation is needed but drops the cause
 - Severity: medium
-- Files: packages/documents/src/document-sync-live.ts:216-229
+- Files: packages/documents/src/sync/document-sync-live.ts:216-229
 - Problem: `process(...).pipe(Effect.catchAll(() => Effect.logWarning("Document operation requires reconciliation")))` logs only the operation ID. The error, such as a database failure in `ops.get` or a decode failure, is lost.
 - Fix: `Effect.catchAllCause((cause) => Effect.logWarning("Document operation requires reconciliation", cause).pipe(Effect.annotateLogs({ operationId: op.id })))`. Also note that `catchAll` here does not catch defects from `decodeUnknownSync`, so one bad row stops the batch. `catchAllCause` fixes that as well.
 - Crosses areas: no
@@ -4888,7 +4888,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-12: Rejected publish steps are not logged
 - Severity: medium
-- Files: packages/documents/src/publish-execution.ts:63-76
+- Files: packages/documents/src/publish/publish-execution.ts:63-76
 - Problem: `dispatch` turns `DocumentWriteRejected` into `mark(op, "failed" | "unknown")` without logging the `reason`. That reason can be "Document was archived before dispatch" or "Source access could not be confirmed before writing". The Slack adapter logs only Slack API failures (apps/server/src/adapters/document-sources.ts:123-131), not these rejections.
 - Fix: add `Effect.tapError((error) => Effect.logWarning("Document publish step rejected").pipe(Effect.annotateLogs({ operationId: op.id, step: index, reason: error.reason })))` before the final `catchTag`. Narrow it to the `DocumentWriteRejected` tag.
 - Crosses areas: no
@@ -4906,43 +4906,43 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-14: Lease, stale-window and state-set constants duplicated
 - Severity: low
-- Files: packages/documents/src/operation-repository.ts:171,217, packages/documents/src/publish-worker.ts:71, packages/documents/src/operation-repository.ts:203, packages/documents/src/sync-repository.ts:21,56
+- Files: packages/documents/src/operations/operation-repository.ts:171,217, packages/documents/src/publish/publish-worker.ts:71, packages/documents/src/operations/operation-repository.ts:203, packages/documents/src/sync/sync-repository.ts:21,56
 - Problem: the 60 s publish lease is a literal in both `claim` and `step`. If they drift, `stillRunning` and `due` disagree. The resumable-state list is written twice: `["queued", "unknown", "applying"]` in `process` and `["queued", ...activeStates]` in `mark`. `activeStates` is a mutable `DocumentOperationState[]` exported from sync-repository but owned by operation logic.
 - Fix: add `operation-states.ts` exporting `activeStates` and `resumableStates` as `as const` readonly tuples, plus `PUBLISH_LEASE_MS = 60_000`. Use them in all four places, and import `activeStates` from there in sync-repository.
 - Crosses areas: no
-- Risk: low ; Test: packages/documents/tests/document-sync.integration.test.ts
+- Risk: low ; Test: packages/documents/tests/sync/document-sync.integration.test.ts
 - Status: fixed a61e4226. operation-states.ts owns activeStates, resumableStates, PUBLISH_LEASE_MS
 
 ### DOC-15: publishExecution leaks its repository and mark helper to the worker
 - Severity: low
-- Files: packages/documents/src/publish-execution.ts:214, packages/documents/src/publish-worker.ts:22,57,64
+- Files: packages/documents/src/publish/publish-execution.ts:214, packages/documents/src/publish/publish-worker.ts:22,57,64
 - Problem: `publishExecution` returns `{ execute, reconcile, mark, ops }`. `publishWorker` then uses `ops.get` and `ops.claim` from it rather than building its own repository, as every other module does with `makeOperationRepository(db)`. The execution module is exporting its persistence dependency.
 - Fix: in publish-worker.ts, create `const ops = makeOperationRepository(db)` and return only `{ execute, reconcile, mark }` from `publishExecution`.
 - Crosses areas: no
-- Risk: low ; Test: packages/documents/tests/document-sync.integration.test.ts
+- Risk: low ; Test: packages/documents/tests/sync/document-sync.integration.test.ts
 - Status: fixed a61e4226. publishExecution returns { execute, reconcile, mark }; worker builds its own ops repo
 
 ### DOC-16: publish reloads the operation it just wrote
 - Severity: low
-- Files: packages/documents/src/document-sync-live.ts:182-194
+- Files: packages/documents/src/sync/document-sync-live.ts:182-194
 - Problem: `ops.freeze` already returns the full row, either from `.returning()` or from the existing idempotent match. `publish` then runs `ops.get(op.id)` again before building the view.
 - Fix: `return operationView(op)`.
 - Crosses areas: no
-- Risk: low ; Test: packages/documents/tests/document-sync.integration.test.ts ("publish is verified and repeated idempotency keys never reapply")
+- Risk: low ; Test: packages/documents/tests/sync/document-sync.integration.test.ts ("publish is verified and repeated idempotency keys never reapply")
 - Status: fixed 85b7e3c7. publish returns the row from ops.freeze
 
 ### DOC-17: Boolean resolve flag threaded through saveDraft and writes.draft
 - Severity: low
-- Files: packages/documents/src/documents-live.ts:59-83,119-122, packages/documents/src/revision-writes.ts:72-112, packages/documents/src/document-history.ts:82-89
+- Files: packages/documents/src/documents-live.ts:59-83,119-122, packages/documents/src/sync/revision-writes.ts:72-112, packages/documents/src/sync/document-history.ts:82-89
 - Problem: `saveDraft(member, input, resolve = false)` and `writes.draft(..., resolve = false)` switch between two concurrency rules with a positional boolean. code-standards asks for tagged unions over boolean flags, and the call in `restore` passes a bare `true`.
 - Fix: replace the flag with `mode: "edit" | "resolve"`, with `"edit"` as the default, and update the three call sites. The logic stays the same.
 - Crosses areas: no
-- Risk: low ; Test: packages/documents/tests/document-sync.integration.test.ts ("connect deduplicates, refresh preserves drafts, publish conflicts then converges")
+- Risk: low ; Test: packages/documents/tests/sync/document-sync.integration.test.ts ("connect deduplicates, refresh preserves drafts, publish conflicts then converges")
 - Status: fixed edad7224. saveDraft/writes.draft take mode "edit" / "resolve" instead of a boolean
 
 ### DOC-18: "Folders have no content" guard duplicated in revision writes
 - Severity: low
-- Files: packages/documents/src/revision-writes.ts:43-47, packages/documents/src/revision-writes.ts:84-88
+- Files: packages/documents/src/sync/revision-writes.ts:43-47, packages/documents/src/sync/revision-writes.ts:84-88
 - Problem: `save` and `draft` both repeat `lockOrganization`, `requireNode`, and `kind !== "file"` followed by `throw DocumentInvalid`.
 - Fix: add `lockFile(tx, org, id)` in revision-writes.ts, which locks, requires the node and asserts it is a file, then returns the node. Call it from both.
 - Crosses areas: no
@@ -4951,7 +4951,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-19: Test-only access layer lives in src; unused TestDocuments export
 - Severity: low
-- Files: packages/documents/src/source-access.ts:19-24, packages/documents/tests/testing.ts:50-53
+- Files: packages/documents/src/sources/source-access.ts:19-24, packages/documents/tests/testing.ts:50-53
 - Problem: `DocumentSourceAccessDenied` is used only by tests (tests/testing.ts and documents.integration.test.ts), but it ships in `src`. `TestDocuments` in tests/testing.ts is exported and referenced nowhere in the repo. knip does not catch it because testing.ts is a package entry.
 - Fix: move `DocumentSourceAccessDenied` into tests/testing.ts and delete `TestDocuments`.
 - Crosses areas: no
@@ -4969,7 +4969,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-21: Advisory organization lock helper re-implemented per package
 - Severity: low
-- Files: packages/documents/src/repository.ts:27-30, packages/chat/src/repositories/sidebar-writes.ts:12, packages/auth/src/ensure-membership.ts:192, packages/ai/src/repositories/label-rows.ts:131
+- Files: packages/documents/src/repository.ts:27-30, packages/chat/src/repositories/sidebar/sidebar-writes.ts:12, packages/auth/src/membership/ensure-membership.ts:192, packages/ai/src/repositories/labels/label-rows.ts:131
 - Problem: four packages write their own `pg_advisory_xact_lock(...)` wrapper, and they use different hash functions (`hashtextextended` in documents, `hashtext` elsewhere).
 - Fix: add `advisoryXactLock(tx, key, hash: "hashtext" | "hashtextextended")` to `@avazal/db`, and have each package call it with its current key and hash. Each lock ID must stay identical so that old and new deploys still exclude each other.
 - Crosses areas: yes (chat, auth, ai, db)
@@ -4978,7 +4978,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-22: Files over 200 lines mixing responsibilities
 - Severity: low
-- Files: packages/documents/src/operation-repository.ts:1-327, packages/documents/src/repository.ts:1-234, packages/documents/src/document-sync-live.ts:1-233, packages/documents/src/publish-execution.ts:1-215
+- Files: packages/documents/src/operations/operation-repository.ts:1-327, packages/documents/src/repository.ts:1-234, packages/documents/src/sync/document-sync-live.ts:1-233, packages/documents/src/publish/publish-execution.ts:1-215
 - Problem:
   - operation-repository.ts holds idempotency digesting (`createHash`), the retry backoff policy inside `mark`, the claim and lease logic, `finish`'s five-table settle, and the `due` scheduling query.
   - repository.ts mixes row types, the lock helper, the recursive-ancestor SQL and node CRUD.
@@ -4993,7 +4993,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DOC-23: binding.unavailableAt is written but never read
 - Severity: low
-- Files: packages/documents/src/sync-repository.ts:79-83,179, packages/db/src/schema/documents/documents.ts:153
+- Files: packages/documents/src/sync/sync-repository.ts:79-83,179, packages/db/src/schema/documents/documents.ts:153
 - Problem: `unavailableAt` is set by `sync.unavailable` and cleared by `import`, but no code in the repo reads it. Nothing in the API or the UI uses it.
 - Fix (Local follow-up, because the column cannot be dropped): either expose it in `Document.source` as an optional field, which needs an API and design decision, or leave it in place and document it as operational-only in the db schema. The field doesn't block anything until then.
 - Crosses areas: yes (schema, web)
@@ -5023,34 +5023,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-2: Viewer `timeZone` fields are bare `Schema.String`; an unknown zone produces NaN ramp math and silently drops the warm-up pace warning
 - Severity: medium
-- Files: packages/schema/src/sending-health.ts:18, packages/schema/src/sending-health.ts:34-36, packages/schema/src/mail-ai.ts:311, packages/schema/src/outbox.ts:57, packages/schema/src/mail.ts:301, packages/schema/src/calendar-api.ts:16-18, packages/schema/src/scheduling.ts:7-12, packages/schema/src/time-zone.ts:1-12, packages/deliverability/src/services/send-verdicts.ts:75-112, packages/deliverability/src/domain/ramp.ts:82-140
+- Files: packages/schema/src/mail/sending/sending-health.ts:18, packages/schema/src/mail/sending/sending-health.ts:34-36, packages/schema/src/mail/ai.ts:311, packages/schema/src/mail/sending/outbox.ts:57, packages/schema/src/mail.ts:301, packages/schema/src/calendar/api.ts:16-18, packages/schema/src/calendar/scheduling.ts:7-12, packages/schema/src/time/time-zone.ts:1-12, packages/deliverability/src/services/sending/send-verdicts.ts:75-112, packages/deliverability/src/domain/ramp.ts:82-140
 - Problem: five HTTP contracts take `timeZone: Schema.optional(Schema.String)` and pass it unchecked into `TZDate`/`tzOffset`. With an invalid zone those return NaN (I checked with `tzOffset("Nope/Zone", …)` and `new TZDate(…, "Nope/Zone")`). `rampPace` then compares `usedToday >= NaN`, which is false, so `SendVerdicts.paceWarning` quietly returns no warning. `rampProgress` also returns `week: NaN`, which JSON-encodes as `null` in `DomainHealth`. Meanwhile there are already two validated zone schemas: `ViewerTimeZone` (calendar-api.ts, `isKnownTimeZone`) and branded `TimeZone` (scheduling.ts, `isIanaTimeZone`).
-- Fix: move one `ViewerTimeZone` schema into `packages/schema/src/time-zone.ts`. Make it lenient so deployed clients keep working: `Schema.optional(Schema.String)` transformed so that a value failing `isKnownTimeZone` decodes to `undefined`, and the services' existing `DEFAULT_TIME_ZONE` fallback applies. Use it in `VerdictRequest.compose`, `TimeZoneParams`, `ReplyRequest`, the outbox send schema (outbox.ts:57) and the compose send schema (mail.ts:301). Have `calendar-api.ts` import it from there instead of defining its own. Leave the scheduling `TimeZone` brand as is, since it is a stored preference.
+- Fix: move one `ViewerTimeZone` schema into `packages/schema/src/time/time-zone.ts`. Make it lenient so deployed clients keep working: `Schema.optional(Schema.String)` transformed so that a value failing `isKnownTimeZone` decodes to `undefined`, and the services' existing `DEFAULT_TIME_ZONE` fallback applies. Use it in `VerdictRequest.compose`, `TimeZoneParams`, `ReplyRequest`, the outbox send schema (outbox.ts:57) and the compose send schema (mail.ts:301). Have `calendar-api.ts` import it from there instead of defining its own. Leave the scheduling `TimeZone` brand as is, since it is a stored preference.
 - Crosses areas: yes (deliverability, mail send paths)
 - Risk: low ; Test: packages/deliverability/tests/ramp.test.ts plus needs characterisation test (an invalid zone decodes to the default zone)
 - Status: fixed 1e4d9389. OptionalViewerTimeZone drops unknown zones at the API edge; ViewerTimeZone moved to time-zone.ts
 
 ### DB-3: The chat SSE wire contract is defined three times, and the shared `ChatHint` schema does not match what is sent
 - Severity: medium
-- Files: packages/schema/src/chat.ts:247-271, apps/server/src/routes/chat/events.ts:23-39, apps/web/src/chat/chat-feed.ts:15-38, packages/chat/src/domain/realtime.ts:11-23, apps/server/src/routes/mail/events.ts:23-28, packages/schema/src/mail.ts:44-48
+- Files: packages/schema/src/chat/chat.ts:247-271, apps/server/src/routes/chat/events.ts:23-39, apps/web/src/chat/chat-feed.ts:15-38, packages/chat/src/domain/realtime.ts:11-23, apps/server/src/routes/mail/events.ts:23-28, packages/schema/src/mail.ts:44-48
 - Problem: the server hand-writes SSE frames with `JSON.stringify({ workspaceId, seq })`, `named("presence", …)` and `named("typing", { …, threadRootId: threadRootId ?? null })`. The web client decodes them with its own `ChangedHint`, `PresenceEvent` and `TypingEvent` structs, and the realtime signals are a third copy in packages/chat. The shared `ChatHint` union is not used for any of this. Its `Typing` variant (`Typing.fields`: no `workspaceId`, optional `threadRootId`, extra `at`) and its `Read` variant match nothing that is emitted, and the exported `Typing` schema has no users outside chat.ts. Mail does the same: `MailHint` exists in the schema, but mail/events.ts:25 stringifies `{ accountId, seq }` by hand.
-- Fix: in packages/schema/src/chat.ts, replace `Typing` and the unused `ChatHint` variants with three wire structs: `ChatChangedFrame { workspaceId, seq }`, `ChatPresenceFrame { workspaceId, presences }` and `ChatTypingFrame { workspaceId, conversationId, threadRootId: NullOr(ExternalId), memberId }`, matching today's JSON exactly. In events.ts, encode each frame with `Schema.encodeSync(Frame)`. In chat-feed.ts, delete the local structs and decode with the shared ones. In packages/chat, derive `ChatHintSignal` from `Changed | Resync | RealtimeSignal` without `ChatHint`. In mail/events.ts, encode with `Schema.encodeSync(MailHint)`.
+- Fix: in packages/schema/src/chat/chat.ts, replace `Typing` and the unused `ChatHint` variants with three wire structs: `ChatChangedFrame { workspaceId, seq }`, `ChatPresenceFrame { workspaceId, presences }` and `ChatTypingFrame { workspaceId, conversationId, threadRootId: NullOr(ExternalId), memberId }`, matching today's JSON exactly. In events.ts, encode each frame with `Schema.encodeSync(Frame)`. In chat-feed.ts, delete the local structs and decode with the shared ones. In packages/chat, derive `ChatHintSignal` from `Changed | Resync | RealtimeSignal` without `ChatHint`. In mail/events.ts, encode with `Schema.encodeSync(MailHint)`.
 - Crosses areas: yes (chat, web, server routes)
 - Risk: low (wire bytes unchanged) ; Test: apps/server/tests/chat-events-stream.test.ts, apps/web/src/chat/chat-feed.test.ts
 - Status: fixed 972b1ba6. Chat{Changed,Presence,Typing,Canvas}Frame in @avazal/schema/chat-live-events encoded by server, decoded by web; unused Typing and ChatHint Presence/Typing/Read variants removed; server test pins bytes, web test decodes captured frames
 
 ### DB-4: The mail event payload contract lives in packages/mail; the HTTP page and the `mail_events.payload` column are untyped, and the web client re-declares a slice
 - Severity: medium
-- Files: packages/mail/src/domain/events.ts:20-62, packages/schema/src/mail.ts:50-60, packages/db/src/schema/mail/events.ts:19, apps/web/src/mail/mail-feed.ts:11-23, packages/mail/src/repositories/event-feed.ts:11-18, packages/db/src/schema/chat/events.ts:315
+- Files: packages/mail/src/domain/events.ts:20-62, packages/schema/src/mail.ts:50-60, packages/db/src/schema/mail/events.ts:19, apps/web/src/mail/mail-feed.ts:11-23, packages/mail/src/repositories/sync/event-feed.ts:11-18, packages/db/src/schema/chat/events.ts:315
 - Problem: `GET /v1/mail/events/list` returns `StoredMailEvent.payload: Schema.Unknown`. The real payload union `MailEvent` is in packages/mail (not packages/schema), so apps/web hand-copies the `thread.action_failed` and `outbox.updated` variants in mail-feed.ts, and event-feed.ts declares a third partial `FailedOutboxEvent`. `mail_events.payload` is plain `jsonb()`, whereas `chat_events.payload` is `$type<typeof ChatFeedEvent.Encoded>()`.
-- Fix: move `MailEvent`, plus the `MailAccountId`/`MailMessageId` brands and the `MailAccountStatus` union it uses, from packages/mail/src/domain/{events,account}.ts into a new `packages/schema/src/mail-events.ts`. packages/mail then imports them, with no re-export. Type the column `payload: jsonb("payload").$type<typeof MailEvent.Encoded>().notNull()`. In mail-feed.ts, decode with `Schema.Union(...MailEvent.members.filter(...))` or with the exported variant structs instead of the local copies. Keep `StoredMailEvent.payload` as `Schema.Unknown` on the wire so old clients are unaffected.
+- Fix: move `MailEvent`, plus the `MailAccountId`/`MailMessageId` brands and the `MailAccountStatus` union it uses, from packages/mail/src/domain/{events,account}.ts into a new `packages/schema/src/mail/events.ts`. packages/mail then imports them, with no re-export. Type the column `payload: jsonb("payload").$type<typeof MailEvent.Encoded>().notNull()`. In mail-feed.ts, decode with `Schema.Union(...MailEvent.members.filter(...))` or with the exported variant structs instead of the local copies. Keep `StoredMailEvent.payload` as `Schema.Unknown` on the wire so old clients are unaffected.
 - Crosses areas: yes (mail, web)
 - Risk: low ; Test: apps/web/src/mail/mail-feed.test.ts, apps/server/tests/push-changes.integration.test.ts
 - Status: fixed 29fe0a07. MailEvent, MailAccountId, MailMessageId, MailAccountStatus in @avazal/schema/mail-events; mail_events.payload typed as MailEvent.Encoded; web decodes ThreadActionFailed variant; event-feed narrows typed payload; wire payload stays Unknown
 
 ### DB-5: Mail account status tags are listed twice, and the mailbox HTTP contracts type `status` as a bare string
 - Severity: medium
-- Files: packages/schema/src/mail.ts:86-93, packages/mail/src/domain/account.ts:10-17, packages/schema/src/mail.ts:96-101, packages/schema/src/mail-settings.ts:18-27, apps/web/src/components/settings/mailboxes/mailbox-row.tsx:14, apps/web/src/mail/mailbox-status.ts:36
+- Files: packages/schema/src/mail.ts:86-93, packages/mail/src/domain/account.ts:10-17, packages/schema/src/mail.ts:96-101, packages/schema/src/mail/settings.ts:18-27, apps/web/src/components/settings/mailboxes/mailbox-row.tsx:14, apps/web/src/mail/mailbox-status.ts:36
 - Problem: `MailAccountStatusTag` (schema, used for the DB CHECK) restates the six `_tag`s of `MailAccountStatus` (packages/mail) by hand, so adding a status needs two edits that nothing cross-checks. `InboxMailbox.status` and `ConnectedMailbox.status` are `Schema.String`, so the web code compares against untyped literals (`new Set(["Live", "Backfilling", "Degraded"])`, `status === "Backfilling"`) without type checking.
 - Fix: after DB-4 moves `MailAccountStatus` into packages/schema, define `MailAccountStatusTag` next to it and add `satisfies Record<MailAccountStatus["_tag"], null>`, using the same exhaustive-record pattern as contact-interactions.ts. Set `status: MailAccountStatusTag` in `InboxMailbox` and `ConnectedMailbox`. The server only ever writes CHECK-constrained values, so the encoded JSON is unchanged, and the web comparisons become type-checked.
 - Crosses areas: yes (mail, web)
@@ -5059,7 +5059,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-6: Web API clients re-declare request/response schemas that packages/schema already defines
 - Severity: medium
-- Files: apps/web/src/documents/documents-api.ts:19-20, packages/schema/src/documents-api.ts:29-31, packages/schema/src/documents-api.ts:70, apps/web/src/chat/directory-api.ts:42-48, apps/web/src/chat/directory-api.ts:175-178, packages/schema/src/chat.ts:161-166, packages/schema/src/chat-api.ts:723
+- Files: apps/web/src/documents/documents-api.ts:19-20, packages/schema/src/documents/api.ts:29-31, packages/schema/src/documents/api.ts:70, apps/web/src/chat/directory-api.ts:42-48, apps/web/src/chat/directory-api.ts:175-178, packages/schema/src/chat/chat.ts:161-166, packages/schema/src/chat/api/chat.ts:723
 - Problem: `Nodes` and `History` in documents-api.ts are copies of the inline success schemas of `DocumentsApi.list` and `DocumentsApi.history`. `encodeStatus` in directory-api.ts re-declares `MemberStatus` field for field, and `setMyDnd` hand-encodes `DndRequest` (`until.toISOString()`) instead of using the schema.
 - Fix: in documents-api.ts (schema), export `DocumentNodes = Schema.Struct({ nodes: Schema.Array(FileNode) })` and `DocumentHistory`, use them in the endpoints, and import them in the web client. In directory-api.ts, replace the local struct with `Schema.encodeSync(MemberStatus)` and add `encodeDnd = Schema.encodeSync(DndRequest)` for `setMyDnd`.
 - Crosses areas: yes (web)
@@ -5068,7 +5068,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-7: Missing indexes for hot queries (Local follow-up: needs a new migration)
 - Severity: medium
-- Files: packages/db/src/schema/mail/outbox.ts:37-58, packages/ai/src/repositories/live-send.ts:16-61, packages/db/src/schema/mail/messages.ts:42-77, packages/mail/src/repositories/message-lookups.ts:106-121, packages/deliverability/src/services/send-verdicts.ts:151, packages/ai/src/repositories/user-inbound.ts:13-29, packages/db/src/schema/ai/smart-label-overrides.ts:21-38, packages/ai/src/repositories/label-overrides.ts:30-45, packages/db/src/schema/mail/drafts.ts:42-66, packages/ai/src/repositories/draft-proposals.ts:29-53
+- Files: packages/db/src/schema/mail/outbox.ts:37-58, packages/ai/src/repositories/outbox/live-send.ts:16-61, packages/db/src/schema/mail/messages.ts:42-77, packages/mail/src/repositories/messages/message-lookups.ts:106-121, packages/deliverability/src/services/sending/send-verdicts.ts:151, packages/ai/src/repositories/facts/user-inbound.ts:13-29, packages/db/src/schema/ai/smart-label-overrides.ts:21-38, packages/ai/src/repositories/labels/label-overrides.ts:30-45, packages/db/src/schema/mail/drafts.ts:42-66, packages/ai/src/repositories/drafts/draft-proposals.ts:29-53
 - Problem: I checked each against the 0068 snapshot.
   - `liveSend`/`heldSend` filter `mail_outbox` by `(source, source_id)` ordered by `created_at` every time draft context loads, and no index covers `source`/`source_id`.
   - `sentAddressesSince` runs on every send verdict and `userInbound` on label preview. Both filter `mail_messages` by `account_id` plus an `internal_date` range or order, but no `(account_id, internal_date)` index exists, so the whole account is read via the `(account_id, provider_message_id)` prefix.
@@ -5085,7 +5085,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-8: `mail_classifications.labels` is untyped jsonb and is read back with an `as` cast
 - Severity: medium
-- Files: packages/db/src/schema/mail/classifications.ts:15, packages/ai/src/repositories/label-assignments.ts:64-73, packages/schema/src/mail-ai.ts:80-84
+- Files: packages/db/src/schema/mail/classifications.ts:15, packages/ai/src/repositories/labels/label-assignments.ts:64-73, packages/schema/src/mail/ai.ts:80-84
 - Problem: the column is `jsonb("labels").notNull().default([])` with no type, so `writeLabels` reads it as `unknown` and casts it with `stored.labels as LabelProbability[]`. That is an unchecked cast on data from storage, while `chat_events.payload` and `scheduling_preferences.working_hours` use the typed-jsonb pattern.
 - Fix: declare `labels: jsonb("labels").$type<readonly (typeof LabelProbability.Encoded)[]>().notNull().default([])` and remove the cast in label-assignments.ts. This changes types only; there is no migration.
 - Crosses areas: yes (ai)
@@ -5094,7 +5094,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-9: CHECK-constrained enum columns lack `$type`, so about 15 read sites re-decode values the database already guarantees
 - Severity: low
-- Files: packages/db/src/schema/chat/accounts.ts:23, packages/db/src/schema/chat/workspaces.ts:89-102, packages/db/src/schema/chat/later.ts:410, packages/db/src/schema/chat/sidebar-sections.ts:886, packages/db/src/schema/ai/smart-label-overrides.ts:17, packages/db/src/schema/mail/outbox.ts:18-26, packages/db/src/schema/mail/classifications.ts:11, packages/chat/src/repositories/chat-reads.ts:95, packages/chat-sync/src/services/sync-store.ts:30-34, packages/mail/src/repositories/outbox.ts:126, packages/ai/src/repositories/label-overrides.ts:20, packages/ai/src/repositories/ai-store.ts:126
+- Files: packages/db/src/schema/chat/accounts.ts:23, packages/db/src/schema/chat/workspaces.ts:89-102, packages/db/src/schema/chat/later.ts:410, packages/db/src/schema/chat/sidebar-sections.ts:886, packages/db/src/schema/ai/smart-label-overrides.ts:17, packages/db/src/schema/mail/outbox.ts:18-26, packages/db/src/schema/mail/classifications.ts:11, packages/chat/src/repositories/chat-reads.ts:95, packages/chat-sync/src/services/sync-store.ts:30-34, packages/mail/src/repositories/outbox/outbox.ts:126, packages/ai/src/repositories/labels/label-overrides.ts:20, packages/ai/src/repositories/ai-store.ts:126
 - Problem: calendar, contacts, holds and documents tables type their literal columns (`text("kind").$type<EventKind>()`), but the chat and mail tables use plain `text` plus `oneOf` CHECKs. Repositories therefore add `Schema.decodeUnknownSync(ChatAccountStatus | ChatProviderId | WorkspaceStatus | ImportMode | LaterState | SidebarSectionType | OutboxStatus | LabelOverrideMode | StoredTab)` at read time, which is duplicate validation and a throw path that can never be taken.
 - Fix: add `.$type<typeof X.Type>()` to each `oneOf`-guarded text column, using the same literal schema the CHECK already references. Then delete the corresponding `decodeUnknownSync` helpers and fix any insert sites that pass plain `string`. Types only; no migration.
 - Crosses areas: yes (chat, chat-sync, mail, ai)
@@ -5103,7 +5103,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-10: `browserTimeZone` is a browser-only, module-level mutable cache in the shared contract package
 - Severity: low
-- Files: packages/schema/src/zoned-time.ts:63-75, apps/web/src/calendar/calendar-screen.tsx:72, apps/web/src/routes/_authed/calendar.tsx:21, apps/web/src/settings/sending-health-api.ts:9
+- Files: packages/schema/src/time/zoned-time.ts:63-75, apps/web/src/calendar/calendar-screen.tsx:72, apps/web/src/routes/_authed/calendar.tsx:21, apps/web/src/settings/sending-health-api.ts:9
 - Problem: packages/schema holds a `let knownTimeZone` cache built on `Date.now()` and `Intl…resolvedOptions()`. The only users are in apps/web. It is UI-runtime state in a package the server also imports.
 - Fix: move `browserTimeZone` and its cache into `apps/web/src/lib/browser-time-zone.ts` and update the four web imports. zoned-time.ts keeps only the pure date math.
 - Crosses areas: yes (web)
@@ -5112,7 +5112,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-11: `chat-api.ts` (977 lines, 7 API groups) and `mail.ts` (401 lines, 6 groups) mix many contracts in one file
 - Severity: low
-- Files: packages/schema/src/chat-api.ts:241, packages/schema/src/chat-api.ts:316, packages/schema/src/chat-api.ts:487, packages/schema/src/chat-api.ts:749, packages/schema/src/chat-api.ts:892, packages/schema/src/chat-api.ts:941, packages/schema/src/chat-api.ts:967, packages/schema/src/mail.ts:62-405
+- Files: packages/schema/src/chat/api/chat.ts:241, packages/schema/src/chat/api/chat.ts:316, packages/schema/src/chat/api/chat.ts:487, packages/schema/src/chat/api/chat.ts:749, packages/schema/src/chat/api/chat.ts:892, packages/schema/src/chat/api/chat.ts:941, packages/schema/src/chat/api/chat.ts:967, packages/schema/src/mail.ts:62-405
 - Problem: the files are well past the 200-line limit, and each `HttpApiGroup` plus its request/response structs changes for its own reasons. The package already uses one file per group (`chat-channels-api.ts`, `chat-search-api.ts`, `chat-surfaces-api.ts`).
 - Fix: split chat-api.ts into `chat-workspaces-api.ts`, `chat-read-api.ts`, `chat-write-api.ts`, `chat-people-api.ts`, `chat-events-api.ts`, `chat-realtime-api.ts` and `chat-webhooks-api.ts`, and mail.ts into `mail-events-api.ts`, `inbox-api.ts`, `labels-api.ts`, `drafts-api.ts`, `compose-api.ts` and `mail-webhooks-api.ts`. Add each to package.json `exports` and update the imports, with no re-export barrel. Add one group per PR.
 - Crosses areas: yes (all importers of `@avazal/schema/chat-api` and `/mail`)
@@ -5121,16 +5121,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-12: `packages/db/src/schema.ts` lists every table three times (import, export, `schema` object)
 - Severity: low
-- Files: packages/db/src/schema.ts:1-136, packages/db/src/client.ts:5, packages/auth/src/auth.ts:3, packages/db/tests/readable-columns.test.ts:4, packages/keys/tests/sealed-registry.test.ts:2
+- Files: packages/db/src/schema.ts:1-136, packages/db/src/client.ts:5, packages/auth/src/auth.ts:3, packages/db/tests/readable-columns.test.ts:4, apps/server/tests/keys/sealed-registry.test.ts:2
 - Problem: every new table needs three matching edits. Forgetting the `schema` object entry silently drops the table from drizzle's relational config and from the readable-columns and sealed-registry guards. The chat tables already avoid this with `export *` and `...chat`.
 - Fix: replace the per-table imports and the hand-built object with `export * from "./schema/<domain>/<file>"` lines. In client.ts, use `import * as schema from "./schema"`, since drizzle ignores non-table values such as `GMAIL_RESOURCE`. Export `schema` as `export const schema = Object.fromEntries(Object.entries(tables).filter(([, v]) => is(v, PgTable)))` from a namespace import so auth and the tests keep a tables-only object.
 - Crosses areas: yes (auth, keys tests)
-- Risk: medium (better-auth adapter reads the object keys) ; Test: packages/db/tests/readable-columns.test.ts, packages/keys/tests/sealed-registry.test.ts
+- Risk: medium (better-auth adapter reads the object keys) ; Test: packages/db/tests/readable-columns.test.ts, apps/server/tests/keys/sealed-registry.test.ts
 - Status: fixed 880c1302. tables listed once in schema/tables/index.ts; schema object filters PgTables (same 70 keys, drizzle-kit reports no changes)
 
 ### DB-13: Exports with no importer outside their own file
 - Severity: low
-- Files: packages/schema/src/api.ts:7, packages/db/src/config.ts:3, packages/schema/src/principal.ts:18-23, packages/schema/src/refs/object-id.ts:3, packages/schema/src/refs/parsers/gmail.ts:7, packages/schema/src/refs/parsers/avazal.ts:4, packages/schema/src/errors.ts:59, packages/schema/src/chat.ts:43, packages/schema/src/chat-message-import.ts:4, packages/schema/src/chat-sidebar-sections.ts:63, packages/schema/src/chat-profile-photo.ts:22, packages/schema/src/match.ts:4, packages/schema/src/search-query.ts:11, packages/schema/src/zoned-time.ts:9
+- Files: packages/schema/src/api/api.ts:7, packages/db/src/config.ts:3, packages/schema/src/principal.ts:18-23, packages/schema/src/refs/object-id.ts:3, packages/schema/src/refs/parsers/gmail.ts:7, packages/schema/src/refs/parsers/avazal.ts:4, packages/schema/src/errors.ts:59, packages/schema/src/chat/chat.ts:43, packages/schema/src/chat/messages/import.ts:4, packages/schema/src/chat/sidebar/sections.ts:63, packages/schema/src/chat/profile-photo.ts:22, packages/schema/src/match.ts:4, packages/schema/src/search/query.ts:11, packages/schema/src/time/zoned-time.ts:9
 - Problem: knip cannot flag these because every package.json `exports` file counts as an entry. A repo-wide `rg -w` finds no importer for: `HealthResponse` (not even used in-file), `DatabaseConfigShape`, `OBJECT_PREFIXES`, `bracketed`, `APP_ORIGIN`, `PERMISSIONS_RESULT_PATH`, `HISTORY_DAYS`, `MESSAGE_IMPORT_MAX`, `SIDEBAR_SNAPSHOT_MAX_SECTIONS`, `profilePhotoDimensions`, `MatchSpan`, `Phrase`, `LocalDateTime`. Separately, `Owner` is exported only so it can be aliased as `type Session = Owner`, which 100+ files import, so there are two names for one shape.
 - Fix: delete `HealthResponse`. Drop the `export` keyword from the others, which are still used inside their files. Rename the `Owner` schema to `Session` (`export const Session = Schema.Struct(...)`, `export type Session = typeof Session.Type`) and delete the alias.
 - Crosses areas: no
@@ -5142,16 +5142,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-1: A single DB defect permanently kills the Keyring's background sweep and flush fiber
 - Severity: high
-- Files: packages/crypto/src/keyring.ts:87-118, packages/crypto/src/data-key-store-live.ts:20-25, packages/crypto/src/data-key-store-live.ts:77-86
+- Files: packages/crypto/src/keys/keyring.ts:87-118, packages/crypto/src/keys/data-keys/data-key-store-live.ts:20-25, packages/crypto/src/keys/data-keys/data-key-store-live.ts:77-86
 - Problem: `flushAll` only uses `Effect.catchAll`, which catches typed errors. `store.reserveSeals` is `Effect.promise` and `store.rotate` ends in `Effect.orDie`, so any transient Postgres error becomes a defect. That defect ends `Effect.all([cache.sweep, flushAll]).pipe(Effect.repeat(...), Effect.forkScoped)` silently, and from then on nothing periodically wipes expired or retired key material from memory or flushes seal counts. One defective id also stops the flush for every other id in that `forEach`.
 - Fix: In `flushAll`, replace `Effect.catchAll` with `Effect.catchAllCause` and log `summarizeCause(cause)` from `./log-redaction` under the existing "seal count flush failed" message. Also wrap the repeated body (`Effect.all([cache.sweep, flushAll])`) in `Effect.catchAllCause(log)` before `Effect.repeat`, so the sweeper outlives any failure.
 - Crosses areas: no
-- Risk: low ; Test: packages/crypto/tests/keyring.test.ts (add a case: a store whose `reserveSeals` dies once, then advance TestClock and assert the sweep still wipes)
+- Risk: low ; Test: packages/crypto/tests/keys/keyring.test.ts (add a case: a store whose `reserveSeals` dies once, then advance TestClock and assert the sweep still wipes)
 - Status: fixed 6921b778. flushAll catches every cause per key and the sweep body is wrapped in catchAllCause; test with a store whose reserveSeals dies once
 
 ### SEC-2: The membership advisory-lock transaction holds a pool connection while it needs more connections and an outbound HTTP call
 - Severity: high
-- Files: packages/auth/src/ensure-membership.ts:137-195, packages/auth/src/auth.ts:291-298, packages/db/src/client.ts:18
+- Files: packages/auth/src/membership/ensure-membership.ts:137-195, packages/auth/src/auth.ts:291-298, packages/db/src/client.ts:18
 - Problem: `makeEnsureMembership` opens `db.transaction` and takes `pg_advisory_xact_lock`. Inside it, `settleMembership(db, ...)` runs its reads on `db`, not `tx`, so each needs a second pooled connection. `api().createOrganization` goes through better-auth's adapter on the pool, and its `afterCreateOrganization` awaits `billing.register`, an Autumn HTTP POST, while the lock connection is still held. The `pg` Pool uses the defaults (max 10, no acquire timeout). With about 10 first-time users settling at once, every connection is a lock holder waiting for another connection, and the whole server pool deadlocks.
 - Fix: Pass `tx` into `settleMembership` and use it for `existingMember`, `findUser`, `autoJoinOrganizationId` and `findMember`. Add a module-level `Effect.makeSemaphore` (or an equivalent async mutex created in `makeEnsureMembership`) whose permit count is well below the pool max, for example 3, and run the transaction inside it, so lock holders can never use up the pool. Leave the `billing.register` call in place; the semaphore bounds it.
 - Crosses areas: no
@@ -5160,34 +5160,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-3: Concurrent auto-join claims die with a unique-violation defect instead of returning DomainTaken
 - Severity: high
-- Files: packages/auth/src/organization-settings.ts:79-119, packages/db/src/schema/auth/organizations.ts:18
+- Files: packages/auth/src/organizations/organization-settings.ts:79-119, packages/db/src/schema/auth/organizations.ts:18
 - Problem: `setAutoJoin` checks `claimedElsewhere` and then calls `writeDomain`. `organization_auto_join_domain_idx` is unique, so when two workspaces claim the same domain at the same time, the second `UPDATE` throws inside `Effect.promise`. The caller gets a defect (a 500) instead of the typed `DomainTaken` the API declares. The impact is low and only shows when claims race.
-- Fix: Make `writeDomain` an `Effect.tryPromise` and map Postgres code `23505` (walk `cause` the way `isUniqueViolation` does in packages/crypto/src/data-key-store-live.ts:10-18) to `new DomainTaken()`. Other errors stay `orDie`. Keep the pre-check so the common path is unchanged.
+- Fix: Make `writeDomain` an `Effect.tryPromise` and map Postgres code `23505` (walk `cause` the way `isUniqueViolation` does in packages/crypto/src/keys/data-keys/data-key-store-live.ts:10-18) to `new DomainTaken()`. Other errors stay `orDie`. Keep the pre-check so the common path is unchanged.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
 - Status: fixed eb071d8f. writeDomain maps unique violation to DomainTaken (isUniqueViolation moved to @avazal/db/unique-violation); integration test holding a rival claim open returned 500 before, 409 now
 
 ### SEC-4: SealedTables.seal throws KeyDestroyed as an untyped defect and puts the scope in `keyId`
 - Severity: medium
-- Files: packages/crypto/src/sealed-tables.ts:98-126, apps/server/src/worker/destroyed-scope.ts:4-13
+- Files: packages/crypto/src/sealing/sealed-tables.ts:98-126, apps/server/src/worker/destroyed-scope.ts:4-13
 - Problem: `keysFor` turns `KeyDestroyed` into `undefined` and throws away the real error. `seal` then throws `new KeyDestroyed({ keyId: spec.scopeOf(row) })` inside `Effect.map`, so the error arrives as a defect, outside the declared error channel, with a scope string in the `keyId` field. The worker's `finishWhenScopeDestroyed` depends on this defect, so the defect path has to stay, but logs and traces show a scope where a key id belongs.
 - Fix: In `keysFor`, keep the caught error: map to `[scope, Either.left(error)]` or keep a `Map<KeyScope, KeyDestroyed>`. In `seal`, rethrow that original `KeyDestroyed`, which carries the real destroyed key id. Keep it a defect so `destroyed-scope.ts` matches it as before, and keep `open` and `withKeys` treating a destroyed scope as before.
 - Crosses areas: yes (apps/server worker relies on the defect tag; unchanged)
-- Risk: low ; Test: packages/crypto/tests/sealed-tables.test.ts
+- Risk: low ; Test: packages/crypto/tests/sealing/sealed-tables.test.ts
 - Status: fixed 695fca27. seal rethrows the original KeyDestroyed (real key id), still a defect for finishWhenScopeDestroyed
 
 ### SEC-5: The envelope and lookup byte layout is hard-coded a second time in the SQL reseal code
 - Severity: medium
-- Files: packages/crypto/src/table-reseal.ts:23-30, packages/crypto/src/envelope.ts:5-8, packages/crypto/src/data-key-id.ts:6, packages/crypto/src/blind-index.ts:90-99, packages/crypto/src/memory-key-provider.ts:9
+- Files: packages/crypto/src/rotation/table-reseal.ts:23-30, packages/crypto/src/sealing/envelope.ts:5-8, packages/crypto/src/keys/data-keys/data-key-id.ts:6, packages/crypto/src/blind/blind-index.ts:90-99, packages/crypto/src/keys/memory-key-provider.ts:9
 - Problem: `table-reseal.ts` defines `KEY_ID_LENGTH = 16`, `ENVELOPE_KEY_AT = 2` (version byte, then key id) and `LOOKUP_KEY_AT = 1` (lookup hash prefix) by hand. These copy `KEY_ID_BYTES` and the private header layout in `envelope.ts` and `blind-index.ts`. `MASTER_ID_BYTES = Buffer.alloc(16)` copies `KEY_ID_BYTES` as well. A layout change in one file would leave rotation silently matching no rows, so old keys would never reseal and never get destroyed.
 - Fix: Export `ENVELOPE_KEY_ID_OFFSET = 1` from `envelope.ts` (use it in `envelopeKeyId` and `openEnvelope`) and `LOOKUP_KEY_ID_OFFSET = 0` from `blind-index.ts`. In `table-reseal.ts`, derive the SQL positions as `offset + 1` and the length from `KEY_ID_BYTES`. In `memory-key-provider.ts`, use `Buffer.alloc(KEY_ID_BYTES)`. The values are identical, so the format does not change.
 - Crosses areas: no
-- Risk: low ; Test: packages/crypto/tests/cipher.test.ts, packages/deliverability/tests/key-rotation.integration.test.ts
+- Risk: low ; Test: packages/crypto/tests/sealing/cipher.test.ts, packages/deliverability/tests/key-rotation.integration.test.ts
 - Status: fixed b47495b2. ENVELOPE_KEY_ID_OFFSET / LOOKUP_KEY_ID_OFFSET exported, reseal SQL and memory master id derived; golden-vector test proves values sealed by the previous build open and hash the same
 
 ### SEC-6: KeyRotation reseals through hand-written async loops inside Effect.promise
 - Severity: medium
-- Files: packages/crypto/src/key-rotation.ts:46-73, packages/crypto/src/table-reseal.ts:100-134
+- Files: packages/crypto/src/rotation/key-rotation.ts:46-73, packages/crypto/src/rotation/table-reseal.ts:100-134
 - Problem: `reseal` and `referenced` are `Effect.promise(async () => { for ... while ... await })`. A DB error, or an `OpenError` or `SealError` thrown by `openRow` or `sealRow`, becomes an anonymous defect with no span and no table name, though `step` declares only `KeyUnavailable`. The loops also cannot be interrupted between batches.
 - Fix: Make `resealBatch` and `referencesKey` return `Effect`s (`Effect.tryPromise` around the drizzle calls). Rewrite `reseal` with `Effect.iterate` or `Effect.loop` over `tablesOf(scope)`, keeping the `limit - resealed` budget. Rewrite `referenced` with `Effect.findFirst` / `Effect.exists`. Add `Effect.annotateLogs({ table: spec.name })` and keep failures as defects so job retry behaviour does not change.
 - Crosses areas: no
@@ -5196,7 +5196,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-7: Every rotation step loads every retired key in the database to inspect one key
 - Severity: medium
-- Files: packages/crypto/src/key-rotation.ts:75-90, packages/crypto/src/keyring.ts:200-216, packages/crypto/src/data-key-store.ts:21
+- Files: packages/crypto/src/rotation/key-rotation.ts:75-90, packages/crypto/src/keys/keyring.ts:200-216, packages/crypto/src/keys/data-keys/data-key-store.ts:21
 - Problem: `oldKeyOf` calls `keyring.retiredBy(now)`, which selects all retired, undestroyed rows across all scopes, and then `.find`s the ticket's key. Rotation jobs run up to 50 steps per run, so each step pays a full scan, and the cost grows with the number of tenants.
 - Fix: Add `Keyring.retiredKey(id): Effect<Option<RetiredKey>>` built on the existing `DataKeyStore.byId`, returning `Some` when `retiredAt !== null && destroyedAt === null`. Use it in `oldKeyOf`. The `Retired`/`Gone` decision stays the same.
 - Crosses areas: no
@@ -5205,7 +5205,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-8: Slack OAuth effects run on a bare default runtime, outside the app's redacting logger and tracer
 - Severity: medium
-- Files: packages/auth/src/chat-providers.ts:20-21, packages/auth/src/chat-providers.ts:25-39, packages/auth/src/auth.ts:105-106, packages/auth/src/auth.ts:254
+- Files: packages/auth/src/connections/chat-providers.ts:20-21, packages/auth/src/connections/chat-providers.ts:25-39, packages/auth/src/auth.ts:105-106, packages/auth/src/auth.ts:254
 - Problem: `chat-providers.ts` defines its own `run = Effect.runPromise(effect.pipe(Effect.provide(FetchHttpClient.layer)))`. Token exchange, identify and guest-revoke effects therefore bypass `RedactedLoggerLive`, the app's tracer and log annotations, and `makeAuth` already holds the app runtime's `run`.
 - Fix: Change `chatProviders(config)` to `chatProviders(config, run)`, where `run` comes from `makeAuth` and is `Runtime.runPromise(runtime)` composed with `Effect.provide(FetchHttpClient.layer)`. Thread it through `slackProvider` and `slackConnectProvider`. Update packages/auth/tests/chat-providers.test.ts and slack-connect-provider.test.ts to pass `Effect.runPromise`.
 - Crosses areas: no
@@ -5223,7 +5223,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-10: auth.ts (352 lines) mixes provider config, hooks, raw session SQL and workspace branding
 - Severity: medium
-- Files: packages/auth/src/auth.ts:124-146, packages/auth/src/auth.ts:148-183, packages/auth/src/membership.ts:51-54
+- Files: packages/auth/src/auth.ts:124-146, packages/auth/src/auth.ts:148-183, packages/auth/src/membership/membership.ts:51-54
 - Problem: `linkOrganization` writes a drizzle query on `schema.session` inline in the betterAuth wiring, and `brandWorkspace` holds branding orchestration. Both are separate responsibilities in a file past 200 lines. `makeResolveMember(db, makeEnsureMembership(db, () => auth.api))` is also wired twice (auth.ts and membership.ts).
 - Fix: Move the session-token lookup into `ensure-membership.ts` as `sessionOrganizationId(db, token, userId)`. Move `brandWorkspace` into a `workspace-branding.ts` that takes `organizationBrand` and an adapter-update callback. Export one `makeMemberResolver(db, api)` from `ensure-membership.ts` and use it in both auth.ts and membership.ts.
 - Crosses areas: no
@@ -5232,7 +5232,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-11: `readRefreshToken` returns errors as values and drops their cause
 - Severity: medium
-- Files: packages/auth/src/connections.ts:72-104
+- Files: packages/auth/src/connections/connections.ts:72-104
 - Problem: `readRefreshToken` returns either a `Redacted` or an error instance, and `fromStoredRefreshToken` tells them apart with `Redacted.isRedacted`. Its `catch: () => new TokenUnavailable({ reason: "refresh token unreadable" })` discards the cause, so a DB outage and a `symmetricDecrypt` failure (wrong `BETTER_AUTH_SECRET`) look the same and nothing is logged.
 - Fix: Rewrite as `Effect.gen`: `Effect.tryPromise` for `$context` and `findAccountByProviderId`, then `yield* new ConnectionNotFound()` or `new TokenUnavailable({ reason: "no refresh token" })` as typed failures, and a separate `Effect.tryPromise` around `symmetricDecrypt` whose catch logs the error tag (never the value) and fails with the same "refresh token unreadable" reason. The reason strings do not change.
 - Crosses areas: no
@@ -5250,7 +5250,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-13: Banned `//` comments and a comment block over three lines
 - Severity: low
-- Files: packages/billing/src/services/autumn-billing.ts:85, packages/auth/src/brand-profile.ts:78-80, packages/auth/src/brand-profile.ts:128, packages/auth/src/device-session.ts:20-25
+- Files: packages/billing/src/services/autumn-billing.ts:85, packages/auth/src/organizations/brand-profile.ts:78-80, packages/auth/src/organizations/brand-profile.ts:128, packages/auth/src/device-session.ts:20-25
 - Problem: Four `//` line comments, and a five-line `/** */` JSDoc that breaks the three-line limit.
 - Fix: Convert each to a single `/* */` of at most three lines that keeps only the "why" (the Autumn unlimited-balance quirk; why monochrome glyphs are inverted; why multi-session needs the current session added). Drop the "what" in brand-profile.ts:128, since `brandableDomain` already states it.
 - Crosses areas: no
@@ -5259,7 +5259,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-14: blind-index calls `liveKey` an extra time for its side effect alone
 - Severity: low
-- Files: packages/crypto/src/blind-index.ts:49, packages/crypto/src/blind-index.ts:83
+- Files: packages/crypto/src/blind/blind-index.ts:49, packages/crypto/src/blind/blind-index.ts:83
 - Problem: `indexTerms` and `queryHashes` call `liveKey(material, material.search, ...)` and discard the result, but the very next statement always reaches `hashTerm`, which already calls `liveKey` before any cache lookup. The eviction check therefore runs twice.
 - Fix: Delete the two standalone `liveKey(...)` statements. `hashTerm` still raises `SealError`/`OpenError` for evicted material first, and the hashes are unchanged.
 - Crosses areas: no
@@ -5268,7 +5268,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-15: The `Keep` branch of planMembership cannot be reached from production code
 - Severity: low
-- Files: packages/auth/src/membership-plan.ts:3-30, packages/auth/src/ensure-membership.ts:150-161
+- Files: packages/auth/src/membership/membership-plan.ts:3-30, packages/auth/src/membership/ensure-membership.ts:150-161
 - Problem: The only caller, `settleMembership`, always passes `existingOrganizationId: undefined`, because it has already returned when an existing member was found. The `Keep` variant and `case "Keep"` are dead code.
 - Fix: Remove `existingOrganizationId` from `MembershipFacts`, the `Keep` variant and its case in `settleMembership`. Update packages/auth/tests/membership-plan.test.ts.
 - Crosses areas: no
@@ -5286,7 +5286,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-17: packages/keys keeps services in `repositories/`, and organization-keys.ts is named after the wrong thing
 - Severity: low
-- Files: packages/keys/src/repositories/organization-keys.ts:9, packages/keys/src/repositories/key-lifecycle-live.ts:22, packages/keys/package.json:6-12
+- Files: packages/keys/src/repositories/organization-keys.ts:9, apps/server/src/keys/repositories/key-lifecycle-live.ts:22, packages/keys/package.json:6-12
 - Problem: `organization-keys.ts` exports `OrganizationDeletionLive`. That module and `key-lifecycle-live.ts` are service layers, not repositories.
 - Fix: Move them to `src/services/organization-deletion-live.ts` and `src/services/key-lifecycle-live.ts`, and update the package.json `exports` targets. Keep the export keys (`./organization-keys`, `./key-lifecycle-live`) or rename them along with their importers.
 - Crosses areas: yes (apps/server imports these subpaths)
@@ -5295,20 +5295,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-18: keyring.ts (228 lines) combines seal accounting with key lookup and destruction
 - Severity: low
-- Files: packages/crypto/src/keyring.ts:49-118
+- Files: packages/crypto/src/keys/keyring.ts:49-118
 - Problem: Seal counters, flush-and-rotate-on-threshold and the sweep fiber sit in the same file as the scope and key-id lookups and destruction, and the file is over the 200-line limit.
 - Fix: Extract `makeSealAccounting(store, rotate)` (the `counters` map, `counterOf`, `flush`, `flushAll`) into `seal-accounting.ts`, following the pattern of `scope-cache.ts` and `scope-loader.ts`. Apply this together with SEC-1.
 - Crosses areas: no
-- Risk: low ; Test: packages/crypto/tests/keyring.test.ts
+- Risk: low ; Test: packages/crypto/tests/keys/keyring.test.ts
 - Status: fixed 6921b778. seal counters, flush and flushAll extracted to seal-accounting.ts
 
 ### SEC-19: KMS calls retry on errors that cannot succeed
 - Severity: low
-- Files: packages/crypto/src/kms-key-provider.ts:17-20, packages/crypto/src/kms-key-provider.ts:61-65
+- Files: packages/crypto/src/keys/kms-key-provider.ts:17-20, packages/crypto/src/keys/kms-key-provider.ts:61-65
 - Problem: `send` retries every rejection three times with backoff, including `AccessDeniedException`, `InvalidCiphertextException`, `IncorrectKeyException` and `NotFoundException`. That makes four KMS calls and adds latency before `KeyUnavailable` surfaces, on paths such as `Cipher.open` and the healthz probe.
 - Fix: Use `Effect.retry({ schedule: RETRY, while: (error) => isTransient(error.cause) })`, where `isTransient` checks the SDK error `name` against throttling, `KMSInternalException`, `DependencyTimeoutException` and network errors (`$retryable`).
 - Crosses areas: no
-- Risk: low ; Test: packages/crypto/tests/kms.integration.test.ts
+- Risk: low ; Test: packages/crypto/tests/keys/kms.integration.test.ts
 - Status: fixed 21b6b534. KMS send retries only while the SDK error name is not a permanent one (access denied, invalid ciphertext, wrong/missing/disabled key, invalid state); unit test added
 
 
@@ -5316,7 +5316,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-1: Deferred jobs ignore the requested delay on every third deferral (FIFO main queue)
 - Severity: high
-- Files: packages/jobs/src/job-queue.ts:198-212, packages/jobs/src/job-queue.ts:133-151, infra/server.sh:440, packages/keys/src/repositories/key-lifecycle-live.ts:52-55, apps/server/src/worker/worker-live.ts:159-166
+- Files: packages/jobs/src/job-queue.ts:198-212, packages/jobs/src/job-queue.ts:133-151, infra/server.sh:440, apps/server/src/keys/repositories/key-lifecycle-live.ts:52-55, apps/server/src/worker/worker-live.ts:159-166
 - Problem: When `receiveCount >= 3`, `defer` re-sends the body and deletes the original, and drops `after`. The production MAIL queue is FIFO (`mail-sync.fifo`), where `send` never sets a delay, so the copy is visible at once. Every third `Outcome.Defer` therefore runs straight away: `RateLimited` retries hit Google again inside `retryAfter`, and key rotation waiting on KMS (`RETRY_UNAVAILABLE` = 1 min) retries immediately. The integration test only checks the first deferral's timing.
 - Fix: Keep the payload body unchanged and put the deadline in an SQS message attribute. On re-send, set `MessageAttributes: { deferUntil: <epoch ms from Clock + after> }`. Add `MessageAttributeNames: ["deferUntil"]` to `ReceiveMessageCommand`. In `settle`, if `deferUntil` is still in the future, call `defer(message, receiveCount, remaining)` without calling `handle`, and carry the attribute on any further re-send. For standard queues, also pass `delaySeconds: Duration.toSeconds(after)` to the re-send. Messages already queued have no attribute, so they decode and run as they do now.
 - Crosses areas: no
@@ -5325,7 +5325,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-2: Web Risk counts any non-2xx response as "safe" and caches it for 5 minutes
 - Severity: high
-- Files: packages/deliverability/src/services/google-web-risk.ts:51-72, packages/deliverability/src/services/google-web-risk.ts:74-91
+- Files: packages/deliverability/src/services/web-risk/google-web-risk.ts:51-72, packages/deliverability/src/services/web-risk/google-web-risk.ts:74-91
 - Problem: `http.execute` does not filter by status. A 403/429/5xx body like `{"error":{...}}` decodes as `SearchResponse` with no `threat`, because excess keys are ignored. The URL is then cached as safe for `SAFE_FOR` and no warning is logged. A bad key or exhausted quota quietly turns off the `unsafe_link` block.
 - Fix: Pipe the response through `HttpClientResponse.filterStatusOk` (or `HttpClient.filterStatusOk(http)` when building the client) before `schemaBodyJson`. The error then reaches the existing `catchAll`, which logs and returns `false` without caching.
 - Crosses areas: no
@@ -5343,8 +5343,8 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-4: Web Risk HTTP call has no timeout and sits on the send path
 - Severity: high
-- Files: packages/deliverability/src/services/google-web-risk.ts:51-72, packages/deliverability/src/services/send-verdicts.ts:144-164, packages/deliverability/src/services/send-guard.ts:9-15
-- Problem: `SendVerdicts.review` waits for `webRisk.unsafe(...)` inside `Effect.all`, and `SendGuardLive` runs it before AI sends and replies (packages/ai/src/services/send-reply.ts, compose.ts). `FetchHttpClient` has no default timeout, so one stalled connection to Google holds up the send with no limit. The DNS resolver next to it has an explicit `DNS_RESOLVER_TIMEOUT_MS`.
+- Files: packages/deliverability/src/services/web-risk/google-web-risk.ts:51-72, packages/deliverability/src/services/sending/send-verdicts.ts:144-164, packages/deliverability/src/services/sending/send-guard.ts:9-15
+- Problem: `SendVerdicts.review` waits for `webRisk.unsafe(...)` inside `Effect.all`, and `SendGuardLive` runs it before AI sends and replies (packages/ai/src/services/compose/send-reply.ts, compose.ts). `FetchHttpClient` has no default timeout, so one stalled connection to Google holds up the send with no limit. The DNS resolver next to it has an explicit `DNS_RESOLVER_TIMEOUT_MS`.
 - Fix: Add `Effect.timeout(WEB_RISK_TIMEOUT)` (for example 3 seconds, from `WebRiskConfig` with a default) inside `search`. The timeout then falls into the existing `catchAll` and the link stays unflagged, as on any other failure.
 - Crosses areas: yes (ai: the send-reply/compose callers)
 - Risk: low ; Test: needs characterisation test (fake Fetch that never resolves; assert `unsafe` returns `[]` within the timeout under TestClock)
@@ -5352,16 +5352,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-5: Sending-health "changed" detection reads the previous state outside the write transaction
 - Severity: medium
-- Files: packages/deliverability/src/services/sending-health.ts:294-325, packages/deliverability/src/repositories/sending-domains.ts:128-169
+- Files: packages/deliverability/src/services/sending/sending-health.ts:294-325, packages/deliverability/src/repositories/sending-domains.ts:128-169
 - Problem: `check` reads `previous` with `domains.get` and compares states in the service, then `save` upserts in a separate transaction. A user `domain` check and the `checkAll` cron on the same domain can both see the same `previous`. That appends duplicate `sending_health.changed` events, or misses one, so the last event disagrees with the stored state.
 - Fix: Move the comparison into `SendingDomains.save`. Inside the transaction, `select checks ... for update` the existing row. Compute `changed` with `summarise(previous).state !== summarise(checks).state`, and append events only then. Have `save` return `{ domain, changed }` so the service logs. Always pass `accounts` (cheap, already loaded by `mailboxesOn`).
 - Crosses areas: no
-- Risk: medium ; Test: packages/deliverability/tests/sending-health.integration.test.ts (add a concurrent double-check case asserting one event)
+- Risk: medium ; Test: packages/deliverability/tests/health/sending-health.integration.test.ts (add a concurrent double-check case asserting one event)
 - Status: fixed 987132fd. save locks the row and decides changed + events in one transaction; concurrent-check test asserts one event
 
 ### JOB-6: Web Risk cache grows without bound and copies the whole map on every lookup
 - Severity: medium
-- Files: packages/deliverability/src/services/google-web-risk.ts:32-36, packages/deliverability/src/services/google-web-risk.ts:42, packages/deliverability/src/services/google-web-risk.ts:74-83
+- Files: packages/deliverability/src/services/web-risk/google-web-risk.ts:32-36, packages/deliverability/src/services/web-risk/google-web-risk.ts:42, packages/deliverability/src/services/web-risk/google-web-risk.ts:74-83
 - Problem: `Ref<Map<string, Cached>>` never evicts expired entries, so every distinct link in every draft stays in memory for the life of the process. `Ref.update(cache, current => new Map(current).set(...))` also copies the whole map on each miss, so cost grows quadratically with process lifetime. Two concurrent lookups of the same URL both call the API.
 - Fix: Replace it with `Cache.makeWith({ capacity: N, lookup: search, timeToLive: Exit.match({ onSuccess: (c) => c.expiresAt - now, onFailure: () => 0 }) })`. Use `Cache.get(url)` in `lookup`. The `Cached` interface and the manual expiry check go away.
 - Crosses areas: no
@@ -5370,7 +5370,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-7: Web Risk failure log can contain the user's draft links
 - Severity: medium
-- Files: packages/deliverability/src/services/google-web-risk.ts:85-90
+- Files: packages/deliverability/src/services/web-risk/google-web-risk.ts:85-90
 - Problem: `annotateLogs({ reason: String(error) })`. For an `HttpClientError`, `message` includes `methodAndUrl`, and the URL carries `uri=<draft link>` in its query. User draft content therefore reaches the logs, under a `reason` key that the redactor does not cover.
 - Fix: Log `failure: summarizeCause(Cause.fail(error))` (the error tag only), the same pattern as packages/jobs/src/job-queue.ts:233-239. If the endpoint is wanted, use `redactUrl` from `@avazal/crypto/log-redaction`.
 - Crosses areas: no
@@ -5388,20 +5388,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-9: `check-domain` script copies the DNS gather loop from SendingHealth
 - Severity: medium
-- Files: packages/deliverability/scripts/check-domain.ts:8-25, packages/deliverability/src/services/sending-health.ts:40-41, packages/deliverability/src/services/sending-health.ts:255-278
+- Files: packages/deliverability/scripts/check-domain.ts:8-25, packages/deliverability/src/services/sending/sending-health.ts:40-41, packages/deliverability/src/services/sending/sending-health.ts:255-278
 - Problem: The script copies the `MAX_LOOKUP_ROUNDS = 12` / `pendingLookups` / `Effect.either(resolve)` round loop. The copy is already drifting: it runs sequentially, with no concurrency limit and no span. A change to lookup rounds now has to be made in two places.
 - Fix: Move `gather` into its own module (for example `src/services/dns-answers.ts`, `gatherAnswers(domain): Effect<DnsAnswers, never, DnsResolver>`). Use it from `SendingHealthLive` and from the script.
 - Crosses areas: no
-- Risk: low ; Test: packages/deliverability/tests/dns-checks.test.ts, sending-health.integration.test.ts
+- Risk: low ; Test: packages/deliverability/tests/dns/dns-checks.test.ts, sending-health.integration.test.ts
 - Status: fixed 987132fd. gather loop moved to services/dns-answers.ts, used by SendingHealth and check-domain script
 
 ### JOB-10: Ramp history is computed for every mailbox even when warm-up is off, with one query per outbox entry
 - Severity: medium
-- Files: packages/deliverability/src/services/sending-health.ts:195-238, packages/deliverability/src/services/sending-health.ts:147, packages/deliverability/src/services/ramp-histories.ts:52-86
+- Files: packages/deliverability/src/services/sending/sending-health.ts:195-238, packages/deliverability/src/services/sending/sending-health.ts:147, packages/deliverability/src/services/sending/ramp-histories.ts:52-86
 - Problem: `pacingOf` always calls `ramps.history` for every mailbox. `toHealth` then throws the result away unless `sending.warmUp` is set. `history` also runs `Effect.filter(entries, isNewContact)`, which is one `knownAddresses` query per outbox entry in the 8-day window. Every overview or domain view therefore pays N mailboxes × M sends in DB round trips for data that is never used.
 - Fix: In `pacingOf`, skip the `ramps.history`/`rampProgress` loop when `!sending.warmUp` and return `ramps: []` (the output is unchanged). Run the `Effect.filter` in `RampHistories.history` with `{ concurrency: N }` or batch the lookups.
 - Crosses areas: no
-- Risk: low ; Test: packages/deliverability/tests/sending-health.integration.test.ts
+- Risk: low ; Test: packages/deliverability/tests/health/sending-health.integration.test.ts
 - Status: fixed 987132fd. ramp history skipped unless warm-up is on; new-contact lookups run 4 at a time
 
 ### JOB-11: `JOB_TIMEOUT_SECONDS` is read outside the queue config and invalid values are silently swallowed
@@ -5424,7 +5424,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-13: Recipient-domain DNS failures are silently treated as reachable
 - Severity: low
-- Files: packages/deliverability/src/services/send-verdicts.ts:115-122
+- Files: packages/deliverability/src/services/sending/send-verdicts.ts:115-122
 - Problem: `receives` ends with `Effect.orElseSucceed(() => true)`. Failing open is right here, but no log is written, so a broken resolver quietly disables the `recipient_domain_unreachable` block.
 - Fix: Replace it with `Effect.catchAll((error) => Effect.logDebug("recipient domain lookup failed").pipe(Effect.annotateLogs({ domain, reason: error.reason }), Effect.as(true)))`.
 - Crosses areas: no
@@ -5433,7 +5433,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-14: Postmaster stats pagination is an unbounded hand-written loop
 - Severity: low
-- Files: packages/deliverability/src/services/google-postmaster.ts:300-314
+- Files: packages/deliverability/src/services/postmaster/google-postmaster.ts:300-314
 - Problem: A mutable `do { … } while (pageToken !== undefined)` keeps paging for as long as the API keeps returning a token. A token that repeats would loop forever inside the `pullAll` cron.
 - Fix: Use `Stream.paginateChunkEffect(undefined, (token) => statsPage(...).pipe(Effect.map((p) => [Chunk.fromIterable(p.stats), Option.fromNullable(p.next)])))` with `Stream.take`/a page cap (for example 20), then `Stream.runCollect`.
 - Crosses areas: no
@@ -5442,16 +5442,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### JOB-15: `postmasterMailbox` selection lives in the SendingHealth service and is imported by the Postmaster service
 - Severity: low
-- Files: packages/deliverability/src/services/sending-health.ts:87-101, packages/deliverability/src/services/postmaster.ts:28
+- Files: packages/deliverability/src/services/sending/sending-health.ts:87-101, packages/deliverability/src/services/postmaster/postmaster.ts:28
 - Problem: A pure selection rule is exported from a 454-line service module. `PostmasterLive` imports it from there, which ties one service module to another for domain logic.
 - Fix: Move `postmasterMailbox` (and `postmasterView`/`toHealth`) into `src/domain/` (for example `domain/postmaster-mailbox.ts`, `domain/domain-health.ts`) and import it from there in both services.
 - Crosses areas: no
-- Risk: low ; Test: packages/deliverability/tests/sending-health.integration.test.ts
+- Risk: low ; Test: packages/deliverability/tests/health/sending-health.integration.test.ts
 - Status: fixed 987132fd. postmasterMailbox/postmasterView/toHealth moved to domain/domain-health.ts
 
 ### JOB-16: Files over 200 lines that mix responsibilities
 - Severity: low
-- Files: packages/deliverability/src/services/sending-health.ts:1-454, packages/deliverability/src/domain/spf.ts:1-408, packages/jobs/src/job-queue.ts:1-332, packages/deliverability/src/services/google-postmaster.ts:1-331, packages/deliverability/src/domain/postmaster.ts:1-299, packages/deliverability/src/domain/verdict.ts:1-290
+- Files: packages/deliverability/src/services/sending/sending-health.ts:1-454, packages/deliverability/src/domain/dns/spf.ts:1-408, packages/jobs/src/job-queue.ts:1-332, packages/deliverability/src/services/postmaster/google-postmaster.ts:1-331, packages/deliverability/src/domain/postmaster.ts:1-299, packages/deliverability/src/domain/verdict.ts:1-290
 - Problem: `sending-health.ts` mixes view shaping, DNS gathering, history/pacing reads and orchestration. `spf.ts` mixes the RFC 7208 walk with `HealthItem` copy. `job-queue.ts` mixes SQS transport calls, heartbeat/settle policy and layers. `google-postmaster.ts` mixes response schemas with the client.
 - Fix: Split along these seams: `spf-evaluation.ts` / `spf-item.ts`; `google-postmaster-schema.ts` for the response schemas; `job-queue.ts` → `sqs-ops.ts` (send/remove/changeVisibility/receive) + `job-queue.ts` (consume/settle) + layers; `sending-health.ts` → domain view (JOB-15) + `dns-answers.ts` (JOB-9). Moves only, no logic changes.
 - Crosses areas: no
@@ -5464,7 +5464,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: The port file exports `ANY_HOST`, `DnsRecords` and `TestDnsResolver`, which are used only by tests and apps/server/tests/worker-harness.ts, so test fixtures ship in the production entry point.
 - Fix: Move them to `src/ports/test-dns-resolver.ts`, add a `./test-dns-resolver` export, and update the two importers. This follows packages/jobs/src/test-job-queue.ts.
 - Crosses areas: yes (apps/server tests import)
-- Risk: low ; Test: packages/deliverability/tests/sending-health.integration.test.ts
+- Risk: low ; Test: packages/deliverability/tests/health/sending-health.integration.test.ts
 - Status: fixed 987132fd. TestDnsResolver/ANY_HOST/DnsRecords moved to ports/test-dns-resolver.ts (./test-dns-resolver export)
 
 ### JOB-18: `isoDate` is exported but only used in its own file
@@ -5508,7 +5508,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-1: Draft writers take row locks in opposite orders, so concurrent writes can deadlock
 - Severity: high
-- Files: packages/ai/src/repositories/draft-rows.ts:220, packages/ai/src/repositories/draft-rows.ts:233, packages/ai/src/repositories/draft-rows.ts:237, packages/ai/src/repositories/draft-proposals.ts:77, packages/ai/src/repositories/draft-proposals.ts:90, packages/ai/src/repositories/draft-outbox.ts:130, packages/ai/src/repositories/draft-rows.ts:139, packages/ai/src/repositories/draft-status-writes.ts:35, packages/mail/src/repositories/events.ts:50
+- Files: packages/ai/src/repositories/drafts/draft-rows.ts:220, packages/ai/src/repositories/drafts/draft-rows.ts:233, packages/ai/src/repositories/drafts/draft-rows.ts:237, packages/ai/src/repositories/drafts/draft-proposals.ts:77, packages/ai/src/repositories/drafts/draft-proposals.ts:90, packages/ai/src/repositories/drafts/draft-outbox.ts:130, packages/ai/src/repositories/drafts/draft-rows.ts:139, packages/ai/src/repositories/drafts/draft-status-writes.ts:35, packages/mail/src/repositories/sync/events.ts:50
 - Problem: `writeGenerated`, `writeStatus` and `completeDraftSend` lock the `mail_accounts` row (`lockAccount`) before they touch `mail_drafts`. `writeAcceptance`, `markTaken` and `releaseDraftOutbox` update `mail_drafts` first and only take the account row inside `appendEvents` (`UPDATE mail_accounts SET event_seq`). When two of these run on the same draft at the same time, Postgres can detect a deadlock and abort one transaction, and `Effect.promise` turns that abort into a defect. `writeAcceptance` also has no row guard: it appends `draft.changed` even when its UPDATE matched no rows.
 - Fix: Call `await lockAccount(tx, accountId)` as the first statement in the `writeAcceptance`, `markTaken` and `releaseDraftOutbox` transactions. `releaseDraftOutbox` does not have the account id up front, so add `accountId` to `DraftOutboxRef` (callers already have it) or select it before the update. In `writeAcceptance`, add `.returning({ id })` and call `appendDraftEvent` only when a row was updated, the same way `markTaken` and `writeStatus` already do.
 - Crosses areas: no
@@ -5517,7 +5517,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-2: Every inbox load runs N+1 spam lookups with unbounded concurrency, which can drain the DB pool
 - Severity: high
-- Files: packages/ai/src/repositories/spam-candidates.ts:136, packages/ai/src/repositories/spam-candidates.ts:158, packages/ai/src/repositories/ai-store.ts:229, packages/ai/src/services/inbox.ts:100, packages/db/src/client.ts:18
+- Files: packages/ai/src/repositories/labels/spam-candidates.ts:136, packages/ai/src/repositories/labels/spam-candidates.ts:158, packages/ai/src/repositories/ai-store.ts:229, packages/ai/src/services/inbox.ts:100, packages/db/src/client.ts:18
 - Problem: `Inbox.page` calls `rescueThreads` on every request, whatever folder is open, because it needs `rescue.length`. `spamCandidates` runs `Effect.forEach(..., { concurrency: "unbounded" })` over every spam thread from the last 30 days. Each one issues a `heardFrom` query and often a `wroteTo` query. With hundreds of spam threads, a single page load queues hundreds of queries on the default 10-connection `pg` Pool and starves all other requests.
 - Fix: Replace `"unbounded"` with a small fixed bound, for example a `SPAM_LOOKUP_CONCURRENCY = 4` constant. This keeps behaviour identical. A follow-up could fold `heardFrom` into a single set-based query.
 - Crosses areas: no
@@ -5526,7 +5526,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-3: Keyring and KMS sealing runs inside DB transactions while the account row lock is held
 - Severity: medium
-- Files: packages/ai/src/repositories/draft-status-writes.ts:34, packages/ai/src/repositories/draft-status-writes.ts:36, packages/ai/src/repositories/draft-proposals.ts:77, packages/ai/src/repositories/draft-rows.ts:220, packages/ai/src/repositories/run-effect.ts:3
+- Files: packages/ai/src/repositories/drafts/draft-status-writes.ts:34, packages/ai/src/repositories/drafts/draft-status-writes.ts:36, packages/ai/src/repositories/drafts/draft-proposals.ts:77, packages/ai/src/repositories/drafts/draft-rows.ts:220, packages/ai/src/repositories/run-effect.ts:3
 - Problem: `writeStatus` takes `lockAccount` and then `await run(sealed.seal(...))`, so a keyring load (and possibly a KMS call) happens while the account row is locked FOR UPDATE. That blocks sync and every other event writer for the account. `markTaken` and `writeAcceptance` also seal inside the transaction. In all three, the seal input comes only from the arguments, not from rows read in the transaction. `saveDraftEdit`, `attachDraftOutbox` and `updateLabel` already seal before opening the transaction.
 - Fix: In these three functions, convert to `Effect.gen`. Run `const [cells] = yield* sealed.seal(...)` first, then `Effect.promise(() => db.transaction(...))` with only the SQL inside. Drop the `run` parameter where it is no longer needed, and update the `DraftStoreLive` call sites. `writeGenerated` and `completeDraftSend` depend on rows read in the transaction and stay as they are.
 - Crosses areas: no
@@ -5535,7 +5535,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-4: Classification rows read from jsonb/text columns are cast with `as`, not decoded
 - Severity: medium
-- Files: packages/ai/src/domain/supersedes.ts:10, packages/ai/src/domain/supersedes.ts:38, packages/ai/src/repositories/classification-writes.ts:29, packages/ai/src/repositories/classification-writes.ts:34, packages/ai/src/repositories/classification-writes.ts:47, packages/ai/src/repositories/classification-writes.ts:52, packages/ai/src/repositories/label-assignments.ts:27, packages/ai/src/repositories/label-assignments.ts:71, packages/ai/src/repositories/draft-context.ts:76, packages/ai/src/repositories/ai-store.ts:154
+- Files: packages/ai/src/domain/drafts/supersedes.ts:10, packages/ai/src/domain/drafts/supersedes.ts:38, packages/ai/src/repositories/labels/classification-writes.ts:29, packages/ai/src/repositories/labels/classification-writes.ts:34, packages/ai/src/repositories/labels/classification-writes.ts:47, packages/ai/src/repositories/labels/classification-writes.ts:52, packages/ai/src/repositories/labels/label-assignments.ts:27, packages/ai/src/repositories/labels/label-assignments.ts:71, packages/ai/src/repositories/drafts/draft-context.ts:76, packages/ai/src/repositories/ai-store.ts:154
 - Problem: `mail_classifications.labels` is untyped `jsonb`, and `source` and `tab` are `text`. The repository casts them (`row as StoredClassification`, `stored.labels as LabelProbability[]`, `existing as LabelProbability[]`). `StoredClassification.labels` is typed `unknown` and cast again in the domain. Separately, `draft-context.latestTab` casts the tab to `StoredTab`, while `ai-store` decodes the same column with `decodeTab`. The "existing classification" select is also written twice, in `existingClassification` and inside `writeClassification`.
 - Fix: Define `StoredClassification` as a `Schema.Struct` with `labels: Schema.Array(LabelProbability)`, `source: ClassificationSource` and `tab: StoredTab`, and derive the type from it. Add one `storedClassification(db: Db | Tx, messageId)` that selects `storedColumns` and decodes. Use it in `existingClassification`, `writeClassification` and `writeLabels`. Remove the casts in `supersedes.ts` and `label-assignments.ts`. In `draft-context.latestTab`, use `Schema.decodeUnknownSync(StoredTab)`. In `ai-store.toThreadFacts`, decode `label_ids` with `Schema.Array(SmartLabelId)`.
 - Crosses areas: no
@@ -5553,7 +5553,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-6: Four stores in this package re-implement the traced `Effect.promise` helper that chat already has
 - Severity: medium
-- Files: packages/ai/src/repositories/ai-store.ts:164, packages/ai/src/repositories/draft-store.ts:91, packages/ai/src/repositories/compose-store.ts:71, packages/ai/src/repositories/label-store.ts:93, packages/chat/src/repositories/traced-query.ts:3, packages/mail/src/repositories/outbox.ts:182, packages/deliverability/src/repositories/sending-domains.ts:65
+- Files: packages/ai/src/repositories/ai-store.ts:164, packages/ai/src/repositories/drafts/draft-store.ts:91, packages/ai/src/repositories/compose/compose-store.ts:71, packages/ai/src/repositories/labels/label-store.ts:93, packages/chat/src/repositories/traced-query.ts:3, packages/mail/src/repositories/outbox/outbox.ts:182, packages/deliverability/src/repositories/sending-domains.ts:65
 - Problem: Each store defines `const query = <A>(name, run) => Effect.promise(run).pipe(Effect.withSpan(\`Store.${name}\`))`. This is the same as `tracedQuery` in `packages/chat`, and the same helper is copied again in mail and deliverability.
 - Fix: Move `tracedQuery` into `@avazal/db` (for example `packages/db/src/traced-query.ts`, with a package export). Replace each local `query` with `const query = tracedQuery("AiStore")` and the matching name in the other stores. Span names stay the same.
 - Crosses areas: yes (packages/db, packages/chat, packages/mail, packages/deliverability)
@@ -5562,16 +5562,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-7: Gmail label predicates are hand-written SQL while `@avazal/mail/provider-labels` has helpers for them
 - Severity: medium
-- Files: packages/ai/src/repositories/owner-replies.ts:50, packages/ai/src/repositories/spam-candidates.ts:50, packages/ai/src/repositories/spam-candidates.ts:66, packages/ai/src/repositories/spam-candidates.ts:106, packages/ai/src/repositories/sender-overrides.ts:129, packages/mail/src/repositories/provider-labels.ts:3
+- Files: packages/ai/src/repositories/facts/owner-replies.ts:50, packages/ai/src/repositories/labels/spam-candidates.ts:50, packages/ai/src/repositories/labels/spam-candidates.ts:66, packages/ai/src/repositories/labels/spam-candidates.ts:106, packages/ai/src/repositories/labels/sender-overrides.ts:129, packages/mail/src/repositories/messages/provider-labels.ts:3
 - Problem: ``sql`'SENT' = ANY(${mailMessage.providerLabels})` `` is written by hand in two places, even though `isSent` exists and is already imported elsewhere in this folder (`thread-facts.ts`). The `'SPAM'` and `'INBOX'` checks are also inline literals with no shared helper.
-- Fix: Use `isSent(mailMessage.providerLabels)` in `owner-replies.ts:50` and `spam-candidates.ts:106`. Add `inSpam` and `inInbox` helpers to `packages/mail/src/repositories/provider-labels.ts` that return the same SQL text, and use them in `spam-candidates.ts:50` and `:66`, `sender-overrides.ts:129` and `mail/thread-summaries.ts:95`.
+- Fix: Use `isSent(mailMessage.providerLabels)` in `owner-replies.ts:50` and `spam-candidates.ts:106`. Add `inSpam` and `inInbox` helpers to `packages/mail/src/repositories/messages/provider-labels.ts` that return the same SQL text, and use them in `spam-candidates.ts:50` and `:66`, `sender-overrides.ts:129` and `mail/thread-summaries.ts:95`.
 - Crosses areas: yes (packages/mail)
 - Risk: low ; Test: tests/spam.integration.test.ts, tests/draft-reply.integration.test.ts
 - Status: fixed 978b228b. isSent/hasLabel(INBOX/SPAM) replace hand-written label SQL in owner-replies, sender-overrides, spam-candidates (943e2760); SPAM added to ProviderLabel
 
 ### AIR-8: Unreachable `cells === undefined` branches after `sealed.seal`, one of which reports success without writing
 - Severity: low
-- Files: packages/crypto/src/sealed-tables.ts:112, packages/ai/src/repositories/member-settings.ts:61, packages/ai/src/repositories/compose-rows.ts:89, packages/ai/src/repositories/draft-outbox.ts:62, packages/ai/src/repositories/draft-outbox.ts:108, packages/ai/src/repositories/draft-proposals.ts:87, packages/ai/src/repositories/draft-rows.ts:166, packages/ai/src/repositories/draft-rows.ts:230, packages/ai/src/repositories/draft-status-writes.ts:48, packages/ai/src/repositories/draft-status-writes.ts:103, packages/ai/src/repositories/label-overrides.ts:93, packages/ai/src/repositories/label-rows.ts:184, packages/ai/src/repositories/sender-overrides.ts:88
+- Files: packages/crypto/src/sealing/sealed-tables.ts:112, packages/ai/src/repositories/settings/member-settings.ts:61, packages/ai/src/repositories/compose/compose-rows.ts:89, packages/ai/src/repositories/drafts/draft-outbox.ts:62, packages/ai/src/repositories/drafts/draft-outbox.ts:108, packages/ai/src/repositories/drafts/draft-proposals.ts:87, packages/ai/src/repositories/drafts/draft-rows.ts:166, packages/ai/src/repositories/drafts/draft-rows.ts:230, packages/ai/src/repositories/drafts/draft-status-writes.ts:48, packages/ai/src/repositories/drafts/draft-status-writes.ts:103, packages/ai/src/repositories/labels/label-overrides.ts:93, packages/ai/src/repositories/labels/label-rows.ts:184, packages/ai/src/repositories/labels/sender-overrides.ts:88
 - Problem: `SealedTables.seal` maps every input row to one sealed row, and throws a defect if a key is gone. A one-row call therefore never returns an empty array. Even so, 12 call sites branch on `cells === undefined`, and the fallbacks disagree: `return false`, `return 0`, `return`, `Effect.die`, and `writeSettings` returns `settings` as if it had saved them. `updateLabel` folds the impossible case into `NotFound`.
 - Fix: Add a `sealOne` helper to `SealedTablesShape`, or a small local `Effect.map(sealed.seal(t, [row]), ([cells]) => cells!)`, equivalent to `Array.headNonEmpty`, that returns a non-optional row. Remove the dead branches. In `updateLabel`, change the condition to `if (!previous)`.
 - Crosses areas: yes (packages/crypto, if `sealOne` is added there)
@@ -5580,7 +5580,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-9: The markup-stripping regexes and sequence are copied in two domain files
 - Severity: low
-- Files: packages/ai/src/domain/neutralize.ts:1, packages/ai/src/domain/neutralize.ts:41, packages/ai/src/domain/prompt-thread.ts:14, packages/ai/src/domain/prompt-thread.ts:18
+- Files: packages/ai/src/domain/prompts/neutralize.ts:1, packages/ai/src/domain/prompts/neutralize.ts:41, packages/ai/src/domain/prompts/prompt-thread.ts:14, packages/ai/src/domain/prompts/prompt-thread.ts:18
 - Problem: `HTML_COMMENT`, `HTML_TAG` and `ZERO_WIDTH` are byte-for-byte identical in both files, and both files run the same three `.replace` calls in the same order.
 - Fix: Export `stripMarkup(text)` from `neutralize.ts` (the comment, tag and zero-width replaces). Use it at the start of `neutralizeInstructions`, and have `asData` call it before the `<`/`>` escaping. Delete the copies in `prompt-thread.ts`.
 - Crosses areas: no
@@ -5589,16 +5589,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-10: The gap-token regex is defined three times
 - Severity: low
-- Files: packages/ai/src/domain/draft-text.ts:8, packages/ai/src/domain/check-draft.ts:58, packages/schema/src/mail-ai.ts:150
+- Files: packages/ai/src/domain/drafts/draft-text.ts:8, packages/ai/src/domain/drafts/check-draft.ts:58, packages/schema/src/mail/ai.ts:150
 - Problem: `/\{\{gap:(\d+)\}\}/g` is declared privately in `@avazal/schema/mail-ai` (behind `gapTokenIds`), again in `draft-text.ts`, and in `check-draft.ts` without the capture group. If the token format changes, all three have to change together.
-- Fix: Export `GAP_TOKEN` from `packages/schema/src/mail-ai.ts` and import it in both domain files. The capture group does not affect `check-draft`'s `replace(GAP_TOKEN, " ")`.
+- Fix: Export `GAP_TOKEN` from `packages/schema/src/mail/ai.ts` and import it in both domain files. The capture group does not affect `check-draft`'s `replace(GAP_TOKEN, " ")`.
 - Crosses areas: yes (packages/schema)
 - Risk: low ; Test: tests/draft-text.test.ts, tests/check-draft.test.ts
 - Status: fixed 0946a536. GAP_TOKEN exported from @avazal/schema/mail-ai, imported by draft-text and check-draft
 
 ### AIR-11: The `RunEffect` type is a third copy of the same bridge type
 - Severity: low
-- Files: packages/ai/src/repositories/run-effect.ts:3, packages/mail/src/repositories/events.ts:19, packages/chat/src/repositories/apply-context.ts:25
+- Files: packages/ai/src/repositories/run-effect.ts:3, packages/mail/src/repositories/sync/events.ts:19, packages/chat/src/repositories/apply/apply-context.ts:25
 - Problem: `<A>(effect: Effect.Effect<A>) => Promise<A>` is declared as `RunEffect` here, as `Sealing["run"]` in mail and inline in chat. This package also has a 3-line file whose only content is that type.
 - Fix: Export `RunEffect` once, from `@avazal/mail/event-log` next to `Tx`, which every draft repository already imports from. Use it for `Sealing.run` and in chat. Delete `run-effect.ts`.
 - Crosses areas: yes (packages/mail, packages/chat)
@@ -5616,7 +5616,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-13: `listLabels` is a pass-through wrapper around `ownedLabels`
 - Severity: low
-- Files: packages/ai/src/repositories/label-rows.ts:107, packages/ai/src/repositories/label-rows.ts:121
+- Files: packages/ai/src/repositories/labels/label-rows.ts:107, packages/ai/src/repositories/labels/label-rows.ts:121
 - Problem: `listLabels(db, sealed, userId)` only calls `ownedLabels(db, sealed, userId)`. It adds a name and nothing else.
 - Fix: Rename `ownedLabels` to `listLabels` and export it (its signature already accepts `Db | Tx`). Update `lockedLabels` and `label-store.ts`.
 - Crosses areas: no
@@ -5625,7 +5625,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-14: Two different `ownedDraft` exports in the same folder
 - Severity: low
-- Files: packages/ai/src/repositories/compose-rows.ts:101, packages/ai/src/repositories/draft-rows.ts:93, packages/ai/src/repositories/compose-outbox.ts:7
+- Files: packages/ai/src/repositories/compose/compose-rows.ts:101, packages/ai/src/repositories/drafts/draft-rows.ts:93, packages/ai/src/repositories/compose/compose-outbox.ts:7
 - Problem: In `compose-rows.ts`, `ownedDraft` is a SQL predicate for compose drafts. In `draft-rows.ts`, `ownedDraft` is an Effect that loads and opens a reply draft. Same name, different kind and different table.
 - Fix: Rename the compose predicate to `ownedCompose` in `compose-rows.ts` and `compose-outbox.ts`.
 - Crosses areas: no
@@ -5634,7 +5634,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIR-15: thread-facts.ts is 442 lines and has four responsibilities
 - Severity: low
-- Files: packages/ai/src/repositories/thread-facts.ts:80, packages/ai/src/repositories/thread-facts.ts:172, packages/ai/src/repositories/thread-facts.ts:261, packages/ai/src/repositories/thread-facts.ts:310
+- Files: packages/ai/src/repositories/facts/thread-facts.ts:80, packages/ai/src/repositories/facts/thread-facts.ts:172, packages/ai/src/repositories/facts/thread-facts.ts:261, packages/ai/src/repositories/facts/thread-facts.ts:310
 - Problem: One file holds the raw thread SQL, the sealed-cell opening and assembly (`openThreads`), the batched sender-override lookup (`senderActions`) and the contact reply-hours lookup (`replyHours`). That is more than twice the size limit in code-standards.
 - Fix: Move `senderActions` and `overrideKey` to `repositories/thread-sender-actions.ts`, and `replyHours` to `repositories/thread-reply-hours.ts`. Keep `storedThreads`, `openThreads` and the three exported entry points in `thread-facts.ts`.
 - Crosses areas: no
@@ -5646,52 +5646,52 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIS-1: SendAs alias lookup failures are swallowed with no log, in three copies
 - Severity: high
-- Files: packages/ai/src/services/owner-aliases.ts:13, packages/ai/src/services/thread-draft.ts:16-25, packages/ai/src/services/draft-reply.ts:217, packages/ai/src/domain/should-draft.ts:53-56
+- Files: packages/ai/src/services/owner-aliases.ts:13, packages/ai/src/services/drafts/thread-draft.ts:16-25, packages/ai/src/services/drafts/draft-reply.ts:217, packages/ai/src/domain/drafts/should-draft.ts:53-56
 - Problem: `SendAs.aliases` fails with `ProviderError`. All three call sites throw the error away (`Effect.option` / `Effect.orElseSucceed(() => [])`) and log nothing. When it fails, `toDraftFacts` gets no alias emails, so mail sent to an alias hits `owner_not_in_to`. The draft is then skipped silently (draft-trigger, draft-reply). Reply drafts also lose their signature, and `draftRecipients` can address the owner's own alias. Nothing records why. `thread-draft.ts` also copies the `aliasEmails` mapping by hand.
 - Fix: in `owner-aliases.ts`, add one `optionalAliases(sendAs, accountId)` that runs `sendAs.aliases(accountId).pipe(Effect.tapError((error) => Effect.logWarning("send-as aliases unavailable").pipe(Effect.annotateLogs({ accountId, reason: error._tag }))), Effect.option)`. Make `ownerAliases` map over it. Use it in `draft-reply.ts:217`. In `thread-draft.ts`, use it too, with `Option.getOrElse(() => [])`, and build `ownAddresses` from `aliasEmails`. The only behaviour change is the new warning log.
 - Crosses areas: no
-- Risk: low ; Test: packages/ai/tests/draft-reply.integration.test.ts, packages/ai/tests/smart-labels.integration.test.ts (label-harness `NoSendAs` already exercises the failure path)
+- Risk: low ; Test: packages/ai/tests/drafts/draft-reply.integration.test.ts, packages/ai/tests/labels/smart-labels.integration.test.ts (label-harness `NoSendAs` already exercises the failure path)
 - Status: fixed 482e5097. optionalAliases logs "send-as aliases unavailable" with accountId/reason, used by ownerAliases, draft-reply and thread-draft
 
 ### AIS-2: Smart label create/update fails after commit and makes up to 5,000 SQS sends inside the request
 - Severity: high
-- Files: packages/ai/src/services/smart-labels.ts:96-113, packages/ai/src/services/thread-label.ts:12-21, packages/ai/src/services/ai-queue.ts:59-73, packages/jobs/src/job-queue.ts:68
+- Files: packages/ai/src/services/classification/smart-labels.ts:96-113, packages/ai/src/services/classification/thread-label.ts:12-21, packages/ai/src/services/queue/ai-queue.ts:59-73, packages/jobs/src/job-queue.ts:68
 - Problem: `save` writes the label, then calls `backfill` inside the same HTTP request. `backfill` enqueues up to `BACKFILL_LIMIT = 5000` labels-only jobs, one SQS `send` per job at concurrency 10. If any send fails, the request returns `Transient`, but the label already exists. A client retry of `create` then gets `LabelNameTaken`. The 5,000 round trips also stretch request latency.
 - Fix: (a) after the write succeeds, stop backfill failures from failing the request: `backfill(owner).pipe(Effect.tapErrorCause(Effect.logWarning), Effect.ignore)`, or fork it with `Effect.forkDaemon` plus the same log. Drop `Transient` from `create`/`update` in `SmartLabelsShape`; removing an error case keeps the API compatible. (b) Add a `sendBatch` to `JobQueueShape` (SQS `SendMessageBatch`, 10 per call). Use it in `enqueueAiJobs` with the same body and `deduplicationId`, so payloads stay unchanged.
 - Crosses areas: yes (packages/jobs for `sendBatch`)
-- Risk: medium ; Test: packages/ai/tests/smart-labels.integration.test.ts (add a case where the queue fails after create)
+- Risk: medium ; Test: packages/ai/tests/labels/smart-labels.integration.test.ts (add a case where the queue fails after create)
 - Status: fixed 6f5f5b1f. JobQueue.sendBatch (SendMessageBatch x10) used by enqueueAiJobs; label save logs backfill queue failures instead of failing; Transient dropped from create/update (route catch removed); integration tests added
 
 ### AIS-3: The pipeline test harness re-implements the AI worker and skips `classifyAttempt`
 - Severity: medium
-- Files: packages/ai/tests/pipeline-harness.ts:249-283, apps/server/src/worker/ai-worker-live.ts:14-23
+- Files: packages/ai/tests/pipeline/pipeline-harness.ts:249-283, apps/server/src/worker/ai-worker-live.ts:14-23
 - Problem: `runWorkers` copies the production AI job dispatch, but calls `classifier.classify(job)` where production calls `classifier.classifyAttempt(job, delivery.receiveCount)`. The pipeline and bench runs therefore never take the retry-then-fallback path that production takes, and the two dispatchers can drift further apart.
 - Fix: export one `runAiJob = (delivery: Delivery) => Effect<Outcome, ..., Classifier | DraftReply>` from packages/ai, for example `src/services/ai-jobs.ts` holding the body of `AiWorkerLive.run`. Use it in both `AiWorkerLive` and `runWorkers`.
 - Crosses areas: yes (apps/server worker)
-- Risk: low ; Test: packages/ai/tests/pipeline.integration.test.ts, apps/server/tests/first-run.integration.test.ts
+- Risk: low ; Test: packages/ai/tests/pipeline/pipeline.integration.test.ts, apps/server/tests/first-run.integration.test.ts
 - Status: fixed f36ab2e7. runAiJob in @avazal/ai/ai-jobs used by AiWorkerLive and pipeline harness (harness now uses classifyAttempt)
 
 ### AIS-4: Hand-rolled `eventually`/`wait` polling loop is duplicated across packages
 - Severity: medium
-- Files: packages/ai/tests/pipeline.integration.test.ts:26-46, apps/server/tests/worker-harness.ts:285-306
+- Files: packages/ai/tests/pipeline/pipeline.integration.test.ts:26-46, apps/server/tests/worker-harness.ts:285-306
 - Problem: two near-identical copies of a `for (;;)` loop built on `Date.now()` and a `setTimeout` promise. Only the timeout default (20s vs 15s) and the bigint-safe JSON differ. This is exactly the hand-rolled timing code that `code-standards` bans.
 - Fix: add `eventually` to `packages/testing` (e.g. `src/eventually.ts`) as `probe.pipe(Effect.repeat({ schedule: Schedule.spaced("100 millis"), until: done }), Effect.timeoutFail({ duration, onTimeout: ... }), Effect.orDie)`, keeping the bigint-safe message. Import it from both places and delete both copies.
 - Crosses areas: yes (apps/server tests, packages/testing)
-- Risk: low ; Test: packages/ai/tests/pipeline.integration.test.ts, apps/server integration suite
+- Risk: low ; Test: packages/ai/tests/pipeline/pipeline.integration.test.ts, apps/server integration suite
 - Status: rejected. already fixed on main (9f45b9ed shared eventually from packages/testing)
 
 ### AIS-5: Model and Jev failure reasons are dropped before they are logged
 - Severity: medium
-- Files: packages/ai/src/services/draft-model.ts:95-103, packages/ai/src/services/slot-acceptances.ts:17-21, packages/ai/src/services/meeting-requests.ts:23-27, packages/ai/src/services/classify.ts:216-247
+- Files: packages/ai/src/services/drafts/draft-model.ts:95-103, packages/ai/src/services/scheduling/slot-acceptances.ts:17-21, packages/ai/src/services/scheduling/meeting-requests.ts:23-27, packages/ai/src/services/classification/classify.ts:216-247
 - Problem: `DraftModel` maps every non-malformed `AiError` to `DraftModelFailed({ reason: error._tag })`, which drops the description, HTTP status and cause. The two `catchAll` fallbacks then log `reason: error._tag`, which is always "DraftModelFailed" or "DraftMalformed", so even the remaining `reason` field is lost. `classifyAttempt` ignores the `JevError` it catches, and `fallback` logs "model kept failing" without its `reason`.
 - Fix: in draft-model, build `reason` from `error._tag` plus `error.message`. In slot-acceptances and meeting-requests, annotate `{ error: error._tag, reason: error.reason }`. In classify, pass `error.reason` into `fallback` and annotate the warning with it.
 - Crosses areas: no
-- Risk: low ; Test: packages/ai/tests/slot-acceptance.test.ts, packages/ai/tests/meeting-request.test.ts, packages/ai/tests/classify.integration.test.ts
+- Risk: low ; Test: packages/ai/tests/scheduling/slot-acceptance.test.ts, packages/ai/tests/scheduling/meeting-request.test.ts, packages/ai/tests/labels/classify.integration.test.ts
 - Status: fixed d6c179cd. DraftModelFailed reason includes AiError message; slot/meeting fallbacks log error+reason; classifier fallback logs Jev reason
 
 ### AIS-6: Service layer runs DB queries and decodes stored columns
 - Severity: medium
-- Files: packages/ai/src/services/mail-settings.ts:27-58, packages/ai/src/repositories/mail-settings-rows.ts:17, packages/ai/src/repositories/ai-store.ts:125, packages/ai/src/services/inbox.ts:50-52, packages/ai/src/services/inbox.ts:79
+- Files: packages/ai/src/services/mail-settings.ts:27-58, packages/ai/src/repositories/settings/mail-settings-rows.ts:17, packages/ai/src/repositories/ai-store.ts:125, packages/ai/src/services/inbox.ts:50-52, packages/ai/src/services/inbox.ts:79
 - Problem: `MailSettingsLive` takes `Database` and calls `Effect.promise(() => ownedMailboxes(db, owner))` itself. It also decodes the stored `action` column with its own `decodeUnknownSync(SenderOverride)`, a copy of the one in ai-store.ts:125. The sibling `ownedSenderOverrides` is already an Effect repository. `Inbox` likewise decodes the stored `attachments` JSON column (`decodeReceived`) in the service.
 - Fix: turn `ownedMailboxes` into an Effect repository like `ownedSenderOverrides` (`Effect.gen` that yields `Database` and returns `(owner) => Effect`). Move the row-to-`ConnectedMailbox` mapping and the `SenderOverride` decode into mail-settings-rows.ts. Have `MailSettingsLive` depend only on repositories. Move `decodeReceived` into the message-facts repository so `StoredMessage.attachments` is already typed.
 - Crosses areas: no (repositories are in AI area REP if split; note for that auditor)
@@ -5700,20 +5700,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIS-7: Thread-to-prompt mapping is copied three times, and the backtest copy differs from production
 - Severity: medium
-- Files: packages/ai/src/services/draft-reply.ts:62-68, packages/ai/evals/backtest.ts:145-153, packages/ai/evals/draft-input.ts:25-31
+- Files: packages/ai/src/services/drafts/draft-reply.ts:62-68, packages/ai/evals/backtest.ts:145-153, packages/ai/evals/draft-input.ts:25-31
 - Problem: each file builds `PromptMessage[]` by hand. Production uses `displayName(parseAddress(fromAddress))` and the stored `fromOwner`. `backtest.ts` passes the raw `from_address` header as `from` and decides `fromOwner` with a case-sensitive `=== owner` compare. Backtest prompts therefore differ from production prompts, which defeats the point of the backtest.
 - Fix: add `toPromptMessage({ at, fromAddress, fromOwner, text })` to `src/domain/prompt-thread.ts` and use it in draft-reply. In backtest, compute `fromOwner` from lowercased emails and call the same helper. In draft-input, call it with `formatAddress(message.from)`. Production output is unchanged; only the backtest prompt changes, to match production.
 - Crosses areas: no
-- Risk: low ; Test: packages/ai/tests/prompt.test.ts, packages/ai/tests/eval-fixtures.test.ts
+- Risk: low ; Test: packages/ai/tests/prompts/prompt.test.ts, packages/ai/tests/eval-fixtures.test.ts
 - Status: fixed 51d60082. toPromptMessage in domain/prompt-thread used by draft-reply, backtest (now display names + case-insensitive owner) and draft eval input
 
 ### AIS-8: Jev HTTP calls have no timeout, and the label preview runs them inside the request
 - Severity: medium
-- Files: packages/ai/src/services/jev.ts:86-114, packages/ai/src/services/label-preview.ts:54-64, packages/ai/src/services/smart-labels.ts:144-149
+- Files: packages/ai/src/services/jev/jev.ts:86-114, packages/ai/src/services/classification/label-preview.ts:54-64, packages/ai/src/services/classification/smart-labels.ts:144-149
 - Problem: `makeJev.post` executes the request with no `Effect.timeout`. AI jobs are capped by the job-queue timeout (packages/jobs/src/job-queue.ts:230), but `SmartLabels.preview` scores 50 messages (concurrency 5) inside an HTTP request. Each call can retry on 429 four times. One hung upstream connection holds the request open with no limit.
 - Fix: in `post`, add `Effect.timeoutFail({ duration: config.timeout, onTimeout: () => new JevError({ reason: "jev timeout" }) })` before the retry. Add `timeout: Config.duration("JEV_TIMEOUT")` with a default (e.g. 15 seconds) to `JevConfig` and to `makeJevMemory`'s config.
 - Crosses areas: no
-- Risk: low ; Test: packages/ai/tests/jev.test.ts (add a delayed jev-memory case)
+- Risk: low ; Test: packages/ai/tests/jev/jev.test.ts (add a delayed jev-memory case)
 - Status: fixed d356d91b. Jev attempts time out after JEV_TIMEOUT (default 15s) with JevError "jev timeout"; test added
 
 ### AIS-9: Duplicate `toThreadRow` fallback with an `as ThreadRow` cast
@@ -5722,7 +5722,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `toThreadRow(facts, at) ?? toThreadRow({ ...facts, override: SKIPPED_AS }, at)` appears twice. The `thread` copy hides the `null` with `as ThreadRow`.
 - Fix: add `shownThreadRow(facts, at)` to `domain/thread-rows.ts`, which applies the `Move updates` fallback. Use it in both places. In `thread`, return `undefined` when it gives `null` instead of casting.
 - Crosses areas: no
-- Risk: low ; Test: packages/ai/tests/thread-rows.test.ts
+- Risk: low ; Test: packages/ai/tests/facts/thread-rows.test.ts
 - Status: fixed 943e2760. shownThreadRow in domain/thread-rows; Inbox.thread returns undefined instead of casting null
 
 ### AIS-10: Inbox.page runs independent queries one after another
@@ -5731,21 +5731,21 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `mailboxes`, `labels`, `inboxThreads`, `composeStore.count` and `rescueThreads` do not depend on each other but run in sequence, so the page waits for five round trips in a row on every inbox load.
 - Fix: `const { mailboxes, labels, threads, composeDrafts, rescued } = yield* Effect.all({...}, { concurrency: "unbounded" })`, keeping the same arguments. Compute `sortSince(at)` once.
 - Crosses areas: no
-- Risk: low ; Test: packages/ai/tests/thread-state.integration.test.ts, packages/ai/tests/sealed-mail-reads.integration.test.ts
+- Risk: low ; Test: packages/ai/tests/facts/thread-state.integration.test.ts, packages/ai/tests/security/sealed-mail-reads.integration.test.ts
 - Status: fixed 943e2760. Inbox.page runs mailboxes/labels/threads/compose count/rescue with Effect.all
 
 ### AIS-11: DraftId/ComposeDraftId source-id decoders are repeated in three services
 - Severity: low
-- Files: packages/ai/src/services/outbox-holds.ts:9, packages/ai/src/services/outbox-sources-live.ts:9-10, packages/ai/src/services/send-undo.ts:32-40
+- Files: packages/ai/src/services/outbox/outbox-holds.ts:9, packages/ai/src/services/outbox/outbox-sources-live.ts:9-10, packages/ai/src/services/compose/send-undo.ts:32-40
 - Problem: three files each decode an outbox `sourceId` into `DraftId`/`ComposeDraftId` with their own decoders.
 - Fix: add `domain/outbox-source-id.ts` with `draftSourceId` and `composeSourceId` (both `Schema.decodeUnknownOption`). Use them in all three files; send-undo maps `None` to its NotFound error with `Effect.mapError`/`Option.match`.
 - Crosses areas: no
-- Risk: low ; Test: packages/ai/tests/outbox-holds.test.ts
+- Risk: low ; Test: packages/ai/tests/pipeline/outbox-holds.test.ts
 - Status: fixed a4e87c2b. domain/outbox-source-id draftSourceId/composeSourceId used by outbox-holds, outbox-sources-live, send-undo
 
 ### AIS-12: Exports nothing outside their own file uses
 - Severity: low
-- Files: packages/ai/src/services/ai-queue.ts:21, packages/ai/src/services/classify.ts:32, packages/ai/src/services/draft-model.ts:13, packages/ai/src/services/draft-model-scripted.ts:13, packages/ai/src/services/jev.ts:15, packages/ai/src/services/jev.ts:69, packages/ai/src/services/jev.ts:143, packages/ai/src/services/classify-facts.ts:36-43
+- Files: packages/ai/src/services/queue/ai-queue.ts:21, packages/ai/src/services/classification/classify.ts:32, packages/ai/src/services/drafts/draft-model.ts:13, packages/ai/src/services/drafts/draft-model-scripted.ts:13, packages/ai/src/services/jev/jev.ts:15, packages/ai/src/services/jev/jev.ts:69, packages/ai/src/services/jev/jev.ts:143, packages/ai/src/services/classification/classify-facts.ts:36-43
 - Problem: `AiQueueConfig`, `ClassifyMode`, `DEFAULT_DRAFT_MODEL`, `SCRIPTED_DRAFT_MODEL`, `JEV_INPUT_USD_PER_MILLION_TOKENS`, `JEV_RETRY`, `JevConfig`, `LabelOutcome` and `ClassifyOutcome` are exported, but nothing outside their own file uses them (checked with rg over packages and apps). Knip misses them because package.json `exports` makes these files public entry points.
 - Fix: remove the `export` keyword from each.
 - Crosses areas: no
@@ -5754,16 +5754,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### AIS-13: draft-reply.ts is 303 lines and does four jobs
 - Severity: low
-- Files: packages/ai/src/services/draft-reply.ts:86-200
+- Files: packages/ai/src/services/drafts/draft-reply.ts:86-200
 - Problem: one layer closure holds slot-reply acceptance (`openProposal`, `acceptReply`), meeting proposal (`requestFor`, `proposeTimes`), prompt assembly and generation/persistence. That is past the 200-line split point.
 - Fix: move `openProposal` and `acceptReply` into `slot-acceptances.ts` as `acceptSlotReply(context, timeZone, ownAddresses)`, and `requestFor`/`proposeTimes` into `meeting-requests.ts`. Both take `DraftStore`/`Proposals` from context. `DraftReplyLive.run` keeps only the orchestration.
 - Crosses areas: no
-- Risk: low ; Test: packages/ai/tests/scheduling-draft.integration.test.ts, packages/ai/tests/draft-reply.integration.test.ts
+- Risk: low ; Test: packages/ai/tests/scheduling/scheduling-draft.integration.test.ts, packages/ai/tests/drafts/draft-reply.integration.test.ts
 - Status: fixed 51d60082. acceptSlotReply moved to slot-acceptances, proposeTimes to meeting-requests; draft-reply 303 -> 173 lines
 
 ### AIS-14: Span names don't follow `Service.method`
 - Severity: low
-- Files: packages/ai/src/services/slot-acceptances.ts:7, packages/ai/src/services/meeting-requests.ts:11, packages/ai/src/services/classify-facts.ts:145, packages/ai/src/services/classify-facts.ts:152, packages/ai/src/services/draft-attempts.ts:103
+- Files: packages/ai/src/services/scheduling/slot-acceptances.ts:7, packages/ai/src/services/scheduling/meeting-requests.ts:11, packages/ai/src/services/classification/classify-facts.ts:145, packages/ai/src/services/classification/classify-facts.ts:152, packages/ai/src/services/drafts/draft-attempts.ts:103
 - Problem: spans are named `classifySlotReply`, `extractMeetingRequest`, `Classify.facts` and `Classify.labels` (the service is `Classifier`). `generateChecked` uses a `DraftReply.` span although it is not a `DraftReply` method.
 - Fix: rename to `DraftReply.classifySlotReply`, `DraftReply.extractMeetingRequest`, `Classifier.facts` and `Classifier.labels`. Check any trace dashboards that filter on the old names.
 - Crosses areas: no
@@ -5802,7 +5802,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### INF-1: ObjectRefs.search drops a timed-out kind with no log
 - Severity: high
-- Files: packages/refs/src/object-refs.ts:14, packages/refs/src/object-refs.ts:104-108
+- Files: packages/schema/src/refs/object-refs.ts:14, packages/schema/src/refs/object-refs.ts:104-108
 - Problem: Each kind's search runs through `Effect.timeout("1 second")`, then `Effect.option`, then `Option.getOrElse(() => [])`. Every kind's error channel is `never`, so the only failure caught here is the timeout. A slow kind (mail threads, documents, calendar, chat) therefore disappears from mention/ref search results without a log line, a span attribute or a metric. Nobody can tell "no matches" apart from "the documents kind timed out".
 - Fix: Replace `Effect.option` and `Effect.map(Option.getOrElse(...))` with `Effect.catchTag("TimeoutException", () => Effect.logWarning("ObjectRefs.search kind timed out").pipe(Effect.annotateLogs({ kind: index, timeout: KIND_SEARCH_TIMEOUT }), Effect.as([])))`. Use the index from `Effect.forEach`, or add a `name` to `ObjectKindShape` if one is wanted. Results stay the same (still `[]`); only a warning is added.
 - Crosses areas: yes (SRV: apps/server/src/layers/refs.ts wires the kinds)
@@ -5822,10 +5822,10 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: medium
 - Files: apps/server/src/dev/chat-sandbox-surfaces.ts:10, apps/server/src/dev/chat-sandbox-provider.ts:18, apps/server/src/layers/chat-providers.ts:7, apps/server/src/dev/seed/chat/seed-chat.ts:8, apps/server/package.json:67, apps/web/package.json:63, packages/testing/package.json:16-19
 - Problem: `app.ts` → `layers/chat-providers.ts` → `dev/chat-sandbox-provider.ts` → `@avazal/testing/chat-board-surfaces` is a static import chain in the server runtime, but `@avazal/testing` is a devDependency of `apps/server`. The image only boots because the Dockerfile's `bun install` also installs dev deps. A `--production` install, or a future slimmer image, fails at module load. The cause is that `packages/testing` mixes two jobs. One is test infrastructure (pg, aws-sdk, jose, `TestDatabase`, `TestQueue`). The other is roughly 1,775 lines of chat design fixtures (`chat-boards`, `chat-board-builders`, `chat-board-blocks`, `chat-board-surfaces`) that runtime dev code in `apps/server/src/dev` and `apps/web/src/components/dev` consumes.
-- Fix: Move the four `chat-board*` modules (and `tests/chat-boards.test.ts`) into their own workspace package, e.g. `packages/chat-fixtures` (`@avazal/chat-fixtures`), which depends only on `@avazal/schema`. Add it to `dependencies` of `apps/server`, and to `dependencies` or `devDependencies` of `apps/web`, matching how `/dev/chat` ships. Update the import specifiers (about 35 files), then drop the `chat-board*` exports from `packages/testing/package.json`. No behaviour change.
+- Fix: Move the four `chat-board*` modules (and `tests/chat-boards.test.ts`) into their own workspace package, e.g. `packages/fixtures` (`@avazal/fixtures`), which depends only on `@avazal/schema`. Add it to `dependencies` of `apps/server`, and to `dependencies` or `devDependencies` of `apps/web`, matching how `/dev/chat` ships. Update the import specifiers (about 35 files), then drop the `chat-board*` exports from `packages/testing/package.json`. No behaviour change.
 - Crosses areas: yes (SRV, WEB, SLACK tests import chat-boards)
 - Risk: low ; Test: packages/testing/tests/chat-boards.test.ts (moves with the code), apps/server/tests/chat-read-api.integration.test.ts
-- Status: fixed 794fb683. chat-board* modules and their test moved to new @avazal/chat-fixtures (depends only on @avazal/schema); server lists it in dependencies, web and slack in devDependencies; 34 import specifiers updated
+- Status: fixed 794fb683. chat-board* modules and their test moved to new @avazal/fixtures (depends only on @avazal/schema); server lists it in dependencies, web and slack in devDependencies; 34 import specifiers updated
 
 ### INF-4: Perf lane scripts copy the e2e stack harness instead of using services.sh and aws-resources.ts
 - Severity: medium
@@ -5838,16 +5838,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### INF-5: LocalStack resource layout is defined three times, and aws-resources.ts copies packages/testing helpers
 - Severity: medium
-- Files: docker/localstack/create-queues.sh:43-63, docker/localstack/create-buckets.sh:4-19, packages/testing/scripts/aws-resources.ts:22-31, packages/testing/scripts/aws-resources.ts:39-77, packages/testing/scripts/aws-resources.ts:149-170, packages/testing/src/localstack.ts:3-23, packages/testing/src/test-queue.ts:26-53, packages/testing/src/test-bucket.ts:23-36
+- Files: docker/localstack/create-queues.sh:43-63, docker/localstack/create-buckets.sh:4-19, packages/testing/scripts/aws-resources.ts:22-31, packages/testing/scripts/aws-resources.ts:39-77, packages/testing/scripts/aws-resources.ts:149-170, packages/testing/src/aws/localstack.ts:3-23, packages/testing/src/aws/test-queue.ts:26-53, packages/testing/src/aws/test-bucket.ts:23-36
 - Problem: Three places each define the four queue pairs (`sync.fifo`, `ai`, `ai-backfill`, `outbox`, each with a DLQ, `VisibilityTimeout 60`, `maxReceiveCount 5`) and the `-attachments` bucket with its PUT CORS: the docker init scripts, `aws-resources.ts` and the perf lanes (INF-4). Adding a queue means editing every copy. Separately, `aws-resources.ts` re-declares the LocalStack region, credentials and `forcePathStyle` (`localstack.ts:3-23`), `createQueue`/`queueArn` (`test-queue.ts`) and empty-then-delete bucket (`test-bucket.ts`) in the same package instead of importing them.
 - Fix: (1) In `aws-resources.ts`, import `LOCALSTACK_REGION`, `localstackOptions`, `localstackSqs` and `localstackS3` from `../src/localstack`. Extract the plain-promise `createQueue`/`queueArn`/`emptyAndDelete` bodies into `src/localstack.ts`, which both `test-queue.ts`/`test-bucket.ts` (wrapped in `Effect.acquireRelease`) and the script use. (2) Make the `QUEUES` table in `aws-resources.ts` the single source. Have `db:up` run `bun packages/testing/scripts/aws-resources.ts create mail` after `docker compose up`, and delete `create-queues.sh` and `create-buckets.sh` from the compose `ready.d` mounts. Keep `create-keys.sh`: dev data depends on its fixed key material.
 - Crosses areas: yes (root docker-compose / db:up)
-- Risk: medium ; Test: packages/testing/tests/harness.integration.test.ts, then `bun run test:e2e` (stack.sh uses aws-resources)
+- Risk: medium ; Test: apps/server/tests/harness/harness.integration.test.ts, then `bun run test:e2e` (stack.sh uses aws-resources)
 - Status: fixed f6966214. second half: docker/localstack/resources.json is the single queue/bucket list, read by aws-resources.ts and by the new create-resources.py LocalStack init hook (replaces create-queues.sh/create-buckets.sh, verified identical resources in a separate LocalStack); bench-sync uses aws-resources.ts
 
 ### INF-6: Hand-rolled `wait`/`eventually` polling is copied across five test files instead of living in packages/testing
 - Severity: medium
-- Files: apps/server/tests/worker-harness.ts:285-306, packages/ai/tests/pipeline.integration.test.ts:26-45, packages/jobs/tests/standard-queue.integration.test.ts:28, packages/jobs/tests/queue-restart.integration.test.ts:17, packages/jobs/tests/job-queue.integration.test.ts:16
+- Files: apps/server/tests/worker-harness.ts:285-306, packages/ai/tests/pipeline/pipeline.integration.test.ts:26-45, packages/jobs/tests/standard-queue.integration.test.ts:28, packages/jobs/tests/queue-restart.integration.test.ts:17, packages/jobs/tests/job-queue.integration.test.ts:16
 - Problem: `wait = (ms) => Effect.promise(() => new Promise(r => setTimeout(r, ms)))` appears five times, and `eventually` (a `for(;;)` loop with `Date.now()`, a 100 ms sleep and `Effect.die` on timeout) twice, with different timeouts (15 s and 20 s) and different JSON serialisation (only the server copy handles bigint). This is the manual retry loop plus `setTimeout`/`Date.now` the standards ban. Its purpose is to escape the `TestClock` that `it.layer` installs.
 - Fix: Add `packages/testing/src/eventually.ts` exporting `eventually(probe, done, timeout)`. Build it as `probe.pipe(Effect.filterOrFail(done, ...), Effect.retry(Schedule.spaced("100 millis")), Effect.timeoutFail(...), TestServices.provideLive)` so it runs on the live clock under `it.layer`, and keep the bigint-safe die message. Export `sleepLive = (d) => TestServices.provideLive(Effect.sleep(d))`. Add an `./eventually` export and replace the five copies.
 - Crosses areas: yes (SRV, AI, JOBS tests)
@@ -5892,7 +5892,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### INF-11: Perf push signer re-implements PubSubSigner
 - Severity: medium
-- Files: apps/server/scripts/perf/push-signer.ts:1-35, packages/testing/src/pubsub-signer.ts:22-58
+- Files: apps/server/scripts/perf/push-signer.ts:1-35, packages/testing/src/aws/pubsub-signer.ts:22-58
 - Problem: The perf script copies the RS256 key generation, JWKS server and Google-shaped `SignJWT` claims of `PubSubSignerLive` line for line, using `Date.now()` instead of `Clock`. A change to the claims the server verifies has to be made in both.
 - Fix: Give `PubSubSignerLive` an optional fixed port, or add a `fetch` route on the existing `Bun.serve` that signs from query params. Rewrite `push-signer.ts` as `Layer.launch(PubSubSignerLive)`, or a small `Effect.gen` that serves `/certs` from the layer and signs via `PubSubSigner.sign`, keeping the `push signer http://…` stdout line the lanes grep for.
 - Crosses areas: yes (SRV perf scripts)
@@ -5901,11 +5901,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### INF-12: Slack fixtures and catalogue live in infra/ and cross package boundaries by relative path; three Slack Web API clients
 - Severity: medium
-- Files: infra/slack/block-catalogue.ts, infra/slack/fixtures/, infra/slack/sandbox-bot.ts:2, infra/slack/sandbox-bot.ts:77-106, packages/slack/tests/mapping-rich-text.test.ts:5, packages/slack/tests/mapping-history.test.ts:7, packages/slack/tests/search-glimpse.test.ts:4, packages/testing/tests/chat-boards.test.ts:56, packages/slack/scripts/live-parity.ts:33-54, packages/slack/scripts/live-canvas.ts:27-55
+- Files: infra/slack/block-catalogue.ts, infra/slack/fixtures/, infra/slack/sandbox-bot.ts:2, infra/slack/sandbox-bot.ts:77-106, packages/slack/tests/mapping/mapping-rich-text.test.ts:5, packages/slack/tests/mapping/mapping-history.test.ts:7, packages/slack/tests/mapping/objects/search-glimpse.test.ts:4, packages/testing/tests/chat-boards.test.ts:56, packages/slack/scripts/live-parity.ts:33-54, packages/slack/scripts/live-canvas.ts:27-55
 - Problem: Tests in `packages/slack` and `packages/testing` import `../../../infra/slack/...`, and `infra/slack/sandbox-bot.ts` imports `../../packages/slack/scripts/sandbox-team`. Neither path goes through a package export, although `packages/slack/package.json` already exports `tests/fixtures/*.json`. There are also three hand-written `fetch("https://slack.com/api/…")` clients with the same JSON/form switch. The `sandbox-bot.ts` one only `console.error`s a non-ok response and returns it: `handleViewSubmission` then reads `history.messages?.[0]?.blocks ?? []` and `chat.update`s the sandbox message with only the resolution block, erasing the original.
 - Fix: Move `infra/slack/fixtures/*` to `packages/slack/tests/fixtures/` and `block-catalogue.ts` to `packages/slack/scripts/`, add exports as for `canvas-real`, and point `sandbox-bot.ts`'s `dump` output there. Move `sandbox-bot.ts` itself into `packages/slack/scripts/` (already a knip entry and next to `sandbox-team.ts`). Extract one `slackWebApi(token)` helper in `packages/slack/scripts/` that throws on `ok: false`, handles 429 the way `live-canvas.ts` does, and serialises form values with `JSON.stringify` for non-strings. Use it in all three scripts.
 - Crosses areas: yes (SLACK)
-- Risk: low ; Test: packages/slack/tests/mapping-history.test.ts, packages/slack/tests/search-glimpse.test.ts, packages/testing/tests/chat-boards.test.ts
+- Risk: low ; Test: packages/slack/tests/mapping/mapping-history.test.ts, packages/slack/tests/mapping/objects/search-glimpse.test.ts, packages/testing/tests/chat-boards.test.ts
 - Status: fixed 100871bc. rest: packages/slack/scripts/slack-web-api.ts (call throws on ok:false, send returns body, 429 retry, JSON-encoded form values) used by live-canvas, live-parity, sandbox-bot (keeps carry-on); stub-server test + checked against slack-fake
 
 ### INF-13: infra/server.sh repeats the queue + DLQ provisioning block four times
@@ -5994,7 +5994,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-1: Postgres LISTEN hint listener copied into chat and mail; a failed connect becomes a defect that is never retried
 - Severity: high
-- Files: packages/chat/src/services/chat-hints.ts:91-139, packages/mail/src/services/mail-hints.ts:71-118, packages/db/src/config.ts:21
+- Files: packages/chat/src/services/chat-hints.ts:91-139, packages/mail/src/services/threads/mail-hints.ts:71-118, packages/db/src/config.ts:21
 - Problem: `ChatHintsLive` and `MailHintsLive` contain the same ~45-line LISTEN loop (pg `Client`, `listenUrl`, sliding PubSub, `Deferred` first-connect gate, `RESYNC` on reconnect, `Effect.retry(Schedule.spaced("1 second"))`). Both wrap `client.connect()` and `LISTEN` in `Effect.promise`, so a rejected connect is a defect, not a failure. `Effect.retry` and `tapError` only see failures. If the database is unreachable when the layer starts, the forked fiber dies, `Deferred.await(listening)` never completes and the layer hangs. If the database drops later, the listener dies silently and hints stop until the process restarts. A connect that succeeds followed by a failed `LISTEN` also leaks the client, because acquire fails after `connect` with no release.
 - Fix: Add one scoped helper to `@avazal/db`, for example `packages/db/src/listen.ts` exporting `listenChannels(channels, onNotification)`. It uses `Effect.tryPromise` with a tagged `ListenLost` error, attaches `error`/`end` handlers before `connect`, ends the client if `LISTEN` fails, and owns the first-connect `Deferred` plus the retry. `chat-hints.ts` and `mail-hints.ts` keep only their decode functions and channel names. Startup still blocks until the first connect, as it does today, but it now retries instead of hanging.
 - Crosses areas: yes (chat, mail, db)
@@ -6003,61 +6003,61 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-2: Free-mail domain list and email-domain parsing duplicated and diverging; contacts treats gmx/yahoo.co.uk/outlook.de users as same-company colleagues
 - Severity: high
-- Files: packages/contacts/src/domain/eligibility.ts:4-26,56-59, packages/contacts/src/domain/project-contact.ts:36-44, packages/auth/src/email-domain.ts:1-70, packages/auth/src/membership-plan.ts:34-41, packages/deliverability/src/domain/domain-checks.ts:7-13, packages/mail/src/domain/outgoing.ts:50-51
+- Files: packages/contacts/src/domain/eligibility.ts:4-26,56-59, packages/contacts/src/domain/project-contact.ts:36-44, packages/auth/src/organizations/email-domain.ts:1-70, packages/auth/src/membership/membership-plan.ts:34-41, packages/deliverability/src/domain/health/domain-checks.ts:7-13, packages/mail/src/domain/mime/outgoing.ts:50-51
 - Problem: Contacts keeps its own 15-entry `FREE_MAIL` set. Auth's `isFreeEmailDomain` is much broader: 30 domains plus family matching for `gmx.*`, `yahoo.*`, `outlook.*`, `hotmail.*`, `live.*`, `yandex.*`. As a result, `eligibility` marks a contact `internal: true` when an owner on `gmx.de` writes to another `gmx.de` user, and `companyFromDomain` names the company "Gmx" or "Yahoo". The domain is also extracted four different ways. Contacts uses `split("@")[1]` (first `@`). Deliverability and mail use the last `@`. Auth uses the last `@` and also validates. Auth's `workspaceName` and contacts' `companyFromDomain` both turn a domain into a company name, with different label rules.
-- Fix: Move `emailDomain`, `isFreeEmailDomain` and the lists from `packages/auth/src/email-domain.ts` to `packages/schema/src/email-domain.ts`. Both auth and contacts already depend on `@avazal/schema`. Auth re-imports them. Contacts `domainOf` and `isFreeMail` call the shared functions, and deliverability `domainOf` and mail `senderDomain` delegate to `emailDomain` (keeping their `""` fallback). This intentionally changes `internal` and `company` for the extra free-mail domains, so recompute contacts through the existing projection job; no migration is needed.
+- Fix: Move `emailDomain`, `isFreeEmailDomain` and the lists from `packages/auth/src/organizations/email-domain.ts` to `packages/schema/src/mail/sending/email-domain.ts`. Both auth and contacts already depend on `@avazal/schema`. Auth re-imports them. Contacts `domainOf` and `isFreeMail` call the shared functions, and deliverability `domainOf` and mail `senderDomain` delegate to `emailDomain` (keeping their `""` fallback). This intentionally changes `internal` and `company` for the extra free-mail domains, so recompute contacts through the existing projection job; no migration is needed.
 - Crosses areas: yes (auth, contacts, deliverability, mail, schema)
-- Risk: medium ; Test: packages/auth/tests/email-domain.test.ts, packages/contacts/tests/eligibility.test.ts (add gmx.de / yahoo.co.uk cases)
+- Risk: medium ; Test: packages/auth/tests/email-domain.test.ts, packages/contacts/tests/projection/eligibility.test.ts (add gmx.de / yahoo.co.uk cases)
 - Status: fixed eb48108e. follow-up done: maintenance_runs table (migration 0072, additive) + worker-startup run-once runner (claim row, run, stamp completed_at; stale claim retried after 1h); first job contacts-free-mail-domains recomputes contacts with company/colleague flag that have a free-mail address; integration tests for runner and refresh
 
 ### X-3: Blank-draft rule implemented separately on client and server
 - Severity: medium
-- Files: packages/chat/src/domain/blank-rich-text.ts:7-14, packages/chat/src/repositories/chat-drafts.ts:21, apps/web/src/chat/composer/draft-sync.ts:18-22
+- Files: packages/chat/src/domain/blank-rich-text.ts:7-14, packages/chat/src/repositories/messages/chat-drafts.ts:21, apps/web/src/chat/composer/draft-sync.ts:18-22
 - Problem: Web `isBlankContent` decides whether to save or delete a draft. Server `isBlankRichText` decides the same thing in `chat-drafts`. They are byte-for-byte copies, and `blank-rich-text.ts` also re-declares `blockInlines`, which `@avazal/schema/chat-rich-text` already exports. If one copy changes and the other does not, the client saves drafts the server deletes, or the reverse.
-- Fix: Export `isBlankRichText` from `packages/schema/src/chat-rich-text.ts`, next to `blockInlines`. Delete `packages/chat/src/domain/blank-rich-text.ts` and replace `isBlankContent` in web with the schema import. Move the two existing tests to `packages/schema/tests/chat-rich-text.test.ts`.
+- Fix: Export `isBlankRichText` from `packages/schema/src/chat/messages/rich-text.ts`, next to `blockInlines`. Delete `packages/chat/src/domain/blank-rich-text.ts` and replace `isBlankContent` in web with the schema import. Move the two existing tests to `packages/schema/tests/chat/messages/rich-text.test.ts`.
 - Crosses areas: yes (chat, web, schema)
 - Risk: low ; Test: packages/chat/src/domain/blank-rich-text.test.ts, apps/web/src/chat/composer/draft-sync.test.ts
 - Status: fixed 7932d974. isBlankRichText in @avazal/schema/chat-rich-text replaces web isBlankContent and packages/chat blank-rich-text.ts; tests moved to schema
 
 ### X-4: Draft gap-token format `{{gap:N}}` defined in four places
 - Severity: medium
-- Files: packages/schema/src/mail-ai.ts:150-153, packages/ai/src/domain/draft-text.ts:8, packages/ai/src/domain/check-draft.ts:58, apps/web/src/mail/draft-body.ts:21-23
+- Files: packages/schema/src/mail/ai.ts:150-153, packages/ai/src/domain/drafts/draft-text.ts:8, packages/ai/src/domain/drafts/check-draft.ts:58, apps/web/src/mail/draft-body.ts:21-23
 - Problem: The gap token is a wire contract between the model output, the server checks and the web editor. Its regex is re-declared in schema, in two ai modules and in web, and web also builds tokens with its own `gapToken(id)`. Schema already exports `gapTokenIds` from the same regex, so the format has a canonical home but three other copies.
-- Fix: In `packages/schema/src/mail-ai.ts`, export `gapToken(id)` and a function that returns a fresh global `RegExp`, or `GAP_TOKEN_SOURCE`, so callers do not share `lastIndex` state. Replace the local regexes in `draft-text.ts`, `check-draft.ts` and `draft-body.ts`, plus `gapToken` in web. `check-draft.ts` uses a non-capturing variant only for `replace`, so the capturing form is equivalent there.
+- Fix: In `packages/schema/src/mail/ai.ts`, export `gapToken(id)` and a function that returns a fresh global `RegExp`, or `GAP_TOKEN_SOURCE`, so callers do not share `lastIndex` state. Replace the local regexes in `draft-text.ts`, `check-draft.ts` and `draft-body.ts`, plus `gapToken` in web. `check-draft.ts` uses a non-capturing variant only for `replace`, so the capturing form is equivalent there.
 - Crosses areas: yes (ai, web, schema)
-- Risk: low ; Test: packages/schema/tests/mail-ai.test.ts, packages/ai tests for draft-text/check-draft
+- Risk: low ; Test: packages/schema/tests/mail/ai.test.ts, packages/ai tests for draft-text/check-draft
 - Status: fixed 23589576. ai modules already used schema GAP_TOKEN on main; web draft-body and ai evals now use schema GAP_TOKEN and new gapToken
 
 ### X-5: Stored OAuth scope strings parsed in six places with two different separators
 - Severity: medium
-- Files: packages/chat/src/domain/operation-availability.ts:9,32, packages/chat-sync/src/services/chat-featured-workflows.ts:16,24, packages/chat-sync/src/services/chat-connect-invites.ts:16,99, packages/schema/src/deliverability.ts:175,193, apps/server/src/adapters/document-source-identity.ts:42, packages/auth/src/chat-providers.ts:132
+- Files: packages/chat/src/domain/operation-availability.ts:9,32, packages/chat-sync/src/services/surfaces/chat-featured-workflows.ts:16,24, packages/chat-sync/src/services/connections/chat-connect-invites.ts:16,99, packages/schema/src/mail/sending/deliverability.ts:175,193, apps/server/src/adapters/document-source-identity.ts:42, packages/auth/src/connections/chat-providers.ts:132
 - Problem: The same `scope` column is split with `/[ ,]+/` in chat and chat-sync, `/[\s,]+/` in schema and server, and `","` in auth. Only one site filters empty strings. `chat-connect-invites` passes `[""]` as `scopes` when the grant has no scope. A scope list stored with newlines or tabs would grant a capability in one module and deny it in another.
-- Fix: Add `scopeSet(scope: string | null | undefined): ReadonlySet<string>`, splitting on `/[\s,]+/` and filtering empties, to `packages/schema/src/provider-link.ts` or a new `packages/schema/src/oauth-scope.ts`. Use it at all six sites. `chat-connect-invites` keeps `[...scopeSet(grant.scope)]`.
+- Fix: Add `scopeSet(scope: string | null | undefined): ReadonlySet<string>`, splitting on `/[\s,]+/` and filtering empties, to `packages/schema/src/providers/link.ts` or a new `packages/schema/src/providers/oauth-scope.ts`. Use it at all six sites. `chat-connect-invites` keeps `[...scopeSet(grant.scope)]`.
 - Crosses areas: yes (chat, chat-sync, schema, server, auth)
 - Risk: low ; Test: needs characterisation test (one table test on scopeSet)
 - Status: fixed db3d5901. scopeList/scopeSet in @avazal/schema/oauth-scope (split on [\s,]+, drop empties) used by chat, chat-sync (2), deliverability, document-source-identity, auth Slack OAuth (2)
 
 ### X-6: Desktop Slack client re-implements Slack error classification and Retry-After parsing from @avazal/slack
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-errors.ts:4-13,48-97, apps/desktop/src/main/slack/slack-http.ts:88-91, packages/slack/src/wire.ts:52-95,233-239, packages/google-sync/src/services/google-api.ts:57-69
+- Files: apps/desktop/src/main/slack/slack-errors.ts:4-13,48-97, apps/desktop/src/main/slack/slack-http.ts:88-91, packages/slack/src/transport/wire.ts:52-95,233-239, packages/google-sync/src/services/google-api.ts:57-69
 - Problem: Desktop already depends on `@avazal/slack`, but it re-declares the identical `AUTH_ERRORS` set and its own `retryAfterMs`. That parser only handles delay-seconds, while the shared `retryAfter` also handles HTTP-dates. Desktop also leaves out the package's `TRANSIENT_ERRORS` (`internal_error`, `fatal_error`, `service_unavailable`, `request_timeout`), so the desktop import treats those `ok:false` responses as permanent failures while the server retries them.
-- Fix: Export `AUTH_ERRORS` and `TRANSIENT_ERRORS` from a small `packages/slack/src/error-codes.ts` and add it to `exports`. Desktop `classify` uses both sets and sets `transient: TRANSIENT_ERRORS.has(error)`. Replace `retryAfterMs` with a pure seconds-or-date parser that `google-api.retryAfter` also wraps; see X-7 for where it lives. The extra retries on transient codes are the one intended behaviour change.
+- Fix: Export `AUTH_ERRORS` and `TRANSIENT_ERRORS` from a small `packages/slack/src/transport/error-codes.ts` and add it to `exports`. Desktop `classify` uses both sets and sets `transient: TRANSIENT_ERRORS.has(error)`. Replace `retryAfterMs` with a pure seconds-or-date parser that `google-api.retryAfter` also wraps; see X-7 for where it lives. The extra retries on transient codes are the one intended behaviour change.
 - Crosses areas: yes (desktop, slack, google-sync)
 - Risk: low ; Test: apps/desktop/src/main/slack/web-api.test.ts, apps/desktop/src/main/slack/slack-http.test.ts
 - Status: fixed 58416c47. desktop marks SLACK_TRANSIENT_ERRORS ok:false codes transient and retries them (test added). Not done: shared seconds-or-date Retry-After parser (depends on X-7 placement; Slack sends delay-seconds only)
 
 ### X-7: Provider-neutral errors and HTTP helpers live in @avazal/google-sync, so Slack and chat depend on a Google package
 - Severity: medium
-- Files: packages/google-sync/src/domain/errors.ts, packages/google-sync/src/services/google-api.ts:57-75, packages/slack/src/wire.ts:4-8, packages/slack/src/cursor-pages.ts:1, packages/slack/src/slack-writes.ts:12, packages/chat/src/repositories/rate-budgets.ts:3, packages/chat-sync/src/services/chat-tokens.ts:4
+- Files: packages/google-sync/src/domain/errors.ts, packages/google-sync/src/services/google-api.ts:57-75, packages/slack/src/transport/wire.ts:4-8, packages/slack/src/transport/cursor-pages.ts:1, packages/slack/src/provider/writes/slack-writes.ts:12, packages/chat/src/repositories/rate-budgets.ts:3, packages/chat-sync/src/services/connections/chat-tokens.ts:4
 - Problem: `RateLimited`, `AuthRevoked` and `Transient`, plus the generic `retryAfter` and `transientBackoff`, are imported from `@avazal/google-sync/*` by 10 packages, including `slack`, `chat` and `chat-sync`, which have nothing to do with Google. The dependency direction is wrong: `slack` declares `@avazal/google-sync` as a dependency only to get these helpers.
-- Fix: Move `errors.ts`, `retryAfter` and `transientBackoff` to a provider-neutral module, for example `packages/schema/src/provider-errors.ts` or a new `packages/provider-http`. The tagged error tags stay the same, so nothing on the wire or in queued payloads changes. Leave `@avazal/google-sync/errors` re-exporting the moved module for one release, update imports, then delete the re-export. Drop `@avazal/google-sync` from `packages/slack/package.json`.
+- Fix: Move `errors.ts`, `retryAfter` and `transientBackoff` to a provider-neutral module, for example `packages/schema/src/providers/errors.ts` or a new `packages/provider-http`. The tagged error tags stay the same, so nothing on the wire or in queued payloads changes. Leave `@avazal/google-sync/errors` re-exporting the moved module for one release, update imports, then delete the re-export. Drop `@avazal/google-sync` from `packages/slack/package.json`.
 - Crosses areas: yes (google-sync, slack, chat, chat-sync, mail, calendar, ai, contacts, deliverability, server)
 - Risk: low ; Test: typecheck + existing package suites (pure move)
 - Status: fixed 272a16d0. RateLimited/AuthRevoked/Transient -> @avazal/schema/provider-errors, retryAfter/transientBackoff -> @avazal/schema/provider-retry; slack, chat, chat-sync, ai, contacts, server drop @avazal/google-sync
 
 ### X-8: Per-package job enqueuers and SQS dedup hashing copied five times
 - Severity: medium
-- Files: packages/calendar/src/services/calendar-jobs.ts:20-40, packages/mail/src/services/mail-jobs.ts:20-40, packages/contacts/src/services/contact-jobs.ts:19-37, packages/calendar/src/domain/jobs.ts:33-36, packages/mail/src/domain/jobs.ts:78-81, packages/contacts/src/domain/jobs.ts:30-31, packages/chat-sync/src/services/chat-jobs.ts:21-22, packages/ai/src/services/ai-queue.ts:68
+- Files: packages/calendar/src/services/calendar-jobs.ts:20-40, packages/mail/src/services/mail-jobs.ts:20-40, packages/contacts/src/services/contact-jobs.ts:19-37, packages/calendar/src/domain/jobs.ts:33-36, packages/mail/src/domain/jobs.ts:78-81, packages/contacts/src/domain/jobs.ts:30-31, packages/chat-sync/src/services/chat-jobs.ts:21-22, packages/ai/src/services/queue/ai-queue.ts:68
 - Problem: `calendar-jobs.ts` and `mail-jobs.ts` differ only in identifiers: same `Clock` read, same `queue.send({groupId, deduplicationId, body})`, same `mapError` to `Transient`, same span and log annotations. `contact-jobs.ts` is the same shape without the `mapError`. Each of the five packages also hand-rolls `createHash("sha256").update(body + window).digest("hex")` for the dedup id.
 - Fix: Add `dedupHash(key: string)` and `makeEnqueuer({ encode, groupOf, deduplicationId, span })` to `@avazal/jobs`. Each package keeps its own `Context.Tag` and calls `makeEnqueuer`. Each package must pass exactly the string it hashes today (body, plus `|minute` / `minute` / nothing) so dedup ids, and therefore queued payload behaviour, stay identical.
 - Crosses areas: yes (jobs, calendar, mail, contacts, chat-sync, ai)
@@ -6066,16 +6066,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-9: Mail address parsing and formatting duplicated between web and @avazal/schema
 - Severity: medium
-- Files: apps/web/src/mail/addresses.ts:6-55, packages/schema/src/recipient.ts:8-41, packages/ai/src/domain/state.ts:11-14, apps/web/src/mail/scheduled-summary.ts:2, apps/web/src/components/chat/use-email-member.ts:1
+- Files: apps/web/src/mail/addresses.ts:6-55, packages/schema/src/mail/sending/recipient.ts:8-41, packages/ai/src/domain/state.ts:11-14, apps/web/src/mail/scheduled-summary.ts:2, apps/web/src/components/chat/use-email-member.ts:1
 - Problem: Web has its own `parseAddress`, `parseAddressList` (a hand-written quote-aware splitter), `formatAddress` and `NEEDS_QUOTES`, while `@avazal/schema/recipient` exports the same three functions. Other web files import the schema versions, so web formats addresses two ways. The copies differ. Web falls back to the local part when there is no display name and strips single quotes. Schema leaves `name` undefined. Web `formatAddress` drops a name equal to the local part. `ai/state.ts` has a third `formatAddress` with no quoting.
 - Fix: Keep web's display helpers (`senderName`, `firstName`, `recipientNames`) and build them on `@avazal/schema/recipient`. Web `parseAddress` becomes `({email, name}) => ({ email, name: name ?? localPart(email) })` over the schema parser, and `parseAddressList` maps the schema list. Web `formatAddress` keeps only its local-part rule and then calls the schema formatter. Replace the ai copy with the schema `formatAddress`. Before switching, check single-quote stripping against the web tests.
 - Crosses areas: yes (web, schema, ai)
-- Risk: medium ; Test: apps/web/tests/mail-text.test.ts, packages/schema/tests/recipient.test.ts
+- Risk: medium ; Test: apps/web/tests/mail-text.test.ts, packages/schema/tests/mail/sending/recipient.test.ts
 - Status: fixed 332a0ee1 (partial). web formatAddress keeps its local-part rule and delegates quoting to @avazal/schema/recipient (table test, byte-identical). Remaining = needs product decision: switching web parseAddress/parseAddressList to schema changes which typed text becomes a chip (stray-quote splitting, single-quote stripping, local-part name fallback); ai/state.ts formatAddress left alone because schema quoting would change AI prompt text
 
 ### X-10: Two Slack cursor paginators with opposite repeated-cursor behaviour
 - Severity: medium
-- Files: packages/slack/src/cursor-pages.ts:15-41, apps/desktop/src/main/slack/slack-pages.ts:12-32, apps/desktop/src/main/slack/web-api.ts:19-21,47-53, packages/slack/src/schemas/responses.ts:8-23, packages/slack/src/schemas/thread-subscriptions.ts:37-38
+- Files: packages/slack/src/transport/cursor-pages.ts:15-41, apps/desktop/src/main/slack/slack-pages.ts:12-32, apps/desktop/src/main/slack/web-api.ts:19-21,47-53, packages/slack/src/schemas/responses.ts:8-23, packages/slack/src/schemas/messages/thread-subscriptions.ts:37-38
 - Problem: Both modules wrap `Stream.paginateEffect` with a seen-cursor set. The package fails with `Transient` when Slack repeats a cursor. Desktop silently stops and reports `complete`. Desktop also re-declares the `response_metadata.next_cursor` schema and next-cursor extraction, which the package exports as `paged` and `nextCursor`. `thread-subscriptions.ts` adds a third extractor that skips trimming.
 - Fix: Export `nextCursor` and a generic `cursorStream(start, fetch, onRepeat)` from `@avazal/slack`, adding `./cursor-pages` to `exports`. `onRepeat` chooses between fail and stop, so each caller keeps its current behaviour. Desktop `slackPages` and `toPage` use it, and `NextCursor` is replaced by the exported `paged` fields. `nextThreadSubscriptionsCursor` uses `nextCursor`.
 - Crosses areas: yes (desktop, slack)
@@ -6088,12 +6088,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `@avazal/slack` has exact `tsToDate` and `compareTs`. Web has its own `tsToDate`, which drops milliseconds and rejects integer ts. Desktop and chat-sync order messages with `Number(ts)` comparisons. Desktop and web already depend on `@avazal/slack`, but `mapping/ts.ts` is not in its `exports`.
 - Fix: Add `"./ts": "./src/mapping/ts.ts"` to `packages/slack/package.json`. Web `message-share.tsx` uses `optionalTsDate`. It currently gets `null` for invalid input; `optionalTsDate` gives the same result. Desktop `newestTs`/`tsValue` and chat-sync `oldestTs` use `compareTs`, and `notAfter`/`trustedImport` use `tsToDate(...).getTime()`. Delete `apps/web/src/chat/message-ts.ts`.
 - Crosses areas: yes (slack, web, desktop, chat-sync)
-- Risk: low ; Test: apps/web/src/chat/message-ts.test.ts (port to slack), packages/slack/tests/search-glimpse.test.ts
+- Risk: low ; Test: apps/web/src/chat/message-ts.test.ts (port to slack), packages/slack/tests/mapping/objects/search-glimpse.test.ts
 - Status: fixed 075ba7b8. web part already on main (cd3eec00); desktop import order, newestTs and sidebar activity use compareTs/tsToDate (characterisation test). Desktop slack-fake keeps Number sort: compareTs is ~2.5x slower and pushed the large-workspace test past its timeout
 
 ### X-12: Gmail-fake account connection harness copied across gmail, calendar, ai (and server) tests
 - Severity: medium
-- Files: packages/gmail/tests/provider-harness.ts:40-85, packages/calendar/tests/calendar-harness.ts:81-122, packages/ai/tests/pipeline-harness.ts:208-247, packages/gmail/scripts/perf/quota.ts:17-23, apps/server/tests/worker-harness.ts:391-404, packages/ai/tests/mail-seed.ts:122-135
+- Files: packages/gmail/tests/provider-harness.ts:40-85, packages/calendar/tests/calendar-harness.ts:81-122, packages/ai/tests/pipeline/pipeline-harness.ts:208-247, packages/gmail/scripts/perf/quota.ts:17-23, apps/server/tests/worker-harness.ts:391-404, packages/ai/tests/mail-seed.ts:122-135
 - Problem: jscpd: 46 identical lines (328 tokens) between calendar and gmail, and 32 more with ai. Each copy seeds an auth `account` row, creates a `MailAccounts` row, applies `BackfillStarted`/`BackfillCompleted` and exchanges a fake token with the same `fetch(... grant_type: "authorization_code")`. The copies already drift: `new Date(0)` vs `new Date()` and different return shapes. The server `events` query and ai `eventsOf` are also identical.
 - Fix: Export `issueFakeToken(tokenUrl)` from `@avazal/gmail-fake`, which the gmail, calendar and ai harnesses already use as a dev dependency. Export `connectFakeGmailAccount(slug, { now })` and `mailEventsOf(accountId)` from a `@avazal/mail/testing` subpath, because `MailAccounts` lives in mail and `@avazal/testing` cannot depend on it. Each harness keeps only its layer composition.
 - Crosses areas: yes (gmail, calendar, ai, mail, gmail-fake, server tests)
@@ -6104,41 +6104,41 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: low
 - Files: apps/web/src/calendar/event-details.ts:69-87, packages/mail/src/domain/html-entities.ts:111-118
 - Problem: `plainNotes` decodes only six entities. Google Calendar descriptions often contain `&rsquo;`, `&hellip;` and numeric entities, and these reach the details pane as literal text. `@avazal/mail/html-entities` already has a complete, pure `decodeEntities`. Web depends on `@avazal/mail` only as a dev dependency, so it cannot import it.
-- Fix: Move `html-entities.ts` to `packages/schema/src/html-entities.ts` and leave `@avazal/mail/html-entities` re-exporting it, since gmail imports it. Web `plainNotes` then calls `decodeEntities` instead of `ENTITIES`/`ENTITY`. Slack's three-entity decoder in `mrkdwn-angle.ts` is intentional and stays.
+- Fix: Move `html-entities.ts` to `packages/schema/src/mail/content/html-entities.ts` and leave `@avazal/mail/html-entities` re-exporting it, since gmail imports it. Web `plainNotes` then calls `decodeEntities` instead of `ENTITIES`/`ENTITY`. Slack's three-entity decoder in `mrkdwn-angle.ts` is intentional and stays.
 - Crosses areas: yes (web, mail, gmail, schema)
 - Risk: low ; Test: needs characterisation test for plainNotes
 - Status: fixed b11704df. html-entities moved from @avazal/mail to @avazal/schema (mail, gmail import it there); calendar plainNotes uses decodeEntities; old six entities byte-identical (nbsp kept as plain space)
 
 ### X-14: `escapeHtml` copied three times with different character sets
 - Severity: low
-- Files: apps/web/src/documents/document-html.ts:27-37, packages/email/src/email.ts:39-44, packages/gmail/src/body.ts:88-89
+- Files: apps/web/src/documents/document-html.ts:27-37, packages/email/src/email.ts:39-44, packages/gmail/src/messages/body.ts:88-89
 - Problem: The web copy escapes `& < > " '`. The email copy escapes `& < > "`. The gmail copy escapes `& < >`. The email copy interpolates into `href="..."` attributes, where a single quote would be harmless but the set differs for no stated reason, and a future attribute use of the gmail copy would be unsafe.
-- Fix: Add `escapeHtml`, the full five-character version, to `packages/schema/src/html-escape.ts`, which web, email and gmail can all import, and replace the three copies. Escaping more characters only changes the output bytes, not how it renders.
+- Fix: Add `escapeHtml`, the full five-character version, to `packages/schema/src/mail/content/html-escape.ts`, which web, email and gmail can all import, and replace the three copies. Escaping more characters only changes the output bytes, not how it renders.
 - Crosses areas: yes (web, email, gmail)
 - Risk: low ; Test: needs characterisation test
 - Status: fixed 03db6d6a. escapeHtml in @avazal/schema/html-escape (5 chars) replaces web documents, email and gmail copies
 
 ### X-15: Date formatting in a time zone duplicated between @avazal/schema and @avazal/ui
 - Severity: low
-- Files: packages/schema/src/format-date.ts:4-13, packages/ui/src/lib/format-date.ts:11-19, apps/web/src/mail/schedule-label.ts:3,25
+- Files: packages/schema/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/schedule-label.ts:3,25
 - Problem: `formatInZone` in schema and `formatIn` in ui are the same `format(at, pattern, { in: tz(zone) })`. They differ only in whether the zone is optional. `zoneAbbreviation` exists in schema, but web's `schedule-label.ts` calls `tzName(timeZone, at, "short")` directly.
 - Fix: Use `zoneAbbreviation` from `@avazal/schema/format-date` in `schedule-label.ts`. Then either make the schema `formatInZone` zone optional and re-export it as `formatIn` from ui, or leave ui as the browser home and keep schema for server code, with a one-line rule in each file pointing to the other. The re-export is preferred because it removes the second `@date-fns/tz` call site.
 - Crosses areas: yes (schema, ui, web)
-- Risk: low ; Test: packages/schema/src/format-date.test.ts
+- Risk: low ; Test: packages/schema/src/time/format-date.test.ts
 - Status: fixed 1a441ea9. schema formatInZone zone optional; ui formatIn is that function (ui depends on @avazal/schema); table test vs date-fns for every pattern; schedule-label tzName part already gone on main
 
 ### X-16: Profile-photo input limits duplicated between web and schema as magic numbers
 - Severity: low
-- Files: apps/web/src/components/chat/profile/decode-photo.ts:3-5,13-14, packages/schema/src/chat-profile-photo.ts:107-121
+- Files: apps/web/src/components/chat/profile/decode-photo.ts:3-5,13-14, packages/schema/src/chat/profile-photo.ts:107-121
 - Problem: Web re-declares the 10 MB limit, the 8192 px side limit and the accepted types that `validateProfilePhotoInput` hard-codes inline. Changing one side silently changes which files the picker accepts compared with what the validator lets through.
-- Fix: Export `PROFILE_PHOTO_INPUT_MAX_BYTES`, `PROFILE_PHOTO_MAX_SIDE` and `PROFILE_PHOTO_TYPES` from `packages/schema/src/chat-profile-photo.ts`, use them inside `validateProfilePhotoInput`, and import them in `decode-photo.ts`.
+- Fix: Export `PROFILE_PHOTO_INPUT_MAX_BYTES`, `PROFILE_PHOTO_MAX_SIDE` and `PROFILE_PHOTO_TYPES` from `packages/schema/src/chat/profile-photo.ts`, use them inside `validateProfilePhotoInput`, and import them in `decode-photo.ts`.
 - Crosses areas: yes (web, schema)
-- Risk: low ; Test: packages/schema/src/chat-profile-photo.test.ts
+- Risk: low ; Test: packages/schema/src/chat/profile-photo.test.ts
 - Status: fixed 1e8a1f0c. PROFILE_PHOTO_INPUT_MAX_BYTES/MAX_SIDE/TYPES exported from schema, used by validator and decode-photo
 
 ### X-17: Pluralisation hand-rolled next to the shared `plural` helper
 - Severity: low
-- Files: packages/ui/src/lib/plural.ts:1-8, packages/ui/src/lib/media-time.ts:19-20, apps/web/src/components/new-tab/recent-place-card.tsx:99, apps/web/src/components/settings/slack-import/channel-import-list.tsx:25-26, apps/web/src/calendar/event-details.ts:58
+- Files: packages/ui/src/lib/text/plural.ts:1-8, packages/ui/src/lib/media/media-time.ts:19-20, apps/web/src/components/new-tab/recent-place-card.tsx:99, apps/web/src/components/settings/slack-import/channel-import-list.tsx:25-26, apps/web/src/calendar/event-details.ts:58
 - Problem: `@avazal/ui/lib/plural` exists, but `media-time.ts` in the same package and three web call sites inline `count === 1 ? "x" : "xs"`.
 - Fix: Replace them with `plural(count, "hour")` and `pluralForm(...)`. Keep `toLocaleString()` in `channel-import-list` by calling `pluralForm` for the noun only.
 - Crosses areas: yes (ui, web)
@@ -6147,11 +6147,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-18: Constant-time comparison hand-rolled in three packages
 - Severity: low
-- Files: packages/slack/src/signature.ts:30-32, packages/mail/src/services/image-links.ts:92-95, packages/calendar/src/services/calendar-sync.ts:32-38
+- Files: packages/slack/src/auth/signature.ts:30-32, packages/mail/src/services/media/image-links.ts:92-95, packages/calendar/src/services/calendar-sync.ts:32-38
 - Problem: Each package wraps `timingSafeEqual` itself. Slack and mail add the length guard, which is needed because `timingSafeEqual` throws on unequal lengths. Calendar has no guard and is safe today only because both sides are 64-character hex.
 - Fix: Add `constantTimeEqual(a: string, b: string)`, with the length guard, to `@avazal/crypto` and use it at all three sites.
 - Crosses areas: yes (slack, mail, calendar, crypto)
-- Risk: low ; Test: packages/slack/tests/signature.test.ts
+- Risk: low ; Test: packages/slack/tests/connect/signature.test.ts
 - Status: fixed 1a477f62. constantTimeEqual in @avazal/crypto/constant-time used by slack signature, mail image links, calendar channel tokens
 
 ### X-19: Experience-contract e2e scenarios copied between web and desktop suites

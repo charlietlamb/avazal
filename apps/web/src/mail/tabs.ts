@@ -1,4 +1,4 @@
-import type { InboxTab, StoredTab, Tab } from "@avazal/schema/mail-ai";
+import type { InboxTab, StoredTab, Tab } from "@avazal/schema/mail/ai";
 
 interface TabMeta {
   readonly dot: string;

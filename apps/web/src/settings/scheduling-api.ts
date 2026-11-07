@@ -1,4 +1,4 @@
-import { SchedulingPreferences } from "@avazal/schema/scheduling";
+import { SchedulingPreferences } from "@avazal/schema/calendar/scheduling";
 import { jsonBody, request, requestJson } from "@/lib/api";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 

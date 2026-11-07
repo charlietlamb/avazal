@@ -1,4 +1,4 @@
-import { DocumentId } from "@avazal/schema/documents";
+import { DocumentId } from "@avazal/schema/documents/documents";
 import { Option, Schema } from "effect";
 
 const decode = Schema.decodeUnknownOption(DocumentId);

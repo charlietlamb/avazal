@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DraftId, SmartLabelId, type ThreadRow } from "@avazal/schema/mail-ai";
+import { DraftId, SmartLabelId, type ThreadRow } from "@avazal/schema/mail/ai";
 import { INVESTORS } from "@/components/dev/label-fixtures";
 import { rowChip, waitingElapsed, waitingTone } from "@/mail/row-chip";
 

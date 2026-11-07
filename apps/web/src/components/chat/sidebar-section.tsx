@@ -1,5 +1,5 @@
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import type { ReactNode } from "react";
 import type { SidebarGroup } from "@/chat/sidebar-groups";
 import type { RowSync } from "@/chat/workspace-state";

@@ -1,4 +1,4 @@
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-read-api";
+import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
 import {
   partialMatchKey,
   type QueryClient,

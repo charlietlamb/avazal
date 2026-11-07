@@ -1,4 +1,8 @@
-import { type Hold, type HoldExpiry, isLiveHold } from "@avazal/schema/holds";
+import {
+  type Hold,
+  type HoldExpiry,
+  isLiveHold,
+} from "@avazal/schema/calendar/holds";
 
 export const HOLD_EXPIRIES: readonly {
   readonly expiry: HoldExpiry;

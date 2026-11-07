@@ -1,7 +1,7 @@
-import type { ReadCursor } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { dayKey, dayLabel } from "@avazal/ui/lib/time-label";
+import type { ReadCursor } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { dayKey, dayLabel } from "@avazal/ui/lib/time/time-label";
 import { rowKey } from "@/chat/composer/outbox";
 
 export type StreamItem =

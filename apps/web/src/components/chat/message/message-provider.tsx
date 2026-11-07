@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { conversationWithId, speakerOf } from "@/chat/chat-directory";

@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import { account, chatAccount, user } from "@avazal/db/schema";
-import { SlackFake } from "@avazal/slack-fake";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { browserSession, type Session } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";

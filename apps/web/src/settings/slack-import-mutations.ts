@@ -1,6 +1,6 @@
-import type { ImportMode } from "@avazal/schema/chat";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import type { ImportSettings } from "@avazal/schema/chat-import-settings";
+import type { ImportMode } from "@avazal/schema/chat/chat";
+import type { ImportSettings } from "@avazal/schema/chat/connections/import-settings";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type { QueryClient } from "@tanstack/react-query";
 import { sidebarQuery } from "@/chat/chat-queries";
 import { setChannelImport, setImportMode } from "@/chat/workspace-api";

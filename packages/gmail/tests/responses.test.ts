@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Effect, Logger } from "effect";
-import { failureFor, modifyFailureFor } from "../src/responses";
+import { failureFor, modifyFailureFor } from "../src/transport/responses";
 
 const loggedLines = async (status: number, body: string) => {
   const lines: string[] = [];

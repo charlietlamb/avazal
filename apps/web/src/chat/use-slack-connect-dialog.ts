@@ -1,5 +1,5 @@
-import type { Conversation, Workspace } from "@avazal/schema/chat";
-import type { ConnectCommand } from "@avazal/schema/chat-connect";
+import type { Conversation, Workspace } from "@avazal/schema/chat/chat";
+import type { ConnectCommand } from "@avazal/schema/chat/connections/connect";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";

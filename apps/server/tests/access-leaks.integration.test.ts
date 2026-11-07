@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Auth } from "@avazal/auth";
-import { MembershipLive } from "@avazal/auth/membership";
+import { MembershipLive } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
 import { member, user } from "@avazal/db/schema";
 import { Member, MemberId, OrganizationId } from "@avazal/schema/principal";

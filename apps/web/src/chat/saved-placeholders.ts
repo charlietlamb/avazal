@@ -1,9 +1,12 @@
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { type RichText, textSection } from "@avazal/schema/chat-rich-text";
-import type { ChatDraft, LaterPage } from "@avazal/schema/chat-saved";
-import type { MessageList } from "@avazal/schema/chat-surfaces";
-import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
+import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import {
+  type RichText,
+  textSection,
+} from "@avazal/schema/chat/messages/rich-text";
+import type { ChatDraft, LaterPage } from "@avazal/schema/chat/messages/saved";
+import type { MessageList } from "@avazal/schema/chat/surfaces";
 import { blankMessage } from "@/chat/blank-message";
 
 const AT = new Date("2026-01-01T09:00:00Z");

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_TASK_VIEW } from "@avazal/schema/tasks";
+import { DEFAULT_TASK_VIEW } from "@avazal/schema/tasks/tasks";
 import {
   addFilter,
   clearFilters,

@@ -3,7 +3,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { FLOATING_BAR_LABEL_BUTTON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import {

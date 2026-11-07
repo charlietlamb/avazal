@@ -1,10 +1,10 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import type {
   Bookmark,
   BookmarkList,
   BookmarkPatch,
   BookmarkRequest,
-} from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/surfaces";
 
 export const draftBookmark = (
   id: ExternalId,

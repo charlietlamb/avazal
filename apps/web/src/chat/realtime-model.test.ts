@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import type { Presence } from "@avazal/schema/chat";
+import type { Presence } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import {
   EMPTY_REALTIME,
   nextTypingExpiry,

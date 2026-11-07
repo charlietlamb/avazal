@@ -1,4 +1,4 @@
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 import { threadTabOf } from "@/mail/thread-tab";
 import {
   isThreadTab,

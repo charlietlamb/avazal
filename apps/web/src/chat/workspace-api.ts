@@ -1,16 +1,16 @@
-import type { HistoryDays, ImportMode } from "@avazal/schema/chat";
+import { ChatDisconnected } from "@avazal/schema/chat/api/workspaces";
+import type { HistoryDays, ImportMode } from "@avazal/schema/chat/chat";
+import { ImportSettings } from "@avazal/schema/chat/connections/import-settings";
 import type {
   ChatAccountId,
   ChatWorkspaceId,
   ConversationId,
-} from "@avazal/schema/chat-ids";
-import { ImportSettings } from "@avazal/schema/chat-import-settings";
-import { SidebarEdit } from "@avazal/schema/chat-sidebar-edits";
+} from "@avazal/schema/chat/ids";
+import { SidebarEdit } from "@avazal/schema/chat/sidebar/edits";
 import {
   SidebarImported,
   SidebarSection,
-} from "@avazal/schema/chat-sidebar-sections";
-import { ChatDisconnected } from "@avazal/schema/chat-workspaces-api";
+} from "@avazal/schema/chat/sidebar/sections";
 import { Schema } from "effect";
 import { workspacePath } from "@/chat/chat-http";
 import { jsonBody, request, requestJson } from "@/lib/api";

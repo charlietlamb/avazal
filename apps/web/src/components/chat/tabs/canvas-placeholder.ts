@@ -1,5 +1,5 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { CanvasDocument } from "@avazal/schema/chat-surfaces";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { CanvasDocument } from "@avazal/schema/chat/surfaces";
 
 export const PLACEHOLDER_CANVAS: CanvasDocument = {
   fileId: ExternalId.make("placeholder"),

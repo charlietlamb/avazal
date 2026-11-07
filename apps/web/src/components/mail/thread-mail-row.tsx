@@ -1,4 +1,4 @@
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 import type { ReactNode } from "react";
 import { MailRow } from "@/components/mail/mail-row";
 import { ThreadRowFace } from "@/components/mail/thread-row-face";

@@ -12,12 +12,12 @@ import {
   localstackOptions,
   localstackS3,
   localstackSqs,
-} from "../src/localstack";
+} from "../src/aws/localstack";
 import {
   createQueue as createLocalQueue,
   emptyAndDeleteBucket,
   queueArn as localQueueArn,
-} from "../src/localstack-resources";
+} from "../src/aws/localstack-resources";
 
 const [action = "create", prefix = "mail"] = process.argv.slice(2);
 const endpoint = process.env.LOCALSTACK_URL ?? "http://127.0.0.1:4566";

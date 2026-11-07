@@ -1,4 +1,4 @@
-import type { ChatPreferences } from "@avazal/schema/chat-saved";
+import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import { createContext, use } from "react";
 
 export type ChatDisplay = Pick<

@@ -3,7 +3,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
 import { SectionCaretGlyph } from "@/components/tasks/sheet-icons";
 import { VIEW_TAB, ViewTabCount } from "@/components/tasks/view-tab-button";

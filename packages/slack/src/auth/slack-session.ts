@@ -1,0 +1,329 @@
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import type { ChatSession } from "@avazal/chat/ports/chat-provider";
+import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { HttpClient } from "@effect/platform";
+import {
+  Clock,
+  Effect,
+  Option,
+  type Redacted,
+  type Ref,
+  type Schema,
+} from "effect";
+import { conversationChanges } from "../mapping/conversations/conversation";
+import { historyChanges } from "../mapping/history/from-history";
+import {
+  formerMemberChanges,
+  memberChanges,
+  systemMemberChanges,
+} from "../mapping/member";
+import { fileUpserted } from "../mapping/messages/files";
+import { emojiChanges } from "../mapping/rich-text/emoji";
+import { makeFiles } from "../provider/files/slack-files";
+import { makePresence } from "../provider/reads/slack-presence";
+import { setProfilePhoto } from "../provider/reads/slack-profile-photo";
+import { threadReplies } from "../provider/reads/slack-replies";
+import { makeSearch } from "../provider/reads/slack-search";
+import { makeSurfaces } from "../provider/reads/slack-surfaces";
+import { makeAdmin } from "../provider/writes/slack-admin";
+import { makeTaskComments } from "../provider/writes/slack-task-comments";
+import { makeWrites } from "../provider/writes/slack-writes";
+import type { AuthTest } from "../schemas/auth-test";
+import {
+  ConversationInfo,
+  ConversationOpen,
+  ConversationsList,
+  EmojiList,
+  Empty,
+  FileInfo,
+  MessagePage,
+  Permalink,
+  UserInfo,
+  UsersList,
+} from "../schemas/responses";
+import { nextCursor } from "../transport/cursor-stream";
+import { pageLimit, type SlackMethod } from "../transport/tiers";
+import {
+  type Caller,
+  type Params,
+  readError,
+  type SlackWireShape,
+  type WireError,
+} from "../transport/wire";
+import { mapWriteError } from "../transport/write-errors";
+
+const ALREADY_REACTED: ReadonlySet<string> = new Set(["already_reacted"]);
+const NOT_REACTED: ReadonlySet<string> = new Set(["no_reaction"]);
+const ALREADY_PINNED: ReadonlySet<string> = new Set(["already_pinned"]);
+const NOT_PINNED: ReadonlySet<string> = new Set(["no_pin"]);
+const MESSAGE_GONE: ReadonlySet<string> = new Set(["message_not_found"]);
+
+const CONVERSATION_TYPES = "public_channel,private_channel,mpim,im";
+const PAGE_SIZE = 200;
+
+const page = (
+  changes: readonly ChatChange[],
+  next: Option.Option<string>
+): ChangePage => ({ changes, next });
+
+export interface SessionDeps {
+  readonly apiUrl?: string;
+  readonly appListed: boolean;
+  readonly http: HttpClient.HttpClient;
+  readonly identify: (
+    token: Redacted.Redacted
+  ) => Effect.Effect<AuthTest, WireError>;
+  readonly titles: Ref.Ref<ReadonlyMap<string, string>>;
+  readonly wire: SlackWireShape;
+}
+
+export const makeSession = (
+  deps: SessionDeps,
+  token: Redacted.Redacted
+): ChatSession => {
+  const caller = Effect.map(
+    deps.identify(token),
+    (who): Caller & { readonly self: ExternalId } => ({
+      token,
+      teamId: who.team_id,
+      self: ExternalId.make(who.user_id),
+    })
+  );
+  const raw = <A, I>(
+    method: SlackMethod,
+    params: Params,
+    schema: Schema.Schema<A, I>
+  ) =>
+    Effect.flatMap(caller, (who) =>
+      Effect.map(deps.wire.call(method, params, schema, who), (result) => ({
+        result,
+        self: who.self,
+      }))
+    );
+  const read = <A, I>(
+    method: SlackMethod,
+    params: Params,
+    schema: Schema.Schema<A, I>
+  ) => raw(method, params, schema).pipe(Effect.mapError(readError));
+  const write = (
+    method: SlackMethod,
+    params: Params,
+    settled: ReadonlySet<string> = new Set()
+  ) =>
+    raw(method, params, Empty).pipe(
+      Effect.asVoid,
+      Effect.catchIf(
+        (error) => error._tag === "SlackApiError" && settled.has(error.error),
+        () => Effect.void
+      ),
+      Effect.mapError(mapWriteError)
+    );
+  const writeCall = <A, I>(
+    method: SlackMethod,
+    params: Params,
+    schema: Schema.Schema<A, I>
+  ) => raw(method, params, schema).pipe(Effect.mapError(mapWriteError));
+  const { download, fileStream } = makeFiles({
+    apiUrl: deps.apiUrl,
+    call: writeCall,
+    http: deps.http,
+    token,
+  });
+  const writes = makeWrites({
+    http: deps.http,
+    titles: deps.titles,
+    call: writeCall,
+  });
+  const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
+
+  const conversationInfo = (conversationId: ExternalId) =>
+    Effect.gen(function* () {
+      const { result, self } = yield* read(
+        "conversations.info",
+        { channel: conversationId },
+        ConversationInfo
+      );
+      return page(
+        conversationChanges(result.channel, self, yield* now),
+        Option.none()
+      );
+    });
+
+  const session: ChatSession = {
+    listConversations: (cursor) =>
+      Effect.gen(function* () {
+        const { result, self } = yield* read(
+          "users.conversations",
+          {
+            types: CONVERSATION_TYPES,
+            limit: PAGE_SIZE,
+            cursor: Option.getOrUndefined(cursor),
+          },
+          ConversationsList
+        );
+        const at = yield* now;
+        return page(
+          result.channels.flatMap((channel) =>
+            conversationChanges({ ...channel, is_member: true }, self, at)
+          ),
+          nextCursor(result)
+        );
+      }),
+    conversationInfo,
+    history: (conversationId, request) =>
+      Effect.map(
+        read(
+          "conversations.history",
+          {
+            channel: conversationId,
+            limit: pageLimit(
+              "conversations.history",
+              deps.appListed,
+              request.limit
+            ),
+            latest: request.before,
+            inclusive: false,
+          },
+          MessagePage
+        ),
+        ({ result }) =>
+          page(
+            historyChanges(conversationId, result.messages),
+            result.has_more === true
+              ? Option.fromNullable(result.messages.at(-1)?.ts)
+              : Option.none()
+          )
+      ),
+    replies: (conversationId, rootId) =>
+      threadReplies(
+        (params) =>
+          Effect.map(
+            read("conversations.replies", params, MessagePage),
+            ({ result }) => result
+          ),
+        {
+          conversationId,
+          rootId,
+          limit: pageLimit("conversations.replies", deps.appListed, 200),
+        }
+      ),
+    listMembers: (cursor) =>
+      Effect.map(
+        read(
+          "users.list",
+          { limit: PAGE_SIZE, cursor: Option.getOrUndefined(cursor) },
+          UsersList
+        ),
+        ({ result }) =>
+          page(
+            [
+              ...(Option.isNone(cursor) ? systemMemberChanges : []),
+              ...result.members.flatMap(memberChanges),
+            ],
+            nextCursor(result)
+          )
+      ),
+    memberInfo: (memberId) =>
+      raw("users.info", { user: memberId }, UserInfo).pipe(
+        Effect.map(({ result }) =>
+          page(memberChanges(result.user), Option.none())
+        ),
+        Effect.catchIf(
+          (error) =>
+            error._tag === "SlackApiError" && error.error === "user_not_found",
+          () =>
+            Effect.succeed(page(formerMemberChanges(memberId), Option.none()))
+        ),
+        Effect.mapError(readError)
+      ),
+    listEmoji: () =>
+      Effect.map(read("emoji.list", {}, EmojiList), ({ result }) =>
+        page(emojiChanges(result.emoji), Option.none())
+      ),
+    fileInfo: (fileId) =>
+      Effect.gen(function* () {
+        const { result } = yield* read(
+          "files.info",
+          { file: fileId },
+          FileInfo
+        );
+        return page(
+          [fileUpserted(fileId, result.file, yield* now)],
+          Option.none()
+        );
+      }),
+    fileStream,
+    markRead: (conversationId, messageId) =>
+      write("conversations.mark", { channel: conversationId, ts: messageId }),
+    react: (conversationId, messageId, emoji) =>
+      write(
+        "reactions.add",
+        { channel: conversationId, timestamp: messageId, name: emoji },
+        ALREADY_REACTED
+      ),
+    unreact: (conversationId, messageId, emoji) =>
+      write(
+        "reactions.remove",
+        { channel: conversationId, timestamp: messageId, name: emoji },
+        NOT_REACTED
+      ),
+    pin: (conversationId, messageId) =>
+      write(
+        "pins.add",
+        { channel: conversationId, timestamp: messageId },
+        ALREADY_PINNED
+      ),
+    unpin: (conversationId, messageId) =>
+      write(
+        "pins.remove",
+        { channel: conversationId, timestamp: messageId },
+        NOT_PINNED
+      ),
+    remove: (conversationId, messageId) =>
+      write(
+        "chat.delete",
+        { channel: conversationId, ts: messageId },
+        MESSAGE_GONE
+      ),
+    permalink: (conversationId, messageId) =>
+      Effect.map(
+        read(
+          "chat.getPermalink",
+          { channel: conversationId, message_ts: messageId },
+          Permalink
+        ),
+        ({ result }) => result.permalink
+      ),
+    openDm: (memberIds) =>
+      raw(
+        "conversations.open",
+        { users: memberIds.join(","), return_im: true },
+        ConversationOpen
+      ).pipe(
+        Effect.mapError(mapWriteError),
+        Effect.flatMap(({ result }) =>
+          conversationInfo(ExternalId.make(result.channel.id))
+        )
+      ),
+    setPhoto: (request) =>
+      Effect.flatMap(caller.pipe(Effect.mapError(mapWriteError)), (who) =>
+        setProfilePhoto(deps.wire, who, request)
+      ),
+    ...makePresence({ read, write, now }),
+    ...makeSearch(read),
+    ...writes,
+    ...makeSurfaces({ call: writeCall, download, listed: deps.appListed }),
+    ...makeAdmin({
+      conversationInfo,
+      now,
+      read,
+      write: writeCall,
+      writeVoid: write,
+      self: Effect.map(caller, (who) => who.self).pipe(
+        Effect.mapError(readError)
+      ),
+    }),
+  };
+  return { ...session, ...makeTaskComments(session) };
+};

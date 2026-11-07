@@ -1,7 +1,7 @@
-import { formatSize } from "@avazal/schema/attachment";
-import type { ChatFile } from "@avazal/schema/chat-message";
-import { FileChip } from "@avazal/ui/components/file-chip";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import { formatSize } from "@avazal/schema/mail/content/attachment";
+import { FileChip } from "@avazal/ui/components/file-chip/file-chip";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { fileTitle } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";

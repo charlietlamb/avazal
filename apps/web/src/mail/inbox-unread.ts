@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { inboxQuery } from "@/mail/mail-queries";
 
 export const inboxUnreadQuery = () => inboxQuery({ tab: "needs_reply" });

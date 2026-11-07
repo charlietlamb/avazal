@@ -1,4 +1,4 @@
-import { SmartLabel, SmartLabelId } from "@avazal/schema/mail-ai";
+import { SmartLabel, SmartLabelId } from "@avazal/schema/mail/ai";
 
 export const INVESTORS_ID = SmartLabelId.make("slbl_investors");
 export const CUSTOMERS_ID = SmartLabelId.make("slbl_customers");

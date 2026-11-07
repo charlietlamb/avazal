@@ -1,4 +1,4 @@
-import type { Task } from "@avazal/schema/tasks";
+import type { Task } from "@avazal/schema/tasks/tasks";
 import { PanelGlyph } from "@/components/tasks/sheet-icons";
 import { TaskMenuItem } from "@/components/tasks/task-menu-item";
 import { useTasks } from "@/components/tasks/tasks-context";

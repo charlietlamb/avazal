@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
-import type { ChatHintSignal } from "@avazal/chat/chat-hints";
+import type { ChatHintSignal } from "@avazal/chat/services/chat-hints";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Chunk, Effect, Fiber, Stream, TestClock } from "effect";
 import { chatEventStream } from "../src/routes/chat/events";

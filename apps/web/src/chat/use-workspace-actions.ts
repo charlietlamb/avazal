@@ -1,4 +1,4 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { workspacesQuery } from "@/chat/chat-queries";
 import { disconnectChatAccount, setChatHistory } from "@/chat/workspace-api";

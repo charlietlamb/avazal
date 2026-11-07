@@ -2,14 +2,17 @@ import {
   DeliveryReports,
   type ReceivedDeliveryReport,
   type ReportingAccount,
-} from "@avazal/mail/delivery-reports";
-import type { DeliveryReportEntry } from "@avazal/mail/mail-provider";
-import { MailStore } from "@avazal/mail/mail-store";
-import { OutboxRepository } from "@avazal/mail/outbox-repository";
+} from "@avazal/mail/ports/delivery-reports";
+import type { DeliveryReportEntry } from "@avazal/mail/ports/mail-provider";
+import { MailStore } from "@avazal/mail/repositories/mail-store";
+import { OutboxRepository } from "@avazal/mail/repositories/outbox/outbox";
 import { Effect, Layer, Option } from "effect";
 import { classify } from "../domain/bounce";
-import { domainOf } from "../domain/domain-checks";
-import type { DeliveryFailure, RecipientSuppression } from "../domain/records";
+import type {
+  DeliveryFailure,
+  RecipientSuppression,
+} from "../domain/dns/records";
+import { domainOf } from "../domain/health/domain-checks";
 import { DeliveryFailures } from "../repositories/delivery-failures";
 import { RecipientSuppressions } from "../repositories/recipient-suppressions";
 

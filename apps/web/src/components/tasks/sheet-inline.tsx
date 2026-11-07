@@ -1,4 +1,4 @@
-import type { Inline } from "@avazal/schema/chat-rich-text";
+import type { Inline } from "@avazal/schema/chat/messages/rich-text";
 import { memberName } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { RichInline } from "@/components/chat/rich/rich-inline";

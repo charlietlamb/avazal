@@ -2,8 +2,8 @@ import type {
   ComposeDraftId,
   ReplyRequest,
   ThreadDetail,
-} from "@avazal/schema/mail-ai";
-import type { SendAccepted } from "@avazal/schema/outbox";
+} from "@avazal/schema/mail/ai";
+import type { SendAccepted } from "@avazal/schema/mail/sending/outbox";
 import { pendingReplyMessage } from "@/mail/pending-replies";
 import { recipientLabel } from "@/mail/send-phase";
 import type { NewSend } from "@/mail/send-tracker";

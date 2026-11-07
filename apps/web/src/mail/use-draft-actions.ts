@@ -1,4 +1,4 @@
-import type { ReplyRequest } from "@avazal/schema/mail-ai";
+import type { ReplyRequest } from "@avazal/schema/mail/ai";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   discardDraft,

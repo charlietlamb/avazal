@@ -1,8 +1,8 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
-import { Badge } from "@avazal/ui/components/badge";
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
-import { RingSpinner } from "@avazal/ui/components/ring-spinner";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
+import { List } from "@avazal/ui/components/list/list";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { workspacesQuery } from "@/chat/chat-queries";
 import { signInToSlack, turnOffFullSync } from "@/chat/slack-sign-in";

@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { CaretUpDownIcon } from "@phosphor-icons/react";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { foldSummary, messageSender } from "@/mail/people";

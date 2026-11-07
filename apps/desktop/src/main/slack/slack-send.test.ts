@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackSendRequest } from "@avazal/schema/desktop-slack-send";
+import type { SlackSendRequest } from "@avazal/schema/desktop/slack-send";
 import {
   Duration,
   Effect,

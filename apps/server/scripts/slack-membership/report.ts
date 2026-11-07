@@ -1,4 +1,4 @@
-import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
+import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackChannel } from "./slack-reads";
 import type { StoredMembership } from "./stored";
 

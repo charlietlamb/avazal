@@ -1,6 +1,6 @@
-import { CalendarContacts } from "@avazal/calendar/calendar-contacts";
-import { ContactBook } from "@avazal/contacts/contact-book";
-import { ContactJobs } from "@avazal/contacts/contact-jobs";
+import { CalendarContacts } from "@avazal/calendar/ports/calendar-contacts";
+import { ContactBook } from "@avazal/contacts/services/contact-book";
+import { ContactJobs } from "@avazal/contacts/services/contact-jobs";
 import { Effect, Layer } from "effect";
 
 export const CalendarContactsLive = Layer.effect(

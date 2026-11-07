@@ -1,4 +1,4 @@
-import type { KeyInput } from "@avazal/ui/lib/key-chord";
+import type { KeyInput } from "@avazal/ui/lib/keyboard/key-chord";
 import { RAIL_SPACES, type RailPath } from "@/components/shell/rail-spaces";
 
 export type TabKeyAction =

@@ -79,7 +79,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `packages/gmail-fake/tests/fake.test.ts` delivers a literal message and asserts `history.list` returns it with an advanced `historyId`, and that `expireHistory()` makes the next call return 404.
+- [ ] `packages/fakes/tests/gmail/fake.test.ts` delivers a literal message and asserts `history.list` returns it with an advanced `historyId`, and that `expireHistory()` makes the next call return 404.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -105,7 +105,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Files.**
 
-- [ ] Create `packages/ids/src/ids.ts` with prefixed Crockford ids drawn from Effect `Random`.
+- [ ] Create `packages/schema/src/ids/make-id.ts` with prefixed Crockford ids drawn from Effect `Random`.
 - [ ] Create `packages/mail/src/domain/account.ts`, `cursor.ts`, `events.ts`, `errors.ts`.
 - [ ] Create `packages/db/src/schema/mail/` with one file per table and register them in `packages/db/src/schema.ts`.
 - [ ] Create the migration with `bun run db:generate`.
@@ -126,7 +126,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] `packages/mail/tests/account.test.ts` asserts each legal transition and that `Disconnected` accepts no signal. Run `bun --cwd packages/mail test`.
-- [ ] `packages/ids/tests/ids.test.ts` asserts a seeded `Random` yields a literal expected id.
+- [ ] `packages/schema/tests/ids/make-id.test.ts` asserts a seeded `Random` yields a literal expected id.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -156,9 +156,9 @@ Better Auth owns the whole connection. It runs the OAuth dance, PKCE, state, the
 
 - [ ] Edit `packages/auth/src/auth.ts` to add the `genericOAuth` plugin with a `gmail` provider, `account.encryptOAuthTokens: true`, `account.accountLinking.allowDifferentEmails: true`, and the account `databaseHooks`.
 - [ ] Edit `packages/auth/src/config.ts` so the `gmail` provider's authorization and token URLs come from `Config` with Google's URLs as defaults. Tests point them at `GmailFake`.
-- [ ] Create `packages/auth/src/connections.ts` with the `Connections` service, `ConnectionsLive`, and `ConnectionsMemory`.
-- [ ] Rewrite `packages/mail/src/services/mail-tokens.ts` on top of `Connections`. Its `MailTokens.accessToken(accountId)` interface stays as MAIL-3 already consumes it.
-- [ ] Rewrite `packages/mail/src/services/connect-mailbox.ts` as `onAccountLinked` and `onAccountUnlinked`, invoked from the hooks through the server's `ManagedRuntime`.
+- [ ] Create `packages/auth/src/connections/connections.ts` with the `Connections` service, `ConnectionsLive`, and `ConnectionsMemory`.
+- [ ] Rewrite `packages/mail/src/services/mailboxes/mail-tokens.ts` on top of `Connections`. Its `MailTokens.accessToken(accountId)` interface stays as MAIL-3 already consumes it.
+- [ ] Rewrite `packages/mail/src/services/mailboxes/connect-mailbox.ts` as `onAccountLinked` and `onAccountUnlinked`, invoked from the hooks through the server's `ManagedRuntime`.
 - [ ] Add `/oauth2/callback/gmail` redirect URIs for dev and prod to the OAuth clients in `avazal-dev` and `avazal-prod`.
 
 **Build.**
@@ -179,7 +179,7 @@ Better Auth owns the whole connection. It runs the OAuth dance, PKCE, state, the
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] `packages/mail/tests/mail-tokens.test.ts` runs over `ConnectionsMemory` and `TestClock`. It asserts one failure yields `Degraded`, three failures across 15 minutes yield `ReauthRequired`, and a success in between resets the count.
-- [ ] `packages/mail/tests/connect-mailbox.integration.test.ts` drives Better Auth's link flow against `GmailFake` and asserts a second link of the same Google account updates the mailbox instead of adding a row, and an unlink moves it to `Disconnected`.
+- [ ] `packages/mail/tests/mailboxes/connect-mailbox.integration.test.ts` drives Better Auth's link flow against `GmailFake` and asserts a second link of the same Google account updates the mailbox instead of adding a row, and an unlink moves it to `Disconnected`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -251,7 +251,7 @@ Better Auth owns the whole connection. It runs the OAuth dance, PKCE, state, the
 
 - [ ] Create `packages/jobs/src/job-queue.ts` with the `JobQueue` port, a `JobQueueSqs` layer, and a `JobQueueMemory` layer for tests.
 - [ ] Add a `localstack` service to `docker-compose.yml` with the queue created on boot.
-- [ ] Create `packages/mail/src/services/sync-mailbox.ts` and `backfill-mailbox.ts`.
+- [ ] Create `packages/mail/src/services/sync/sync-mailbox.ts` and `backfill-mailbox.ts`.
 - [ ] Create `apps/server/src/worker/worker-live.ts` with the `WorkerLive` layer, merged into the server's layer graph when `Config` `WORKER_ENABLED` is true.
 
 **Build.**

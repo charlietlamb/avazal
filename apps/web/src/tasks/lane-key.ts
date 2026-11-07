@@ -1,4 +1,4 @@
-import type { TaskField } from "@avazal/schema/tasks";
+import type { TaskField } from "@avazal/schema/tasks/tasks";
 
 const ROLE_KEYS: ReadonlySet<string> = new Set(["assignee", "due", "priority"]);
 

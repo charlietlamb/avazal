@@ -1,5 +1,5 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";

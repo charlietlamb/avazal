@@ -1,4 +1,4 @@
-import type { UpdateState } from "@avazal/schema/desktop";
+import type { UpdateState } from "@avazal/schema/desktop/desktop";
 import { useEffect, useState } from "react";
 import { desktop } from "@/lib/desktop";
 

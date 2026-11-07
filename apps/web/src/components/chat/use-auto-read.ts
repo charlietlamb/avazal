@@ -1,6 +1,6 @@
-import type { ReadCursor } from "@avazal/schema/chat";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ReadCursor } from "@avazal/schema/chat/chat";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { readsThrough } from "@/chat/message-cache";
 import { newestReadable } from "@/chat/newest-readable";

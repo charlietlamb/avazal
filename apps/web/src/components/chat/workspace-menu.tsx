@@ -1,6 +1,6 @@
-import type { Workspace } from "@avazal/schema/chat";
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import type { Workspace } from "@avazal/schema/chat/chat";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,8 +12,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon, LinkIcon } from "@phosphor-icons/react";

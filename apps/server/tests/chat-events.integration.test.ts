@@ -1,6 +1,8 @@
 import { expect } from "bun:test";
-import type { ChatChange } from "@avazal/chat/changes";
-import { ChatStore } from "@avazal/chat/chat-store";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
+import { Database } from "@avazal/db/client";
+import { chatAccount, chatMembership } from "@avazal/db/schema";
 import {
   type BoardMessage,
   by,
@@ -8,12 +10,13 @@ import {
   plain,
   say,
   withReplies,
-} from "@avazal/chat-fixtures/chat-board-builders";
-import { BOARD_ME } from "@avazal/chat-fixtures/chat-boards";
-import { Database } from "@avazal/db/client";
-import { chatAccount, chatMembership } from "@avazal/db/schema";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+} from "@avazal/fixtures/chat-board-builders";
+import { BOARD_ME } from "@avazal/fixtures/chat-boards";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import {
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";

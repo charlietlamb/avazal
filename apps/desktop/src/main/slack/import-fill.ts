@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { MessageImportBatch } from "@avazal/schema/chat-message-import";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { MessageImportBatch } from "@avazal/schema/chat/messages/import";
 import { Effect, Option, Stream } from "effect";
 import type { ImportApi } from "./import-api";
 import type { Channel, ImportState, ImportWorkspace } from "./import-state";

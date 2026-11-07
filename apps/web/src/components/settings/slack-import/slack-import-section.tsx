@@ -1,6 +1,6 @@
-import type { ImportMode } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { List } from "@avazal/ui/components/list";
+import type { ImportMode } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { List } from "@avazal/ui/components/list/list";
 import { OptionSelect } from "@/components/settings/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";

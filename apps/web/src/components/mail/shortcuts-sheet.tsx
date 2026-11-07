@@ -1,4 +1,4 @@
-import { SidePanel } from "@avazal/ui/components/side-panel";
+import { SidePanel } from "@avazal/ui/components/side-panel/side-panel";
 import { useRef } from "react";
 import { ShortcutsGroup } from "@/components/mail/shortcuts-group";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";

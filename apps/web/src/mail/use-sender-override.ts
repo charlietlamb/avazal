@@ -1,4 +1,4 @@
-import type { SenderOverride, ThreadRow } from "@avazal/schema/mail-ai";
+import type { SenderOverride, ThreadRow } from "@avazal/schema/mail/ai";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { putSenderOverride } from "@/mail/mail-api";
 import { refreshMail } from "@/mail/mail-queries";

@@ -1,6 +1,9 @@
-import type { ContactId, ContactSummary } from "@avazal/schema/contacts";
-import { Badge } from "@avazal/ui/components/badge";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
+import type {
+  ContactId,
+  ContactSummary,
+} from "@avazal/schema/contacts/contacts";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { MailLink } from "@/components/mail/mail-link";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { personTime } from "@/mail/mail-time";

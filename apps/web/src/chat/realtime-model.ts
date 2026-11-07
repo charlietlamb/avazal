@@ -1,9 +1,9 @@
-import type { Presence } from "@avazal/schema/chat";
+import type { Presence } from "@avazal/schema/chat/chat";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 
 import type { AgentStatusEntry } from "@/chat/agent-status-model";
 import type { TypingSignal } from "@/chat/chat-feed";

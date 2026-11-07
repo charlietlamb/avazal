@@ -1,5 +1,5 @@
-import { Badge } from "@avazal/ui/components/badge";
-import { Button } from "@avazal/ui/components/button";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { SignOutIcon } from "@phosphor-icons/react";
 import { InlineTextRow } from "@/components/settings/inline-text-row";
 import { SettingsCard } from "@/components/settings/settings-card";

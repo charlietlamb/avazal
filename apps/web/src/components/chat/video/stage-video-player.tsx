@@ -1,4 +1,4 @@
-import { VideoPlayer } from "@avazal/ui/components/video-player";
+import { VideoPlayer } from "@avazal/ui/components/video-player/video-player";
 import { fileTitle } from "@/chat/file-kinds";
 import type { ChatVideoProps } from "@/components/chat/video/chat-video-props";
 import { PlayerDurationPill } from "@/components/chat/video/player-duration-pill";

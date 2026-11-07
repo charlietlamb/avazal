@@ -1,4 +1,4 @@
-import { parseRetryAfter } from "@avazal/schema/provider-retry";
+import { parseRetryAfter } from "@avazal/schema/providers/retry";
 import { Duration, Option, Schema } from "effect";
 import { net, type Session } from "electron";
 import type { SlackSession } from "./slack-session";

@@ -1,4 +1,4 @@
-import { keyGlyphs, type ModKey } from "@avazal/ui/lib/key-glyphs";
+import { keyGlyphs, type ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
 import {
   CalendarBlankIcon,
   ChatsCircleIcon,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FocusTarget, KeyInput } from "@avazal/ui/lib/key-chord";
+import type { FocusTarget, KeyInput } from "@avazal/ui/lib/keyboard/key-chord";
 import {
   bindingsByGroup,
   isOnControl,

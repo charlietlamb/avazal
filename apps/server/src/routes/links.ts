@@ -1,6 +1,6 @@
-import { LinkMedia } from "@avazal/mail/link-media";
-import { PageTitles } from "@avazal/mail/page-titles";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { LinkMedia } from "@avazal/mail/services/media/link-media";
+import { PageTitles } from "@avazal/mail/services/media/page-titles";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { imageResponse } from "../http/image-response";

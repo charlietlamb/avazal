@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
 import type {
   MessagePage,
   SidebarPage,
   ThreadPage,
   ThreadsPage,
-} from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/api/read";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   edited,
   pinnedAs,

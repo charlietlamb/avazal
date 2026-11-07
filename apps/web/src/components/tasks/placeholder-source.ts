@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { TaskField, TaskSource } from "@avazal/schema/tasks";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { SKELETON_ROWS } from "@/components/tasks/skeleton-cells";
 
 const field = (

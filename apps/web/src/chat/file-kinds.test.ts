@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/ids";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
 import {
   emptyFilesCopy,
   fileBadge,

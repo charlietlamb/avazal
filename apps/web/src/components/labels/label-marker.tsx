@@ -1,4 +1,4 @@
-import type { LabelColor } from "@avazal/schema/mail-ai";
+import type { LabelColor } from "@avazal/schema/mail/ai";
 import { LabelMarkerSlot } from "@/components/labels/label-marker-slot";
 import { LabelDot } from "@/components/mail/label-dot";
 

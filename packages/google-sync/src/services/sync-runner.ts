@@ -1,5 +1,5 @@
-import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
-import { transientBackoff } from "@avazal/schema/provider-retry";
+import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
+import { transientBackoff } from "@avazal/schema/providers/retry";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import {
   type SyncFleet,

@@ -1,4 +1,4 @@
-import type { AiSettings } from "@avazal/schema/mail-ai";
+import type { AiSettings } from "@avazal/schema/mail/ai";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DraftSettingsActions } from "@/drafts/draft-settings-state";
 import { updateAiSettings } from "@/drafts/update-ai-settings";

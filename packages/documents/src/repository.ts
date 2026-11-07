@@ -10,9 +10,9 @@ import {
   DocumentConflict,
   DocumentInvalid,
   DocumentNotFound,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
 import { and, desc, eq, isNull, ne } from "drizzle-orm";
-import { requireParent } from "./folder-ancestry";
+import { requireParent } from "./sources/folder-ancestry";
 
 export type DocumentDatabase = typeof Database.Service;
 export type DocumentTransaction = Parameters<

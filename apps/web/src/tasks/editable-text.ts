@@ -2,8 +2,8 @@ import {
   blockInlines,
   type Inline,
   plainText,
-} from "@avazal/schema/chat-rich-text";
-import type { FieldValue } from "@avazal/schema/tasks";
+} from "@avazal/schema/chat/messages/rich-text";
+import type { FieldValue } from "@avazal/schema/tasks/tasks";
 import type { NameOf } from "@/tasks/field-keys";
 import { sameValue, valueInput } from "@/tasks/value-input";
 

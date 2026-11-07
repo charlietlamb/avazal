@@ -1,5 +1,5 @@
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
-import { CodeText } from "@avazal/ui/components/code-text";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
+import { CodeText } from "@avazal/ui/components/code/code-text";
 import { NoPreview } from "@/components/chat/files/no-preview";
 import { useFileText } from "@/components/chat/use-file-text";
 

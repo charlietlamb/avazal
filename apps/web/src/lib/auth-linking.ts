@@ -1,12 +1,15 @@
-import { type Capability, scopesFor } from "@avazal/schema/deliverability";
 import {
   LINK_START_PATH,
   LINK_TICKET_PATH,
-} from "@avazal/schema/desktop-bridge";
+} from "@avazal/schema/desktop/bridge";
 import {
   CONNECT_RESULT_PATH,
   permissionResultPath,
 } from "@avazal/schema/errors";
+import {
+  type Capability,
+  scopesFor,
+} from "@avazal/schema/mail/sending/deliverability";
 import { Schema } from "effect";
 import { jsonBody, requestJson } from "@/lib/api";
 import { authClient, currentPath } from "@/lib/auth-client";

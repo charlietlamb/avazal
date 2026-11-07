@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Member } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import type { Member } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { memberFaces } from "@/chat/conversation-members";
 
 const id = (value: string) => ExternalId.make(value);

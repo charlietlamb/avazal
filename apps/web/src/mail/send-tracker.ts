@@ -1,4 +1,7 @@
-import type { OutboxId, OutboxUpdate } from "@avazal/schema/outbox";
+import type {
+  OutboxId,
+  OutboxUpdate,
+} from "@avazal/schema/mail/sending/outbox";
 import { createListeners } from "@/lib/external-store";
 import {
   firstPhase,

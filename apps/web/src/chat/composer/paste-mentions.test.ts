@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { parseMarkup } from "@/chat/composer/markup";
 import {
   type Mentionable,

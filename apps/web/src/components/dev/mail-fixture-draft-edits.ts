@@ -2,7 +2,7 @@ import type {
   ThreadDetail,
   ThreadDraft,
   ThreadMessage,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { draftSummaryField } from "@/components/dev/mail-fixture-builders";
 
 export interface DraftEdits {

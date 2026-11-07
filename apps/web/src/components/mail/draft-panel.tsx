@@ -1,4 +1,4 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { DraftCard } from "@/components/mail/draft-card";
 import { DraftNotice } from "@/components/mail/draft-notice";
 import { type DraftView, draftEditorKey } from "@/mail/draft-view";

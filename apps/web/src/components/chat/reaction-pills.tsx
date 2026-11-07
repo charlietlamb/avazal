@@ -1,14 +1,14 @@
-import type { Reaction } from "@avazal/schema/chat-message";
+import type { Reaction } from "@avazal/schema/chat/messages/message";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import { use } from "react";
 import { reactedBy } from "@/chat/who-reacted";

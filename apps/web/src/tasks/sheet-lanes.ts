@@ -1,4 +1,4 @@
-import type { FieldKind, TaskField } from "@avazal/schema/tasks";
+import type { FieldKind, TaskField } from "@avazal/schema/tasks/tasks";
 
 const LANE_WIDTH: Readonly<Record<FieldKind, number>> = {
   Text: 172,

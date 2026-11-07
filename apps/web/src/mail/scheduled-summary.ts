@@ -1,5 +1,5 @@
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { formatAddress } from "@avazal/schema/recipient";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import { formatAddress } from "@avazal/schema/mail/sending/recipient";
 import { type ComposeSummary, summarizeCompose } from "@/mail/compose-summary";
 
 export const scheduledRecipients = (send: ScheduledSend) =>

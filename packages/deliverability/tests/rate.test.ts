@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { HealthState } from "@avazal/schema/deliverability";
+import type { HealthState } from "@avazal/schema/mail/sending/deliverability";
 import { rateState, wilson } from "../src/domain/rate";
 
 const rounded = (count: number, total: number) => {

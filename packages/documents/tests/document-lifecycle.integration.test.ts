@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { DocumentRevisionId } from "@avazal/schema/documents";
+import { DocumentRevisionId } from "@avazal/schema/documents/documents";
 import { Effect, Either, Schema } from "effect";
-import { DocumentSync } from "../src/document-sync";
 import { Documents } from "../src/documents";
-import { runSync, source } from "./sync-harness";
+import { DocumentSync } from "../src/sync/document-sync";
+import { runSync, source } from "./sync/sync-harness";
 
 const revision = Schema.decodeUnknownSync(DocumentRevisionId);
 

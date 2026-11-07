@@ -1,5 +1,5 @@
-import { MailSettings } from "@avazal/ai/mail-settings";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { MailSettings } from "@avazal/ai/services/mail-settings";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";

@@ -2,7 +2,7 @@ import {
   type HeartbeatRequest,
   HeartbeatResponse,
   type TypingRequest,
-} from "@avazal/schema/chat-realtime-api";
+} from "@avazal/schema/chat/api/realtime";
 import { jsonBody, request, requestJson } from "@/lib/api";
 
 export const sendHeartbeat = async (body: HeartbeatRequest) =>

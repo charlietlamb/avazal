@@ -9,7 +9,7 @@ Use OAuth where supported; investigate a local browser-session bridge for the re
 Canvas is implemented on main and stays with the existing Files workstream. Do not build a second canvas editor or browser adapter.
 
 - Files and channel canvases resolve to one document identity and editor. Reuse `apps/server/src/document-source-identity.ts` and `apps/web/src/documents/connected-canvas-document.tsx` when linking saved files, tabs or template results.
-- `packages/slack/src/canvas-source.ts` already reads through `files.info` / `canvases.getContent`, plans changes, writes through `canvases.edit` and verifies readback. Its content restrictions are explicit in `canvas-contract.ts`; unsupported Markdown must remain intact.
+- `packages/slack/src/canvas/canvas-source.ts` already reads through `files.info` / `canvases.getContent`, plans changes, writes through `canvases.edit` and verifies readback. Its content restrictions are explicit in `canvas-contract.ts`; unsupported Markdown must remain intact.
 - `packages/documents` owns encrypted immutable revisions, private drafts, conflict snapshots and durable publish operations. Follow its ownership, reconciliation and ambiguous-result rules for new mutations; do not route unrelated chat operations through document storage.
 - Slack has no conditional canvas write. Whole-document replacement can race a remote edit after preflight; uncertain appends must not be replayed. Retain snapshots and drafts for recovery.
 - Sharing, comments, unlink/reconnect and other unfinished canvas features remain in that workstream. A channel-tab removal must not delete its underlying document.

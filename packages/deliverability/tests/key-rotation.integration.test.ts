@@ -1,18 +1,21 @@
 import { expect } from "bun:test";
-import { KeyRotation, KeyRotationLive } from "@avazal/crypto/key-rotation";
-import { Keyring } from "@avazal/crypto/keyring";
+import { Keyring } from "@avazal/crypto/keys/keyring";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { mailScope } from "@avazal/crypto/scope";
-import { sealedRegistry } from "@avazal/crypto/sealed-registry";
+import {
+  KeyRotation,
+  KeyRotationLive,
+} from "@avazal/crypto/rotation/key-rotation";
+import { mailScope } from "@avazal/crypto/scopes/scope";
+import { sealedRegistry } from "@avazal/crypto/sealing/sealed-registry";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailRecipientSuppression } from "@avazal/db/schema";
-import { toMailAccountId } from "@avazal/schema/mail-events";
+import { toMailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
-import type { RecipientSuppression } from "../src/domain/records";
+import type { RecipientSuppression } from "../src/domain/dns/records";
 import {
   RecipientSuppressions,
   RecipientSuppressionsLive,

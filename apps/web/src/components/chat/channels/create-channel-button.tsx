@@ -1,4 +1,4 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { PlusIcon } from "@/components/chat/channels/channel-icons";
 

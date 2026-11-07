@@ -1,6 +1,6 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { closeChannelDialog } from "@/chat/channel-dialogs";

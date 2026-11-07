@@ -1,4 +1,7 @@
-import { LinkTitles, MAX_TITLE_URLS } from "@avazal/schema/link-titles-api";
+import {
+  LinkTitles,
+  MAX_TITLE_URLS,
+} from "@avazal/schema/mail/api/link-titles";
 import { queryOptions, skipToken } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/api";

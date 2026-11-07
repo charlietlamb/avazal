@@ -1,5 +1,8 @@
-import type { ChatMessage, SystemEvent } from "@avazal/schema/chat-message";
-import { plainText } from "@avazal/schema/chat-rich-text";
+import type {
+  ChatMessage,
+  SystemEvent,
+} from "@avazal/schema/chat/messages/message";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import type { ComponentType, SVGProps } from "react";
 import { speakerOf } from "@/chat/chat-directory";
 import { systemParts, systemSubject } from "@/chat/system-text";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ComposeDraft, ComposeDraftId } from "@avazal/schema/mail-ai";
+import { ComposeDraft, ComposeDraftId } from "@avazal/schema/mail/ai";
 import { Schema } from "effect";
 import {
   type ComposeInput,

@@ -1,6 +1,6 @@
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
-import { weekStamp } from "@avazal/ui/lib/time-label";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { weekStamp } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { orgsById, rowExternalOrgs } from "@/chat/channel-admin";

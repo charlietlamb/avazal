@@ -1,5 +1,5 @@
-import type { DraftTimes } from "@avazal/schema/mail-ai";
-import { tagVariants } from "@avazal/ui/lib/tag-variants";
+import type { DraftTimes } from "@avazal/schema/mail/ai";
+import { tagVariants } from "@avazal/ui/lib/styles/buttons/tag-variants";
 import { cn } from "@avazal/ui/lib/utils";
 
 export function DraftTimesFooter({

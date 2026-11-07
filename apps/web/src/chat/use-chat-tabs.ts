@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useLayoutEffect } from "react";
 import { CHAT_HOME_TAB, type ChatTab } from "@/tabs/tab-schema";
 import { openInNewTab, previewTabs } from "@/tabs/tab-store";

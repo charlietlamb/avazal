@@ -1,5 +1,5 @@
-import type { Task, TaskRef } from "@avazal/schema/tasks";
-import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
+import type { Task, TaskRef } from "@avazal/schema/tasks/tasks";
+import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { useRefName } from "@/components/tasks/message-refs";
 import { ArrowGlyph } from "@/components/tasks/sheet-icons";
 import { useMessageJump } from "@/components/tasks/use-message-jump";

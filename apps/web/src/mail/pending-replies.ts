@@ -1,5 +1,5 @@
-import type { ReplyRequest, ThreadMessage } from "@avazal/schema/mail-ai";
-import type { SendAccepted } from "@avazal/schema/outbox";
+import type { ReplyRequest, ThreadMessage } from "@avazal/schema/mail/ai";
+import type { SendAccepted } from "@avazal/schema/mail/sending/outbox";
 import { isSettledPhase, type TrackedSend } from "@/mail/send-phase";
 
 const INGEST_TOLERANCE_MS = 2000;

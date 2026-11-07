@@ -3,7 +3,7 @@ import type {
   SenderLabelOverride,
   SmartLabelId,
   ThreadDetail,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 
 export type LabelChoice = boolean | null;
 

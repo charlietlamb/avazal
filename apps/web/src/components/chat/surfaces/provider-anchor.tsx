@@ -1,4 +1,4 @@
-import type { ProviderLink } from "@avazal/schema/provider-link";
+import type { ProviderLink } from "@avazal/schema/providers/link";
 import type { ComponentProps } from "react";
 import { openProviderLink } from "@/chat/provider-links";
 import { desktop } from "@/lib/desktop";

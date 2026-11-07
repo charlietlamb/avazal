@@ -1,4 +1,7 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
 import { isAudioFile } from "@/chat/file-kinds";
 import { AudioFiles } from "@/components/chat/audio/audio-files";
 import { FileChips } from "@/components/chat/file-chips";

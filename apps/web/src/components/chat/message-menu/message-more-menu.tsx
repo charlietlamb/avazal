@@ -1,4 +1,4 @@
-import { DropdownMenuSeparator } from "@avazal/ui/components/dropdown-menu";
+import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
 import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useMessage } from "@/components/chat/message/message-context";

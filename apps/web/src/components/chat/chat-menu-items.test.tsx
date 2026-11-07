@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { Conversation } from "@avazal/schema/chat";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/ids";
 import type { ChatCommandId } from "@/chat/chat-commands";
 import {
   chatMenuGroups,

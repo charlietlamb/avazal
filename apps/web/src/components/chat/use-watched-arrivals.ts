@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useState } from "react";
 import { dropNewLine, newLineKey, type StreamItem } from "@/chat/stream-items";
 import { useWindowAttention } from "@/lib/window-attention";

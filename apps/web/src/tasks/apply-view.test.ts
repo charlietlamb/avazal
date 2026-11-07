@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import {
   DEFAULT_TASK_VIEW,
   type ListView,
@@ -8,7 +8,7 @@ import {
   type TaskSource,
   type TaskView,
   VIEWER,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { type ApplyInput, applyView } from "@/tasks/apply-view";
 import type { DoneHolds } from "@/tasks/done-holds";
 import { effectiveView, viewTabsOf } from "@/tasks/list-views";

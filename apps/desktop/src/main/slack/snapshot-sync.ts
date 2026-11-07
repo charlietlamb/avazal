@@ -1,9 +1,9 @@
-import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
+import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
 import {
   ACCOUNT_MISMATCH,
   type SnapshotOutcome as SharedSnapshotOutcome,
   snapshotSkipped,
-} from "@avazal/schema/chat-snapshot-outcome";
+} from "@avazal/schema/chat/operations/snapshot-outcome";
 import {
   Context,
   type Duration,

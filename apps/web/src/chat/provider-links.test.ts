@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { openExternal } from "./provider-links";
 
 const original = Object.getOwnPropertyDescriptor(globalThis, "window");

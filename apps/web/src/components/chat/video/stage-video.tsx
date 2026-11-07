@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { knownFailure } from "@/chat/video-failure";
 import { useFileHref } from "@/components/chat/surfaces/file-image";
 import { StageVideoPlayer } from "@/components/chat/video/lazy-video-players";

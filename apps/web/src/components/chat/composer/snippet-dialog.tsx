@@ -1,8 +1,8 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { FieldShell } from "@avazal/ui/components/form/field-shell";
-import { Textarea } from "@avazal/ui/components/textarea";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { CODE_LANGUAGES } from "@/chat/composer/editor-commands";
 import { PLAIN_SNIPPET, type Snippet } from "@/chat/composer/use-share-snippet";
 import { ChatDialog } from "@/components/chat/chat-dialog";

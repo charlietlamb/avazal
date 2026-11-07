@@ -1,4 +1,4 @@
-import type { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
+import type { FeaturedWorkflow } from "@avazal/schema/chat/featured-workflows";
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "@phosphor-icons/react";
 
 const ROW_BUTTON = "rounded-item p-1 text-icon hover:bg-menu-selected";

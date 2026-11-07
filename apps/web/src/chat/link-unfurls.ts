@@ -1,4 +1,4 @@
-import type { Attachment } from "@avazal/schema/chat-message";
+import type { Attachment } from "@avazal/schema/chat/messages/message";
 import { refOf } from "@/objects/ref-queries";
 
 const SIGN_IN_SERVICES = new Set(["accounts.google.com"]);

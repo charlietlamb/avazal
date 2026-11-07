@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ComposeDraftId } from "@avazal/schema/mail-ai";
+import { ComposeDraftId } from "@avazal/schema/mail/ai";
 import { INITIAL_UI, type MailUiAction, reduceUi } from "@/mail/mail-ui-state";
 
 const run = (...actions: MailUiAction[]) =>

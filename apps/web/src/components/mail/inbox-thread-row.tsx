@@ -1,4 +1,4 @@
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import { memo } from "react";
 import { DoneActions } from "@/components/mail/done-actions";
 import { RowChip } from "@/components/mail/row-chip";

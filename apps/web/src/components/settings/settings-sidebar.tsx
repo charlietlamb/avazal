@@ -1,7 +1,7 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
-import { Sidebar } from "@avazal/ui/components/ui/sidebar";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
+import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";

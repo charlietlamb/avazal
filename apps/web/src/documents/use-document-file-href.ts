@@ -1,4 +1,4 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { useCallback } from "react";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useChatDirectory } from "@/components/chat/chat-context";

@@ -1,6 +1,6 @@
 import { Clock, Config, Effect, Layer, Ref } from "effect";
-import { generateChecked } from "../src/services/draft-attempts";
-import { DraftModel, DraftModelLive } from "../src/services/draft-model";
+import { generateChecked } from "../src/services/drafts/draft-attempts";
+import { DraftModel, DraftModelLive } from "../src/services/drafts/draft-model";
 import { verifyClaims } from "./claim-verifier";
 import type { DraftCase } from "./draft-case";
 import { draftInput } from "./draft-input";

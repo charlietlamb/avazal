@@ -1,4 +1,4 @@
-import { Strength } from "@avazal/schema/contacts";
+import { Strength } from "@avazal/schema/contacts/contacts";
 import {
   boolean,
   index,

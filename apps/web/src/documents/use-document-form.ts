@@ -1,4 +1,4 @@
-import type { Document } from "@avazal/schema/documents";
+import type { Document } from "@avazal/schema/documents/documents";
 import { useField, useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";

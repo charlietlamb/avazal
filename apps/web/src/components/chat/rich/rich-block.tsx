@@ -1,4 +1,4 @@
-import type { RichTextBlock } from "@avazal/schema/chat-rich-text";
+import type { RichTextBlock } from "@avazal/schema/chat/messages/rich-text";
 import type { ComponentType } from "react";
 import type {
   RichBlockProps,

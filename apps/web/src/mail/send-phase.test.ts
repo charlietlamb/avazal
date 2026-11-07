@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { ComposeDraftId } from "@avazal/schema/mail-ai";
-import { OutboxId, type OutboxUpdate } from "@avazal/schema/outbox";
+import { ComposeDraftId } from "@avazal/schema/mail/ai";
+import {
+  OutboxId,
+  type OutboxUpdate,
+} from "@avazal/schema/mail/sending/outbox";
 import {
   firstPhase,
   nextPhase,

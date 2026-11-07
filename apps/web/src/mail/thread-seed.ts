@@ -2,7 +2,7 @@ import type {
   ThreadDetail,
   ThreadMessage,
   ThreadRow,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 
 const placeholderMessage =
   (row: ThreadRow) =>

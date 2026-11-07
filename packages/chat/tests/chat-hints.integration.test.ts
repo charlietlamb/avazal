@@ -5,7 +5,7 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { refusingProxy } from "@avazal/testing/refusing-proxy";
 import { TestDatabase } from "@avazal/testing/test-database";

@@ -1,4 +1,4 @@
-import { Input } from "@avazal/ui/components/input";
+import { Input } from "@avazal/ui/components/inputs/input";
 import type { DataTableState } from "@/components/chat/blocks/use-data-table";
 
 export function DataTableToolbar({

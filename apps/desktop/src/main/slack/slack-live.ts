@@ -1,5 +1,5 @@
-import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
-import type { SlackTypingRequest } from "@avazal/schema/desktop";
+import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
+import type { SlackTypingRequest } from "@avazal/schema/desktop/desktop";
 import {
   Clock,
   Context,

@@ -6,7 +6,7 @@ import {
   mailMessageBody,
   mailThread,
 } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq, inArray } from "drizzle-orm";

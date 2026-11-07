@@ -1,5 +1,5 @@
-import type { ProviderLink } from "@avazal/schema/provider-link";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import type { ProviderLink } from "@avazal/schema/providers/link";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useServiceLabel } from "@/components/chat/chat-context";

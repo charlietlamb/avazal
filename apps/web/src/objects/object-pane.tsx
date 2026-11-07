@@ -1,8 +1,8 @@
-import { DocumentId } from "@avazal/schema/documents";
-import { EmptyState } from "@avazal/ui/components/empty-state";
-import { HeaderBar } from "@avazal/ui/components/header-bar";
-import { SidePane } from "@avazal/ui/components/side-pane";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { DocumentId } from "@avazal/schema/documents/documents";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";

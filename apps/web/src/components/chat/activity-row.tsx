@@ -1,5 +1,5 @@
-import { Badge } from "@avazal/ui/components/badge";
-import { List } from "@avazal/ui/components/list";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { type ActivityRowModel, isThreadReply } from "@/chat/activity-rows";

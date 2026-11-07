@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationDetail } from "@avazal/schema/chat-read-api";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { ConversationDetail } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { detailsSearch } from "@/chat/chat-search-patches";

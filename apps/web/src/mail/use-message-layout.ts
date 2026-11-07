@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { useLayoutEffect, useRef, useState } from "react";
 import { messageLayout } from "@/mail/message-layout";
 import { type Anchor, anchorFor, restoreAnchor } from "@/mail/scroll-anchor";

@@ -1,4 +1,4 @@
-import { observeResize } from "@avazal/ui/lib/observe-resize";
+import { observeResize } from "@avazal/ui/lib/state/observe-resize";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   replaceMissingImages,

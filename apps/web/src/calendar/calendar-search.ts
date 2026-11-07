@@ -1,4 +1,4 @@
-import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
+import { type LocalDate, localDateKey } from "@avazal/schema/time/zoned-time";
 import { localDateFromKey } from "@/calendar/calendar-layout";
 import {
   type CalendarPlace,

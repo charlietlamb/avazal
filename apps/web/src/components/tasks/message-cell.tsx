@@ -1,10 +1,10 @@
-import { parseSlackLink } from "@avazal/schema/slack-link";
+import { parseSlackLink } from "@avazal/schema/chat/slack/link";
 import {
   EMPTY_VALUE,
   type FieldValue,
   type Task,
   type TaskField,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { CellInput } from "@/components/tasks/cell-input";

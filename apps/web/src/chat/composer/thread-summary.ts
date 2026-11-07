@@ -1,6 +1,6 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { MessagePage } from "@avazal/schema/chat-read-api";
+import type { MessagePage } from "@avazal/schema/chat/api/read";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   type OutboxEntry,
   type OutboxStatus,

@@ -1,5 +1,5 @@
-import type { Document } from "@avazal/schema/documents";
-import { canvasMerge } from "@avazal/slack/canvas-merge";
+import type { Document } from "@avazal/schema/documents/documents";
+import { canvasMerge } from "@avazal/slack/canvas/canvas-merge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { resolveDocumentDraft } from "@/documents/document-sync-api";

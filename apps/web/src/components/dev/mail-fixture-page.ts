@@ -1,10 +1,10 @@
-import type { InboxMailbox, InboxPage } from "@avazal/schema/inbox-api";
 import type {
   SmartLabel,
   Tab,
   TabCounts,
   ThreadDetail,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import type { InboxMailbox, InboxPage } from "@avazal/schema/mail/api/inbox";
 import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";
 import type { ThreadState } from "@/mail/mail-state";
 import { type MailView, matchView } from "@/mail/mail-view";

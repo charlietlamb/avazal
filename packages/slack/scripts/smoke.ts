@@ -1,9 +1,9 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { Effect } from "effect";
-import { historyChanges } from "../src/mapping/from-history";
+import { historyChanges } from "../src/mapping/history/from-history";
 import { AuthTest } from "../src/schemas/auth-test";
 import { ConversationsList, MessagePage } from "../src/schemas/responses";
-import { SlackWire } from "../src/wire";
+import { SlackWire } from "../src/transport/wire";
 import { botCaller, SANDBOX_CHANNELS, SandboxWire } from "./sandbox";
 
 const smoke = Effect.gen(function* () {

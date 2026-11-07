@@ -1,4 +1,4 @@
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import { useQuery } from "@tanstack/react-query";
 import { RetryMessage } from "@/components/mail/retry-message";
 import { ThreadList } from "@/components/mail/thread-list";

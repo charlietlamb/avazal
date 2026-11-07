@@ -1,4 +1,4 @@
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { INLINE_ERRORS } from "@/errors/error-policy";

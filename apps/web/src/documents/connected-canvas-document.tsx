@@ -1,12 +1,12 @@
-import type { Document } from "@avazal/schema/documents";
-import { CopyButton } from "@avazal/ui/components/copy-button";
+import type { Document } from "@avazal/schema/documents/documents";
+import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { IconButton } from "@avazal/ui/components/icon-button";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";

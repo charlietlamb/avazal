@@ -1,4 +1,4 @@
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { chatKeyBlocked } from "@/components/chat/chat-key-blocked";
 
 export function useEscapeToMarkRead(onMarkRead: (() => void) | null) {

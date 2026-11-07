@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
 import { cn } from "@avazal/ui/lib/utils";
 import type { KeyboardEvent } from "react";
 import { fileTitle } from "@/chat/file-kinds";

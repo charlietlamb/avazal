@@ -1,4 +1,4 @@
-import { fencedDivClass } from "@avazal/slack/canvas-fences";
+import { fencedDivClass } from "@avazal/slack/canvas/canvas-fences";
 import type { Node } from "@milkdown/kit/prose/model";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
 import { $nodeSchema, $remark } from "@milkdown/kit/utils";

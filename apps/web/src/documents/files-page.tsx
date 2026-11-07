@@ -1,6 +1,6 @@
-import type { DocumentId, FileNode } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";

@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
-import { List } from "@avazal/ui/components/list";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { mrkdwnToRichText } from "@avazal/slack/mapping/mrkdwn/mrkdwn";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { conversationTitle, type Members } from "@/chat/chat-directory";
 import { ChatLink } from "@/components/chat/chat-link";

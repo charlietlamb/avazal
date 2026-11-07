@@ -1,4 +1,4 @@
-import type { Bookmark } from "@avazal/schema/chat-surfaces";
+import type { Bookmark } from "@avazal/schema/chat/surfaces";
 import type { BookmarkNode } from "@/chat/bookmark-cache";
 import { isPendingId } from "@/chat/composer/outbox";
 import { BookmarkFolder } from "@/components/chat/tabs/bookmark-folder";

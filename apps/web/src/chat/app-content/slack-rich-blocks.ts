@@ -1,5 +1,8 @@
-import { plainRichText, plainText } from "@avazal/schema/chat-rich-text";
-import { fromRichTextBlocks } from "@avazal/slack/rich-text";
+import {
+  plainRichText,
+  plainText,
+} from "@avazal/schema/chat/messages/rich-text";
+import { fromRichTextBlocks } from "@avazal/slack/mapping/rich-text/rich-text";
 import { Option, Schema } from "effect";
 import type { AppBlock, AppCard, AppControl, DataCell } from "./app-content";
 import { columnAlign } from "./data-table-view";

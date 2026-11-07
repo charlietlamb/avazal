@@ -1,11 +1,11 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
 import {
   addDays,
   type LocalDate,
   localDateKey,
   weekday,
-} from "@avazal/schema/zoned-time";
-import { formatLocalDay } from "@avazal/ui/lib/format-date";
+} from "@avazal/schema/time/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import {
   allDayOn,
   type CalendarWindow,

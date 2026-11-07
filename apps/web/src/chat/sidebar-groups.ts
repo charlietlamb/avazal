@@ -1,18 +1,21 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
-import type { SidebarFilter, SidebarSort } from "@avazal/schema/chat-saved";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type {
+  SidebarFilter,
+  SidebarSort,
+} from "@avazal/schema/chat/messages/saved";
 import {
   missingDefaults,
   SHOWN_SECTION_TYPES,
   type SidebarSection,
   type SidebarSectionType,
-} from "@avazal/schema/chat-sidebar-sections";
+} from "@avazal/schema/chat/sidebar/sections";
 import {
   SLACK_ACTIVE_WINDOW_MS,
   type SlackSectionSort,
   type SlackSidebarFilter,
   type SlackSidebarPrefs,
-} from "@avazal/schema/chat-slack-sidebar";
+} from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { isDirect } from "@/chat/chat-directory";
 
 export interface SidebarOptions {

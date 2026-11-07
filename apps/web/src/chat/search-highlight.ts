@@ -1,4 +1,4 @@
-import type { Inline, RichText } from "@avazal/schema/chat-rich-text";
+import type { Inline, RichText } from "@avazal/schema/chat/messages/rich-text";
 
 export interface TextSegment {
   readonly hit: boolean;

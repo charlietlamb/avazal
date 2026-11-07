@@ -1,4 +1,4 @@
-import { Badge } from "@avazal/ui/components/badge";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { externalOrgsOf, orgsById } from "@/chat/channel-admin";
 import { conversationTitle } from "@/chat/chat-directory";
 import { ConversationMenu } from "@/components/chat/channels/conversation-menu";

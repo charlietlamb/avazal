@@ -1,4 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import type { LinkTarget } from "@/chat/provider-links";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 

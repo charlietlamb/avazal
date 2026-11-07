@@ -1,4 +1,4 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ConnectBackend } from "@/chat/slack-connect-api";
 import type { DialogState } from "@/components/dev/chat-dialog-scenes";
 import { pending } from "@/components/dev/settle";

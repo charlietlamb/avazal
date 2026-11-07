@@ -1,5 +1,5 @@
-import { List } from "@avazal/ui/components/list";
-import type { ListController } from "@avazal/ui/lib/list-context";
+import { List } from "@avazal/ui/components/list/list";
+import type { ListController } from "@avazal/ui/lib/state/list-context";
 import { type ReactNode, useState } from "react";
 import { RestingRowContext } from "@/mail/resting-row";
 import { useMailUiStore } from "@/mail/use-mail-ui";

@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
 import { cachedApp } from "@/chat/app-profile";

@@ -1,6 +1,6 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
-import { formatLocalDay } from "@avazal/ui/lib/format-date";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import { type LocalDate, localDateKey } from "@avazal/schema/time/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import { eventsOn, isSameDay } from "@/calendar/calendar-range";
 import { MonthCell } from "@/calendar/month-cell";
 

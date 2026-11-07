@@ -1,10 +1,10 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
 import type {
   SmartLabel,
   SmartLabelId,
   StoredTab,
-} from "@avazal/schema/mail-ai";
-import { keyGlyphs, type ModKey } from "@avazal/ui/lib/key-glyphs";
+} from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { keyGlyphs, type ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type CommandId, keysFor, labelFor } from "@/mail/keymap";
 import { LISTED_VIEWS, type MailView, viewTitle } from "@/mail/mail-view";

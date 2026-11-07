@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
-import { ChatSync } from "@avazal/chat-sync/chat-sync";
+import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { Database } from "@avazal/db/client";
 import { chatMessage } from "@avazal/db/schema";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import { SlackFake } from "@avazal/slack-fake";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { DirectoryBackend } from "@/chat/directory-backend";
 
 const FLUSH_MS = 60;

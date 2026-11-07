@@ -1,5 +1,5 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { AppBlock } from "@/chat/app-content/app-content";
 import { slackBlocks } from "@/chat/app-content/slack-blocks";
 

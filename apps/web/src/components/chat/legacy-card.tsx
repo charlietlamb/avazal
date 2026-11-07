@@ -1,4 +1,4 @@
-import type { Card } from "@avazal/schema/chat-message";
+import type { Card } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   ATTACHMENT_CARD,

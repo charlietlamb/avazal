@@ -1,6 +1,6 @@
-import { formatSize } from "@avazal/schema/attachment";
-import type { ChatFile } from "@avazal/schema/chat-message";
-import { AudioPlayer } from "@avazal/ui/components/audio-player";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import { formatSize } from "@avazal/schema/mail/content/attachment";
+import { AudioPlayer } from "@avazal/ui/components/audio-player/audio-player";
 import { fileTitle } from "@/chat/file-kinds";
 import { AudioBehaviour } from "@/components/chat/audio/audio-behaviour";
 import { AudioClock } from "@/components/chat/audio/audio-clock";

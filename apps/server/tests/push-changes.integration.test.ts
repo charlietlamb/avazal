@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { MailStore } from "@avazal/mail/mail-store";
-import { MailSync } from "@avazal/mail/mail-sync";
-import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { MailStore } from "@avazal/mail/repositories/mail-store";
+import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
+import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";

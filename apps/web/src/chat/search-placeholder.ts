@@ -1,4 +1,4 @@
-import type { SearchPage } from "@avazal/schema/chat-search-api";
+import type { SearchPage } from "@avazal/schema/chat/api/search";
 import { placeholderActivity } from "@/chat/placeholders";
 
 const PLACEHOLDER_HITS = 4;

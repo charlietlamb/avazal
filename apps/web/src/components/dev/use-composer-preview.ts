@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useState } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView } from "@/chat/chat-view";

@@ -1,5 +1,5 @@
-import type { MeetingAcceptance } from "@avazal/schema/mail-ai";
-import { Notice } from "@avazal/ui/components/notice";
+import type { MeetingAcceptance } from "@avazal/schema/mail/ai";
+import { Notice } from "@avazal/ui/components/notice/notice";
 import { CalendarCheckIcon } from "@phosphor-icons/react";
 import { RecipientChip } from "@/components/mail/recipient-chip";
 import { firstName } from "@/mail/addresses";

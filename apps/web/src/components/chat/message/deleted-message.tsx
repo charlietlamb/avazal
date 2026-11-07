@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import { TrashIcon } from "@/components/chat/chat-icons";
 import { ThreadSummary } from "@/components/chat/thread-summary";

@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
-import { GmailFake } from "@avazal/gmail-fake";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, type Layer, Option, TestClock } from "effect";
 import { CalendarProvider } from "../src/ports/calendar-provider";

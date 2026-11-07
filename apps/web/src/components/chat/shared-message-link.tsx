@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import type { MessageShare } from "@avazal/schema/chat-message";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
+import type { MessageShare } from "@avazal/schema/chat/messages/message";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ProviderMark } from "@/components/chat/provider-mark";
 import { ObjectPill } from "@/objects/object-pill";

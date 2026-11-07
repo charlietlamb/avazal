@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { SendBlock, SendWarning } from "@avazal/schema/deliverability";
+import type {
+  SendBlock,
+  SendWarning,
+} from "@avazal/schema/mail/sending/deliverability";
 import {
   acknowledgementsOf,
   confirmDescription,

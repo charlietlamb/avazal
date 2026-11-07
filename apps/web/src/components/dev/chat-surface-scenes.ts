@@ -1,4 +1,4 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { INITIAL_SURFACES_UI, type SurfacesUi } from "@/chat/surfaces-ui";
 
 const SURFACE_SCENES = ["preview", "add-bookmark", "lists-off"] as const;

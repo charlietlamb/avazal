@@ -1,5 +1,5 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import { List } from "@avazal/ui/components/list";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { ConversationLane } from "@/components/chat/conversation-lane";

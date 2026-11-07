@@ -3,7 +3,7 @@ import {
   type FieldKind,
   type FieldValue,
   type TaskField,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { LinkInline } from "@/components/chat/rich/link-inline";

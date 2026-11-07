@@ -1,6 +1,6 @@
-import { DocumentSync } from "@avazal/documents/document-sync";
 import { Documents } from "@avazal/documents/documents";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { DocumentSync } from "@avazal/documents/sync/document-sync";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";

@@ -1,5 +1,5 @@
-import type { ChatOrg, Member, Usergroup } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatOrg, Member, Usergroup } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { isInvitable } from "@/chat/channel-admin";
 import { byText, type FilterOption } from "@/chat/filter-option";
 

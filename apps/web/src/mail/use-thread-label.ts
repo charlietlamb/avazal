@@ -1,4 +1,4 @@
-import type { SmartLabelId, ThreadDetail } from "@avazal/schema/mail-ai";
+import type { SmartLabelId, ThreadDetail } from "@avazal/schema/mail/ai";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { optimisticMutation } from "@/data/mutate";
 import { putThreadLabel } from "@/mail/labels-api";

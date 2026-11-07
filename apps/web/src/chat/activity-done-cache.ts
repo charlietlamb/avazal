@@ -1,7 +1,7 @@
 import type {
   ActivityDoneKey,
   ActivityDonePage,
-} from "@avazal/schema/chat-saved";
+} from "@avazal/schema/chat/messages/saved";
 
 import { sameMessageKey } from "@/chat/message-key";
 

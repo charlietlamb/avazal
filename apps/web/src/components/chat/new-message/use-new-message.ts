@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import { useState } from "react";
 import { failureReason } from "@/chat/composer/send-failure";
 import { closeNewMessage } from "@/chat/new-message-dialog";

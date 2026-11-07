@@ -1,9 +1,9 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat";
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
-import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
-import { PanelToaster } from "@avazal/ui/components/sonner";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat/chat";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
+import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import type { ReactNode } from "react";
 import { type CSSProperties, useState } from "react";
 import type { ChatData } from "@/chat/chat-data";

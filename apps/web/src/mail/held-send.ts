@@ -1,4 +1,4 @@
-import type { HeldReason } from "@avazal/schema/outbox";
+import type { HeldReason } from "@avazal/schema/mail/sending/outbox";
 
 const HELD_NOTES: Record<HeldReason, string> = {
   ownerReplied: "Not sent: you replied in this thread after scheduling it.",

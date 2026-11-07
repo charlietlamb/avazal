@@ -1,5 +1,5 @@
-import { SidePane } from "@avazal/ui/components/side-pane";
-import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
-import type { Member } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { chatBoard } from "@avazal/fixtures/chat-boards";
+import type { Member } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   broadcastSuggestions,
   channelSuggestions,

@@ -1,4 +1,4 @@
-import { slackFileImageId } from "@avazal/slack/canvas-images";
+import { slackFileImageId } from "@avazal/slack/canvas/canvas-images";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
 import { retryImageOnError } from "@/chat/image-retry";
 import type { DocumentFileHref } from "@/documents/document-html";

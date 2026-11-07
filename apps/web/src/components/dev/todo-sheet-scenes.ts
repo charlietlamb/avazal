@@ -4,7 +4,7 @@ import {
   type Task,
   type TaskView,
   VIEWER,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { CELL_CASES } from "@/components/dev/todo-sheet-cells";
 import { type SheetItem, tasksOf } from "@/components/dev/todo-sheet-fixture";
 import { MANY, ROWS } from "@/components/dev/todo-sheet-items";

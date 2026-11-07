@@ -1,7 +1,7 @@
 import { KbdKeys } from "@avazal/ui/components/kbd";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
-import { Sidebar } from "@avazal/ui/components/ui/sidebar";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
+import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { CONNECTABLE } from "@/chat/provider-display";

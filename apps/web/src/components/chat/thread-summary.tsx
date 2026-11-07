@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { usePendingThread } from "@/chat/composer/use-pending-thread";
 import { useAgentsWorking } from "@/chat/use-realtime";
 import { WorkingThreadSummary } from "@/components/chat/agent-status/working-thread-summary";

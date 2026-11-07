@@ -1,5 +1,5 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import type { ProviderLink } from "@avazal/schema/provider-link";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { ProviderLink } from "@avazal/schema/providers/link";
 import { failureReason } from "@/chat/composer/send-failure";
 import {
   fetchConversationLink,

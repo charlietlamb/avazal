@@ -1,6 +1,9 @@
-import type { ChatEmoji } from "@avazal/schema/chat";
-import { SkinTone } from "@avazal/schema/chat-rich-text";
-import { STANDARD_GLYPHS, toneGlyph } from "@avazal/schema/emoji-text";
+import type { ChatEmoji } from "@avazal/schema/chat/chat";
+import {
+  STANDARD_GLYPHS,
+  toneGlyph,
+} from "@avazal/schema/chat/messages/emoji-text";
+import { SkinTone } from "@avazal/schema/chat/messages/rich-text";
 import { Schema } from "effect";
 
 const STANDARD_NAMES = [...STANDARD_GLYPHS.keys()];

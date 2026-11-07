@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { ProviderSourceMark } from "@/components/chat/provider-source-mark";
 

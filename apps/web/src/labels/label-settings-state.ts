@@ -2,7 +2,7 @@ import type {
   SmartLabel,
   SmartLabelId,
   SmartLabelInput,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 
 export type LabelEditTarget = "new" | SmartLabelId;
 

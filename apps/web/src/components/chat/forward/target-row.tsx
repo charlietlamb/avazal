@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { conversationSpeaker, conversationTitle } from "@/chat/chat-directory";

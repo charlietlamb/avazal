@@ -1,4 +1,4 @@
-import type { ReceivedAttachment } from "@avazal/schema/attachment";
+import type { ReceivedAttachment } from "@avazal/schema/mail/content/attachment";
 import { MessageAttachment } from "@/components/mail/message-attachment";
 
 export function MessageAttachments({

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-read-api";
-import type { InboxPage } from "@avazal/schema/inbox-api";
+import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { QueryClient } from "@tanstack/react-query";
 import { isDirect } from "@/chat/chat-directory";
 import { messagesQuery, sidebarQuery } from "@/chat/chat-queries";

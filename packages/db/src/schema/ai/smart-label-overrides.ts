@@ -1,4 +1,4 @@
-import { LabelOverrideMode } from "@avazal/schema/mail-ai";
+import { LabelOverrideMode } from "@avazal/schema/mail/ai";
 import {
   foreignKey,
   index,

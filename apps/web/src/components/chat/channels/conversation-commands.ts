@@ -1,4 +1,4 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import { conversationUrl } from "@/chat/channel-admin";
 import { patchChatSearch } from "@/chat/chat-search-patches";
 import type { DetailsTab } from "@/chat/chat-view";

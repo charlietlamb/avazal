@@ -1,5 +1,5 @@
-import type { Card } from "@avazal/schema/chat-message";
-import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
+import type { Card } from "@avazal/schema/chat/messages/message";
+import { clock12, dayLabel } from "@avazal/ui/lib/time/time-label";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SourceIcon } from "@/components/chat/source-icon";
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { Reaction } from "@avazal/schema/chat-message";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { Reaction } from "@avazal/schema/chat/messages/message";
 import { reactedWith, reactorParts } from "@/chat/who-reacted";
 
 const me = ExternalId.make("U0ME");

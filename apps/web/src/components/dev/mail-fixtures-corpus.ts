@@ -1,4 +1,4 @@
-import type { ThreadDetail, ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadDetail, ThreadMessage } from "@avazal/schema/mail/ai";
 import {
   at,
   message,

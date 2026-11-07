@@ -1,12 +1,12 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { SidebarTarget } from "@avazal/schema/chat-sidebar-edits";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { SidebarTarget } from "@avazal/schema/chat/sidebar/edits";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { openChannelDialog } from "@/chat/channel-dialogs";

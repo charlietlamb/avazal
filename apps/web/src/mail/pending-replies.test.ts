@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { OutboxId } from "@avazal/schema/outbox";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { withPendingReplies } from "@/mail/pending-replies";
 import type { SendPhase, TrackedSend } from "@/mail/send-phase";
 

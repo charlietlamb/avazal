@@ -1,4 +1,4 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   PREVIEW,

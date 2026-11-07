@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import type { MessagePage } from "@avazal/schema/chat/api/read";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { MessagePage } from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/ids";
 import { QueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import { freshOlderPage } from "@/chat/older-page-query";

@@ -1,10 +1,10 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import type { WeeklyRange } from "@avazal/schema/scheduling";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import type { WeeklyRange } from "@avazal/schema/calendar/scheduling";
 import {
   type LocalDate,
   localDateKey,
   localDateTime,
-} from "@avazal/schema/zoned-time";
+} from "@avazal/schema/time/zoned-time";
 import { localToday, timedBlocks } from "@/calendar/calendar-layout";
 import { HOUR_HEIGHT } from "@/calendar/calendar-scale";
 

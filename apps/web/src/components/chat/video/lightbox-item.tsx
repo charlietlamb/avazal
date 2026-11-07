@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { type CSSProperties, Suspense } from "react";
 import { isVideoFile } from "@/chat/file-kinds";
 import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";

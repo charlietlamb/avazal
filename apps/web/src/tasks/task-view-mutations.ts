@@ -1,4 +1,4 @@
-import type { TaskView } from "@avazal/schema/tasks";
+import type { TaskView } from "@avazal/schema/tasks/tasks";
 import {
   type QueryClient,
   useMutation,

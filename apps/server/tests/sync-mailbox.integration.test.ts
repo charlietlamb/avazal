@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { MailStore } from "@avazal/mail/mail-store";
-import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { MailStore } from "@avazal/mail/repositories/mail-store";
+import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { and, eq, sql } from "drizzle-orm";

@@ -1,9 +1,12 @@
-import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
 import {
   SmartLabel,
   type SmartLabelId,
   type SmartLabelInput,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import {
+  LabelLimitReached,
+  LabelNameTaken,
+} from "@avazal/schema/mail/api/labels";
 import { Schema } from "effect";
 import { apiErrorBody, jsonBody, request } from "@/lib/api";
 

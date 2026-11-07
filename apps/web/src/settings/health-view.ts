@@ -4,9 +4,9 @@ import type {
   HealthItemId,
   HealthState,
   RampProgress,
-} from "@avazal/schema/deliverability";
-import type { StatusTone } from "@avazal/ui/lib/badge-styles";
-import { dayMonth, weekdayName } from "@avazal/ui/lib/time-label";
+} from "@avazal/schema/mail/sending/deliverability";
+import type { StatusTone } from "@avazal/ui/lib/styles/buttons/badge-styles";
+import { dayMonth, weekdayName } from "@avazal/ui/lib/time/time-label";
 
 export const SENDING_HEALTH_DESCRIPTION =
   "Whether receivers trust mail from your domains.";

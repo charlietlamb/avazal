@@ -1,4 +1,4 @@
-import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail-ai";
+import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail/ai";
 import { DESIGN_THREADS } from "@/components/dev/design-fixtures";
 import { DESIGN_COMPOSE } from "@/components/dev/design-side-data";
 import type { FixtureState } from "@/components/dev/dev-states";

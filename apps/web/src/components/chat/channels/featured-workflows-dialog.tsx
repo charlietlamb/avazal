@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { Button } from "@avazal/ui/components/button";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useQuery } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/send-failure";
 import { fetchFeaturedWorkflows } from "@/chat/featured-workflows-api";

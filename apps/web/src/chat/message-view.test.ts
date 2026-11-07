@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { isThreadReply, messageView } from "@/chat/message-view";
 
 const conversationId = ConversationId.make("chcv_view");

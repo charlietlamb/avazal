@@ -5,7 +5,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { ToolGroupGlyph } from "@/components/tasks/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { TOOL } from "@/components/tasks/tool-class";

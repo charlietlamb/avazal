@@ -1,9 +1,9 @@
-import { InboxPage, ThreadDetails } from "@avazal/schema/inbox-api";
 import {
   type SenderOverrideRequest,
   type ThreadAction,
   ThreadDetail,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import { InboxPage, ThreadDetails } from "@avazal/schema/mail/api/inbox";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/api";
 import { type MailView, matchView } from "@/mail/mail-view";

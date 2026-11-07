@@ -1,4 +1,4 @@
-import { SmartLabel, SmartLabelId } from "@avazal/schema/mail-ai";
+import { SmartLabel, SmartLabelId } from "@avazal/schema/mail/ai";
 import { LabelList } from "@/components/labels/label-list";
 import { LabelRow } from "@/components/labels/label-row";
 import { LabelSettingsEditor } from "@/components/labels/label-settings-editor";

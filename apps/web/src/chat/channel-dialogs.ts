@@ -1,6 +1,6 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import { createStore, useStore } from "@/lib/external-store";
 
 export type EditField = "name" | "topic" | "purpose";

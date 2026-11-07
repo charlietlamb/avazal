@@ -1,6 +1,6 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
+import type { SmartLabel } from "@avazal/schema/mail/ai";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
 import { LabelMarker } from "@/components/labels/label-marker";
 
 export function LabelRow({

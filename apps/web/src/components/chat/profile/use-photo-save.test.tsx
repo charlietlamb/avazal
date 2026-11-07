@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { ChatOperations } from "@avazal/schema/chat-operations";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatOperations } from "@avazal/schema/chat/operations/operations";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Window } from "happy-dom";
 import { act, type ReactNode } from "react";

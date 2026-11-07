@@ -1,7 +1,7 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { InboxTab, Tab } from "@avazal/schema/mail-ai";
-import { EmptyState } from "@avazal/ui/components/empty-state";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { InboxTab, Tab } from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { InboxIcon } from "@/components/icons/app-icons";
 import { DoneGlyph } from "@/components/mail/done-glyph";

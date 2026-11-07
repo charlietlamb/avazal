@@ -2,7 +2,7 @@ import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 
 export const workspacePath = (workspaceId: ChatWorkspaceId) =>
   `/v1/chat/workspaces/${workspaceId}`;

@@ -3,7 +3,7 @@ import type {
   RichText,
   RichTextBlock,
   TextStyle,
-} from "@avazal/schema/chat-rich-text";
+} from "@avazal/schema/chat/messages/rich-text";
 import { plainSpaces } from "@/chat/composer/chars";
 import { readToken } from "@/chat/composer/composer-tokens";
 import { splitLinks } from "@/chat/composer/links";

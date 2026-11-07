@@ -1,4 +1,4 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import { createStore, useStore } from "@/lib/external-store";
 
 const PENDING_WINDOW_MS = 600_000;

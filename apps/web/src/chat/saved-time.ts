@@ -1,11 +1,11 @@
-import { dayOffset, nearDay } from "@avazal/ui/lib/format-date";
+import { dayOffset, nearDay } from "@avazal/ui/lib/time/format-date";
 import {
   ago,
   clock12,
   dayLabel,
   dayMonth,
   weekday,
-} from "@avazal/ui/lib/time-label";
+} from "@avazal/ui/lib/time/time-label";
 
 const WEEK_DAYS = 7;
 

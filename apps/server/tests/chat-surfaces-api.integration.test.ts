@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { chatEvent, chatMessage } from "@avazal/db/schema";
-import type { RichText } from "@avazal/schema/chat-rich-text";
-import { Document } from "@avazal/schema/documents";
-import { SlackFake } from "@avazal/slack-fake";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { Document } from "@avazal/schema/documents/documents";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Schema } from "effect";

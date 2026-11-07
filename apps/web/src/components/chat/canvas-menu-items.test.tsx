@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import { DocumentId } from "@avazal/schema/documents";
+} from "@avazal/schema/chat/ids";
+import { DocumentId } from "@avazal/schema/documents/documents";
 import type { ChatSearch } from "@/chat/chat-view";
 import {
   canvasGroups,

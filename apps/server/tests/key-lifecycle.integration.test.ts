@@ -1,18 +1,18 @@
 import { expect } from "bun:test";
-import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
-import { ChatAccounts } from "@avazal/chat/chat-accounts";
-import { Keyring } from "@avazal/crypto/keyring";
-import { chatScope, mailScope, orgScope } from "@avazal/crypto/scope";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
+import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { Keyring } from "@avazal/crypto/keys/keyring";
+import { chatScope, mailScope, orgScope } from "@avazal/crypto/scopes/scope";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { Outcome } from "@avazal/jobs";
-import { MailThreads } from "@avazal/mail/sealed-tables";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { MailThreads } from "@avazal/mail/repositories/sealing/sealed-tables";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   type MailAccountId,
   toMailAccountId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMailAccount } from "@avazal/testing/fixtures";

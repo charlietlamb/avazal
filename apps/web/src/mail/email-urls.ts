@@ -2,7 +2,7 @@ import {
   IMAGE_URL_ATTRIBUTES,
   isSignedImage,
   srcsetUrls,
-} from "@avazal/schema/email-images";
+} from "@avazal/schema/mail/content/email-images";
 
 const ABSOLUTE = /^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 const INLINE = /^\s*(?:data|cid):/i;

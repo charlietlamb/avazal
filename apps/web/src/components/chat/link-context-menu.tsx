@@ -1,8 +1,8 @@
 import {
   ContextMenu,
   ContextMenuTrigger,
-} from "@avazal/ui/components/context-menu";
-import { DropdownMenuContent } from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/context-menu";
+import { DropdownMenuContent } from "@avazal/ui/components/overlays/dropdown-menu";
 import type { ReactNode } from "react";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";

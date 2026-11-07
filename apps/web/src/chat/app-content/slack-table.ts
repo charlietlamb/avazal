@@ -2,8 +2,8 @@ import {
   plainRichText,
   plainText,
   type RichText,
-} from "@avazal/schema/chat-rich-text";
-import { fromRichTextBlocks } from "@avazal/slack/rich-text";
+} from "@avazal/schema/chat/messages/rich-text";
+import { fromRichTextBlocks } from "@avazal/slack/mapping/rich-text/rich-text";
 import { Option, Schema } from "effect";
 import type { AppDataTable, DataCell } from "@/chat/app-content/app-content";
 import { columnAlign } from "@/chat/app-content/data-table-view";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const TRIGGER = /<button[^>]*>/;

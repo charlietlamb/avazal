@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_SCHEME } from "@avazal/schema/desktop/bridge";
 import { absorbCookies, apiHeaders, sessionIdentity } from "./api-session";
 import { applySetCookies, cookieHeader } from "./cookie-jar";
 

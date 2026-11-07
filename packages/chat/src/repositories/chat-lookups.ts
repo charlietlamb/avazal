@@ -1,4 +1,4 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   account,
@@ -15,19 +15,19 @@ import {
   type ConversationId,
   type ExternalId,
   toConversationId,
-} from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+} from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Member, Session } from "@avazal/schema/principal";
 import { and, eq, inArray } from "drizzle-orm";
 import { type Cause, Context, Effect, Layer, Option, Schema } from "effect";
-import { hydrateMessages } from "./hydrate";
-import { heldBy } from "./membership";
 import {
   type ConversationViewer,
   type Viewer,
   viewerIn,
   viewerOf,
-} from "./viewer";
+} from "./db/viewer";
+import { hydrateMessages } from "./hydrate/hydrate";
+import { heldBy } from "./members/membership";
 
 const toWorkspaceId = Schema.decodeUnknownOption(ChatWorkspaceId);
 

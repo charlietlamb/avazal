@@ -1,7 +1,7 @@
-import type { FileNode } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type { FileNode } from "@avazal/schema/documents/documents";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import {
   type FileDialog,
   useFileProperties,

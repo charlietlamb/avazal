@@ -1,6 +1,6 @@
-import { MAX_SMART_LABELS, type SmartLabel } from "@avazal/schema/mail-ai";
-import { EmptyState } from "@avazal/ui/components/empty-state";
-import { List } from "@avazal/ui/components/list";
+import { MAX_SMART_LABELS, type SmartLabel } from "@avazal/schema/mail/ai";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { List } from "@avazal/ui/components/list/list";
 import { useStore } from "@tanstack/react-form";
 import { LabelEditRow } from "@/components/labels/label-edit-row";
 import { LabelList } from "@/components/labels/label-list";

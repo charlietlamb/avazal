@@ -1,4 +1,4 @@
-import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
+import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_HINT, MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";

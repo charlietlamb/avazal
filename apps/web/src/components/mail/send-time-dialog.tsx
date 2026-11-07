@@ -1,7 +1,7 @@
-import { localDateTime } from "@avazal/schema/zoned-time";
+import { localDateTime } from "@avazal/schema/time/zoned-time";
 import { Calendar } from "@avazal/ui/components/calendar";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { calendarDay, useSendTimeForm } from "@/mail/use-send-time-form";
 
 export function SendTimeDialog({

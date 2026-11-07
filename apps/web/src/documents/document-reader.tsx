@@ -1,4 +1,4 @@
-import { highlightCodeIn } from "@avazal/ui/lib/code-highlight";
+import { highlightCodeIn } from "@avazal/ui/lib/text/code-highlight";
 import { useMemo } from "react";
 import { mountReaderCodeCopies } from "@/documents/code-copy";
 import { renderDocument } from "@/documents/document-html";

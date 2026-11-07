@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { inviteExpiry } from "@/settings/invite-expiry";
 import { invitationRoleLabel } from "@/settings/member-access";

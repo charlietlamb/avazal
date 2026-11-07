@@ -1,10 +1,10 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
 import type {
   SmartLabelId,
   ThreadAction,
   ThreadDetail,
   ThreadRow,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { hasDraftToReview } from "@/mail/reader-intro";
 
 const less = (count: number) => Math.max(0, count - 1);

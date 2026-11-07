@@ -1,6 +1,6 @@
-import type { ChatOrg, Member } from "@avazal/schema/chat";
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
+import type { ChatOrg, Member } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
 import { MemberLink } from "@/components/chat/member-link";
 import { OrgBadge } from "@/components/chat/org-badge";
 import { ContactAvatar } from "@/contacts/contact-avatar";

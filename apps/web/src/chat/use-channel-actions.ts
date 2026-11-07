@@ -1,12 +1,12 @@
 import type {
   ConversationAction,
   UpdateConversationRequest,
-} from "@avazal/schema/chat-channels-api";
+} from "@avazal/schema/chat/api/channels";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import {
   type QueryKey,
   useMutation,

@@ -1,5 +1,5 @@
-import type { ComposeDraft, ThreadRow } from "@avazal/schema/mail-ai";
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import type { ComposeDraft, ThreadRow } from "@avazal/schema/mail/ai";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import { listItems, orderedRows } from "@/mail/list-items";
 import { isScheduledView, type MailView } from "@/mail/mail-view";
 

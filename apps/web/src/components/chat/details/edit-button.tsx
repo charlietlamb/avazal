@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { Button } from "@avazal/ui/components/button";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { type EditField, openChannelDialog } from "@/chat/channel-dialogs";
 
 export function EditButton({

@@ -1,4 +1,4 @@
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { SidebarGroup } from "@/chat/sidebar-groups";
 import type { RowSync } from "@/chat/workspace-state";
 import { CreateChannelButton } from "@/components/chat/channels/create-channel-button";

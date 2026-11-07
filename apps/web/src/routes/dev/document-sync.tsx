@@ -2,9 +2,9 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import { DocumentId } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
+} from "@avazal/schema/chat/ids";
+import { DocumentId } from "@avazal/schema/documents/documents";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";

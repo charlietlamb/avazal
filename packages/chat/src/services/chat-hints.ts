@@ -1,6 +1,6 @@
 import { DatabaseConfig } from "@avazal/db/config";
 import { listenChannels } from "@avazal/db/listen";
-import type { ChatHint } from "@avazal/schema/chat";
+import type { ChatHint } from "@avazal/schema/chat/chat";
 import {
   Context,
   Effect,

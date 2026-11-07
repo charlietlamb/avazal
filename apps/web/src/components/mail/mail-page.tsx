@@ -1,4 +1,4 @@
-import type { OutboxId } from "@avazal/schema/outbox";
+import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { startGmailConnect } from "@/errors/show-error-toast";
 import { useSessionUser } from "@/lib/auth-session-actions";

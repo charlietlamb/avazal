@@ -1,4 +1,4 @@
-import type { CalendarView } from "@avazal/schema/calendar-api";
+import type { CalendarView } from "@avazal/schema/calendar/api";
 import {
   type QueryClient,
   useMutation,

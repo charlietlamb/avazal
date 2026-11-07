@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { createMemberResolver } from "@/chat/member-resolver";
 
 const workspace = ChatWorkspaceId.make("chws_a");

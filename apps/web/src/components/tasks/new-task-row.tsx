@@ -1,4 +1,4 @@
-import type { TaskField } from "@avazal/schema/tasks";
+import type { TaskField } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlusGlyph } from "@/components/tasks/sheet-icons";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";

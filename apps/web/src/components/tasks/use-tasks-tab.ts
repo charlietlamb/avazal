@@ -1,7 +1,7 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { type FieldValue, fieldWithRole } from "@avazal/schema/tasks";
-import { localDateKey } from "@avazal/schema/zoned-time";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { type FieldValue, fieldWithRole } from "@avazal/schema/tasks/tasks";
+import { localDateKey } from "@avazal/schema/time/zoned-time";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { localToday } from "@/calendar/calendar-layout";

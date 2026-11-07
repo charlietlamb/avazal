@@ -1,5 +1,5 @@
-import type { SenderOverride } from "@avazal/schema/mail-ai";
-import type { SenderRule } from "@avazal/schema/mail-settings";
+import type { SenderOverride } from "@avazal/schema/mail/ai";
+import type { SenderRule } from "@avazal/schema/mail/settings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { putSenderOverride } from "@/mail/mail-api";

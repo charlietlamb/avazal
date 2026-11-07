@@ -1,5 +1,5 @@
-import { List } from "@avazal/ui/components/list";
-import type { ListDensity } from "@avazal/ui/lib/list-styles";
+import { List } from "@avazal/ui/components/list/list";
+import type { ListDensity } from "@avazal/ui/lib/styles/navigation/list-styles";
 import type { ReactNode } from "react";
 
 export function SettingsCard({

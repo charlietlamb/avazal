@@ -1,5 +1,5 @@
-import type { DocumentId, FileNode } from "@avazal/schema/documents";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CaretRightIcon,

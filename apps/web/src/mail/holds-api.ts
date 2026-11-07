@@ -3,7 +3,7 @@ import {
   Hold,
   type HoldExpiry,
   HoldRequest,
-} from "@avazal/schema/holds";
+} from "@avazal/schema/calendar/holds";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/api";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { CalendarDate, type EventTime } from "@avazal/schema/calendar";
+import { CalendarDate, type EventTime } from "@avazal/schema/calendar/calendar";
 import {
   storedEventTime,
   storedEventTimeColumns,

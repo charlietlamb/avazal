@@ -1,4 +1,4 @@
-import type { UsergroupCommand } from "@avazal/schema/chat-usergroups";
+import type { UsergroupCommand } from "@avazal/schema/chat/usergroups";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { usergroupsQuery } from "@/chat/directory-queries";

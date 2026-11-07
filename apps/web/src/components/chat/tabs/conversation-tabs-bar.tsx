@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { Tabs } from "@avazal/ui/components/tabs";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { bookmarkTree } from "@/chat/bookmark-cache";

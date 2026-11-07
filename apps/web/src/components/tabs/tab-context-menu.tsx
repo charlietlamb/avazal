@@ -1,13 +1,13 @@
 import {
   ContextMenu,
   ContextMenuTrigger,
-} from "@avazal/ui/components/context-menu";
+} from "@avazal/ui/components/overlays/context-menu";
 import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import type { ReactNode } from "react";
 import { copyWithNotice } from "@/components/chat/chat-toasts";
 import type { TabView } from "@/components/tabs/tab-views";

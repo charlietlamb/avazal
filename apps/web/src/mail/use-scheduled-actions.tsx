@@ -1,6 +1,9 @@
-import type { OutboxId } from "@avazal/schema/outbox";
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { dismissNotice, notifyCustom } from "@avazal/ui/lib/notify";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
+import {
+  dismissNotice,
+  notifyCustom,
+} from "@avazal/ui/lib/notifications/notify";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SendToast } from "@/components/mail/send-toast";
 import { useMailNavigate } from "@/mail/mail-navigation";

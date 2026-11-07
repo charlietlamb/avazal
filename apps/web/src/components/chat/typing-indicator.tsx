@@ -1,4 +1,4 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { typingLabel } from "@/chat/realtime-model";

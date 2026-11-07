@@ -1,4 +1,4 @@
-import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
+import type { SlackListViewWrite } from "@avazal/schema/desktop/slack-list-views";
 import {
   DEFAULT_TASK_VIEW,
   fieldWithRole,
@@ -8,7 +8,7 @@ import {
   TaskSort,
   type TaskSource,
   TaskView,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 
 export interface ViewTab {

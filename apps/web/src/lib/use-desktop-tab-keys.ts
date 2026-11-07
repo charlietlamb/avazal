@@ -1,4 +1,4 @@
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useRouter } from "@tanstack/react-router";
 import { desktop } from "@/lib/desktop";
 import {

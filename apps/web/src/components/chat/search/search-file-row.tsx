@@ -1,6 +1,6 @@
-import type { FileHit } from "@avazal/schema/chat-search-api";
-import { List } from "@avazal/ui/components/list";
-import { weekStamp } from "@avazal/ui/lib/time-label";
+import type { FileHit } from "@avazal/schema/chat/api/search";
+import { List } from "@avazal/ui/components/list/list";
+import { weekStamp } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberName } from "@/chat/chat-directory";
 import { fileTitle } from "@/chat/file-kinds";

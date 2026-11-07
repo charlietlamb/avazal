@@ -1,5 +1,8 @@
-import { type OutboxId, RescheduleRequest } from "@avazal/schema/outbox";
-import { RestoredDraft, ScheduledSend } from "@avazal/schema/outbox-api";
+import { RestoredDraft, ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import {
+  type OutboxId,
+  RescheduleRequest,
+} from "@avazal/schema/mail/sending/outbox";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/api";
 

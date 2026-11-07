@@ -1,5 +1,5 @@
-import type { LocalDate } from "@avazal/schema/zoned-time";
-import { formatLocalDay } from "@avazal/ui/lib/format-date";
+import type { LocalDate } from "@avazal/schema/time/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { isSameDay } from "@/calendar/calendar-range";
 

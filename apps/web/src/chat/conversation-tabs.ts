@@ -1,6 +1,6 @@
-import type { ConversationTab } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { MAX_TAB_TITLES, type TabTitles } from "@avazal/schema/chat-surfaces";
+import type { ConversationTab } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { MAX_TAB_TITLES, type TabTitles } from "@avazal/schema/chat/surfaces";
 import type { ConversationPanel } from "@/chat/chat-view";
 
 export interface TabEntry {

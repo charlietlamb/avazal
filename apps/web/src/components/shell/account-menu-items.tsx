@@ -3,9 +3,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
-} from "@avazal/ui/components/dropdown-menu";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { keyGlyphs } from "@avazal/ui/lib/key-glyphs";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
+import { keyGlyphs } from "@avazal/ui/lib/keyboard/key-glyphs";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
 import type { ReactNode } from "react";
 import {

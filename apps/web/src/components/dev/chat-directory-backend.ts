@@ -1,5 +1,5 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { DirectoryBackend } from "@/chat/directory-backend";
 import {
   boardEntry,

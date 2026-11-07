@@ -1,7 +1,7 @@
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import type { RichText } from "@avazal/schema/chat-rich-text";
-import { DesktopCall } from "@avazal/schema/desktop";
-import type { TaskCommentThread } from "@avazal/schema/task-comments";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { DesktopCall } from "@avazal/schema/desktop/desktop";
+import type { TaskCommentThread } from "@avazal/schema/tasks/comments";
 import { Option, Schema } from "effect";
 import { desktop } from "@/lib/desktop";
 

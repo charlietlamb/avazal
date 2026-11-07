@@ -1,4 +1,7 @@
-import type { RichText, RichTextBlock } from "@avazal/schema/chat-rich-text";
+import type {
+  RichText,
+  RichTextBlock,
+} from "@avazal/schema/chat/messages/rich-text";
 import { cn } from "@avazal/ui/lib/utils";
 import { JumboSection } from "@/components/chat/rich/jumbo-section";
 import { ListBlock } from "@/components/chat/rich/list-block";

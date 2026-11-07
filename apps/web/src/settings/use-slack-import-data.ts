@@ -1,5 +1,5 @@
 import { permits } from "@avazal/schema/access/org-permissions";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { membersById } from "@/chat/chat-directory";

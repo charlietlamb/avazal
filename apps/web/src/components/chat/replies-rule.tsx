@@ -1,5 +1,5 @@
-import { Divider } from "@avazal/ui/components/divider";
-import { plural } from "@avazal/ui/lib/plural";
+import { Divider } from "@avazal/ui/components/divider/divider";
+import { plural } from "@avazal/ui/lib/text/plural";
 
 export function RepliesRule({ count }: { readonly count: number }) {
   return (

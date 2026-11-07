@@ -1,4 +1,4 @@
-import { EMPTY_VALUE } from "@avazal/schema/tasks";
+import { EMPTY_VALUE } from "@avazal/schema/tasks/tasks";
 import { ChoiceChip } from "@/components/tasks/choice-chip";
 import type { EditorProps } from "@/components/tasks/editor-props";
 import { PickerMenu } from "@/components/tasks/picker-menu";

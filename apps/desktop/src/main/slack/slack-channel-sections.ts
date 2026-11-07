@@ -1,7 +1,7 @@
 import {
   SidebarSectionType,
   type SlackSidebarSection,
-} from "@avazal/schema/chat-sidebar-sections";
+} from "@avazal/schema/chat/sidebar/sections";
 import { Duration, Effect, Option, Schema } from "effect";
 import { ImportApi } from "./import-api";
 import { collectPages } from "./slack-pages";

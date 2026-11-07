@@ -1,10 +1,10 @@
-import type { Member } from "@avazal/schema/chat";
-import type { ChannelDirectory } from "@avazal/schema/chat-channels-api";
+import type { ChannelDirectory } from "@avazal/schema/chat/api/channels";
+import type { Member } from "@avazal/schema/chat/chat";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { matchesWords } from "@avazal/schema/match";
 import {
   keepPreviousData,

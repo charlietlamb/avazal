@@ -10,9 +10,9 @@ import {
   readThrough,
   say,
   withReplies,
-} from "@avazal/chat-fixtures/chat-board-builders";
-import type { ChatFile } from "@avazal/schema/chat-message";
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
+} from "@avazal/fixtures/chat-board-builders";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
 
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
 import { conversationIdOf } from "@/components/dev/chat-fixture-board";

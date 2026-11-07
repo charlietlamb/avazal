@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { isPendingId } from "@/chat/composer/outbox";
 
 export const newestReadable = (messages: readonly ChatMessage[]) =>

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ChatCapabilities } from "@avazal/schema/chat";
+import type { ChatCapabilities } from "@avazal/schema/chat/chat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import {

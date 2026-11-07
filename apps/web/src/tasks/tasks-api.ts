@@ -1,18 +1,18 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { ChatMessage } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import {
   TaskCommentCreate,
   TaskComments,
   TaskCommentThread,
-} from "@avazal/schema/task-comments";
+} from "@avazal/schema/tasks/comments";
 import {
   Task,
   TaskCreate,
   TaskSource,
   TaskValueUpdate,
   TaskView,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import { jsonBody, requestJson } from "@/lib/api";
 

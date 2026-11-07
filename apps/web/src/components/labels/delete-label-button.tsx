@@ -1,5 +1,5 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
+import type { SmartLabel } from "@avazal/schema/mail/ai";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { useState } from "react";
 

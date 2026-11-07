@@ -1,5 +1,5 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import { Button } from "@avazal/ui/components/button";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { createPortal } from "react-dom";

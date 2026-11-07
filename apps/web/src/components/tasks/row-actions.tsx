@@ -1,4 +1,4 @@
-import { fieldWithRole, type Task } from "@avazal/schema/tasks";
+import { fieldWithRole, type Task } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { OpenItem } from "@/components/tasks/open-item";
 import { TaskMenu } from "@/components/tasks/task-menu";

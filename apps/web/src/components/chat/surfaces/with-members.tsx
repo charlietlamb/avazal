@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import type { ReactNode } from "react";
 import {
   ChatDirectoryContext,

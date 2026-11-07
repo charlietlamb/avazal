@@ -1,4 +1,4 @@
-import type { Workspace } from "@avazal/schema/chat";
+import type { Workspace } from "@avazal/schema/chat/chat";
 import type { ConfirmCopy } from "@/chat/channel-copy";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 

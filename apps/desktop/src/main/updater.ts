@@ -1,4 +1,4 @@
-import type { UpdateState } from "@avazal/schema/desktop";
+import type { UpdateState } from "@avazal/schema/desktop/desktop";
 import { config } from "./config";
 import { IDLE_UPDATE, nextUpdate, type UpdateEvent } from "./update-moves";
 

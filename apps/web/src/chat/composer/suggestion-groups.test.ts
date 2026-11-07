@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
+import { chatBoard } from "@avazal/fixtures/chat-boards";
 import {
   broadcastSuggestions,
   channelSuggestions,

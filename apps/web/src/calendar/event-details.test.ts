@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Attendee } from "@avazal/schema/calendar";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
 import {
   eventWhen,
   guestStatusLabel,

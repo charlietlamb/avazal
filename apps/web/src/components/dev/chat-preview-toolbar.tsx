@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { Link } from "@tanstack/react-router";
 import {
   COMPOSER_SCENES,

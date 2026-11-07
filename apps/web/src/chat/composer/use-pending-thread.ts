@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useOutboxEntries } from "@/chat/composer/chat-write";
 import { withPendingReplies } from "@/chat/composer/thread-summary";
 import { useChatDirectory } from "@/components/chat/chat-context";

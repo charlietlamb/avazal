@@ -1,4 +1,4 @@
-import { clock12 } from "@avazal/ui/lib/time-label";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import {
   CLEAR_AFTER_LABEL,
   type ClearAfter,

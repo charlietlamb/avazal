@@ -3,7 +3,7 @@ import type {
   DraftBefore,
   ThreadDetail,
   ThreadDraft,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
 import { ComposingDraftFooter } from "@/components/mail/composing-draft-footer";

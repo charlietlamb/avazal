@@ -2,7 +2,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
 import { use } from "react";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import type { InlineProps } from "@/components/chat/rich/inline-props";

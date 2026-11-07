@@ -1,4 +1,4 @@
-import { useMedia } from "@avazal/ui/lib/video-player-context";
+import { useMedia } from "@avazal/ui/lib/media/video-player-context";
 import { VideoDurationPill } from "@/components/chat/video/video-duration-pill";
 
 export function PlayerDurationPill({

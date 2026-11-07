@@ -1,4 +1,4 @@
-import { Pill } from "@avazal/ui/components/pill";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { slackDate } from "@/chat/slack-date";
 import { useChatDirectory } from "@/components/chat/chat-context";

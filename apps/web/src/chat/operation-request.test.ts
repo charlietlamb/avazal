@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   newOperationId,
   OPERATION_RETENTION_MS,
-} from "@avazal/schema/chat-operation-result";
+} from "@avazal/schema/chat/operations/operation-result";
 import { Schema } from "effect";
 import {
   fetchOperationReceipt,

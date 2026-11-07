@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import type { AppDataTable } from "@/chat/app-content/app-content";
 import { DataTableCell } from "@/components/chat/blocks/data-table-cell";
 import type { DataTableState } from "@/components/chat/blocks/use-data-table";

@@ -1,4 +1,4 @@
-import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
+import { type ChatWriteError, Rejected } from "@avazal/chat/domain/errors";
 import { Cause, Duration, Effect } from "effect";
 
 export const deliveredButStale =

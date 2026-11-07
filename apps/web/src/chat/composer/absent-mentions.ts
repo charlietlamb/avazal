@@ -1,6 +1,9 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { blockInlines, type RichText } from "@avazal/schema/chat-rich-text";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import {
+  blockInlines,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 
 export const listNames = (names: readonly string[]) =>
   names.length < 2

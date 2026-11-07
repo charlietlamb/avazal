@@ -1,4 +1,4 @@
-import type { Acknowledgement } from "@avazal/schema/deliverability";
+import type { Acknowledgement } from "@avazal/schema/mail/sending/deliverability";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toAppError } from "@/errors/app-error";

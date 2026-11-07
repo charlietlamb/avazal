@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { QueryClient, type QueryKey } from "@tanstack/react-query";
 import { connectChatEvents } from "@/chat/chat-event-stream";
 import { chatKeys } from "@/chat/chat-keys";

@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { desktop } from "@/lib/desktop";
 
 /* Inside the desktop app a message Avazal never imported is fetched through its Slack session; elsewhere this answers false. */

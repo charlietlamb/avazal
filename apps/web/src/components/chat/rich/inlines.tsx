@@ -1,4 +1,4 @@
-import type { Inline } from "@avazal/schema/chat-rich-text";
+import type { Inline } from "@avazal/schema/chat/messages/rich-text";
 import { RichInline } from "@/components/chat/rich/rich-inline";
 
 export function Inlines({ inlines }: { readonly inlines: readonly Inline[] }) {

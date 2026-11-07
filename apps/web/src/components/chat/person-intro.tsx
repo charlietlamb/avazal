@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { firstName, memberName, memberSpeaker } from "@/chat/chat-directory";

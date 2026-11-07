@@ -1,11 +1,11 @@
-import { sameDayIn } from "@avazal/ui/lib/format-date";
+import { sameDayIn } from "@avazal/ui/lib/time/format-date";
 import {
   clock12,
   dayKey,
   dayLabel,
   weekday,
   weekdayName,
-} from "@avazal/ui/lib/time-label";
+} from "@avazal/ui/lib/time/time-label";
 
 const DAY_MS = 86_400_000;
 const WEEK_DAYS = 6;

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { AiSettings } from "@avazal/schema/mail-ai";
+import type { AiSettings } from "@avazal/schema/mail/ai";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import {
   AI_SETTINGS_SCOPE,

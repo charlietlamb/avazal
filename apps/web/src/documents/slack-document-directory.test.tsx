@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { BOARD_ME, chatBoard } from "@avazal/chat-fixtures/chat-boards";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { BOARD_ME, chatBoard } from "@avazal/fixtures/chat-boards";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import {

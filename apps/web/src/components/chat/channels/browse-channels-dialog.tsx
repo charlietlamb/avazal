@@ -1,13 +1,13 @@
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import { Kbd } from "@avazal/ui/components/kbd";
 import {
   Command,
   CommandGroup,
   CommandInput,
   CommandList,
-} from "@avazal/ui/components/ui/command";
-import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
+} from "@avazal/ui/components/ui/dialog/command";
+import { CommandDialog } from "@avazal/ui/components/ui/dialog/command-dialog";
 import {
   PALETTE_GROUP,
   PALETTE_HINT,

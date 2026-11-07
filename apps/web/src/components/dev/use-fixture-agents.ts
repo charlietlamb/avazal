@@ -1,4 +1,4 @@
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useEffect } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import { realtimeStore } from "@/chat/realtime-store";

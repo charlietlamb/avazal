@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
 import { QueryClient } from "@tanstack/react-query";
 import {
   calendarEventsQuery,

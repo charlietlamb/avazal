@@ -1,5 +1,5 @@
-import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail-ai";
-import { DropdownMenuCheckboxItem } from "@avazal/ui/components/dropdown-menu";
+import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail/ai";
+import { DropdownMenuCheckboxItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { LabelMenuFace } from "@/components/mail/label-menu-face";
 import { useMailActions } from "@/mail/mail-actions";
 import { overrideMode } from "@/mail/thread-labels";

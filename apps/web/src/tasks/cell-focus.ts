@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 
 export const cellKey = (itemId: ExternalId | string, fieldId: string) =>
   `${itemId}:${fieldId}`;

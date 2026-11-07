@@ -1,4 +1,4 @@
-import { Pill } from "@avazal/ui/components/pill";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { useState } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { GroupDialog } from "@/components/chat/directory/group-dialog";

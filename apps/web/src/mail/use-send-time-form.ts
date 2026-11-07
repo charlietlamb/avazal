@@ -3,8 +3,8 @@ import {
   type LocalDate,
   localDateTime,
   zonedInstant,
-} from "@avazal/schema/zoned-time";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+} from "@avazal/schema/time/zoned-time";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { customSendTime } from "@/mail/custom-send-time";
 
 const DEFAULT_TIME = "08:00";

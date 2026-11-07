@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
-import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop";
-import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop/bridge";
+import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop/desktop";
 import {
   app,
   type BrowserWindow,

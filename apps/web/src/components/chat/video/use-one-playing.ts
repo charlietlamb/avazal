@@ -1,4 +1,4 @@
-import type { MediaStore } from "@avazal/ui/lib/media-store";
+import type { MediaStore } from "@avazal/ui/lib/media/media-store";
 import { useEffect } from "react";
 import { claimPlayback, releasePlayback } from "@/chat/video-session";
 

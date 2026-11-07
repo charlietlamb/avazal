@@ -1,4 +1,4 @@
-import type { Tab } from "@avazal/schema/mail-ai";
+import type { Tab } from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { TABS } from "@/mail/tabs";
 

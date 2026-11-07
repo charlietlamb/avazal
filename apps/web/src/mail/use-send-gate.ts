@@ -3,8 +3,8 @@ import type {
   SendBlock,
   SendVerdict,
   SendWarning,
-} from "@avazal/schema/deliverability";
-import type { VerdictRequest } from "@avazal/schema/sending-health";
+} from "@avazal/schema/mail/sending/deliverability";
+import type { VerdictRequest } from "@avazal/schema/mail/sending/sending-health";
 import {
   keepPreviousData,
   queryOptions,

@@ -1,5 +1,5 @@
-import { LogoMark } from "@avazal/ui/components/logo-mark";
-import { MARK_VIEWBOX } from "@avazal/ui/lib/brand";
+import { LogoMark } from "@avazal/ui/components/brand/logo-mark";
+import { MARK_VIEWBOX } from "@avazal/ui/lib/theme/brand";
 import { Link } from "@tanstack/react-router";
 import { FADE_LINK } from "@/lib/link-classes";
 

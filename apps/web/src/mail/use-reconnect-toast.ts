@@ -1,4 +1,4 @@
-import type { InboxMailbox } from "@avazal/schema/inbox-api";
+import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
 import { useEffect, useRef } from "react";
 import { entersReauth } from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";

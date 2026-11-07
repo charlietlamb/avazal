@@ -1,4 +1,4 @@
-import { fieldWithRole, type Task } from "@avazal/schema/tasks";
+import { fieldWithRole, type Task } from "@avazal/schema/tasks/tasks";
 import type { KeyboardEvent } from "react";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { useItemLinks } from "@/components/tasks/use-item-links";

@@ -1,4 +1,4 @@
-import { themeMode } from "@avazal/ui/lib/themes";
+import { themeMode } from "@avazal/ui/lib/theme/themes";
 import { useTheme } from "next-themes";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {

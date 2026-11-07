@@ -4,7 +4,7 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { Option } from "effect";
 import { parseHint, staleKeys } from "@/chat/chat-feed";
 

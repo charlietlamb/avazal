@@ -1,8 +1,8 @@
 import type {
   ImportedHistory,
   ImportedMessage,
-} from "@avazal/chat/chat-provider-types";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+} from "@avazal/chat/ports/chat-provider-types";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { Duration, Option } from "effect";
 
 export const CLOCK_SKEW = Duration.minutes(5);

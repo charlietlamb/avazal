@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
-import { CalendarSync } from "@avazal/calendar/calendar-sync";
+import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

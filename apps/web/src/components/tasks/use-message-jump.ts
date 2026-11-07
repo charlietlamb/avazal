@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { Task, TaskRef } from "@avazal/schema/tasks";
-import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { Task, TaskRef } from "@avazal/schema/tasks/tasks";
+import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { messagesQuery } from "@/chat/chat-queries";

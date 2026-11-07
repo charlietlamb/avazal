@@ -1,20 +1,23 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
   calendarEvent,
   calendarHold,
 } from "@avazal/db/schema";
-import type { SyncBatch } from "@avazal/google-sync/sync-resource";
-import { makeId } from "@avazal/ids";
-import { notifyAccountChanged, type Tx } from "@avazal/mail/event-log";
-import { connectedViewerAccountIds } from "@avazal/mail/viewer";
-import type { Attendee } from "@avazal/schema/calendar";
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import type { SyncBatch } from "@avazal/google-sync/domain/sync-resource";
+import {
+  notifyAccountChanged,
+  type Tx,
+} from "@avazal/mail/repositories/sync/events";
+import { connectedViewerAccountIds } from "@avazal/mail/repositories/viewer";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
+import { makeId } from "@avazal/schema/ids/make-id";
 import {
   type MailAccountId,
   toMailAccountId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
 import type { Session } from "@avazal/schema/principal";
 import { and, count, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";

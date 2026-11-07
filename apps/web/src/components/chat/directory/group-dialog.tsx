@@ -1,6 +1,6 @@
-import type { Usergroup } from "@avazal/schema/chat";
+import type { Usergroup } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import {
   groupCommand,

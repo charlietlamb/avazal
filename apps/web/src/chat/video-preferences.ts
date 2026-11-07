@@ -1,4 +1,4 @@
-import { MEDIA_RATES } from "@avazal/ui/lib/media-rates";
+import { MEDIA_RATES } from "@avazal/ui/lib/media/media-rates";
 import { Option, Schema } from "effect";
 import { storedSchema } from "@/lib/stored-schema";
 

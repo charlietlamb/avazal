@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { localDateKey, parseLocalDate } from "@avazal/schema/zoned-time";
+import { localDateKey, parseLocalDate } from "@avazal/schema/time/zoned-time";
 import { firstOfMonth, stepDate } from "@/calendar/calendar-range";
 import {
   isCurrentWeek,

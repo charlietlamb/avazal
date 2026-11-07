@@ -1,11 +1,11 @@
-import type { Attendee } from "@avazal/schema/calendar";
 import type {
   CalendarEventDetail,
   EventResponse,
-} from "@avazal/schema/calendar-api";
-import { decodeEntities } from "@avazal/schema/html-entities";
-import { plural } from "@avazal/ui/lib/plural";
-import { clock24, weekdayDate } from "@avazal/ui/lib/time-label";
+} from "@avazal/schema/calendar/api";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
+import { decodeEntities } from "@avazal/schema/mail/content/html-entities";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { clock24, weekdayDate } from "@avazal/ui/lib/time/time-label";
 
 const MINUTE = 60_000;
 const HOUR_MINUTES = 60;

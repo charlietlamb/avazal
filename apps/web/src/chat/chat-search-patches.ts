@@ -1,4 +1,4 @@
-import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { Option, Schema } from "effect";
 import type {
   ChatSearch,

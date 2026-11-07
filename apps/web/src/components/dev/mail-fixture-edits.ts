@@ -3,7 +3,7 @@ import type {
   SmartLabelId,
   ThreadAction,
   ThreadDetail,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import {
   type DraftEdits,
   NO_DRAFT_EDITS,

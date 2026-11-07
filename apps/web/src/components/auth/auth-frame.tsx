@@ -1,6 +1,6 @@
-import { Logo } from "@avazal/ui/components/logo";
-import { Dither } from "@avazal/ui/components/ui/dither";
-import { LANDING_DITHER } from "@avazal/ui/lib/dither-presets";
+import { Logo } from "@avazal/ui/components/brand/logo";
+import { Dither } from "@avazal/ui/components/ui/dither/dither";
+import { LANDING_DITHER } from "@avazal/ui/lib/theme/dither-presets";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";

@@ -1,4 +1,4 @@
-import type { DraftTimes, ProposedSlot } from "@avazal/schema/mail-ai";
+import type { DraftTimes, ProposedSlot } from "@avazal/schema/mail/ai";
 
 export interface OfferedSlot {
   readonly slot: ProposedSlot;

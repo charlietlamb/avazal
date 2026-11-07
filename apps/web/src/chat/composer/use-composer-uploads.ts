@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   type AttachmentPreview,
   pendingPreview,

@@ -1,18 +1,18 @@
 import { expect } from "bun:test";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { account, mailAccount, mailMessage } from "@avazal/db/schema";
-import { DeliveryFailures } from "@avazal/deliverability/delivery-failures";
-import { RecipientSuppressions } from "@avazal/deliverability/recipient-suppressions";
-import { GmailFake } from "@avazal/gmail-fake";
-import { AttachmentStore } from "@avazal/mail/attachment-store";
+import { DeliveryFailures } from "@avazal/deliverability/repositories/delivery-failures";
+import { RecipientSuppressions } from "@avazal/deliverability/repositories/recipient-suppressions";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { MailStore } from "@avazal/mail/repositories/mail-store";
+import { MailMessages } from "@avazal/mail/repositories/sealing/sealed-tables";
+import { AttachmentStore } from "@avazal/mail/services/attachments/attachment-store";
 import {
   ForwardAttachments,
   ForwardAttachmentsLive,
-} from "@avazal/mail/forward-attachments";
-import { MailJobs } from "@avazal/mail/mail-jobs";
-import { MailStore } from "@avazal/mail/mail-store";
-import { MailMessages } from "@avazal/mail/sealed-tables";
+} from "@avazal/mail/services/attachments/forward-attachments";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { and, eq, sql } from "drizzle-orm";

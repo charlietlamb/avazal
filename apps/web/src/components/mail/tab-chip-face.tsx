@@ -1,4 +1,4 @@
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 import { ChevronIcon } from "@/components/icons/app-icons";
 import { TabDot } from "@/components/mail/tab-dot";
 import { TABS } from "@/mail/tabs";

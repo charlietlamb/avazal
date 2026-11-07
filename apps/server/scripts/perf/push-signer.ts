@@ -1,4 +1,7 @@
-import { PubSubSigner, PubSubSignerLive } from "@avazal/testing/pubsub-signer";
+import {
+  PubSubSigner,
+  PubSubSignerLive,
+} from "@avazal/testing/aws/pubsub-signer";
 import { BunRuntime } from "@effect/platform-bun";
 import { Console, Effect, Runtime } from "effect";
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { ThreadDetails } from "@avazal/schema/inbox-api";
-import { ThreadDetail } from "@avazal/schema/mail-ai";
+import { ThreadDetail } from "@avazal/schema/mail/ai";
+import { ThreadDetails } from "@avazal/schema/mail/api/inbox";
 import { QueryClient } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { threadQuery } from "@/mail/mail-queries";

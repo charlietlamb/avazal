@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DocumentId, type FileNode } from "@avazal/schema/documents";
+import { DocumentId, type FileNode } from "@avazal/schema/documents/documents";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";

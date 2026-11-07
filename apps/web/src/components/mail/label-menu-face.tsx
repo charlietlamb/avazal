@@ -1,4 +1,4 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
+import type { SmartLabel } from "@avazal/schema/mail/ai";
 import { LabelDot } from "@/components/mail/label-dot";
 
 export function LabelMenuFace({ label }: { readonly label: SmartLabel }) {

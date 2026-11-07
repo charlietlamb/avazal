@@ -3,7 +3,7 @@ import {
   type ChatPreferencesPatch,
   DEFAULT_CHAT_PREFERENCES,
   SidebarFilter,
-} from "@avazal/schema/chat-saved";
+} from "@avazal/schema/chat/messages/saved";
 import { Option, Schema } from "effect";
 
 const decodePreferences = Schema.decodeUnknownOption(ChatPreferences);

@@ -1,4 +1,4 @@
-import { AuthTest } from "@avazal/slack/auth-test";
+import { AuthTest } from "@avazal/slack/schemas/auth-test";
 import { Option, Schema } from "effect";
 import { makeInflight } from "./inflight";
 import { slackTokenFor } from "./local-config";

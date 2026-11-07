@@ -1,5 +1,8 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { MessageAuthor, SystemEvent } from "@avazal/schema/chat-message";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type {
+  MessageAuthor,
+  SystemEvent,
+} from "@avazal/schema/chat/messages/message";
 import { firstName, type Members, memberName } from "@/chat/chat-directory";
 
 const MINUTE_MS = 60_000;

@@ -1,4 +1,4 @@
-import type { TaskField, TaskSort } from "@avazal/schema/tasks";
+import type { TaskField, TaskSort } from "@avazal/schema/tasks/tasks";
 import { ChipCloseGlyph } from "@/components/tasks/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { describeFilter } from "@/tasks/filter-choices";

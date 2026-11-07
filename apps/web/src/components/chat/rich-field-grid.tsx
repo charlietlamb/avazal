@@ -1,6 +1,6 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
-import { FieldGrid } from "@avazal/ui/components/field-grid";
-import type { FieldGridSize } from "@avazal/ui/lib/field-grid-styles";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { FieldGrid } from "@avazal/ui/components/field-grid/field-grid";
+import type { FieldGridSize } from "@avazal/ui/lib/styles/field-grid-styles";
 import { RichTextView } from "@/components/chat/rich-text";
 
 interface GridField {

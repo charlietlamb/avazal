@@ -1,5 +1,5 @@
-import { LABEL_DESCRIPTION_MAX, type SmartLabel } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
+import { LABEL_DESCRIPTION_MAX, type SmartLabel } from "@avazal/schema/mail/ai";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import type { KeyboardEvent } from "react";

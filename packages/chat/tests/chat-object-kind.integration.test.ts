@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
-import { ConversationId } from "@avazal/schema/chat-ids";
+import { ConversationId } from "@avazal/schema/chat/ids";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";

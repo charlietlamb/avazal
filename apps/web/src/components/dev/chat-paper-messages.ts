@@ -7,7 +7,7 @@ import {
   say,
   t,
   tsOf,
-} from "@avazal/chat-fixtures/chat-board-builders";
+} from "@avazal/fixtures/chat-board-builders";
 import { atHour } from "@/components/dev/chat-fixture-board";
 
 export const paperMessages = (now: Date) => {

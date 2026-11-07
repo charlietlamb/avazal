@@ -1,4 +1,4 @@
-import { draftPreview } from "@avazal/schema/mail-ai";
+import { draftPreview } from "@avazal/schema/mail/ai";
 import { displayName } from "@/mail/addresses";
 import type { ComposeInput } from "@/mail/compose-saver";
 import { displaySubject } from "@/mail/thread-row-text";

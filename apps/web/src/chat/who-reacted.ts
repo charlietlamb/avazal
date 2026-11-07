@@ -1,6 +1,6 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { Reaction } from "@avazal/schema/chat-message";
-import { plural } from "@avazal/ui/lib/plural";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { Reaction } from "@avazal/schema/chat/messages/message";
+import { plural } from "@avazal/ui/lib/text/plural";
 
 export type ReactorPart =
   | { readonly kind: "member"; readonly memberId: ExternalId }

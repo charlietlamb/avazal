@@ -1,5 +1,9 @@
-import { plainText, textSection } from "@avazal/schema/chat-rich-text";
-import { EMPTY_VALUE, type FieldKind, FieldValue } from "@avazal/schema/tasks";
+import { plainText, textSection } from "@avazal/schema/chat/messages/rich-text";
+import {
+  EMPTY_VALUE,
+  type FieldKind,
+  FieldValue,
+} from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import { parseTaskDate } from "@/tasks/task-date";
 

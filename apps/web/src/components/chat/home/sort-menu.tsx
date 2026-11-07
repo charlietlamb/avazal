@@ -1,4 +1,4 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import type { ReactNode } from "react";
 import type { FilterOption } from "@/chat/filter-option";
 import { FilterMenu } from "@/components/chat/home/filter-menu";

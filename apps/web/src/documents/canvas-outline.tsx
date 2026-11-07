@@ -2,7 +2,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import { type RefObject, useEffect, useRef } from "react";
 import { useCanvasOutline } from "@/documents/use-canvas-outline";

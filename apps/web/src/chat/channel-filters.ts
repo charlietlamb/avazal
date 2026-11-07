@@ -1,4 +1,4 @@
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
 import { byText, type FilterOption } from "@/chat/filter-option";
 
 export type Membership = "all" | "joined" | "other";

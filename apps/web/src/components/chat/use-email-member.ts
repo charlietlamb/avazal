@@ -1,4 +1,7 @@
-import { formatAddress, type ParsedAddress } from "@avazal/schema/recipient";
+import {
+  formatAddress,
+  type ParsedAddress,
+} from "@avazal/schema/mail/sending/recipient";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { showChatFailure } from "@/components/chat/chat-toasts";

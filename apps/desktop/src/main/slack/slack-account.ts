@@ -1,5 +1,5 @@
-import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
-import { sameSlackAccount } from "@avazal/slack/session-identity";
+import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
+import { sameSlackAccount } from "@avazal/slack/auth/session-identity";
 import { Effect } from "effect";
 import type { SlackWeb } from "./web-api";
 

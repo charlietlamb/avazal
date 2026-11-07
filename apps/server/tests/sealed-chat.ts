@@ -1,5 +1,5 @@
-import { ChatMessages } from "@avazal/chat/sealed-tables";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { ChatMessages } from "@avazal/chat/repositories/sealing/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Effect } from "effect";
 
 export const openedContent = (row: {

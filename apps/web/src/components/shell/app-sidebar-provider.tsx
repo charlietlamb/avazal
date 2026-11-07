@@ -1,9 +1,9 @@
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import {
   SidebarProvider,
   useSidebar,
-} from "@avazal/ui/components/ui/sidebar-provider";
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+} from "@avazal/ui/components/ui/sidebar/sidebar-provider";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { type ComponentProps, useEffect, useEffectEvent } from "react";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useCommandMenuOpen } from "@/command-menu/command-menu-state";

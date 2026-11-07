@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import { cn } from "@avazal/ui/lib/utils";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { isPickable, type PickerOption } from "@/chat/member-picker";

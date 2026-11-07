@@ -1,4 +1,4 @@
-import type { DocumentId, FileNode } from "@avazal/schema/documents";
+import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
 import { useQuery } from "@tanstack/react-query";
 import { DocumentLoading } from "@/documents/document-loading";
 import { documentQuery } from "@/documents/documents-queries";

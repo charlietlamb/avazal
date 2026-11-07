@@ -1,9 +1,9 @@
-import type { MenuCommand } from "@avazal/schema/desktop";
+import type { MenuCommand } from "@avazal/schema/desktop/desktop";
 import {
   type FocusTarget,
   type KeyInput,
   keyToken,
-} from "@avazal/ui/lib/key-chord";
+} from "@avazal/ui/lib/keyboard/key-chord";
 
 export interface KeyContext {
   readonly composing: boolean;

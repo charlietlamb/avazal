@@ -1,4 +1,4 @@
-import type { FieldValue, TaskField } from "@avazal/schema/tasks";
+import type { FieldValue, TaskField } from "@avazal/schema/tasks/tasks";
 import type { ReactNode } from "react";
 
 export interface EditorProps {

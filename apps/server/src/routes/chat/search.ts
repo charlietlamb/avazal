@@ -1,5 +1,5 @@
-import { ChatSearch } from "@avazal/chat-sync/chat-search";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { ChatSearch } from "@avazal/chat-sync/services/chat-search";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";

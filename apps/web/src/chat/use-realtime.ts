@@ -1,11 +1,11 @@
-import type { Conversation, Presence } from "@avazal/schema/chat";
+import type { Conversation, Presence } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   type ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+} from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { Schema } from "effect";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { agentsIn } from "@/chat/agent-status-model";

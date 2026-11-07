@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { plainRichText } from "@avazal/schema/chat-rich-text";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { useMutation } from "@tanstack/react-query";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import type { useChatSend } from "@/chat/composer/use-chat-send";

@@ -1,6 +1,6 @@
-import type { BookmarkRequest } from "@avazal/schema/chat-surfaces";
+import type { BookmarkRequest } from "@avazal/schema/chat/surfaces";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { bookmarkRequest } from "@/chat/bookmark-cache";
 import type { BookmarkDialog as DialogState } from "@/chat/surfaces-ui";
 import { BookmarkField } from "@/components/chat/tabs/bookmark-field";

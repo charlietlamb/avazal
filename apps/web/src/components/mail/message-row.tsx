@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { MessageAvatar } from "@/components/mail/message-avatar";
 import { collapsedTime } from "@/mail/mail-time";
 import { firstLine } from "@/mail/message-text";

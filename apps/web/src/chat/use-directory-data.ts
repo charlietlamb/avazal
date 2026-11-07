@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { isInvitable } from "@/chat/channel-admin";
 import type { DirectoryTab } from "@/chat/chat-view";

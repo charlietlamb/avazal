@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { OutboxId } from "@avazal/schema/outbox";
-import { EmailAddress } from "@avazal/schema/recipient";
+import { OutboxId } from "@avazal/schema/mail/sending/outbox";
+import { EmailAddress } from "@avazal/schema/mail/sending/recipient";
 import {
   scheduledRecipients,
   summarizeScheduled,

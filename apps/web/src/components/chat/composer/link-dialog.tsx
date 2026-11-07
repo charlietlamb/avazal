@@ -1,5 +1,5 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { linkTarget } from "@/chat/composer/links";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 

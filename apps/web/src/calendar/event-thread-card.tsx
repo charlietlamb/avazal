@@ -1,5 +1,5 @@
-import type { EventThread } from "@avazal/schema/calendar-api";
-import { weekStamp } from "@avazal/ui/lib/time-label";
+import type { EventThread } from "@avazal/schema/calendar/api";
+import { weekStamp } from "@avazal/ui/lib/time/time-label";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
 

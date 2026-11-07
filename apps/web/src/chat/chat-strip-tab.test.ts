@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { chatStripTab } from "@/chat/chat-strip-tab";
 
 const WORKSPACE = ChatWorkspaceId.make("chws_one");

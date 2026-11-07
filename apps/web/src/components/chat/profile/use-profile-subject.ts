@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { appProfile } from "@/chat/app-profile";
 import { useDirectoryBackend } from "@/chat/directory-backend";

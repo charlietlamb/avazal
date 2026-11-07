@@ -3,8 +3,8 @@ import {
   ImportMode,
   WorkspacePlan,
   WorkspaceStatus,
-} from "@avazal/schema/chat";
-import { ChatProviderId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/chat";
+import { ChatProviderId } from "@avazal/schema/chat/ids";
 import {
   bigint,
   index,

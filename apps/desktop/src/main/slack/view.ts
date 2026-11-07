@@ -1,4 +1,4 @@
-import type { SlackSignInRequest } from "@avazal/schema/desktop";
+import type { SlackSignInRequest } from "@avazal/schema/desktop/desktop";
 import type { BrowserWindow, Session } from "electron";
 import { makeInflight } from "./inflight";
 import { makeSignInSheets, type OpenSheet } from "./sign-in-sheet";

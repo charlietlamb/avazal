@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SmartLabelId } from "@avazal/schema/mail-ai";
+import { SmartLabelId } from "@avazal/schema/mail/ai";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import {
   type MailSearchInput,

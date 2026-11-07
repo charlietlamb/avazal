@@ -1,4 +1,4 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlusIcon } from "@/components/icons/app-icons";
 import { RailTooltip } from "@/components/shell/rail-tooltip";

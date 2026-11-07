@@ -1,4 +1,4 @@
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
+import { chatBoard } from "@avazal/fixtures/chat-boards";
 import {
   fixtureConversation,
   fixtureMembers,

@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { Data, type Deferred, type Option } from "effect";
 
 export const FOCUS = 0;

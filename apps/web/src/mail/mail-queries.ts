@@ -1,5 +1,5 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { ComposeDraftId } from "@avazal/schema/mail-ai";
+import type { ComposeDraftId } from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import {
   type Query,
   type QueryCache,

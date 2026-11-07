@@ -1,4 +1,4 @@
-import { Badge } from "@avazal/ui/components/badge";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_FIELD, MENU_HINT, MENU_MARK } from "@avazal/ui/lib/popup";
 import { useState } from "react";
 import { FindGlyph } from "@/components/tabs/tab-icons";

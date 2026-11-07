@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useSyncExternalStore } from "react";
 import { createListeners, createStore, useStore } from "@/lib/external-store";
 import { storedSchema } from "@/lib/stored-schema";

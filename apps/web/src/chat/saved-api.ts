@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   ActivityDone,
   type ActivityDoneKey,
@@ -14,8 +14,8 @@ import {
   type LaterState,
   SaveDraftRequest,
   SaveLaterRequest,
-} from "@avazal/schema/chat-saved";
-import { MessageList } from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/messages/saved";
+import { MessageList } from "@avazal/schema/chat/surfaces";
 import { Schema } from "effect";
 import { workspacePath } from "@/chat/chat-http";
 import { jsonBody, request, requestJson } from "@/lib/api";

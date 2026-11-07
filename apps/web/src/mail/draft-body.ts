@@ -4,8 +4,8 @@ import {
   type Gap,
   gapToken,
   type ReplyRequest,
-} from "@avazal/schema/mail-ai";
-import { plural } from "@avazal/ui/lib/plural";
+} from "@avazal/schema/mail/ai";
+import { plural } from "@avazal/ui/lib/text/plural";
 
 export type DraftSegment =
   | { readonly kind: "text"; readonly text: string }

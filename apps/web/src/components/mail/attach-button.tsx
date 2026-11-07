@@ -1,4 +1,4 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { PaperclipIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
 

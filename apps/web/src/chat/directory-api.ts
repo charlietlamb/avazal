@@ -1,32 +1,32 @@
-import { Conversation, Member, MemberStatus } from "@avazal/schema/chat";
 import {
   ChannelDirectory,
   type ConversationAction,
   ConversationMembers,
   type CreateChannelRequest,
   type UpdateConversationRequest,
-} from "@avazal/schema/chat-channels-api";
-import type {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/api/channels";
 import {
   DndRequest,
   type PresenceRequest,
   type ProfileRequest,
   UsergroupPage,
-} from "@avazal/schema/chat-people-api";
-import { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
+} from "@avazal/schema/chat/api/people";
 import {
   ConversationDetail,
   MemberProfile,
-} from "@avazal/schema/chat-read-api";
-import { SearchPage, SearchParams } from "@avazal/schema/chat-search-api";
+} from "@avazal/schema/chat/api/read";
+import { SearchPage, SearchParams } from "@avazal/schema/chat/api/search";
+import { Conversation, Member, MemberStatus } from "@avazal/schema/chat/chat";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import { ProfilePhotoRequest } from "@avazal/schema/chat/profile-photo";
 import {
   type UsergroupCommand,
   UsergroupWriteResult,
-} from "@avazal/schema/chat-usergroups";
+} from "@avazal/schema/chat/usergroups";
 import { Schema } from "effect";
 import { conversationPath, workspacePath } from "@/chat/chat-http";
 import { jsonBody, request, requestJson } from "@/lib/api";

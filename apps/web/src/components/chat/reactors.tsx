@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { Reaction } from "@avazal/schema/chat-message";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { Reaction } from "@avazal/schema/chat/messages/message";
 import { Fragment } from "react";
 import { reactorParts } from "@/chat/who-reacted";
 import { MemberLink } from "@/components/chat/member-link";

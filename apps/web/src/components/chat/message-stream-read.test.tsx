@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
-import type { Conversation } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import { chatBoard } from "@avazal/fixtures/chat-boards";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";

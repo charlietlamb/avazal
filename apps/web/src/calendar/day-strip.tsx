@@ -1,6 +1,6 @@
-import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { formatLocalDay } from "@avazal/ui/lib/format-date";
+import { type LocalDate, localDateKey } from "@avazal/schema/time/zoned-time";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { isSameDay, stripDays } from "@/calendar/calendar-range";
 

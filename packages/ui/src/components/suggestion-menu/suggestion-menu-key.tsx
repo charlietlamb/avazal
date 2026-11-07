@@ -1,5 +1,5 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { SUGGESTION_KEY } from "@avazal/ui/lib/suggestion-menu-styles";
+import { SUGGESTION_KEY } from "@avazal/ui/lib/styles/overlays/suggestion-menu-styles";
 
 export function SuggestionMenuKey({
   children,

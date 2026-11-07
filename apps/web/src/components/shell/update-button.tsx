@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useDesktopUpdate } from "@/lib/use-desktop-update";
 

@@ -280,14 +280,14 @@ Effort: S (under a day), M (a few days), L (a week or more).
    - Expected: 18 pills.
    - Actual: `reactions: []` in `/v1/chat/conversations/:id/messages`. It never fills in, because later imports skip stored ids. The `/me` message is stored as `kind: message`.
    - Evidence: `msg-r01-react.png`, `msg-me01.png`, API dumps.
-   - Area: whichever loader stores the first copy, then `packages/chat-sync/src/services/chat-message-import.ts:134-139` (the `unseen` filter means stored rows are never refreshed). `from-history.ts` maps both correctly, so the first writer is the suspect.
+   - Area: whichever loader stores the first copy, then `packages/chat-sync/src/services/imports/chat-message-import.ts:134-139` (the `unseen` filter means stored rows are never refreshed). `from-history.ts` maps both correctly, so the first writer is the suspect.
    - Effort: M.
 4. **A deleted file still shows as downloadable.**
    - Repro: upload a CSV in Slack, delete the file, open the channel in Avazal.
    - Expected: "This file was deleted."
    - Actual: chip "f09-data.csv 12 B, the file still downloads".
    - Evidence: `msg-f09-deleted-file.png`.
-   - Area: `packages/slack/src/mapping/files.ts` (tombstone only when `mode: tombstone`; history returns `file_access`), `chat/file-kinds.ts:93`.
+   - Area: `packages/slack/src/mapping/messages/files.ts` (tombstone only when `mode: tombstone`; history returns `file_access`), `chat/file-kinds.ts:93`.
    - Effort: S.
 5. **An edit from Avazal succeeds in Slack but Avazal reports failure and keeps the old text.**
    - Repro: press ↑ in an empty composer, edit the last message, press Enter.

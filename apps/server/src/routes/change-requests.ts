@@ -1,4 +1,4 @@
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { RateLimited } from "@avazal/schema/errors";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";

@@ -1,21 +1,24 @@
 import {
-  AttachmentsTooLarge,
-  formatSize,
-  InvalidAttachment,
-} from "@avazal/schema/attachment";
-import { NoMailbox } from "@avazal/schema/compose-api";
-import { InvalidRecipients } from "@avazal/schema/drafts-api";
-import {
   ComposeCreate,
   ComposeDraft,
   type ComposeDraftId,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import { NoMailbox } from "@avazal/schema/mail/api/compose";
+import { InvalidRecipients } from "@avazal/schema/mail/api/drafts";
+import {
+  AttachmentsTooLarge,
+  formatSize,
+  InvalidAttachment,
+} from "@avazal/schema/mail/content/attachment";
 import {
   InvalidSendTime,
   SendAccepted,
   SendOptions,
-} from "@avazal/schema/outbox";
-import { ComposeSenders, InvalidSender } from "@avazal/schema/send-as";
+} from "@avazal/schema/mail/sending/outbox";
+import {
+  ComposeSenders,
+  InvalidSender,
+} from "@avazal/schema/mail/sending/send-as";
 import { Schema } from "effect";
 import { apiErrorBody, isNotFound, jsonBody, request } from "@/lib/api";
 import { browserTimeZone } from "@/lib/browser-time-zone";

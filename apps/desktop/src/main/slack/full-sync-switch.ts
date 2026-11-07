@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { SlackWorkspaceRef } from "@avazal/schema/desktop";
+import { SlackWorkspaceRef } from "@avazal/schema/desktop/desktop";
 import { Either, Option, Schema } from "effect";
 
 const decodeEntries = Schema.decodeUnknownOption(

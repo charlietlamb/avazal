@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";

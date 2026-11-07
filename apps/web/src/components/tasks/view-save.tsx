@@ -6,7 +6,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { useState } from "react";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { sortLabel } from "@/components/tasks/view-chips";

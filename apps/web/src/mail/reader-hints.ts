@@ -1,4 +1,4 @@
-import type { Tab } from "@avazal/schema/mail-ai";
+import type { Tab } from "@avazal/schema/mail/ai";
 import type { DraftState } from "@/mail/draft-view";
 import { type CommandId, keysFor } from "@/mail/keymap";
 

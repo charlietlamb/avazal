@@ -1,4 +1,4 @@
-import { plural } from "@avazal/ui/lib/plural";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { useComposer } from "@/components/chat/composer/composer-context";
 
 const waitingCopy = (failed: number, waiting: number) => {

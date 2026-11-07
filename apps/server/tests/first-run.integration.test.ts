@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { DraftStore } from "@avazal/ai/draft-store";
-import { makeJevMemory } from "@avazal/ai/jev-memory";
+import { DraftStore } from "@avazal/ai/repositories/drafts/draft-store";
+import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
 import { Database } from "@avazal/db/client";
 import {
   mailClassification,
@@ -9,10 +9,10 @@ import {
   member,
   user,
 } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { MailJobs } from "@avazal/mail/mail-jobs";
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";

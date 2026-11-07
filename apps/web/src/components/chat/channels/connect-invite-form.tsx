@@ -1,8 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { ConnectCommand } from "@avazal/schema/chat-connect";
-import { Button } from "@avazal/ui/components/button";
-import { Checkbox } from "@avazal/ui/components/checkbox";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { ConnectCommand } from "@avazal/schema/chat/connections/connect";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { Schema } from "effect";
 import { ChatTextField } from "@/components/chat/chat-text-field";
 import { FIELD_LABEL } from "@/components/chat/field-styles";

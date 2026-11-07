@@ -3,7 +3,7 @@ import type {
   FieldValue,
   Task,
   TaskField,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType } from "react";
 import { CellInput } from "@/components/tasks/cell-input";

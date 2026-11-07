@@ -1,5 +1,5 @@
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { Button } from "@avazal/ui/components/button";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { ClockIcon } from "@phosphor-icons/react";
 import { useImperativeHandle } from "react";
 import { CARD } from "@/components/mail/draft-card";

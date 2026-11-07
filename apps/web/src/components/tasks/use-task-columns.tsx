@@ -1,5 +1,5 @@
-import type { Task, TaskField } from "@avazal/schema/tasks";
-import type { DataColumn } from "@avazal/ui/components/data-table";
+import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
+import type { DataColumn } from "@avazal/ui/components/tables/data-table";
 import { cn } from "@avazal/ui/lib/utils";
 import { sheetLook } from "@/components/tasks/cell-look";
 import { ColumnMenu } from "@/components/tasks/column-menu";

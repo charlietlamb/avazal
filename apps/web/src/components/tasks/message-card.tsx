@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ThreadPage } from "@avazal/schema/chat-read-api";
-import type { TaskRef } from "@avazal/schema/tasks";
-import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
+import type { ThreadPage } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { TaskRef } from "@avazal/schema/tasks/tasks";
+import { clock12, dayLabel } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import type { MouseEvent, ReactNode } from "react";

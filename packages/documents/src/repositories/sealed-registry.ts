@@ -1,6 +1,9 @@
-import { orgScope } from "@avazal/crypto/scope";
-import type { SealedBlobs } from "@avazal/crypto/sealed-registry";
-import { type AnySealedTable, sealedTable } from "@avazal/crypto/sealed-table";
+import { orgScope } from "@avazal/crypto/scopes/scope";
+import type { SealedBlobs } from "@avazal/crypto/sealing/sealed-registry";
+import {
+  type AnySealedTable,
+  sealedTable,
+} from "@avazal/crypto/sealing/sealed-table";
 import { fileNode } from "@avazal/db/schema";
 import { Schema } from "effect";
 export const FileNodes = sealedTable(fileNode, {

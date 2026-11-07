@@ -1,4 +1,4 @@
-import type { MenuCommand } from "@avazal/schema/desktop";
+import type { MenuCommand } from "@avazal/schema/desktop/desktop";
 import { app, Menu, type MenuItemConstructorOptions, shell } from "electron";
 
 const GROUP_MENUS = [

@@ -2,7 +2,7 @@ import {
   CommandGroup,
   CommandList,
   CommandSeparator,
-} from "@avazal/ui/components/ui/command";
+} from "@avazal/ui/components/ui/dialog/command";
 import { PALETTE_GROUP } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { RefObject } from "react";

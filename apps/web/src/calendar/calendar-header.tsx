@@ -1,7 +1,7 @@
-import type { LocalDate } from "@avazal/schema/zoned-time";
-import { Button } from "@avazal/ui/components/button";
-import { HeaderBar } from "@avazal/ui/components/header-bar";
-import { IconButton } from "@avazal/ui/components/icon-button";
+import type { LocalDate } from "@avazal/schema/time/zoned-time";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";

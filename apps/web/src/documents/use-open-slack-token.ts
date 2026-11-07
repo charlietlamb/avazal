@@ -1,4 +1,4 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { patchChatSearch, profileSearch } from "@/chat/chat-search-patches";

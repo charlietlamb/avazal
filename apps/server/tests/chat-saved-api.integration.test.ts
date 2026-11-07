@@ -1,9 +1,12 @@
 import { expect } from "bun:test";
-import { ChatAccounts } from "@avazal/chat/chat-accounts";
+import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { Database } from "@avazal/db/client";
 import { chatMessage, member } from "@avazal/db/schema";
-import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
+import {
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";

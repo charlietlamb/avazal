@@ -1,5 +1,8 @@
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
-import { CommandItem, CommandShortcut } from "@avazal/ui/components/ui/command";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
+import {
+  CommandItem,
+  CommandShortcut,
+} from "@avazal/ui/components/ui/dialog/command";
 import {
   PALETTE_HINT,
   PALETTE_ITEM,

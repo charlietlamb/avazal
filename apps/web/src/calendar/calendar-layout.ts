@@ -1,5 +1,5 @@
-import { CalendarDate } from "@avazal/schema/calendar";
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import {
   addDays,
   type LocalDate,
@@ -8,7 +8,7 @@ import {
   parseLocalDate,
   weekday,
   zonedInstant,
-} from "@avazal/schema/zoned-time";
+} from "@avazal/schema/time/zoned-time";
 import { Schema } from "effect";
 import { type EventShape, eventShape } from "@/calendar/event-shape";
 

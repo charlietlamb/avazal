@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
-import { CanvasChanges } from "@avazal/chat-sync/canvas-changes";
-import { ChatSync } from "@avazal/chat-sync/chat-sync";
-import { ingestPayloads } from "@avazal/chat-sync/ingest-payload";
+import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
+import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
+import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-changes";
 import { Database } from "@avazal/db/client";
 import { account, chatAccount, chatMembership } from "@avazal/db/schema";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { DocumentOperation } from "@avazal/schema/document-sync";
-import { Document } from "@avazal/schema/documents";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { Document } from "@avazal/schema/documents/documents";
+import { DocumentOperation } from "@avazal/schema/documents/sync";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";

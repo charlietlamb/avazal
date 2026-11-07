@@ -1,5 +1,5 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { Command, CommandInput } from "@avazal/ui/components/ui/command";
+import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useEffect, useRef, useState } from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";

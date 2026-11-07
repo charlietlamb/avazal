@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { GmailFake } from "@avazal/gmail-fake";
-import { DAY, HOUR, MINUTE } from "@avazal/scheduling/interval";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { DAY, HOUR, MINUTE } from "@avazal/scheduling/domain/interval";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";

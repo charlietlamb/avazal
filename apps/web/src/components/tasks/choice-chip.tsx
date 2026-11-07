@@ -1,4 +1,4 @@
-import type { ChoiceOption } from "@avazal/schema/tasks";
+import type { ChoiceOption } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 
 export function ChoiceChip({ option }: { readonly option: ChoiceOption }) {

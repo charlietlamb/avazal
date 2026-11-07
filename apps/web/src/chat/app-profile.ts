@@ -1,11 +1,11 @@
-import type { Member } from "@avazal/schema/chat";
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { MemberProfile } from "@avazal/schema/chat/api/read";
+import type { Member } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type {
   AppAuthor,
   ChatMessage,
   MessageAuthor,
-} from "@avazal/schema/chat-message";
-import type { MemberProfile } from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/messages/message";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Members } from "@/chat/chat-directory";
 import { chatKeys } from "@/chat/chat-keys";

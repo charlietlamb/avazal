@@ -1,5 +1,5 @@
-import { DesktopCall } from "@avazal/schema/desktop";
-import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
+import { DesktopCall } from "@avazal/schema/desktop/desktop";
+import type { SlackListViewWrite } from "@avazal/schema/desktop/slack-list-views";
 import { Option, Schema } from "effect";
 import { desktop } from "@/lib/desktop";
 

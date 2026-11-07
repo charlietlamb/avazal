@@ -1,8 +1,8 @@
 import type {
   CalendarEventView,
   CalendarView,
-} from "@avazal/schema/calendar-api";
-import { addDays } from "@avazal/schema/zoned-time";
+} from "@avazal/schema/calendar/api";
+import { addDays } from "@avazal/schema/time/zoned-time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { localToday } from "@/calendar/calendar-layout";

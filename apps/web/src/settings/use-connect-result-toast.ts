@@ -1,4 +1,4 @@
-import type { Capability } from "@avazal/schema/deliverability";
+import type { Capability } from "@avazal/schema/mail/sending/deliverability";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import type { ErrorToast } from "@/errors/error-copy";

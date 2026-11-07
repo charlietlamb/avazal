@@ -1,5 +1,5 @@
-import type { ThreadPage } from "@avazal/schema/chat-read-api";
-import { previewText } from "@avazal/schema/chat-rich-text";
+import type { ThreadPage } from "@avazal/schema/chat/api/read";
+import { previewText } from "@avazal/schema/chat/messages/rich-text";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";

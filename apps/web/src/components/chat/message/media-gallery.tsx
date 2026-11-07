@@ -1,4 +1,7 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
 import { useOpenMedia } from "@/chat/open-media";
 import { ImageAttachment } from "@/components/chat/image-attachment";
 import { ImageGrid } from "@/components/chat/image-grid";

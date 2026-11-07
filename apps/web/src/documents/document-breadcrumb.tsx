@@ -1,4 +1,4 @@
-import type { FileNode } from "@avazal/schema/documents";
+import type { FileNode } from "@avazal/schema/documents/documents";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, MarkdownLogoIcon } from "@phosphor-icons/react";
 import { Fragment } from "react";

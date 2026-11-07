@@ -1,4 +1,4 @@
-import type { OutboxId } from "@avazal/schema/outbox";
+import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { useRouterState } from "@tanstack/react-router";
 import {
   type ComposeTarget,

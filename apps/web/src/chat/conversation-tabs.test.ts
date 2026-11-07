@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { ConversationTab } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import type { ConversationTab } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   conversationTabs,
   fileTabIds,

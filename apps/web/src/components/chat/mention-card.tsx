@@ -1,10 +1,10 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { shortcodeText } from "@avazal/schema/emoji-text";
-import { Avatar } from "@avazal/ui/components/avatar";
-import { Button } from "@avazal/ui/components/button";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
-import { clock12 } from "@avazal/ui/lib/time-label";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";

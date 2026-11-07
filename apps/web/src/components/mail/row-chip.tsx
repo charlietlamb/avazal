@@ -1,4 +1,4 @@
-import { Badge } from "@avazal/ui/components/badge";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import type { RowChip as Chip } from "@/mail/row-chip";
 
 export function RowChip({ chip }: { readonly chip: Chip | null }) {

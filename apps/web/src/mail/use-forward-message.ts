@@ -1,4 +1,4 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { useMutation } from "@tanstack/react-query";
 import { forwardMessage } from "@/mail/compose-api";
 import { useMailNavigate } from "@/mail/mail-navigation";

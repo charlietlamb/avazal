@@ -1,6 +1,6 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { Avatar } from "@avazal/ui/components/avatar";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { memberSpeaker } from "@/chat/chat-directory";

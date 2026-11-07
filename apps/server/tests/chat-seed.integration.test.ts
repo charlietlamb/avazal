@@ -1,11 +1,14 @@
 import { expect } from "bun:test";
-import { ChatAccountsLive } from "@avazal/chat/chat-accounts";
-import { ChatEvents, ChatEventsLive } from "@avazal/chat/chat-events";
-import { ChatReads, ChatReadsLive } from "@avazal/chat/chat-reads";
-import { ChatStoreLive } from "@avazal/chat/chat-store";
+import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
+import {
+  ChatEvents,
+  ChatEventsLive,
+} from "@avazal/chat/repositories/chat-events";
+import { ChatReads, ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
+import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { plainText } from "@avazal/schema/chat-rich-text";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option } from "effect";

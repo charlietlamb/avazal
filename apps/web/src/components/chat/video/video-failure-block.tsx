@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { VideoCameraSlashIcon } from "@phosphor-icons/react";
 import { downloadHref } from "@/chat/download-href";
 import { fileTitle } from "@/chat/file-kinds";

@@ -2,7 +2,7 @@ import {
   type OrganizationRole,
   parseOrganizationRole,
 } from "@avazal/schema/access/org-permissions";
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { RemoveMemberButton } from "@/components/settings/members/remove-member-button";
 import { SettingsLane } from "@/components/settings/settings-lane";

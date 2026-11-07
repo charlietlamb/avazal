@@ -1,4 +1,4 @@
-import type { TextStyle } from "@avazal/schema/chat-rich-text";
+import type { TextStyle } from "@avazal/schema/chat/messages/rich-text";
 
 export type StyleKey = keyof TextStyle;
 

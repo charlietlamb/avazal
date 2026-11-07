@@ -1,6 +1,6 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { KbdChord } from "@avazal/ui/components/kbd";
-import { useShortcutClick } from "@avazal/ui/hooks/use-shortcut-click";
+import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
 import { FilterMenu } from "@/components/tasks/filter-menu";
 import { GroupMenu } from "@/components/tasks/group-menu";
 import { SortMenu } from "@/components/tasks/sort-menu";

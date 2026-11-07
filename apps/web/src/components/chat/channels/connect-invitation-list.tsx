@@ -1,8 +1,8 @@
 import type {
   ConnectCommand,
   ConnectInvite,
-} from "@avazal/schema/chat-connect";
-import { Button } from "@avazal/ui/components/button";
+} from "@avazal/schema/chat/connections/connect";
+import { Button } from "@avazal/ui/components/buttons/button";
 
 const invitationStatus = (invite: ConnectInvite) => {
   if (invite.pendingTeams.length > 0) {

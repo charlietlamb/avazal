@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { useContactPhoto } from "@/contacts/use-contact-photo";
 import { messageSender } from "@/mail/people";

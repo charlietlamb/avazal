@@ -1,5 +1,5 @@
-import type { Member } from "@avazal/schema/chat";
-import { Button } from "@avazal/ui/components/button";
+import type { Member } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { isAppMember } from "@/chat/app-profile";
 import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
 import {

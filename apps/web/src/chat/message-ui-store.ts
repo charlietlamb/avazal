@@ -1,5 +1,5 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { createListeners } from "@/lib/external-store";
 
 export type MessagePlace = "stream" | "thread";

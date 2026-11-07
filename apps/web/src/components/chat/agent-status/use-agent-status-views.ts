@@ -1,5 +1,5 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { agentStatusTtl } from "@avazal/schema/chat-realtime-api";
+import { agentStatusTtl } from "@avazal/schema/chat/api/realtime";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { agentStatusLines } from "@/chat/agent-status-model";
 import { memberSpeaker, type Speaker } from "@/chat/chat-directory";
 import { useAgentStatuses } from "@/chat/use-realtime";

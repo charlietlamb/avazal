@@ -1,8 +1,8 @@
-import type { ChatSession } from "@avazal/chat/chat-provider";
-import type { ScheduledSend } from "@avazal/chat/chat-provider-types";
-import { Rejected } from "@avazal/chat/errors";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
+import { Rejected } from "@avazal/chat/domain/errors";
+import type { ChatSession } from "@avazal/chat/ports/chat-provider";
+import type { ScheduledSend } from "@avazal/chat/ports/chat-provider-types";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { Effect, Ref } from "effect";
 import type { SandboxState } from "./chat-sandbox-message";
 

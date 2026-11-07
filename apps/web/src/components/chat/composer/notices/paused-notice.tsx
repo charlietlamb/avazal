@@ -1,4 +1,4 @@
-import { Notice } from "@avazal/ui/components/notice";
+import { Notice } from "@avazal/ui/components/notice/notice";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { UnpluggedIcon } from "@/components/chat/chat-icons";

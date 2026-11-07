@@ -1,4 +1,4 @@
-import { cursorStream } from "@avazal/slack/cursor-stream";
+import { cursorStream } from "@avazal/slack/transport/cursor-stream";
 import { Chunk, Effect, Option, Stream } from "effect";
 
 interface Paged {

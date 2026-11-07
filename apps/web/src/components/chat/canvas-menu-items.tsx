@@ -1,10 +1,10 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type {
   CanvasDirectory,
   CanvasEntry,
   DirectoryKind,
-} from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/surfaces";
 import type { ComponentType } from "react";
 import { validateChatSearch } from "@/chat/chat-search";
 import type { ChatSearch } from "@/chat/chat-view";

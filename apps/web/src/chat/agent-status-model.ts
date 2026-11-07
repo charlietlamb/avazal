@@ -1,6 +1,6 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatAgentStatusFrame } from "@avazal/schema/chat-live-events";
-import { agentStatusTtl } from "@avazal/schema/chat-realtime-api";
+import { agentStatusTtl } from "@avazal/schema/chat/api/realtime";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatAgentStatusFrame } from "@avazal/schema/chat/live-events";
 
 const CAPITALISED = /^\p{Lu}/u;
 

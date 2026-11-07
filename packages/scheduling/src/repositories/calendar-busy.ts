@@ -1,9 +1,9 @@
 import {
   storedEventTime,
   storedEventTimeFields,
-} from "@avazal/calendar/event-time-columns";
-import { CalendarEventsTable } from "@avazal/calendar/sealed-calendar";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+} from "@avazal/calendar/repositories/event-time-columns";
+import { CalendarEventsTable } from "@avazal/calendar/repositories/sealed-calendar";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -11,9 +11,9 @@ import {
   calendarHold,
   mailAccount,
 } from "@avazal/db/schema";
-import type { Attendee } from "@avazal/schema/calendar";
-import { LiveHoldState } from "@avazal/schema/holds";
-import type { Interval } from "@avazal/schema/scheduling";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
+import { LiveHoldState } from "@avazal/schema/calendar/holds";
+import type { Interval } from "@avazal/schema/calendar/scheduling";
 import {
   and,
   eq,

@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
 import { MessageAttachments } from "@/components/mail/message-attachments";

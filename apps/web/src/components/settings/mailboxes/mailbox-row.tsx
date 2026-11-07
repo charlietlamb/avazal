@@ -1,8 +1,8 @@
-import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
-import { Badge } from "@avazal/ui/components/badge";
-import { Button } from "@avazal/ui/components/button";
+import type { ConnectedMailbox } from "@avazal/schema/mail/settings";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import { useState } from "react";
 import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
 import { SettingsLane } from "@/components/settings/settings-lane";

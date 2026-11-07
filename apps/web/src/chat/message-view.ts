@@ -1,4 +1,4 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatView } from "@/chat/chat-view";
 
 interface Threaded {

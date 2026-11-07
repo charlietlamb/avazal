@@ -1,5 +1,5 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { MailHomeContext } from "@/components/mail/mail-link";

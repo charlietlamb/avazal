@@ -1,10 +1,10 @@
+import type { ActivityTab } from "@avazal/schema/chat/api/read";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ActivityTab } from "@avazal/schema/chat-read-api";
-import type { LaterState } from "@avazal/schema/chat-saved";
+} from "@avazal/schema/chat/ids";
+import type { LaterState } from "@avazal/schema/chat/messages/saved";
 import type { QueryKey } from "@tanstack/react-query";
 
 type WorkspaceRef = ChatWorkspaceId | null;

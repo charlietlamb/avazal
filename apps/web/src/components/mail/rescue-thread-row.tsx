@@ -1,4 +1,4 @@
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import { memo } from "react";
 import { NotSpamAction } from "@/components/mail/not-spam-action";
 import { RescueDot } from "@/components/mail/rescue-dot";

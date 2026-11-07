@@ -1,8 +1,8 @@
-import { tsOf } from "@avazal/chat-fixtures/chat-board-builders";
-import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { plainText } from "@avazal/schema/chat-rich-text";
-import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
+import { tsOf } from "@avazal/fixtures/chat-board-builders";
+import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
+import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import type { ComposerBackend } from "@/chat/composer/chat-write";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";

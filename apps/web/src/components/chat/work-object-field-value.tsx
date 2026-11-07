@@ -1,4 +1,4 @@
-import type { WorkObjectValue } from "@avazal/schema/chat-message";
+import type { WorkObjectValue } from "@avazal/schema/chat/messages/message";
 import { slackDate } from "@/chat/slack-date";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { RichTextView } from "@/components/chat/rich-text";

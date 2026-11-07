@@ -3,7 +3,7 @@ import {
   PROFILE_PHOTO_MAX_SIDE,
   PROFILE_PHOTO_TYPES,
   validateProfilePhotoInput,
-} from "@avazal/schema/chat-profile-photo";
+} from "@avazal/schema/chat/profile-photo";
 
 const TYPES = new Set<string>(PROFILE_PHOTO_TYPES);
 

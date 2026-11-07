@@ -1,4 +1,4 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import { Composer } from "@/components/chat/composer/composer";
 import { ConversationComposerProvider } from "@/components/chat/composer/conversation-composer-provider";
 import { TypingIndicator } from "@/components/chat/typing-indicator";

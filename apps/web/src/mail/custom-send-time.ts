@@ -1,4 +1,4 @@
-import { type LocalDate, zonedInstant } from "@avazal/schema/zoned-time";
+import { type LocalDate, zonedInstant } from "@avazal/schema/time/zoned-time";
 
 export type CustomSendTime =
   | { readonly kind: "ready"; readonly at: Date }

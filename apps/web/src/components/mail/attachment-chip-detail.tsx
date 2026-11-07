@@ -1,5 +1,5 @@
-import { formatSize } from "@avazal/schema/attachment";
-import { ProgressTrack } from "@avazal/ui/components/progress-track";
+import { formatSize } from "@avazal/schema/mail/content/attachment";
+import { ProgressTrack } from "@avazal/ui/components/media/progress-track";
 import type { AttachmentChip as Chip } from "@/mail/compose-attachments";
 
 export function AttachmentChipDetail({

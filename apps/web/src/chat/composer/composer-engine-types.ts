@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type {
   ClipboardEvent,
   FormEvent,

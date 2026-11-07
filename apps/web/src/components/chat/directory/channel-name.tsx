@@ -1,5 +1,5 @@
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
-import { List } from "@avazal/ui/components/list";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 
 const REVEAL_ON_ROW =

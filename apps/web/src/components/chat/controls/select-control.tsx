@@ -3,7 +3,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { useState } from "react";
 import type { AppOption, AppSelect } from "@/chat/app-content/app-content";
 import { isInvitable } from "@/chat/channel-admin";

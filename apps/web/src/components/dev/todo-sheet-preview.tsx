@@ -1,4 +1,4 @@
-import { PanelToaster } from "@avazal/ui/components/sonner";
+import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { membersById } from "@/chat/chat-directory";

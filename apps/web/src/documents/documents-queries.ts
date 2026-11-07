@@ -2,7 +2,7 @@ import type {
   DocumentId,
   DocumentOperationId,
   DocumentRevisionId,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
 import { queryOptions } from "@tanstack/react-query";
 import {
   fetchDocument,

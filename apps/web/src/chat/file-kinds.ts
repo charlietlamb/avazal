@@ -1,8 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatFile } from "@avazal/schema/chat-message";
-import { type FileEntry, FileKind } from "@avazal/schema/chat-surfaces";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import { type FileEntry, FileKind } from "@avazal/schema/chat/surfaces";
 import { matchesWords } from "@avazal/schema/match";
-import { dayLabel, weekStamp } from "@avazal/ui/lib/time-label";
+import { dayLabel, weekStamp } from "@avazal/ui/lib/time/time-label";
 import { isDirect } from "@/chat/chat-directory";
 
 const KIND_LABELS: Readonly<Record<FileKind, string>> = {

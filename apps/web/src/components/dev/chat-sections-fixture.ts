@@ -3,7 +3,7 @@ import {
   type SidebarSection,
   SidebarSectionId,
   type SidebarSectionType,
-} from "@avazal/schema/chat-sidebar-sections";
+} from "@avazal/schema/chat/sidebar/sections";
 import { conversationIdOf } from "@/components/dev/chat-fixture-board";
 
 const section = (

@@ -1,7 +1,7 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { KbdChord } from "@avazal/ui/components/kbd";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { useShortcutClick } from "@avazal/ui/hooks/use-shortcut-click";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
+import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
 
 export function SaveButton({
   disabled,

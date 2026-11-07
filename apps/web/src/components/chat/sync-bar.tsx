@@ -1,4 +1,4 @@
-import { ProgressTrack } from "@avazal/ui/components/progress-track";
+import { ProgressTrack } from "@avazal/ui/components/media/progress-track";
 
 export function SyncBar({ percent }: { readonly percent: number }) {
   return (

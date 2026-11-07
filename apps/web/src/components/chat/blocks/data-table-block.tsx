@@ -1,4 +1,4 @@
-import { GridTable } from "@avazal/ui/components/grid-table";
+import { GridTable } from "@avazal/ui/components/tables/grid-table";
 import { cn } from "@avazal/ui/lib/utils";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
 import { DataTableCell } from "@/components/chat/blocks/data-table-cell";

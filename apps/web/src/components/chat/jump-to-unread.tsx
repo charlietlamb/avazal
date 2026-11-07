@@ -1,5 +1,5 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { plural } from "@avazal/ui/lib/plural";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { stampTime } from "@/chat/chat-time";
 import { useChatDirectory } from "@/components/chat/chat-context";

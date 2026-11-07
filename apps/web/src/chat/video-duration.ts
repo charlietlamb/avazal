@@ -1,4 +1,4 @@
-import { mediaClock } from "@avazal/ui/lib/media-time";
+import { mediaClock } from "@avazal/ui/lib/media/media-time";
 
 export const durationLabel = (durationMs: number | null | undefined) =>
   durationMs === null || durationMs === undefined

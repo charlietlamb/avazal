@@ -1,4 +1,4 @@
-import type { Task, TaskField } from "@avazal/schema/tasks";
+import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { CellInput } from "@/components/tasks/cell-input";
 import { TaskCheck } from "@/components/tasks/task-check";

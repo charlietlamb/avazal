@@ -2,7 +2,7 @@ import {
   type ComposeDraft,
   type ComposeDraftId,
   ComposeFields,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { Schema } from "effect";
 import { SAVE_DEBOUNCE_MS } from "@/mail/draft-autosave";
 

@@ -1,6 +1,6 @@
-import type { CanvasDocument } from "@avazal/schema/chat-surfaces";
-import { highlightCodeIn } from "@avazal/ui/lib/code-highlight";
-import { ago } from "@avazal/ui/lib/time-label";
+import type { CanvasDocument } from "@avazal/schema/chat/surfaces";
+import { highlightCodeIn } from "@avazal/ui/lib/text/code-highlight";
+import { ago } from "@avazal/ui/lib/time/time-label";
 import { useMemo } from "react";
 import { canvasFragment } from "@/chat/canvas-html";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";

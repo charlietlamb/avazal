@@ -1,4 +1,4 @@
-import type { TaskRef } from "@avazal/schema/tasks";
+import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowGlyph, LockGlyph } from "@/components/tasks/sheet-icons";
 import { useLinkedMessage } from "@/components/tasks/use-linked-message";

@@ -1,5 +1,5 @@
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import { DocumentId } from "@avazal/schema/documents";
+import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
+import { DocumentId } from "@avazal/schema/documents/documents";
 import { Schema } from "effect";
 
 export const ThreadTab = Schema.Struct({

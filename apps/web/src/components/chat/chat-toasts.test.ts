@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { copyWithNotice } from "./chat-toasts";
 
 const original = globalThis.navigator;

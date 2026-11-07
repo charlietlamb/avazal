@@ -1,4 +1,4 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import type { ComponentProps } from "react";
 
 export function ChatDialog({

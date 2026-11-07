@@ -1,5 +1,5 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import { localDateKey } from "@avazal/schema/zoned-time";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
+import { localDateKey } from "@avazal/schema/time/zoned-time";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { localToday, mentionedDay } from "@/calendar/calendar-layout";
 import { offeredDay } from "@/calendar/offer-blocks";

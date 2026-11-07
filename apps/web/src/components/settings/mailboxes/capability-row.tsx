@@ -1,7 +1,7 @@
-import type { GrantState } from "@avazal/schema/deliverability";
-import { Badge } from "@avazal/ui/components/badge";
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
+import type { GrantState } from "@avazal/schema/mail/sending/deliverability";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { startPermissionUpdate } from "@/errors/show-error-toast";

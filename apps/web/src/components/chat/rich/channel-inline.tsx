@@ -1,5 +1,5 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { mentionClass } from "@avazal/ui/lib/mention";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { mentionClass } from "@avazal/ui/lib/text/mention";
 import { cn } from "@avazal/ui/lib/utils";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";

@@ -1,4 +1,4 @@
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
 import { Suspense } from "react";
 import {
   fileTitle,

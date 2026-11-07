@@ -5,8 +5,8 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@avazal/ui/components/ui/select";
-import { SelectContent } from "@avazal/ui/components/ui/select-content";
+} from "@avazal/ui/components/ui/select/select";
+import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
 import { useNavigate } from "@tanstack/react-router";
 import {
   SETTINGS_ENTRIES,

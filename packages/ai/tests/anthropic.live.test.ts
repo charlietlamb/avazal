@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { gapTokenIds } from "@avazal/schema/mail-ai";
+import { gapTokenIds } from "@avazal/schema/mail/ai";
 import { Clock, Effect, Either } from "effect";
-import { checkDraft } from "../src/domain/check-draft";
-import { draftPrompt } from "../src/domain/prompt";
-import { DraftModel, DraftModelLive } from "../src/services/draft-model";
+import { checkDraft } from "../src/domain/drafts/check-draft";
+import { draftPrompt } from "../src/domain/prompts/prompt";
+import { DraftModel, DraftModelLive } from "../src/services/drafts/draft-model";
 
 const HAIKU_INPUT_USD_PER_MILLION = 0.1;
 const HAIKU_OUTPUT_USD_PER_MILLION = 0.5;

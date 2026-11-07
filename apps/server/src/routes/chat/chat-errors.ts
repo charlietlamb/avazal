@@ -1,5 +1,5 @@
-import type { Rejected } from "@avazal/chat/errors";
-import { ChatRejected } from "@avazal/schema/chat-api";
+import type { Rejected } from "@avazal/chat/domain/errors";
+import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import { Effect } from "effect";
 import { notFound } from "../../http/api-errors";
 

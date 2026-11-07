@@ -1,4 +1,4 @@
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/chat-view";
 import { ChatLink } from "@/components/chat/chat-link";

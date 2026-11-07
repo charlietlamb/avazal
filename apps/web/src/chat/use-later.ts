@@ -1,11 +1,11 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type {
   LaterItem,
   LaterKey,
   LaterPage,
   LaterState,
-} from "@avazal/schema/chat-saved";
+} from "@avazal/schema/chat/messages/saved";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import {

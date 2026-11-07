@@ -1,4 +1,4 @@
-import type { Inline, TextStyle } from "@avazal/schema/chat-rich-text";
+import type { Inline, TextStyle } from "@avazal/schema/chat/messages/rich-text";
 import { ZERO_WIDTH_SPACE } from "@/chat/composer/chars";
 import { splitMarkdownLinks } from "@/chat/composer/links";
 import { type StyleKey, styleField } from "@/chat/composer/text-styles";

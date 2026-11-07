@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DESKTOP_ORIGIN } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_ORIGIN } from "@avazal/schema/desktop/bridge";
 import { Either } from "effect";
 import { app, BrowserWindow, dialog } from "electron";
 import { config } from "./config";

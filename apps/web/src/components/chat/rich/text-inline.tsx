@@ -1,4 +1,4 @@
-import type { TextStyle } from "@avazal/schema/chat-rich-text";
+import type { TextStyle } from "@avazal/schema/chat/messages/rich-text";
 import { cn } from "@avazal/ui/lib/utils";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 

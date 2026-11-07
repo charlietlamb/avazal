@@ -1,5 +1,4 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { LinkRequest, SignInFlow } from "@avazal/schema/desktop";
 import {
   DESKTOP_CALLBACK_PATH,
   DESKTOP_OPEN_PATH,
@@ -7,7 +6,8 @@ import {
   DESKTOP_SIGN_IN_PATH,
   LINK_START_PATH,
   LINK_TICKET_PATH,
-} from "@avazal/schema/desktop-bridge";
+} from "@avazal/schema/desktop/bridge";
+import type { LinkRequest, SignInFlow } from "@avazal/schema/desktop/desktop";
 import { Either, Option, Schema } from "effect";
 import { net, shell } from "electron";
 import { absorbCookies, apiHeaders } from "./api-session";

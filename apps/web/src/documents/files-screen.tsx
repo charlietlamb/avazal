@@ -1,6 +1,6 @@
-import type { DocumentId, FileNode } from "@avazal/schema/documents";
-import { PanelToaster } from "@avazal/ui/components/sonner";
-import { Sidebar } from "@avazal/ui/components/ui/sidebar";
+import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
+import { PanelToaster } from "@avazal/ui/components/toast/sonner";
+import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import type { ReactNode } from "react";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";

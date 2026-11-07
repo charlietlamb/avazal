@@ -1,4 +1,4 @@
-import type { FieldType } from "@avazal/schema/tasks";
+import type { FieldType } from "@avazal/schema/tasks/tasks";
 
 export type ChoiceType = Extract<FieldType, { readonly _tag: "Choice" }>;
 

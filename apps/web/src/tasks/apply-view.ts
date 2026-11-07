@@ -5,7 +5,7 @@ import {
   TaskFilter,
   type TaskSource,
   type TaskView,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import type { DoneHolds } from "@/tasks/done-holds";
 import {

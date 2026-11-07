@@ -1,12 +1,15 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { gmailSyncRow, googleSyncState } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { MailJobs } from "@avazal/mail/mail-jobs";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
+import {
+  PubSubSigner,
+  PubSubSignerLive,
+} from "@avazal/testing/aws/pubsub-signer";
+import { TestQueue } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
-import { PubSubSigner, PubSubSignerLive } from "@avazal/testing/pubsub-signer";
-import { TestQueue } from "@avazal/testing/test-queue";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { Effect, Layer } from "effect";
 import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";

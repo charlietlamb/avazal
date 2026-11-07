@@ -1,5 +1,5 @@
-import type { UploadInput } from "@avazal/chat-sync/chat-writes";
-import { ChatRejected } from "@avazal/schema/chat-api";
+import type { UploadInput } from "@avazal/chat-sync/services/writes/chat-writes";
+import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import type { Multipart } from "@effect/platform";
 import { Effect, Stream } from "effect";
 

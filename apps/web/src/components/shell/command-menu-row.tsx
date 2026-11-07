@@ -1,5 +1,5 @@
-import { Badge } from "@avazal/ui/components/badge";
-import { CommandItem } from "@avazal/ui/components/ui/command";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { CommandItem } from "@avazal/ui/components/ui/dialog/command";
 import { PALETTE_HINT, PALETTE_ITEM } from "@avazal/ui/lib/popup";
 import type { CommandMenuItem } from "@/command-menu/command-menu-types";
 import { CommandMenuEnterKey } from "@/components/shell/command-menu-enter-key";

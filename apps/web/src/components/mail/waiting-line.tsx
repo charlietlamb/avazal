@@ -1,6 +1,6 @@
-import type { Waiting } from "@avazal/schema/mail-ai";
-import { plural } from "@avazal/ui/lib/plural";
-import { daysBetween } from "@avazal/ui/lib/time-label";
+import type { Waiting } from "@avazal/schema/mail/ai";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { daysBetween } from "@avazal/ui/lib/time/time-label";
 import { ClockIcon } from "@phosphor-icons/react";
 import { typicalReply } from "@/mail/mail-time";
 

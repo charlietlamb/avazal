@@ -1,4 +1,4 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { richTextUrls } from "@avazal/schema/refs/link-urls";
 import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
 import { ObjectSummary } from "@avazal/schema/refs/object-summary";

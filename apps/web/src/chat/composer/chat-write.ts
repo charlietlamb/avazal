@@ -1,16 +1,16 @@
-import type {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { TypingRequest } from "@avazal/schema/chat-realtime-api";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { TypingRequest } from "@avazal/schema/chat/api/realtime";
 import type {
   RecordSentRequest,
   ScheduledMessage,
   UploadedFile,
-} from "@avazal/schema/chat-write-api";
+} from "@avazal/schema/chat/api/write";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { createContext, use, useSyncExternalStore } from "react";
 import {
   cancelScheduled,

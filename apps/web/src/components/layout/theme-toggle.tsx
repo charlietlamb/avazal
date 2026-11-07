@@ -1,4 +1,4 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 

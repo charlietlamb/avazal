@@ -1,4 +1,4 @@
-import type { TaskField } from "@avazal/schema/tasks";
+import type { TaskField } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { showColumn, toggleHidden } from "@/tasks/view-edits";
 

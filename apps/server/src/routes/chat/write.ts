@@ -1,16 +1,16 @@
-import { ChatFeaturedWorkflows } from "@avazal/chat-sync/chat-featured-workflows";
-import { ChatFollowedThreads } from "@avazal/chat-sync/chat-followed-threads";
-import { ChatMessageImport } from "@avazal/chat-sync/chat-message-import";
-import { ChatMessageImportPlan } from "@avazal/chat-sync/chat-message-import-plan";
-import { ChatSidebarEdits } from "@avazal/chat-sync/chat-sidebar-edits";
-import { ChatSidebarImport } from "@avazal/chat-sync/chat-sidebar-import";
-import { ChatWrites } from "@avazal/chat-sync/chat-writes";
-import { AvazalApi } from "@avazal/schema/avazal-api";
-import { FeaturedWorkflowList } from "@avazal/schema/chat-featured-workflows";
+import { ChatMessageImport } from "@avazal/chat-sync/services/imports/chat-message-import";
+import { ChatMessageImportPlan } from "@avazal/chat-sync/services/imports/chat-message-import-plan";
+import { ChatSidebarImport } from "@avazal/chat-sync/services/imports/chat-sidebar-import";
+import { ChatFeaturedWorkflows } from "@avazal/chat-sync/services/surfaces/chat-featured-workflows";
+import { ChatFollowedThreads } from "@avazal/chat-sync/services/surfaces/chat-followed-threads";
+import { ChatSidebarEdits } from "@avazal/chat-sync/services/writes/chat-sidebar-edits";
+import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   ScheduledMessage,
   ScheduleMessageRequest,
-} from "@avazal/schema/chat-write-api";
+} from "@avazal/schema/chat/api/write";
+import { FeaturedWorkflowList } from "@avazal/schema/chat/featured-workflows";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Schema } from "effect";

@@ -1,8 +1,8 @@
 import type {
   SlackListViewOutcome,
   SlackListViewWrite,
-} from "@avazal/schema/desktop-slack-list-views";
-import { slackViewParams } from "@avazal/slack/list-view-writes";
+} from "@avazal/schema/desktop/slack-list-views";
+import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import { Context, Effect, Layer, Schema } from "effect";
 import { ImportApi } from "./import-api";
 import { sessionTeam } from "./session-team";

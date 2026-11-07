@@ -13,23 +13,23 @@ import {
   readThrough,
   say,
   t,
-} from "@avazal/chat-fixtures/chat-board-builders";
+} from "@avazal/fixtures/chat-board-builders";
 import {
   launchTracker,
   PILOT_PLAN_FILE,
-} from "@avazal/chat-fixtures/chat-board-surfaces";
+} from "@avazal/fixtures/chat-board-surfaces";
 import {
   AUTUMN_BILLING,
   CALL_NOTES_FILE,
   GITHUB,
-} from "@avazal/chat-fixtures/chat-boards";
+} from "@avazal/fixtures/chat-boards";
 import type {
   Attachment,
   ChatFile,
   SystemEvent,
   TaskPreview,
-} from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+} from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import {
   AGENT_PLAN_FIXTURE,
   LONG_PLAN_TITLE,

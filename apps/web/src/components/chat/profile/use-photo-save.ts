@@ -1,4 +1,4 @@
-import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
+import type { ProfilePhotoRequest } from "@avazal/schema/chat/profile-photo";
 import { useRef, useState } from "react";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { useOperationOutcome } from "@/chat/use-operation-outcome";

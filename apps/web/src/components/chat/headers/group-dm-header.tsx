@@ -1,4 +1,4 @@
-import { Avatar } from "@avazal/ui/components/avatar";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import {
   conversationTitle,
   firstName,

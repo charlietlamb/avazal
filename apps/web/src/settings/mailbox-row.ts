@@ -1,7 +1,7 @@
-import { grantsOf } from "@avazal/schema/deliverability";
-import { MailAccountStatusTag } from "@avazal/schema/mail-events";
-import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
-import type { StatusTone } from "@avazal/ui/lib/badge-styles";
+import { MailAccountStatusTag } from "@avazal/schema/mail/events";
+import { grantsOf } from "@avazal/schema/mail/sending/deliverability";
+import type { ConnectedMailbox } from "@avazal/schema/mail/settings";
+import type { StatusTone } from "@avazal/ui/lib/styles/buttons/badge-styles";
 import { Schema } from "effect";
 import { type SyncTone, syncStatus } from "@/mail/mailbox-status";
 

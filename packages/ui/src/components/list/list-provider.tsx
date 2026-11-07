@@ -1,4 +1,7 @@
-import { ListContext, type ListController } from "@avazal/ui/lib/list-context";
+import {
+  ListContext,
+  type ListController,
+} from "@avazal/ui/lib/state/list-context";
 import { type ReactNode, use, useMemo } from "react";
 
 export function ListProvider({

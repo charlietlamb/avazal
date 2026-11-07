@@ -1,4 +1,4 @@
-import type { UpdateState } from "@avazal/schema/desktop";
+import type { UpdateState } from "@avazal/schema/desktop/desktop";
 
 export type UpdateEvent =
   | { readonly _tag: "Available"; readonly version: string }

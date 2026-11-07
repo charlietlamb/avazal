@@ -1,4 +1,4 @@
-import { tagVariants } from "@avazal/ui/lib/tag-variants";
+import { tagVariants } from "@avazal/ui/lib/styles/buttons/tag-variants";
 import { XIcon } from "@phosphor-icons/react";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { displayName, parseAddress } from "@/mail/addresses";

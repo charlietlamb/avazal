@@ -1,4 +1,4 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";

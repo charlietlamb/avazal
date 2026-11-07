@@ -1,11 +1,14 @@
-import { escapeHtml } from "@avazal/schema/html-escape";
-import { fencedDivClass, splitFencedDivs } from "@avazal/slack/canvas-fences";
-import { slackFileImageId } from "@avazal/slack/canvas-images";
+import { escapeHtml } from "@avazal/schema/mail/content/html-escape";
+import {
+  fencedDivClass,
+  splitFencedDivs,
+} from "@avazal/slack/canvas/canvas-fences";
+import { slackFileImageId } from "@avazal/slack/canvas/canvas-images";
 import {
   MASKED_TOKEN,
   maskSlackTokens,
   restoreSlackTokens,
-} from "@avazal/slack/canvas-tokens";
+} from "@avazal/slack/canvas/canvas-tokens";
 import DOMPurify from "dompurify";
 import {
   Marked,

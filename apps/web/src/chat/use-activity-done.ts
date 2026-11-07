@@ -1,10 +1,10 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   type ActivityDoneKey,
   type DoneIndex,
   doneIndex,
-} from "@avazal/schema/chat-saved";
-import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+} from "@avazal/schema/chat/messages/saved";
+import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { withDone, withoutDone } from "@/chat/activity-done-cache";
 import { chatKeys } from "@/chat/chat-keys";

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import {
   HistoryList,
   Message,
@@ -7,8 +8,7 @@ import {
   SendAsList,
   Sent,
   WatchResponse,
-} from "@avazal/gmail/wire";
-import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
+} from "@avazal/gmail/transport/wire";
 import { Effect, Either, Schema } from "effect";
 
 interface Call {

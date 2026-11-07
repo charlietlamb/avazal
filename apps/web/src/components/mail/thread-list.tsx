@@ -1,5 +1,5 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
-import { List } from "@avazal/ui/components/list";
+import type { SmartLabel } from "@avazal/schema/mail/ai";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useEffectEvent, useMemo } from "react";
 import { ComposeDraftRow } from "@/components/mail/compose-draft-row";

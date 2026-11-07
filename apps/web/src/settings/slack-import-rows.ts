@@ -1,6 +1,6 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
-import type { ChannelImport } from "@avazal/schema/chat-import-settings";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChannelImport } from "@avazal/schema/chat/connections/import-settings";
 import { conversationTitle, type Members } from "@/chat/chat-directory";
 
 export interface ChannelRow extends ChannelImport {

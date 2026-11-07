@@ -1,7 +1,7 @@
 import type {
   DomainHealth,
   SuppressedRecipient,
-} from "@avazal/schema/deliverability";
+} from "@avazal/schema/mail/sending/deliverability";
 import { HealthItemRow } from "@/components/settings/sending-health/health-item-row";
 import { PostmasterSetupRow } from "@/components/settings/sending-health/postmaster-setup-row";
 import { SettingsCard } from "@/components/settings/settings-card";

@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { actOnConversation } from "@/chat/directory-api";
 import { refreshSlackImport } from "@/chat/slack-sign-in";

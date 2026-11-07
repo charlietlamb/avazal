@@ -1,4 +1,4 @@
-import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
+import { useVideoPlayer } from "@avazal/ui/lib/media/video-player-context";
 import { useEffect } from "react";
 import {
   readVideoPreferences,

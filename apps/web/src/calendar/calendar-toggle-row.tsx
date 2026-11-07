@@ -1,5 +1,5 @@
-import type { CalendarView } from "@avazal/schema/calendar-api";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
+import type { CalendarView } from "@avazal/schema/calendar/api";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
 

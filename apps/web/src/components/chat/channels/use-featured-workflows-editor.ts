@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { FeaturedWorkflow } from "@avazal/schema/chat/featured-workflows";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { workflowTriggerFromLink } from "@/chat/featured-workflow-link";

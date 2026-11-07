@@ -1,4 +1,3 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
 import type {
   DraftEditRequest,
   DraftId,
@@ -8,7 +7,8 @@ import type {
   ThreadAction,
   ThreadDetail,
   ThreadRow,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import type { DraftRequest } from "@/mail/draft-view";
 import type { LabelChoice } from "@/mail/thread-labels";
 

@@ -1,4 +1,4 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import { ClockIcon } from "@/components/chat/composer/composer-icons";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 

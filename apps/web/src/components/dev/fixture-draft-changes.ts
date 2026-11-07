@@ -1,9 +1,9 @@
-import { Attachment } from "@avazal/schema/attachment";
 import type {
   ReplyRequest,
   ThreadDetail,
   ThreadDraft,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
+import { Attachment } from "@avazal/schema/mail/content/attachment";
 import { Schema } from "effect";
 import {
   FIXTURE_NOW,

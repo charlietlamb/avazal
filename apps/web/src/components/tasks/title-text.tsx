@@ -3,7 +3,7 @@ import {
   type FieldValue,
   type Task,
   type TaskField,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { FieldView } from "@/components/tasks/field-view";
 import { TitleLinkGlyph } from "@/components/tasks/sheet-icons";

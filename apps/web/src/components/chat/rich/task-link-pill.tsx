@@ -1,6 +1,6 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import type { TaskPreview } from "@avazal/schema/chat-message";
-import { Pill } from "@avazal/ui/components/pill";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { TaskPreview } from "@avazal/schema/chat/messages/message";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { ListChecksIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";

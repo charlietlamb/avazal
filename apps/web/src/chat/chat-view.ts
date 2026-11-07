@@ -1,10 +1,10 @@
+import type { SearchType } from "@avazal/schema/chat/api/search";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { LaterState } from "@avazal/schema/chat-saved";
-import type { SearchType } from "@avazal/schema/chat-search-api";
+} from "@avazal/schema/chat/ids";
+import type { LaterState } from "@avazal/schema/chat/messages/saved";
 import type { PaneId } from "@/objects/object-pane-search";
 
 export const ACTIVITY_TABS = ["all", "dms", "mentions", "threads"] as const;

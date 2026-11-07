@@ -1,6 +1,6 @@
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
 import { CalendarArt } from "@/components/shell/empty-art";
 import { useCalendarGrant } from "@/settings/use-calendar-grant";

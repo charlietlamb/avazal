@@ -3,7 +3,7 @@ import {
   localDateTime,
   weekday,
   zonedInstant,
-} from "@avazal/schema/zoned-time";
+} from "@avazal/schema/time/zoned-time";
 import { dayClock } from "@/chat/saved-time";
 
 const MINUTE_MS = 60_000;

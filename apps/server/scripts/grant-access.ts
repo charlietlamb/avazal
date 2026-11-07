@@ -1,4 +1,7 @@
-import { AutumnConfig, AutumnConfigLive } from "@avazal/billing/autumn-config";
+import {
+  AutumnConfig,
+  AutumnConfigLive,
+} from "@avazal/billing/services/autumn-config";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { member, organization, user } from "@avazal/db/schema";

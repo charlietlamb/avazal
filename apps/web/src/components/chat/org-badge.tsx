@@ -1,5 +1,5 @@
-import type { ChatOrg } from "@avazal/schema/chat";
-import { Badge } from "@avazal/ui/components/badge";
+import type { ChatOrg } from "@avazal/schema/chat/chat";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { cn } from "@avazal/ui/lib/utils";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 

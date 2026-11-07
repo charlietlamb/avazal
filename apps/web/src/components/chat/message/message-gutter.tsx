@@ -1,4 +1,4 @@
-import { clock } from "@avazal/ui/lib/time-label";
+import { clock } from "@avazal/ui/lib/time/time-label";
 import { useMessage } from "@/components/chat/message/message-context";
 
 export function MessageGutter() {

@@ -1,4 +1,4 @@
-import { customThemeById } from "@avazal/ui/lib/themes";
+import { customThemeById } from "@avazal/ui/lib/theme/themes";
 import { useTheme } from "next-themes";
 import { useEffect } from "react";
 import { desktop } from "@/lib/desktop";

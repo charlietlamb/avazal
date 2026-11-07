@@ -2,7 +2,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
+} from "@avazal/ui/components/overlays/popover";
 import { useState } from "react";
 import { useComposer } from "@/components/chat/composer/composer-context";
 import { ComposerEmojiIcon } from "@/components/chat/composer/composer-icons";

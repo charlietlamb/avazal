@@ -1,5 +1,5 @@
-import { copyText } from "@avazal/ui/lib/copy-text";
-import { notifyError } from "@avazal/ui/lib/notify";
+import { copyText } from "@avazal/ui/lib/text/copy-text";
+import { notifyError } from "@avazal/ui/lib/notifications/notify";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const COPY_RESET_MS = 1500;

@@ -1,4 +1,7 @@
-import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
+import type {
+  Attachment,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
 import { FramedBlocks } from "@/components/chat/framed-blocks";
 import { LegacyCard } from "@/components/chat/legacy-card";
 import { MessageShare } from "@/components/chat/message-share";

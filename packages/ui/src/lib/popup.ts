@@ -1,4 +1,4 @@
-import { FOCUS_RING_INSET } from "./focus";
+import { FOCUS_RING_INSET } from "./keyboard/focus";
 
 const SURFACE = "outline-none";
 

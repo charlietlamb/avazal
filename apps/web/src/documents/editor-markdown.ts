@@ -1,4 +1,4 @@
-import { withoutCode } from "@avazal/slack/canvas-fences";
+import { withoutCode } from "@avazal/slack/canvas/canvas-fences";
 import { remarkStringifyOptionsCtx } from "@milkdown/kit/core";
 import type { Ctx } from "@milkdown/kit/ctx";
 import {

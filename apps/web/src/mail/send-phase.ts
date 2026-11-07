@@ -1,5 +1,8 @@
-import type { ComposeDraftId, ThreadMessage } from "@avazal/schema/mail-ai";
-import type { OutboxId, OutboxUpdate } from "@avazal/schema/outbox";
+import type { ComposeDraftId, ThreadMessage } from "@avazal/schema/mail/ai";
+import type {
+  OutboxId,
+  OutboxUpdate,
+} from "@avazal/schema/mail/sending/outbox";
 import { displayName, firstName } from "@/mail/addresses";
 
 type SendOrigin =

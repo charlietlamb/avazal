@@ -1,4 +1,4 @@
-import type { Gap } from "@avazal/schema/mail-ai";
+import type { Gap } from "@avazal/schema/mail/ai";
 import type { DraftSegment } from "@/mail/draft-body";
 
 const GAP_ATTRIBUTE = "data-gap-id";

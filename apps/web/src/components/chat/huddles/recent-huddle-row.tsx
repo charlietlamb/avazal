@@ -1,6 +1,6 @@
-import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
-import { List } from "@avazal/ui/components/list";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { HuddleEntry } from "@avazal/schema/chat/surfaces";
+import { List } from "@avazal/ui/components/list/list";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { panelSearch, patchChatSearch } from "@/chat/chat-search-patches";

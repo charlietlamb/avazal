@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { Message } from "@/components/chat/message";
 import { THREAD_ROOT_INSET } from "@/components/chat/message/message-inset";
 

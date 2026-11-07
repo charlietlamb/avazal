@@ -1,16 +1,16 @@
-import type { ReadCursor } from "@avazal/schema/chat";
-import type {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
 import type {
   MessagePage,
   SidebarPage,
   ThreadPage,
-} from "@avazal/schema/chat-read-api";
-import type { ReadRequest } from "@avazal/schema/chat-realtime-api";
+} from "@avazal/schema/chat/api/read";
+import type { ReadRequest } from "@avazal/schema/chat/api/realtime";
+import type { ReadCursor } from "@avazal/schema/chat/chat";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   type QueryKey,
   useMutation,

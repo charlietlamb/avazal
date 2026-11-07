@@ -1,6 +1,6 @@
-import type { Member, Usergroup } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { UsergroupCommand } from "@avazal/schema/chat-usergroups";
+import type { Member, Usergroup } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { UsergroupCommand } from "@avazal/schema/chat/usergroups";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { Schema } from "effect";
 import { useState } from "react";

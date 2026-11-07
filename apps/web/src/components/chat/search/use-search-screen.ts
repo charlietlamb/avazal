@@ -1,4 +1,4 @@
-import type { SearchType } from "@avazal/schema/chat-search-api";
+import type { SearchType } from "@avazal/schema/chat/api/search";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";

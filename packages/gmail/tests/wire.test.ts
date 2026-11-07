@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { Schema } from "effect";
-import { decodeBatch, encodeBatch } from "../src/batch";
-import { toBody } from "../src/body";
-import { toProviderMessage } from "../src/messages";
-import { Message } from "../src/wire";
+import { toBody } from "../src/messages/body";
+import { toProviderMessage } from "../src/messages/messages";
+import { decodeBatch, encodeBatch } from "../src/transport/batch";
+import { Message } from "../src/transport/wire";
 
 const encode = (text: string) => Buffer.from(text).toString("base64url");
 

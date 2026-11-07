@@ -1,4 +1,4 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
 import type { CommandId } from "@/mail/keymap";

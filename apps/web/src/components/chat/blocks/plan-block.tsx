@@ -3,7 +3,7 @@ import {
   DisclosurePanel,
   DisclosureTrigger,
 } from "@avazal/ui/components/disclosure";
-import { plural } from "@avazal/ui/lib/plural";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
 import { TaskRow } from "@/components/chat/blocks/task-row";

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import { DocumentId } from "@avazal/schema/documents";
+import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
+import { DocumentId } from "@avazal/schema/documents/documents";
 import {
   createMemoryHistory,
   createRootRoute,

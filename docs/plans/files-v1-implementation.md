@@ -93,7 +93,7 @@ The sync coordinator owns drafts, conflicts, work and recovery. Adapters own pro
 | `packages/schema/src/documents*.ts` | Effect Schemas, IDs, typed errors, HTTP contracts and discriminated operation states. |
 | `packages/db/src/schema/documents/` | Records, constraints, indexes and migrations. |
 | `packages/documents/src/` | `Documents` service; `DocumentSync` coordinator; repository and encrypted content-store adapters; source contract; pure reconciliation rules. |
-| `packages/slack/src/canvas-source.ts` | Slack source adapter, reusing existing wire client and connections. |
+| `packages/slack/src/canvas/canvas-source.ts` | Slack source adapter, reusing existing wire client and connections. |
 | `apps/server/src/routes/documents.ts` | Thin authenticated handlers; worker/dispatcher wiring in existing composition roots. |
 | `apps/web/src/documents/` | Shared reader/editor, draft state, conflict view, queries and file navigation; reused by existing canvas tab. |
 
@@ -124,7 +124,7 @@ Each stage runs relevant unit, integration and end-to-end tests, plus `bun run c
 
 # Repository evidence and review decisions
 
-Existing foundations inspected: `packages/slack/src/slack-surfaces.ts`, `packages/slack/src/mapping/workspace-events.ts`, `packages/mail/src/services/s3-attachment-store.ts`, `packages/jobs/src/job-queue.ts`, `packages/schema/src/access/org-permissions.ts`, `packages/chat-sync/tests/harness.ts`, and `apps/web/src/components/chat/tabs/canvas-tab.tsx`. Before this work, the canvas implementation fetched HTML on demand without durable two-way sync. The existing webhook delivery-record/enqueue sequence is separate, so the new sync path needs durable work recovery rather than assuming an atomic outbox already exists.
+Existing foundations inspected: `packages/slack/src/provider/reads/slack-surfaces.ts`, `packages/slack/src/mapping/events/workspace-events.ts`, `packages/mail/src/services/attachments/s3-attachment-store.ts`, `packages/jobs/src/job-queue.ts`, `packages/schema/src/access/org-permissions.ts`, `packages/chat-sync/tests/harness.ts`, and `apps/web/src/components/chat/tabs/canvas-tab.tsx`. Before this work, the canvas implementation fetched HTML on demand without durable two-way sync. The existing webhook delivery-record/enqueue sequence is separate, so the new sync path needs durable work recovery rather than assuming an atomic outbox already exists.
 
 Applied skills: repository Effect, Effect best practises, Effect composition, Effect service design and code standards. Existing brain plans remain broader context; this plan implements only files and document sync. Official API/editor references were checked on 28 October 2026.
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { Deferred, Effect, Logger, LogLevel, Option, Ref } from "effect";
 import { makeImportQueue } from "./import-queue";
 import { FOCUS, HOT, ImportTask } from "./import-task";

@@ -1,4 +1,4 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { useComposerEngine } from "@/chat/composer/use-composer-engine";
 import { Composer } from "@/components/chat/composer/composer";
 import { ComposerProvider } from "@/components/chat/composer/composer-provider";

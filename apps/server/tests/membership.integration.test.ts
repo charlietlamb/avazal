@@ -10,8 +10,8 @@ import {
   organization,
   user,
 } from "@avazal/db/schema";
-import { toMailAccountId } from "@avazal/schema/mail-events";
-import { SlackFake } from "@avazal/slack-fake";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import { toMailAccountId } from "@avazal/schema/mail/events";
 import { type Session, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedMailAccount } from "@avazal/testing/fixtures";

@@ -1,4 +1,4 @@
-import type { Usergroup } from "@avazal/schema/chat";
+import type { Usergroup } from "@avazal/schema/chat/chat";
 import { matchesWords } from "@avazal/schema/match";
 import { byText, type FilterOption } from "@/chat/filter-option";
 

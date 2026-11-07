@@ -1,5 +1,5 @@
-import { Checkbox } from "@avazal/ui/components/checkbox";
-import { Radio, RadioGroup } from "@avazal/ui/components/radio-group";
+import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
+import { Radio, RadioGroup } from "@avazal/ui/components/inputs/radio-group";
 import { useState } from "react";
 import { useActionScope } from "@/components/chat/block-actions";
 import type { ControlProps } from "@/components/chat/controls/control-props";

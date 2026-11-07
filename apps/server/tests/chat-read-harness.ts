@@ -1,6 +1,6 @@
-import { ChatAccountsLive } from "@avazal/chat/chat-accounts";
-import { ChatStoreLive } from "@avazal/chat/chat-store";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { Effect, Layer } from "effect";
 import { seedChatFor } from "../src/dev/seed/chat/seed-chat";
 import { type ApiCall, apiClient, apiWithoutWorker } from "./api-client";

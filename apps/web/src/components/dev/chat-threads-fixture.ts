@@ -1,11 +1,11 @@
 import type {
   BoardConversation,
   ChatBoard,
-} from "@avazal/chat-fixtures/chat-board-builders";
-import { clockOf, plain } from "@avazal/chat-fixtures/chat-board-builders";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-read-api";
+} from "@avazal/fixtures/chat-board-builders";
+import { clockOf, plain } from "@avazal/fixtures/chat-board-builders";
+import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat/api/read";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   fixtureConversation,
   fixtureMembers,

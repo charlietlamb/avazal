@@ -1,7 +1,10 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { VideoPlayer } from "@avazal/ui/components/video-player";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { VideoPlayer } from "@avazal/ui/components/video-player/video-player";
+import {
+  MEDIA_CHROME,
+  MEDIA_SHOWN,
+} from "@avazal/ui/lib/media/video-player-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import { MEDIA_CHROME, MEDIA_SHOWN } from "@avazal/ui/lib/video-player-styles";
 import { fileTitle } from "@/chat/file-kinds";
 import type { ChatVideoProps } from "@/components/chat/video/chat-video-props";
 import { PlayerDurationPill } from "@/components/chat/video/player-duration-pill";

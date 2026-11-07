@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { Option } from "effect";
 import { fetchChatEvents } from "@/chat/chat-api";

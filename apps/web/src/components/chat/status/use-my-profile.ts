@@ -1,4 +1,4 @@
-import type { MemberProfile } from "@avazal/schema/chat-read-api";
+import type { MemberProfile } from "@avazal/schema/chat/api/read";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import { failureReason } from "@/chat/composer/send-failure";

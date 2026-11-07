@@ -1,4 +1,4 @@
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { KbdKeys } from "@avazal/ui/components/kbd";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { keysFor } from "@/mail/keymap";

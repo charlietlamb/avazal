@@ -1,8 +1,8 @@
-import type { Conversation, ReadCursor } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { ThreadPage } from "@avazal/schema/chat-read-api";
-import { SidePane } from "@avazal/ui/components/side-pane";
+import type { ThreadPage } from "@avazal/schema/chat/api/read";
+import type { Conversation, ReadCursor } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { externalOrg, orgsById } from "@/chat/channel-admin";

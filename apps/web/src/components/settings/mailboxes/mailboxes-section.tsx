@@ -1,6 +1,6 @@
-import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import type { ConnectedMailbox } from "@avazal/schema/mail/settings";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { MailboxRow } from "@/components/settings/mailboxes/mailbox-row";

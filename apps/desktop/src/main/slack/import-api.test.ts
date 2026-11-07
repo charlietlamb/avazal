@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { Effect, Either } from "effect";
 import type { CookieJar } from "../cookie-jar";
 import { makeImportApi } from "./import-api";

@@ -1,4 +1,4 @@
-import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail/ai";
 import { TAB_CHIP, TabChipFace } from "@/components/mail/tab-chip-face";
 import { TabMoveMenu } from "@/components/mail/tab-move-menu";
 

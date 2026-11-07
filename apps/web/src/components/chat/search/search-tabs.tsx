@@ -1,4 +1,4 @@
-import type { SearchCounts, SearchType } from "@avazal/schema/chat-search-api";
+import type { SearchCounts, SearchType } from "@avazal/schema/chat/api/search";
 import {
   ChatCircleIcon,
   ChatTextIcon,

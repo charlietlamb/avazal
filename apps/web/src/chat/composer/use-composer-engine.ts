@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { RichText } from "@avazal/schema/chat-rich-text";
-import type { UploadedFile } from "@avazal/schema/chat-write-api";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import type { UploadedFile } from "@avazal/schema/chat/api/write";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import {
   type KeyboardEvent,
   useReducer,

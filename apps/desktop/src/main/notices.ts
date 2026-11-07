@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { noticeFeed } from "@avazal/schema/chat/notices/feed";
 import {
   type Notice,
   noticeAction,
   rememberShown,
-} from "@avazal/schema/notice";
-import { noticeFeed } from "@avazal/schema/notice-feed";
+} from "@avazal/schema/chat/notices/notice";
 import { Effect, Fiber, Option, PubSub, Schema, Stream } from "effect";
 import type { BrowserWindow } from "electron";
 import { absorbCookies, apiHeaders } from "./api-session";

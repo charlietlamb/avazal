@@ -1,7 +1,7 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { MessageAuthor } from "@avazal/schema/chat-message";
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { MessageAuthor } from "@avazal/schema/chat/messages/message";
 
 export type Members = ReadonlyMap<string, Member>;
 

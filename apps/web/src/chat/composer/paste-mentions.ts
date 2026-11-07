@@ -2,7 +2,7 @@ import type {
   Inline,
   RichText,
   RichTextBlock,
-} from "@avazal/schema/chat-rich-text";
+} from "@avazal/schema/chat/messages/rich-text";
 import type {
   ComposerToken,
   TokenLabels,

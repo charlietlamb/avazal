@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FieldType, TaskField } from "@avazal/schema/tasks";
+import type { FieldType, TaskField } from "@avazal/schema/tasks/tasks";
 import { fitLanes } from "@/tasks/sheet-lanes";
 
 const field = (

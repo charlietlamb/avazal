@@ -1,5 +1,5 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { SidePanelContext } from "@avazal/ui/lib/side-panel-context";
+import { SidePanelContext } from "@avazal/ui/lib/state/side-panel-context";
 import { use } from "react";
 
 export function SidePanelClose({ label }: { readonly label: string }) {

@@ -1,5 +1,5 @@
-import type { Usergroup } from "@avazal/schema/chat";
-import { UsergroupCommand } from "@avazal/schema/chat-usergroups";
+import type { Usergroup } from "@avazal/schema/chat/chat";
+import { UsergroupCommand } from "@avazal/schema/chat/usergroups";
 import { Schema } from "effect";
 
 interface GroupDraft {

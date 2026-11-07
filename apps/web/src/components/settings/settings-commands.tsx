@@ -1,5 +1,5 @@
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { keyGlyphs } from "@avazal/ui/lib/key-glyphs";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
+import { keyGlyphs } from "@avazal/ui/lib/keyboard/key-glyphs";
 import { KeyboardIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { commandItem } from "@/command-menu/command-item";

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { LaterItem, LaterPage } from "@avazal/schema/chat-saved";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { LaterItem, LaterPage } from "@avazal/schema/chat/messages/saved";
 import { applyLater, findLater } from "@/chat/later-cache";
 
 const design = ConversationId.make("chcv_design");

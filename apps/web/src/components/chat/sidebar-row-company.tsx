@@ -1,9 +1,9 @@
-import type { ChatOrg } from "@avazal/schema/chat";
+import type { ChatOrg } from "@avazal/schema/chat/chat";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
 import type { ReactElement } from "react";
 import { OrgIcon } from "@/components/chat/org-badge";
 

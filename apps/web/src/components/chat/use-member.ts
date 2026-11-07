@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import { useEffect } from "react";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { memberResolverFor } from "@/chat/member-resolver";

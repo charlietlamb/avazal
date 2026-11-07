@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { createContext, type ReactNode, use, useState } from "react";
 import type { AppAction, AppConfirm } from "@/chat/app-content/app-content";

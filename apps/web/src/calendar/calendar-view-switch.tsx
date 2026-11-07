@@ -1,4 +1,4 @@
-import { Tabs } from "@avazal/ui/components/tabs";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { CALENDAR_VIEWS, type CalendarView } from "@/calendar/calendar-range";
 
 const VIEW_LABEL: Record<CalendarView, string> = {

@@ -3,8 +3,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { Tabs } from "@avazal/ui/components/tabs";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { Link } from "@tanstack/react-router";
 import { panelSearch } from "@/chat/chat-search-patches";
 import type { TabEntry } from "@/chat/conversation-tabs";

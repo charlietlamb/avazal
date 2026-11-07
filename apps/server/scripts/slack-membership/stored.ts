@@ -1,4 +1,4 @@
-import { unreadOf } from "@avazal/chat/sidebar-unread";
+import { unreadOf } from "@avazal/chat/repositories/sidebar/sidebar-unread";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,

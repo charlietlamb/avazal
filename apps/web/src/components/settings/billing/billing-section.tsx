@@ -1,6 +1,6 @@
 import type { BillingAccount } from "@avazal/schema/billing";
-import { Badge } from "@avazal/ui/components/badge";
-import { List } from "@avazal/ui/components/list";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { List } from "@avazal/ui/components/list/list";
 import { useQuery } from "@tanstack/react-query";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";

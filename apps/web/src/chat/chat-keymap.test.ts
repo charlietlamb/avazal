@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { chatCommand, commandTarget } from "@/chat/chat-keymap";
 import { EMPTY_MESSAGE_UI, type MessageTarget } from "@/chat/message-ui-store";
 

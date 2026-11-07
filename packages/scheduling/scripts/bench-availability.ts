@@ -1,4 +1,4 @@
-import { TimeZone } from "@avazal/schema/scheduling";
+import { TimeZone } from "@avazal/schema/calendar/scheduling";
 import type { Busy } from "../src/domain/busy";
 import { findFreeSlots } from "../src/domain/find-free-slots";
 import { DAY, MINUTE, QUARTER } from "../src/domain/interval";

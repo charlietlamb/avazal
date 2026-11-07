@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { Badge } from "@avazal/ui/components/badge";
-import { List } from "@avazal/ui/components/list";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { Badge } from "@avazal/ui/components/badge/badge";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { type Members, speakerOf } from "@/chat/chat-directory";
 import { activityTime } from "@/chat/chat-time";

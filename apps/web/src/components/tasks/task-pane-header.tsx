@@ -1,5 +1,5 @@
-import type { Task } from "@avazal/schema/tasks";
-import { IconButton } from "@avazal/ui/components/icon-button";
+import type { Task } from "@avazal/schema/tasks/tasks";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   CloseGlyph,
   PaneDownGlyph,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 import { itemHeight, listItems, orderedRows } from "@/mail/list-items";
 
 const ZONE = "Europe/London";

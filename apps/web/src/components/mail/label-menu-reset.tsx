@@ -1,9 +1,9 @@
-import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail-ai";
+import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail/ai";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { LabelMenuFace } from "@/components/mail/label-menu-face";
 import { useMailActions } from "@/mail/mail-actions";

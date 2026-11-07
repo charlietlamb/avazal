@@ -3,8 +3,8 @@ import {
   Folder,
   InboxTab,
   SmartLabelId,
-} from "@avazal/schema/mail-ai";
-import { OutboxId } from "@avazal/schema/outbox";
+} from "@avazal/schema/mail/ai";
+import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 import { type MailView, SCHEDULED_VIEW } from "@/mail/mail-view";

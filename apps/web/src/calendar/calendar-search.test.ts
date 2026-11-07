@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseLocalDate } from "@avazal/schema/zoned-time";
+import { parseLocalDate } from "@avazal/schema/time/zoned-time";
 import {
   calendarPlace,
   placeSearch,

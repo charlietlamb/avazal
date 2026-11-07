@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { sidebarQuery } from "@/chat/chat-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";

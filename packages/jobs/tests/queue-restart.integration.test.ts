@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
-import { it } from "@avazal/testing/effect-test";
 import {
   localstackSqs,
   localstackUrl,
   randomSuffix,
-} from "@avazal/testing/localstack";
-import { TEST_QUEUE_PREFIX } from "@avazal/testing/test-queue";
+} from "@avazal/testing/aws/localstack";
+import { TEST_QUEUE_PREFIX } from "@avazal/testing/aws/test-queue";
+import { it } from "@avazal/testing/effect-test";
 import {
   CreateQueueCommand,
   DeleteQueueCommand,

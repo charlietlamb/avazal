@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import {
   ChatAccountId,
   ChatWorkspaceId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
+} from "@avazal/schema/chat/ids";
 import { selectConnection, workspaceState } from "@/chat/workspace-state";
 
 const connection = (

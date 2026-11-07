@@ -1,8 +1,8 @@
+import { Envelope } from "@avazal/slack/schemas/responses";
 import {
   SLACK_AUTH_ERRORS,
   SLACK_TRANSIENT_ERRORS,
-} from "@avazal/slack/error-codes";
-import { Envelope } from "@avazal/slack/responses";
+} from "@avazal/slack/transport/error-codes";
 import { Duration, Effect, Option, Schedule, Schema } from "effect";
 import type { SlackResponse } from "./slack-transport";
 

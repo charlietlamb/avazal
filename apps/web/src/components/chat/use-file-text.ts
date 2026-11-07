@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { useQuery } from "@tanstack/react-query";
 import { fileTextQuery } from "@/chat/file-text-query";
 import { useFileHref } from "@/components/chat/surfaces/file-image";

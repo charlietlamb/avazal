@@ -1,5 +1,5 @@
-import type { SenderOverride } from "@avazal/schema/mail-ai";
-import type { SenderRule } from "@avazal/schema/mail-settings";
+import type { SenderOverride } from "@avazal/schema/mail/ai";
+import type { SenderRule } from "@avazal/schema/mail/settings";
 import { TABS } from "@/mail/tabs";
 
 export interface SenderRuleRow {

@@ -1,4 +1,4 @@
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   HttpApiBuilder,
   HttpApp,

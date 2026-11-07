@@ -1,9 +1,9 @@
-import type { TaskRef } from "@avazal/schema/tasks";
+import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import {
   PreviewCard,
   PreviewCardContent,
   PreviewCardTrigger,
-} from "@avazal/ui/components/preview-card";
+} from "@avazal/ui/components/overlays/preview-card";
 import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";

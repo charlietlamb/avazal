@@ -1,5 +1,5 @@
-import { staleReason } from "@avazal/scheduling/taken-slots";
-import { tagVariants } from "@avazal/ui/lib/tag-variants";
+import { staleReason } from "@avazal/scheduling/domain/taken-slots";
+import { tagVariants } from "@avazal/ui/lib/styles/buttons/tag-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { CalendarBlankIcon, CalendarCheckIcon } from "@phosphor-icons/react";
 import { HoldTimesMenu } from "@/components/mail/hold-times-menu";

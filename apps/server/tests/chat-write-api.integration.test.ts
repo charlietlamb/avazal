@@ -7,9 +7,12 @@ import {
   chatReaction,
   chatThreadState,
 } from "@avazal/db/schema";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
-import { SlackFake } from "@avazal/slack-fake";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import {
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";

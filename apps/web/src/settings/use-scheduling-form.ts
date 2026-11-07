@@ -1,5 +1,5 @@
-import type { SchedulingPreferences } from "@avazal/schema/scheduling";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import type { SchedulingPreferences } from "@avazal/schema/calendar/scheduling";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toAppError } from "@/errors/app-error";
 import { INLINE_ERRORS } from "@/errors/error-policy";

@@ -1,10 +1,10 @@
-import { MAIL_SUBJECTS, MAIL_TEXT } from "@avazal/chat-fixtures/mail-scenarios";
+import { MAIL_SUBJECTS, MAIL_TEXT } from "@avazal/fixtures/mail-scenarios";
 import {
   Draft,
   DraftId,
   type ThreadDetail,
   type ThreadDraft,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { INVESTORS_ID } from "@/components/dev/label-fixtures";
 import { message, OWNER, thread } from "@/components/dev/mail-fixture-builders";
 

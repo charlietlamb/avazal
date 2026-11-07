@@ -1,6 +1,6 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { Avatar } from "@avazal/ui/components/avatar";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
 import { firstName, memberSpeaker } from "@/chat/chat-directory";
 import { detailsSearch } from "@/chat/chat-search-patches";

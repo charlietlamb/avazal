@@ -1,4 +1,4 @@
-import type { InteractionKind } from "@avazal/schema/contacts";
+import type { InteractionKind } from "@avazal/schema/contacts/contacts";
 import {
   boolean,
   index,

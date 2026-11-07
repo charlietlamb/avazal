@@ -1,9 +1,9 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import {
   DEFAULT_TASK_VIEW,
   type TaskSource,
   type TaskView,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { useQueries } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useSlackViewSave } from "@/components/tasks/use-slack-view-save";

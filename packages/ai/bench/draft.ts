@@ -1,13 +1,16 @@
-import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
+import { ReadyMessagesNoop } from "@avazal/mail/ports/ready-messages";
 import { Config, Effect } from "effect";
 import { quantile } from "../evals/classify-scorecard";
 import {
   classifyAndDraft,
   deliverReply,
   seedKnownThread,
-} from "../tests/draft-seed";
-import { model, pipelineHarness } from "../tests/pipeline-harness";
-import { grantCalendar, meetingRequest } from "../tests/scheduling-seed";
+} from "../tests/drafts/draft-seed";
+import { model, pipelineHarness } from "../tests/pipeline/pipeline-harness";
+import {
+  grantCalendar,
+  meetingRequest,
+} from "../tests/scheduling/scheduling-seed";
 
 const FIXTURES = {
   plain: "Can you send over the signed term sheet by Friday?",

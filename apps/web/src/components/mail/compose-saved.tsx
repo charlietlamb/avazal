@@ -1,4 +1,4 @@
-import type { ComposeDraftId } from "@avazal/schema/mail-ai";
+import type { ComposeDraftId } from "@avazal/schema/mail/ai";
 import { useQuery } from "@tanstack/react-query";
 import { ComposeForm } from "@/components/mail/compose-form";
 import type { ComposeSender } from "@/components/mail/compose-from-row";

@@ -1,12 +1,12 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import {
   ContextMenu,
   ContextMenuTrigger,
-} from "@avazal/ui/components/context-menu";
+} from "@avazal/ui/components/overlays/context-menu";
 import {
   DropdownMenuContent,
   DropdownMenuSeparator,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import type { ReactNode } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { useChatNavigate } from "@/chat/use-chat-navigate";

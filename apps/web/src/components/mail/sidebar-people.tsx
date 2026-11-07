@@ -1,5 +1,8 @@
-import type { ContactId, ContactSummary } from "@avazal/schema/contacts";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import type {
+  ContactId,
+  ContactSummary,
+} from "@avazal/schema/contacts/contacts";
+import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { SidebarPerson } from "@/components/mail/sidebar-person";

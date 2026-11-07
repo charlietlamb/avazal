@@ -1,5 +1,8 @@
-import type { Task } from "@avazal/schema/tasks";
-import { type DataBlock, DataTable } from "@avazal/ui/components/data-table";
+import type { Task } from "@avazal/schema/tasks/tasks";
+import {
+  type DataBlock,
+  DataTable,
+} from "@avazal/ui/components/tables/data-table";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { ColumnsMenu } from "@/components/tasks/columns-menu";

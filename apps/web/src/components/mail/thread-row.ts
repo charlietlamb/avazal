@@ -1,4 +1,4 @@
-import type { Folder } from "@avazal/schema/mail-ai";
+import type { Folder } from "@avazal/schema/mail/ai";
 import type { ComponentType } from "react";
 import { DraftThreadRow } from "@/components/mail/draft-thread-row";
 import { InboxThreadRow } from "@/components/mail/inbox-thread-row";

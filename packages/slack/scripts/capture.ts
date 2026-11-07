@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { Effect, Schema } from "effect";
 import { MessagePage } from "../src/schemas/responses";
-import { SlackWire } from "../src/wire";
+import { SlackWire } from "../src/transport/wire";
 import { botCaller, SANDBOX_CHANNELS, SandboxWire } from "./sandbox";
 
 const Raw = Schema.Unknown;
@@ -25,7 +25,7 @@ const scrub = (value: unknown): unknown => {
 const capture = Effect.gen(function* () {
   const wire = yield* SlackWire;
   const caller = yield* botCaller;
-  const directory = new URL("../../slack-fake/fixtures/", import.meta.url);
+  const directory = new URL("../../fakes/fixtures/slack/", import.meta.url);
   yield* Effect.promise(() => mkdir(directory, { recursive: true }));
   for (const channel of SANDBOX_CHANNELS) {
     const history = yield* wire.call(

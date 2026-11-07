@@ -1,6 +1,6 @@
-import { MembershipLive } from "@avazal/auth/membership";
-import { DocumentSyncLive } from "@avazal/documents/document-sync-live";
+import { MembershipLive } from "@avazal/auth/membership/membership";
 import { DocumentsLive } from "@avazal/documents/documents-live";
+import { DocumentSyncLive } from "@avazal/documents/sync/document-sync-live";
 import { Layer } from "effect";
 import { DocumentSourcesLive } from "../adapters/document-sources";
 

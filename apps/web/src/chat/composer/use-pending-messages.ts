@@ -1,5 +1,5 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useOutboxEntries } from "@/chat/composer/chat-write";
 import {
   type OutboxEntry,

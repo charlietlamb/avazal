@@ -2,7 +2,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MESSAGE_BAR_BUTTON } from "@avazal/ui/lib/popup";
 import type { ReactNode } from "react";
 import { MoreIcon } from "@/components/chat/chat-icons";

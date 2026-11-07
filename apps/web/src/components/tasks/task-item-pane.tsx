@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { EmptyState } from "@avazal/ui/components/empty-state";
-import { IconButton } from "@avazal/ui/components/icon-button";
-import { SidePane } from "@avazal/ui/components/side-pane";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { XIcon } from "@phosphor-icons/react";
 import type { TaskItem } from "@/chat/task-item";

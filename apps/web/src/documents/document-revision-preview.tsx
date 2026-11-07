@@ -1,6 +1,9 @@
-import type { DocumentId, DocumentRevisionId } from "@avazal/schema/documents";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type {
+  DocumentId,
+  DocumentRevisionId,
+} from "@avazal/schema/documents/documents";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DocumentReader } from "@/documents/document-reader";

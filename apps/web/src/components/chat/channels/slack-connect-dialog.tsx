@@ -1,6 +1,6 @@
-import type { Workspace } from "@avazal/schema/chat";
-import { Button } from "@avazal/ui/components/button";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type { Workspace } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { failureReason } from "@/chat/composer/send-failure";
 import type { ConnectBackend } from "@/chat/slack-connect-api";
 import { useSlackConnectDialog } from "@/chat/use-slack-connect-dialog";

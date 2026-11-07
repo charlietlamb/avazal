@@ -1,5 +1,5 @@
-import type { Attendee } from "@avazal/schema/calendar";
-import { Avatar } from "@avazal/ui/components/avatar";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";

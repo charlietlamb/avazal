@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
-import { AuthTest } from "@avazal/slack/auth-test";
+import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
+import { AuthTest } from "@avazal/slack/schemas/auth-test";
 import {
   ConversationsList,
   MessagePage,
   TeamInfo,
   UserInfo,
   UsersList,
-} from "@avazal/slack/responses";
-import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";
+} from "@avazal/slack/schemas/responses";
 import { Effect, type Schema } from "effect";
 import { compare, type Drift, report } from "./compare";
 

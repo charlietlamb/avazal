@@ -1,5 +1,5 @@
-import { CalendarSync } from "@avazal/calendar/calendar-sync";
-import { MailboxReconnects } from "@avazal/mail/mailbox-reconnects";
+import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
+import { MailboxReconnects } from "@avazal/mail/services/mailboxes/mailbox-reconnects";
 import { Effect, Layer, PubSub, Queue } from "effect";
 
 export const GrantFollowUpsLive = Layer.scopedDiscard(

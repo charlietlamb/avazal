@@ -1,7 +1,7 @@
 import {
   DropdownMenuItem,
   DropdownMenuShortcut,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import type { ReactNode } from "react";
 
 export function TaskMenuItem({

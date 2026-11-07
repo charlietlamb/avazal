@@ -1,13 +1,16 @@
 import { Database } from "@avazal/db/client";
 import { mailSendingDomain } from "@avazal/db/schema";
-import { appendEvents, lockAccount } from "@avazal/mail/event-log";
-import type { HealthState } from "@avazal/schema/deliverability";
-import type { MailAccountId, MailEvent } from "@avazal/schema/mail-events";
+import {
+  appendEvents,
+  lockAccount,
+} from "@avazal/mail/repositories/sync/events";
+import type { MailAccountId, MailEvent } from "@avazal/schema/mail/events";
+import type { HealthState } from "@avazal/schema/mail/sending/deliverability";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { summarise } from "../domain/health";
+import { DomainChecks, SendingDomain } from "../domain/dns/records";
+import { summarise } from "../domain/health/health";
 import { PostmasterRecord } from "../domain/postmaster";
-import { DomainChecks, SendingDomain } from "../domain/records";
 
 export interface SendingDomainsShape {
   readonly get: (

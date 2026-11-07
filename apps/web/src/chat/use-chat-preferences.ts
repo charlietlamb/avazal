@@ -2,7 +2,7 @@ import {
   type ChatPreferences,
   type ChatPreferencesPatch,
   DEFAULT_CHAT_PREFERENCES,
-} from "@avazal/schema/chat-saved";
+} from "@avazal/schema/chat/messages/saved";
 import {
   type QueryClient,
   useMutation,

@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatData } from "@/chat/chat-data";
 import { placeholderThread } from "@/chat/placeholders";
 import { useChatDirectory } from "@/components/chat/chat-context";

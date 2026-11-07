@@ -1,4 +1,4 @@
-import { observeResize } from "@avazal/ui/lib/observe-resize";
+import { observeResize } from "@avazal/ui/lib/state/observe-resize";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { registerRowMounter } from "@/mail/reveal-row";

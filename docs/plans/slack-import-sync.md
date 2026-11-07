@@ -3,7 +3,7 @@
 As of 2026-10-30. How Avazal imports a large Slack workspace (thousands of
 messages per channel) fast, and stays in sync without missing anything. Grounded
 in the current pipeline (`packages/chat-sync`, `packages/slack`, Socket Mode
-ingest) and the rate-limit model in `packages/slack/src/tiers.ts`.
+ingest) and the rate-limit model in `packages/slack/src/transport/tiers.ts`.
 
 ## Goals and the hard constraint
 

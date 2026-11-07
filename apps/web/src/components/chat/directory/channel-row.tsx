@@ -1,6 +1,6 @@
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
-import { List } from "@avazal/ui/components/list";
-import { plural } from "@avazal/ui/lib/plural";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
+import { List } from "@avazal/ui/components/list/list";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { ArchiveIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";

@@ -1,4 +1,4 @@
-import type { Inline } from "@avazal/schema/chat-rich-text";
+import type { Inline } from "@avazal/schema/chat/messages/rich-text";
 import type { ComponentType } from "react";
 import { BroadcastInline } from "@/components/chat/rich/broadcast-inline";
 import { ChannelInline } from "@/components/chat/rich/channel-inline";

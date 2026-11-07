@@ -1,4 +1,4 @@
-import type { LocalDate } from "@avazal/schema/zoned-time";
+import type { LocalDate } from "@avazal/schema/time/zoned-time";
 import { localToday, wallPlacement } from "@/calendar/calendar-layout";
 import { isSameDay } from "@/calendar/calendar-range";
 

@@ -1,9 +1,12 @@
-import { formatSize } from "@avazal/schema/attachment";
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
-import { Button } from "@avazal/ui/components/button";
-import { IconButton } from "@avazal/ui/components/icon-button";
-import { Lightbox } from "@avazal/ui/components/lightbox";
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
+import { formatSize } from "@avazal/schema/mail/content/attachment";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { Lightbox } from "@avazal/ui/components/lightbox/lightbox";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { ArrowSquareOutIcon, ChatCircleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { speakerOf } from "@/chat/chat-directory";

@@ -1,7 +1,7 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
-import { plural } from "@avazal/ui/lib/plural";
-import { clock12 } from "@avazal/ui/lib/time-label";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { HuddleEntry } from "@avazal/schema/chat/surfaces";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { firstName, type Members, memberName } from "@/chat/chat-directory";
 import { fileDay } from "@/chat/file-kinds";
 

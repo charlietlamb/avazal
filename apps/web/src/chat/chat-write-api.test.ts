@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { scheduleMessage } from "@/chat/chat-write-api";
 
 const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");

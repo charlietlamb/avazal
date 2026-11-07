@@ -1,4 +1,4 @@
-import type { AvatarSize } from "@avazal/ui/lib/avatar-styles";
+import type { AvatarSize } from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { Speaker } from "@/chat/chat-directory";
 import { emojiGlyph } from "@/chat/emoji";

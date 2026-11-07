@@ -1,4 +1,4 @@
-import { Tabs } from "@avazal/ui/components/tabs";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { PALETTE_TAB, PALETTE_TAB_ACTIVE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";

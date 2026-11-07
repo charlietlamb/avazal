@@ -1,4 +1,4 @@
-import { Notice } from "@avazal/ui/components/notice";
+import { Notice } from "@avazal/ui/components/notice/notice";
 import type { ReactNode } from "react";
 import { toAppError } from "@/errors/app-error";
 import { ACTION_LABELS, inlineErrorCopy } from "@/errors/error-copy";

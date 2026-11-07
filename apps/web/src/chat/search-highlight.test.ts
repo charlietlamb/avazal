@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import {
   highlightSegments,
   queryTerms,

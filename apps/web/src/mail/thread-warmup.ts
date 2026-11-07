@@ -1,5 +1,5 @@
-import { THREAD_DETAILS_LIMIT } from "@avazal/schema/inbox-api";
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
+import { THREAD_DETAILS_LIMIT } from "@avazal/schema/mail/api/inbox";
 import type { QueryClient } from "@tanstack/react-query";
 import { hasStatus } from "@/lib/api";
 import { fetchThreadDetails } from "@/mail/mail-api";

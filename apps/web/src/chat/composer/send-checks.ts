@@ -3,8 +3,8 @@ import {
   blockInlines,
   plainText,
   type RichText,
-} from "@avazal/schema/chat-rich-text";
-import { plural } from "@avazal/ui/lib/plural";
+} from "@avazal/schema/chat/messages/rich-text";
+import { plural } from "@avazal/ui/lib/text/plural";
 
 const SLASH_COMMAND = /^\/[a-z][\w-]*(?=\s|$)/i;
 

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import type { ChatChange } from "@avazal/chat/changes";
-import { ChatStore } from "@avazal/chat/chat-store";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import {
   id,
   mention,
@@ -8,10 +8,10 @@ import {
   plain,
   t,
   tsOf,
-} from "@avazal/chat-fixtures/chat-board-builders";
-import { BOARD_ME } from "@avazal/chat-fixtures/chat-boards";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { SystemEvent } from "@avazal/schema/chat-message";
+} from "@avazal/fixtures/chat-board-builders";
+import { BOARD_ME } from "@avazal/fixtures/chat-boards";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { SystemEvent } from "@avazal/schema/chat/messages/message";
 import { it } from "@avazal/testing/effect-test";
 import { Clock, Effect } from "effect";
 import { ChatApiHarness, signedInWithBoard } from "./chat-read-harness";

@@ -1,9 +1,9 @@
-import type { Task, TaskRef } from "@avazal/schema/tasks";
+import type { Task, TaskRef } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import type { ReactNode } from "react";
 import { MessageItem } from "@/components/tasks/message-item";
 

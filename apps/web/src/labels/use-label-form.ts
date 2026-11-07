@@ -2,8 +2,8 @@ import type {
   LabelColor,
   SmartLabel,
   SmartLabelInput,
-} from "@avazal/schema/mail-ai";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+} from "@avazal/schema/mail/ai";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { Option } from "effect";
 import { labelFormValues, toLabelInput } from "@/labels/label-form";
 

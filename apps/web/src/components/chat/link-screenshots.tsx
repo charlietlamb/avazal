@@ -1,5 +1,5 @@
-import type { Attachment } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { Attachment } from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { screenshotLinks } from "@/chat/link-media";
 import { LinkScreenshot } from "@/components/chat/link-screenshot";
 

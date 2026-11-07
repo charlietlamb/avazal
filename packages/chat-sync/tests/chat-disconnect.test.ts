@@ -1,25 +1,28 @@
 import { expect } from "bun:test";
-import { Connections } from "@avazal/auth/connections";
-import { ChatAccounts } from "@avazal/chat/chat-accounts";
-import { ChatBotGrants } from "@avazal/chat/chat-bot-grants";
-import { ChatDeletion } from "@avazal/chat/chat-deletion";
-import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
-import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
-import { ChatAccountId, type ChatProviderId } from "@avazal/schema/chat-ids";
-import { Transient } from "@avazal/schema/provider-errors";
+import { Connections } from "@avazal/auth/connections/connections";
+import {
+  ChatProviders,
+  makeChatProviders,
+} from "@avazal/chat/ports/chat-provider";
+import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatBotGrants } from "@avazal/chat/repositories/accounts/chat-bot-grants";
+import { ChatDeletion } from "@avazal/chat/repositories/accounts/chat-deletion";
+import { RateBudgetsUnlimited } from "@avazal/chat/repositories/rate-budgets";
+import { makeSlackFake, SlackFake } from "@avazal/fakes/slack/slack-fake";
+import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
+import { ChatAccountId, type ChatProviderId } from "@avazal/schema/chat/ids";
+import { Transient } from "@avazal/schema/providers/errors";
 import { SlackConfig } from "@avazal/slack/config";
-import { makeSlackProvider } from "@avazal/slack/slack-provider";
-import { SlackWireLive } from "@avazal/slack/wire";
-import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
-import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+import { makeSlackProvider } from "@avazal/slack/provider/slack-provider";
+import { SlackWireLive } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Option, Redacted, Ref } from "effect";
 import {
   ChatDisconnect,
   ChatDisconnectLive,
-} from "../src/services/chat-disconnect";
-import { ChatTokens } from "../src/services/chat-tokens";
+} from "../src/services/connections/chat-disconnect";
+import { ChatTokens } from "../src/services/connections/chat-tokens";
 
 const ACCOUNT = ChatAccountId.make("chac_disconnect");
 const SLACK: ChatProviderId = "slack";

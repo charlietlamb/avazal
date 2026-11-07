@@ -3,9 +3,9 @@ import {
   localDateTime,
   weekday,
   zonedInstant,
-} from "@avazal/schema/zoned-time";
-import { dayOffset } from "@avazal/ui/lib/format-date";
-import { clock12, weekdayClock } from "@avazal/ui/lib/time-label";
+} from "@avazal/schema/time/zoned-time";
+import { dayOffset } from "@avazal/ui/lib/time/format-date";
+import { clock12, weekdayClock } from "@avazal/ui/lib/time/time-label";
 
 const MINUTE_MS = 60_000;
 const MORNING = { hour: 9, minute: 0 } as const;

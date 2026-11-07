@@ -1,4 +1,4 @@
-import type { DocumentId, FileNode } from "@avazal/schema/documents";
+import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
 import { FILES_HOME_TAB } from "@/tabs/tab-schema";
 import { openInNewTab } from "@/tabs/tab-store";
 import { useEnsureTab } from "@/tabs/use-ensure-tab";

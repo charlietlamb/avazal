@@ -1,4 +1,7 @@
-import type { DomainHealth, HealthItem } from "@avazal/schema/deliverability";
+import type {
+  DomainHealth,
+  HealthItem,
+} from "@avazal/schema/mail/sending/deliverability";
 
 const row = (
   id: HealthItem["id"],

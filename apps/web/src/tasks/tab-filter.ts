@@ -3,7 +3,7 @@ import {
   type TaskField,
   type TaskFilter,
   VIEWER,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { type DoneHolds, sectionOf } from "@/tasks/done-holds";
 import type { ViewTab } from "@/tasks/list-views";
 

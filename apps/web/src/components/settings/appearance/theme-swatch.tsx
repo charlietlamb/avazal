@@ -1,4 +1,4 @@
-import { themeById } from "@avazal/ui/lib/themes";
+import { themeById } from "@avazal/ui/lib/theme/themes";
 
 const SYSTEM_HALVES = ["light", "dark"].map(
   (id) => themeById(id)?.swatch.ground

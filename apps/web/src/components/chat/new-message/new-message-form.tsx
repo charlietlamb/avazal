@@ -1,6 +1,6 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { RecipientField } from "@avazal/ui/components/recipient-field";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
 import { closeNewMessage } from "@/chat/new-message-dialog";
 import { firstNames, MAX_RECIPIENTS } from "@/chat/new-message-picker";
 import { ChatDialog } from "@/components/chat/chat-dialog";

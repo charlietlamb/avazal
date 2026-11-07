@@ -3,7 +3,7 @@ import {
   type ParsedAddress,
   parseAddress as parseHeader,
   parseAddressList as parseHeaderList,
-} from "@avazal/schema/recipient";
+} from "@avazal/schema/mail/sending/recipient";
 
 export interface Address {
   readonly email: string;

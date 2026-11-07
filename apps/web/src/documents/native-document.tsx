@@ -1,5 +1,5 @@
-import type { Document, FileNode } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
+import type { Document, FileNode } from "@avazal/schema/documents/documents";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useState } from "react";
 import { CanvasSyncStatus } from "@/documents/canvas-sync-status";
 import { DocumentConflict } from "@/documents/document-conflict";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { messageLayout } from "./message-layout";
 
 const message = (id: string, failed = false): ThreadMessage => ({

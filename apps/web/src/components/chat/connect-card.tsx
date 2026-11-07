@@ -1,8 +1,8 @@
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { Kbd } from "@avazal/ui/components/kbd";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
+import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/provider-display";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatArt } from "@/components/shell/empty-art";

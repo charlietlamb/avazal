@@ -1,11 +1,11 @@
-import { nextCursor } from "@avazal/slack/cursor-stream";
-import { followedThreadRefs } from "@avazal/slack/followed-threads";
+import { followedThreadRefs } from "@avazal/slack/mapping/history/followed-threads";
 import {
   THREAD_SUBSCRIPTIONS_MAX_PAGES,
   THREAD_SUBSCRIPTIONS_METHOD,
   ThreadSubscriptionsPage,
   threadSubscriptionsParams,
-} from "@avazal/slack/thread-subscriptions";
+} from "@avazal/slack/schemas/messages/thread-subscriptions";
+import { nextCursor } from "@avazal/slack/transport/cursor-stream";
 import { Duration, Effect, Option } from "effect";
 import { ImportApi } from "./import-api";
 import { SlackCallFailed } from "./slack-errors";

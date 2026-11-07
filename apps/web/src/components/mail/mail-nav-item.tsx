@@ -1,4 +1,4 @@
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import type { ReactNode } from "react";
 import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";

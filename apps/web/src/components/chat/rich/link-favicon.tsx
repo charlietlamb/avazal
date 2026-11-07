@@ -1,4 +1,4 @@
-import { Pill } from "@avazal/ui/components/pill";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import { GlobeSimpleIcon } from "@phosphor-icons/react";
 import { type SyntheticEvent, useState } from "react";

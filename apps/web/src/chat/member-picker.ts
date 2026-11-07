@@ -1,4 +1,4 @@
-import type { Member, Usergroup } from "@avazal/schema/chat";
+import type { Member, Usergroup } from "@avazal/schema/chat/chat";
 import {
   externalOrg,
   isInvitable,

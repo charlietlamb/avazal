@@ -1,4 +1,4 @@
-import type { SlackSignInRequest } from "@avazal/schema/desktop";
+import type { SlackSignInRequest } from "@avazal/schema/desktop/desktop";
 import type { BrowserWindow } from "electron";
 import { signedInPage, signInAllows } from "./request-policy";
 import { CLOSE_BUTTON, CLOSE_URL, preparePage } from "./sign-in-scripts";

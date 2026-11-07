@@ -1,5 +1,5 @@
-import type { MemberStatus } from "@avazal/schema/chat";
-import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
+import type { MemberStatus } from "@avazal/schema/chat/chat";
+import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_FIELD, MENU_HINT } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useChatDirectory } from "@/components/chat/chat-context";

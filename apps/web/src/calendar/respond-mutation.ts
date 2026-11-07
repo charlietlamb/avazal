@@ -1,7 +1,7 @@
 import type {
   CalendarEventDetail,
   EventResponse,
-} from "@avazal/schema/calendar-api";
+} from "@avazal/schema/calendar/api";
 import type { QueryClient } from "@tanstack/react-query";
 import { respondToEvent } from "@/calendar/calendar-api";
 import { eventDetailQuery } from "@/calendar/calendar-queries";

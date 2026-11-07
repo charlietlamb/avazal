@@ -1,11 +1,11 @@
+import { ActivityTab } from "@avazal/schema/chat/api/read";
+import { SearchType } from "@avazal/schema/chat/api/search";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import { ActivityTab } from "@avazal/schema/chat-read-api";
-import { LaterState } from "@avazal/schema/chat-saved";
-import { SearchType } from "@avazal/schema/chat-search-api";
+} from "@avazal/schema/chat/ids";
+import { LaterState } from "@avazal/schema/chat/messages/saved";
 import { Option, Schema } from "effect";
 import { conversationPanel, panelParam } from "@/chat/chat-search-patches";
 import {

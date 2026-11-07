@@ -1,5 +1,5 @@
-import type { Task } from "@avazal/schema/tasks";
-import { SidePane } from "@avazal/ui/components/side-pane";
+import type { Task } from "@avazal/schema/tasks/tasks";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { TaskComments } from "@/components/tasks/task-comments";
 import { TaskPaneFields } from "@/components/tasks/task-pane-fields";
 import { TaskPaneHeader } from "@/components/tasks/task-pane-header";

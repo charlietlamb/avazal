@@ -1,4 +1,4 @@
-import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import type { ReactNode } from "react";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { ChangeRequestMenu } from "@/components/change-requests/change-request-menu";

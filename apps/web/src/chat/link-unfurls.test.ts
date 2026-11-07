@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Attachment } from "@avazal/schema/chat-message";
+import type { Attachment } from "@avazal/schema/chat/messages/message";
 import { shownAttachments } from "@/chat/link-unfurls";
 
 const unfurl = (url: string, service: string | null): Attachment => ({

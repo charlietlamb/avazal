@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SenderRule } from "@avazal/schema/mail-settings";
+import type { SenderRule } from "@avazal/schema/mail/settings";
 import { overrideLabel, senderRuleRows } from "@/settings/sender-rules";
 
 const rule = (senderEmail: string, minute: number): SenderRule => ({

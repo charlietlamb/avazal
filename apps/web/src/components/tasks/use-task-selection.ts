@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { taskItemOf, taskItemSearch } from "@/chat/task-item";
 import type { TaskPanePosition } from "@/components/tasks/task-pane";

@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailOutbox } from "@avazal/db/schema";
-import { RecipientSuppressions } from "@avazal/deliverability/recipient-suppressions";
-import { GmailFake } from "@avazal/gmail-fake";
+import { RecipientSuppressions } from "@avazal/deliverability/repositories/recipient-suppressions";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";

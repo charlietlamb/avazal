@@ -2,8 +2,8 @@ import type {
   SmartLabel,
   ThreadDetail,
   ThreadRow,
-} from "@avazal/schema/mail-ai";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+} from "@avazal/schema/mail/ai";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { commandItem } from "@/command-menu/command-item";
 import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/command-sources";

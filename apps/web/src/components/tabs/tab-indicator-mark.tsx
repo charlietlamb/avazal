@@ -1,4 +1,4 @@
-import { Badge } from "@avazal/ui/components/badge";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import type { TabIndicator } from "@/tabs/tab-indicator";
 
 export function TabIndicatorMark({

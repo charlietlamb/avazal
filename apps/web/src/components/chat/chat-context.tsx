@@ -5,13 +5,13 @@ import {
   DEFAULT_HISTORY_DAYS,
   type HistoryDays,
   type Workspace,
-} from "@avazal/schema/chat";
+} from "@avazal/schema/chat/chat";
 import type {
   ChatProviderId,
   ChatWorkspaceId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ChatOperations } from "@avazal/schema/chat-operations";
+} from "@avazal/schema/chat/ids";
+import type { ChatOperations } from "@avazal/schema/chat/operations/operations";
 import { createContext, use } from "react";
 import type { Members } from "@/chat/chat-directory";
 import type { EmojiSet } from "@/chat/emoji";

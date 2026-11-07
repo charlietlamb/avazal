@@ -1,11 +1,11 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   newOperationId,
   OPERATION_RETENTION_MS,
   OperationId,
   OperationReceipt,
   operationStartedAt,
-} from "@avazal/schema/chat-operation-result";
+} from "@avazal/schema/chat/operations/operation-result";
 import { Schema } from "effect";
 import { workspacePath } from "@/chat/chat-http";
 import { rejectionOf } from "@/chat/surface-errors";

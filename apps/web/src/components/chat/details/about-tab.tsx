@@ -1,7 +1,7 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationDetail } from "@avazal/schema/chat-read-api";
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
+import type { ConversationDetail } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
 import { createdLine } from "@/chat/channel-admin";
 import { type EditField, openChannelDialog } from "@/chat/channel-dialogs";
 import { isChannel } from "@/chat/chat-directory";

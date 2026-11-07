@@ -1,5 +1,5 @@
-import { DocumentId, type FileNode } from "@avazal/schema/documents";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { DocumentId, type FileNode } from "@avazal/schema/documents/documents";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import {
   skipToken,
   useMutation,

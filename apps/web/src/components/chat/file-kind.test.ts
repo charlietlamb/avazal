@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { fileKindOf, fileKindOfFile } from "@/components/chat/file-kind";
 
 const named = (name: string, fileType: string | null): ChatFile => ({

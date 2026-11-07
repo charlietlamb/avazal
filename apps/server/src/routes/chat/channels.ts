@@ -1,6 +1,6 @@
-import { ChatChannels } from "@avazal/chat-sync/chat-channels";
-import { AvazalApi } from "@avazal/schema/avazal-api";
-import { ConversationMembers } from "@avazal/schema/chat-channels-api";
+import { ChatChannels } from "@avazal/chat-sync/services/chat-channels";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { ConversationMembers } from "@avazal/schema/chat/api/channels";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";

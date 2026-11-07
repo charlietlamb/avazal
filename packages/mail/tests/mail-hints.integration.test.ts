@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { DatabaseConfig } from "@avazal/db/config";
 import { mailAccount } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { refusingProxy } from "@avazal/testing/refusing-proxy";
@@ -13,8 +13,8 @@ import {
   appendEvents,
   MAIL_EVENTS_CHANNEL,
   notifyAccountChanged,
-} from "../src/repositories/events";
-import { MailHints, MailHintsLive } from "../src/services/mail-hints";
+} from "../src/repositories/sync/events";
+import { MailHints, MailHintsLive } from "../src/services/threads/mail-hints";
 
 const Harness = MailHintsLive.pipe(Layer.provideMerge(TestDatabase));
 

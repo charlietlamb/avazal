@@ -1,4 +1,4 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
 
 export interface ConfirmCopy {
   readonly confirmLabel: string;

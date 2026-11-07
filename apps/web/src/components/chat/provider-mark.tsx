@@ -1,4 +1,4 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import type { SVGProps } from "react";
 
 type MarkProps = SVGProps<SVGSVGElement>;

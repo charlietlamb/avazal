@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { DraftTimes, ProposedSlot } from "@avazal/schema/mail-ai";
+import type { DraftTimes, ProposedSlot } from "@avazal/schema/mail/ai";
 import { offerBlocks, offeredDay } from "@/calendar/offer-blocks";
 
 const LONDON = "Europe/London";

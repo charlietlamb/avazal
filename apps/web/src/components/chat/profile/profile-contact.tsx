@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import { ContactRow } from "@/components/chat/profile/contact-row";
 import { FieldIcon, MailIcon } from "@/components/chat/profile/profile-icons";
 

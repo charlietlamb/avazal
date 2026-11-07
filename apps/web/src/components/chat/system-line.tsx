@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { Fragment } from "react";
 import type { SystemPart } from "@/chat/system-text";
 import { MemberLink } from "@/components/chat/member-link";

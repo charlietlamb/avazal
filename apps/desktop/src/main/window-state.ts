@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { WindowTheme } from "@avazal/schema/desktop";
+import { WindowTheme } from "@avazal/schema/desktop/desktop";
 import { Either, Option, Schema } from "effect";
 
 const WindowState = Schema.Struct({

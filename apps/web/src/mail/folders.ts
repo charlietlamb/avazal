@@ -1,4 +1,4 @@
-import type { Folder } from "@avazal/schema/mail-ai";
+import type { Folder } from "@avazal/schema/mail/ai";
 
 interface FolderMeta {
   readonly empty: string;

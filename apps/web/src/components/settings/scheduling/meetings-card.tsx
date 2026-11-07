@@ -1,4 +1,4 @@
-import { Switch } from "@avazal/ui/components/switch";
+import { Switch } from "@avazal/ui/components/inputs/switch";
 import { OptionSelect } from "@/components/settings/option-select";
 import { CardHeading } from "@/components/settings/scheduling/card-heading";
 import { HintRow } from "@/components/settings/scheduling/hint-row";

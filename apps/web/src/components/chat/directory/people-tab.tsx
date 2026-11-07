@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { SearchField } from "@avazal/ui/components/search-field";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import {

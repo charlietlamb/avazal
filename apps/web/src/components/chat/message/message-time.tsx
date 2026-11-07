@@ -1,5 +1,5 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { clock12 } from "@avazal/ui/lib/time-label";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMessage } from "@/components/chat/message/message-context";
 

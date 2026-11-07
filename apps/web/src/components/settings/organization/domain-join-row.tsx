@@ -1,6 +1,6 @@
 import type { OrganizationSettings } from "@avazal/schema/organization";
-import { List } from "@avazal/ui/components/list";
-import { Switch } from "@avazal/ui/components/switch";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { List } from "@avazal/ui/components/list/list";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { useDomainJoin } from "@/settings/use-domain-join";
 

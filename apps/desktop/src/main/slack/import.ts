@@ -1,9 +1,9 @@
-import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type {
   SlackHistoryRequest,
   SlackThreadRequest,
-} from "@avazal/schema/desktop";
+} from "@avazal/schema/desktop/desktop";
 import {
   Context,
   type Data,

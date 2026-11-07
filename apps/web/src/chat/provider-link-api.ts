@@ -1,13 +1,13 @@
+import {
+  ChatLink,
+  type ConversationLinkQuery,
+} from "@avazal/schema/chat/api/read";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import {
-  ChatLink,
-  type ConversationLinkQuery,
-} from "@avazal/schema/chat-read-api";
-import type { ProviderLink } from "@avazal/schema/provider-link";
+} from "@avazal/schema/chat/ids";
+import type { ProviderLink } from "@avazal/schema/providers/link";
 import { conversationPath, messagePath, workspacePath } from "@/chat/chat-http";
 import { requestJson } from "@/lib/api";
 

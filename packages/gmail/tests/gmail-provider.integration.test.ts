@@ -1,11 +1,14 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { MailProvider } from "@avazal/mail/mail-provider";
-import { MessageId, type ResolvedEmail } from "@avazal/mail/outgoing";
-import { AttachmentKey } from "@avazal/schema/attachment";
-import { EmailAddress } from "@avazal/schema/recipient";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import {
+  MessageId,
+  type ResolvedEmail,
+} from "@avazal/mail/domain/mime/outgoing";
+import { MailProvider } from "@avazal/mail/ports/mail-provider";
+import { AttachmentKey } from "@avazal/schema/mail/content/attachment";
+import { EmailAddress } from "@avazal/schema/mail/sending/recipient";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Exit, Fiber, Option, TestClock } from "effect";

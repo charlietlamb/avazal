@@ -1,4 +1,4 @@
-import type { SlackImportStatus } from "@avazal/schema/desktop";
+import type { SlackImportStatus } from "@avazal/schema/desktop/desktop";
 import { Option } from "effect";
 import type { ImportApiError, ImportRejected } from "./import-api-errors";
 import type { SlackWebError } from "./slack-errors";

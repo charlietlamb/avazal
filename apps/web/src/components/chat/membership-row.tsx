@@ -1,11 +1,11 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { clock12 } from "@avazal/ui/lib/time-label";
+} from "@avazal/ui/components/overlays/popover";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { membershipSummary } from "@/chat/system-text";

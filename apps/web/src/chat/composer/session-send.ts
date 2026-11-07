@@ -1,9 +1,9 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { RecordSentRequest } from "@avazal/schema/chat-write-api";
-import { DesktopCall } from "@avazal/schema/desktop";
-import type { DesktopBridge } from "@avazal/schema/desktop-bridge";
-import type { SlackSendOutcome } from "@avazal/schema/desktop-slack-send";
+import type { RecordSentRequest } from "@avazal/schema/chat/api/write";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { DesktopBridge } from "@avazal/schema/desktop/bridge";
+import { DesktopCall } from "@avazal/schema/desktop/desktop";
+import type { SlackSendOutcome } from "@avazal/schema/desktop/slack-send";
 import { Option, Schema } from "effect";
 import type { OutboxEntry } from "@/chat/composer/outbox";
 import { SentNotStored } from "@/chat/composer/send-failure";

@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { ChannelIntro } from "@/components/chat/channel-intro";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { GroupIntro } from "@/components/chat/group-intro";

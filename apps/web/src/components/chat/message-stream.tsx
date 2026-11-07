@@ -1,5 +1,5 @@
-import type { Conversation, ReadCursor } from "@avazal/schema/chat";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { Conversation, ReadCursor } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   type ReactNode,

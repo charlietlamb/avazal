@@ -1,10 +1,10 @@
+import type { ActivityTab, MessagePage } from "@avazal/schema/chat/api/read";
+import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { ActivityTab, MessagePage } from "@avazal/schema/chat-read-api";
-import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
+} from "@avazal/schema/chat/ids";
 import {
   keepPreviousData,
   type QueryClient,

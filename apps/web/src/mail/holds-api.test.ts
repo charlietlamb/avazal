@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { HoldsUnavailable } from "@avazal/schema/holds";
+import { HoldsUnavailable } from "@avazal/schema/calendar/holds";
 import { Schema } from "effect";
 import { ApiError, apiErrorBody } from "@/lib/api";
 import { confirmMeeting, placeDraftHolds } from "@/mail/holds-api";

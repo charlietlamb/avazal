@@ -1,4 +1,4 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { useState } from "react";
 import { type DraftRequest, draftSignature } from "@/mail/draft-view";
 

@@ -1,5 +1,5 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import type { LocalDate } from "@avazal/schema/zoned-time";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import type { LocalDate } from "@avazal/schema/time/zoned-time";
 import { allDayOn } from "@/calendar/calendar-layout";
 import { EventBlock } from "@/calendar/event-block";
 

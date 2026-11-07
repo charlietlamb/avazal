@@ -1,12 +1,12 @@
 import type {
   ChatMessage,
   MessageShare as MessageShareAttachment,
-} from "@avazal/schema/chat-message";
-import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
-import { optionalTsDate } from "@avazal/slack/ts";
+} from "@avazal/schema/chat/messages/message";
+import { mrkdwnToRichText } from "@avazal/slack/mapping/mrkdwn/mrkdwn";
+import { optionalTsDate } from "@avazal/slack/mapping/ts";
 import { Dot } from "@avazal/ui/components/dot";
-import { plural } from "@avazal/ui/lib/plural";
-import { dayLabel } from "@avazal/ui/lib/time-label";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { dayLabel } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { sharedMessagePlace } from "@/chat/shared-message-content";
 import { ATTACHMENT_SURFACE } from "@/components/chat/attachment-source";

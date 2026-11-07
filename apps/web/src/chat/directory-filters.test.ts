@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { ChatOrg, Member, Usergroup } from "@avazal/schema/chat";
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
+import type { ChatOrg, Member, Usergroup } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { filterChannels, NO_CHANNEL_FILTER } from "@/chat/channel-filters";
 import { filterGroups } from "@/chat/group-filters";
 import {

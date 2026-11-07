@@ -3,10 +3,10 @@ import {
   type SyncResource,
   SyncSignal,
   SyncState,
-} from "@avazal/google-sync/sync-resource";
-import { MailAccounts } from "@avazal/mail/mail-accounts";
-import type { MailAccountId } from "@avazal/schema/mail-events";
-import { Transient } from "@avazal/schema/provider-errors";
+} from "@avazal/google-sync/domain/sync-resource";
+import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
+import type { MailAccountId } from "@avazal/schema/mail/events";
+import { Transient } from "@avazal/schema/providers/errors";
 import {
   Array as Arr,
   Chunk,

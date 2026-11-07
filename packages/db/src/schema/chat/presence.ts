@@ -1,4 +1,4 @@
-import { PresenceState } from "@avazal/schema/chat";
+import { PresenceState } from "@avazal/schema/chat/chat";
 import { boolean, index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { chatWorkspace } from "./workspaces";

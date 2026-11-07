@@ -1,4 +1,4 @@
-import { initials } from "@avazal/ui/lib/initials";
+import { initials } from "@avazal/ui/lib/text/initials";
 import { cn } from "@avazal/ui/lib/utils";
 import { Option, Schema } from "effect";
 

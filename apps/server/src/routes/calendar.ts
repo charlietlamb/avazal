@@ -1,6 +1,6 @@
-import { CalendarReads } from "@avazal/calendar/calendar-reads";
-import { EventDetails } from "@avazal/calendar/event-details";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { CalendarReads } from "@avazal/calendar/services/calendar-reads";
+import { EventDetails } from "@avazal/calendar/services/event-details";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";

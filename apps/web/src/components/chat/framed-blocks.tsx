@@ -1,4 +1,4 @@
-import type { ProviderBlocks } from "@avazal/schema/chat-message";
+import type { ProviderBlocks } from "@avazal/schema/chat/messages/message";
 import { APP_CONTENT } from "@/chat/app-content/decoders";
 import { AppBlocks } from "@/components/chat/app-blocks";
 import { AttachmentSource } from "@/components/chat/attachment-source";

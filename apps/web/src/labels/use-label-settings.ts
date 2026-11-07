@@ -2,7 +2,7 @@ import type {
   SmartLabel,
   SmartLabelId,
   SmartLabelInput,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { INLINE_ERRORS } from "@/errors/error-policy";

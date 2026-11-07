@@ -1,4 +1,4 @@
-import { CommandItem } from "@avazal/ui/components/ui/command";
+import { CommandItem } from "@avazal/ui/components/ui/dialog/command";
 import { PALETTE_HINT, PALETTE_ITEM, PALETTE_NAME } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { CommandMenuEnterKey } from "@/components/shell/command-menu-enter-key";

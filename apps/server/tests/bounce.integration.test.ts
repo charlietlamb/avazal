@@ -6,11 +6,11 @@ import {
   mailOutbox,
   mailRecipientSuppression,
 } from "@avazal/db/schema";
-import { DeliveryFailures } from "@avazal/deliverability/delivery-failures";
-import { RecipientSuppressions } from "@avazal/deliverability/recipient-suppressions";
-import { GmailFake } from "@avazal/gmail-fake";
-import { MailJobs } from "@avazal/mail/mail-jobs";
-import { OutboxId } from "@avazal/schema/outbox";
+import { DeliveryFailures } from "@avazal/deliverability/repositories/delivery-failures";
+import { RecipientSuppressions } from "@avazal/deliverability/repositories/recipient-suppressions";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
+import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq, sql } from "drizzle-orm";

@@ -1,6 +1,6 @@
-import { HeaderBar } from "@avazal/ui/components/header-bar";
-import { IconButton } from "@avazal/ui/components/icon-button";
-import { SidePane } from "@avazal/ui/components/side-pane";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   eventDetailQuery,

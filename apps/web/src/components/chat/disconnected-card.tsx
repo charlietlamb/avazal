@@ -1,7 +1,7 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
-import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { ChatArt } from "@/components/shell/empty-art";

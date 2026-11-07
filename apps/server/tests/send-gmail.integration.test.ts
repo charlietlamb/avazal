@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
-import { GmailFake } from "@avazal/gmail-fake";
-import { Outbox } from "@avazal/mail/outbox";
-import { OutboxId } from "@avazal/schema/outbox";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { Outbox } from "@avazal/mail/services/outbox/outbox";
+import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { it } from "@avazal/testing/effect-test";
 import { Duration, Effect, Schema, TestClock, TestContext } from "effect";
 import { apiClient, apiWithoutWorker } from "./api-client";

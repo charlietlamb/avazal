@@ -1,4 +1,4 @@
-import type { CalendarEventDetail } from "@avazal/schema/calendar-api";
+import type { CalendarEventDetail } from "@avazal/schema/calendar/api";
 import { VideoCameraIcon } from "@phosphor-icons/react";
 import { meetingLinkOf, selfInvitee } from "@/calendar/event-details";
 import { EventResponse } from "@/calendar/event-response";

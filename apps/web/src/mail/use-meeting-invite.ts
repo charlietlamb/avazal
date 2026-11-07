@@ -1,5 +1,5 @@
-import { HoldsUnavailable } from "@avazal/schema/holds";
-import type { MeetingAcceptance } from "@avazal/schema/mail-ai";
+import { HoldsUnavailable } from "@avazal/schema/calendar/holds";
+import type { MeetingAcceptance } from "@avazal/schema/mail/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { apiErrorBody } from "@/lib/api";

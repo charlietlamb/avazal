@@ -1,12 +1,12 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { Inline } from "@avazal/schema/chat-rich-text";
 import type {
   FileHit,
   MessageHit,
   SearchHas,
   SearchPage,
-} from "@avazal/schema/chat-search-api";
+} from "@avazal/schema/chat/api/search";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { Inline } from "@avazal/schema/chat/messages/rich-text";
 import type { SearchInput } from "@/chat/directory-api";
 import { queryTerms, searchInlines } from "@/chat/search-highlight";
 import { fixtureMessage } from "@/components/dev/chat-fixture-board";

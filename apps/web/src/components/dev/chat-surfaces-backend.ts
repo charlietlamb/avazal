@@ -1,14 +1,17 @@
-import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { plainText } from "@avazal/schema/chat-rich-text";
-import type { Bookmark, BookmarkList } from "@avazal/schema/chat-surfaces";
-import { DocumentId, DocumentRevisionId } from "@avazal/schema/documents";
+import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import type { Bookmark, BookmarkList } from "@avazal/schema/chat/surfaces";
+import {
+  DocumentId,
+  DocumentRevisionId,
+} from "@avazal/schema/documents/documents";
 import {
   DEFAULT_TASK_VIEW,
   type Task,
   type TaskSource,
   type TaskView,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { draftBookmark } from "@/chat/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";

@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
 import { TableFrame } from "@/components/tasks/table-frame";
 import { TableMessage } from "@/components/tasks/table-message";

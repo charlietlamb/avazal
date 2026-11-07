@@ -1,5 +1,5 @@
-import { formatSize } from "@avazal/schema/attachment";
-import { Lightbox } from "@avazal/ui/components/lightbox";
+import { formatSize } from "@avazal/schema/mail/content/attachment";
+import { Lightbox } from "@avazal/ui/components/lightbox/lightbox";
 import { useEffect, useState } from "react";
 import type { ComposerAttachment } from "@/chat/composer/composer-state";
 
