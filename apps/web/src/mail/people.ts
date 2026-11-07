@@ -5,7 +5,7 @@ import {
   firstName,
   parseAddressList,
   senderName,
-} from "@/mail/addresses";
+} from "@/mail/compose/recipients/addresses";
 
 export interface Owner {
   readonly email: string | null;

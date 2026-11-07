@@ -1,8 +1,8 @@
 import { useLocation } from "@tanstack/react-router";
-import { validateChatSearch } from "@/chat/chat-search";
-import { chatView as parseChatView } from "@/chat/chat-view";
-import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
-import { homeTab } from "@/components/chat/chat-home-tab";
+import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
+import { validateChatSearch } from "@/chat/search/chat-search";
+import { chatView as parseChatView } from "@/chat/view/chat-view";
+import { homeTab } from "@/components/chat/shell/chat-home-tab";
 import {
   blankView,
   chatView,
@@ -15,9 +15,9 @@ import {
   type TabView,
   threadView,
 } from "@/components/tabs/tab-views";
-import { useThreadActions } from "@/mail/use-thread-actions";
-import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
-import { isChatPath } from "@/tabs/tab-location";
+import { useThreadActions } from "@/mail/threads/use-thread-actions";
+import { chatIndicator, unreadIndicator } from "@/tabs/bar/tab-indicator";
+import { isChatPath } from "@/tabs/store/tab-location";
 import {
   isBlankTab,
   isChatHomeTab,
@@ -29,10 +29,10 @@ import {
   isSettingsTab,
   isThreadTab,
   type OpenTab,
-} from "@/tabs/tab-schema";
-import { useOpenTabs } from "@/tabs/tab-store";
-import { useChatUnread } from "@/tabs/use-chat-unread";
-import { useUnreadThreads } from "@/tabs/use-unread-threads";
+} from "@/tabs/store/tab-schema";
+import { useOpenTabs } from "@/tabs/store/tab-store";
+import { useChatUnread } from "@/tabs/unread/use-chat-unread";
+import { useUnreadThreads } from "@/tabs/unread/use-unread-threads";
 
 export function useTabView() {
   const location = useLocation();

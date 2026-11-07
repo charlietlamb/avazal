@@ -8,13 +8,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 import { useState } from "react";
-import { EventPane } from "@/calendar/event-pane";
+import { EventPane } from "@/calendar/events/event-pane";
 import { CloseIcon } from "@/components/icons/app-icons";
-import { DocumentReader } from "@/documents/document-reader";
-import { documentQuery } from "@/documents/documents-queries";
-import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
+import { documentQuery } from "@/documents/api/documents-queries";
+import { DocumentReader } from "@/documents/document/document-reader";
+import { SlackDocumentDirectory } from "@/documents/slack/slack-document-directory";
 import { browserTimeZone } from "@/lib/browser-time-zone";
-import { patchSearch } from "@/mail/mail-navigation";
+import { patchSearch } from "@/mail/state/mail-navigation";
 import { MailThreadBody } from "@/objects/mail-thread-body";
 import { type PaneId, withPane } from "@/objects/object-pane-search";
 

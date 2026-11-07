@@ -1,7 +1,7 @@
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import type { ChatView } from "@/chat/chat-view";
+import type { ChatView } from "@/chat/view/chat-view";
 import { ChatLink } from "@/components/chat/chat-link";
 
 const countText = (count: number | null): string =>

@@ -9,16 +9,16 @@ import {
   matchesMember,
   memberGroups,
   orgsById,
-} from "@/chat/channel-admin";
-import { openChannelDialog } from "@/chat/channel-dialogs";
-import { useDirectoryBackend } from "@/chat/directory-backend";
-import { conversationMembersQuery } from "@/chat/directory-queries";
+} from "@/chat/channels/channel-admin";
+import { openChannelDialog } from "@/chat/channels/channel-dialogs";
+import { useDirectoryBackend } from "@/chat/directory/directory-backend";
+import { conversationMembersQuery } from "@/chat/directory/directory-queries";
 import { PlusIcon } from "@/components/chat/channels/channel-icons";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
-import { useChatDirectory } from "@/components/chat/chat-context";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { MemberRow } from "@/components/chat/details/member-row";
 import { FIELD, FIELD_INPUT } from "@/components/chat/field-styles";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function MembersTab({
   conversation,

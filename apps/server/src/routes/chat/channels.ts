@@ -5,7 +5,7 @@ import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { answered } from "./chat-errors";
-import { journaled } from "./operation";
+import { journaled } from "./messages/operation";
 
 export const ChatChannelsApiLive = HttpApiBuilder.group(
   AvazalApi,

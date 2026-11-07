@@ -1,0 +1,147 @@
+import { expect } from "bun:test";
+import { DocumentSync } from "@avazal/documents/sync/document-sync";
+import { it } from "@avazal/testing/effect-test";
+import {
+  Cause,
+  ConfigProvider,
+  Effect,
+  Layer,
+  Logger,
+  Ref,
+  TestClock,
+} from "effect";
+import { DocumentWorkerLive } from "../../src/worker/document-worker";
+
+it.effect("disabled document worker performs no recovery or refresh", () =>
+  Effect.gen(function* () {
+    const calls = yield* Ref.make(0);
+    const unexpected = () => Effect.die("Unexpected worker operation");
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(DocumentWorkerLive);
+        yield* TestClock.adjust("1 minute");
+        expect(yield* Ref.get(calls)).toBe(0);
+      }).pipe(
+        Effect.provideService(DocumentSync, {
+          connect: unexpected,
+          refresh: unexpected,
+          publish: unexpected,
+          operation: unexpected,
+          process: unexpected,
+          refreshSource: unexpected,
+          recover: () => Ref.update(calls, (n) => n + 1),
+          refreshAll: () => Ref.update(calls, (n) => n + 1),
+          sweepRevisions: () =>
+            Ref.update(calls, (n) => n + 1).pipe(Effect.as(0)),
+        }),
+        Effect.withConfigProvider(
+          ConfigProvider.fromMap(
+            new Map([["DOCUMENT_WORKER_ENABLED", "false"]])
+          )
+        )
+      )
+    );
+  })
+);
+
+it.effect(
+  "document worker survives provider defects and stops with its scope",
+  () =>
+    Effect.gen(function* () {
+      const recoveries = yield* Ref.make(0);
+      const refreshes = yield* Ref.make(0);
+      const sweeps = yield* Ref.make(0);
+      const unexpected = () => Effect.die("Unexpected worker operation");
+      const sync = DocumentSync.of({
+        connect: unexpected,
+        refresh: unexpected,
+        publish: unexpected,
+        operation: unexpected,
+        process: unexpected,
+        refreshSource: unexpected,
+        recover: () =>
+          Ref.updateAndGet(recoveries, (n) => n + 1).pipe(
+            Effect.flatMap((n) =>
+              n === 1 ? Effect.die("Provider defect") : Effect.void
+            )
+          ),
+        refreshAll: () =>
+          Ref.updateAndGet(refreshes, (n) => n + 1).pipe(
+            Effect.flatMap((n) =>
+              n === 1 ? Effect.die("Storage defect") : Effect.void
+            )
+          ),
+        sweepRevisions: () =>
+          Ref.updateAndGet(sweeps, (n) => n + 1).pipe(
+            Effect.flatMap((n) =>
+              n === 1 ? Effect.die("Bucket defect") : Effect.succeed(0)
+            )
+          ),
+      });
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* Layer.build(
+            DocumentWorkerLive.pipe(
+              Layer.provide(Layer.succeed(DocumentSync, sync))
+            )
+          );
+          yield* TestClock.adjust("31 seconds");
+          expect(yield* Ref.get(recoveries)).toBeGreaterThan(1);
+          expect(yield* Ref.get(refreshes)).toBe(2);
+          yield* TestClock.adjust("1 hour");
+          expect(yield* Ref.get(sweeps)).toBe(2);
+        })
+      );
+      const before = yield* Ref.get(recoveries);
+      yield* TestClock.adjust("1 minute");
+      expect(yield* Ref.get(recoveries)).toBe(before);
+      expect(yield* Ref.get(sweeps)).toBe(2);
+    })
+);
+
+it.effect("document worker logs the cause of a failed refresh", () =>
+  Effect.gen(function* () {
+    const logged = yield* Ref.make<string[]>([]);
+    const unexpected = () => Effect.die("Unexpected worker operation");
+    const capture = Logger.make(({ message, cause }) => {
+      Effect.runSync(
+        Ref.update(logged, (lines) => [
+          ...lines,
+          `${String(message)}: ${Cause.pretty(cause)}`,
+        ])
+      );
+    });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(
+          DocumentWorkerLive.pipe(
+            Layer.provide(
+              Layer.succeed(
+                DocumentSync,
+                DocumentSync.of({
+                  connect: unexpected,
+                  refresh: unexpected,
+                  publish: unexpected,
+                  operation: unexpected,
+                  process: unexpected,
+                  refreshSource: unexpected,
+                  recover: () => Effect.void,
+                  refreshAll: () => Effect.die("Storage defect"),
+                  sweepRevisions: () => Effect.succeed(0),
+                })
+              )
+            )
+          )
+        );
+        yield* TestClock.adjust("1 second");
+      })
+    ).pipe(Effect.provide(Logger.replace(Logger.defaultLogger, capture)));
+    expect(
+      (yield* Ref.get(logged)).some(
+        (line) =>
+          line.startsWith("document refresh failed") &&
+          line.includes("Storage defect")
+      )
+    ).toBe(true);
+  })
+);

@@ -19,11 +19,11 @@ Decisions the boards carry:
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click and workspace menu |
 | Command list | `packages/ui/src/components/ui/dialog/command.tsx`, `packages/ui/src/lib/popup.ts` (`PALETTE_*`), `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
 | Connect screen | `EmptyState variant="connect"` (`packages/ui/src/components/feedback/empty-state.tsx`), `apps/web/src/components/shell/empty-art.tsx` | chat not connected and connecting main area (same layout as Inbox and Calendar) |
-| Avatar | `apps/web/src/components/chat/chat-avatar.tsx` `size="xs"` | DM rows |
+| Avatar | `apps/web/src/components/chat/members/chat-avatar.tsx` `size="xs"` | DM rows |
 
 ## 11 · Nav rows
 
-Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `NavRow`), `chat-sidebar.tsx`, `chat/new-message/new-message-nav-row.tsx`, `mail/mail-nav-item.tsx`.
+Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `NavRow`), `chat-sidebar.tsx`, `chat/new-message/new-message-nav-row.tsx`, `mail/mail-nav-item.tsx`.
 
 | Element | Value |
 |---|---|
@@ -46,7 +46,7 @@ Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `N
 
 ## 12 · Channel rows
 
-Owner: `apps/web/src/components/chat/chat-sidebar-row.tsx`, `channels/channel-row-icon.tsx`, `channels/channel-row-count.tsx`.
+Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-row.tsx`, `channels/channel-row-icon.tsx`, `channels/channel-row-count.tsx`.
 
 | Element | Value |
 |---|---|
@@ -68,7 +68,7 @@ Owner: `apps/web/src/components/chat/chat-sidebar-row.tsx`, `channels/channel-ro
 
 ## 14 · Channel right-click
 
-Owner: `apps/web/src/components/chat/channels/sidebar-channel-menu.tsx`, `channel-menu-item.tsx`. `<ContextMenu>` around each channel row, `DropdownMenuContent className="w-65"` (260px).
+Owner: `apps/web/src/components/chat/channels/menus/sidebar-channel-menu.tsx`, `channel-menu-item.tsx`. `<ContextMenu>` around each channel row, `DropdownMenuContent className="w-65"` (260px).
 
 | Row | Glyph | Trailing |
 |---|---|---|
@@ -84,7 +84,7 @@ Open in split view, a Notifications submenu and Move to section are not in the m
 
 ## 15 · Channels + button and Browse channels
 
-Owner: `apps/web/src/components/chat/channels/create-channel-button.tsx`, `browse-channels-dialog.tsx` (+ `browse-channel-row.tsx`), `channel-dialogs-host.tsx`.
+Owner: `apps/web/src/components/chat/channels/create/create-channel-button.tsx`, `browse-channels-dialog.tsx` (+ `browse-channel-row.tsx`), `channel-dialogs-host.tsx`.
 
 Channels + button: a 20px (`size-5`) `rounded-tile` button at the right of the Channels header, 12px plus `ink-faint`, hidden until the section is hovered or focused (always on coarse pointers). One click opens Create a channel directly. Browse channels remains in the workspace menu. Updated on R14–15; the previous menu board is on the superseded page.
 
@@ -105,7 +105,7 @@ Browse channels, styled like ⌘K:
 
 ## 17 · Slack connection (R17)
 
-Owner: `apps/web/src/components/chat/chat-sidebar.tsx`, `workspace-title.tsx`, `connect-workspace-title.tsx`, `packages/ui/src/components/feedback/ring-spinner.tsx`, `sidebar-placeholder.tsx` (new), `sidebar-sync-strip.tsx` (new), `sidebar-disconnected-card.tsx` (new), `connect-card.tsx`, `connecting-screen.tsx` (new), `chat-panel-body.tsx`, `composer-slot.tsx`, `reconnect-composer-notice.tsx` (new); `chat/workspace-state.ts` (`syncPercent`, `isUnsynced`, `RowSync`), `chat/connect-pending.ts` (new), `chat/connect-chat.ts`, `ChatData.linking`, `ChatDirectory.sendingPaused`, `components/shell/empty-art.tsx` (`ChatArt`). Dev scenes: `/dev/chat?state=empty|connecting|syncing|disconnected`.
+Owner: `apps/web/src/components/chat/sidebar/chat-sidebar.tsx`, `workspace-title.tsx`, `connect-workspace-title.tsx`, `packages/ui/src/components/feedback/ring-spinner.tsx`, `sidebar-placeholder.tsx` (new), `sidebar-sync-strip.tsx` (new), `sidebar-disconnected-card.tsx` (new), `connect-card.tsx`, `connecting-screen.tsx` (new), `chat-panel-body.tsx`, `composer-slot.tsx`, `reconnect-composer-notice.tsx` (new); `chat/workspace-state.ts` (`syncPercent`, `isUnsynced`, `RowSync`), `chat/connect-pending.ts` (new), `chat/connect-chat.ts`, `ChatData.linking`, `ChatDirectory.sendingPaused`, `components/shell/empty-art.tsx` (`ChatArt`). Dev scenes: `/dev/chat?state=empty|connecting|syncing|disconnected`.
 
 States come from what the app has: no connection (not connected); a chat link started in the desktop app and not yet back (connecting: `connect-pending.ts`, set after `desktop.invoke("link")` resolves, cleared by Cancel or when a connection arrives; the web build redirects to Slack so it never shows); `workspaceState` `connecting` or `syncing` (first sync: workspace status `connecting`, or `sync.backfilled < sync.conversations`); `disconnected` (workspace disconnected or `account.status !== "active"`).
 

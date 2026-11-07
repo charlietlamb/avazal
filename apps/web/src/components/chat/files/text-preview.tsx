@@ -1,7 +1,7 @@
 import type { FileEntry } from "@avazal/schema/chat/surfaces";
 import { CodeText } from "@avazal/ui/components/code/code-text";
 import { NoPreview } from "@/components/chat/files/no-preview";
-import { useFileText } from "@/components/chat/use-file-text";
+import { useFileText } from "@/components/chat/files/use-file-text";
 
 export function TextPreview({ entry }: { readonly entry: FileEntry }) {
   const { text } = useFileText(entry.file);

@@ -2,7 +2,10 @@ import type { WeeklyRange } from "@avazal/schema/calendar/scheduling";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { useState } from "react";
 import { WeekRows } from "@/components/settings/scheduling/week-rows";
-import { blocksSummary, rangesProblem } from "@/settings/scheduling-form";
+import {
+  blocksSummary,
+  rangesProblem,
+} from "@/settings/scheduling/scheduling-form";
 
 const EDITOR_ID = "focus-time-editor";
 

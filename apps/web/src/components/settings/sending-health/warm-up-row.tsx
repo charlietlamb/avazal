@@ -2,8 +2,8 @@ import type { RampProgress } from "@avazal/schema/mail/sending/deliverability";
 import { List } from "@avazal/ui/components/list/list";
 import { ProgressTrack } from "@avazal/ui/components/media/progress-track";
 import { now } from "@avazal/ui/lib/time/now";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { rampShare, rampSummary } from "@/settings/health-view";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { rampShare, rampSummary } from "@/settings/health/health-view";
 
 export function WarmUpRow({ ramp }: { readonly ramp: RampProgress }) {
   return (

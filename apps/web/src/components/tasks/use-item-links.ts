@@ -1,11 +1,11 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { workspacesQuery } from "@/chat/chat-queries";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { workspacesQuery } from "@/chat/data/chat-queries";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
-import { avazalItemLink, slackItemLink } from "@/tasks/item-links";
+import { avazalItemLink, slackItemLink } from "@/tasks/links/item-links";
 
 const URL_TEAM = /\/(?:client|docs|lists)\/(T[A-Z0-9]+)/;
 

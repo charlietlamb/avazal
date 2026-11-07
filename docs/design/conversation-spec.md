@@ -115,7 +115,7 @@ Group DM More menu (300px, `MENU_SURFACE`, `MENU_ITEM` 28px, 14px glyphs `icon`,
 | Bookmarks row | A second 36px row under the tab row, `pl-4.5 pr-3`, 2px gap, inside the same bottom line (the tab row loses its line when this row shows; the block keeps one). Chips: `BOOKMARK_CHIP` with a 14px leading tile (site favicon / org tile via `ContactAvatar`, `rounded-xs`) or 14px globe. Then a 1×14px `border` divider (`mx-1.5`), folders (`BOOKMARK_CHIP` `px-1.5`, 14px folder glyph, 10px caret; open = `chip` + `ink`), then a 26px "+" `BOOKMARK_ICON_BUTTON`. Hidden entirely when there are no bookmarks. When adding is enabled and the row is empty, the bookmark add control sits in the tab row; it must not create a second empty row. User-directed correction, 2026-10-28; synchronized to [Paper board 110](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0) (`2CQG-0`, Runtime behavior corrections). |
 | Folder menu | 300px `MENU_SURFACE`: rows with a 14px tile, 13 / 16 medium label, 11 / 14 `ink-subtle` domain on the right ("paper.design"); separator; "Add a link", "Edit folder". |
 
-Files (step 5): `tabs/conversation-tabs-bar.tsx`, `tabs/conversation-tab.tsx`, `tabs/bookmark-chip.ts`, `tabs/bookmark-items.tsx`, `tabs/bookmark-dialog.tsx`, `apps/web/src/chat/conversation-tabs.ts` (order), `surfaces/surface-icons.tsx` (tab glyphs).
+Files (step 5): `tabs/conversation-tabs-bar.tsx`, `tabs/conversation-tab.tsx`, `tabs/bookmark-chip.ts`, `tabs/bookmark-items.tsx`, `tabs/bookmark-dialog.tsx`, `apps/web/src/chat/channels/conversation-tabs.ts` (order), `surfaces/surface-icons.tsx` (tab glyphs).
 
 ## Canvas tab (38)
 
@@ -188,7 +188,7 @@ Step 4 (reuse `packages/ui/src/components/feedback/ring-spinner.tsx`).
 | 41 pins | `GET …/conversations/:id/pins`. | Unpin `DEL …/messages/:messageId/pin`. |
 | 30, 43–47 stream | `GET …/conversations/:id/messages?before|after|around` → `MessagePage { messages, members, readCursor, hasOlder, hasNewer, backfilling }`; typing and read hints from `GET /v1/chat/events`. | Read `POST /v1/realtime/read`; typing `POST /v1/realtime/typing`. |
 
-Gaps: adding a tab, huddles, templates, workflows, apps and moving a channel are Slack link-outs (no write routes). Bare URLs in chat text and plain-text mail share one linkifier (`apps/web/src/lib/linkify.ts`, 5 November 2026): a link stops at whitespace, `<`, `>`, `"` and CJK punctuation, drops trailing `.,;:!?'"*_`, keeps a closing `)`, `]` or `}` only when it is balanced inside the URL, must parse as an http(s) URL with a dot, and a `www.` link opens as `https://`. Plain-text mail used to open `www.` links over `http://`, and chat used to drop every closing bracket; no board needed, the link pill is unchanged. A failed "Open in Slack" (message, conversation or workspace link) closes the blank tab it opened and shows the failure toast "Couldn't open the link" with the reason and Retry (5 November 2026; R09 needs it drawn).
+Gaps: adding a tab, huddles, templates, workflows, apps and moving a channel are Slack link-outs (no write routes). Bare URLs in chat text and plain-text mail share one linkifier (`apps/web/src/lib/links/linkify.ts`, 5 November 2026): a link stops at whitespace, `<`, `>`, `"` and CJK punctuation, drops trailing `.,;:!?'"*_`, keeps a closing `)`, `]` or `}` only when it is balanced inside the URL, must parse as an http(s) URL with a dot, and a `www.` link opens as `https://`. Plain-text mail used to open `www.` links over `http://`, and chat used to drop every closing bracket; no board needed, the link pill is unchanged. A failed "Open in Slack" (message, conversation or workspace link) closes the blank tab it opened and shows the failure toast "Couldn't open the link" with the reason and Retry (5 November 2026; R09 needs it drawn).
 
 ## Phase B plan (one agent, in order)
 
@@ -198,7 +198,7 @@ Shared primitives above are done; change them only by adding a variant. `chat-ic
 2. DM, group and self headers (31–33) and menus (32, 34): `group-conversation-menu.tsx`, `channels/conversation-menu.tsx` (Copy submenu), `channels/conversation-commands.ts`.
 3. Stream (30, 45–47): `message-stream.tsx`, `jump-to-unread.tsx` + Esc in `use-chat-keymap.ts`, typing row (`typing-indicator.tsx`, `chat-composer.tsx`, `conversation-screen.tsx`), `thread-summary.tsx` on `Avatar.Stack` with `ink-menu` copy, verify `message-item.tsx` variant A.
 4. Intro and history edge (43, 44): `conversation-intro.tsx`, `self-intro-actions.tsx`, `history-edge.tsx` (skeleton rows, progress track), `history-limit-line.tsx`.
-5. Tab row and bookmarks (36, 37): `tabs/conversation-tabs-bar.tsx` (order, icons, second bookmarks row), `tabs/bookmark-items.tsx`, folder menu, `apps/web/src/chat/conversation-tabs.ts`.
+5. Tab row and bookmarks (36, 37): `tabs/conversation-tabs-bar.tsx` (order, icons, second bookmarks row), `tabs/bookmark-items.tsx`, folder menu, `apps/web/src/chat/channels/conversation-tabs.ts`.
 6. Tab bodies (38, 39, 41, 42): `tabs/canvas-tab.tsx`, `tabs/list-tab.tsx` / `list-table.tsx` / `list-cell.tsx`, `tabs/pins-panel.tsx` + new `tabs/pin-row.tsx`, per-surface `EmptyState` copy, list error Try again.
 7. Gate after each step: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`; one commit per step.
 

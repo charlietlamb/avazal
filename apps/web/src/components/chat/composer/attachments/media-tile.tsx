@@ -1,9 +1,9 @@
 import { ProgressTrack } from "@avazal/ui/components/media/progress-track";
 import { PlayIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import type { AttachmentPreview } from "@/chat/composer/attachment-preview";
-import type { ComposerAttachment } from "@/chat/composer/composer-state";
-import { durationLabel } from "@/chat/video-duration";
+import type { AttachmentPreview } from "@/chat/composer/attachments/attachment-preview";
+import type { ComposerAttachment } from "@/chat/composer/editor/composer-state";
+import { durationLabel } from "@/chat/media/video/video-duration";
 import {
   MEDIA_TILE,
   TILE_SCRIM,

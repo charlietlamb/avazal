@@ -16,9 +16,9 @@ import {
 } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { EVENTS_KEY } from "@/calendar/calendar-queries";
-import { documentsQuery } from "@/documents/documents-queries";
-import { createListeners } from "@/lib/external-store";
-import { INBOX_KEY } from "@/mail/mail-queries";
+import { documentsQuery } from "@/documents/api/documents-queries";
+import { createListeners } from "@/lib/storage/external-store";
+import { INBOX_KEY } from "@/mail/data/mail-queries";
 
 type Summarize = (data: unknown) => readonly SearchSummary[];
 

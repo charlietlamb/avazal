@@ -2,7 +2,7 @@ import type { AiSettings } from "@avazal/schema/mail/ai";
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
 import { useMutation } from "@tanstack/react-query";
-import { SettingsLane } from "@/components/settings/settings-lane";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
   AI_SETTINGS_SCOPE,
   type DraftSettingsActions,

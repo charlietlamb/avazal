@@ -34,8 +34,8 @@ import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
 import { apiHarness } from "./api-client";
-import { jobsSettled } from "./jobs-settled";
-import { API_ORIGIN, accountState, WEB_URL } from "./worker-harness";
+import { jobsSettled } from "./worker/jobs-settled";
+import { API_ORIGIN, accountState, WEB_URL } from "./worker/worker-harness";
 
 const REPLY_SUBJECT = "Re: Pilot contract redlines";
 

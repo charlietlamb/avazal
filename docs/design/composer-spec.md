@@ -17,7 +17,7 @@ Decisions the boards carry:
 
 ## Composition
 
-The composer is the `Composer` compound (`apps/web/src/components/chat/composer/composer.tsx`, one part per file beside it). Parts read one context, `{ state, actions, meta }` (`composer-context.ts`), and never know how state is kept; providers fill it. Variants compose the parts they need.
+The composer is the `Composer` compound (`apps/web/src/components/chat/composer/frame/composer.tsx`, one part per file beside it). Parts read one context, `{ state, actions, meta }` (`composer-context.ts`), and never know how state is kept; providers fill it. Variants compose the parts they need.
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|

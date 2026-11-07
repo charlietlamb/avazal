@@ -3,18 +3,18 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { InviteDialog } from "@/components/settings/members/invite-dialog";
 import {
   MemberLists,
   MemberListsPlaceholder,
 } from "@/components/settings/members/member-lists";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
 import {
   fullOrganizationQuery,
   organizationSettingsQuery,
-} from "@/settings/settings-queries";
-import { useMemberActions } from "@/settings/use-members";
+} from "@/settings/api/settings-queries";
+import { useMemberActions } from "@/settings/members/use-members";
 
 export function MembersSection() {
   const settings = useQuery(organizationSettingsQuery);

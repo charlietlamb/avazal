@@ -1,15 +1,15 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { useQueryClient } from "@tanstack/react-query";
-import { conversationTitle, isDirect } from "@/chat/chat-directory";
-import { conversationQuery } from "@/chat/chat-queries";
+import type { ComposerSubmission } from "@/chat/composer/editor/use-composer-engine";
 import {
   broadcastConfirmTitle,
   broadcastsOf,
   widestBroadcast,
-} from "@/chat/composer/send-checks";
-import type { ComposerSubmission } from "@/chat/composer/use-composer-engine";
+} from "@/chat/composer/sending/send-checks";
+import { conversationQuery } from "@/chat/data/chat-queries";
+import { conversationTitle, isDirect } from "@/chat/directory/chat-directory";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function BroadcastConfirmDialog({
   conversation,

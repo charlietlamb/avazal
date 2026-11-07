@@ -8,9 +8,9 @@ import type {
   TaskView,
 } from "@avazal/schema/tasks/tasks";
 import { createContext, use } from "react";
-import type { NameOf } from "@/tasks/field-keys";
-import type { ViewTab } from "@/tasks/list-views";
-import type { ViewEdit } from "@/tasks/view-edits";
+import type { NameOf } from "@/tasks/filters/field-keys";
+import type { ViewTab } from "@/tasks/views/list-views";
+import type { ViewEdit } from "@/tasks/views/view-edits";
 
 interface SlackViewSave {
   readonly changed: boolean;

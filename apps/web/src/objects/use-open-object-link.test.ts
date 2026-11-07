@@ -6,7 +6,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { Window } from "happy-dom";
-import type { ChatSearchInput } from "@/chat/chat-view";
+import type { ChatSearchInput } from "@/chat/view/chat-view";
 import {
   chatSearchOf,
   openObjectOnClick,

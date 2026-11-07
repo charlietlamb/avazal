@@ -4,9 +4,9 @@ import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { List } from "@avazal/ui/components/list/list";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { sidebarQuery } from "@/chat/chat-queries";
-import { resetSidebarSections } from "@/chat/workspace-api";
-import { SettingsLane } from "@/components/settings/settings-lane";
+import { resetSidebarSections } from "@/chat/api/workspace-api";
+import { sidebarQuery } from "@/chat/data/chat-queries";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function ResetSidebarRow({

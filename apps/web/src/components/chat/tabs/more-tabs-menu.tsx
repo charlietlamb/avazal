@@ -6,8 +6,8 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { Link } from "@tanstack/react-router";
-import { panelSearch } from "@/chat/chat-search-patches";
-import type { TabEntry } from "@/chat/conversation-tabs";
+import type { TabEntry } from "@/chat/channels/conversation-tabs";
+import { panelSearch } from "@/chat/search/chat-search-patches";
 import { MoreTabsFace } from "@/components/chat/tabs/more-tabs-face";
 import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
 

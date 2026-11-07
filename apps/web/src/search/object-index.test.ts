@@ -6,8 +6,8 @@ import type {
 } from "@avazal/schema/refs/object-summary";
 import { QueryClient } from "@tanstack/react-query";
 import { calendarEventsQuery } from "@/calendar/calendar-queries";
-import { documentsQuery } from "@/documents/documents-queries";
-import { inboxQuery } from "@/mail/mail-queries";
+import { documentsQuery } from "@/documents/api/documents-queries";
+import { inboxQuery } from "@/mail/data/mail-queries";
 import { makeObjectIndex } from "@/search/object-index";
 import { mergeFound } from "@/search/use-object-search";
 

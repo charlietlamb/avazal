@@ -2,7 +2,7 @@ import type { DomainHealth } from "@avazal/schema/mail/sending/deliverability";
 import { List } from "@avazal/ui/components/list/list";
 import { useShortAge } from "@avazal/ui/hooks/use-relative-time";
 import { HealthStatePill } from "@/components/settings/sending-health/health-state-pill";
-import { checkedLabel } from "@/settings/health-view";
+import { checkedLabel } from "@/settings/health/health-view";
 
 function CheckedNote({
   checkedAt,

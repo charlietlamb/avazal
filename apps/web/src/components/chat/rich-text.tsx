@@ -3,9 +3,9 @@ import type {
   RichTextBlock,
 } from "@avazal/schema/chat/messages/rich-text";
 import { cn } from "@avazal/ui/lib/utils";
-import { JumboSection } from "@/components/chat/rich/jumbo-section";
-import { ListBlock } from "@/components/chat/rich/list-block";
-import { RichBlock } from "@/components/chat/rich/rich-block";
+import { JumboSection } from "@/components/chat/rich/blocks/jumbo-section";
+import { ListBlock } from "@/components/chat/rich/blocks/list-block";
+import { RichBlock } from "@/components/chat/rich/blocks/rich-block";
 
 const MAX_JUMBO = 23;
 

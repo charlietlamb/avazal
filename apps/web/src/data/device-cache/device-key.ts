@@ -1,6 +1,6 @@
 import { generateKey, importKey } from "@/data/device-cache/seal";
 import { readEntry, writeEntry } from "@/data/device-cache/store";
-import { desktop } from "@/lib/desktop";
+import { desktop } from "@/lib/desktop/desktop";
 
 const WEB_KEY = "key";
 

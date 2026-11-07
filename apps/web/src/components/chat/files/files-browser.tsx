@@ -1,14 +1,14 @@
 import type { FilesPage } from "@avazal/schema/chat/surfaces";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useState } from "react";
-import { filterFiles, groupFiles } from "@/chat/file-kinds";
-import { placeholderFiles } from "@/chat/surface-placeholders";
-import { setSurfacesUi, useSurfacesUi } from "@/chat/surfaces-ui";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { filterFiles, groupFiles } from "@/chat/media/file-kinds";
+import { placeholderFiles } from "@/chat/surfaces/surface-placeholders";
+import { setSurfacesUi, useSurfacesUi } from "@/chat/surfaces/surfaces-ui";
 import { FilePreview } from "@/components/chat/files/file-preview";
 import { FilesEmpty } from "@/components/chat/files/files-empty";
 import { FilesTree } from "@/components/chat/files/files-tree";
 import { useFileLabels } from "@/components/chat/files/use-file-labels";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 
 function Browser({ page }: { readonly page: FilesPage | undefined }) {

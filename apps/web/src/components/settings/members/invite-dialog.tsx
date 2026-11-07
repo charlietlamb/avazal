@@ -4,8 +4,8 @@ import { useStore } from "@tanstack/react-form";
 import {
   INVITE_ROLE_OPTIONS,
   inviteEmailValidator,
-} from "@/settings/invite-form";
-import { useInviteForm } from "@/settings/use-invite-form";
+} from "@/settings/members/invite-form";
+import { useInviteForm } from "@/settings/members/use-invite-form";
 
 export function InviteDialog({
   onClose,

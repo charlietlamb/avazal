@@ -677,7 +677,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `gmailUnreachable`, `dependencyUnreachable` and `calendarUnreachable` throw away the error (`_`) and fail with `ServerUnreachable` (status 502). `errorEnvelope` only logs a response when it is a 500 (`fallback.status === 500 ? unexpected(...)`), so a `Transient { reason }` (for example "calendar responded 503"), `ProviderUnavailable { provider }`, `AuthRevoked` or `EventChanged` from these handlers is never logged anywhere. The calendar `respondToEvent` mapping also turns `AuthRevoked`, `EventChanged` and `RateLimited` into "not reachable" without a trace.
 - Fix: in each mapper, log before failing: `(error) => Effect.logWarning("dependency unreachable").pipe(Effect.annotateLogs({ tag: error._tag, reason: "reason" in error ? error.reason : undefined }), Effect.zipRight(Effect.fail(new ServerUnreachable({...}))))`. Apply the same to `calendarUnreachable` (pass the error through instead of `() =>`). The status codes and bodies stay the same.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/send-errors.test.ts (mapping); logging needs characterisation test
+- Risk: low ; Test: apps/server/tests/send/send-errors.test.ts (mapping); logging needs characterisation test
 - Status: fixed bc3f3879. unreachable() logs the provider error before failing with ServerUnreachable (mail + calendar)
 
 ### SRV-2: An SSE session check fails silently when better-auth errors
@@ -686,7 +686,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `sessionCheck` wraps `auth.api.getSession` in `Effect.tryPromise(...).pipe(..., Effect.orElseSucceed(() => false))`. If the session store throws for a moment (for example a DB blip), the check returns `false`, `Stream.takeWhile(Boolean)` stops the keepalive, and `haltStrategy: "either"` closes every open mail and chat event stream. Nothing is logged. To an operator this looks exactly like a revoked session.
 - Fix: add `Effect.tapErrorCause((cause) => Effect.logWarning("sse session check failed", cause))` before `Effect.orElseSucceed(() => false)`. Keep the fail-closed behaviour.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/access-leaks.integration.test.ts
+- Risk: low ; Test: apps/server/tests/security/access-leaks.integration.test.ts
 - Status: fixed 9da95da3. SSE session check logs a warning before failing closed
 
 ### SRV-3: An OAuth consent-refusal lookup error is swallowed with an empty catch
@@ -695,16 +695,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `consentRefused` calls `await errorUrlOf(state).catch(() => undefined)`. If the `findVerificationValue` DB read fails, the error disappears and the request falls through to `auth.handler`. The user then gets better-auth's generic failure instead of the redirect to their own error page, and no log line exists.
 - Fix: build `errorUrlOf` in `makeFetch` (apps/server/src/app.ts) as `(state) => Runtime.runPromise(runtime)(Effect.tryPromise(() => consentErrorUrl(auth, state)).pipe(Effect.tapErrorCause((c) => Effect.logWarning("consent error url lookup failed", c)), Effect.orElseSucceed(() => undefined)))`. Pass it through `route` to `handleAuth`, and drop the `.catch(() => undefined)` in handler.ts. The fallback stays the same.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/auth-handler.test.ts
+- Risk: low ; Test: apps/server/tests/auth/auth-handler.test.ts
 - Status: fixed 9f8c8419. consent error url lookup runs in the server runtime and logs failures; empty catch removed
 
 ### SRV-4: The SSE wire contract is not shared: the server encodes with ad-hoc JSON and the web keeps its own copy
 - Severity: medium
-- Files: apps/server/src/routes/chat/events.ts:23, apps/server/src/routes/chat/events.ts:26, apps/server/src/routes/mail/events.ts:23, apps/web/src/chat/chat-feed.ts:15, apps/web/src/chat/chat-feed.ts:20, apps/web/src/chat/chat-feed.ts:25, packages/schema/src/mail.ts:44
+- Files: apps/server/src/routes/chat/events.ts:23, apps/server/src/routes/chat/events.ts:26, apps/server/src/routes/mail/events.ts:23, apps/web/src/chat/data/chat-feed.ts:15, apps/web/src/chat/data/chat-feed.ts:20, apps/web/src/chat/data/chat-feed.ts:25, packages/schema/src/mail.ts:44
 - Problem: the chat hint lines (`{workspaceId, seq}`, the `typing` payload and the `presence` envelope) are written with `JSON.stringify` on hand-built objects. The web declares its own `ChangedHint`, `PresenceEvent` and `TypingEvent` schemas in apps/web, so the server and client contracts can drift without a type error. On the mail side, `MailHint` already exists in packages/schema, but the server still writes `JSON.stringify({ accountId, seq })` instead of encoding through it.
-- Fix: move `ChangedHint`, `PresenceEvent` and `TypingEvent` from apps/web/src/chat/chat-feed.ts into packages/schema/src/chat/chat.ts, next to `Presence`, and import them in chat-feed.ts. In routes/chat/events.ts, encode each line with `Schema.encodeSync(<schema>)` before `JSON.stringify`. In routes/mail/events.ts, use `Schema.encodeSync(MailHint)` for the `Changed` line. The bytes on the wire stay the same.
-- Crosses areas: yes (WEB: apps/web/src/chat/chat-feed.ts)
-- Risk: low ; Test: apps/server/tests/chat-events-stream.test.ts, apps/server/tests/mail-event-stream.test.ts
+- Fix: move `ChangedHint`, `PresenceEvent` and `TypingEvent` from apps/web/src/chat/data/chat-feed.ts into packages/schema/src/chat/chat.ts, next to `Presence`, and import them in chat-feed.ts. In routes/chat/events.ts, encode each line with `Schema.encodeSync(<schema>)` before `JSON.stringify`. In routes/mail/events.ts, use `Schema.encodeSync(MailHint)` for the `Changed` line. The bytes on the wire stay the same.
+- Crosses areas: yes (WEB: apps/web/src/chat/data/chat-feed.ts)
+- Risk: low ; Test: apps/server/tests/chat/realtime/chat-events-stream.test.ts, apps/server/tests/mail/mail-event-stream.test.ts
 - Status: duplicate of DB-3
 
 ### SRV-5: The thread-detail handler builds the view in the route
@@ -713,7 +713,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: the `thread` handler runs a four-step workflow: ensure bodies, load the thread, look up delivery failures for messages the owner sent, then rewrite image links in every message's HTML. This is domain composition living in the HTTP layer, against the "handler code thin" rule. No other caller can get the same view.
 - Fix: add `Inbox.threadView(member, threadId)` (or a small `ThreadView` service in packages/ai next to `Inbox`) that holds lines 36-55 unchanged. The handler then becomes `found`/NotFound plus a span.
 - Crosses areas: yes (packages/ai)
-- Risk: low ; Test: apps/server/tests/inbox.integration.test.ts
+- Risk: low ; Test: apps/server/tests/mail/inbox.integration.test.ts
 - Status: fixed 27a66928. ThreadView.open in packages/ai builds the thread detail; handler only maps NotFound
 
 ### SRV-6: Calendar event detail does attendee filtering and response shaping in the route
@@ -722,7 +722,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `otherPeople` (who counts as "other" given `self` and organizer) and the hand-built `EventDetail` response (picking calendar summary and color, then attaching the latest thread) are domain logic in the route file. That logic is untested at the unit level.
 - Fix: move `otherPeople` and the shaping into `CalendarReads` (for example `reads.eventDetail(member, eventId)`, which takes `ContactBook` as a dependency) or a small calendar service. The handler then becomes NotFound-on-undefined plus a span.
 - Crosses areas: yes (packages/calendar)
-- Risk: low ; Test: apps/server/tests/calendar-api.integration.test.ts has no eventDetail case, so this needs a characterisation test
+- Risk: low ; Test: apps/server/tests/calendar/calendar-api.integration.test.ts has no eventDetail case, so this needs a characterisation test
 - Status: fixed 0c63ff4c. EventDetails.open in packages/calendar with tested otherPeople; event detail integration case added
 
 ### SRV-7: The mail reimport rule and job enqueue live in the route
@@ -740,7 +740,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `requestPermission` decodes `MailAccountId` by hand, reads `Clock` to build a `Date`, and calls the `MailAccounts` repository (packages/mail/src/repositories) straight from the handler. `verdict` chains `Compose.preview` or `ReplySender.preview` into `SendVerdicts.review`, including the `takenSlots` and timeZone selection. Both are workflows, not transport.
 - Fix: put `requestPermission(member, accountId?: string)` on a mail service (for example `MailSettings`) that reads `Clock` and decodes the id. Put `verdictFor(member, request)` on `SendVerdicts` or a new deliverability service, with the preview error maps staying in routes/mail/errors.ts. Handlers keep only the error mapping and spans.
 - Crosses areas: yes (packages/ai, packages/mail, packages/deliverability)
-- Risk: low ; Test: apps/server/tests/send-checks.integration.test.ts, apps/server/tests/postmaster.integration.test.ts
+- Risk: low ; Test: apps/server/tests/send/send-checks.integration.test.ts, apps/server/tests/deliverability/postmaster.integration.test.ts
 - Status: fixed 8ccc9082. MailSettings.requestPermission and DraftVerdicts.verdictFor; handlers keep error mapping; not-found verdict cases added
 
 ### SRV-9: Raw Drizzle SQL in apps/server adapters and the change-requests service
@@ -749,16 +749,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: the server app queries `chat_conversation`, `chat_account` joined with `account`, and `user` directly. Persistence for these tables lives in packages/chat and packages/auth repositories. The `ne(chatAccount.status, "revoked")` filter is repeated from packages/chat/src/repositories/accounts/chat-deletion.ts:228 and packages/chat-sync/src/services/sync-store.ts:258. document-source-identity.ts is also 184 lines and mixes service wiring, SQL and scope parsing.
 - Fix: add repository methods: `ChatAccounts.liveIdsOf(member)` (member-accounts), `ChatLookups.conversationWorkspace(member, conversationId)` and `ChatAccounts.authScopeOf(member, accountId)` (document-source-identity), and a user-profile lookup in packages/auth (change-requests `requesterOf`). Have the adapters call them and keep the same error mapping.
 - Crosses areas: yes (packages/chat, packages/auth)
-- Risk: medium ; Test: apps/server/tests/document-source-identity.integration.test.ts, apps/server/tests/membership.integration.test.ts, apps/server/tests/change-requests-api.integration.test.ts
+- Risk: medium ; Test: apps/server/tests/documents/document-source-identity.integration.test.ts, apps/server/tests/auth/membership.integration.test.ts, apps/server/tests/change-requests-api.integration.test.ts
 - Status: fixed 93b08f6c. ChatLookups.conversationWorkspace/authScopeOf back document-source-identity (same DocumentStorageFailed mapping); change-requests uses @avazal/auth/member-queries findUser; member-accounts already used chat-sync member-chat-accounts
 
 ### SRV-10: Slack scope-string parsing is copied in four places with different separators
 - Severity: medium
 - Files: apps/server/src/adapters/document-source-identity.ts:42, apps/server/src/adapters/document-source-identity.ts:153, packages/chat-sync/src/services/surfaces/chat-featured-workflows.ts:16, packages/chat-sync/src/services/connections/chat-connect-invites.ts:16, packages/chat/src/domain/operation-availability.ts:9
 - Problem: each file declares its own `SCOPE_SEPARATOR` (`/[\s,]+/` here, `/[ ,]+/` elsewhere) and splits or `.includes` the Slack scope string by hand. packages/slack/src/auth/scopes.ts already owns the scope list but has no parser.
-- Fix: export `grantedSlackScopes(scope: string | null): ReadonlySet<string>` (split on `/[\s,]+/`, filter empty) from packages/slack/src/scopes.ts. Replace the four copies with `grantedSlackScopes(x).has("canvases:write")` and the like.
+- Fix: export `grantedSlackScopes(scope: string | null): ReadonlySet<string>` (split on `/[\s,]+/`, filter empty) from packages/slack/src/auth/scopes.ts. Replace the four copies with `grantedSlackScopes(x).has("canvases:write")` and the like.
 - Crosses areas: yes (packages/chat, packages/chat-sync, packages/slack)
-- Risk: low ; Test: apps/server/tests/document-source-identity.integration.test.ts, apps/server/tests/chat-connect* / chat-write-api.integration.test.ts
+- Risk: low ; Test: apps/server/tests/documents/document-source-identity.integration.test.ts, apps/server/tests/chat-connect* / chat-write-api.integration.test.ts
 - Status: duplicate of X-5. X-5 (db3d5901) already replaced every scope-string copy, document-source-identity included, with @avazal/schema/oauth-scope scopeSet/scopeList
 
 ### SRV-11: HTTP error helpers are owned by mail/ but used across features, and NotFound helpers are duplicated
@@ -767,7 +767,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: calendar imports `dependencyUnreachable` from `./mail/provider-errors` and defines its own `calendarUnreachable` with the same shape as `gmailUnreachable`. chat/workspaces.ts redefines `notFound` with a body identical to provider-errors.ts:37. chat-errors.ts builds `new HttpApiError.NotFound()` inline three times. contacts.ts:31 hand-rolls the same Option-to-NotFound conversion as `found`.
 - Fix: create apps/server/src/http/api-errors.ts with `notFound`, `found` and `unreachable(service: string)` (the logging version from SRV-1). Move them out of mail/provider-errors.ts and chat/chat-errors.ts, and import them everywhere listed. Keep the mail-specific maps (`gmailFailures`, `sendFailures`) in mail/.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/send-errors.test.ts, apps/server/tests/routes.test.ts
+- Risk: low ; Test: apps/server/tests/send/send-errors.test.ts, apps/server/tests/routes.test.ts
 - Status: fixed bc3f3879. notFound/found/unreachable/dependencyUnreachable moved to http/api-errors.ts
 
 ### SRV-12: The layers module imports a service from routes/
@@ -776,12 +776,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `PushVerifier` is a `Context.Tag` service with its own `Config` layer, but it lives under routes/webhooks. infrastructure.ts therefore depends on the routes tree, which inverts the layers → routes direction that every other service follows (adapters/*).
 - Fix: move push-verifier.ts to apps/server/src/adapters/push-verifier.ts and update the two imports (routes/webhooks/google.ts, layers/infrastructure.ts) plus its test import.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/gmail-webhook.integration.test.ts
+- Risk: low ; Test: apps/server/tests/gmail/gmail-webhook.integration.test.ts
 - Status: fixed 479c4945. push-verifier.ts moved from routes/webhooks to adapters
 
 ### SRV-13: Route-group layers reuse the names of service layers
 - Severity: low
-- Files: apps/server/src/routes/calendar.ts:34, apps/server/src/routes/refs.ts:8, apps/server/src/routes/scheduling.ts:12, apps/server/src/routes/mail/inbox.ts:14, apps/server/src/routes/mail/compose.ts:15, apps/server/src/routes/mail/drafts.ts:11, apps/server/src/routes/mail/outbox.ts:10, apps/server/src/routes/settings/mail.ts:12, apps/server/src/routes/settings/sending-health.ts:27, apps/server/src/routes/chat/events.ts:47, apps/server/src/routes/chat/channels.ts:10, apps/server/src/routes/chat/search.ts:8, apps/server/src/routes/chat/surfaces.ts:34
+- Files: apps/server/src/routes/calendar.ts:34, apps/server/src/routes/refs.ts:8, apps/server/src/routes/scheduling.ts:12, apps/server/src/routes/mail/inbox.ts:14, apps/server/src/routes/mail/compose.ts:15, apps/server/src/routes/mail/drafts.ts:11, apps/server/src/routes/mail/outbox.ts:10, apps/server/src/routes/settings/mail.ts:12, apps/server/src/routes/settings/sending-health.ts:27, apps/server/src/routes/chat/events.ts:47, apps/server/src/routes/chat/channels.ts:10, apps/server/src/routes/chat/messages/search.ts:8, apps/server/src/routes/chat/surfaces.ts:34
 - Problem: 13 route groups export the same identifier as a service layer: `CalendarLive`, `RefsLive` and `SchedulingLive` in apps/server/src/layers; `InboxLive`, `ComposeLive`, `DraftsLive` and `MailSettingsLive` in packages/ai; `OutboxLive` in packages/mail; `SendingHealthLive` in packages/deliverability; `ChatEventsLive`, `ChatChannelsLive`, `ChatSearchLive` and `ChatSurfacesLive` in packages/chat*. Other groups use the `*ApiLive` suffix (`DocumentsApiLive`, `ChangeRequestsApiLive`), so grep and auto-import pick the wrong layer.
 - Fix: rename every `HttpApiBuilder.group` export to `<Name>ApiLive` and update apps/server/src/routes/api.ts. Rename file by file and run typecheck, per code-standards "Renaming Across Files".
 - Crosses areas: no
@@ -794,7 +794,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `inbox.thread` is typed `Effect<ThreadDetail | undefined>` (error `never`), so `.pipe(Effect.orDie)` does nothing. `Math.max(urlParams.limit, 1)` is dead because the URL param schema is already `Schema.int(), Schema.positive()`.
 - Fix: remove `.pipe(Effect.orDie)` at line 39. Change line 29 to `Math.min(urlParams.limit, MAX_THREADS)`.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/inbox.integration.test.ts
+- Risk: low ; Test: apps/server/tests/mail/inbox.integration.test.ts
 - Status: fixed 2aeca6a3. removed no-op orDie and dead Math.max clamp in inbox routes
 
 ### SRV-15: The API handler builds a second Membership instance
@@ -803,7 +803,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `AppLive` already provides `Membership` (`DocumentsFeatureLive` uses provideMerge on `MembershipLive`), and `makeApiHandler` runs inside that context. `ApiLive` still adds `Layer.provide(MembershipLive)`, and because `Layer.build` uses a fresh memo map, this builds a separate `Membership` used only by `AuthenticationLive`.
 - Fix: delete `Layer.provide(MembershipLive)` and its import from api.ts. `AuthenticationLive` then resolves `Membership` from the surrounding app context, like `Auth` and `Billing` already do.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/authentication.integration.test.ts, apps/server/tests/routes.test.ts
+- Risk: low ; Test: apps/server/tests/auth/authentication.integration.test.ts, apps/server/tests/routes.test.ts
 - Status: fixed 011d25d8. API handler reuses the app's Membership instead of building a second one
 
 ### SRV-16: Dev sign-in uses try/catch around promises
@@ -817,11 +817,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRV-17: The message-cursor helper is misplaced in file-response.ts
 - Severity: low
-- Files: apps/server/src/routes/chat/file-response.ts:83, apps/server/src/routes/chat/read.ts:70
+- Files: apps/server/src/routes/chat/files/file-response.ts:83, apps/server/src/routes/chat/messages/read.ts:70
 - Problem: `messageCursor` builds the pagination cursor for `reads.messages` and has nothing to do with file responses, so file-response.ts has two reasons to change.
 - Fix: move `messageCursor` into routes/chat/read.ts, its only caller, as a non-exported const.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/chat-read-api.integration.test.ts
+- Risk: low ; Test: apps/server/tests/chat/chat-read-api.integration.test.ts
 - Status: fixed dd298aba. messageCursor moved into routes/chat/read.ts
 
 
@@ -833,7 +833,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `MailWorkerLive` wraps its handler in `finishWhenScopeDestroyed`, so a job that hits a `KeyDestroyed` defect is acked as Done. `AiWorkerLive.run` does not. `SealedTables.seal` throws `KeyDestroyed` as a defect when the scope's keys are gone. Classify loads facts, calls the model, then calls `writeClassification`, which seals. Draft writes seal too. If the account's key is destroyed while that is running, the AI job dies and SQS redelivers it until it lands in the DLQ.
 - Fix: in `ai-worker-live.ts`, pipe the `run` generator through `finishWhenScopeDestroyed` (the same import `worker-live.ts` uses) before it is handed to `lane.consume`.
 - Crosses areas: no
-- Risk: low ; Test: extend apps/server/tests/key-lifecycle.integration.test.ts (it already checks `finishWhenScopeDestroyed` for late mail jobs) with an AI job that seals after the scope is destroyed
+- Risk: low ; Test: extend apps/server/tests/keys/key-lifecycle.integration.test.ts (it already checks `finishWhenScopeDestroyed` for late mail jobs) with an AI job that seals after the scope is destroyed
 - Status: fixed 19525471. AI worker wraps its handler in finishWhenScopeDestroyed; unit test added
 
 ### WRK-2: Document worker logs failures without the cause
@@ -842,7 +842,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `keepRunning` catches every non-interrupt cause and calls `Effect.logWarning(message)` with no cause attached. Every failure or defect from `DocumentSync.recover()` and `refreshAll()` leaves only "document operation recovery failed" or "document refresh failed" in the log. The error itself is lost.
 - Fix: change the handler to `Effect.logWarning(message, cause)`, the shape `gmail-pull.ts:191` already uses. Better still, move the "keep running unless interrupted" combinator into one module under `src/worker/` and use it in both `document-worker.ts` and `gmail-pull.ts:188-192` (see WRK-9).
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/document-worker.test.ts (covers that the loop survives defects; add a log assertion if wanted)
+- Risk: low ; Test: apps/server/tests/documents/document-worker.test.ts (covers that the loop survives defects; add a log assertion if wanted)
 - Status: fixed b39a9a64. document worker logs failures with their cause
 
 ### WRK-3: Pub/Sub pull acks undecodable Gmail notifications without logging them
@@ -851,7 +851,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `pullOnce` drops undecodable messages with `Option.toArray(decodeGmailNotification(...))` and then acks every `ackId`. A malformed or changed notification is lost with no trace. The push webhook handles the same payload by logging `"gmail push payload undecodable"`.
 - Fix: split `receivedMessages` into decoded and undecodable. Before acking, call `Effect.logWarning("gmail pull payload undecodable")`, annotated with the count or the ackIds (not the data). Keep acking all of them so delivery semantics do not change.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/gmail-pull.integration.test.ts
+- Risk: low ; Test: apps/server/tests/gmail/gmail-pull.integration.test.ts
 - Status: fixed e0dce44a. gmail pull logs undecodable notifications (count) before acking; integration test added
 
 ### WRK-4: The dev seed reseeds the sandbox on any defect, not only on key failures
@@ -905,7 +905,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: both files build the same `catchAllCause(cause => isInterruptedOnly ? interrupt : log)` plus repeat loop. They have already drifted: the document worker drops the cause (WRK-2) and the Pub/Sub worker keeps it.
 - Fix: put one `keepRunning(message)` combinator in `src/worker/keep-running.ts` that logs with the cause and re-raises interrupts. Use it in both places.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/document-worker.test.ts, apps/server/tests/gmail-pull.integration.test.ts
+- Risk: low ; Test: apps/server/tests/documents/document-worker.test.ts, apps/server/tests/gmail/gmail-pull.integration.test.ts
 - Status: fixed b39a9a64. one keepRunning combinator in src/worker/keep-running.ts used by document worker and gmail pull
 
 ### WRK-10: `perf/push-signer.ts` copies the testing PubSubSigner
@@ -932,7 +932,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `MimePart` and `MimeHeader` restate `MessagePart` and its `Header` from `@avazal/gmail/wire`. `seedBody` then runs `Schema.decodeUnknownSync(Message)` on an object the code just built, only to get the decoded type.
 - Fix: type the builders' return as `MessagePart` from `@avazal/gmail/wire` and delete `MimePart` and `MimeHeader`. In `seedBody`, build the `Message` value directly (`{ id, threadId, labelIds: [], snippet, internalDate: 0, payload }`) and drop the runtime decode.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/thread-bodies.integration.test.ts, apps/server/tests/dev-sandbox.integration.test.ts
+- Risk: low ; Test: apps/server/tests/mail/thread-bodies.integration.test.ts, apps/server/tests/dev-sandbox.integration.test.ts
 - Status: fixed 7ca38bc0. seed MIME builders typed as gmail wire MessagePart; seedBody builds Message without decoding
 
 ### WRK-13: The chat sandbox provider copies the `plain` builder and its own `unavailable`
@@ -941,7 +941,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `plain` is the same as `plain` in `@avazal/testing/chat-board-builders`, which this folder already imports (`chat-sandbox-surfaces.ts`, `seed/chat/bulk.ts`). `openDm` rebuilds the same `Rejected` that the `unavailable` constant two screens above already holds.
 - Fix: import `plain` from `@avazal/testing/chat-board-builders` and delete the local copy. Set `openDm: () => unavailable`.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/chat-write-api.integration.test.ts
+- Risk: low ; Test: apps/server/tests/chat/chat-write-api.integration.test.ts
 - Status: fixed c2496ac9. sandbox provider imports plain from chat-board-builders; openDm reuses unavailable
 
 ### WRK-14: Dead key-job branch in `groupOfJob`
@@ -950,7 +950,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `run` returns early for `isKeyJob(job)` with its own `annotateLogs({ group: keyGroupOf(job) })`. `groupOfJob` is called only after that, so its `isKeyJob` branch can never run.
 - Fix: drop the `isKeyJob` branch from `groupOfJob` and narrow its parameter to `Exclude<typeof WorkerJob.Type, KeyJob>`.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/key-rotation-job.integration.test.ts
+- Risk: low ; Test: apps/server/tests/keys/key-rotation-job.integration.test.ts
 - Status: fixed 519606d8. dropped unreachable key-job branch; groupOfJob takes non-key jobs
 
 ### WRK-15: `GmailPullConfigShape` is exported but used only in its own file
@@ -977,7 +977,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: two independent queries run through `Promise.all` inside one `Effect.promise`, which the code standards ban, and the pair cannot be traced or interrupted separately.
 - Fix: `Effect.all([Effect.promise(() => mailQuery), Effect.promise(() => chatQuery)], { concurrency: 2 })`.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/sandbox-connections.test.ts
+- Risk: low ; Test: apps/server/tests/auth/sandbox-connections.test.ts
 - Status: fixed 125004e7. Promise.all replaced with Effect.all of two Effect.promise
 
 ### WRK-18: The membership diagnostic re-implements `isJoinedRow`
@@ -1022,7 +1022,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: the file holds the shared state and timestamp generator, about 185 lines of `ChatSession` methods, and the provider-level `act`/`linkOut`. It is past the 200-line limit. Surfaces were already split out into `chat-sandbox-surfaces.ts`.
 - Fix: move `session(self)` with `send`, `schedule` and `upload` into `chat-sandbox-session.ts`, which takes the state `Ref` and `nextMicros`, the same way `makeSandboxSurfaces` is split out. Keep the provider object in the current file.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/chat-write-api.integration.test.ts
+- Risk: low ; Test: apps/server/tests/chat/chat-write-api.integration.test.ts
 - Status: fixed 4fd21041. sandbox session split into chat-sandbox-session/-message/-pending; provider file 87 lines
 
 
@@ -1030,29 +1030,29 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-1: Outbox settle-grace and lease tests race the wall clock
 - Severity: high
-- Files: apps/server/tests/outbox.integration.test.ts:625-646, apps/server/tests/outbox.integration.test.ts:228-235, apps/server/tests/worker-harness.ts:191-199, packages/mail/src/services/outbox/outbox.ts:291-305
+- Files: apps/server/tests/send/outbox.integration.test.ts:625-646, apps/server/tests/send/outbox.integration.test.ts:228-235, apps/server/tests/worker/worker-harness.ts:191-199, packages/mail/src/services/outbox/outbox.ts:291-305
 - Problem: The "crash after the sent write" test captures `now`, finishes the row at `now`, runs `compose.get` + a first `outbox.sweep()` and expects the draft to still exist (`withinGrace` is `Right`), then `wait(300)` against a 200 ms `settleGrace`. `sweep` settles rows older than `Clock.now - settleGrace`, so if the DB round trips between `finish` and the first sweep take over 200 ms (CI load), the draft is deleted early and the test fails. The lease test likewise sleeps a real 2.1 s (`wait(lease + 100)`) even though `claim` takes an explicit timestamp.
 - Fix: Run both bodies under the existing `underClock` / `TestClock` pattern already used in the same file (lines 334-345, 716): `TestClock.setTime(AT)`, claim/finish with `new Date(AT)`, sweep, then `TestClock.adjust(TEST_OUTBOX_CONFIG.settleGrace)` (plus 1 ms) and sweep again. Do the same for the lease case with `TestClock.adjust(TEST_OUTBOX_CONFIG.lease)`. Then remove both `wait` calls.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/outbox.integration.test.ts
+- Risk: low ; Test: apps/server/tests/send/outbox.integration.test.ts
 - Status: fixed ba121b3b. outbox lease and settle-grace tests run under TestClock started at now; wall-clock waits removed
 
 ### SRVT-2: Gmail pull silently drops and acks undecodable Pub/Sub messages
 - Severity: high
-- Files: apps/server/src/worker/gmail-pull.ts:150-163, apps/server/src/routes/webhooks/google.ts:22-25, apps/server/tests/gmail-pull.integration.test.ts:105
+- Files: apps/server/src/worker/gmail-pull.ts:150-163, apps/server/src/routes/webhooks/google.ts:22-25, apps/server/tests/gmail/gmail-pull.integration.test.ts:105
 - Problem: `pullOnce` runs `Option.toArray(decodeGmailNotification(...))`, so a message that fails to decode is dropped with no log, and its `ackId` is still acknowledged. If Google changes the payload shape, every notification disappears with no signal. The push webhook logs `gmail push payload undecodable` for the same case, so the two paths are inconsistent. The only gmail-pull test covers the happy path.
 - Fix: Before notifying, split the received messages into decoded and undecodable. Log `Effect.logWarning("gmail pull payload undecodable")` with the `ackId` count as an annotation, keep acking them as today, and notify only the decoded ones. In gmail-pull.integration.test.ts, add a case where `PubSubFake.publish` receives a non-JSON body. Assert that the message is acked and that no `mail_event` rows are written.
 - Crosses areas: no
-- Risk: low ; Test: needs characterisation test (extend apps/server/tests/gmail-pull.integration.test.ts)
+- Risk: low ; Test: needs characterisation test (extend apps/server/tests/gmail/gmail-pull.integration.test.ts)
 - Status: duplicate of WRK-3
 
 ### SRVT-3: Leaving a workspace never tests that the member's Slack accounts are disconnected
 - Severity: medium
-- Files: apps/server/src/adapters/member-accounts.ts:23-49, apps/server/tests/membership.integration.test.ts:168-215
+- Files: apps/server/src/adapters/member-accounts.ts:23-49, apps/server/tests/auth/membership.integration.test.ts:168-215
 - Problem: `MemberAccountsLive.deactivate` disconnects mailboxes and then every non-revoked `chat_account` the departing member owns. The membership test only seeds a mail account and asserts `Disconnected`. Nothing tests the chat branch, so a regression would leave a departed member's Slack token live inside the workspace (an access leak). The adapter also runs its own drizzle query against `chat_account`, while similar queries live in packages/chat and packages/chat-sync repositories.
 - Fix: In the "leaving records the departure" test, connect Slack for the leaver with `connectSlack` from chat-write-harness.ts and assert the `chat_account.status` after `/organization/leave`. Then move `connectedChatAccounts` behind `ChatDisconnect` or a chat-sync repository method, so the adapter only orchestrates.
 - Crosses areas: yes (packages/chat-sync for the repository move)
-- Risk: low ; Test: needs characterisation test (apps/server/tests/membership.integration.test.ts)
+- Risk: low ; Test: needs characterisation test (apps/server/tests/auth/membership.integration.test.ts)
 - Status: fixed e52ace4c. membership test links Slack for the leaver and asserts the chat account is removed on leave; moving connectedChatAccounts into chat-sync deferred: crosses CSYNC (same move as SRV-9)
 
 ### SRVT-4: Chat link rejection mapping has no test anywhere
@@ -1066,16 +1066,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-5: Wall-clock latency budgets asserted inside integration tests
 - Severity: medium
-- Files: apps/server/tests/first-run.integration.test.ts:37-38,221-260,306-331, apps/server/tests/chat-realtime.integration.test.ts:145-146, apps/server/tests/send-api.integration.test.ts:38,52-53, apps/server/tests/ramp.integration.test.ts:64,89-104
+- Files: apps/server/tests/gmail/first-run.integration.test.ts:37-38,221-260,306-331, apps/server/tests/chat/realtime/chat-realtime.integration.test.ts:145-146, apps/server/tests/send/send-api.integration.test.ts:38,52-53, apps/server/tests/deliverability/ramp.integration.test.ts:64,89-104
 - Problem: Several tests assert on real elapsed time: first-run within 10 s or 2 s (`Date.now()`), chat realtime within 1 s, and the send-api undo window under `UNDO + 1500 ms`. These fail under CI load even when the behaviour is correct. The ramp test derives `startOfDay` from `Date.now()` before sending 21 messages, so it fails if a run crosses UTC midnight.
 - Fix: Keep the functional assertions (ordering, content, status) and move the latency budgets into the existing perf lanes (`apps/server/scripts/perf/*`, `perf:sync`, `perf:push`), which already measure these paths. The chat-realtime test already logs `chat realtime latency`, so the lane can read that. For ramp, compute `startOfDay` from the response's `sendAt`, which is server-clock based, instead of from `Date.now()`.
 - Crosses areas: no
-- Risk: medium (drops the in-suite latency guard) ; Test: apps/server/tests/first-run.integration.test.ts, chat-realtime.integration.test.ts
+- Risk: medium (drops the in-suite latency guard) ; Test: apps/server/tests/gmail/first-run.integration.test.ts, chat-realtime.integration.test.ts
 - Status: fixed bcb758e1. ramp test anchors startOfDay on the server's sendAt; moving the first-run/chat-realtime/send-api latency budgets into the perf lanes deferred: crosses WRK (apps/server/scripts/perf)
 
 ### SRVT-6: `eventually` / `wait` are hand-rolled and copied across packages
 - Severity: medium
-- Files: apps/server/tests/worker-harness.ts:285-307, packages/ai/tests/pipeline/pipeline.integration.test.ts:26-46, packages/jobs/tests/job-queue.integration.test.ts:16-28, packages/jobs/tests/standard-queue.integration.test.ts:28, packages/jobs/tests/queue-restart.integration.test.ts:17, apps/server/tests/outbox-rows.ts:118-137
+- Files: apps/server/tests/worker/worker-harness.ts:285-307, packages/ai/tests/pipeline/pipeline.integration.test.ts:26-46, packages/jobs/tests/job-queue.integration.test.ts:16-28, packages/jobs/tests/standard-queue.integration.test.ts:28, packages/jobs/tests/queue-restart.integration.test.ts:17, apps/server/tests/send/outbox-rows.ts:118-137
 - Problem: Five copies of `wait = Effect.promise(() => new Promise(r => setTimeout(r, ms)))` and three copies of a `for(;;)` / `while` polling loop exist, each timed with `Date.now()`. Every one of them is something Effect provides directly (`Effect.sleep`, `Effect.repeat` with `Schedule`, `Effect.timeout`).
 - Fix: Add `packages/testing/src/eventually.ts` (export `./eventually`) that implements `eventually(probe, done, timeout)` as `probe.pipe(Effect.repeat({ until: done, schedule: Schedule.spaced("100 millis") }), Effect.timeoutFail(...))` and keeps the same die message. Point worker-harness, packages/ai and packages/jobs at it. Replace each `wait(n)` with `Effect.sleep(Duration.millis(n))` and delete the local copies.
 - Crosses areas: yes (packages/testing, packages/ai, packages/jobs)
@@ -1084,7 +1084,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-7: The "unused push verifier" API harness is rebuilt in six files
 - Severity: medium
-- Files: apps/server/tests/inbox.integration.test.ts:21-32, apps/server/tests/labels.integration.test.ts:22-33, apps/server/tests/thread-bodies.integration.test.ts:29-40, apps/server/tests/refs-api.integration.test.ts:24-35, apps/server/tests/dev-sandbox.integration.test.ts:41-54, apps/server/tests/first-run.integration.test.ts:55-65, apps/server/tests/api-client.ts:16-30
+- Files: apps/server/tests/mail/inbox.integration.test.ts:21-32, apps/server/tests/mail/labels.integration.test.ts:22-33, apps/server/tests/mail/thread-bodies.integration.test.ts:29-40, apps/server/tests/refs-api.integration.test.ts:24-35, apps/server/tests/dev-sandbox.integration.test.ts:41-54, apps/server/tests/gmail/first-run.integration.test.ts:55-65, apps/server/tests/api-client.ts:16-30
 - Problem: Each of these files rebuilds `WorkerHarness` plus a `makePushVerifier({jwksUrl: "http://127.0.0.1:9/certs", audience: "unused", ...})` layer by hand. That is exactly `ApiHarness`, or `apiHarness({ enabled })` in dev-sandbox, which api-client.ts already exports.
 - Fix: Replace the local `Harness` with `ApiHarness` in inbox, labels, thread-bodies and refs-api, and use `apiHarness({ enabled })` in dev-sandbox. Export `UnusedPushVerifier` from api-client.ts and use it in first-run's `harness`. Drop the now-unused `makePushVerifier` and `PushVerifier` imports.
 - Crosses areas: no
@@ -1093,7 +1093,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-8: Browser-session bootstrapping and origin constants are copied into ~20 files
 - Severity: medium
-- Files: apps/server/tests/worker-harness.ts:68-69,325-336, apps/server/tests/access.integration.test.ts:12-24, apps/server/tests/access-leaks.integration.test.ts:17-33, apps/server/tests/authentication.integration.test.ts:17-27, apps/server/tests/organization.integration.test.ts:23-35, apps/server/tests/scheduling-preferences.integration.test.ts:9-22, apps/server/tests/change-requests-api.integration.test.ts:10-62, apps/server/tests/membership.integration.test.ts:24-29, apps/server/tests/compose.integration.test.ts:70-74, apps/server/tests/chat-slack-identity.integration.test.ts:15-29, apps/server/tests/chat-write-harness.ts:27,36-48, apps/server/tests/send-api-calls.ts:5-6
+- Files: apps/server/tests/worker/worker-harness.ts:68-69,325-336, apps/server/tests/auth/access.integration.test.ts:12-24, apps/server/tests/security/access-leaks.integration.test.ts:17-33, apps/server/tests/auth/authentication.integration.test.ts:17-27, apps/server/tests/auth/organization.integration.test.ts:23-35, apps/server/tests/calendar/scheduling-preferences.integration.test.ts:9-22, apps/server/tests/change-requests-api.integration.test.ts:10-62, apps/server/tests/auth/membership.integration.test.ts:24-29, apps/server/tests/send/compose.integration.test.ts:70-74, apps/server/tests/chat/import/chat-slack-identity.integration.test.ts:15-29, apps/server/tests/chat/chat-write-harness.ts:27,36-48, apps/server/tests/send/send-api-calls.ts:5-6
 - Problem: `"http://127.0.0.1:3003"` and `"http://localhost:3005"` are redeclared 23 times (compose.ts inlines them). `browserSession((r) => auth.handler(r), API_ORIGIN, WEB_URL)` is rebuilt in 12 places. `access-leaks.ownerOf` is a byte-for-byte copy of `access.ownerOf`. The Slack consent dance (`oauth2/link` → follow consent → callback) exists twice: `linkSlack` in chat-write-harness and `finishConsent` in chat-slack-identity.
 - Fix: Export `API_ORIGIN`, `WEB_URL` and an `authSession = Effect.map(Auth, auth => browserSession(r => auth.handler(r), API_ORIGIN, WEB_URL))` from worker-harness.ts, which already defines and uses these internally. Replace the local copies with these exports. Export `linkSlack` from chat-write-harness and reuse it in chat-slack-identity.
 - Crosses areas: no
@@ -1102,7 +1102,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-9: `signUpWithSession` throws away the Member, so ~10 files re-query it by email
 - Severity: medium
-- Files: apps/server/tests/worker-harness.ts:323-336, apps/server/tests/chat-read-harness.ts:26-40, apps/server/tests/chat-write-harness.ts:77-90,195-205, apps/server/tests/contacts-api.integration.test.ts:32-46, apps/server/tests/contacts-search.integration.test.ts:15-26, apps/server/tests/compose.integration.test.ts:85-94, apps/server/tests/key-lifecycle.integration.test.ts:25-45, apps/server/tests/first-run.integration.test.ts:130-140, apps/server/tests/membership.integration.test.ts:31-40, apps/server/tests/authentication.integration.test.ts:31-40
+- Files: apps/server/tests/worker/worker-harness.ts:323-336, apps/server/tests/chat/chat-read-harness.ts:26-40, apps/server/tests/chat/chat-write-harness.ts:77-90,195-205, apps/server/tests/contacts/contacts-api.integration.test.ts:32-46, apps/server/tests/contacts/contacts-search.integration.test.ts:15-26, apps/server/tests/send/compose.integration.test.ts:85-94, apps/server/tests/keys/key-lifecycle.integration.test.ts:25-45, apps/server/tests/gmail/first-run.integration.test.ts:130-140, apps/server/tests/auth/membership.integration.test.ts:31-40, apps/server/tests/auth/authentication.integration.test.ts:31-40
 - Problem: `signUpAndOpen` returns `Option<Member>` (userId, organizationId, memberId). `signUpWithSession` drops it and returns only the session. Each caller then writes its own `select user.id / member.organizationId ... where user.email = slug@acme.test` (`ownerOf`, `userIdOf`, `organizationOfUser`, ...), in three different styles: `throw new Error`, `Effect.dieMessage`, or `?? ""`.
 - Fix: Add `signUpAsOwner(slug)` to worker-harness that returns `{ session, owner: Member }` and dies on `None`. Implement `signUpWithSession` as `Effect.map(signUpAsOwner(slug), ({ session }) => session)` so existing callers are untouched. Replace the per-file email lookups with `owner` from it.
 - Crosses areas: no
@@ -1111,7 +1111,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-10: Gmail mailbox-row seeding is duplicated instead of living in packages/testing
 - Severity: medium
-- Files: apps/server/tests/contacts-api.integration.test.ts:95-104, apps/server/tests/compose.integration.test.ts:95-104, apps/server/tests/key-lifecycle.integration.test.ts:47-56, apps/server/tests/membership.integration.test.ts:181-190, packages/testing/src/fixtures.ts
+- Files: apps/server/tests/contacts/contacts-api.integration.test.ts:95-104, apps/server/tests/send/compose.integration.test.ts:95-104, apps/server/tests/keys/key-lifecycle.integration.test.ts:47-56, apps/server/tests/auth/membership.integration.test.ts:181-190, packages/testing/src/fixtures.ts
 - Problem: Four server tests insert the same `mail_account` row by hand (`provider: "gmail", status: "Live", createdAt/updatedAt`). packages/ai, contacts, deliverability and mail tests carry further copies. packages/testing/fixtures.ts already holds `seedOrganization` / `seedMember` for this kind of seeding.
 - Fix: Add `seedMailAccount({ id, organizationId, userId, email, at = new Date(0) })` to packages/testing/src/fixtures.ts and use it in the four server tests (and the package tests, in their own areas).
 - Crosses areas: yes (packages/testing; package test copies belong to their areas)
@@ -1120,16 +1120,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-11: SSE readers are hand-rolled three times and leak on timeout
 - Severity: medium
-- Files: apps/server/tests/chat-stream.ts:6-36, apps/server/tests/first-run.integration.test.ts:212-243,298-327, apps/server/tests/gmail-webhook.integration.test.ts:128-162
+- Files: apps/server/tests/chat/realtime/chat-stream.ts:6-36, apps/server/tests/gmail/first-run.integration.test.ts:212-243,298-327, apps/server/tests/gmail/gmail-webhook.integration.test.ts:128-162
 - Problem: `chat-stream.openStream` already parses SSE frames with a scoped `reader.cancel()` finalizer, but it hardcodes `/v1/chat/events`. first-run (twice) and gmail-webhook re-implement reading `/v1/mail/events` with `(stream.body as ReadableStream<Uint8Array>)` casts. They call `reader.cancel()` only after a successful `Effect.timeout`, so a timeout or failure leaves the stream open while the runtime disposes.
 - Fix: Change `openStream(cookie)` to `openStream(path, cookie)` (update chat callers to pass `/v1/chat/events`) and use it in first-run and gmail-webhook, reading `next` until a `data:` frame arrives. Remove the manual readers and the casts.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/first-run.integration.test.ts, gmail-webhook.integration.test.ts, chat-*.integration.test.ts
+- Risk: low ; Test: apps/server/tests/gmail/first-run.integration.test.ts, gmail-webhook.integration.test.ts, chat-*.integration.test.ts
 - Status: fixed e0dc0ede. openStream(path, cookie) used by first-run and gmail-webhook; hand-rolled readers and casts removed
 
 ### SRVT-12: Fixed sleeps stand in for "nothing more happens"
 - Severity: low
-- Files: apps/server/tests/sync-mailbox.integration.test.ts:137, apps/server/tests/dev-sandbox.integration.test.ts:382,480, apps/server/tests/first-run.integration.test.ts:257
+- Files: apps/server/tests/gmail/sync-mailbox.integration.test.ts:137, apps/server/tests/dev-sandbox.integration.test.ts:382,480, apps/server/tests/gmail/first-run.integration.test.ts:257
 - Problem: These tests sleep 1-3 s of real time after the last observable change and then assert that nothing else happened. That costs about 9.5 s per run, and the tests still pass if a late job lands after the sleep.
 - Fix: Replace each sleep with `eventually` on the job queue being drained: `GetQueueAttributes` `ApproximateNumberOfMessages` + `ApproximateNumberOfMessagesNotVisible` = 0 via the `TestQueue` client already in the harness context. Expose this as `queueDrained` from packages/testing/test-queue.ts, then assert absence.
 - Crosses areas: yes (packages/testing)
@@ -1138,16 +1138,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-13: `messagesWithSubject` decrypts every message in the shared database
 - Severity: low
-- Files: apps/server/tests/sealed-mail.ts:47-54, apps/server/tests/sync-mailbox.integration.test.ts:184, apps/server/tests/send-api.integration.test.ts:196
+- Files: apps/server/tests/security/sealed-mail.ts:47-54, apps/server/tests/gmail/sync-mailbox.integration.test.ts:184, apps/server/tests/send/send-api.integration.test.ts:196
 - Problem: The helper selects every `mail_message` row in the suite's shared database, opens all of them and filters by subject. Rows from earlier tests in the same `it.live` runtime can match, and the cost grows with the suite. Both callers know the account (`accountId` in sync-mailbox, `row.accountId` from `outboxRow` in send-api).
 - Fix: Replace both calls with `messagesOf(accountId)` filtered by subject and delete `messagesWithSubject`.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/sync-mailbox.integration.test.ts, send-api.integration.test.ts
+- Risk: low ; Test: apps/server/tests/gmail/sync-mailbox.integration.test.ts, send-api.integration.test.ts
 - Status: fixed a01adb7b. messagesWithSubject removed; callers use messagesOf(accountId)
 
 ### SRVT-14: The `Call` type is redeclared in nine files
 - Severity: low
-- Files: apps/server/tests/archive.integration.test.ts:23, apps/server/tests/organization.integration.test.ts:79, apps/server/tests/unarchive.integration.test.ts:18, apps/server/tests/chat-read-harness.ts:65, apps/server/tests/chat-realtime.integration.test.ts:27, apps/server/tests/read-state.integration.test.ts:16, apps/server/tests/access.integration.test.ts:41, apps/server/tests/availability.integration.test.ts:38, apps/server/tests/send-api-calls.ts:22
+- Files: apps/server/tests/mail/archive.integration.test.ts:23, apps/server/tests/auth/organization.integration.test.ts:79, apps/server/tests/mail/unarchive.integration.test.ts:18, apps/server/tests/chat/chat-read-harness.ts:65, apps/server/tests/chat/realtime/chat-realtime.integration.test.ts:27, apps/server/tests/mail/read-state.integration.test.ts:16, apps/server/tests/auth/access.integration.test.ts:41, apps/server/tests/calendar/availability.integration.test.ts:38, apps/server/tests/send/send-api-calls.ts:22
 - Problem: `Effect.Effect.Success<ReturnType<typeof apiClient>>` is spelled out separately in each file.
 - Fix: Export `type ApiCall` from api-client.ts next to `apiClient` and import it in the nine files.
 - Crosses areas: no
@@ -1156,7 +1156,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SRVT-15: Test helpers export symbols nothing imports
 - Severity: low
-- Files: apps/server/tests/canary-scan.ts:46,52, apps/server/tests/test-billing.ts:5,9
+- Files: apps/server/tests/security/canary-scan.ts:46,52, apps/server/tests/test-billing.ts:5,9
 - Problem: `DumpHit`, `DumpScan`, `WaitlistedWorkspaces` and `EntitledWorkspaces` are exported, but they are used only inside their own modules. No other file in the repo references them.
 - Fix: Drop the `export` keyword on all four.
 - Crosses areas: no
@@ -1168,18 +1168,18 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-1: Stored operation ids never expire, and a failed decode after a 2xx keeps the id, so later writes on that path stay blocked
 - Severity: high
-- Files: apps/web/src/chat/operation-request.ts:69-74, apps/web/src/chat/operation-request.ts:86-107, packages/chat/src/repositories/chat-operations.ts:152-156, packages/chat/src/repositories/chat-operations.ts:123-130
+- Files: apps/web/src/chat/api/operation-request.ts:69-74, apps/web/src/chat/api/operation-request.ts:86-107, packages/chat/src/repositories/chat-operations.ts:152-156, packages/chat/src/repositories/chat-operations.ts:123-130
 - Problem: `claimId` reuses whatever id is stored in localStorage for an intent (actor+path+method) and never checks its age. The id is only forgotten on a decoded success, on a rejection without `outcome`, or when someone opens the receipt UI. Two cases leave it stuck:
   - After `OPERATION_RETENTION_MS` (30 days) the server answers every reuse with "This operation has expired" (`outcome: "unknown"`), so the id is kept forever. Every later write to that path (schedule in a conversation, invite members, usergroup write, connect invite, set photo) fails in that browser.
   - If the server returns 2xx and `decode` throws (for example version skew between server and web), the `catch` keeps the id. The server then replays the same result, or rejects a new body as "awaiting confirmation".
 - Fix: in `claimId`, drop a stored id when `Date.now() - operationStartedAt(id) >= OPERATION_RETENTION_MS`. Both are already exported from `@avazal/schema/chat-operation-result`. In `operationRequest`, call `forgetIntent(intent, id)` as soon as `request` resolves, before decoding, because the server has already recorded the outcome. Only decoding then remains inside the error path.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/chat/operation-request.test.ts (add cases for an expired stored id and for a decode failure after 2xx)
+- Risk: low ; Test: apps/web/src/chat/api/operation-request.test.ts (add cases for an expired stored id and for a decode failure after 2xx)
 - Status: fixed 1a861448 (partial). claimId prunes stored ids past OPERATION_RETENTION_MS (storage key/format unchanged, test added). Forgetting the id after a 2xx whose decode fails: rejected, deliberate (existing test "malformed responses retain the receipt"): keeping it prevents a duplicate write and "Check status" clears it once the receipt reads Succeeded
 
 ### WCH-2: `openExternal` swallows permalink and link fetch failures: a blank tab opens and closes with no notice and no log
 - Severity: high
-- Files: apps/web/src/chat/provider-links.ts:7-20, apps/web/src/chat/message-mutations.ts:306-307
+- Files: apps/web/src/chat/connect/provider-links.ts:7-20, apps/web/src/chat/messages/message-mutations.ts:306-307
 - Problem: the rejection handler only does `tab?.close()`. When "Open in Slack" (message permalink, conversation link or workspace link) fails, the user sees a tab flash and nothing else. The error is never surfaced and never logged.
 - Fix: pass the error to `showChatFailure(id, "Couldn't open link", failureReason(error, service))` in the rejection branch, after closing the tab. This is the pattern `surfaces-mutations.failureNotice` already uses. **Local follow-up**: this adds a visible toast.
 - Crosses areas: no
@@ -1188,25 +1188,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-3: When one member-resolve chunk fails, `createMemberResolver` un-marks every id for the workspace, including chunks that succeeded
 - Severity: medium
-- Files: apps/web/src/chat/member-resolver.ts:85-98
+- Files: apps/web/src/chat/directory/member-resolver.ts:85-98
 - Problem: in the inner loop `send(workspaceId, all.slice(at, at + BATCH)).catch(...)` deletes `requested` keys for all ids in `all`, not just the failed chunk. One failed batch of 100 re-enables resolution of every id in that flush, so ids that already resolved get sent again.
 - Fix: bind `const chunk = all.slice(at, at + BATCH)` and delete only `chunk` ids in the `catch`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/chat/member-resolver.test.ts (add a multi-chunk failure case)
+- Risk: low ; Test: apps/web/src/chat/directory/member-resolver.test.ts (add a multi-chunk failure case)
 - Status: fixed 4c28081f. a failed member-resolve chunk un-marks only its own ids (test added)
 
 ### WCH-4: Chat SSE payloads (hint, presence, typing) have a schema only on the web side; the server writes them as untyped JSON
 - Severity: medium
-- Files: apps/web/src/chat/chat-feed.ts:15-38, apps/server/src/routes/chat/events.ts:23-38
+- Files: apps/web/src/chat/data/chat-feed.ts:15-38, apps/server/src/routes/chat/events.ts:23-38
 - Problem: `ChangedHint`, `PresenceEvent` and `TypingEvent` are defined only in web code. The server builds the same objects with `JSON.stringify` inline. Nothing checks at compile time that the two sides agree. `ChangedHint.workspaceId` is even a plain `Schema.String` rather than `ChatWorkspaceId`.
 - Fix: move the three structs (with `workspaceId: ChatWorkspaceId`) to `packages/schema/src/chat/chat.ts` (or a new `chat-stream.ts`). Encode them with `Schema.encodeSync` in `events.ts` `line`, and import them in `chat-feed.ts`. The wire format does not change.
 - Crosses areas: yes (apps/server routes/chat, packages/schema)
-- Risk: low ; Test: apps/web/src/chat/chat-feed.test.ts plus the server events tests
+- Risk: low ; Test: apps/web/src/chat/data/chat-feed.test.ts plus the server events tests
 - Status: duplicate of DB-3. same SSE wire-schema finding; DB-3/SRV-4 are deferred to the cross-cutting SSE schema batch
 
 ### WCH-5: Optimistic cancel/snapshot/rollback is hand-rolled four times although `optimisticMutation` exists, and its generic helpers live in a bookmark module
 - Severity: medium
-- Files: apps/web/src/chat/use-chat-preferences.ts:16-37, apps/web/src/chat/use-sidebar-sections.ts:36-64, apps/web/src/chat/surfaces-mutations.ts:30-41, apps/web/src/chat/surfaces-mutations.ts:71-118, apps/web/src/chat/use-mark-conversation-read.ts:15-34, apps/web/src/data/mutate.ts:13-49, apps/web/src/tasks/tasks-mutations.ts:10, apps/web/src/tasks/task-comment-mutations.ts:7
+- Files: apps/web/src/chat/view/use-chat-preferences.ts:16-37, apps/web/src/chat/sidebar/use-sidebar-sections.ts:36-64, apps/web/src/chat/surfaces/surfaces-mutations.ts:30-41, apps/web/src/chat/surfaces/surfaces-mutations.ts:71-118, apps/web/src/chat/messages/use-mark-conversation-read.ts:15-34, apps/web/src/data/mutate.ts:13-49, apps/web/src/tasks/api/tasks-mutations.ts:10, apps/web/src/tasks/api/task-comment-mutations.ts:7
 - Problem:
   - `useLater`, `useActivityDone` and `useMessageMutations` all use `optimisticMutation` from `@/data/mutate`.
   - `useChatPreferences`, `useSidebarEdit` and `useBookmarkMutations` re-implement `cancelQueries` → `getQueryData` → patch → restore on error.
@@ -1222,7 +1222,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-6: Landing a delivered outbox entry is duplicated, and `useDeliveryConfirmation` reruns its effect on every render
 - Severity: medium
-- Files: apps/web/src/chat/composer/use-outbox-delivery.ts:28-46, apps/web/src/chat/composer/use-outbox-delivery.ts:70-74, apps/web/src/chat/composer/use-delivery-confirmation.ts:9, apps/web/src/chat/composer/use-delivery-confirmation.ts:32-42
+- Files: apps/web/src/chat/composer/outbox/use-outbox-delivery.ts:28-46, apps/web/src/chat/composer/outbox/use-outbox-delivery.ts:70-74, apps/web/src/chat/composer/outbox/use-delivery-confirmation.ts:9, apps/web/src/chat/composer/outbox/use-delivery-confirmation.ts:32-42
 - Problem:
   - `settle` → `land` → `outbox.remove` is written in two places. One defers `remove` through `notifyManager.schedule` and the other does not.
   - `use-delivery-confirmation` imports the plain function `land` from a hook module.
@@ -1231,21 +1231,21 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   - Move `land` plus a `landEntry(queryClient, outbox, entry, message)` helper (settle, land, scheduled remove) into `composer/outbox-landing.ts`, and call it from both hooks.
   - In `useDeliveryConfirmation`, use `useQueries({ combine })` to compute the landed `(entry, copy)` pairs. Drive the effect from a stable key such as the joined landed entry ids.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/chat/composer/outbox-delivery.test.ts (needs characterisation test for the confirmation path)
+- Risk: low ; Test: apps/web/src/chat/composer/outbox/outbox-delivery.test.ts (needs characterisation test for the confirmation path)
 - Status: fixed a60e00f9. landEntry in composer/outbox-landing used by both delivery hooks; useDeliveryConfirmation derives landed copies in useQueries combine and lands only when the landed set changes (landEntry test added)
 
 ### WCH-7: Canvas and list tab prefetch is implemented twice
 - Severity: medium
-- Files: apps/web/src/chat/use-tab-warmup.ts:16-56, apps/web/src/chat/conversation-prefetch.ts:35-67
+- Files: apps/web/src/chat/tabs/use-tab-warmup.ts:16-56, apps/web/src/chat/channels/conversation-prefetch.ts:35-67
 - Problem: `useTabWarmup` and `warmTabs` both build `{ workspaceId, conversationId, fileId }` and prefetch `tasksQuery` + `taskViewQuery` for lists and `canvasDocumentQuery` for canvases. The capability checks are copied. Only the backend source differs: context in one, `API_SURFACES_BACKEND` in the other.
 - Fix: add `prefetchTab(queryClient, backend, workspace, conversationId, panel)` in `conversation-prefetch.ts`. Have `warmTabs` map over the tab ids, and have `useTabWarmup` call it with the context backend.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/chat/conversation-prefetch.test.ts
+- Risk: low ; Test: apps/web/src/chat/channels/conversation-prefetch.test.ts
 - Status: fixed bd490e19. prefetchListTab/prefetchCanvasTab in chat/tab-prefetch.ts used by useTabWarmup (context backend) and warmTabs (API backend)
 
 ### WCH-8: The EventSource reconnect loop is copied from mail
 - Severity: medium
-- Files: apps/web/src/chat/use-chat-events.ts:27-86, apps/web/src/mail/mail-event-source.ts:28-72
+- Files: apps/web/src/chat/realtime/use-chat-events.ts:27-86, apps/web/src/mail/mail-event-source.ts:28-72
 - Problem: `useChatEvents` re-implements `connectMailEvents`: open, reset `attempt` on open, close on `CLOSED`, jittered `reconnectDelay` via `setTimeout(Math.random())`, clear timer on teardown. It imports only `reconnectDelay` from mail. Two copies of reconnect behaviour drift independently, and neither copy injects the timer or random source.
 - Fix: generalise `connectMailEvents` into `lib/reconnecting-event-source.ts`: `connectEvents({ create, listeners: Record<string, handler>, onMessage, onOpen, setTimer, clearTimer, random })`. Use it from `use-mail-events.ts` and `use-chat-events.ts`. The chat hook keeps only `catchUp` and the listeners.
 - Crosses areas: yes (mail/mail-event-source.ts, mail/use-mail-events.ts)
@@ -1254,7 +1254,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-9: Request payloads that already have schemas are encoded by hand
 - Severity: medium
-- Files: apps/web/src/chat/directory-api.ts:42-48, apps/web/src/chat/directory-api.ts:173, apps/web/src/chat/directory-api.ts:175-178, apps/web/src/chat/chat-write-api.ts:40, apps/web/src/chat/chat-write-api.ts:66
+- Files: apps/web/src/chat/api/directory-api.ts:42-48, apps/web/src/chat/api/directory-api.ts:173, apps/web/src/chat/api/directory-api.ts:175-178, apps/web/src/chat/api/chat-write-api.ts:40, apps/web/src/chat/api/chat-write-api.ts:66
 - Problem:
   - `encodeStatus` redeclares a struct identical to `MemberStatus` from `@avazal/schema/chat`, which is the `setStatus` payload.
   - `setMyDnd` hand-encodes `until.toISOString()` instead of using `DndRequest`.
@@ -1267,34 +1267,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-10: `video-preferences` hand-rolls JSON.parse with an `as` cast and field checks, although `storedSchema` exists
 - Severity: medium
-- Files: apps/web/src/chat/video-preferences.ts:17-59, apps/web/src/lib/stored-schema.ts:3-30
+- Files: apps/web/src/chat/media/video/video-preferences.ts:17-59, apps/web/src/lib/storage/stored-schema.ts:3-30
 - Problem: `parseVideoPreferences` does `JSON.parse`, casts the result `as Record<string, unknown>` and type-checks fields by hand, with three try/catch blocks around localStorage. `storedSchema` (used in `operation-request.ts` and `use-later-reminders.ts`) already handles parse, decode and storage errors.
 - Fix: decode with `storedSchema(KEY, Schema.Struct({ muted: Schema.Unknown, rate: Schema.Unknown, volume: Schema.Unknown }).pipe(Schema.partial), {})`. Map each field through `Schema.decodeUnknownOption(Schema.Boolean | Schema.Literal(...MEDIA_RATES) | Schema.Number.pipe(Schema.between(0, 1)))` with the per-field default. This keeps the current per-field fallback. Write with `.write`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/chat/video-preferences.test.ts
+- Risk: low ; Test: apps/web/src/chat/media/video/video-preferences.test.ts
 - Status: fixed 1724dfb6. video preferences read/write through storedSchema with per-field Schema fallbacks; same key and JSON (tests cover junk, blocked storage, written bytes)
 
 ### WCH-11: Full `ChatMessage` and `ChatFile` literals are copied in four places
 - Severity: medium
-- Files: apps/web/src/chat/placeholders.ts:29-62, apps/web/src/chat/saved-placeholders.ts:26-42, apps/web/src/chat/composer/outbox.ts:166-198, apps/web/src/chat/surface-placeholders.ts:12-34, apps/web/src/tasks/task-comment-mutations.ts:70-86
+- Files: apps/web/src/chat/view/placeholders.ts:29-62, apps/web/src/chat/saved/saved-placeholders.ts:26-42, apps/web/src/chat/composer/outbox/outbox.ts:166-198, apps/web/src/chat/surfaces/surface-placeholders.ts:12-34, apps/web/src/tasks/api/task-comment-mutations.ts:70-86
 - Problem: each site spells out every `ChatMessage` field (`system: null`, `attachments: []`, `thread: null`, `restricted: null`, and so on) or every hosted `ChatFile` field. Adding a field to the schema means editing every copy.
 - Fix: add `blankMessage({ conversationId, id, sentAt, author, content, files? })` and `hostedFile({ id, name, mimeType, size })` in `chat/blank-message.ts`. Build the four message sites and two file sites from them.
 - Crosses areas: yes (tasks/task-comment-mutations.ts)
-- Risk: low ; Test: apps/web/src/chat/composer/outbox.test.ts
+- Risk: low ; Test: apps/web/src/chat/composer/outbox/outbox.test.ts
 - Status: fixed 939db17e. blankMessage/hostedFile in chat/blank-message.ts build placeholders, saved placeholders, pending outbox messages/files, surface placeholder files and task comment drafts
 
 ### WCH-12: "Plain string → one-section RichText" is reimplemented in four modules
 - Severity: medium
-- Files: apps/web/src/chat/app-content/slack-text.ts:13-16, apps/web/src/chat/composer/use-share-snippet.ts:17-24, apps/web/src/components/chat/legacy-card-fields.ts:6-11, apps/web/src/tasks/value-input.ts:110-115
+- Files: apps/web/src/chat/app-content/slack/slack-text.ts:13-16, apps/web/src/chat/composer/attachments/use-share-snippet.ts:17-24, apps/web/src/components/chat/legacy-card-fields.ts:6-11, apps/web/src/tasks/cells/value-input.ts:110-115
 - Problem: four copies build `{ blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }] }`, with slightly different empty-string handling: `plainRich` and `plainContent` return empty for blank input, the other two do not.
 - Fix: add `plainRichText(text)` next to `EMPTY_RICH_TEXT` in `packages/schema/src/chat/messages/rich-text.ts`, returning empty blocks for `""`. Use it in `plainRich` and `plainContent`, with `.trim()` at the call site for the snippet. Use the unconditional single-section form in the legacy-card and tasks sites so their behaviour does not change.
 - Crosses areas: yes (components/chat, tasks, packages/schema)
-- Risk: low ; Test: apps/web/src/chat/app-content/slack-blocks.test.ts
+- Risk: low ; Test: apps/web/src/chat/app-content/slack/slack-blocks.test.ts
 - Status: fixed dbdd2dbd. textSection/plainRichText beside EMPTY_RICH_TEXT in @avazal/schema/chat-rich-text; slack-text, snippet share, slack table/rich blocks, legacy card fields and task values use them (blank handling unchanged; test added)
 
 ### WCH-13: The `chat/` logic layer depends on `components/`, and some of it renders JSX
 - Severity: medium
-- Files: apps/web/src/chat/composer/use-composer-engine.ts:23, apps/web/src/chat/composer/use-composer-suggestions.ts:24, apps/web/src/chat/composer/use-absent-agents.ts:14, apps/web/src/chat/chat-toasts.tsx:1-132, apps/web/src/chat/chat-menu-items.tsx:17-27, apps/web/src/chat/use-activity-done.tsx:15, apps/web/src/chat/use-activity-done.tsx:43-50
+- Files: apps/web/src/chat/composer/editor/use-composer-engine.ts:23, apps/web/src/chat/composer/mentions/use-composer-suggestions.ts:24, apps/web/src/chat/composer/mentions/use-absent-agents.ts:14, apps/web/src/chat/chat-toasts.tsx:1-132, apps/web/src/chat/chat-menu-items.tsx:17-27, apps/web/src/chat/use-activity-done.tsx:15, apps/web/src/chat/use-activity-done.tsx:43-50
 - Problem:
   - `ComposerContextValue` (the engine's own return contract) is declared in `components/chat/composer/composer-context.ts`.
   - The `usePeople` and `useUsergroups` data hooks live in `components/chat/directory/use-directory-data.ts`.
@@ -1311,7 +1311,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-14: `chat-http.json` plus per-module `decodeUnknownSync` constants duplicates `lib/api.requestJson`
 - Severity: medium
-- Files: apps/web/src/chat/chat-http.ts:8-9, apps/web/src/chat/chat-api.ts:27-40, apps/web/src/chat/chat-write-api.ts:28-34, apps/web/src/chat/directory-api.ts:33-41, apps/web/src/chat/surfaces-api.ts:23-28, apps/web/src/chat/saved-api.ts:23-33, apps/web/src/lib/api.ts:60-65
+- Files: apps/web/src/chat/api/chat-http.ts:8-9, apps/web/src/chat/api/chat-api.ts:27-40, apps/web/src/chat/api/chat-write-api.ts:28-34, apps/web/src/chat/api/directory-api.ts:33-41, apps/web/src/chat/api/surfaces-api.ts:23-28, apps/web/src/chat/api/saved-api.ts:23-33, apps/web/src/lib/network/api.ts:60-65
 - Problem:
   - `requestJson(schema, path, init)` is used about 50 times elsewhere in web.
   - The chat API modules instead pair `json()` with a hand-maintained table of `decodeX` constants (10 in `chat-api.ts` alone).
@@ -1324,7 +1324,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-15: Four hand-rolled try/catch URL parsers
 - Severity: low
-- Files: apps/web/src/chat/link-label.ts:10-16, apps/web/src/chat/link-media.ts:11-17, apps/web/src/chat/composer/links.ts:27-33, apps/web/src/chat/featured-workflows-api.ts:20-32
+- Files: apps/web/src/chat/media/links/link-label.ts:10-16, apps/web/src/chat/media/links/link-media.ts:11-17, apps/web/src/chat/composer/rich-text/links.ts:27-33, apps/web/src/chat/api/featured-workflows-api.ts:20-32
 - Problem: each module defines its own `try { new URL(x) } catch { return null }`. The repo already uses `URL.canParse` in `bookmark-cache.ts` and `packages/schema`.
 - Fix: use `URL.parse(value)` (returns `null` on failure) in all four places, or `URL.canParse` followed by `new URL`. Also move `workflowTriggerFromLink` into `chat/featured-workflow-link.ts`, out of the API module.
 - Crosses areas: no
@@ -1333,11 +1333,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-16: Skin-tone names are parsed in three places with different code
 - Severity: low
-- Files: apps/web/src/chat/emoji.ts:54, apps/web/src/chat/emoji.ts:81-85, apps/web/src/chat/composer/use-composer-editor.ts:55, apps/web/src/chat/composer/use-composer-editor.ts:292-299
+- Files: apps/web/src/chat/emoji/emoji.ts:54, apps/web/src/chat/emoji/emoji.ts:81-85, apps/web/src/chat/composer/editor/use-composer-editor.ts:55, apps/web/src/chat/composer/editor/use-composer-editor.ts:292-299
 - Problem: `emoji.ts` splits on `"::skin-tone-"` twice and the composer uses its own `EMOJI_TONE` regex to turn `name::skin-tone-N` into `{ name, skinTone }`.
 - Fix: export `splitSkinTone(name): { base, tone?: number }` and `withTone(base, tone)` from `chat/emoji.ts`, and use them in all three sites.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/chat/emoji.test.ts
+- Risk: low ; Test: apps/web/src/chat/emoji/emoji.test.ts
 - Status: fixed b998972a. splitSkinTone/withTone in chat/emoji.ts used by emojiGlyph, skinToneName and the composer (tone validated with SkinTone schema; test added)
 
 ### WCH-17: `tsToDate` duplicates the Slack ts parser in packages/slack
@@ -1360,7 +1360,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-19: Several files go past 300 lines and mix responsibilities
 - Severity: low
-- Files: apps/web/src/chat/composer/use-composer-editor.ts:1-429, apps/web/src/chat/app-content/slack-blocks.ts:1-380, apps/web/src/chat/chat-view.ts:1-373, apps/web/src/chat/message-mutations.ts:1-314
+- Files: apps/web/src/chat/composer/editor/use-composer-editor.ts:1-429, apps/web/src/chat/app-content/slack/slack-blocks.ts:1-380, apps/web/src/chat/view/chat-view.ts:1-373, apps/web/src/chat/messages/message-mutations.ts:1-314
 - Problem:
   - `use-composer-editor.ts` mixes DOM helpers (`detect`, `placeCaretAtEnd`, `applyShortcuts`, `linkShortcut`) with the hook.
   - `slack-blocks.ts` holds the Slack block schema union and the mapper.
@@ -1377,16 +1377,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCH-20: Outbox settle bookkeeping is in module-global maps that only grow
 - Severity: low
-- Files: apps/web/src/chat/composer/outbox.ts:54-65
+- Files: apps/web/src/chat/composer/outbox/outbox.ts:54-65
 - Problem: `settledRows` and `settledEntries` gain an entry for every sent message and are never pruned. They also live outside the `Outbox` instance that `ChatWriteContext` injects, so tests and alternative outboxes share them.
 - Fix: move both collections into `createOutbox`. Have `remove` keep `settledRows` (it maps a row key) but cap it, for example by dropping entries older than the newest 500. Expose `settle`, `isSettled` and `rowKey` on the `Outbox` interface.
 - Crosses areas: no
-- Risk: medium ; Test: apps/web/src/chat/composer/outbox.test.ts
+- Risk: medium ; Test: apps/web/src/chat/composer/outbox/outbox.test.ts
 - Status: fixed d22ffd88 (partial). settle bookkeeping capped at the newest 500 rows (test added). Moving the maps into createOutbox: deferred, landedCopy/unlanded and streamItems (message stream keys) read them, so it means threading the outbox through the stream/virtualizer code
 
 ### WCH-21: Small misplacements and duplicates
 - Severity: low
-- Files: apps/web/src/chat/realtime-api.ts:16-20, apps/web/src/chat/surfaces-mutations.ts:122, apps/web/src/chat/composer/outbox.ts:51-52, apps/web/src/chat/chat-api.ts:78-86
+- Files: apps/web/src/chat/api/realtime-api.ts:16-20, apps/web/src/chat/surfaces/surfaces-mutations.ts:122, apps/web/src/chat/composer/outbox/outbox.ts:51-52, apps/web/src/chat/api/chat-api.ts:78-86
 - Problem:
   - `fetchConversationLink` and `fetchWorkspaceLink` are not realtime calls, yet they live in `realtime-api.ts`.
   - Bookmarks build `pending:${crypto.randomUUID()}` by hand although `pendingId` exists in `outbox.ts`.
@@ -1404,43 +1404,43 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-1: Thread mark-read is recorded as sent before it succeeds, so a failed read is never retried
 - Severity: high
-- Files: apps/web/src/components/chat/use-auto-read.ts:15, apps/web/src/components/chat/use-auto-read.ts:44-54, apps/web/src/chat/message-mutations.ts:272-283
+- Files: apps/web/src/components/chat/stream/reading/use-auto-read.ts:15, apps/web/src/components/chat/stream/reading/use-auto-read.ts:44-54, apps/web/src/chat/messages/message-mutations.ts:272-283
 - Problem: `sentThreadReads` is a module-level `Set` that gets the `conversation:root:newest` key inside `send` *before* `actions.markRead` runs. `markRead` returns `void` (fire-and-forget `read.mutate`), so if the request fails the key stays in the set. `unread` is then `false` for that thread until a new reply arrives or the page reloads, and the server never gets the read. The set also lives for the whole session. It is never cleared on sign-out or workspace switch, and it grows without bound.
 - Fix: Have `markRead` report its outcome (return `read.mutateAsync(...)` from `markReadTo`, typed `Promise<unknown>`, as `edit`/`forward` already do). In `send`, add the key only after the promise resolves, and clear `attempted.current` when it rejects. Better still, move the "thread reads sent" set into the `MessageUiStore` (`createMessageUiStore`), which `MessageActionsProvider` already scopes per chat screen, so a remount or sign-out resets it.
-- Crosses areas: yes (apps/web/src/chat/message-mutations.ts)
+- Crosses areas: yes (apps/web/src/chat/messages/message-mutations.ts)
 - Risk: medium ; Test: needs characterisation test (unit test with a rejecting `markRead`, asserting a second attempt after the failure); e2e apps/web/e2e/specs/07-read-state.spec.ts covers the happy path
 - Status: fixed ed3c3ac4. markRead reports success; useAutoRead records a thread read only after it lands, so a failed read retries on reopen (hook test with a failing markRead). Moving the set into MessageUiStore not done (module set kept; unbounded growth is per-session strings only)
 
 ### WCC-2: Full sync sign-in errors are swallowed inside the mutation
 - Severity: high
-- Files: apps/web/src/components/chat/sidebar-full-sync.tsx:34-37, apps/web/src/chat/slack-sign-in.ts:51-64
+- Files: apps/web/src/components/chat/sidebar/sidebar-full-sync.tsx:34-37, apps/web/src/chat/connect/slack-sign-in.ts:51-64
 - Problem: `mutationFn: () => signIn().catch(() => undefined)` turns every rejection into success. When `desktop.invoke("signInSlack")` fails (IPC failure, a desktop build without the handler), the spinner just stops: nothing is logged, and the global `MutationCache.onError` retry toast never fires. `useMutation` also cannot report `isError`.
 - Fix: Drop the `.catch`, so the mutation fails and the global `MutationCache.onError` in apps/web/src/lib/query-client.ts shows its standard toast with retry. To keep it silent, pass `meta: { inlineErrors: true }` and show the failure inline. Either option changes what the user sees on failure, so it is a Local follow-up.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/components/chat/sidebar-full-sync.test.tsx (add a rejecting `signIn` case). Local follow-up (visible on failure)
+- Risk: low ; Test: apps/web/src/components/chat/sidebar/sidebar-full-sync.test.tsx (add a rejecting `signIn` case). Local follow-up (visible on failure)
 - Status: duplicate of WSET-3
 
 ### WCC-3: The pending-message id prefix `"pending:"` is redeclared outside the outbox module
 - Severity: medium
-- Files: apps/web/src/components/chat/use-auto-read.ts:13, apps/web/src/components/chat/use-auto-read.ts:17-18, apps/web/src/chat/composer/outbox.ts:47-52, apps/web/src/chat/composer/outbox.ts:124, apps/web/src/mail/use-forward-message.ts:19, apps/web/src/components/chat/tabs/bookmark-items.tsx:21
+- Files: apps/web/src/components/chat/stream/reading/use-auto-read.ts:13, apps/web/src/components/chat/stream/reading/use-auto-read.ts:17-18, apps/web/src/chat/composer/outbox/outbox.ts:47-52, apps/web/src/chat/composer/outbox/outbox.ts:124, apps/web/src/mail/compose/use-forward-message.ts:19, apps/web/src/components/chat/tabs/bookmarks/bookmark-items.tsx:21
 - Problem: `outbox.ts` owns `PENDING_PREFIX` and `pendingId`, but `use-auto-read.ts` declares its own `PENDING = "pending:"`. Two other files hard-code `startsWith("pending:")`. If the outbox prefix changes, auto-read would mark optimistic rows as read and forward would pick them up.
-- Fix: Export `isPendingId = (id: string) => id.startsWith(PENDING_PREFIX)` from `apps/web/src/chat/composer/outbox.ts`. Use it in `use-auto-read.ts` (delete `PENDING`), `use-forward-message.ts` and `bookmark-items.tsx`, and in `outbox.ts:124` itself.
+- Fix: Export `isPendingId = (id: string) => id.startsWith(PENDING_PREFIX)` from `apps/web/src/chat/composer/outbox/outbox.ts`. Use it in `use-auto-read.ts` (delete `PENDING`), `use-forward-message.ts` and `bookmark-items.tsx`, and in `outbox.ts:124` itself.
 - Crosses areas: yes (apps/web/src/chat/composer, apps/web/src/mail, components/chat/tabs)
 - Risk: low ; Test: needs characterisation test for `isPendingId` (one line); existing outbox tests cover the prefix
 - Status: fixed a121dcdb. isPendingId exported from chat/composer/outbox and used by outbox, auto-read and bookmark rows; bookmark drafts mint ids with pendingId (test added). mail/use-forward-message.ts left: its pending: ids come from mail/pending-replies, not the chat outbox
 
 ### WCC-4: `capabilities?.linkOut?.label ?? <fallback>` is repeated about 20 times with three different fallbacks, and one copy hard-codes "Slack"
 - Severity: medium
-- Files: apps/web/src/components/chat/operation-failure.tsx:61, apps/web/src/components/chat/operation-failure.tsx:76-77, apps/web/src/components/chat/delete-message-dialog.tsx:20, apps/web/src/components/chat/conversation-screen.tsx:101, apps/web/src/components/chat/chat-source-mark.tsx:17, apps/web/src/components/chat/message-source-mark.tsx:15, apps/web/src/components/chat/composer/use-forward-composer.ts:35, apps/web/src/components/chat/forward/forward-dialog.tsx:13, apps/web/src/components/chat/status/use-my-profile.ts:17, apps/web/src/chat/composer/use-outbox-delivery.ts:52
+- Files: apps/web/src/components/chat/feedback/operation-failure.tsx:61, apps/web/src/components/chat/feedback/operation-failure.tsx:76-77, apps/web/src/components/chat/message/delete-message-dialog.tsx:20, apps/web/src/components/chat/conversation/conversation-screen.tsx:101, apps/web/src/components/chat/sources/chat-source-mark.tsx:17, apps/web/src/components/chat/message-source-mark.tsx:15, apps/web/src/components/chat/composer/forward/use-forward-composer.ts:35, apps/web/src/components/chat/forward/forward-dialog.tsx:13, apps/web/src/components/chat/status/use-my-profile.ts:17, apps/web/src/chat/composer/outbox/use-outbox-delivery.ts:52
 - Problem: The provider service name is derived inline everywhere. The fallbacks are `"The chat service"` in some places, `"Slack"` in others and `null` in the rest. `OperationFailure` skips the directory and always calls `failureReason(error, "Slack")`, so a Teams or sandbox workspace gets Slack wording.
-- Fix: Add `useServiceLabel()` (returns `string | null`) next to `useChatDirectory` in `chat-context.tsx`, plus `serviceName(label) = label ?? "The chat service"` in `apps/web/src/chat/provider-display.ts`. Replace the inline expressions and keep each call site's current fallback, so Slack copy is unchanged. In `OperationFailure`, pass the derived label instead of the literal `"Slack"` (identical text for Slack workspaces).
+- Fix: Add `useServiceLabel()` (returns `string | null`) next to `useChatDirectory` in `chat-context.tsx`, plus `serviceName(label) = label ?? "The chat service"` in `apps/web/src/chat/connect/provider-display.ts`. Replace the inline expressions and keep each call site's current fallback, so Slack copy is unchanged. In `OperationFailure`, pass the derived label instead of the literal `"Slack"` (identical text for Slack workspaces).
 - Crosses areas: yes (components/chat subdirs, components/tasks, apps/web/src/chat)
 - Risk: low ; Test: needs characterisation test for `OperationFailure` reason text
 - Status: fixed 6361a7c6. useServiceLabel (label or null) + useServiceName ("The chat service" fallback) in chat-context; ~30 inline copies replaced keeping each fallback; generic "Slack" literals (OperationFailure, status form, edit profile, create channel, new message) pass the label with "Slack" fallback: identical for Slack and sandbox, Teams has no provider so unreachable. Characterisation test for OperationFailure. chat/use-operation-outcome.ts "Slack" left (WCH area)
 
 ### WCC-5: The home-screen tab bar wrapper is copy-pasted into five screens
 - Severity: medium
-- Files: apps/web/src/components/chat/activity-tabs.tsx:34-38, apps/web/src/components/chat/threads-screen.tsx:35-39, apps/web/src/components/chat/search/search-tabs.tsx:41, apps/web/src/components/chat/later/later-screen.tsx:93, apps/web/src/components/chat/drafts/drafts-sent-screen.tsx:39
+- Files: apps/web/src/components/chat/activity/activity-tabs.tsx:34-38, apps/web/src/components/chat/threads/threads-screen.tsx:35-39, apps/web/src/components/chat/search/search-tabs.tsx:41, apps/web/src/components/chat/later/later-screen.tsx:93, apps/web/src/components/chat/drafts/drafts-sent-screen.tsx:39
 - Problem: Every home screen writes the same `<HeaderBar className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden" size="sm"><HomeTabs label=…>` wrapper by hand, and `HomeTabs` already exists to own this tab strip.
 - Fix: Move the `HeaderBar` wrapper into `components/chat/home/home-tabs.tsx`, or add a `HomeTabs.Bar` part, and replace the five copies with `<HomeTabs label="…">…</HomeTabs>`.
 - Crosses areas: yes (components/chat/home, search, later, drafts)
@@ -1449,7 +1449,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-6: `ChatSourceMark` and `MessageSourceMark` are near-duplicate components
 - Severity: medium
-- Files: apps/web/src/components/chat/chat-source-mark.tsx:6-29, apps/web/src/components/chat/message-source-mark.tsx:5-27
+- Files: apps/web/src/components/chat/sources/chat-source-mark.tsx:6-29, apps/web/src/components/chat/message-source-mark.tsx:5-27
 - Problem: Both read `capabilities`/`provider` from the directory, return `null` without a link-out, and render `<SourceMark label=… onOpen=…><ProviderMark provider=… /></SourceMark>`. The only differences are the label text, the mark size (`size-3` vs `size-3.5`) and whether `onOpen` is supplied or built from `useOpenLink`.
 - Fix: Keep a single `ProviderSourceMark({ className, label: (service) => string, markClassName, onOpen })`. Rewrite `ChatSourceMark` as a thin caller that passes `() => open(to)`, and point `ThreadSourceMark` and `message-hover-bar.tsx` at it. Delete `message-source-mark.tsx`.
 - Crosses areas: yes (components/chat/message/message-hover-bar.tsx, conversation-bar/conversation-bar-root.tsx)
@@ -1458,16 +1458,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-7: The "file kind from a ChatFile" lookup and `fileTitle` are rebuilt inline at each use site
 - Severity: medium
-- Files: apps/web/src/components/chat/snippet-file.tsx:40-42, apps/web/src/components/chat/snippet-file.tsx:51, apps/web/src/components/chat/sent-file-chip.tsx:15-17, apps/web/src/components/chat/files/file-kind-icon.tsx:13-15, apps/web/src/chat/later-view.ts:9-10, apps/web/src/components/chat/image-frame.tsx:39, apps/web/src/components/chat/image-frame.tsx:46, apps/web/src/components/chat/blocks/file-block.tsx:6, apps/web/src/chat/file-kinds.ts:91
+- Files: apps/web/src/components/chat/files/snippet-file.tsx:40-42, apps/web/src/components/chat/files/snippet-file.tsx:51, apps/web/src/components/chat/files/sent-file-chip.tsx:15-17, apps/web/src/components/chat/files/file-kind-icon.tsx:13-15, apps/web/src/chat/later/later-view.ts:9-10, apps/web/src/components/chat/media/image-frame.tsx:39, apps/web/src/components/chat/media/image-frame.tsx:46, apps/web/src/components/chat/blocks/media/file-block.tsx:6, apps/web/src/chat/media/file-kinds.ts:91
 - Problem: `fileKindOf(fileExtension(file.name) || (file.fileType ?? ""))` is repeated in four places, and `file-block.tsx` uses only `fileType`, so the same file can get a different icon there. `file.title ?? file.name` is written inline six times although `fileTitle` exists in `@/chat/file-kinds`. The chat icon lookup also imports `fileExtension` from `@/mail/compose-attachments`.
 - Fix: Add `fileKindOfFile(file: ChatFile)` to `file-kind.tsx`, built on `fileExtension`, and use it in `snippet-file`, `sent-file-chip`, `files/file-kind-icon` and `later-view`. Leave `file-block.tsx` on `fileType` unless the change is wanted, because the icon may differ. Replace the inline `file.title ?? file.name` with `fileTitle(file)`.
-- Crosses areas: yes (components/chat/files, components/chat/blocks, apps/web/src/chat/later-view.ts)
+- Crosses areas: yes (components/chat/files, components/chat/blocks, apps/web/src/chat/later/later-view.ts)
 - Risk: low ; Test: needs characterisation test for `fileKindOfFile`
 - Status: fixed 5bf0ea28. fileKindOfFile in file-kind.tsx (test) used by snippet, sent-file chip and file-kind icon; inline file.title ?? file.name replaced with fileTitle; file-block left on fileType
 
 ### WCC-8: The plain-text RichText constructor is duplicated across the app, and `legacy-card-fields.ts` holds an unreachable branch
 - Severity: medium
-- Files: apps/web/src/components/chat/legacy-card-fields.ts:6-14, apps/web/src/components/chat/legacy-card-stats.tsx:20-33, apps/web/src/chat/app-content/slack-text.ts:13-16, apps/web/src/tasks/value-input.ts:110-114, apps/web/src/chat/composer/use-share-snippet.ts:22
+- Files: apps/web/src/components/chat/legacy-card-fields.ts:6-14, apps/web/src/components/chat/blocks/legacy/legacy-card-stats.tsx:20-33, apps/web/src/chat/app-content/slack/slack-text.ts:13-16, apps/web/src/tasks/cells/value-input.ts:110-114, apps/web/src/chat/composer/attachments/use-share-snippet.ts:22
 - Problem: `{ blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }] }` is built by hand in four files, and `plainRich` already exists in slack-text.ts. In `legacy-card-fields.ts`, `fieldValue`'s string branch is dead. Its only caller, `Stats`, already renders strings through `fieldText`, and it only calls `fieldValue` when the value is *not* a string.
 - Fix: Move `plainRich` to `packages/schema/src/chat/messages/rich-text.ts` next to `plainText`. Note that it returns `{ blocks: [] }` for `""`, so keep the old shape where an empty string must still yield one block. Use it in the four sites. Delete `legacy-card-fields.ts`, inline `typeof field.value === "string"` in `Stats`, and pass `field.value` straight to `RichTextView`.
 - Crosses areas: yes (packages/schema, apps/web/src/chat, apps/web/src/tasks)
@@ -1476,16 +1476,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-9: Ad hoc query keys and a raw fetch live in component hooks, outside `chatKeys`
 - Severity: medium
-- Files: apps/web/src/components/chat/use-file-text.ts:5-21, apps/web/src/components/chat/use-stick-to-bottom.ts:103-106, apps/web/src/components/chat/use-stick-to-bottom.ts:186, apps/web/src/chat/chat-keys.ts:34
+- Files: apps/web/src/components/chat/files/use-file-text.ts:5-21, apps/web/src/components/chat/stream/use-stick-to-bottom.ts:103-106, apps/web/src/components/chat/stream/use-stick-to-bottom.ts:186, apps/web/src/chat/data/chat-keys.ts:34
 - Problem: `useFileText` does its own `fetch` with `throw new Error(...)` and the key `["chat","snippet",href]`. `useStickToBottom` writes UI scroll state under `["chat-reading", resetKey]`. Neither key comes from the `chatKeys` factory or is workspace-scoped, so workspace-scoped invalidation and sign-out cleanup miss them. The snippet fetch is data access inside a component file.
 - Fix: Move `fetchText` and a `snippetTextQuery(href)` options factory into `apps/web/src/chat/` (for example `file-text-query.ts`), with `chatKeys.snippet(href)` added to `chat-keys.ts`, and fail through the existing `@/lib/api` error path. Add `chatKeys.readingPosition(resetKey)` and use it in `use-stick-to-bottom.ts`. Keep the value shapes unchanged.
-- Crosses areas: yes (apps/web/src/chat/chat-keys.ts)
-- Risk: low ; Test: apps/web/src/chat/chat-keys.test.ts (add the new keys)
+- Crosses areas: yes (apps/web/src/chat/data/chat-keys.ts)
+- Risk: low ; Test: apps/web/src/chat/data/chat-keys.test.ts (add the new keys)
 - Status: fixed 71de046d. fetchText + fileTextQuery moved to chat/file-text-query.ts; chatKeys.snippet and chatKeys.readingPosition added with the same key shapes (test). Kept the credentialed raw fetch rather than request() (would add a 30s timeout/no-store to file proxy reads)
 
 ### WCC-10: `useSidebarGroups` reads `Date.now()` during render instead of the directory's `now`
 - Severity: medium
-- Files: apps/web/src/components/chat/use-sidebar-groups.ts:48, apps/web/src/components/chat/chat-context.tsx:27
+- Files: apps/web/src/components/chat/sidebar/use-sidebar-groups.ts:48, apps/web/src/components/chat/shell/chat-context.tsx:27
 - Problem: The "show active" filter is computed with `Date.now()` in render. Rendering is impure, and the React Compiler (enabled in apps/web/vite.config.ts) memoises this computation on its reactive inputs, so the time it uses can go stale until the rows change. Every other time-based chat view (`weekStamp`, `activityTime`, `presenceLook`) uses `useChatDirectory().now`.
 - Fix: Take `now` from `useChatDirectory()` and pass `now: now.getTime()` to `sidebarGroups`.
 - Crosses areas: no
@@ -1494,7 +1494,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-11: An effect copies `caughtUp` from the message stream into parent state
 - Severity: low
-- Files: apps/web/src/components/chat/message-stream.tsx:89-91, apps/web/src/components/chat/conversation-screen.tsx:106, apps/web/src/components/chat/conversation-screen.tsx:115, apps/web/src/components/chat/conversation-screen.tsx:225
+- Files: apps/web/src/components/chat/stream/message-stream.tsx:89-91, apps/web/src/components/chat/conversation/conversation-screen.tsx:106, apps/web/src/components/chat/conversation/conversation-screen.tsx:115, apps/web/src/components/chat/conversation/conversation-screen.tsx:225
 - Problem: `MessageStream` derives `line.caughtUp` and pushes it to `ConversationScreen` through `useEffect(() => onCaughtUpChange?.(line.caughtUp))`. The parent then keeps its own copy in `useState` to gate `useAutoRead`. This is an effect syncing derived state, which the charlie skill bans. It costs an extra render, and the auto-read gate runs one commit behind.
 - Fix: Lift `atBottom` and `useUnreadLine` into `ConversationScreen` through a `useStreamReading({ conversationId, items, scroller })` hook that owns the scroller ref. Pass its `line` and `scroller` down to `MessageStream` and compute `canMarkRead` from `line.caughtUp` directly. Delete `onCaughtUpChange` and the `caughtUp` state.
 - Crosses areas: no
@@ -1503,7 +1503,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-12: Emoji picker arrow keys jump to the wrong column across sections, and the picker matches several arrays by index
 - Severity: low
-- Files: apps/web/src/components/chat/use-emoji-picker.ts:76-92, apps/web/src/components/chat/use-emoji-picker.ts:12, apps/web/src/components/chat/emoji-picker.tsx:25-42, apps/web/src/components/chat/emoji-picker.tsx:84, apps/web/src/components/chat/emoji-picker.tsx:152-163, apps/web/src/components/chat/emoji-picker.tsx:201-206
+- Files: apps/web/src/components/chat/emoji/use-emoji-picker.ts:76-92, apps/web/src/components/chat/emoji/use-emoji-picker.ts:12, apps/web/src/components/chat/emoji/emoji-picker.tsx:25-42, apps/web/src/components/chat/emoji/emoji-picker.tsx:84, apps/web/src/components/chat/emoji/emoji-picker.tsx:152-163, apps/web/src/components/chat/emoji/emoji-picker.tsx:201-206
 - Problem: `move` treats all sections as one flat 9-column grid (`ArrowDown: 9`), but each section's `grid-cols-9` restarts at column 0. When "Frequently used" holds a count that isn't a multiple of 9, ArrowDown/ArrowUp across the boundary lands on the wrong column. `EMOJI_TONES`/`TONE_LABELS` and `ICONS`/`EMOJI_CATEGORIES` are parallel arrays matched by index. Each button also recomputes its flat offset with `slice().reduce()` during render.
 - Fix: Compute `sections` with a precomputed `start` offset per section in `useEmojiPicker`, and make `move` column-aware: up/down moves to the same column in the adjacent row, clamped to that row's length. Replace the parallel arrays with records, `EMOJI_TONES = [{ tone: undefined, label: "No skin tone" }, …]` and an `icon` field on each category (or a `Record<categoryName, Icon>`).
 - Crosses areas: no
@@ -1512,11 +1512,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-13: `ChatScreen` uses boolean props to switch whole subtrees, and it has a needless alias
 - Severity: low
-- Files: apps/web/src/components/chat/chat-screen.tsx:53, apps/web/src/components/chat/chat-screen.tsx:109, apps/web/src/components/chat/chat-screen.tsx:157, apps/web/src/components/chat/chat-screen.tsx:209, apps/web/src/components/chat/chat-page.tsx:38-49
+- Files: apps/web/src/components/chat/shell/chat-screen.tsx:53, apps/web/src/components/chat/shell/chat-screen.tsx:109, apps/web/src/components/chat/shell/chat-screen.tsx:157, apps/web/src/components/chat/shell/chat-screen.tsx:209, apps/web/src/components/chat/shell/chat-page.tsx:38-49
 - Problem: The `alerts` boolean only decides whether `<ChatAlerts rows view />` mounts. `ChatScreen` already accepts `children`, which render in the same place, and `ChatPage` has both `data` and `view`. `const conversation = shownConversation;` is a pure alias, and `rows` is recomputed in `ChatScreen` and again in `directoryOf`.
 - Fix: Remove the `alerts` prop and have `ChatPage` pass `<ChatAlerts rows={data.sidebar.data?.rows ?? []} view={view} />` as `children`. Inline `shownConversation` as `conversation`. Hoist `rows` and pass it into `directoryOf`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/components/dev/chat-preview.tsx renders without alerts (unchanged)
+- Risk: low ; Test: apps/web/src/components/dev/chat/chat-preview.tsx renders without alerts (unchanged)
 - Status: fixed 19ac0b39. alerts prop removed (ChatPage passes ChatAlerts as children); shownConversation alias inlined; rows hoisted into directoryOf
 
 ### WCC-14: `HeaderActions` has an unreachable default branch and only one caller
@@ -1530,7 +1530,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-15: Small style constants are copied instead of using the existing ones
 - Severity: low
-- Files: apps/web/src/components/chat/thread-row.tsx:33-41, apps/web/src/components/chat/thread-row.tsx:57, apps/web/src/components/chat/list-lanes.ts:1-3, apps/web/src/components/chat/sidebar-disconnected-card.tsx:14, apps/web/src/components/chat/sync-card-class.ts:1-2, apps/web/src/components/chat/block-button.tsx:23-40
+- Files: apps/web/src/components/chat/threads/thread-row.tsx:33-41, apps/web/src/components/chat/threads/thread-row.tsx:57, apps/web/src/components/chat/list-lanes.ts:1-3, apps/web/src/components/chat/sidebar/sidebar-disconnected-card.tsx:14, apps/web/src/components/chat/connect/sync-card-class.ts:1-2, apps/web/src/components/chat/blocks/block-button.tsx:23-40
 - Problem: `ThreadRow` hand-writes `PLACE_LANE` exactly ("w-32.5 gap-1 font-medium text-ink-faint text-xs") and `META_LANE` ("w-16"). `SidebarDisconnectedCard` re-types the full `SYNC_CARD` string, changing only `p-2.5 gap-1.5`. In `BlockButton`, `LOOK.md.tone` and `LOOK.sm.tone` are the same object written twice.
 - Fix: Use `PLACE_LANE` and `META_LANE` in `thread-row.tsx`. Use `cn(SYNC_CARD, "gap-1.5 p-2.5")` in `sidebar-disconnected-card.tsx`, where tailwind-merge resolves `p-2.5` over `p-3`. Hoist one `TONE` record in `block-button.tsx` and reference it from both sizes.
 - Crosses areas: no
@@ -1539,7 +1539,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-16: `HistoryLimitLine` re-implements `EdgeLine` and links to Slack pricing for every provider
 - Severity: low
-- Files: apps/web/src/components/chat/history-limit-line.tsx:5-27, apps/web/src/components/chat/history-edge-line.tsx:3-14, apps/web/src/components/chat/conversation-screen.tsx:208-210
+- Files: apps/web/src/components/chat/stream/lines/history-limit-line.tsx:5-27, apps/web/src/components/chat/stream/lines/history-edge-line.tsx:3-14, apps/web/src/components/chat/conversation/conversation-screen.tsx:208-210
 - Problem: It copies the `h-11 … gap-3 px-6` row and both rules from `EdgeLine`. `PLANS_URL` is always `https://slack.com/pricing`, even though `provider` is any free-plan workspace's label (`ChatProviderId` includes `"teams"`).
 - Fix: Give `EdgeLine` a `role`/`live` option (or a plain `EdgeRule` part) and compose `HistoryLimitLine` from it. Key the pricing URL by `ChatProviderId` in `provider-display.ts`. The URL change is a Local follow-up for Teams only, since Slack is unchanged.
 - Crosses areas: no
@@ -1548,7 +1548,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-17: `ImageUnavailable` uses a `compact` boolean to switch between two unrelated components
 - Severity: low
-- Files: apps/web/src/components/chat/image-unavailable.tsx:7-45, apps/web/src/components/chat/thumb-image.tsx:22
+- Files: apps/web/src/components/chat/media/image-unavailable.tsx:7-45, apps/web/src/components/chat/media/thumb-image.tsx:22
 - Problem: `compact` picks a completely different tree (a bare icon tile) from the default `MediaFailure` block. The composition-patterns skill calls for explicit variants over boolean modes, and the only `compact` caller is `ThumbImage`.
 - Fix: Split out `ImageUnavailableTile({ className })` into its own file, use it from `ThumbImage`, and delete the `compact` prop.
 - Crosses areas: no
@@ -1557,7 +1557,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-18: `SectionNameDialog` hand-rolls form state while its sibling dialogs use TanStack Form
 - Severity: low
-- Files: apps/web/src/components/chat/section-name-dialog.tsx:24-34, apps/web/src/components/chat/channels/edit-conversation-dialog.tsx
+- Files: apps/web/src/components/chat/sidebar/sections/section-name-dialog.tsx:24-34, apps/web/src/components/chat/channels/edit-conversation-dialog.tsx
 - Problem: Name, validation (`trimmed !== "" && trimmed !== initial`), submit guard and pending state are built with `useState` plus a manual `submit`. `edit-conversation-dialog`, `create-channel-name-step` and `add-people-dialog` all use TanStack Form.
 - Fix: Follow `edit-conversation-dialog.tsx`: a `useForm` with `defaultValues: { name: initial }`, an `onSubmit` that calls `save.mutateAsync(trimmed)`, and validation in a field validator. Keep the copy and button states unchanged.
 - Crosses areas: no
@@ -1566,16 +1566,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-19: File names don't match their main exports, and one file uses a relative import
 - Severity: low
-- Files: apps/web/src/components/chat/legacy-card-source.tsx:5, apps/web/src/components/chat/legacy-card-stats.tsx:9, apps/web/src/components/chat/legacy-status-dot.tsx:3, apps/web/src/components/chat/history-edge-line.tsx:3, apps/web/src/components/chat/sidebar-nav-row.tsx:6, apps/web/src/components/chat/rail-signed-in-menu.tsx:16, apps/web/src/components/chat/sidebar-full-sync.tsx:27, apps/web/src/components/chat/sidebar-section-dialogs.tsx:6, apps/web/src/components/chat/chat-home-tab.tsx:45, apps/web/src/components/chat/operation-failure.tsx:11
+- Files: apps/web/src/components/chat/blocks/legacy/legacy-card-source.tsx:5, apps/web/src/components/chat/blocks/legacy/legacy-card-stats.tsx:9, apps/web/src/components/chat/blocks/legacy/legacy-status-dot.tsx:3, apps/web/src/components/chat/stream/lines/history-edge-line.tsx:3, apps/web/src/components/chat/sidebar/sidebar-nav-row.tsx:6, apps/web/src/components/chat/rail/rail-signed-in-menu.tsx:16, apps/web/src/components/chat/sidebar/sidebar-full-sync.tsx:27, apps/web/src/components/chat/sidebar/sections/sidebar-section-dialogs.tsx:6, apps/web/src/components/chat/shell/chat-home-tab.tsx:45, apps/web/src/components/chat/feedback/operation-failure.tsx:11
 - Problem: The code-standards skill says a file is named after its main export. Here `legacy-card-source` exports `Source`, `legacy-card-stats` exports `Stats`, `legacy-status-dot` exports `StatusDot`, `history-edge-line` exports `EdgeLine`, `sidebar-nav-row` exports `NavRow`, `rail-signed-in-menu` exports `SignedInMenu`, `sidebar-full-sync` exports `FullSyncCard`, `sidebar-section-dialogs` exports `SectionDialogs`, and `chat-home-tab.tsx` holds only the `homeTab` function. `operation-failure.tsx` imports `"./chat-context"` where every other file uses `@/components/chat/…`.
 - Fix: Rename the exports to match their files (`LegacyCardSource`, `LegacyCardStats`, `LegacyStatusDot`, `HistoryEdgeLine`, `SidebarNavRow`, `RailSignedInMenu`, `SidebarFullSync`, `SidebarSectionDialogs`). Move `homeTab` to `apps/web/src/chat/home-tab.ts` (it is used by `components/tabs/tab-view.tsx`). Switch `operation-failure.tsx` to the `@/` alias. Rename each file deliberately and run typecheck after.
 - Crosses areas: yes (components/tabs/tab-view.tsx for `homeTab`; settings/slack/full-sync-section.tsx imports RingSpinner only, unaffected)
-- Risk: low ; Test: typecheck; apps/web/src/components/chat/sidebar-full-sync.test.tsx
+- Risk: low ; Test: typecheck; apps/web/src/components/chat/sidebar/sidebar-full-sync.test.tsx
 - Status: fixed 531b4673. exports renamed to match files (LegacyCardSource, LegacyCardStats, LegacyStatusDot, HistoryEdgeLine, SidebarNavRow, RailSignedInMenu, SidebarFullSync, SidebarSectionDialogs); operation-failure alias fixed in WCC-4. homeTab move to chat/home-tab.ts rejected: it builds JSX icons, so it belongs under components
 
 ### WCC-20: Pure helpers live in hook files and are imported across hooks
 - Severity: low
-- Files: apps/web/src/components/chat/use-auto-read.ts:17-18, apps/web/src/components/chat/use-chat-keymap.ts:16, apps/web/src/components/chat/use-chat-keymap.ts:89-100, apps/web/src/components/chat/use-unread-line.ts:10
+- Files: apps/web/src/components/chat/stream/reading/use-auto-read.ts:17-18, apps/web/src/components/chat/shell/use-chat-keymap.ts:16, apps/web/src/components/chat/shell/use-chat-keymap.ts:89-100, apps/web/src/components/chat/stream/reading/use-unread-line.ts:10
 - Problem: `newestReadable` is a pure message selector, but it lives in `use-auto-read.ts` and is imported by `use-chat-keymap.ts`. `useEscapeToMarkRead` is a second, unrelated hook inside `use-chat-keymap.ts`, and `use-unread-line.ts` imports it from there.
 - Fix: Move `newestReadable` into `apps/web/src/chat/` (for example `message-cache.ts` beside `readsThrough`, or a new `newest-readable.ts`, combined with `isPendingId` from WCC-3). Move `useEscapeToMarkRead` and the shared `blocked` predicate into `use-escape-to-mark-read.ts`.
 - Crosses areas: yes (apps/web/src/chat)
@@ -1584,16 +1584,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-21: `MemberName` re-implements `firstName`
 - Severity: low
-- Files: apps/web/src/components/chat/member-name.tsx:26-28, apps/web/src/chat/chat-directory.ts:16-17
+- Files: apps/web/src/components/chat/members/member-name.tsx:26-28, apps/web/src/chat/directory/chat-directory.ts:16-17
 - Problem: `first ? (shown.split(" ")[0] ?? shown) : shown` duplicates the first-name split that `firstName` already owns, and the two disagree on the fallback (`shown` vs `""`).
 - Fix: Extract `firstWord(name: string) => name.split(" ")[0] ?? name` in `chat-directory.ts`, build `firstName` on it, and use it in `MemberName`. Keep `MemberName`'s current fallback.
-- Crosses areas: yes (apps/web/src/chat/chat-directory.ts)
+- Crosses areas: yes (apps/web/src/chat/directory/chat-directory.ts)
 - Risk: low ; Test: needs characterisation test
 - Status: fixed 11eadf6a. firstWord in chat-directory; firstName and MemberName use it (test added)
 
 ### WCC-22: `VideoAttachment` passes a no-op `onRetry` because `VideoFailureBlock` always requires one
 - Severity: low
-- Files: apps/web/src/components/chat/video-attachment.tsx:20-30, apps/web/src/chat/video-failure.ts:8-13, apps/web/src/components/chat/video/video-failure-block.tsx:11-21
+- Files: apps/web/src/components/chat/media/video-attachment.tsx:20-30, apps/web/src/chat/media/video/video-failure.ts:8-13, apps/web/src/components/chat/video/playback/video-failure-block.tsx:11-21
 - Problem: `knownFailure` never returns `"error"`, so the retry button cannot render here, yet the call site still has to pass `onRetry={() => undefined}`. The `href === null` guard is redundant with `failure`, because `failure` is already non-null whenever `href` is null.
 - Fix: Make `onRetry` optional in `VideoFailureBlock` and render "Try again" only when `failure === "error" && onRetry !== undefined`. Drop the no-op from `VideoAttachment`.
 - Crosses areas: yes (components/chat/video)
@@ -1602,7 +1602,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCC-23: Thin progress tracks are drawn by hand in four places
 - Severity: low
-- Files: apps/web/src/components/chat/sync-bar.tsx:1-10, apps/web/src/components/mail/attachment-chip.tsx:19-22, apps/web/src/components/settings/sending-health/warm-up-row.tsx:37, packages/ui/src/components/file-chip/file-chip-progress.tsx:15
+- Files: apps/web/src/components/chat/connect/sync-bar.tsx:1-10, apps/web/src/components/mail/attachments/attachment-chip.tsx:19-22, apps/web/src/components/settings/sending-health/warm-up-row.tsx:37, packages/ui/src/components/file-chip/file-chip-progress.tsx:15
 - Problem: Each one re-implements a `scaleX` progress track with its own clamp/percent conversion (`percent / 100`, a raw 0–1 value, `Math.min(Math.max(...))`). DESIGN.md's "Progress" section names the scaleX pattern but no shared primitive exists.
 - Fix: Add `packages/ui/src/components/media/progress-track.tsx` taking `value` (0–1, clamped), `className` for the track and `fillClassName` for the fill, so each caller keeps its current colours and height, and use it in all four. Update the DESIGN.md Progress section.
 - Crosses areas: yes (packages/ui, components/mail, components/settings)
@@ -1614,8 +1614,8 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-1: Bookmark form calls `window.close()` on Save and Cancel
 - Severity: high
-- Files: apps/web/src/components/chat/tabs/bookmark-form.tsx:22, apps/web/src/components/chat/tabs/bookmark-form.tsx:68, apps/web/src/components/chat/tabs/bookmark-dialog.tsx:10
-- Problem: Commit 158b0289 ("Give chat components one file each") moved `BookmarkForm` out of `bookmark-dialog.tsx` but left `close` behind as a module-local function there. In `bookmark-form.tsx`, `close()` and `onCancel={close}` now resolve to the DOM global `window.close`, and typecheck accepts it. On the web the dialog never closes after Save or Cancel. In the desktop app, `window.close()` from the renderer closes the BrowserWindow (`apps/desktop/src/main/window.ts:97` only saves state on close). A checker scan of all of `apps/web/src` found no other leaked DOM globals.
+- Files: apps/web/src/components/chat/tabs/bookmarks/bookmark-form.tsx:22, apps/web/src/components/chat/tabs/bookmarks/bookmark-form.tsx:68, apps/web/src/components/chat/tabs/bookmarks/bookmark-dialog.tsx:10
+- Problem: Commit 158b0289 ("Give chat components one file each") moved `BookmarkForm` out of `bookmark-dialog.tsx` but left `close` behind as a module-local function there. In `bookmark-form.tsx`, `close()` and `onCancel={close}` now resolve to the DOM global `window.close`, and typecheck accepts it. On the web the dialog never closes after Save or Cancel. In the desktop app, `window.close()` from the renderer closes the BrowserWindow (`apps/desktop/src/main/window/window.ts:97` only saves state on close). A checker scan of all of `apps/web/src` found no other leaked DOM globals.
 - Fix: Export `closeBookmarkDialog = () => setSurfacesUi({ bookmarkDialog: null })` from `@/chat/surfaces-ui`, or pass `onClose` from `BookmarkDialog` into `BookmarkForm`. Use it at both sites and in `bookmark-dialog.tsx`. Add a lint guard such as Biome `noRestrictedGlobals` for `close`, `name`, `status`, `open`, `stop`, `length` and `event`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (render BookmarkForm and assert that Cancel clears `bookmarkDialog` and that `window.close` is not called)
@@ -1623,7 +1623,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-2: One chat mutation failure is reported two or three times, and some failures use the success toast style
 - Severity: high
-- Files: apps/web/src/lib/query-client.ts:77, apps/web/src/components/chat/status/use-my-profile.ts:46, apps/web/src/components/chat/status/status-form.tsx:174, apps/web/src/components/chat/profile/edit-profile-dialog.tsx:168, apps/web/src/components/chat/new-message/use-open-dm.ts:43, apps/web/src/components/chat/new-message/use-new-message.ts:121, apps/web/src/components/chat/directory/use-join-channel.ts:18, apps/web/src/components/chat/channels/browse-channels-dialog.tsx:96, apps/web/src/components/chat/channels/browse-channels-dialog.tsx:157, apps/web/src/components/chat/channels/channel-confirm-dialog.tsx:26, apps/web/src/components/chat/delete-message-dialog.tsx:21
+- Files: apps/web/src/lib/query-client.ts:77, apps/web/src/components/chat/status/use-my-profile.ts:46, apps/web/src/components/chat/status/status-form.tsx:174, apps/web/src/components/chat/profile/edit-profile-dialog.tsx:168, apps/web/src/components/chat/new-message/use-open-dm.ts:43, apps/web/src/components/chat/new-message/use-new-message.ts:121, apps/web/src/components/chat/directory/channels/use-join-channel.ts:18, apps/web/src/components/chat/channels/browse/browse-channels-dialog.tsx:96, apps/web/src/components/chat/channels/browse/browse-channels-dialog.tsx:157, apps/web/src/components/chat/channels/channel-confirm-dialog.tsx:26, apps/web/src/components/chat/message/delete-message-dialog.tsx:21
 - Problem: The global `MutationCache.onError` toasts every failure unless `mutation.meta.inlineErrors` is set. No chat mutation sets it, while mail does (`mail/use-compose-form.ts:55`). So a failed status save shows the global toast, then `useMeMutation`'s own `showChatFailure` toast, then the inline `DialogFrame.Failure`. Dialogs that wrap another hook's `mutateAsync` in a second `useMutation` fire the global toast twice: browse join wraps `act`, `ChannelConfirmDialog` wraps `act`/`kick`, `DeleteMessageDialog` wraps `api.delete`. `useJoinChannel` and `useOpenDirectMessage` also report failures with `showChatNotice`, the auto-dismissing check-icon success toast, instead of `showChatFailure`.
 - Fix: Add a shared `INLINE_ERRORS: ErrorMeta = { inlineErrors: true }` and set it as `meta` on every chat mutation whose UI renders `DialogFrame.Failure`/`OperationFailure` or its own toast. Stop nesting mutations: call the inner hook's mutation directly and read its `isPending`/`error`. Switch the two `showChatNotice` failure calls to `showChatFailure`. Local follow-up: this removes duplicate toasts and changes the failure toast style, which is visible.
 - Crosses areas: yes (lib/query-client error policy, chat/use-channel-actions, chat/message-mutations)
@@ -1632,7 +1632,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-3: Photo save shows "Could not prepare the photo" for a server failure on retry
 - Severity: high
-- Files: apps/web/src/components/chat/profile/use-photo-save.ts:48, apps/web/src/components/chat/profile/photo-dialog.tsx:128
+- Files: apps/web/src/components/chat/profile/photo/use-photo-save.ts:48, apps/web/src/components/chat/profile/photo/photo-dialog.tsx:128
 - Problem: `submit` reads `save.isError` from the render closure, so it is still `false` when `mutateAsync` rejects. A server failure therefore also calls `onError(PREPARE_FAILED)`, and `photo.error` stays set. The dialog hides it while `save.isError` is true. When the user retries, the mutation resets to pending, `save.isError` becomes false, and the stale "Could not prepare the photo" failure appears under the in-flight save. If a save already failed earlier, a real prepare failure is suppressed instead.
 - Fix: Split the two steps: `try { request = await buildRequest(source) } catch { onError(PREPARE_FAILED); return }`, then `save.mutate(request, { onSuccess: onDone })` outside that `try`. Clear `photo.error` when a new submit starts.
 - Crosses areas: no
@@ -1641,7 +1641,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-4: Two different `externalOrg`/`isExternal` implementations, plus a duplicate of `isInvitable`
 - Severity: medium
-- Files: apps/web/src/components/chat/directory/people-filters.ts:45, apps/web/src/components/chat/directory/people-filters.ts:51, apps/web/src/chat/channel-admin.ts:65, apps/web/src/chat/channel-admin.ts:131, apps/web/src/components/chat/composer/suggestions/member-suggestion.tsx:8, apps/web/src/components/chat/directory/use-directory-data.ts:13, apps/web/src/components/chat/controls/select-control.tsx:31
+- Files: apps/web/src/components/chat/directory/people-filters.ts:45, apps/web/src/components/chat/directory/people-filters.ts:51, apps/web/src/chat/channels/channel-admin.ts:65, apps/web/src/chat/channels/channel-admin.ts:131, apps/web/src/components/chat/composer/suggestions/member-suggestion.tsx:8, apps/web/src/components/chat/directory/use-directory-data.ts:13, apps/web/src/components/chat/controls/select-control.tsx:31
 - Problem: `people-filters.externalOrg(member, ChatOrg[])` treats a member as external only when a home org is known. `channel-admin.externalOrg(member, Map)` treats any non-home org as external. So when the org list has no home org, the directory people tab and composer mention suggestions disagree with headers, avatars and profile badges. `isPerson` is a copy of `isInvitable` (`kind === "person" && !deleted`), and `select-control` inlines it a third time.
 - Fix: Delete `externalOrg`, `isExternal` and `isPerson` from `people-filters.ts`. Call `externalOrg(member, orgsById(orgs))` and `isInvitable` from `@/chat/channel-admin` in people-tab, use-directory-data, member-suggestion, new-message-picker and select-control. Move the `externalOrg` cases in `directory-filters.test.ts` to the `channel-admin` function.
 - Crosses areas: yes (chat/channel-admin)
@@ -1650,7 +1650,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-5: The provider-name fallback is copied 9 times, `useServiceName` exists in the wrong file, and generic flows hard-code "Slack"
 - Severity: medium
-- Files: apps/web/src/components/chat/status/use-my-profile.ts:16, apps/web/src/components/chat/directory/use-join-channel.ts:22, apps/web/src/components/chat/tabs/conversation-tabs-bar.tsx:49, apps/web/src/components/chat/channels/channel-confirm-dialog.tsx:41, apps/web/src/components/chat/channels/browse-channels-dialog.tsx:161, apps/web/src/components/chat/channels/edit-conversation-dialog.tsx:147, apps/web/src/components/chat/delete-message-dialog.tsx:20, apps/web/src/components/chat/forward/forward-dialog.tsx:13, apps/web/src/components/chat/forward/forward-footer.tsx:17, apps/web/src/components/chat/composer/use-forward-composer.ts:35, apps/web/src/components/chat/status/status-form.tsx:176, apps/web/src/components/chat/profile/edit-profile-dialog.tsx:168, apps/web/src/components/chat/new-message/use-new-message.ts:121, apps/web/src/components/chat/channels/create-channel-name-step.tsx:67
+- Files: apps/web/src/components/chat/status/use-my-profile.ts:16, apps/web/src/components/chat/directory/channels/use-join-channel.ts:22, apps/web/src/components/chat/tabs/conversation/conversation-tabs-bar.tsx:49, apps/web/src/components/chat/channels/channel-confirm-dialog.tsx:41, apps/web/src/components/chat/channels/browse/browse-channels-dialog.tsx:161, apps/web/src/components/chat/channels/edit-conversation-dialog.tsx:147, apps/web/src/components/chat/message/delete-message-dialog.tsx:20, apps/web/src/components/chat/forward/forward-dialog.tsx:13, apps/web/src/components/chat/forward/forward-footer.tsx:17, apps/web/src/components/chat/composer/forward/use-forward-composer.ts:35, apps/web/src/components/chat/status/status-form.tsx:176, apps/web/src/components/chat/profile/edit-profile-dialog.tsx:168, apps/web/src/components/chat/new-message/use-new-message.ts:121, apps/web/src/components/chat/channels/create/create-channel-name-step.tsx:67
 - Problem: `capabilities?.linkOut?.label ?? "The chat service"` is inlined 9 times, plus 3 in chat/ and tasks/. Forward uses a different fallback, `"Slack"`. `useServiceName()` already exists but lives in `status/use-my-profile.ts`, and only one file imports it. Provider-generic flows pass a literal `"Slack"` to `failureReason`: status, edit profile, new message, create channel.
 - Fix: Move `useServiceName` to `@/chat/` (next to `provider-links.ts`). Replace every inline copy with it, including the 4 generic `"Slack"` literals. Keep `"Slack"` only in Slack-only features: connect, usergroups, featured workflows. Copy changes only for non-Slack providers.
 - Crosses areas: yes (chat/composer/use-outbox-delivery, components/tasks)
@@ -1659,7 +1659,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-6: Two parallel "join channel" mutations with different cache invalidation
 - Severity: medium
-- Files: apps/web/src/components/chat/directory/use-join-channel.ts:9, apps/web/src/chat/use-channel-actions.ts:44, apps/web/src/components/chat/channels/browse-channels-dialog.tsx:96, apps/web/src/components/chat/composer/notices/preview-notice.tsx:11
+- Files: apps/web/src/components/chat/directory/channels/use-join-channel.ts:9, apps/web/src/chat/channels/use-channel-actions.ts:44, apps/web/src/components/chat/channels/browse/browse-channels-dialog.tsx:96, apps/web/src/components/chat/composer/notices/preview-notice.tsx:11
 - Problem: `useJoinChannel` calls `backend.actOnConversation(id, "join")` and invalidates `chatKeys.workspace`, which covers everything. `useChannelActions().act` makes the same call and invalidates 5 specific keys. Browse-channels wraps `act` in a second `useMutation`. The same action can therefore leave different caches stale depending on the entry point, and it adds the nested-mutation toast issue in WCS-2.
 - Fix: Make `useJoinChannel` a thin wrapper over one `act` mutation in `use-channel-actions.ts`, with one invalidation set and the error toast. Use it in directory, preview-notice and browse, where navigation stays in `onSuccess`. Delete the nested `useMutation` in browse.
 - Crosses areas: yes (chat/use-channel-actions)
@@ -1668,16 +1668,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-7: `new-message-store` hand-rolls an external store that `lib/external-store` already provides, and `src/chat` imports it from components
 - Severity: medium
-- Files: apps/web/src/components/chat/new-message/new-message-store.ts:1, apps/web/src/lib/external-store.ts:29, apps/web/src/chat/use-run-chat-command.ts:5, apps/web/src/chat/channel-dialogs.ts:40
+- Files: apps/web/src/components/chat/new-message/new-message-store.ts:1, apps/web/src/lib/storage/external-store.ts:29, apps/web/src/chat/commands/use-run-chat-command.ts:5, apps/web/src/chat/channels/channel-dialogs.ts:40
 - Problem: The file re-implements the listeners set, emit, subscribe and `useSyncExternalStore` that `createStore`/`useStore` provide. Other dialog flags use the shared store and live in `src/chat` (`channel-dialogs.ts`, `tabs/tab-menu.ts`). As it stands, `chat/use-run-chat-command.ts` imports up into `components/chat/new-message`.
-- Fix: Replace it with `const open = createStore(false)` plus `openNewMessage`/`closeNewMessage`/`useNewMessageOpen` built on `useStore`. Move it to `apps/web/src/chat/new-message-dialog.ts` and update the 5 importers.
+- Fix: Replace it with `const open = createStore(false)` plus `openNewMessage`/`closeNewMessage`/`useNewMessageOpen` built on `useStore`. Move it to `apps/web/src/chat/channels/new-message-dialog.ts` and update the 5 importers.
 - Crosses areas: yes (chat/use-run-chat-command)
 - Risk: low ; Test: needs characterisation test
 - Status: fixed ac596de9. chat/new-message-dialog.ts on createStore/useStore (test added); 5 importers updated
 
 ### WCS-8: Directory query hooks are bypassed by hand-built queries
 - Severity: medium
-- Files: apps/web/src/components/chat/directory/use-directory-data.ts:18, apps/web/src/components/chat/channels/member-picker.tsx:40, apps/web/src/components/chat/search/from-filter.tsx:22, apps/web/src/components/chat/channels/browse-channels-dialog.tsx:80
+- Files: apps/web/src/components/chat/directory/use-directory-data.ts:18, apps/web/src/components/chat/channels/members/member-picker.tsx:40, apps/web/src/components/chat/search/filters/from-filter.tsx:22, apps/web/src/components/chat/channels/browse/browse-channels-dialog.tsx:80
 - Problem: `usePeople(query)`, `useUsergroups()` and `useChannelDirectory(query)` exist. `member-picker` rebuilds `useQuery({...peopleDirectoryQuery(backend, workspaceId), select: peopleMatching(query)})` and `useQuery(usergroupsQuery(...))`. `from-filter` rebuilds `usePeople("")`. `browse-channels-dialog` rebuilds `useChannelDirectory(query)`. Each copy also pulls in `useDirectoryBackend`.
 - Fix: Add an optional `workspaceId` argument to the three hooks (default: the context value) and call them from the three components.
 - Crosses areas: no
@@ -1686,7 +1686,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-9: The SVG icon factory is copied into 5 chat icon modules, with identical glyphs defined more than once
 - Severity: medium
-- Files: apps/web/src/components/chat/chat-icons.tsx:5, apps/web/src/components/chat/surfaces/surface-icons.tsx:5, apps/web/src/components/chat/channels/channel-icons.tsx:5, apps/web/src/components/chat/profile/profile-icons.tsx:5, apps/web/src/components/chat/composer/composer-icons.tsx:5, apps/web/src/components/shell/account-menu-icons.tsx:5, apps/web/src/components/chat/search/choice-item.tsx:4, apps/web/src/components/chat/home/filter-menu.tsx:10, apps/web/src/components/chat/profile/profile-pane.tsx:22
+- Files: apps/web/src/components/chat/chat-icons.tsx:5, apps/web/src/components/chat/surfaces/surface-icons.tsx:5, apps/web/src/components/chat/channels/channel-icons.tsx:5, apps/web/src/components/chat/profile/profile-icons.tsx:5, apps/web/src/components/chat/composer/frame/composer-icons.tsx:5, apps/web/src/components/shell/account/account-menu-icons.tsx:5, apps/web/src/components/chat/search/filters/choice-item.tsx:4, apps/web/src/components/chat/home/filter-menu.tsx:10, apps/web/src/components/chat/profile/profile-pane.tsx:22
 - Problem: Each module redeclares `IconProps`, `STROKE` and a `glyph`/`icon`/`line`/`Glyph` wrapper; `surface-icons.tsx` lines 1-26 match `chat-icons.tsx` lines 1-26 exactly. Byte-identical glyphs:
   - `ClockIcon`, `WorkflowIcon` and `AppsIcon` in both channel-icons and composer-icons.
   - `TemplateIcon` == `CanvasIcon`.
@@ -1702,7 +1702,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-10: Combobox arrow-key cursor logic is written three times
 - Severity: medium
-- Files: apps/web/src/components/chat/channels/member-picker.tsx:37, apps/web/src/components/chat/forward/forward-target.tsx:33, apps/web/src/components/chat/new-message/use-new-message.ts:72
+- Files: apps/web/src/components/chat/channels/members/member-picker.tsx:37, apps/web/src/components/chat/forward/forward-target.tsx:33, apps/web/src/components/chat/new-message/use-new-message.ts:72
 - Problem: Each file keeps `{ query, active }` state, resets `active` when the query changes, and has its own ArrowUp/ArrowDown clamp and Enter-picks-active handler (member-picker also handles Backspace). The three copies already clamp in slightly different ways: `available.length` vs `options.length`, and one guards against an empty list with `Math.max(len - 1, 0)`.
 - Fix: Extract `useListCursor(count)` returning `{ query, active, setQuery, onKey(key): boolean }` into `components/chat/use-list-cursor.ts` and use it in all three. Unit-test the clamping.
 - Crosses areas: no
@@ -1711,7 +1711,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-11: The "edit profile / set status" dialog pair is wired three times
 - Severity: medium
-- Files: apps/web/src/components/chat/profile/profile-pane.tsx:96, apps/web/src/components/chat/status/account-menu.tsx:122, apps/web/src/components/chat/self-intro-actions.tsx:20
+- Files: apps/web/src/components/chat/profile/profile-pane.tsx:96, apps/web/src/components/chat/status/account-menu.tsx:122, apps/web/src/components/chat/intros/self-intro-actions.tsx:20
 - Problem: Each component holds a dialog state and renders `<StatusDialog open={dialog === "status"} …/>` plus `{dialog === "edit" ? <EditProfileDialog …/> : null}` with the same props (jscpd clone).
 - Fix: Add `components/chat/profile/self-dialogs.tsx` exporting `SelfDialogs({ dialog, member, onClose })` and render it from the three places.
 - Crosses areas: yes (components/chat root file self-intro-actions)
@@ -1720,7 +1720,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-12: The "Open in <provider> ↗" button is implemented three times
 - Severity: medium
-- Files: apps/web/src/components/chat/link-out-label.tsx:34, apps/web/src/components/chat/channels/link-out-note.tsx:8, apps/web/src/components/chat/channels/template-link-row.tsx:7, apps/web/src/components/chat/details/link-out-row.tsx:32
+- Files: apps/web/src/components/chat/link-out-label.tsx:34, apps/web/src/components/chat/channels/link-out-note.tsx:8, apps/web/src/components/chat/channels/featured-workflows/template-link-row.tsx:7, apps/web/src/components/chat/details/link-out-row.tsx:32
 - Problem: All three read `capabilities.linkOut`, return null without it, call `useOpenLink()(to)`, and render a `FOCUS_RING` button with `ArrowOutIcon`. `LinkOutNote` differs from `LinkOutLabel` only in taking `children` instead of `prefix + label`. `link-out-row` re-applies `LinkOutNote`'s exact class string to `LinkOutLabel`. `LinkOutNote` lives in `channels/` but 4 of its 5 callers are in `details/`.
 - Fix: Give `LinkOutLabel` an optional `children` label and have `LinkOutNote` become `<LinkOutLabel className={NOTE} to=…>{children}</LinkOutLabel>`, keeping its classes. Build `TemplateLinkRow`'s trailing span with `LinkOutLabel`. Move `link-out-note.tsx` next to `link-out-label.tsx`.
 - Crosses areas: yes (components/chat root)
@@ -1729,7 +1729,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-13: Chat field styles live in `channels/` and the labelled-field markup is repeated about 12 times
 - Severity: medium
-- Files: apps/web/src/components/chat/channels/field-styles.ts:1, apps/web/src/components/chat/directory/group-dialog.tsx:56, apps/web/src/components/chat/channels/connect-invite-form.tsx:57, apps/web/src/components/chat/channels/connect-invite-review.tsx:72, apps/web/src/components/chat/channels/edit-conversation-dialog.tsx:111, apps/web/src/components/chat/channels/create-channel-name-step.tsx:63, apps/web/src/components/chat/channels/featured-workflows-editor.tsx:58, apps/web/src/components/chat/profile/edit-profile-dialog.tsx:115, apps/web/src/components/chat/tabs/bookmark-field.tsx:23, apps/web/src/components/chat/blocks/input-block.tsx:20, apps/web/src/components/mail/compose-form.tsx:97
+- Files: apps/web/src/components/chat/channels/field-styles.ts:1, apps/web/src/components/chat/directory/groups/group-dialog.tsx:56, apps/web/src/components/chat/channels/connect/connect-invite-form.tsx:57, apps/web/src/components/chat/channels/connect/connect-invite-review.tsx:72, apps/web/src/components/chat/channels/edit-conversation-dialog.tsx:111, apps/web/src/components/chat/channels/create/create-channel-name-step.tsx:63, apps/web/src/components/chat/channels/featured-workflows/featured-workflows-editor.tsx:58, apps/web/src/components/chat/profile/edit-profile-dialog.tsx:115, apps/web/src/components/chat/tabs/bookmarks/bookmark-field.tsx:23, apps/web/src/components/chat/blocks/layout/input-block.tsx:20, apps/web/src/components/mail/compose/compose-form.tsx:97
 - Problem: `FIELD`/`FIELD_INPUT`/`FIELD_LABEL` are imported from `channels/field-styles` by status, directory, profile, tabs, blocks, details, the root section dialog and mail compose. Each dialog re-writes `<div gap-1.5><label FIELD_LABEL/><div FIELD h-8|h-9 px-*><input FIELD_INPUT/></div></div>`. `BookmarkField` already is that component under a bookmark-specific name. Link and snippet dialogs use the shared `useAppForm` `TextField` instead, so chat has two field systems.
 - Fix: Move `field-styles.ts` to `components/chat/field-styles.ts`, or to `packages/ui/src/lib/field.ts` if mail keeps using it. Rename `BookmarkField` to a generic `ChatTextField` (label, id, height, input props) and use it at the repeated sites, keeping each site's classes. Keep the visuals unchanged.
 - Crosses areas: yes (components/mail)
@@ -1738,7 +1738,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-14: No chat navigate helper, so `navigate({ to: ".", search }).catch(() => undefined)` is repeated 19 times
 - Severity: medium
-- Files: apps/web/src/mail/mail-navigation.ts:57, apps/web/src/components/chat/new-message/use-new-message.ts:46, apps/web/src/components/chat/new-message/use-open-dm.ts:31, apps/web/src/components/chat/channels/browse-channels-dialog.tsx:87, apps/web/src/components/chat/channels/create-channel-dialog.tsx:33, apps/web/src/components/chat/channels/sidebar-channel-menu.tsx:50, apps/web/src/components/chat/details/conversation-details.tsx:52, apps/web/src/components/chat/channels/conversation-menu.tsx:50, apps/web/src/components/chat/later/later-row.tsx:124, apps/web/src/components/chat/status/account-menu.tsx:101, apps/web/src/components/chat/prefs/notifications-dialog.tsx:11
+- Files: apps/web/src/mail/state/mail-navigation.ts:57, apps/web/src/components/chat/new-message/use-new-message.ts:46, apps/web/src/components/chat/new-message/use-open-dm.ts:31, apps/web/src/components/chat/channels/browse/browse-channels-dialog.tsx:87, apps/web/src/components/chat/channels/create/create-channel-dialog.tsx:33, apps/web/src/components/chat/channels/menus/sidebar-channel-menu.tsx:50, apps/web/src/components/chat/details/conversation-details.tsx:52, apps/web/src/components/chat/channels/menus/conversation-menu.tsx:50, apps/web/src/components/chat/later/later-row.tsx:124, apps/web/src/components/chat/status/account-menu.tsx:101, apps/web/src/components/chat/prefs/notifications-dialog.tsx:11
 - Problem: Mail has `useMailNavigate()`; chat repeats the raw router call and its catch at every site. The "open conversation" patch (`patchChatSearch({ kind: "conversation", conversationId, threadId: null })`) is spelled out in full in 5 of them.
 - Fix: Add `useChatNavigate()` in `@/chat/` returning `(patch) => void`, which wraps `navigate({ to: ".", search: patch }).catch(IGNORE)`, plus `openConversation(id)`. Replace the call sites.
 - Crosses areas: yes (components/chat root files)
@@ -1747,7 +1747,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-15: Copy-to-clipboard failures are swallowed at every call site
 - Severity: medium
-- Files: apps/web/src/chat/chat-toasts.tsx:11, apps/web/src/components/chat/channels/conversation-commands.ts:11, apps/web/src/components/chat/profile/profile-more-menu.tsx:15, apps/web/src/components/chat/profile/contact-row.tsx:30
+- Files: apps/web/src/chat/chat-toasts.tsx:11, apps/web/src/components/chat/channels/menus/conversation-commands.ts:11, apps/web/src/components/chat/profile/profile-more-menu.tsx:15, apps/web/src/components/chat/profile/contact-row.tsx:30
 - Problem: `copyWithNotice` only shows the success toast. Every caller appends `.catch(() => undefined)`, so a rejected `copyText` (no permission, unfocused document) gives no feedback at all. The `copy` wrapper in `profile-more-menu` and the three `copyConversation*` helpers duplicate the same wrapper.
 - Fix: Move the catch into `copyWithNotice` and have it call `showChatFailure(id, "Couldn't copy")`. Drop the per-site catches and the local `copy` helper.
 - Crosses areas: yes (chat/chat-toasts)
@@ -1756,7 +1756,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-16: Domain logic and data hooks live under components, and `src/chat` imports them
 - Severity: medium
-- Files: apps/web/src/components/chat/directory/people-filters.ts:1, apps/web/src/components/chat/directory/channel-filters.ts:1, apps/web/src/components/chat/directory/group-filters.ts:1, apps/web/src/components/chat/new-message/new-message-picker.ts:1, apps/web/src/components/chat/status/status-presets.ts:1, apps/web/src/components/chat/status/dnd-durations.ts:1, apps/web/src/components/chat/directory/use-directory-data.ts:1, apps/web/src/chat/composer/use-composer-suggestions.ts:24, apps/web/src/chat/composer/use-absent-agents.ts:14
+- Files: apps/web/src/components/chat/directory/people-filters.ts:1, apps/web/src/components/chat/directory/channel-filters.ts:1, apps/web/src/components/chat/directory/group-filters.ts:1, apps/web/src/components/chat/new-message/new-message-picker.ts:1, apps/web/src/components/chat/status/status-presets.ts:1, apps/web/src/components/chat/status/dnd-durations.ts:1, apps/web/src/components/chat/directory/use-directory-data.ts:1, apps/web/src/chat/composer/mentions/use-composer-suggestions.ts:24, apps/web/src/chat/composer/mentions/use-absent-agents.ts:14
 - Problem: Pure filters, sorters, presets and time math (no JSX) sit in component folders. The same kind of code lives in `src/chat/` elsewhere (`member-picker.ts`, `later-reminders.ts`, `channel-admin.ts`). As a result `src/chat/composer/*` imports `components/chat/directory/use-directory-data`.
 - Fix: Move these `.ts` modules and their tests into `apps/web/src/chat/` (for example `chat/directory-filters.ts`, `chat/status-presets.ts`, `chat/use-directory-data.ts`) without changing their logic, and update the imports.
 - Crosses areas: yes (src/chat)
@@ -1765,7 +1765,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-17: "Add reaction from picker" logic is duplicated between the hover bar and the reaction pills
 - Severity: medium
-- Files: apps/web/src/components/chat/message/message-hover-bar.tsx:37, apps/web/src/components/chat/reaction-pills.tsx:24
+- Files: apps/web/src/components/chat/message/hover-bar/message-hover-bar.tsx:37, apps/web/src/components/chat/reactions/reaction-pills.tsx:24
 - Problem: Both compute "did I react with X" (`me !== null && memberIds.includes(me)`), call `recordEmoji`, react only if not already mine, then close an overlay. The predicate is also in `chat/who-reacted.ts` and `chat/message-cache.ts`.
 - Fix: Export `reactedBy(reaction, me)` from `@/chat/who-reacted`. Add a `useReact()` hook in `components/chat/message/` returning `toggle(name)` and `add(name, overlay)`, and call it from both components.
 - Crosses areas: yes (components/chat root reaction-pills, chat/who-reacted)
@@ -1774,7 +1774,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-18: The file-extension fallback is repeated, and chat imports it from mail compose
 - Severity: low
-- Files: apps/web/src/components/chat/files/file-kind-icon.tsx:4, apps/web/src/components/chat/composer/composer-file.tsx:13, apps/web/src/components/chat/sent-file-chip.tsx:16, apps/web/src/components/chat/snippet-file.tsx:41, apps/web/src/chat/later-view.ts:10, apps/web/src/mail/compose-attachments.ts:136
+- Files: apps/web/src/components/chat/files/file-kind-icon.tsx:4, apps/web/src/components/chat/composer/composer-file.tsx:13, apps/web/src/components/chat/files/sent-file-chip.tsx:16, apps/web/src/components/chat/files/snippet-file.tsx:41, apps/web/src/chat/later/later-view.ts:10, apps/web/src/mail/compose/compose-attachments.ts:136
 - Problem: `fileExtension(file.name) || (file.fileType ?? "")` appears 4 times, and every chat consumer imports `fileExtension` from `@/mail/compose-attachments`.
 - Fix: Add `chatFileExtension(file: ChatFile)` to `@/chat/file-kinds` and use it in the 4 places. Move `fileExtension` to `@/lib/file-extension.ts` and re-point mail and composer-file to it.
 - Crosses areas: yes (mail)
@@ -1783,7 +1783,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-19: The "is a thread reply" predicate and "message to ChatView" mapping are rewritten per screen
 - Severity: low
-- Files: apps/web/src/components/chat/search/search-message-row.tsx:17, apps/web/src/components/chat/drafts/sent-list.tsx:15, apps/web/src/components/chat/later/later-row.tsx:59, apps/web/src/chat/message-mutations.ts:78, apps/web/src/chat/notify-rules.ts:64
+- Files: apps/web/src/components/chat/search/results/search-message-row.tsx:17, apps/web/src/components/chat/drafts/sent-list.tsx:15, apps/web/src/components/chat/later/later-row.tsx:59, apps/web/src/chat/messages/message-mutations.ts:78, apps/web/src/chat/notify-rules.ts:64
 - Problem: `thread !== null && thread.rootId !== id` is written 5 times. Search, sent and later each build the same `ChatView` with `threadId` set to the root id for replies and null otherwise.
 - Fix: Export `isThreadReply(message)` and `messageView(message)` from `@/chat/chat-view` and use them at those sites. Leave `media-lightbox.tsx:94` alone: it opens the thread for roots too.
 - Crosses areas: yes (src/chat)
@@ -1792,7 +1792,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-20: The home tab strip class string is copied into 5 screens
 - Severity: low
-- Files: apps/web/src/components/chat/later/later-screen.tsx:93, apps/web/src/components/chat/drafts/drafts-sent-screen.tsx:39, apps/web/src/components/chat/search/search-tabs.tsx:41, apps/web/src/components/chat/threads-screen.tsx:37, apps/web/src/components/chat/activity-tabs.tsx:36
+- Files: apps/web/src/components/chat/later/later-screen.tsx:93, apps/web/src/components/chat/drafts/drafts-sent-screen.tsx:39, apps/web/src/components/chat/search/search-tabs.tsx:41, apps/web/src/components/chat/threads/threads-screen.tsx:37, apps/web/src/components/chat/activity/activity-tabs.tsx:36
 - Problem: `<HeaderBar className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden" size="sm"><HomeTabs …>` is repeated around `HomeTabs`.
 - Fix: Add `HomeTabBar` (or fold the `HeaderBar` into `HomeTabs`) in `components/chat/home/` and use it in the 5 screens.
 - Crosses areas: yes (components/chat root)
@@ -1801,7 +1801,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-21: `GroupDialog` builds a form from four `useState` calls instead of TanStack Form
 - Severity: low
-- Files: apps/web/src/components/chat/directory/group-dialog.tsx:21
+- Files: apps/web/src/components/chat/directory/groups/group-dialog.tsx:21
 - Problem: `name`, `handle` and `description` are separate `useState` values and `submit` validates by hand. Every other chat dialog (status, edit profile, bookmark, connect invite, edit conversation) uses `useAppForm`, and the charlie standard requires it.
 - Fix: Replace the three states with `useAppForm({ defaultValues, onSubmit })` and keep the `Schema.is(UsergroupCommand)` check as the submit guard. The markup stays the same.
 - Crosses areas: no
@@ -1810,7 +1810,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-22: Export names collide inside chat (`CreateChannelButton` ×3, `RichBlock` ×2)
 - Severity: low
-- Files: apps/web/src/components/chat/channels/create-channel-button.tsx:5, apps/web/src/components/chat/channels/browse-create-channel-button.tsx:6, apps/web/src/components/chat/directory/create-channel-button.tsx:5, apps/web/src/components/chat/blocks/rich-block.tsx:5, apps/web/src/components/chat/rich/rich-block.tsx:22
+- Files: apps/web/src/components/chat/channels/create/create-channel-button.tsx:5, apps/web/src/components/chat/channels/browse/browse-create-channel-button.tsx:6, apps/web/src/components/chat/directory/channels/create-channel-button.tsx:5, apps/web/src/components/chat/blocks/rich-block.tsx:5, apps/web/src/components/chat/rich/blocks/rich-block.tsx:22
 - Problem: Three different components (sidebar icon button, palette footer button, directory pill) all export `CreateChannelButton`, and app-block and rich-text block renderers both export `RichBlock`. Imports and auto-import pick the wrong one easily.
 - Fix: Rename to match each file: `SidebarCreateChannelButton`, `BrowseCreateChannelButton`, `DirectoryCreateChannelButton`, `AppRichBlock` (in `blocks/`).
 - Crosses areas: no
@@ -1819,7 +1819,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-23: Relative imports in four subfolders break the `@/` import convention
 - Severity: low
-- Files: apps/web/src/components/chat/directory/group-dialog.tsx:10, apps/web/src/components/chat/blocks/block-view.tsx:22, apps/web/src/components/chat/blocks/data-table-cell.tsx:2, apps/web/src/components/chat/channels/featured-workflows-editor.tsx:9, apps/web/src/components/chat/profile/photo-dialog.tsx:15
+- Files: apps/web/src/components/chat/directory/groups/group-dialog.tsx:10, apps/web/src/components/chat/blocks/block-view.tsx:22, apps/web/src/components/chat/blocks/data-table/data-table-cell.tsx:2, apps/web/src/components/chat/channels/featured-workflows/featured-workflows-editor.tsx:9, apps/web/src/components/chat/profile/photo/photo-dialog.tsx:15
 - Problem: About 40 imports in directory, blocks, channels and profile use `./` or `../`. The rest of the area uses `@/components/chat/...`, and `block-view.tsx` mixes both styles in one import list.
 - Fix: Rewrite them as `@/components/chat/...` imports. This is mechanical and has no behaviour change.
 - Crosses areas: no
@@ -1846,7 +1846,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCS-26: `CartesianChart` mixes scale math with rendering in one 176-line component
 - Severity: low
-- Files: apps/web/src/components/chat/blocks/cartesian-chart.tsx:6
+- Files: apps/web/src/components/chat/blocks/charts/cartesian-chart.tsx:6
 - Problem: Axis domain, x/y scales, bar width, label thinning and series paths are computed inline in the JSX with magic numbers (50, 80, 190, 160). It uses comma declarations (`const min = …, max = …`). None of this geometry is tested.
 - Fix: Extract a pure `chartGeometry(chart, width)` into `@/chat/app-content/chart-geometry.ts` returning ticks, points, paths and bar rects, with named constants and a unit test. The component then only maps the result to SVG.
 - Crosses areas: no
@@ -1858,7 +1858,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-1: Removing an attachment while it is presigning brings it back and sends it
 - Severity: high
-- Files: apps/web/src/mail/use-compose-attachments.ts:50, apps/web/src/mail/use-compose-attachments.ts:56, apps/web/src/mail/use-compose-attachments.ts:66, apps/web/src/mail/use-compose-attachments.ts:116, apps/web/src/mail/use-compose-attachments.ts:122
+- Files: apps/web/src/mail/compose/use-compose-attachments.ts:50, apps/web/src/mail/compose/use-compose-attachments.ts:56, apps/web/src/mail/compose/use-compose-attachments.ts:66, apps/web/src/mail/compose/use-compose-attachments.ts:116, apps/web/src/mail/compose/use-compose-attachments.ts:122
 - Problem: The `AbortController` is created and registered only after `presignAttachment` resolves. If the user dismisses the chip during presign, `controllers.current.get(chip.id)` is undefined, so nothing aborts. `dismiss` dispatches `settled`, but the mutation then runs `putToBucket` to completion and `onSuccess` calls `onAttached`. The removed file comes back as a Ready chip and is saved and sent with the draft. The orphaned upload is also never deleted.
 - Fix: Create the controller in `add` (or at the start of `mutationFn`) and register it before presigning. Pass `signal` to `presignAttachment` through `request(..., { signal })`. After presign, check `signal.aborted` and throw an `AbortError` `DOMException`, which `onError` already ignores. `dismiss` then aborts in every Uploading phase.
 - Crosses areas: no
@@ -1867,16 +1867,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-2: Mail event catch-up failures are swallowed and never retried, so send toasts can stay on "Sending…" forever
 - Severity: high
-- Files: apps/web/src/mail/mail-feed.ts:69, apps/web/src/mail/mail-feed.ts:75, apps/web/src/mail/use-mail-events.ts:29, apps/web/src/mail/use-mail-events.ts:32, apps/web/src/mail/send-toast-view.ts:251, apps/web/src/mail/send-tracker.ts:52
+- Files: apps/web/src/mail/data/mail-feed.ts:69, apps/web/src/mail/data/mail-feed.ts:75, apps/web/src/mail/data/use-mail-events.ts:29, apps/web/src/mail/data/use-mail-events.ts:32, apps/web/src/mail/toasts/send-toast-view.ts:251, apps/web/src/mail/sending/send-tracker.ts:52
 - Problem: `sendTracker.updated` is only ever fed by `mailHint`. A failed `/v1/mail/events/list` fetch is dropped twice without a log: by `.catch(() => undefined)` on the per-account queue and again in `use-mail-events`. On SSE reconnect, `onOpen` refreshes queries but never resumes the feed. So if the "sent"/"failed" hint is missed or its fetch fails, a tracked send stays in the `Sending` phase. That phase renders a sticky toast (`duration: Infinity`) until some unrelated later hint for the same account triggers a catch-up.
 - Fix: Give `makeMailFeed` a `resume()` that pages `fetchEvents(accountId, cursor)` for every known cursor until a page comes back empty. Call it from `onOpen` in `useMailEvents` while `listener.watching()` is true. Replace the bare `.catch(() => undefined)` in `use-mail-events` with a catch that logs (the codebase routes errors through `errors/show-error-toast`'s console path) and schedules a `resume()`.
 - Crosses areas: no
-- Risk: medium ; Test: apps/web/src/mail/mail-feed.test.ts (add cases: fetch rejects, then resume delivers the update; reconnect with a stale cursor)
+- Risk: medium ; Test: apps/web/src/mail/data/mail-feed.test.ts (add cases: fetch rejects, then resume delivers the update; reconnect with a stale cursor)
 - Status: fixed 51830361. feed resume() pages every cursor on SSE reopen and on a logged, backed-off retry after a failed catch-up
 
 ### WML-3: A 404 when sending a composed draft is treated as a successful send
 - Severity: medium
-- Files: apps/web/src/mail/use-compose-form.ts:181, apps/web/src/mail/use-compose-form.ts:185, apps/web/src/mail/use-compose-form.ts:161, apps/web/src/mail/compose-api.ts:133
+- Files: apps/web/src/mail/compose/use-compose-form.ts:181, apps/web/src/mail/compose/use-compose-form.ts:185, apps/web/src/mail/compose/use-compose-form.ts:161, apps/web/src/mail/api/compose-api.ts:133
 - Problem: `deliver` catches `isNotFound` from `sendComposeDraft` and returns normally. `useGatedSend` then reports the outcome as `send`, and `onSent` closes the compose pane and navigates away. Nothing is tracked and no toast appears, so a draft that was deleted elsewhere silently "sends" nothing. `composeProblem` already has the copy "This draft is gone." for NotFound, and `SEND_ERRORS` lists `NotFound` as inline, but this path never reaches them.
 - Fix: Remove the `.catch` in `deliver` so NotFound reaches `onError` → `setNotice(composeProblem(error))`. If the swallow was meant to make a retried send idempotent, keep it only when a tracked send already exists for this `composeId` (`sendTracker.snapshot()`) and say so in a `/* */` comment.
 - Crosses areas: no
@@ -1885,52 +1885,52 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-4: Web address parsing duplicates @avazal/schema/recipient with different rules, plus four overlapping "display name" helpers
 - Severity: medium
-- Files: apps/web/src/mail/addresses.ts:12, apps/web/src/mail/addresses.ts:23, apps/web/src/mail/addresses.ts:44, apps/web/src/mail/compose-recipients.ts:7, apps/web/src/mail/compose-summary.ts:6, apps/web/src/mail/send-phase.ts:88, apps/web/src/mail/send-as.ts:7, packages/schema/src/mail/sending/recipient.ts:8, packages/schema/src/mail/sending/recipient.ts:12, apps/web/src/components/mail/thread-more-menu.tsx:27, apps/web/src/components/mail/tab-chip-menu.tsx:63, apps/web/src/components/mail/skipped-bar.tsx:8
+- Files: apps/web/src/mail/compose/recipients/addresses.ts:12, apps/web/src/mail/compose/recipients/addresses.ts:23, apps/web/src/mail/compose/recipients/addresses.ts:44, apps/web/src/mail/compose/compose-recipients.ts:7, apps/web/src/mail/compose/compose-summary.ts:6, apps/web/src/mail/sending/send-phase.ts:88, apps/web/src/mail/compose/recipients/send-as.ts:7, packages/schema/src/mail/sending/recipient.ts:8, packages/schema/src/mail/sending/recipient.ts:12, apps/web/src/components/mail/reader/thread/thread-more-menu.tsx:27, apps/web/src/components/mail/tabs/tab-chip-menu.tsx:63, apps/web/src/components/mail/list/skipped-bar.tsx:8
 - Problem: `parseAddress`, `formatAddress`, `parseAddressList`, the `NEEDS_QUOTES` regex and the quote-aware list splitter are re-implemented here, although `@avazal/schema/recipient` exports them and the server uses that copy. The web copy fills a missing name from the local part, and its `EMAIL` regex accepts `"`, `(`, `:` and a trailing dot, which the server's `SINGLE_ADDRESS` rejects. The client can therefore commit a recipient the server answers with `InvalidRecipients`. Separately, `senderName`, `recipientNames`, `recipientName` (compose-summary), `recipientLabel` (send-phase) and the hand-formatted `aliasLabel` (`${name} <${email}>`, no quoting) each derive a display name from an address string. Three components call `senderName(thread.from, thread.fromEmail)`, which duplicates `threadSender`.
 - Fix: Make `mail/addresses.ts` a thin layer over `@avazal/schema/recipient`: import `parseAddress`, `parseAddressList` and `formatAddress`, and keep only the web-specific `displayName(address) = name ?? localPart(email)` fallback. Replace `EMAIL.test(...)` with `Schema.is(RecipientLine)` (recipient.ts:54). Fold `recipientName` and `recipientNames` into one `displayName` export and have `recipientLabel` use it. Make `aliasLabel` call `formatAddress({ name, email })`, and use `threadSender` in the three components.
 - Crosses areas: yes (packages/schema is the target; components/mail call sites)
-- Risk: medium (validation becomes stricter, the same as the server's) ; Test: apps/web/src/mail/addresses.test.ts, apps/web/src/mail/compose-recipients.test.ts
+- Risk: medium (validation becomes stricter, the same as the server's) ; Test: apps/web/src/mail/compose/recipients/addresses.test.ts, apps/web/src/mail/compose/compose-recipients.test.ts
 - Status: fixed 305f127e (partial). one displayName helper replaces recipientName/recipient lambdas; menus use threadSender. Delegating parse/format to @avazal/schema/recipient and stricter Schema.is(RecipientLine) left: needs product decision (changes which typed text becomes a chip, single-quoted names, and aliasLabel quoting are visible)
 
 ### WML-5: Chat copies the mail EventSource reconnect and cursor catch-up loop and imports its backoff from mail
 - Severity: medium
-- Files: apps/web/src/mail/mail-event-source.ts:28, apps/web/src/mail/mail-event-source.ts:31, apps/web/src/mail/mail-feed.ts:48, apps/web/src/chat/use-chat-events.ts:15, apps/web/src/chat/use-chat-events.ts:17, apps/web/src/chat/use-chat-events.ts:32, apps/web/src/chat/use-chat-events.ts:41
+- Files: apps/web/src/mail/mail-event-source.ts:28, apps/web/src/mail/mail-event-source.ts:31, apps/web/src/mail/data/mail-feed.ts:48, apps/web/src/chat/realtime/use-chat-events.ts:15, apps/web/src/chat/realtime/use-chat-events.ts:17, apps/web/src/chat/realtime/use-chat-events.ts:32, apps/web/src/chat/realtime/use-chat-events.ts:41
 - Problem: `use-chat-events` re-implements `connectMailEvents`: `CLOSED = 2`, the onerror readyState check, close plus a backoff timer, resetting `attempt` on open, and a cleanup that clears the timer. It also repeats the `cursor ?? max(0, seq - 100)` first-lookback catch-up from `mail-feed`. The backoff is imported from `@/mail/mail-event-source`, so chat depends on a mail module. The two copies already drift: chat resets its cursor on `resync`, while mail has no resync handling.
-- Fix: Move `connectMailEvents` to `apps/web/src/lib/event-stream.ts` as `connectEventStream({ create, onOpen, onMessage, listeners: Record<string, (data) => void>, random, setTimer, clearTimer })`, moving `reconnectDelay` with it. Mail passes `calendar.changed` and `contacts.changed`; chat passes `presence`, `typing` and `resync`. Optionally extract the cursor catch-up into `lib/cursor-catch-up.ts` shared by `makeMailFeed` and chat.
+- Fix: Move `connectMailEvents` to `apps/web/src/lib/network/event-stream.ts` as `connectEventStream({ create, onOpen, onMessage, listeners: Record<string, (data) => void>, random, setTimer, clearTimer })`, moving `reconnectDelay` with it. Mail passes `calendar.changed` and `contacts.changed`; chat passes `presence`, `typing` and `resync`. Optionally extract the cursor catch-up into `lib/cursor-catch-up.ts` shared by `makeMailFeed` and chat.
 - Crosses areas: yes (chat realtime)
 - Risk: low ; Test: apps/web/src/mail/mail-event-source.test.ts (move with the module)
 - Status: fixed c8e0aa0f (partial). connectMailEvents moved to lib/event-stream as connectEventStream with named listeners; chat imports reconnectDelay from lib. Rewriting use-chat-events onto connectEventStream and a shared cursor catch-up: deferred, crosses WCH (chat realtime)
 
 ### WML-6: Generic file-name helper lives in mail compose code and is re-wrapped across chat
 - Severity: medium
-- Files: apps/web/src/mail/compose-attachments.ts:136, apps/web/src/components/mail/message-attachment.tsx:18, apps/web/src/chat/later-view.ts:10, apps/web/src/components/chat/sent-file-chip.tsx:16, apps/web/src/components/chat/files/file-kind-icon.tsx:14, apps/web/src/components/chat/snippet-file.tsx:41, apps/web/src/components/chat/composer/composer-file.tsx:28
+- Files: apps/web/src/mail/compose/compose-attachments.ts:136, apps/web/src/components/mail/attachments/message-attachment.tsx:18, apps/web/src/chat/later/later-view.ts:10, apps/web/src/components/chat/files/sent-file-chip.tsx:16, apps/web/src/components/chat/files/file-kind-icon.tsx:14, apps/web/src/components/chat/files/snippet-file.tsx:41, apps/web/src/components/chat/composer/composer-file.tsx:28
 - Problem: `fileExtension` is a pure file-name helper, but it lives in `mail/compose-attachments.ts` (the upload reducer module), and five chat files import it from there. Four of them repeat the same fallback, `fileExtension(file.name) || (file.fileType ?? "")`, with inconsistent uppercasing. `MessageAttachment` splits stem and extension again by hand with its own `lastIndexOf(".")` logic.
-- Fix: Move it to `apps/web/src/lib/file-name.ts` with `fileExtension` and `splitFileName(filename) => { stem, extension }`. Add `fileBadge(name, fileType)` for the chat fallback, uppercasing in one place. Update the imports and use `splitFileName` in `message-attachment.tsx`.
+- Fix: Move it to `apps/web/src/lib/storage/file-name.ts` with `fileExtension` and `splitFileName(filename) => { stem, extension }`. Add `fileBadge(name, fileType)` for the chat fallback, uppercasing in one place. Update the imports and use `splitFileName` in `message-attachment.tsx`.
 - Crosses areas: yes (chat files UI)
-- Risk: low ; Test: apps/web/src/mail/compose-attachments.test.ts (fileExtension cases move with it)
+- Risk: low ; Test: apps/web/src/mail/compose/compose-attachments.test.ts (fileExtension cases move with it)
 - Status: fixed 220391a1. fileExtension, splitFileName, fileBadge in lib/file-name; chat and mail import from there; badges unchanged (later-view keeps its uppercase fallback)
 
 ### WML-7: Upload XHR and blob download are hand-rolled in parallel copies; the upload error is an ad hoc Error subclass
 - Severity: medium
-- Files: apps/web/src/mail/attachments-api.ts:14, apps/web/src/mail/attachments-api.ts:28, apps/web/src/mail/attachments-api.ts:62, apps/web/src/chat/chat-write-api.ts:174, apps/web/src/documents/download-markdown.ts:1
+- Files: apps/web/src/mail/api/attachments-api.ts:14, apps/web/src/mail/api/attachments-api.ts:28, apps/web/src/mail/api/attachments-api.ts:62, apps/web/src/chat/api/chat-write-api.ts:174, apps/web/src/documents/markdown/download-markdown.ts:1
 - Problem: `putToBucket` and chat's `postForm` are the same XHR-with-upload-progress promise wrapper (open, `upload.onprogress` fraction, 2xx check, onerror status 0). They differ only in method and abort support. `BucketUploadError extends Error` is an ad hoc subclass whose `status` is never read, so a failed bucket PUT falls through to the generic "Couldn't upload" copy. `saveBlob` duplicates `downloadMarkdown`, and the two revoke the object URL differently (deferred `setTimeout` vs immediate).
-- Fix: Add `apps/web/src/lib/xhr-upload.ts` with `xhrUpload({ method, url, headers, body, onProgress, signal })` that rejects with the existing `ApiError(path, status, body, traceId)` and an `AbortError` on abort. Use it from both `putToBucket` and `postForm`, and delete `BucketUploadError`. Add `apps/web/src/lib/save-blob.ts` with one `saveBlob(blob, filename)` that uses the deferred revoke, and make `downloadMarkdown` call it.
+- Fix: Add `apps/web/src/lib/storage/xhr-upload.ts` with `xhrUpload({ method, url, headers, body, onProgress, signal })` that rejects with the existing `ApiError(path, status, body, traceId)` and an `AbortError` on abort. Use it from both `putToBucket` and `postForm`, and delete `BucketUploadError`. Add `apps/web/src/lib/storage/save-blob.ts` with one `saveBlob(blob, filename)` that uses the deferred revoke, and make `downloadMarkdown` call it.
 - Crosses areas: yes (chat uploads, documents)
 - Risk: low ; Test: needs characterisation test (xhr-upload with a fake XMLHttpRequest); e2e apps/web/e2e/specs/15-thread-attachments.spec.ts
 - Status: fixed 63dc08c2. lib/xhr-upload.ts shared by putToBucket and chat uploadFile (rejects ApiError/AbortError, tested with a fake XHR); BucketUploadError -> BucketUploadFailed tagged error (bucket failures keep generic upload copy); saveBlob already shared. e2e 09/15 could not get past the inbox-list load under load ~20
 
 ### WML-8: Two plain-text linkifiers with different rules (mail vs chat)
 - Severity: medium
-- Files: apps/web/src/mail/plain-links.ts:10, apps/web/src/mail/plain-links.ts:35, apps/web/src/chat/composer/links.ts:16, apps/web/src/chat/composer/links.ts:19, apps/web/src/chat/composer/links.ts:86
+- Files: apps/web/src/mail/plain-links.ts:10, apps/web/src/mail/plain-links.ts:35, apps/web/src/chat/composer/rich-text/links.ts:16, apps/web/src/chat/composer/rich-text/links.ts:19, apps/web/src/chat/composer/rich-text/links.ts:86
 - Problem: `plainSegments` (mail bodies) and `splitLinks` (chat) both scan `https?://|www.` candidates, trim trailing punctuation and emit text/link parts. They disagree on the details: mail balances `)]}` and links `www.` as `http://`; chat strips all closers, validates with `new URL` and uses `https://`. The same URL in an email and in a chat message renders with different link boundaries.
-- Fix: Extract one scanner, `apps/web/src/lib/linkify.ts`: `linkSegments(text, { href })`, using mail's bracket balancing and chat's `new URL` validation. Each caller supplies its own `href` builder so its scheme stays unchanged. Map the result to `PlainSegment` / `LinkPart` at the call sites (or unify the two types).
+- Fix: Extract one scanner, `apps/web/src/lib/links/linkify.ts`: `linkSegments(text, { href })`, using mail's bracket balancing and chat's `new URL` validation. Each caller supplies its own `href` builder so its scheme stays unchanged. Map the result to `PlainSegment` / `LinkPart` at the call sites (or unify the two types).
 - Crosses areas: yes (chat composer and message rendering)
 - Risk: medium (link boundaries become consistent; test both corpora) ; Test: apps/web/src/mail/plain-links.test.ts, chat links tests
 - Status: fixed e815eb54. decided: one linkifier (lib/linkify.ts) with the stricter rules: mail's candidate pattern and balanced brackets + chat's URL parse; www opens over https in both; boundary table tests
 
 ### WML-9: Holds and meeting endpoints skip schema encoding and hand-write a partial error schema
 - Severity: medium
-- Files: apps/web/src/mail/holds-api.ts:10, apps/web/src/mail/holds-api.ts:15, apps/web/src/mail/holds-api.ts:20, apps/web/src/mail/use-meeting-invite.ts:9, packages/schema/src/calendar/holds.ts:32, packages/schema/src/calendar/holds.ts:38, packages/schema/src/calendar/holds.ts:48
+- Files: apps/web/src/mail/api/holds-api.ts:10, apps/web/src/mail/api/holds-api.ts:15, apps/web/src/mail/api/holds-api.ts:20, apps/web/src/mail/compose/meetings/use-meeting-invite.ts:9, packages/schema/src/calendar/holds.ts:32, packages/schema/src/calendar/holds.ts:38, packages/schema/src/calendar/holds.ts:48
 - Problem: `placeDraftHolds` and `confirmMeeting` post raw object literals although `HoldRequest` and `ConfirmRequest` exist in `@avazal/schema/holds`. Every other mail API module encodes its bodies (`encodeOptions`, `encodeReply`, `encodeReschedule`). `use-meeting-invite` decodes conflicts with an inline `Schema.Struct({ reason: Literal("Conflict") })` instead of the shared `HoldsUnavailable` error. `fetchDraftHolds` drops the query `signal`, so holds polling cannot be cancelled.
 - Fix: Use `Schema.encodeSync(HoldRequest)` and `Schema.encodeSync(ConfirmRequest)` in holds-api. Replace `conflictOf` with `apiErrorBody(HoldsUnavailable)` plus `?.reason === "Conflict"`. Thread `signal` through `fetchDraftHolds` and `draftHoldsQuery` (`queryFn: ({ signal }) => ...`). The wire shape is unchanged.
 - Crosses areas: no
@@ -1939,25 +1939,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-10: Compose saver re-implements the draft autosave debounce and serial-queue machinery
 - Severity: medium
-- Files: apps/web/src/mail/compose-saver.ts:11, apps/web/src/mail/compose-saver.ts:40, apps/web/src/mail/draft-autosave.ts:1, apps/web/src/mail/draft-autosave.ts:5
+- Files: apps/web/src/mail/compose/compose-saver.ts:11, apps/web/src/mail/compose/compose-saver.ts:40, apps/web/src/mail/drafts/draft-autosave.ts:1, apps/web/src/mail/drafts/draft-autosave.ts:5
 - Problem: `makeComposeSaver` and `makeAutosave` each hold their own `SAVE_DEBOUNCE_MS = 600`, a `timer`/`cancel()`, a pending value, a promise queue that serialises writes, JSON-key equality and `unsaved()`. The compose version adds only create-on-first-save and remove-if-blank-on-leave. A fix to the debounce or ordering logic has to be made twice.
 - Fix: Build `makeComposeSaver` on `makeAutosave`. Its `save` callback does `id === null ? (isBlank ? noop : create, set id, onCreated) : store.save(id, fields)`. Keep `leave`/`discard`/`close` as the thin compose-specific wrapper, and export the single debounce constant from draft-autosave.
 - Crosses areas: no
-- Risk: medium ; Test: apps/web/src/mail/compose-saver.test.ts, apps/web/src/mail/draft-autosave.test.ts
+- Risk: medium ; Test: apps/web/src/mail/compose/compose-saver.test.ts, apps/web/src/mail/drafts/draft-autosave.test.ts
 - Status: fixed feef1cfd (partial). compose-saver imports the shared SAVE_DEBOUNCE_MS from draft-autosave. Building makeComposeSaver on makeAutosave rejected: compose flush must reject on a failed save so send stops ("The draft was not saved") and marks saved only after success, while makeAutosave routes errors to onError, resolves flush and marks saved up front, so merging them changes send behaviour.
 
 ### WML-11: Importing-status set and typical-reply rounding duplicated within mail
 - Severity: medium
-- Files: apps/web/src/mail/mail-queries.ts:28, apps/web/src/mail/mailbox-status.ts:121, apps/web/src/mail/row-chip.ts:18, apps/web/src/mail/row-chip.ts:20, apps/web/src/mail/mail-time.ts:47
+- Files: apps/web/src/mail/data/mail-queries.ts:28, apps/web/src/mail/data/mailbox-status.ts:121, apps/web/src/mail/list/row-chip.ts:18, apps/web/src/mail/list/row-chip.ts:20, apps/web/src/mail/mail-time.ts:47
 - Problem: `IMPORTING` in mail-queries and `STILL_IMPORTING` in mailbox-status are the same `Set(["Connecting","Backfilling"])`, and both build an "is importing" predicate. A new mailbox status has to be added in two places or polling and the banner disagree. `row-chip`'s `usually()` and `mail-time`'s `typicalReply()` both round typical reply hours with the same 20-hour and `/24` thresholds.
 - Fix: Export `isImporting(mailbox)` from mailbox-status and use it in `mail-queries.importing`. Extract `typicalReplySpan(hours) => { unit: "hour" | "day", count }` in mail-time and have both phrasings format from it.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/mail/mailbox-status.test.ts, apps/web/src/mail/row-chip.test.ts, apps/web/src/mail/mail-time.test.ts
+- Risk: low ; Test: apps/web/src/mail/data/mailbox-status.test.ts, apps/web/src/mail/list/row-chip.test.ts, apps/web/src/mail/mail-time.test.ts
 - Status: fixed be12d9b3. mail-queries uses mailbox-status isImporting; row chip and typicalReply round through typicalReplySpan
 
 ### WML-12: use-draft-composer and use-compose-form are oversized hooks mixing editor DOM, autosave, recipients, sending and navigation
 - Severity: low
-- Files: apps/web/src/mail/use-draft-composer.ts:89, apps/web/src/mail/use-compose-form.ts:56, apps/web/src/mail/use-send-gate.ts:70, apps/web/src/mail/use-send-gate.ts:161
+- Files: apps/web/src/mail/drafts/use-draft-composer.ts:89, apps/web/src/mail/compose/use-compose-form.ts:56, apps/web/src/mail/sending/use-send-gate.ts:70, apps/web/src/mail/sending/use-send-gate.ts:161
 - Problem: `useDraftComposer` (362 lines) holds six `useState`s, the contentEditable surface handlers, object picker wiring, autosave, gated send, discard mutation, UI-store sync and the imperative `DraftHandle`. `useComposeForm` (284 lines) mixes saver lifecycle and route patching with send gating and attachments. Both define overlapping `ErrorMeta` lists and the same "Couldn't send. Try again." fallback. `use-send-gate.ts` holds two hooks.
 - Fix: Split along existing seams. In `use-draft-editor-surface.ts` put `surface`, `keyDown`, picker and gap focus (returns `segments`, `latest`, `focusOn`). In `use-draft-handle.ts` put the `useImperativeHandle` block. Move compose's saver and route wiring into `use-compose-saver.ts`. Move `useSendGate` into its own file, and share a `SEND_FAILED` constant and a base `SEND_ERRORS` meta for reply and compose to extend.
 - Crosses areas: no
@@ -1966,7 +1966,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-13: Draft presence pushed into the UI store through an effect
 - Severity: low
-- Files: apps/web/src/mail/use-draft-composer.ts:280, apps/web/src/mail/use-draft-composer.ts:287
+- Files: apps/web/src/mail/drafts/use-draft-composer.ts:280, apps/web/src/mail/drafts/use-draft-composer.ts:287
 - Problem: `{ focused: composing, emptyGaps }` is derived state, but an effect dispatches it to the mail UI store after every commit. Charlie bans effects for derived state, and keyboard context reads one commit stale.
 - Fix: Dispatch at the points where the inputs change: in `surface.onChange` after `setSegments`, in `focusWithin.onFocus`/`onBlur`, and when `stale` flips (a keyed remount already covers that). Keep only the unmount cleanup effect. `reduceUi` already de-duplicates identical presence.
 - Crosses areas: no
@@ -1975,16 +1975,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-14: Production-dead exports kept alive only by their tests
 - Severity: low
-- Files: apps/web/src/mail/schedule-label.ts:24, apps/web/src/mail/draft-body.ts:164, apps/web/src/mail/send-phase.ts:102, apps/web/src/mail/inbox-edits.ts:35
+- Files: apps/web/src/mail/sending/schedule/schedule-label.ts:24, apps/web/src/mail/drafts/draft-body.ts:164, apps/web/src/mail/sending/send-phase.ts:102, apps/web/src/mail/inbox/inbox-edits.ts:35
 - Problem: `sendsAt`, `draftTagLabel`, `latestUndoable` and `findThreadRow` have no non-test references in apps/web, packages or apps/desktop, so knip misses them. `findThreadRow` also duplicates `freshestRow` in cached-thread-row.
 - Fix: Delete the four functions and their test cases, plus `tzName` from schedule-label if it becomes unused.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/mail/schedule-label.test.ts, draft-body.test.ts, send-phase.test.ts, inbox-edits.test.ts (remove the cases)
+- Risk: low ; Test: apps/web/src/mail/sending/schedule/schedule-label.test.ts, draft-body.test.ts, send-phase.test.ts, inbox-edits.test.ts (remove the cases)
 - Status: fixed 87bc679f. deleted sendsAt, draftTagLabel, latestUndoable, findThreadRow and their test cases (inbox-edits test uses a local rowOf)
 
 ### WML-15: Send tracker never evicts settled sends
 - Severity: low
-- Files: apps/web/src/mail/send-tracker.ts:19, apps/web/src/mail/send-tracker.ts:41, apps/web/src/mail/use-send-toasts.tsx:74
+- Files: apps/web/src/mail/sending/send-tracker.ts:19, apps/web/src/mail/sending/send-tracker.ts:41, apps/web/src/mail/toasts/use-send-toasts.tsx:74
 - Problem: `sends` only grows. Settled sends (Sent/Undone/Failed) stay in the map for the whole session, and every `notify` makes `present` recompute `sendToastView` for all of them and makes `withPendingReplies` scan them all.
 - Fix: When `advance` moves a send to a settled phase, schedule its removal after the settled toast duration (`SETTLED_TOAST_MS`). Do it through the injected `schedule`, then `publish(new Map(sends))` without that id. `use-send-toasts` already dismisses toasts whose view is null or missing.
 - Crosses areas: no
@@ -1993,16 +1993,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WML-16: Duplicated view lists and thread-tab shape
 - Severity: low
-- Files: apps/web/src/mail/command-menu-items.ts:143, apps/web/src/mail/mail-prefetch.ts:14, apps/web/src/mail/use-mail-tabs.ts:11, apps/web/src/mail/command-menu-items.ts:130
+- Files: apps/web/src/mail/commands/command-menu-items.ts:143, apps/web/src/mail/data/mail-prefetch.ts:14, apps/web/src/mail/state/use-mail-tabs.ts:11, apps/web/src/mail/commands/command-menu-items.ts:130
 - Problem: `SEARCHED_VIEWS` and `PREFETCHED_VIEWS` are the same `[...TAB_ORDER.map(tab => ({tab})), {folder:"drafts"}]`. `threadTabOf` and `menuThreads` each hand-build the `{ id, subject, from, fromEmail }` thread tab from a `ThreadRow`.
 - Fix: Export one `LISTED_VIEWS` from mail-view or tabs and use it in both places. Export `threadTabOf(row)` (next to `ThreadTab` in tabs/tab-model, or from use-mail-tabs as a plain function) and call it in `menuThreads`.
 - Crosses areas: yes (command-menu sources consume SEARCHED_VIEWS)
-- Risk: low ; Test: apps/web/src/mail/command-menu-items.test.ts
+- Risk: low ; Test: apps/web/src/mail/commands/command-menu-items.test.ts
 - Status: fixed 99e5eaef. LISTED_VIEWS in mail-view replaces SEARCHED_VIEWS/PREFETCHED_VIEWS; threadTabOf in mail/thread-tab is shared by use-mail-tabs and menuThreads
 
 ### WML-17: Type re-export and useContext against repo rules
 - Severity: low
-- Files: apps/web/src/mail/email-html.ts:25, apps/web/src/components/mail/email-frame.tsx:3, apps/web/src/mail/mail-actions.tsx:1, apps/web/src/mail/mail-actions.tsx:21, apps/web/src/mail/mail-actions.tsx:28
+- Files: apps/web/src/mail/email/email-html.ts:25, apps/web/src/components/mail/message/content/email-frame.tsx:3, apps/web/src/mail/threads/mail-actions.tsx:1, apps/web/src/mail/threads/mail-actions.tsx:21, apps/web/src/mail/threads/mail-actions.tsx:28
 - Problem: `email-html.ts` re-exports `EmailSurface` from email-surface, and `email-frame.tsx` imports it through that re-export, which the "no re-exports" rule forbids. `mail-actions.tsx` uses `useContext`, while composition-patterns asks for `use()` and the sibling `use-mail-ui.ts` / `use-run-command.ts` already use it.
 - Fix: Import `EmailSurface` from `@/mail/email-surface` in email-frame.tsx and delete the re-export. Switch both `useContext` calls to `use`.
 - Crosses areas: no
@@ -2014,7 +2014,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-1: Mail sidebar memo ignores the unread count it renders, so the rail's mail badge goes stale
 - Severity: high
-- Files: apps/web/src/components/mail/mail-sidebar.tsx:63, apps/web/src/components/mail/mail-sidebar.tsx:89, apps/web/src/components/mail/mail-sidebar.tsx:157, apps/web/src/mail/inbox-unread.ts:6, apps/web/src/mail/inbox-edits.ts:28
+- Files: apps/web/src/components/mail/sidebar/mail-sidebar.tsx:63, apps/web/src/components/mail/sidebar/mail-sidebar.tsx:89, apps/web/src/components/mail/sidebar/mail-sidebar.tsx:157, apps/web/src/mail/inbox/inbox-unread.ts:6, apps/web/src/mail/inbox/inbox-edits.ts:28
 - Problem: `MailSidebar` is memoised with a comparator built from `sidebarKey` (`now`, active item, `counts.needs_reply`, `drafts`, `rescue`). The rail badge reads `inboxUnread(page)`, which is `page.unreadCounts.needs_reply`. That value is not in the key. Marking a thread read (`inbox-edits.ts` shifts `unreadCounts` and leaves `counts` alone) skips the re-render, so the badge keeps the old number until the next `now` tick or a counts change.
 - Fix: add `inboxUnread(page)` (or `page?.unreadCounts.needs_reply`) to the `sidebarKey` array. Better, replace the hand-written `JSON.stringify` key with a derived props object (`{ active, needsReply, unread, drafts, rescue, nowMs }`) computed in `MailFrame`, and pass only those primitives so the default shallow `memo` comparison applies and no field can be left out.
 - Crosses areas: no
@@ -2023,16 +2023,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-2: Workspace switch swallows the auth error and reloads anyway
 - Severity: high
-- Files: apps/web/src/components/mail/workspace-switcher.tsx:12, apps/web/src/components/mail/workspace-switcher.tsx:31, apps/web/src/lib/auth-client.ts:141, apps/web/src/errors/show-error-toast.ts:22
+- Files: apps/web/src/components/mail/workspace-switcher.tsx:12, apps/web/src/components/mail/workspace-switcher.tsx:31, apps/web/src/lib/auth/auth-client.ts:141, apps/web/src/errors/show-error-toast.ts:22
 - Problem: `switchTo` awaits `authClient.organization.setActive(...)` without `unwrap`. The better-auth client returns `{ data, error }` and does not throw, so a failed switch still runs `window.location.assign("/")` and lands the user back in the old workspace with no message. A network throw becomes an unhandled rejection, because `onClick` calls `switchTo(...)` without a catch. Every other account action goes through `unwrap` and the `attempt` toast wrapper (`switchAccount`, `startSwitchAccount`).
 - Fix: add `switchWorkspace(organizationId)` to `lib/auth-client.ts` as `await unwrap(authClient.organization.setActive({ organizationId })); window.location.assign("/")`. Add `startSwitchWorkspace = (id: string) => attempt(() => switchWorkspace(id))()` to `errors/show-error-toast.ts`, and call it from the menu item. Delete the local `switchTo`.
-- Crosses areas: yes (apps/web/src/lib/auth-client.ts, apps/web/src/errors/show-error-toast.ts)
+- Crosses areas: yes (apps/web/src/lib/auth/auth-client.ts, apps/web/src/errors/show-error-toast.ts)
 - Risk: low ; Test: needs characterisation test (stub `setActive` to return `{ error }`, assert no navigation and an error toast)
 - Status: fixed 58942c24. switchWorkspace unwraps setActive; failure logged, no reload. Showing the error toast (startSwitchWorkspace via attempt) = needs product decision
 
 ### WMC-3: Drafts toggle and instructions save overwrite each other (lost update)
 - Severity: high
-- Files: apps/web/src/components/drafts/drafts-toggle.tsx:17, apps/web/src/components/drafts/drafts-toggle.tsx:45, apps/web/src/drafts/use-instructions-form.ts:14, apps/web/src/drafts/use-instructions-form.ts:17, apps/web/src/drafts/use-draft-settings.ts:23, apps/web/src/mail/drafts-api.ts:48
+- Files: apps/web/src/components/drafts/drafts-toggle.tsx:17, apps/web/src/components/drafts/drafts-toggle.tsx:45, apps/web/src/drafts/use-instructions-form.ts:14, apps/web/src/drafts/use-instructions-form.ts:17, apps/web/src/drafts/use-draft-settings.ts:23, apps/web/src/mail/api/drafts-api.ts:48
 - Problem: `PUT /v1/mail/settings/ai` takes the whole `AiSettings` object. The switch sends `{ ...settings, draftsEnabled }` and the instructions form sends `{ ...settings, instructions }`, both spread from the query data rendered at click time. Two independent `useMutation`s run concurrently. If the user flips the switch and presses Save before the first request returns, the later PUT carries the stale other field, so whichever lands last silently reverts the other change. `setQueryData` then shows the reverted value, and the instructions form turns dirty again.
 - Fix: change `DraftSettingsActions.update` to take a `Partial<AiSettings>` patch. Inside it, read the latest settings from `queryClient.getQueryData(aiSettingsQuery.queryKey)`, merge the patch and PUT the result. Give both mutations the same `scope: { id: "settings-ai" }` so TanStack Query runs them one after another, so each merge sees the previous result. Callers pass `{ draftsEnabled }` and `{ instructions }`. The wire shape is unchanged.
 - Crosses areas: no
@@ -2041,7 +2041,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-4: A failed label delete is reported twice, and the toast's Retry deletes outside the dialog
 - Severity: medium
-- Files: apps/web/src/labels/use-label-settings.ts:32, apps/web/src/components/labels/delete-label-button.tsx:25, packages/ui/src/components/dialog/confirm-dialog.tsx:36, apps/web/src/lib/query-client.ts:78
+- Files: apps/web/src/labels/use-label-settings.ts:32, apps/web/src/components/labels/settings/delete-label-button.tsx:25, packages/ui/src/components/dialog/confirm-dialog.tsx:36, apps/web/src/lib/query-client.ts:78
 - Problem: `remove` is a `useMutation` with no `meta`, and it runs as the `ConfirmDialog`'s `onConfirm`. On failure the dialog shows its inline `DialogFrame.Failure`, and the global `MutationCache.onError` also raises an error toast. The toast's Retry calls `mutation.execute(variables)` directly, which deletes the label from outside the dialog and skips the `.then(cancel)` that closes the editor. Every other inline-handled settings mutation sets `meta: INLINE_ERRORS`.
 - Fix: add `meta: INLINE_ERRORS` to the `remove` mutation in `useLabelSettings`. Local follow-up: this removes the duplicate toast on the error path, which is a visible change on failure only.
 - Crosses areas: no
@@ -2050,16 +2050,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-5: The AI settings query is defined in a hook, outside settings queries, and is never warmed
 - Severity: medium
-- Files: apps/web/src/drafts/use-draft-settings.ts:8, apps/web/src/settings/settings-queries.ts:13, apps/web/src/settings/warm-settings.ts:16, apps/web/src/mail/drafts-api.ts:43
+- Files: apps/web/src/drafts/use-draft-settings.ts:8, apps/web/src/settings/api/settings-queries.ts:13, apps/web/src/settings/warm-settings.ts:16, apps/web/src/mail/api/drafts-api.ts:43
 - Problem: every other settings section defines its `queryOptions` in `settings/settings-queries.ts` (with `INLINE_ERRORS` and an abort `signal`), and `warmSettings` prefetches them so the pages render from cache. `aiSettingsQuery` is defined privately inside `use-draft-settings.ts`, so `warmSettings` cannot prefetch it. The Drafts settings page is the only section with a cold skeleton on first visit, against the no-layout-shift prefetch rule. `fetchAiSettings` also ignores the query's abort signal.
 - Fix: move `aiSettingsQuery` into `settings/settings-queries.ts` as `queryFn: ({ signal }) => fetchAiSettings(signal)`, and rewrite `fetchAiSettings` as `(signal?: AbortSignal) => requestJson(AiSettings, SETTINGS_PATH, { signal })`, as `settings-api.ts` does, which also drops its hand-rolled `decodeSettings(await response.json())`. Add `queryClient.prefetchQuery({ ...aiSettingsQuery, staleTime: WARM_MS })` to `warmSettings`. Import the query in `useDraftSettings`.
-- Crosses areas: yes (apps/web/src/settings, apps/web/src/mail/drafts-api.ts)
+- Crosses areas: yes (apps/web/src/settings, apps/web/src/mail/api/drafts-api.ts)
 - Risk: low ; Test: apps/web/src/settings (no direct test); needs characterisation test for `warmSettings` key list
 - Status: fixed ef3fbebf. aiSettingsQuery in settings-queries with signal, warmed by warmSettings
 
 ### WMC-6: Drafts and labels copy the settings scaffolding (leave guard, save frame, loading branch)
 - Severity: medium
-- Files: apps/web/src/components/labels/label-leave-guard.tsx:4, apps/web/src/components/settings/leave-guard.tsx:4, apps/web/src/components/drafts/draft-settings-frame.tsx:7, apps/web/src/components/labels/label-settings-frame.tsx:6, apps/web/src/components/drafts/draft-settings.tsx:11, apps/web/src/components/drafts/draft-settings.tsx:41, apps/web/src/components/labels/label-settings.tsx:23, apps/web/src/components/labels/label-settings.tsx:57
+- Files: apps/web/src/components/labels/label-leave-guard.tsx:4, apps/web/src/components/settings/forms/leave-guard.tsx:4, apps/web/src/components/drafts/draft-settings-frame.tsx:7, apps/web/src/components/labels/settings/label-settings-frame.tsx:6, apps/web/src/components/drafts/draft-settings.tsx:11, apps/web/src/components/drafts/draft-settings.tsx:41, apps/web/src/components/labels/settings/label-settings.tsx:23, apps/web/src/components/labels/settings/label-settings.tsx:57
 - Problem: `LabelLeaveGuard` is a copy of `LeaveGuard` with a different `shouldBlockFn` (pathname-only) and different copy. `DraftSettingsFrame` and `LabelSettingsFrame` are the same component: a `SettingsSection` with a `SaveButton` bound to a form id, plus a description. `DraftSettings` and `LabelSettings` each repeat the same "data ? editor : frame + SettingsQueryState(placeholder) with an `ignore` render prop" branch, and each declares its own `const ignore = () => undefined`.
 - Fix: give `LeaveGuard` optional `title`, `description` and `blocks?: (location) => boolean` (default: always) and delete `label-leave-guard.tsx`, passing the label copy and the pathname predicate. Add one `SettingsFormSection({ form, section, description, dirty, saving, children })` in `components/settings` and use it from both features, deleting the two frames. Render the loading state through `SettingsQueryState`'s `children(data)` as the other sections do, rather than an early return plus `{ignore}`, which removes both `ignore` helpers.
 - Crosses areas: yes (apps/web/src/components/settings)
@@ -2068,7 +2068,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-7: Three mail row types copy the same name/subject/preview face
 - Severity: medium
-- Files: apps/web/src/components/mail/compose-draft-row.tsx:45, apps/web/src/components/mail/scheduled-send-row.tsx:36, apps/web/src/components/mail/thread-row-face.tsx:28
+- Files: apps/web/src/components/mail/compose/compose-draft-row.tsx:45, apps/web/src/components/mail/sending/scheduled/scheduled-send-row.tsx:36, apps/web/src/components/mail/list/rows/thread-row-face.tsx:28
 - Problem: `ComposeDraftRow`, `ScheduledSendRow` and `ThreadRowFace` each write out the same structure: a `w-40 shrink-0 truncate ... text-label leading-4` name span, then a `flex min-w-0 flex-1 gap-1.5 overflow-clip` span holding a `shrink-0 font-medium` subject and a `List.Text text-ink-faint leading-4` preview. Each copy uses the same class strings and differs only in tone. Any change to row geometry has to be made three times, or the skeleton-parity rule breaks.
 - Fix: add a small compound `RowFace` in `components/mail/row-face/` (`RowFace.Name`, `RowFace.Summary`, `RowFace.Subject`, `RowFace.Preview`) that owns the layout classes and takes `className` for tone. Compose it in the three rows. Rendered markup stays identical.
 - Crosses areas: no
@@ -2077,7 +2077,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-8: App-wide modules live under components/mail
 - Severity: medium
-- Files: apps/web/src/components/mail/nav-icons.tsx:1, apps/web/src/components/mail/toast-icons.tsx:1, apps/web/src/components/mail/draft-times-footer.tsx:1, apps/web/src/components/mail/account-switcher.tsx:1, apps/web/src/components/mail/workspace-switcher.tsx:1, apps/web/src/components/mail/workspace-logo.tsx:1, apps/web/src/components/mail/sidebar-brand.tsx:8
+- Files: apps/web/src/components/mail/nav-icons.tsx:1, apps/web/src/components/mail/toast-icons.tsx:1, apps/web/src/components/mail/draft-times-footer.tsx:1, apps/web/src/components/mail/account-switcher.tsx:1, apps/web/src/components/mail/workspace-switcher.tsx:1, apps/web/src/components/mail/workspace-logo.tsx:1, apps/web/src/components/mail/sidebar/sidebar-brand.tsx:8
 - Problem: several modules here are not mail UI. `nav-icons` is the app icon set, imported by chat, tabs, calendar and shell (`CloseIcon` alone has 8 non-mail importers). `toast-icons` is used only by `chat/chat-toasts.tsx`. `DraftTimesFooter` is used only by `calendar/thread-day-pane.tsx`. `AccountSwitcher` and `WorkspaceSwitcher` are used only by `components/shell/account-menu-items.tsx`. `WorkspaceLogo` is used by settings. `SidebarBrandControls` is used by the calendar screen. Chat and calendar therefore depend on the mail feature folder.
 - Fix: move `nav-icons.tsx` to `components/icons/app-icons.tsx`, `toast-icons.tsx` to `chat/`, `draft-times-footer.tsx` to `calendar/`, `account-switcher.tsx`, `workspace-switcher.tsx` and `workspace-logo.tsx` to `components/shell/`, and `SidebarBrandControls` to its own `components/shell/sidebar-brand-controls.tsx`. Update the imports. No behaviour change.
 - Crosses areas: yes (components/chat, components/tabs, components/shell, calendar, chat, components/settings)
@@ -2086,7 +2086,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-9: Two different components are both named WorkspaceLogo
 - Severity: low
-- Files: apps/web/src/components/mail/workspace-logo.tsx:23, apps/web/src/components/chat/workspace-logo.tsx:4, apps/web/src/components/settings/organization/logo-row.tsx:5
+- Files: apps/web/src/components/mail/workspace-logo.tsx:23, apps/web/src/components/chat/workspace/workspace-logo.tsx:4, apps/web/src/components/settings/organization/logo-row.tsx:5
 - Problem: the mail one renders an Avazal organization logo (decoded `metadata`, dark logo, invert), and the chat one renders a Slack `Workspace` icon. They have the same export name, different props and different visuals, which invites wrong imports.
 - Fix: rename the mail one to `OrganizationLogo` (`organization-logo.tsx`) when it moves to `components/shell` (WMC-8), and update `workspace-switcher.tsx` and `logo-row.tsx`.
 - Crosses areas: yes (components/settings/organization)
@@ -2095,7 +2095,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-10: RecipientRow re-implements ComposeField and FIELD_LABEL
 - Severity: medium
-- Files: apps/web/src/components/mail/recipient-row.tsx:33, apps/web/src/components/mail/recipient-row.tsx:37, apps/web/src/components/mail/compose-field.tsx:4, apps/web/src/components/mail/compose-field.tsx:14
+- Files: apps/web/src/components/mail/compose/recipients/recipient-row.tsx:33, apps/web/src/components/mail/compose/recipients/recipient-row.tsx:37, apps/web/src/components/mail/compose/compose-field.tsx:4, apps/web/src/components/mail/compose/compose-field.tsx:14
 - Problem: `RecipientRow`'s wrapper repeats `ComposeField`'s classes and its `data-design="compose-field"`, changing only `pr-2`. Its label repeats `FIELD_LABEL` with `flex h-7 items-center` added. A change to the compose field row has to be made in both places.
 - Fix: render `<ComposeField className="pr-2">` and `<label className={cn(FIELD_LABEL, "flex h-7 items-center")}>` (tailwind-merge resolves `pr-2` over `pr-3.5`). Rendered classes stay the same.
 - Crosses areas: no
@@ -2104,7 +2104,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-11: MessageExpanded and MessageSolo duplicate the message header
 - Severity: medium
-- Files: apps/web/src/components/mail/message-expanded.tsx:43, apps/web/src/components/mail/message-solo.tsx:28
+- Files: apps/web/src/components/mail/message/message-expanded.tsx:43, apps/web/src/components/mail/message/message-solo.tsx:28
 - Problem: both render a `header` with `title={recipientsLine(message, owner)}`, `MessageAvatar`, a sender label, `OriginalToggle` and `MessageStamp`, with the same class string apart from `shrink-0`. Only the sender element differs (a collapse button or a span).
 - Fix: extract `MessageHeader({ message, owner, body, now, sending, className, children })` that renders the shared header with `children` in the sender slot, and pass the button or span as children from each caller.
 - Crosses areas: no
@@ -2113,7 +2113,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-12: DraftFooter switches between two layouts on a `compact` boolean
 - Severity: low
-- Files: apps/web/src/components/mail/draft-footer.tsx:7, apps/web/src/components/mail/draft-footer.tsx:26, apps/web/src/components/mail/draft-card.tsx:86
+- Files: apps/web/src/components/mail/drafts/draft-footer.tsx:7, apps/web/src/components/mail/drafts/draft-footer.tsx:26, apps/web/src/components/mail/drafts/draft-card.tsx:86
 - Problem: `compact` picks one of two unrelated trees, with different order, padding and note tone, inside one component. This is the boolean-mode pattern that `composition-patterns` rules out (`patterns-explicit-variants`).
 - Fix: split into `DraftFooter` and `ComposingDraftFooter` (same props minus `compact`), and choose between them in `DraftCard` with `compact ? <ComposingDraftFooter …/> : <DraftFooter …/>`.
 - Crosses areas: no
@@ -2122,16 +2122,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-13: The To/Cc/Bcc label map is written three times
 - Severity: low
-- Files: apps/web/src/components/mail/compose-form.tsx:23, apps/web/src/components/mail/reply-recipient-rows.tsx:8, apps/web/src/components/mail/compose-copy-toggles.tsx:1
+- Files: apps/web/src/components/mail/compose/compose-form.tsx:23, apps/web/src/components/mail/compose/recipients/reply-recipient-rows.tsx:8, apps/web/src/components/mail/compose/compose-copy-toggles.tsx:1
 - Problem: `{ to: "To", cc: "Cc", bcc: "Bcc" }` is declared in `compose-form`, again as `{ to, cc }` in `reply-recipient-rows`, and again as a `cc`/`bcc` array in `compose-copy-toggles`.
 - Fix: export `RECIPIENT_LABELS: Record<RecipientRow, string>` from `mail/compose-send.ts` (next to `RECIPIENT_ROWS`) and read it in all three places (`ReplyRow` is a subset of `RecipientRow`).
-- Crosses areas: yes (apps/web/src/mail/compose-send.ts)
+- Crosses areas: yes (apps/web/src/mail/compose/compose-send.ts)
 - Risk: low ; Test: bun run typecheck
 - Status: fixed 02d58901. RECIPIENT_LABELS in mail/compose-send read by compose form, reply rows and copy toggles
 
 ### WMC-14: Label dot slots and menu rows are copied
 - Severity: low
-- Files: apps/web/src/components/mail/label-menu-choice.tsx:23, apps/web/src/components/mail/label-menu-reset.tsx:36, apps/web/src/components/labels/label-marker.tsx:6, apps/web/src/components/labels/label-edit-row.tsx:56, apps/web/src/components/labels/new-label-row.tsx:11
+- Files: apps/web/src/components/mail/labels/label-menu-choice.tsx:23, apps/web/src/components/mail/labels/label-menu-reset.tsx:36, apps/web/src/components/labels/label-marker.tsx:6, apps/web/src/components/labels/settings/label-edit-row.tsx:56, apps/web/src/components/labels/settings/new-label-row.tsx:11
 - Problem: the label menu face (a `flex size-4` slot holding `LabelDot`, then a `flex-1 truncate` name) is identical in `LabelMenuChoice` and `LabelMenuReset`. The `flex h-5 w-3 shrink-0 items-center justify-center` marker slot is written in `LabelMarker`, `LabelEditRow` and `NewLabelRow`.
 - Fix: add `LabelMenuFace({ label })` and use it in both menu items. Give `LabelMarker` a `children` slot (`LabelMarker.Slot`), and use it for the color menu in `LabelEditRow` and the plus icon in `NewLabelRow`.
 - Crosses areas: no
@@ -2140,7 +2140,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-15: Dead props, return values and exports
 - Severity: low
-- Files: apps/web/src/components/mail/reader-header.tsx:9, apps/web/src/labels/use-label-save.ts:27, apps/web/src/components/mail/mail-screen.tsx:17, apps/web/src/labels/label-editor-mode.ts:4
+- Files: apps/web/src/components/mail/reader/reader-header.tsx:9, apps/web/src/labels/use-label-save.ts:27, apps/web/src/components/mail/shell/mail-screen.tsx:17, apps/web/src/labels/label-editor-mode.ts:4
 - Problem: none of `ReaderHeader`'s three callers pass `start` or `actions`, so both props and the always-empty `HeaderBar.Actions` are dead. Nothing reads `useLabelSave().reset`. `MailScreenProps` and `LabelEditorMode` are exported but only used inside their own files.
 - Fix: drop `start`/`actions` and the empty actions container from `ReaderHeader` (the remaining child stays left-aligned under `justify-between`), remove `reset` from `useLabelSave`'s result, and un-export the two types.
 - Crosses areas: no
@@ -2149,7 +2149,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-16: Several files hold more than one component
 - Severity: low
-- Files: apps/web/src/components/mail/tab-chip-menu.tsx:27, apps/web/src/components/mail/tab-chip-menu.tsx:56, apps/web/src/components/mail/attachment-chip.tsx:9, apps/web/src/components/mail/times-strip.tsx:8, apps/web/src/components/mail/inbox-empty.tsx:25, apps/web/src/components/mail/filter-pills.tsx:13, apps/web/src/components/mail/sync-status.tsx:13, apps/web/src/components/mail/sidebar-brand.tsx:8
+- Files: apps/web/src/components/mail/tabs/tab-chip-menu.tsx:27, apps/web/src/components/mail/tabs/tab-chip-menu.tsx:56, apps/web/src/components/mail/attachments/attachment-chip.tsx:9, apps/web/src/components/mail/scheduling/times-strip.tsx:8, apps/web/src/components/mail/list/inbox-empty.tsx:25, apps/web/src/components/mail/labels/filter-pills.tsx:13, apps/web/src/components/mail/sidebar/sync-status.tsx:13, apps/web/src/components/mail/sidebar/sidebar-brand.tsx:8
 - Problem: `charlie` requires one component per file. `ChipFace` and `MoveMenu`, `ChipDetail`, `NoTimes`, `DoneGlyph`, `FilterPill` and `ProgressRing` are private second components, and `SidebarBrandControls` is a second exported component that the calendar imports.
 - Fix: move each to its own file named after it (`tab-move-menu.tsx`, `tab-chip-face.tsx`, `attachment-chip-detail.tsx`, `no-times.tsx`, `done-glyph.tsx`, `filter-pill.tsx`, `progress-ring.tsx`, `sidebar-brand-controls.tsx`).
 - Crosses areas: yes (calendar/calendar-screen.tsx import of SidebarBrandControls)
@@ -2158,7 +2158,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WMC-17: className strings joined with template literals instead of cn
 - Severity: low
-- Files: apps/web/src/components/mail/inbox-empty.tsx:80, apps/web/src/components/mail/mail-account-menu.tsx:40, apps/web/src/components/mail/tab-chip-menu.tsx:75
+- Files: apps/web/src/components/mail/list/inbox-empty.tsx:80, apps/web/src/components/mail/sidebar/mail-account-menu.tsx:40, apps/web/src/components/mail/tabs/tab-chip-menu.tsx:75
 - Problem: these files interpolate `FOCUS_RING` into a template string, which `charlie` forbids when `cn` is available. Sibling files (`done-actions.tsx`, `not-spam-action.tsx`) already use `cn(..., FOCUS_RING)`.
 - Fix: replace each with `cn("…", FOCUS_RING, "…")`.
 - Crosses areas: no
@@ -2169,7 +2169,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: low
 - Files: apps/web/src/labels/labels.test.ts:70, apps/web/src/labels/labels.test.ts:94, apps/web/src/labels/labels.test.ts:100
 - Problem: the `withThreadLabel`, `withLabel` and `nextLabelColor` suites test `mail/thread-labels.ts` and `mail/label-colors.ts`, but they live in the labels feature's test file. `mail/` keeps a co-located `*.test.ts` for every other module.
-- Fix: move those three `describe` blocks to `apps/web/src/mail/thread-labels.test.ts` and `apps/web/src/mail/label-colors.test.ts`, and keep only the `labelEditorMode` and `labelSaveError` suites in `labels/labels.test.ts`.
+- Fix: move those three `describe` blocks to `apps/web/src/mail/threads/thread-labels.test.ts` and `apps/web/src/mail/label-colors.test.ts`, and keep only the `labelEditorMode` and `labelSaveError` suites in `labels/labels.test.ts`.
 - Crosses areas: yes (apps/web/src/mail)
 - Risk: low ; Test: bun run test
 - Status: fixed e4c52bed. thread-labels and label-colors suites moved to mail/*.test.ts
@@ -2179,7 +2179,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-1: Saving a list view drops errors silently and never rolls back
 - Severity: high
-- Files: apps/web/src/tasks/tasks-mutations.ts:122-135, apps/web/src/components/tasks/use-tasks-tab.ts:146, apps/web/src/lib/query-client.ts:80
+- Files: apps/web/src/tasks/api/tasks-mutations.ts:122-135, apps/web/src/components/tasks/use-tasks-tab.ts:146, apps/web/src/lib/query-client.ts:80
 - Problem: `useSaveTaskView` sets `meta: INLINE_ERRORS`, so the global `MutationCache.onError` skips its toast (`handledInline`). The hook has no `onError` of its own, so a failed PUT shows nothing and leaves the optimistic view in a cache with `staleTime: Infinity`. The sort, filter, group or hidden column then looks saved but is gone on the next load. `onMutate` also skips `cancelQueries`, so an in-flight first `taskViewQuery` fetch can land after the edit and overwrite it. Unscoped mutations can also finish out of order, so two quick edits may leave the older view on the server.
 - Fix: in `onMutate` use `snapshotOf<TaskView>(queryClient, queryKey)` (already used by `useTaskMutations`), apply the view and return the snapshot. Add `onError: (error, _view, snapshot) => { queryClient.setQueryData(queryKey, snapshot); notice("task:view", "View not saved", error); }` using `failureNotice(service)` (pass `service` in, as `useTaskMutations` does). Add `scope: { id: \`task-view:${key.fileId}\` }` so PUTs run in order.
 - Crosses areas: no
@@ -2188,16 +2188,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-2: A failed task edit's rollback wipes other edits that already saved
 - Severity: high
-- Files: apps/web/src/tasks/tasks-mutations.ts:61-83, apps/web/src/tasks/tasks-mutations.ts:94-109, apps/web/src/tasks/task-comment-mutations.ts:49-63
+- Files: apps/web/src/tasks/api/tasks-mutations.ts:61-83, apps/web/src/tasks/api/tasks-mutations.ts:94-109, apps/web/src/tasks/api/task-comment-mutations.ts:49-63
 - Problem: `setValue`, `create` and `useCommentOnTask` each snapshot the whole `TaskSource` (or `TaskComments`) in `onMutate`, and `onError` writes that snapshot back. Say edit A is in flight when edit B (another cell or a new item) succeeds, then A fails. Restoring A's snapshot erases B's saved value from the cache. The UI then shows stale data the server no longer has, and nothing refetches it.
 - Fix: in `onError`, revert only what this mutation changed. For `setValue`, patch `vars.fieldId` on `vars.itemId` back to the snapshot task's value. For `create`, filter out `vars.draftId`. For comments, filter out `vars.draft.id`. Then `queryClient.invalidateQueries({ queryKey })` so the server state reconciles. The returned snapshot is only needed for the single-field value.
-- Crosses areas: no (the same restore-whole-snapshot shape is in `apps/web/src/chat/surfaces-mutations.ts`, owned by chat)
+- Crosses areas: no (the same restore-whole-snapshot shape is in `apps/web/src/chat/surfaces/surfaces-mutations.ts`, owned by chat)
 - Risk: low ; Test: needs characterisation test (two overlapping mutations, first rejects, second's value survives)
 - Status: fixed fd08d34d. failed edit/add/comment reverts only its own change, then refetches to reconcile
 
 ### WCAL-3: A task item pane shows a skeleton forever when lists are disabled
 - Severity: medium
-- Files: apps/web/src/components/tasks/task-item-pane.tsx:44-58, apps/web/src/components/tasks/use-tasks-tab.ts:108-111,160, apps/web/src/components/chat/conversation-screen.tsx:161-168
+- Files: apps/web/src/components/tasks/pane/task-item-pane.tsx:44-58, apps/web/src/components/tasks/use-tasks-tab.ts:108-111,160, apps/web/src/components/chat/conversation/conversation-screen.tsx:161-168
 - Problem: `useTasksTab` disables both queries when `capabilities?.lists !== true`, so `tasks.data` stays `undefined` and `loading` stays `true`. `TasksTab` checks `tab.enabled` and shows `TasksUnavailable`. `TaskItemPane` never checks it, so an `item` search param (deep link or stale URL) renders the "Loading item" skeleton pane with no way to resolve.
 - Fix: in `TaskItemPane`, return `<UnavailableItem onClose={tab.close} />` when `!tab.enabled`, before the loading branch. Or have `useTasksTab` report `loading: enabled && tasks.data === undefined` and let the existing `tab.pane === null` branch handle it.
 - Crosses areas: no
@@ -2206,7 +2206,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-4: Optimistic calendar writes skip cancelQueries, so in-flight fetches overwrite them
 - Severity: medium
-- Files: apps/web/src/calendar/event-response.tsx:26-41, apps/web/src/calendar/use-calendar-selection.ts:32-38, apps/web/src/chat/surfaces-mutations.ts:30-36
+- Files: apps/web/src/calendar/events/event-response.tsx:26-41, apps/web/src/calendar/events/use-calendar-selection.ts:32-38, apps/web/src/chat/surfaces/surfaces-mutations.ts:30-36
 - Problem: `EventResponse.onMutate` and `useCalendarSelection.toggle` call `setQueryData` without cancelling in-flight queries. A pane opened from the list placeholder has its detail fetch in flight, and `refreshCalendar` runs on every live calendar event. Either can resolve after the optimistic write and flip the RSVP or calendar toggle back until the next event.
 - Fix: in `EventResponse` make `onMutate` async and use `snapshotOf(queryClient, queryKey)` (from `@/chat/surfaces-mutations`; better moved to a neutral `@/data/optimistic.ts`). In `useCalendarSelection`, do the optimistic `setQueryData` in an async `onMutate` after `await queryClient.cancelQueries({ queryKey })`, not in `toggle`. Keep the existing `isMutating === 1` guard.
 - Crosses areas: yes (moving `snapshotOf` touches chat)
@@ -2215,7 +2215,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-5: Calendar list polls every second with no end
 - Severity: medium
-- Files: apps/web/src/calendar/calendar-screen.tsx:60,77-83
+- Files: apps/web/src/calendar/layout/calendar-screen.tsx:60,77-83
 - Problem: while the grant is connected and `/v1/calendar/calendars` returns `[]`, `refetchInterval` returns 1000 ms with no cap. If the first sync never produces calendars (sync failure, or an account with none), the screen sends one request per second for as long as it stays open.
 - Fix: stop or back off once `query.state.dataUpdateCount` passes a bound, e.g. `SETTLING_POLL_MS * 2 ** min(count, 5)` capped at 30 s. The live `onCalendarChanged` refresh in `use-mail-events.ts` still covers the moment calendars arrive.
 - Crosses areas: no
@@ -2224,7 +2224,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-6: contacts-api duplicates requestJson and mixes four responsibilities
 - Severity: medium
-- Files: apps/web/src/contacts/contacts-api.ts:28-39,80-90,106-118, apps/web/src/lib/api.ts:60-65
+- Files: apps/web/src/contacts/contacts-api.ts:28-39,80-90,106-118, apps/web/src/lib/network/api.ts:60-65
 - Problem: `decodeList`, `decodeDetail` and `decodeSuggestions` with `decodeUnknownSync(await (await request(...)).json())` repeat `requestJson` from `@/lib/api` line for line. The file also holds query options, a mutation hook (`useUpdateContact`) and pure ranking logic (`contactsMatching`, `withServerMatches`, `needsServerMatches`). Calendar and tasks split these into `*-api.ts`, `*-queries.ts` and `*-mutations.ts`.
 - Fix: replace the three decoders with `requestJson(Schema.Array(ContactSummary), CONTACTS_PATH, { signal })` and the equivalents. Move the ranking functions to `contacts/contact-matches.ts` (its test is already named `contact-matches.test.ts`). Move `useUpdateContact` to `contacts/contacts-mutations.ts`, and query options to `contacts/contacts-queries.ts`. Update importers.
 - Crosses areas: yes (importers in mail/composer)
@@ -2233,11 +2233,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-7: Task date helpers hand-roll what zoned-time already provides
 - Severity: medium
-- Files: apps/web/src/tasks/value-input.ts:28-52,80-91, packages/schema/src/time/zoned-time.ts:50-84, apps/web/src/calendar/calendar-layout.ts:57-86
+- Files: apps/web/src/tasks/cells/value-input.ts:28-52,80-91, packages/schema/src/time/zoned-time.ts:50-84, apps/web/src/calendar/layout/calendar-layout.ts:57-86
 - Problem: `pad` and `isoDay` re-implement `localDateKey`, and `shiftDay` re-implements `addDays` plus `parseLocalDate`. `isoOf`'s round-trip validity check duplicates `localDateFromKey`. `isoDay` uses the machine's local zone, while the calendar uses `localToday(now, browserTimeZone())`. The 153-line file also mixes date parsing and formatting with field-value input parsing.
 - Fix: move `parseTaskDate` and `formatTaskDate` into `tasks/task-date.ts` built on `localDateKey`, `addDays`, `parseLocalDate` and `localDateFromKey` (`shiftDay(iso, n)` becomes `localDateKey(addDays(parseLocalDate(iso), n))`). Replace `isoDay(now)` with `localDateKey(localToday(now, browserTimeZone()))`. Keep `valueInput`, `parseValueInput` and `sameValue` in `value-input.ts`.
-- Crosses areas: yes (apps/web/src/components/chat/task-preview-card.tsx imports `isoDay`)
-- Risk: low ; Test: apps/web/src/tasks/value-input.test.ts
+- Crosses areas: yes (apps/web/src/components/chat/blocks/task-preview-card.tsx imports `isoDay`)
+- Risk: low ; Test: apps/web/src/tasks/cells/value-input.test.ts
 - Status: fixed f436a778. parseTaskDate/formatTaskDate in tasks/task-date.ts on localDateKey/localDateFromKey; today via localToday(browserTimeZone)
 
 ### WCAL-8: Untested ref batcher mixed in with the query factories
@@ -2251,7 +2251,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-9: CalendarPlace, a data type, lives in a component file
 - Severity: low
-- Files: apps/web/src/calendar/calendar-header.tsx:17-20, apps/web/src/calendar/calendar-queries.ts:15, apps/web/src/calendar/calendar-search.ts:2
+- Files: apps/web/src/calendar/layout/calendar-header.tsx:17-20, apps/web/src/calendar/calendar-queries.ts:15, apps/web/src/calendar/layout/calendar-search.ts:2
 - Problem: `calendar-queries.ts` and `calendar-search.ts` import their core place type from the `CalendarHeader` component module, eight importers in all. That makes the data layer depend on a React file.
 - Fix: move `CalendarPlace` to `calendar/calendar-range.ts` beside `CalendarView` and update the 8 imports.
 - Crosses areas: yes (routes/_authed/calendar.tsx, routes/dev/calendar.tsx)
@@ -2260,7 +2260,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-10: calendar-screen has a mid-file import and a local that shadows window
 - Severity: low
-- Files: apps/web/src/calendar/calendar-screen.tsx:41-43,48,75, apps/web/src/calendar/calendar-screen.tsx:51
+- Files: apps/web/src/calendar/layout/calendar-screen.tsx:41-43,48,75, apps/web/src/calendar/layout/calendar-screen.tsx:51
 - Problem: `import { useChatRailUnread }` comes after the `CALENDAR_TAB` statement. `const window = daysWindow(...)` shadows the global `window` that the same file's `openNewEvent` uses, a trap for any later `window.*` call in the component. `CalendarScreenProps` is exported but never imported.
 - Fix: move the import up with the others. Rename the local to `range` (or `eventsWindow`). Drop `export` from `CalendarScreenProps`.
 - Crosses areas: no
@@ -2278,43 +2278,43 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-12: Small duplicated date helpers in the mini month and offer blocks
 - Severity: low
-- Files: apps/web/src/calendar/mini-month-grid.ts:13-16, apps/web/src/calendar/calendar-range.ts:35, apps/web/src/calendar/offer-blocks.ts:44-45, apps/web/src/calendar/calendar-layout.ts:57-60
+- Files: apps/web/src/calendar/mini-month/mini-month-grid.ts:13-16, apps/web/src/calendar/calendar-range.ts:35, apps/web/src/calendar/events/offer-blocks.ts:44-45, apps/web/src/calendar/layout/calendar-layout.ts:57-60
 - Problem: `monthOf` repeats the private `firstOfMonth` in `calendar-range.ts`. `shiftMonth` is a one-line alias of `stepDate("month", …)`. `offeredDay` re-implements `localToday` by destructuring `localDateTime`.
 - Fix: export `firstOfMonth` from `calendar-range.ts` and delete `monthOf`. Call `stepDate("month", month, direction)` in `use-mini-month.ts` and delete `shiftMonth`. Return `localToday(open.start, timeZone)` in `offeredDay`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/calendar/mini-month-grid.test.ts, apps/web/src/calendar/offer-blocks.test.ts
+- Risk: low ; Test: apps/web/src/calendar/mini-month/mini-month-grid.test.ts, apps/web/src/calendar/events/offer-blocks.test.ts
 - Status: fixed 191fbde9. firstOfMonth exported and used, shiftMonth -> stepDate, offeredDay -> localToday
 
 ### WCAL-13: RSVP labels and the "invited" rule are written twice
 - Severity: low
-- Files: apps/web/src/calendar/event-guests.tsx:21-25, apps/web/src/calendar/event-details.ts:11-21, apps/web/src/calendar/event-pane.tsx:39-41, apps/web/src/calendar/event-response.tsx:43-47
+- Files: apps/web/src/calendar/events/event-guests.tsx:21-25, apps/web/src/calendar/events/event-details.ts:11-21, apps/web/src/calendar/events/event-pane.tsx:39-41, apps/web/src/calendar/events/event-response.tsx:43-47
 - Problem: `GuestStatus` re-declares "Not going" and "Maybe", which `RESPONSES` already owns. `EventPane` computes `invited` (`self && !organizer`), then `EventResponse` re-derives the same rule to decide whether to render.
 - Fix: add `guestStatusLabel(status)` to `event-details.ts`, mapping `needsAction` to "Awaiting" and the rest through `RESPONSES`, and use it in `GuestStatus`. Export `selfInvitee(attendees)` from `event-details.ts`, use it for `invited` in `EventPane`, and pass the attendee into `EventResponse` instead of re-finding it.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/calendar/event-details.test.ts
+- Risk: low ; Test: apps/web/src/calendar/events/event-details.test.ts
 - Status: fixed 7f6fd908. guestStatusLabel + selfInvitee in event-details; join/RSVP row extracted to EventActions (keeps EventPane under complexity limit)
 
 ### WCAL-14: eventSearch is only used by its own test
 - Severity: low
-- Files: apps/web/src/calendar/calendar-search.ts:40-43, apps/web/src/calendar/calendar-search.test.ts:45-52
+- Files: apps/web/src/calendar/layout/calendar-search.ts:40-43, apps/web/src/calendar/layout/calendar-search.test.ts:45-52
 - Problem: no production code calls `eventSearch`. Only `calendar-search.test.ts` imports it.
 - Fix: delete `eventSearch` and its `describe` block.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/calendar/calendar-search.test.ts
+- Risk: low ; Test: apps/web/src/calendar/layout/calendar-search.test.ts
 - Status: fixed 7b9d05cc. eventSearch and its test removed
 
 ### WCAL-15: classNames joined with template literals instead of cn
 - Severity: low
-- Files: apps/web/src/calendar/month-cell.tsx:28, apps/web/src/calendar/day-strip.tsx:24
+- Files: apps/web/src/calendar/grid/month-cell.tsx:28, apps/web/src/calendar/grid/day-strip.tsx:24
 - Problem: both interpolate `FOCUS_RING_INSET` or `FOCUS_RING` into a template string; `day-strip` does it inside a `cn(...)` call. Charlie's hard-no rule bans manual className concatenation when `cn` is available.
 - Fix: pass the constant as a separate `cn` argument: `cn("flex … hover:bg-selected/40", FOCUS_RING_INSET)`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/calendar/day-column.test.tsx
+- Risk: low ; Test: apps/web/src/calendar/grid/day-column.test.tsx
 - Status: fixed b1349b6d. FOCUS_RING(_INSET) passed to cn
 
 ### WCAL-16: TitleCell has a boolean mode prop; TaskTable re-passes context values as props
 - Severity: low
-- Files: apps/web/src/components/tasks/title-cell.tsx:11-15,43-52, apps/web/src/components/tasks/task-pane.tsx:53, apps/web/src/components/tasks/task-table.tsx:25-39, apps/web/src/components/tasks/tasks-tab.tsx:77-84
+- Files: apps/web/src/components/tasks/cells/title-cell.tsx:11-15,43-52, apps/web/src/components/tasks/pane/task-pane.tsx:53, apps/web/src/components/tasks/table/task-table.tsx:25-39, apps/web/src/components/tasks/tasks-tab.tsx:77-84
 - Problem: `openable` toggles the "Open" button, the boolean-prop pattern the composition rules forbid. `TaskTable` takes `canCreate`, `edit`, `label` and `view` as props even though they are `source.capabilities.create`, `edit`, `source.title` and `view` on `TasksContext`, which its children already read with `useTasks()`.
 - Fix: extract the Open button into `OpenTaskButton` and render it from `TaskTable`'s title column as a child of `TitleCell` (`children` slot), not in the pane. Read `edit`, `view` and `source` from `useTasks()` in `TaskTable` and `ColumnMenu`, keeping only `applied` and `selected` as props.
 - Crosses areas: no
@@ -2332,7 +2332,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-18: Unused field on the useTaskComments result
 - Severity: low
-- Files: apps/web/src/components/tasks/use-task-comments.ts:32, apps/web/src/components/tasks/task-comments.tsx:33
+- Files: apps/web/src/components/tasks/comments/use-task-comments.ts:32, apps/web/src/components/tasks/comments/task-comments.tsx:33
 - Problem: `useTaskComments` returns `native`, but its only caller destructures just `comments`, `failed`, `loading` and `post`.
 - Fix: drop `native` from the returned object; the local stays for `enabled` and `loading`.
 - Crosses areas: no
@@ -2341,7 +2341,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-19: The "The chat service" fallback is repeated
 - Severity: low
-- Files: apps/web/src/components/tasks/use-tasks-tab.ts:114, apps/web/src/components/tasks/use-task-comments.ts:26, apps/web/src/components/chat/status/use-my-profile.ts:17
+- Files: apps/web/src/components/tasks/use-tasks-tab.ts:114, apps/web/src/components/tasks/comments/use-task-comments.ts:26, apps/web/src/components/chat/status/use-my-profile.ts:17
 - Problem: `capabilities?.linkOut?.label ?? "The chat service"` appears twice in this area and 8 more times across chat. Changing the fallback means editing 10 places.
 - Fix: add `useServiceLabel()` next to `useChatDirectory` in `components/chat/chat-context` and use it in both task hooks. Chat call sites can follow.
 - Crosses areas: yes (chat)
@@ -2350,20 +2350,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WCAL-20: Two copies of the list toggle helper
 - Severity: low
-- Files: apps/web/src/tasks/view-edits.ts:20-21, apps/web/src/components/tasks/picker-menu.tsx:19-26
+- Files: apps/web/src/tasks/views/view-edits.ts:20-21, apps/web/src/components/tasks/menus/picker-menu.tsx:19-26
 - Problem: the `multi` branch of `toggled` in `picker-menu.tsx` is the same function as `toggle` in `view-edits.ts`.
 - Fix: export `toggle` from `view-edits.ts` (or a small `tasks/toggle-id.ts`) and call it from `toggled`'s multi branch.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/tasks/view-edits.test.ts
+- Risk: low ; Test: apps/web/src/tasks/views/view-edits.test.ts
 - Status: fixed c153d3bb. picker-menu multi toggle reuses exported view-edits toggle
 
 ### WCAL-21: Schema values compared with JSON.stringify
 - Severity: low
-- Files: apps/web/src/tasks/filter-choices.ts:74-76, apps/web/src/tasks/value-input.ts:142-143
+- Files: apps/web/src/tasks/filters/filter-choices.ts:74-76, apps/web/src/tasks/cells/value-input.ts:142-143
 - Problem: `describeFilter` and `sameValue` compare `FilterOp` and `FieldValue` with `JSON.stringify`, which depends on property order and on no extra decoded keys. Both have schemas in `@avazal/schema/tasks`.
 - Fix: `const sameOp = Schema.equivalence(FilterOp)` and `const sameFieldValue = Schema.equivalence(FieldValue)`, then use them in place of the string compares. `FilterMenu` can keep `JSON.stringify` for its React `key`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/tasks/filter-choices.test.ts, apps/web/src/tasks/value-input.test.ts
+- Risk: low ; Test: apps/web/src/tasks/filters/filter-choices.test.ts, apps/web/src/tasks/cells/value-input.test.ts
 - Status: fixed 23498d62. Schema.equivalence(FilterOp/FieldValue) replaces JSON.stringify compares
 
 ### WCAL-22: Branded ids cast with `as` instead of schema constructors
@@ -2380,7 +2380,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-1: A failed canvas document poll unmounts the editor
 - Severity: high
-- Files: apps/web/src/documents/connected-canvas-document.tsx:37-41, apps/web/src/documents/connected-canvas-document.tsx:62-72, apps/web/src/documents/slack-canvas-document.tsx:44-60, apps/web/src/documents/documents-queries.ts:23
+- Files: apps/web/src/documents/canvas/connected-canvas-document.tsx:37-41, apps/web/src/documents/canvas/connected-canvas-document.tsx:62-72, apps/web/src/documents/slack/slack-canvas-document.tsx:44-60, apps/web/src/documents/api/documents-queries.ts:23
 - Problem: `ConnectedCanvasDocument` polls `documentQuery` every 15s. When one poll fails after its retries, the component returns early with `<CanvasUnavailable>`, which unmounts `CanvasFrame`, `DocumentView` and the Milkdown/CodeMirror instance. The user loses the editor's undo history, selection and scroll while typing, and the portaled tab actions disappear. The form state survives only because `useDocumentForm` sits above the early return. Commit 33820fa5 made the outer `SlackCanvasDocument` keep the editor mounted (`hidden` wrapper plus `available`) for exactly this reason, but the inner query error path still uses the old unmounting pattern.
 - Fix: Do what `SlackCanvasDocument` does. Render `<CanvasUnavailable>` above the frame when `query.isError`, wrap `CanvasFrame` in `<div className="contents" hidden={query.isError}>`, and pass `actions={available && !query.isError ? actions : null}`. Delete the early return. The visible result stays the same: the notice shows and the frame is hidden.
 - Crosses areas: no
@@ -2389,7 +2389,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-2: Slack token labels start member lookups during render, and the profile queries fetch the same members again
 - Severity: medium
-- Files: apps/web/src/documents/use-slack-token-labels.ts:13-18, apps/web/src/documents/document-reader.tsx:22-27, apps/web/src/documents/slack-document-directory.tsx:39-49, apps/web/src/components/chat/use-member.ts:12-16
+- Files: apps/web/src/documents/slack/use-slack-token-labels.ts:13-18, apps/web/src/documents/document/document-reader.tsx:22-27, apps/web/src/documents/slack/slack-document-directory.tsx:39-49, apps/web/src/components/chat/members/use-member.ts:12-16
 - Problem: `labels.member()` calls `memberResolverFor(backend)(workspaceId, id)`, a network side effect. It runs inside `DocumentReader`'s `useMemo` (through `renderDocument`) and inside ProseMirror node views, so it fires during render. Under `NativeDocument` and `ConnectedCanvasDocument`, `SlackDocumentDirectory` already loads the same missing mentioned members through `profileQuery`, so each unknown member is fetched twice: `resolveMembers` and `fetchProfile`. The chat equivalent, `useMember`, makes the resolver call from an effect.
 - Fix: Make the `SlackTokenLabels` getters pure (a plain `members.get(id)?.name` lookup). Resolve members in one place: `SlackDocumentDirectory` already does this from `mentionedMemberIds(markdown)`. Wrap the one reader without a directory (`objects/object-pane.tsx` `DocumentReader`) in `SlackDocumentDirectory` so it keeps resolving.
 - Crosses areas: yes (objects/object-pane.tsx)
@@ -2407,7 +2407,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-4: Local save status and `saved` are built separately in native and canvas documents
 - Severity: medium
-- Files: apps/web/src/documents/native-document.tsx:26-38, apps/web/src/documents/native-document.tsx:65-67, apps/web/src/documents/native-document.tsx:77, apps/web/src/documents/connected-canvas-document.tsx:44-61
+- Files: apps/web/src/documents/document/native-document.tsx:26-38, apps/web/src/documents/document/native-document.tsx:65-67, apps/web/src/documents/document/native-document.tsx:77, apps/web/src/documents/canvas/connected-canvas-document.tsx:44-61
 - Problem: Both components copy the same chain: dirty → "Unsaved changes", pending → "Saving…", error → "Couldn't save". Both also build `!(dirty || save.isPending || save.isError)`. `NativeDocument` builds it twice in one render. Changing a save state means editing three places.
 - Fix: Have `useDocumentForm` return `saved` and a `saveStatus(restingLabel)` helper, or a `localStatus` field that callers combine with their resting label ("Draft saved" / "Saved" / "Synced with Slack"). Use them in both components.
 - Crosses areas: no
@@ -2416,7 +2416,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-5: Retry rules are copied instead of shared
 - Severity: medium
-- Files: apps/web/src/documents/canvas-document-query.ts:16-19, apps/web/src/documents/canvas-document-query.ts:43-44, apps/web/src/documents/use-document-publish.ts:23-25, apps/web/src/errors/error-policy.ts:36-37
+- Files: apps/web/src/documents/canvas/canvas-document-query.ts:16-19, apps/web/src/documents/canvas/canvas-document-query.ts:43-44, apps/web/src/documents/use-document-publish.ts:23-25, apps/web/src/errors/error-policy.ts:36-37
 - Problem: The canvas connect query and the publish mutation each spell out the same rule: retry fewer than 2 attempts, only on non-`ApiError` or 5xx, with a `1000 * 2 ** attempt` delay. The app already has a central `shouldRetryQuery` policy, so there are now two policies that can drift apart.
 - Fix: Put one `transientRetry` (`retry` and `retryDelay`) in `documents/transient-retry.ts`, or next to `shouldRetryQuery` in `errors/error-policy.ts`, and spread it into both options. Keep the predicate unchanged to preserve behaviour.
 - Crosses areas: yes (errors) if placed in error-policy
@@ -2425,7 +2425,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-6: Document query keys are built inline outside the key factory
 - Severity: medium
-- Files: apps/web/src/documents/document-revision-preview.tsx:23-27, apps/web/src/documents/use-document-publish.ts:28-34, apps/web/src/documents/file-properties-dialog.tsx:44-51, apps/web/src/search/object-index.ts:70, apps/web/src/documents/documents-queries.ts:10-31
+- Files: apps/web/src/documents/document/document-revision-preview.tsx:23-27, apps/web/src/documents/use-document-publish.ts:28-34, apps/web/src/documents/files/file-properties-dialog.tsx:44-51, apps/web/src/search/object-index.ts:70, apps/web/src/documents/api/documents-queries.ts:10-31
 - Problem: Commit d30a4f71 moved chat keys into factories, but documents still spread `DOCUMENTS_KEY` by hand in four places: revision, operation, the properties dialog's document read, and search's copy of `[...DOCUMENTS_KEY, "list"]`. `file-properties-dialog` reads the same cache entry as `documentQuery(id)` with different options (no staleTime/gcTime/refetchInterval), and builds the key `["documents", undefined]` for create dialogs.
 - Fix: Add `documentKeys` (`all`, `list`, `detail(id)`, `history(id)`, `revision(id, rev)`, `operation(id, op)`) to `documents-queries.ts`, plus `documentRevisionQuery` and `documentOperationQuery` option builders. In the dialog use `useQuery({ ...documentQuery(id), enabled: node?.kind === "file" })`, or a `skipToken` variant. Point `search/object-index.ts` at `documentsQuery().queryKey`.
 - Crosses areas: yes (search/object-index.ts)
@@ -2434,7 +2434,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-7: `file-properties-dialog.tsx` is over 200 lines and handles queries, mutations, cache writes, the form and layout
 - Severity: medium
-- Files: apps/web/src/documents/file-properties-dialog.tsx:41-117, apps/web/src/documents/file-properties-dialog.tsx:63-73
+- Files: apps/web/src/documents/files/file-properties-dialog.tsx:41-117, apps/web/src/documents/files/file-properties-dialog.tsx:63-73
 - Problem: At 213 lines, one component reads the document, runs the save and archive mutations, does the optimistic upsert plus a broad `invalidateQueries({ queryKey: DOCUMENTS_KEY })` (which refetches every open document, history and revision), computes the folder list and renders the form. Charlie's rule is that complex component logic goes in a hook.
 - Fix: Extract `useFileProperties(dialog, nodes)` returning `{ form, save, archive, folders, canArchive, sourceManaged, pending }` into `documents/use-file-properties.ts`. Narrow the invalidation to `documentsQuery().queryKey` plus `documentQuery(node.id)` once WDOC-6's keys exist.
 - Crosses areas: no
@@ -2443,7 +2443,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-8: Native `<select>` and ad hoc error and input styling in document dialogs
 - Severity: medium
-- Files: apps/web/src/documents/file-properties-dialog.tsx:160-173, apps/web/src/documents/file-properties-dialog.tsx:177-182, apps/web/src/documents/document-conflict.tsx:112-117, apps/web/src/documents/editor-link-dialog.tsx:42-51
+- Files: apps/web/src/documents/files/file-properties-dialog.tsx:160-173, apps/web/src/documents/files/file-properties-dialog.tsx:177-182, apps/web/src/documents/document/document-conflict.tsx:112-117, apps/web/src/documents/editor/editor-link-dialog.tsx:42-51
 - Problem: AGENTS.md bans native `<select>` in app UI. The folder picker is the only one in `apps/web` and should use `SelectField` (`packages/ui/src/components/form/select-field.tsx`). The error lines use `text-destructive` coloured text where DESIGN.md says to use the quiet failure row (`DialogFrame.Failure` / `Notice`). The link dialog uses a raw `<input>` with its own classes while `Input` exists and is used one file over.
 - Fix: Local follow-up, because these are visible UI changes. Swap in `SelectField`, `DialogFrame.Failure`, and `Input` (or `FormDialog`) on the Paper board first, then in code.
 - Crosses areas: no
@@ -2452,7 +2452,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-9: The `.md` download helper copies the mail attachment helper and revokes the blob URL synchronously
 - Severity: medium
-- Files: apps/web/src/documents/download-markdown.ts:1-10, apps/web/src/mail/attachments-api.ts:62-69
+- Files: apps/web/src/documents/markdown/download-markdown.ts:1-10, apps/web/src/mail/api/attachments-api.ts:62-69
 - Problem: Both files build an object URL, click a detached `<a download>` and revoke the URL. The documents copy revokes in the same tick as `click()`. The mail copy defers with `setTimeout(…, 0)`, so the two disagree on the known browser problem where downloads fail if the URL is revoked too early.
 - Fix: Move `saveBlob(blob, filename)` to `lib/save-blob.ts`, keeping the deferred revoke. Have `downloadMarkdown` call `saveBlob(new Blob([markdown], { type: "text/markdown" }), withMdExtension(name))`.
 - Crosses areas: yes (mail)
@@ -2461,25 +2461,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-10: Five copies of the `closest()` helper for click targets
 - Severity: medium
-- Files: apps/web/src/documents/slack-token-click.ts:27-44, apps/web/src/documents/editor-images.ts:25-45, apps/web/src/objects/use-open-object-link.ts:61, apps/web/src/lib/press-navigation.ts:16, apps/web/src/lib/use-press-navigation.ts:20
+- Files: apps/web/src/documents/slack/slack-token-click.ts:27-44, apps/web/src/documents/editor/editor-images.ts:25-45, apps/web/src/objects/use-open-object-link.ts:61, apps/web/src/lib/input/press-navigation.ts:16, apps/web/src/lib/input/use-press-navigation.ts:20
 - Problem: Each site casts `event.target as Partial<Element> | null`, checks `typeof closest === "function"` and calls `closest(selector)`. `TokenClick` and `ImageClick` also re-declare the `ModifierState & { button }` shape that `lib/plain-click.ts` already types.
 - Fix: Add `closestAt<T extends Element>(target: EventTarget | null, selector: string): T | null` to `lib/plain-click.ts` (or `lib/event-target.ts`) and a shared `PlainClickEvent = ModifierState & { button; target }` type. Replace the five copies and both local interfaces.
 - Crosses areas: yes (objects, lib)
-- Risk: low ; Test: apps/web/src/documents/slack-token-click.test.ts, editor-images.test.ts
+- Risk: low ; Test: apps/web/src/documents/slack/slack-token-click.test.ts, editor-images.test.ts
 - Status: fixed ed892fa6. closestAt + PlainClickEvent in lib/plain-click.ts replace five closest() copies and three local click shapes
 
 ### WDOC-11: `DocumentSource.workspaceId` is a plain string, so the web re-validates it
 - Severity: medium
-- Files: packages/schema/src/documents/documents.ts:53, apps/web/src/documents/slack-document-directory.tsx:14, apps/web/src/documents/slack-document-directory.tsx:30, apps/web/src/documents/slack-document-directory.tsx:34-38, apps/server/src/adapters/document-source-identity.ts:71-72
+- Files: packages/schema/src/documents/documents.ts:53, apps/web/src/documents/slack/slack-document-directory.tsx:14, apps/web/src/documents/slack/slack-document-directory.tsx:30, apps/web/src/documents/slack/slack-document-directory.tsx:34-38, apps/server/src/adapters/document-source-identity.ts:71-72
 - Problem: The contract types `workspaceId` as `Schema.String`, so both the server (`Schema.decodeUnknown(ChatWorkspaceId)`) and the web (`Schema.is(ChatWorkspaceId)` on a `string | undefined` prop) re-check it after decoding.
 - Fix: Change the field to `Schema.optional(ChatWorkspaceId)` (the encoded form is still a string, so the wire format does not change). Then type the prop as `ChatWorkspaceId | undefined` and delete `isWorkspaceId`. Before the change, confirm that no stored source row holds a non-matching value, because the client would then fail to decode the whole `Document`. If that can't be guaranteed, mark this as a Local follow-up.
 - Crosses areas: yes (packages/schema, apps/server)
-- Risk: medium ; Test: apps/server/tests/document-sync-api.integration.test.ts
+- Risk: medium ; Test: apps/server/tests/documents/document-sync-api.integration.test.ts
 - Status: fixed 8525d639. DocumentSource.workspaceId decodes to ChatWorkspaceId via a tolerant optionalToOptional (malformed id dropped, document still decodes; wire stays string); server narrows the same way; web prop typed ChatWorkspaceId, isWorkspaceId removed; schema tests
 
 ### WDOC-12: The canvas loading actions copy the real action labels and icons by hand
 - Severity: low
-- Files: apps/web/src/documents/canvas-loading.tsx:16-21, apps/web/src/documents/connected-canvas-document.tsx:97-140, apps/web/src/documents/document-mode-switch.tsx:21
+- Files: apps/web/src/documents/canvas/canvas-loading.tsx:16-21, apps/web/src/documents/canvas/connected-canvas-document.tsx:97-140, apps/web/src/documents/document/document-mode-switch.tsx:21
 - Problem: `RESTING_ACTIONS` repeats the labels ("View Markdown source", "Copy Markdown", "Open in Slack", "More canvas actions") and icons of the real canvas actions. If one side changes, the loading header stops matching the loaded header and the layout shifts.
 - Fix: Export one `CANVAS_ACTIONS` label and icon table, for example in `document-header-actions.ts`. Use it in `CanvasLoading` and for the real buttons' `aria-label` and icon.
 - Crosses areas: no
@@ -2488,7 +2488,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-13: Document loading states swap a text line for the loaded tree
 - Severity: low
-- Files: apps/web/src/documents/open-document.tsx:18-26, apps/web/src/documents/document-history.tsx:28-30, apps/web/src/documents/document-revision-preview.tsx:55-57
+- Files: apps/web/src/documents/document/open-document.tsx:18-26, apps/web/src/documents/document/history/document-history.tsx:28-30, apps/web/src/documents/document/document-revision-preview.tsx:55-57
 - Problem: "Loading document…", "Loading versions…" and "Loading version…" are `isLoading ? <p/> : <Content/>` swaps with different trees, which `no-layout-shift` lists as a shift source. The canvas path already uses `CanvasSkeleton` inside the real frame.
 - Fix: Local follow-up (visible change). Render `DocumentHeader` with the trail from `nodes` and a `CanvasSkeleton` body while `documentQuery` is pending, and use skeleton rows for the history list.
 - Crosses areas: no
@@ -2497,16 +2497,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-14: `document-html` reimplements its own `attributes()` helper
 - Severity: low
-- Files: apps/web/src/documents/document-html.ts:80-83, apps/web/src/documents/document-html.ts:115-118
+- Files: apps/web/src/documents/document/document-html.ts:80-83, apps/web/src/documents/document/document-html.ts:115-118
 - Problem: `tokenMarkup` rebuilds the exact `" name=\"escaped\""` join that `attributes()` already does a few lines up.
 - Fix: Replace lines 116-118 with `attributes(slackTokenLinkData(token))` and keep `link.length` from `Object.keys`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/documents/document-html.test.ts
+- Risk: low ; Test: apps/web/src/documents/document/document-html.test.ts
 - Status: fixed 5bc68907. tokenMarkup uses attributes(slackTokenLinkData(token))
 
 ### WDOC-15: Unused exported type `DocumentMarkupOptions`
 - Severity: low
-- Files: apps/web/src/documents/document-html.ts:74-78
+- Files: apps/web/src/documents/document/document-html.ts:74-78
 - Problem: Nothing outside `document-html.ts` imports `DocumentMarkupOptions`.
 - Fix: Drop the `export`.
 - Crosses areas: no
@@ -2515,7 +2515,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-16: `window.open(…, "noopener,noreferrer")` is copied in three places
 - Severity: low
-- Files: apps/web/src/documents/editor-links.ts:14, apps/web/src/documents/rich-editor-surface.tsx:97-104, apps/web/src/objects/use-open-object-link.ts:18-20
+- Files: apps/web/src/documents/editor/editor-links.ts:14, apps/web/src/documents/editor/rich-editor-surface.tsx:97-104, apps/web/src/objects/use-open-object-link.ts:18-20
 - Problem: `openSlackImage` in the editor and `openLinkAt` repeat the private `openOutside` helper from objects.
 - Fix: Export `openOutside` from `lib/open-outside.ts` and use it in all three. `openSlackImage` becomes `href !== null && (openOutside(href), true)` in a small `openHrefAt` helper next to `openLinkAt`.
 - Crosses areas: yes (objects)
@@ -2524,7 +2524,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-17: Empty `catch` in the Version history handler
 - Severity: low
-- Files: apps/web/src/documents/native-document.tsx:47-54
+- Files: apps/web/src/documents/document/native-document.tsx:47-54
 - Problem: `try { await mutateAsync(...); onHistory(); } catch { return; }` hides the rejection. The failure only reaches the UI as a side effect of `save.isError`.
 - Fix: Use `onHistory={() => state.save.mutate(state.markdown, { onSuccess: onHistory })}`. Same behaviour, no empty catch.
 - Crosses areas: no
@@ -2542,7 +2542,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDOC-19: The selection toolbar repeats its buttons and hard-codes a coupled width
 - Severity: low
-- Files: apps/web/src/documents/editor-selection-toolbar.tsx:49-65, apps/web/src/documents/editor-selection-toolbar.tsx:119-172, apps/web/src/documents/editor-selection.ts:30-34, apps/web/src/documents/editor-keydown.ts:26-31
+- Files: apps/web/src/documents/editor/editor-selection-toolbar.tsx:49-65, apps/web/src/documents/editor/editor-selection-toolbar.tsx:119-172, apps/web/src/documents/editor/editor-selection.ts:30-34, apps/web/src/documents/editor/editor-keydown.ts:26-31
 - Problem: Four mark buttons are the same block copied, and `command` is a chain of `if`s on `kind`. `readEditorSelection` clamps with `248` and `40`, which silently depend on the toolbar's `w-62` and height. `editorKeyDown` finds the style trigger with the selector `[aria-label='Text style']`, which ties behaviour to copy.
 - Fix: Drive the buttons from a `MARKS` table (`{ kind, label, icon, command, pressed }`) and look up the command there. Export `TOOLBAR_WIDTH` and `TOOLBAR_OFFSET` from the toolbar module for `editor-selection.ts`. Give the trigger a `data-text-style` attribute and select on that.
 - Crosses areas: no
@@ -2554,7 +2554,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSET-1: `sectionAtPath` resolves /settings/slack-import to the Slack section
 - Severity: high
-- Files: apps/web/src/settings/settings-sections.ts:139, apps/web/src/settings/settings-sections.ts:76, apps/web/src/settings/settings-sections.ts:106, apps/web/src/components/settings/settings-sidebar.tsx:32, apps/web/src/components/settings/settings-tab-bar.tsx:12, apps/web/src/components/settings/settings-content.tsx:18
+- Files: apps/web/src/settings/settings-sections.ts:139, apps/web/src/settings/settings-sections.ts:76, apps/web/src/settings/settings-sections.ts:106, apps/web/src/components/settings/layout/settings-sidebar.tsx:32, apps/web/src/components/settings/layout/settings-tab-bar.tsx:12, apps/web/src/components/settings/layout/settings-content.tsx:18
 - Problem: `sectionAtPath` returns the first entry whose `to` is a prefix of the pathname. `/settings/slack` comes before `/settings/slack-import` in `SETTINGS_ENTRIES`, so the Slack import page reports id `slack`. I confirmed this with `bun -e`: it prints `slack`. As a result, the sidebar highlights "Slack", the mobile section select shows "Slack", and `useEnsureTab(settingsTab("slack"))` points the settings tab at the wrong section.
 - Fix: Match on a path segment boundary: `pathname === entry.to || pathname.startsWith(`${entry.to}/`) || pathname.startsWith(`${entry.to}?`)`. Or pick the longest matching `to`. Add `expect(sectionAtPath("/settings/slack-import")?.id).toBe("slack-import")` to the existing test.
 - Crosses areas: yes (tabs: `settingsTab` and `useEnsureTab` get the corrected id)
@@ -2563,7 +2563,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSET-2: Slack import optimistic updates race the 2s/5s polling and never roll back
 - Severity: high
-- Files: apps/web/src/settings/use-slack-import.ts:62-121, apps/web/src/settings/slack-import-queries.ts:17, apps/web/src/data/mutate.ts:13
+- Files: apps/web/src/settings/use-slack-import.ts:62-121, apps/web/src/settings/slack-import/slack-import-queries.ts:17, apps/web/src/data/mutate.ts:13
 - Problem: The `mode` and `channel` mutations patch `importSettingsQuery` in `onMutate`, but they never call `cancelQueries` first. That query polls every 2s while syncing and every 5s while importing, so a refetch already in flight can land after the patch and flip the switch back until `onSettled` refetches again. On error there is no snapshot to restore. The repo already has `optimisticMutation` (`data/mutate.ts`), which cancels, snapshots, rolls back and invalidates; this hook hand-rolls a weaker copy of it.
 - Fix: Build both mutations with `optimisticMutation(queryClient, { run, patch, scope: () => importKeys(workspaceId), settle: settled })`, plus a `latestWins` key per workspace. Keep the `refreshDesktopImport` calls in `onSuccess`.
 - Crosses areas: no
@@ -2590,16 +2590,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSET-5: Removing a sender rule makes the row vanish, then reappear as "Removed"
 - Severity: high
-- Files: apps/web/src/settings/use-sender-rules.ts:16-37, apps/web/src/components/settings/senders/sender-rule-row.tsx:54-57
+- Files: apps/web/src/settings/health/use-sender-rules.ts:16-37, apps/web/src/components/settings/senders/sender-rule-row.tsx:54-57
 - Problem: `remove` awaits `write`, which awaits `invalidateQueries(senderRulesQuery)` and `refreshMail` (an inbox refetch: `SettingsShell` keeps `inboxQuery` active). Only after that does it add the rule to `removed`. The sender-rules refetch renders first, so the row disappears for the length of the mail refetch, then comes back as a "Removed" row. This is a layout shift the no-layout-shift standard bans. The write is also plain async outside `useMutation`, with the mutation living one level down in the row.
 - Fix: In `remove`, call `setRemoved` (add the rule) right after `putSenderOverride` resolves and before invalidating. In `undo`, delete it after the write as now. Better: make `remove`/`undo` `useMutation`s in the hook (`onMutate` updates `removed`, `onError` reverts, `onSettled` invalidates both keys) and pass `isPending`/`isError` per row via `variables`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/settings/sender-rules.test.ts covers row merging; ordering needs characterisation test
+- Risk: low ; Test: apps/web/src/settings/health/sender-rules.test.ts covers row merging; ordering needs characterisation test
 - Status: fixed b0c5fcf6. rule marked removed before the rules/mail refetch, so the row no longer vanishes then reappears
 
 ### WSET-6: Confirm-dialog actions report the same failure twice (inline and toast)
 - Severity: medium
-- Files: apps/web/src/settings/use-mailbox-actions.ts:16-20, apps/web/src/components/settings/mailboxes/mailbox-row.tsx:97-99, apps/web/src/settings/use-members.ts:26, apps/web/src/components/settings/members/remove-member-button.tsx:29-31, apps/web/src/components/settings/slack/reset-sidebar-row.tsx:19-25, apps/web/src/components/settings/slack/reset-sidebar-row.tsx:31-33
+- Files: apps/web/src/settings/mailboxes/use-mailbox-actions.ts:16-20, apps/web/src/components/settings/mailboxes/mailbox-row.tsx:97-99, apps/web/src/settings/members/use-members.ts:26, apps/web/src/components/settings/members/remove-member-button.tsx:29-31, apps/web/src/components/settings/slack/reset-sidebar-row.tsx:19-25, apps/web/src/components/settings/slack/reset-sidebar-row.tsx:31-33
 - Problem: `ConfirmDialog` shows a rejected `onConfirm` inline. The disconnect and remove-member mutations have no `INLINE_ERRORS` meta, so `MutationCache.onError` also toasts. Reset sidebar shows its own inline `isError` copy and also toasts, and its `mutateAsync().catch(() => undefined)` exists only to close the dialog.
 - Fix: Add `meta: INLINE_ERRORS` to the disconnect mutation, to a dedicated remove-member mutation (split `remove` out of the shared `toasted` one), and to the reset mutation. Keep the reset `.catch`, or switch to `mutate` and close on `onSettled`.
 - Crosses areas: no
@@ -2608,7 +2608,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSET-7: Rows wrap the parent's `mutateAsync` in a second `useMutation`
 - Severity: medium
-- Files: apps/web/src/components/settings/mailboxes/mailbox-row.tsx:28, apps/web/src/settings/use-mailbox-actions.ts:21-28, apps/web/src/components/settings/members/invitation-row.tsx:19-21, apps/web/src/settings/use-members.ts:26-36, apps/web/src/components/settings/senders/sender-rule-row.tsx:54-57
+- Files: apps/web/src/components/settings/mailboxes/mailbox-row.tsx:28, apps/web/src/settings/mailboxes/use-mailbox-actions.ts:21-28, apps/web/src/components/settings/members/invitation-row.tsx:19-21, apps/web/src/settings/members/use-members.ts:26-36, apps/web/src/components/settings/senders/sender-rule-row.tsx:54-57
 - Problem: `MailboxRow` and `InvitationRow` create their own `useMutation({ mutationFn: onX })` around a callback that is already a parent mutation's `mutateAsync`. Each failure runs `MutationCache.onError` twice: the same toast id is replaced, and the Retry action re-runs the outer wrapper. Pending state is tracked twice, and the parent mutation's state is unused. `useMemberActions` funnels three different operations through one generic `mutationFn: (run) => run()`, so its `variables` mean nothing.
 - Fix: Give each operation one mutation with a typed variable (`reimport(mailboxId)`, `cancelInvite(invitationId)`). Derive per-row pending from `mutation.isPending && mutation.variables === id`, or from `useMutationState({ filters: { mutationKey } })`, the way `SendingHealthSection` derives `postmasterBusy`. Pass rows `pending` plus an `onX: () => void` callback.
 - Crosses areas: no
@@ -2617,16 +2617,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSET-8: Form saves bypass TanStack Query and keep their results in ad hoc state
 - Severity: medium
-- Files: apps/web/src/settings/use-scheduling-form.ts:17-25, apps/web/src/settings/use-inline-text-form.ts:37-49, apps/web/src/settings/use-invite-form.ts:19-34, apps/web/src/components/settings/organization/organization-section.tsx:64-72, apps/web/src/components/settings/profile/profile-section.tsx:32-35
+- Files: apps/web/src/settings/scheduling/use-scheduling-form.ts:17-25, apps/web/src/settings/forms/use-inline-text-form.ts:37-49, apps/web/src/settings/members/use-invite-form.ts:19-34, apps/web/src/components/settings/organization/organization-section.tsx:64-72, apps/web/src/components/settings/profile/profile-section.tsx:32-35
 - Problem: The scheduling save calls `putSchedulingPreferences` inside try/catch and calls `toastAppError` by hand, copying what `MutationCache.onError` already does. The workspace-name and profile-name saves are raw promise chains. `useSaveState` and `useInviteForm` keep the submit outcome in extra `useState` with try/catch beside TanStack Form. The charlie rules ask for TanStack Query for mutations and no ad hoc form state.
 - Fix: Wrap each write in `useMutation`: scheduling with `onSuccess: setQueryData`, organization with `onSuccess: invalidate fullOrganizationQuery`, profile with `onSuccess: session.refetch`, invite through the existing `inline` mutation. Each form's `onSubmit` awaits `mutateAsync` and then resets. Derive "saved" from `form.state.isSubmitSuccessful && !isDirty`, and derive "failed" and the invite failure from `mutation.isError` / `mutation.error`. That removes `useSaveState` and the `failure` state.
 - Crosses areas: no
-- Risk: medium ; Test: apps/web/src/settings/inline-text-form.test.ts (note logic); hook behaviour needs characterisation test
+- Risk: medium ; Test: apps/web/src/settings/forms/inline-text-form.test.ts (note logic); hook behaviour needs characterisation test
 - Status: fixed 1d27b398. inline text, scheduling and invite saves are mutations; useSaveState and invite failure state derive from mutation state (scheduling keeps its form-level retry toast so Retry still resubmits the form)
 
 ### WSET-9: The save-button block is duplicated between the scheduling form and the inline text forms
 - Severity: medium
-- Files: apps/web/src/components/settings/scheduling/scheduling-form.tsx:47-64, apps/web/src/components/settings/inline-text-row.tsx:39-68
+- Files: apps/web/src/components/settings/scheduling/scheduling-form.tsx:47-64, apps/web/src/components/settings/forms/inline-text-row.tsx:39-68
 - Problem: Both files repeat the same `form.Subscribe` selector (`isDirty`, `isSubmitting`, `canSubmit`) and render `<LeaveGuard unsaved={dirty} />` with `<SaveButton disabled={x || !dirty || !valid} form={id} saving={submitting} />`. `InlineTextSave` is typed to `InlineTextForm` only, so scheduling can't use it.
 - Fix: Turn `InlineTextSave` into a generic `FormSaveActions` (`components/settings/form-save-actions.tsx`) that takes any TanStack `FormApi` (or `useFormContext` through `form.AppForm`) and use it in both places.
 - Crosses areas: no
@@ -2653,7 +2653,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSET-12: `refreshDesktopImport` duplicates the chat module, and the sync-end effect copies `settled`
 - Severity: medium
-- Files: apps/web/src/settings/use-slack-import.ts:30-31, apps/web/src/chat/workspace-arrivals.ts:34, apps/web/src/settings/use-slack-import.ts:67-82
+- Files: apps/web/src/settings/use-slack-import.ts:30-31, apps/web/src/chat/realtime/workspace-arrivals.ts:34, apps/web/src/settings/use-slack-import.ts:67-82
 - Problem: `desktop?.invoke("refreshSlackImport", null).catch(...)` is written out in both settings and chat. Inside `useSlackImport`, the `useEffect` that fires when syncing ends loops `importKeys` and invalidates each one, which is exactly what `settled()` already does. The hook is 159 lines and mixes four queries, three mutations, row derivation and the transition effect.
 - Fix: Export `refreshSlackImport()` from `chat/` (next to `slack-sign-in.ts`) and use it in both places. In the effect, call `settled().catch(() => undefined)`. Split the hook into `useSlackImportData` (queries, `rows`, `ready`) and `useSlackImportActions` (mutations, after WSET-2).
 - Crosses areas: yes (chat)
@@ -2675,12 +2675,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `DomainHealthBlock` takes 8 props (`checking`, `failed`, `postmasterBusy`, `postmasterFailed`, `warmUpBusy`, two callbacks and the health record) only to pass them to `DomainCard`, `WarmUpGroup` and `PostmasterGroup`. The placeholder has to pass five dummies (`NOOP`, `false`). The composition-patterns rules ask for a provider (`state`/`actions`) instead of boolean prop modes.
 - Fix: Add a `SendingHealthProvider` exposing `{ state: { checking(domain), failed(domain), postmasterBusy(domain), … }, actions: { setUpPostmaster(domain), setWarmUp(domain, on) } }` from `useSendingHealthActions`. The leaf rows read it with `use()`, `DomainHealthBlock` takes only `health`, and the placeholder renders inside an inert provider.
 - Crosses areas: no
-- Risk: medium ; Test: apps/web/src/settings/health-view.test.ts covers the view helpers; component wiring needs characterisation test
+- Risk: medium ; Test: apps/web/src/settings/health/health-view.test.ts covers the view helpers; component wiring needs characterisation test
 - Status: fixed 931ae32a. SendingHealthProvider exposes per-domain state/actions; DomainHealthBlock takes only health; placeholder and dev preview use the inert default (one-line change in components/dev preview)
 
 ### WSET-15: The dev test-org button hand-rolls HTTP and errors instead of using `lib/api`
 - Severity: low
-- Files: apps/web/src/components/auth/use-test-org-button.tsx:12-37, apps/web/src/lib/api.ts:45, apps/web/src/lib/api.ts:84
+- Files: apps/web/src/components/auth/use-test-org-button.tsx:12-37, apps/web/src/lib/network/api.ts:45, apps/web/src/lib/network/api.ts:84
 - Problem: It calls raw `fetch`, then `response.json().catch(() => null)` and `throw new Error(...)` by hand, rebuilding what `request` (which throws `ApiError` with the decoded body) and `apiErrorBody` already do. The file is also named `use-…` but exports a component, which reads like a hook.
 - Fix: Use `requestJson(Schema.Struct({ redirectTo: … }), DEV_SIGN_IN_PATH, { method: "POST" })`. In the error copy, map `hasStatus(error, 404)` to `SANDBOX_OFF` and `apiErrorBody(Schema.Struct({ error: Schema.String }))` to the server message, falling back to `UNAVAILABLE`. Rename the file to `test-org-button.tsx` and keep the export name.
 - Crosses areas: yes (landing imports it)
@@ -2693,7 +2693,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `ProblemCard` and `InvitationDetails` repeat the same "Invitation" eyebrow, `h1` and description block, with identical classes. `ROLE_LABELS[parseOrganizationRole(invitation.role ?? "member")]` is written twice. `ProblemCard` is also a second component in `accept-invite.tsx`.
 - Fix: Extract `InvitationHeading({ title, children })` into `components/invites/invitation-heading.tsx` and an `invitationRoleLabel(role)` helper into `settings/member-access.ts`. Move `ProblemCard` to its own file.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/settings/member-access.test.ts (add the helper case)
+- Risk: low ; Test: apps/web/src/settings/members/member-access.test.ts (add the helper case)
 - Status: fixed 91ba772a. InvitationHeading, InvitationProblemCard in own file, invitationRoleLabel helper + test
 
 ### WSET-17: `settingsSection` throws an ad hoc `Error` for a case the types already rule out
@@ -2720,34 +2720,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: The file is past the 200-line limit. One component holds the save actions, the time zone card, the working hours and focus card, and the meetings card with four near-identical `form.Field` → `HintRow` → `OptionSelect` blocks.
 - Fix: Extract `TimeZoneCard`, `WorkingHoursCard` and `MeetingsCard` (each takes `form`). In `MeetingsCard`, map over a `[{ name, title, hint, options }]` table for the three duration selects. Combine with WSET-9.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/settings/scheduling-form.test.ts (logic); markup unchanged
+- Risk: low ; Test: apps/web/src/settings/scheduling/scheduling-form.test.ts (logic); markup unchanged
 - Status: fixed ffbb2b2f. TimeZoneCard, WorkingHoursCard, MeetingsCard extracted; duration selects driven by a table
 
 ### WSET-20: The domain choice rule is written twice
 - Severity: low
-- Files: apps/web/src/settings/domain-join.ts:21, apps/web/src/settings/brand-refresh.ts:3-6
+- Files: apps/web/src/settings/members/domain-join.ts:21, apps/web/src/settings/brand/brand-refresh.ts:3-6
 - Problem: `settings.autoJoinDomain ?? settings.eligibleDomain` is inlined in `domainJoinView`, even though `brandDomain` already names that rule.
 - Fix: Rename `brandDomain` to `organizationDomain` (or keep the name) and call it from `domainJoinView`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/settings/domain-join.test.ts, brand-refresh.test.ts
+- Risk: low ; Test: apps/web/src/settings/members/domain-join.test.ts, brand-refresh.test.ts
 - Status: fixed 17600a48. domainJoinView uses brandDomain
 
 ### WSET-21: `timeZoneOptions` casts unvalidated strings to the branded `TimeZone`
 - Severity: low
-- Files: apps/web/src/settings/scheduling-form.ts:140-143
+- Files: apps/web/src/settings/scheduling/scheduling-form.ts:140-143
 - Problem: `as TimeZone[]` casts `Intl.supportedValuesOf("timeZone")` strings to the branded schema type without running the `isIanaTimeZone` filter. A zone the runtime lists but the schema rejects would reach `putSchedulingPreferences` and fail server-side.
 - Fix: `.filter(Schema.is(TimeZone))` in place of the cast. The type then narrows on its own.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/settings/scheduling-form.test.ts (add a case)
+- Risk: low ; Test: apps/web/src/settings/scheduling/scheduling-form.test.ts (add a case)
 - Status: fixed af5b345d. timeZoneOptions filters with Schema.is(TimeZone); test added
 
 ### WSET-22: The re-import eligibility rule sits in the component as an untyped string set
 - Severity: low
-- Files: apps/web/src/components/settings/mailboxes/mailbox-row.tsx:14, apps/web/src/components/settings/mailboxes/mailbox-row.tsx:49, apps/web/src/settings/mailbox-row.ts:6-38
+- Files: apps/web/src/components/settings/mailboxes/mailbox-row.tsx:14, apps/web/src/components/settings/mailboxes/mailbox-row.tsx:49, apps/web/src/settings/mailboxes/mailbox-row.ts:6-38
 - Problem: `REIMPORTABLE = new Set(["Live", "Backfilling", "Degraded"])` is a `Set<string>`, so a typo or a renamed status won't fail typecheck. The rule also bypasses `mailboxRowView`, which already derives `canDisconnect` and `canReconnect`.
 - Fix: Add `canReimport` to `MailboxRowView`, built from a `ReadonlySet<ConnectedMailbox["status"]>` in `mailbox-row.ts`, and read `view.canReimport` in the row.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/settings/mailbox-row.test.ts (add cases)
+- Risk: low ; Test: apps/web/src/settings/mailboxes/mailbox-row.test.ts (add cases)
 - Status: fixed d14f64e7. canReimport on MailboxRowView, checked against MailAccountStatusTag literals; tests
 
 ### WSET-23: Channel import view helpers sit in the component file without tests
@@ -2761,7 +2761,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSET-24: The "invalidate X then refreshMail" pair is repeated
 - Severity: low
-- Files: apps/web/src/settings/use-mailbox-actions.ts:11-15, apps/web/src/settings/use-sender-rules.ts:21-24
+- Files: apps/web/src/settings/mailboxes/use-mailbox-actions.ts:11-15, apps/web/src/settings/health/use-sender-rules.ts:21-24
 - Problem: Both hooks write `Promise.all([queryClient.invalidateQueries({ queryKey }), refreshMail(queryClient)])`.
 - Fix: Add `refreshMailAnd(queryClient, queryKey)` next to `refreshMail` in `mail/mail-queries.ts`, or give `refreshMail` an optional extra key, and use it in both.
 - Crosses areas: yes (mail)
@@ -2773,7 +2773,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-1: Device cache keeps writing after sign-out wipes it
 - Severity: high
-- Files: apps/web/src/data/device-cache/persist.ts:82, apps/web/src/data/device-cache/persist.ts:96, apps/web/src/data/device-cache/persist.ts:99, apps/web/src/data/device-cache/persist.ts:114, apps/web/src/data/device-cache/open-device-cache.ts:19, apps/web/src/data/device-cache/device-key.ts:26, apps/web/src/lib/auth-client.ts:136, apps/web/src/lib/get-session.ts:102
+- Files: apps/web/src/data/device-cache/persist.ts:82, apps/web/src/data/device-cache/persist.ts:96, apps/web/src/data/device-cache/persist.ts:99, apps/web/src/data/device-cache/persist.ts:114, apps/web/src/data/device-cache/open-device-cache.ts:19, apps/web/src/data/device-cache/device-key.ts:26, apps/web/src/lib/auth/auth-client.ts:136, apps/web/src/lib/auth/get-session.ts:102
 - Problem: `keepDeviceCache` returns a stop function, but `openDeviceCache` throws it away, so nothing can stop the saver. `signOut`, `signOutAll` and `confirmRemembered` call `wipeDeviceCache()` and then navigate. Two things can still write a new `cache:<userId>` snapshot after the wipe: the 2 s debounce timer, and the `visibilitychange → hidden` handler that fires as the page unloads. On the web, the wipe also deletes the stored `"key"` entry, but the module-level `key` promise keeps the old CryptoKey. Any later save is sealed with a key that no longer exists, which leaves undecryptable data behind. On desktop the key persists, so the signed-out user's data can be restored on the next sign-in.
 - Fix: In `open-device-cache.ts`, keep the stop function that `keepDeviceCache` returns and export `closeDeviceCache()`, which calls it and resets `opened`. Add `forgetDeviceKey()` to `device-key.ts` (it sets `key = null`). Make `wipeDeviceCache` (or `forgetDevice` in auth-client) call `closeDeviceCache()` and `forgetDeviceKey()` before `clearEntries()`. Use the same path in `confirmRemembered`.
 - Crosses areas: no
@@ -2782,7 +2782,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-2: Signing out of one account can sign out every account when listing fails
 - Severity: high
-- Files: apps/web/src/lib/auth-client.ts:147, apps/web/src/lib/auth-client.ts:150
+- Files: apps/web/src/lib/auth/auth-client.ts:147, apps/web/src/lib/auth/auth-client.ts:150
 - Problem: `signOut` calls `listDeviceSessions().catch(() => [])`. If listing fails, `hasOtherAccount([], id)` is false, so the code calls `authClient.signOut()`. The better-auth multi-session plugin's `/sign-out` hook deletes every multi-session token (multi-session/index.mjs:192-209). A transient error therefore silently turns "sign out of this account" into "sign out of all accounts".
 - Fix: Remove the `.catch(() => [])` so the failure reaches `startSignOut` (`attempt`), which shows the error toast with a retry. Alternatively, on a listing failure, always call `multiSession.revoke({ sessionToken: current.session.token })`, which never touches other accounts.
 - Crosses areas: no
@@ -2791,7 +2791,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-3: Recent "Files" home and "Settings" places are filed under the Email filter
 - Severity: high
-- Files: apps/web/src/command-menu/use-recent-places-source.tsx:24, apps/web/src/command-menu/use-recent-places-source.tsx:47, apps/web/src/tabs/tab-model.ts:299
+- Files: apps/web/src/command-menu/sources/use-recent-places-source.tsx:24, apps/web/src/command-menu/sources/use-recent-places-source.tsx:47, apps/web/src/tabs/tab-model.ts:299
 - Problem: `appOf` falls back to `"mail"` for every place that is not chat, calendar or document. `home:files` and settings places are recorded as recent places (`tab-strip.tsx` `recordRecentPlace`). With the command menu filtered to Files they do not appear, and with it filtered to Email they do. `tabGroup` in tab-model already classifies these tabs correctly (Files and Settings), so there are two classifiers that disagree.
 - Fix: Derive `appOf` from `tabGroup` with a `TabGroup → RailSpace | undefined` map (Chat→chat, Mail→mail, Calendar→calendar, Files→files, Settings→undefined), then delete the local branch logic. This changes which rows show under the Email and Files filters, so confirm with the board owner first.
 - Crosses areas: no
@@ -2800,16 +2800,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-4: Desktop notify call has no rejection handler
 - Severity: medium
-- Files: apps/web/src/lib/use-desktop-attention.ts:20
+- Files: apps/web/src/lib/desktop/use-desktop-attention.ts:20
 - Problem: `desktop.invoke("notify", …)` returns a Promise and is neither awaited nor caught. An IPC failure becomes an unhandled rejection in the renderer. Every other `invoke` in this area ends with `.catch(() => undefined)`.
 - Fix: Add `.catch(() => undefined)` to match `use-desktop-badge.ts:26` and `use-desktop-update.ts:14`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/lib/use-desktop-attention.test.ts (copy only); add a rejecting-bridge case
+- Risk: low ; Test: apps/web/src/lib/desktop/use-desktop-attention.test.ts (copy only); add a rejecting-bridge case
 - Status: fixed b403acc9. desktop notify invoke caught
 
 ### WSH-5: Tab-to-route mapping is written three times, with different "already here" checks
 - Severity: medium
-- Files: apps/web/src/tabs/use-open-tab.ts:24, apps/web/src/tabs/use-open-tab.ts:57, apps/web/src/tabs/use-tab-href.ts:16, apps/web/src/components/tabs/tab-view.tsx:83, apps/web/src/components/tabs/tab-view.tsx:142, apps/web/src/components/tabs/tab-view.tsx:199, apps/web/src/components/tabs/tab-view.tsx:213
+- Files: apps/web/src/tabs/navigation/use-open-tab.ts:24, apps/web/src/tabs/navigation/use-open-tab.ts:57, apps/web/src/tabs/navigation/use-tab-href.ts:16, apps/web/src/components/tabs/tab-view.tsx:83, apps/web/src/components/tabs/tab-view.tsx:142, apps/web/src/components/tabs/tab-view.tsx:199, apps/web/src/components/tabs/tab-view.tsx:213
 - Problem: `useOpenTab` (navigate), `useTabHref` (buildLocation) and `useTabView` (`<Link>` per tab) each branch over all seven tab kinds to produce the same `{to, search}`. They also detect "here" differently: `pathname === "/chat" || "/dev/chat"`, `endsWith("/chat")`, and `pathname === "/"` versus `"/" || "/dev/mail"`. Adding a tab kind means editing three switches, and they already disagree on dev routes.
 - Fix: Add `tabs/tab-location.ts` exporting `tabLocation(tab): { to, search }` for the fixed cases (settings, document, files home, chat, calendar, section, thread, mail home), plus one `useTabHere()` hook for the chat and mail "here" checks. `useTabHref` becomes `router.buildLocation(tabLocation(tab)).href`, keeping the blank and chat-home special cases. `useOpenTab` becomes `navigate(tabLocation(tab))` with the here overrides. `tab-view` links render `<Link {...props} {...tabLocation(tab)} />`, except section and thread tabs, which keep `MailLink`.
 - Crosses areas: no
@@ -2818,7 +2818,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-6: Session and access responses are decoded by hand, and get-session has no tests
 - Severity: medium
-- Files: apps/web/src/lib/get-session.ts:24, apps/web/src/lib/get-session.ts:42, apps/web/src/lib/get-session.ts:54
+- Files: apps/web/src/lib/auth/get-session.ts:24, apps/web/src/lib/auth/get-session.ts:42, apps/web/src/lib/auth/get-session.ts:54
 - Problem: `userIdOf` and `isAccessPending` hand-roll `typeof`/`in` checks on `/api/auth/get-session` and `/v1/access` bodies, even though `AccessPending` already exists in `@avazal/schema/errors`. `sessionOf` calls `await response.json()` with no guard, so a 200 response that is not JSON rejects. On the remembered-user path that rejection is swallowed by `confirmRemembered(...).catch(() => undefined)`. This module decides signed-in, waitlisted or signed-out on every load, and nothing tests it.
 - Fix: Decode with `Schema.decodeUnknownOption(Schema.Struct({ user: Schema.Struct({ id: Schema.String }) }))` and `Schema.is(AccessPending)`. Parse JSON via `response.json().catch(() => null)`, as `accessOf` already does. Extract `sessionOf` and `accessOf` into a pure `session-state.ts` and test them with stubbed Responses (502, 401, 200 with no user, 403 AccessPending, 200).
 - Crosses areas: no
@@ -2836,7 +2836,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-8: `startLinkHop` re-implements `requestJson` and loses the error status
 - Severity: medium
-- Files: apps/web/src/lib/auth-client.ts:92, apps/web/src/lib/auth-client.ts:106
+- Files: apps/web/src/lib/auth/auth-client.ts:92, apps/web/src/lib/auth/auth-client.ts:106
 - Problem: It uses a raw `fetch` plus a manual JSON body and `throw new Error("Could not start linking.")`, which duplicates `request`, `requestJson` and `jsonBody` from `lib/api.ts`. The generic Error drops the status, `_tag` and trace id, so `toAppError` always maps a 401, 429 or 5xx here to `Unknown` ("Something went wrong") instead of the right copy and action.
 - Fix: Replace the body with `requestJson(LinkTicket, LINK_TICKET_PATH, jsonBody("POST", {...}))`. Same-origin credentials are the default, so `credentials: "include"` is not needed. Keep the `window.location.assign`.
 - Crosses areas: no
@@ -2845,20 +2845,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-9: Chat attention rule is duplicated between the dock badge and the tab indicator
 - Severity: medium
-- Files: apps/web/src/lib/desktop-badge.ts:15, apps/web/src/tabs/tab-indicator.ts:20
+- Files: apps/web/src/lib/desktop/desktop-badge.ts:15, apps/web/src/tabs/bar/tab-indicator.ts:20
 - Problem: `rowAttention` (muted → 0, direct → max(unread, mentions), otherwise mentions) is a copy of the numeric part of `chatIndicator`. If one changes, the dock badge and the tab badge will disagree.
 - Fix: Export `chatAttention(row: ChatUnread)` from `tab-indicator.ts` and write `chatIndicator` as `countIndicator(chatAttention(row)) ?? unreadIndicator(!row.muted && row.unread > 0)`. This is equivalent for every row. In `desktop-badge.ts`, map `SidebarRow` with the existing `unreadOf` (move it beside `chatAttention`) and sum `chatAttention`.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/tabs/tab-indicator.test.ts, apps/web/src/lib/desktop-badge.test.ts
+- Risk: low ; Test: apps/web/src/tabs/bar/tab-indicator.test.ts, apps/web/src/lib/desktop/desktop-badge.test.ts
 - Status: fixed dfc3b184. chatAttention/chatUnreadOf shared by tab indicator and dock badge; test
 
 ### WSH-10: Inbox cache data is cast in three places, and key-prefix matching is written by hand
 - Severity: medium
-- Files: apps/web/src/lib/desktop-badge.ts:33, apps/web/src/lib/desktop-badge.ts:48, apps/web/src/search/object-index.ts:64, apps/web/src/search/object-index.ts:75, apps/web/src/mail/cached-thread-row.ts:17
+- Files: apps/web/src/lib/desktop/desktop-badge.ts:33, apps/web/src/lib/desktop/desktop-badge.ts:48, apps/web/src/search/object-index.ts:64, apps/web/src/search/object-index.ts:75, apps/web/src/mail/threads/cached-thread-row.ts:17
 - Problem: Each file does `findAll({ queryKey: INBOX_KEY })` and then `state.data as InboxPage`. `affectsBadge` compares `queryKey[0]` and `[1]` by hand, and `object-index` has its own `startsWith`, even though TanStack exports `partialMatchKey` and `mail-queries` already exports `isMailKey`.
 - Fix: Add `inboxQueries(cache)` to `mail/mail-queries.ts`, returning `Query<InboxPage>[]` (the one typed cast lives there), and use it in all three places. Replace `affectsBadge`'s inbox check and `object-index`'s `startsWith` with `partialMatchKey(key, prefix)`.
 - Crosses areas: yes (mail: cached-thread-row.ts, mail-queries.ts)
-- Risk: low ; Test: apps/web/src/lib/desktop-badge.test.ts, apps/web/src/search/object-index.test.ts
+- Risk: low ; Test: apps/web/src/lib/desktop/desktop-badge.test.ts, apps/web/src/search/object-index.test.ts
 - Status: fixed fb634bf9. inboxQueries helper in mail-queries; partialMatchKey in desktop-badge and object-index
 
 ### WSH-11: The global query client imports chat feature modules
@@ -2881,7 +2881,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-13: tab-store's blank-tab, filling and pending state machine has no tests
 - Severity: medium
-- Files: apps/web/src/tabs/tab-store.ts:20, apps/web/src/tabs/tab-store.ts:47, apps/web/src/tabs/tab-store.ts:80, apps/web/src/tabs/tab-store.ts:100, apps/web/src/tabs/tab-store.ts:111
+- Files: apps/web/src/tabs/store/tab-store.ts:20, apps/web/src/tabs/store/tab-store.ts:47, apps/web/src/tabs/store/tab-store.ts:80, apps/web/src/tabs/store/tab-store.ts:100, apps/web/src/tabs/store/tab-store.ts:111
 - Problem: Six module-level mutable variables (`cache`, `persisting`, `pending`, `filling`, `current`, plus two stores) drive `place`, `fillBlankTab`, `dropUnfilledBlank` (via `setTimeout(…, 0)` after `onResolved`) and `rememberTab`'s swap. `tab-model.test.ts` covers only the pure list functions, so the order-dependent store logic is untested.
 - Fix: Add `tab-store.test.ts` covering: blank shown → navigate → filled; blank shown → navigate to an already-open tab → blank dropped; `replaceTabOnOpen` swap; `forgetTab` on the current tab sets dismissed. Use a stubbed `localStorage` and `afterNavigate` with fake timers.
 - Crosses areas: no
@@ -2899,7 +2899,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-15: Files command source mounts the full `useTabView` just to get a constant icon
 - Severity: low
-- Files: apps/web/src/command-menu/use-file-places-source.tsx:15, apps/web/src/command-menu/use-file-places-source.tsx:39
+- Files: apps/web/src/command-menu/sources/use-file-places-source.tsx:15, apps/web/src/command-menu/sources/use-file-places-source.tsx:39
 - Problem: `useTabView()` subscribes to workspaces and sidebars for every workspace, adds a mail cache-version subscription, and creates two mutation hooks. This source mounts for the whole authed session, and the only thing it uses is `viewOf(tab).mark`, which is always `<FileTextIcon />` for a DocumentTab.
 - Fix: Use `<TabMarkIcon mark={<FileTextIcon />} />` directly and drop the `useTabView` import.
 - Crosses areas: no
@@ -2917,7 +2917,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-17: Type re-export from app-rail
 - Severity: low
-- Files: apps/web/src/components/shell/app-rail.tsx:22, apps/web/src/components/chat/chat-rail.tsx:12
+- Files: apps/web/src/components/shell/rail/app-rail.tsx:22, apps/web/src/components/chat/rail/chat-rail.tsx:12
 - Problem: `export type { RailSpace, RailUnread } from "@/components/shell/rail-spaces"` is a re-export, which the repo bans. Only `chat-rail.tsx` uses it, for `RailUnread`.
 - Fix: Import `RailUnread` from `@/components/shell/rail-spaces` in chat-rail.tsx and delete the re-export.
 - Crosses areas: yes (chat: chat-rail.tsx)
@@ -2926,7 +2926,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-18: Dead `always` prop on CommandMenuEnterKey
 - Severity: low
-- Files: apps/web/src/components/shell/command-menu-enter-key.tsx:5, apps/web/src/components/shell/command-menu-row.tsx:34, apps/web/src/components/shell/command-menu-search-row.tsx:40
+- Files: apps/web/src/components/shell/command-menu/command-menu-enter-key.tsx:5, apps/web/src/components/shell/command-menu/command-menu-row.tsx:34, apps/web/src/components/shell/command-menu/command-menu-search-row.tsx:40
 - Problem: No caller passes `always`. It is an unused boolean mode prop.
 - Fix: Remove the prop and keep the `hidden group-data-[selected=true]/command-item:flex` class unconditionally.
 - Crosses areas: no
@@ -2935,7 +2935,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-19: Tab-model aliases that do nothing, and a misleading schema name
 - Severity: low
-- Files: apps/web/src/tabs/tab-model.ts:84, apps/web/src/tabs/tab-model.ts:90, apps/web/src/tabs/tab-model.ts:92, apps/web/src/components/tabs/tab-overflow-menu.tsx:46
+- Files: apps/web/src/tabs/tab-model.ts:84, apps/web/src/tabs/tab-model.ts:90, apps/web/src/tabs/tab-model.ts:92, apps/web/src/components/tabs/strip/tab-overflow-menu.tsx:46
 - Problem: `MenuTab` is an alias of `OpenTab`, and `menuTabs` is the identity function. `ThreadTabs` is `Schema.Array(OpenTab)` and holds every tab kind, not threads.
 - Fix: Replace `MenuTab` with `OpenTab` everywhere (tab-model guards, tab-view, use-open-tab), delete `menuTabs` and its test, use `tabs` directly in tab-overflow-menu, and rename `ThreadTabs` to `OpenTabs`. The storage key is unchanged.
 - Crosses areas: no
@@ -2944,7 +2944,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-20: Two `inApp` helpers with different meanings, and a duplicated de-dup loop
 - Severity: low
-- Files: apps/web/src/command-menu/command-menu-view.ts:37, apps/web/src/command-menu/command-menu-view.ts:56, apps/web/src/command-menu/command-menu-view.ts:100, apps/web/src/command-menu/command-sources.ts:47
+- Files: apps/web/src/command-menu/command-menu-view.ts:37, apps/web/src/command-menu/command-menu-view.ts:56, apps/web/src/command-menu/command-menu-view.ts:100, apps/web/src/command-menu/sources/command-sources.ts:47
 - Problem: `inApp` in command-menu-view filters items to an app, while `inApp` in command-sources stamps an app onto items. `withoutRepeats` and `rankedMatches` each re-implement the same `seen`-set filter by `item.key`.
 - Fix: Rename them to `filterToApp` and `tagWithApp`, and extract `const firstByKey = () => { const seen = new Set<string>(); return (item) => !seen.has(item.key) && (seen.add(item.key), true); }` (written as a two-statement arrow) for both filters.
 - Crosses areas: no
@@ -2953,11 +2953,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-21: `pressedLink` re-implements `isPlainClick`
 - Severity: low
-- Files: apps/web/src/lib/press-navigation.ts:20, apps/web/src/lib/plain-click.ts:3
+- Files: apps/web/src/lib/input/press-navigation.ts:20, apps/web/src/lib/input/plain-click.ts:3
 - Problem: The `button !== 0 || metaKey || ctrlKey || shiftKey || altKey` check is exactly `!isPlainClick(event)`.
 - Fix: Use `!isPlainClick(event) || event.defaultPrevented || …` and drop the local `PRIMARY_BUTTON` constant.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/lib/press-navigation.test.ts
+- Risk: low ; Test: apps/web/src/lib/input/press-navigation.test.ts
 - Status: fixed c2c5783e. isPlainClick
 
 ### WSH-22: Hand-written pluralisation duplicates `plural`
@@ -2971,7 +2971,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-23: Three copies of the SVG glyph factory, several with identical paths
 - Severity: low
-- Files: apps/web/src/components/shell/account-menu-icons.tsx:5, apps/web/src/components/shell/command-menu-glyphs.tsx:5, apps/web/src/components/tabs/tab-icons.tsx:5
+- Files: apps/web/src/components/shell/account/account-menu-icons.tsx:5, apps/web/src/components/shell/command-menu/command-menu-glyphs.tsx:5, apps/web/src/components/tabs/tab-icons.tsx:5
 - Problem: Each file defines its own `STROKE`/`ROUND` constant and `glyph` factory. Several paths are the same in two files: `BellMark` and `AccountBellIcon`, `HashMark` and `MenuChannelGlyph`, `EnvelopeMark` and `MenuMailGlyph`, `FindGlyph` and `MenuSearchGlyph`.
 - Fix: Add one `strokeGlyph({ paths | children, size, strokeWidth })` factory in `components/shell/stroke-glyph.tsx` and use it in all three files. Keep each export's current size and stroke width so the rendered pixels do not change. Path strings can then be shared constants.
 - Crosses areas: no
@@ -2980,7 +2980,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-24: Inline className template literals instead of `cn`
 - Severity: low
-- Files: apps/web/src/components/shell/account-title-menu.tsx:24, apps/web/src/components/shell/app-rail.tsx:77, apps/web/src/components/shell/rail-plus-button.tsx:18, apps/web/src/components/new-tab/document-preview.tsx:30, apps/web/src/components/new-tab/mail-preview.tsx:16, apps/web/src/components/tabs/tab-slot.tsx:28
+- Files: apps/web/src/components/shell/account/account-title-menu.tsx:24, apps/web/src/components/shell/rail/app-rail.tsx:77, apps/web/src/components/shell/rail/rail-plus-button.tsx:18, apps/web/src/components/new-tab/document-preview.tsx:30, apps/web/src/components/new-tab/mail-preview.tsx:16, apps/web/src/components/tabs/strip/tab-slot.tsx:28
 - Problem: JSX `className={`… ${FOCUS_RING} …`}` and `` `${PREVIEW} gap-1.5` `` break the charlie rule ("no manual className string concatenation when cn is available"). The sibling `chat-preview.tsx` and `place-preview.tsx` already use `cn(PREVIEW, …)`.
 - Fix: Rewrite each as `cn("…", FOCUS_RING, "…")` or `cn(PREVIEW, "gap-1.5")`. The class set is unchanged.
 - Crosses areas: no
@@ -2998,7 +2998,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-26: Ad hoc Error subclasses for API and auth failures
 - Severity: low
-- Files: apps/web/src/lib/api.ts:5, apps/web/src/lib/auth-client.ts:169
+- Files: apps/web/src/lib/network/api.ts:5, apps/web/src/lib/auth/auth-client.ts:169
 - Problem: `ApiError` and `AuthRequestError` are hand-written `Error` subclasses, which the code standards tell you to replace with `Data.TaggedError`.
 - Fix: Redefine them as `class ApiError extends Data.TaggedError("ApiError")<{ path; status; body; traceId }>` and `AuthRequestError` the same way, keeping the constructor call sites through a small `apiError(path, status, body, traceId)` factory. `instanceof` checks in app-error, invitation-problem and use-invite-form keep working.
 - Crosses areas: yes (settings: invitation-problem.ts, use-invite-form.ts)
@@ -3007,7 +3007,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-27: Files that mix responsibilities and exceed the size target
 - Severity: low
-- Files: apps/web/src/tabs/tab-model.ts:1, apps/web/src/components/tabs/tab-view.tsx:1, apps/web/src/lib/auth-client.ts:1, apps/web/src/errors/app-error.ts:1
+- Files: apps/web/src/tabs/tab-model.ts:1, apps/web/src/components/tabs/tab-view.tsx:1, apps/web/src/lib/auth/auth-client.ts:1, apps/web/src/errors/app-error.ts:1
 - Problem: Each file is over 200 lines and has more than one reason to change. `tab-model.ts` (313 lines) holds tab schemas, list operations (open, fill, close, replace, step), strip geometry (`TAB_MIN_WIDTH`, `tabCapacity`, `shownRange`) and grouping. `tab-view.tsx` (268) holds per-kind view builders plus a hook that runs queries and mutations. `auth-client.ts` (201) creates the client and also handles provider linking, account switching and sign-out, plus `unwrap`/`AuthRequestError`. `app-error.ts` (244) holds the AppError schema, the known-body decoder and the status mapping.
 - Fix: Split `tab-model.ts` into `tab-schema.ts`, `tab-list.ts` and `tab-layout.ts`. Move `tab-view.tsx`'s pure `*View` builders into `tab-views.tsx` and leave `useTabView` in place. Split `auth-client.ts` into `auth-client.ts` (client only), `auth-linking.ts`, `auth-session-actions.ts` and `auth-result.ts`. Move `fromStatus` and `BY_STATUS` in `app-error.ts` into `app-error-status.ts`. Do this after WSH-5 and WSH-19.
 - Crosses areas: no
@@ -3016,7 +3016,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WSH-28: Same inbox-views query block in two command sources
 - Severity: low
-- Files: apps/web/src/command-menu/use-mail-places-source.tsx:20, apps/web/src/command-menu/use-object-places-source.tsx:32
+- Files: apps/web/src/command-menu/sources/use-mail-places-source.tsx:20, apps/web/src/command-menu/sources/use-object-places-source.tsx:32
 - Problem: Both sources build `useQueries({ queries: SEARCHED_VIEWS.map((view) => ({ ...inboxQuery(view), enabled: wanted })), combine })` and differ only in `combine`.
 - Fix: Add `useSearchedViews(combine)` to `mail/command-menu-items.ts`; it reads `useCommandMenuWanted()` and wraps the `useQueries` call. Use it in both sources.
 - Crosses areas: yes (mail: command-menu-items.ts)
@@ -3037,16 +3037,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-1: Dialog preview hard-codes confirm copy that has drifted from production
 - Severity: medium
-- Files: apps/web/src/components/dev/chat-dialog-preview.tsx:94, apps/web/src/components/dev/chat-dialog-preview.tsx:104, apps/web/src/components/dev/chat-dialog-preview.tsx:114, apps/web/src/chat/channel-copy.ts:12, apps/web/src/chat/channel-copy.ts:25, apps/web/src/components/chat/workspace-menu.tsx:223
+- Files: apps/web/src/components/dev/chat/chat-dialog-preview.tsx:94, apps/web/src/components/dev/chat/chat-dialog-preview.tsx:104, apps/web/src/components/dev/chat/chat-dialog-preview.tsx:114, apps/web/src/chat/channels/channel-copy.ts:12, apps/web/src/chat/channels/channel-copy.ts:25, apps/web/src/components/chat/workspace/workspace-menu.tsx:223
 - Problem: The `leave`, `archive` and `disconnect` scenes pass literal titles and descriptions to `ChannelConfirmDialog`. Production builds this copy with `leaveCopy` and `archiveCopy`, and the strings no longer match. For example, the preview says "You'll need an invitation to rejoin this private channel." where production says "It's private, so you'll need someone to add you back…", and the archive text differs too. Production also renders disconnect with `ConfirmDialog` and a templated provider name, not `ChannelConfirmDialog`. The `/dev/chat?dialog=` previews used for Paper QA therefore show copy and a component that users never see. The `slack-connect` case also builds a second, full board just to read one workspace (`chatBoard(new Date("2026-10-29T12:00:00Z"))`, line 58).
 - Fix: For `leave` and `archive`, spread `leaveCopy(conversation, "Slack")` and `archiveCopy(conversation)` into `ChannelConfirmDialog`, the same way `channel-dialogs-host.tsx` does. Extract the disconnect `ConfirmDialog` from `workspace-menu.tsx:223` into a `DisconnectWorkspaceDialog({ workspace, onClose, onConfirm })`, use it in both places, and render it in the `disconnect` scene. In `slack-connect`, get the workspace from `useChatDirectory()`/the fixture connection, or from one shared fixture board (see WDEV-5).
 - Crosses areas: yes (apps/web chat components: workspace-menu)
-- Risk: low ; Test: apps/web/src/chat/channel-copy.test.ts (copy), needs characterisation test for the extracted disconnect dialog
+- Risk: low ; Test: apps/web/src/chat/channels/channel-copy.test.ts (copy), needs characterisation test for the extracted disconnect dialog
 - Status: fixed ebf7f8d8. leave/archive scenes spread leaveCopy/archiveCopy; DisconnectWorkspaceDialog + disconnectCopy (tested) extracted from workspace-menu and rendered in the disconnect scene; slack-connect uses the shared board
 
 ### WDEV-2: Sending-health preview re-implements the production section body
 - Severity: medium
-- Files: apps/web/src/components/dev/sending-health-preview.tsx:20-65, apps/web/src/components/settings/sending-health/sending-health-section.tsx:62-114
+- Files: apps/web/src/components/dev/settings/sending-health-preview.tsx:20-65, apps/web/src/components/settings/sending-health/sending-health-section.tsx:62-114
 - Problem: `SendingHealthPreview` copies `SendingHealthSection` by hand: the placeholder `DomainHealthBlock`, the empty state, the domain list and the `RecheckButton`. It has already drifted. The preview's empty state has no "Connect Gmail" action, and it always shows Recheck even though production hides it when no domain is checkable. Other settings previews (`LabelSettings`, `DraftSettings`) render the real component and feed it a `fixtureQuery`.
 - Fix: Split `SendingHealthSection` into a container (`useQuery`, `useSendingHealthActions`, `usePermissionResult`) and a presentational `SendingHealthView({ query: SettingsQuery<readonly DomainHealth[]>, actions })` that holds today's JSX. Then render `<SendingHealthView query={fixtureQuery(state, sendingHealthFixture(state))} actions={NOOP_ACTIONS} />` from the preview and delete the local `Block` and `Body`. Production output does not change.
 - Crosses areas: yes (apps/web settings components)
@@ -3055,16 +3055,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-3: Mail inbox and thread fixture logic is duplicated between `mail-fixtures.ts` and `design-preview.ts`
 - Severity: medium
-- Files: apps/web/src/components/dev/mail-fixtures.ts:38-117, apps/web/src/components/dev/mail-fixtures.ts:187-218, apps/web/src/components/dev/design-preview.ts:55-61, apps/web/src/components/dev/design-preview.ts:179-247, apps/web/src/components/dev/design-preview.ts:270-295
+- Files: apps/web/src/components/dev/mail/fixtures/mail-fixtures.ts:38-117, apps/web/src/components/dev/mail/fixtures/mail-fixtures.ts:187-218, apps/web/src/components/dev/design/design-preview.ts:55-61, apps/web/src/components/dev/design/design-preview.ts:179-247, apps/web/src/components/dev/design/design-preview.ts:270-295
 - Problem: `countsOf`, `labelCountsOf`, `inView`, `pageFor`, the mailbox literal and the closed/loading/error/missing/ready `ThreadState` switch are written twice. The copies already differ: the design `inView` handles `tab: "all"` and only the `drafts` folder, while the default one treats every folder as drafts. `design-preview.ts` is 378 lines and mixes page shaping with compose, scheduled, contacts, tabs and device-session data.
 - Fix: Add `components/dev/mail-fixture-page.ts` that exports `countsOf`, `labelCountsOf(details, labels)`, `inView(view)` (use the design version, which is a superset; fixture data has no `all` tab rows), `fixtureMailbox(status, sorting?)` and `pageFor(view, details, { mailboxes, labels, rescue })`. Add `threadState(detail, mode, failure)` for the shared switch. Make both `mail-fixtures.ts` and `design-preview.ts` call these. Move the `DESIGN_COMPOSE`, `DESIGN_SCHEDULED`, `DESIGN_CONTACTS`, `DESIGN_TABS` and `DESIGN_DEVICE_SESSIONS` data into `design-side-data.ts` so `design-preview.ts` only shapes the inbox.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/mail/inbox-edits.test.ts, reader-intro.test.ts, command-menu-items.test.ts, use-thread-actions.test.ts, lib/desktop-badge.test.ts (all consume `fixtureInbox`)
+- Risk: low ; Test: apps/web/src/mail/inbox/inbox-edits.test.ts, reader-intro.test.ts, command-menu-items.test.ts, use-thread-actions.test.ts, lib/desktop-badge.test.ts (all consume `fixtureInbox`)
 - Status: fixed 160422ec. mail-fixture-page.ts (counts, inView superset, mailbox, pageFor, threadState) used by mail-fixtures and design-preview; side data moved to design-side-data.ts
 
 ### WDEV-4: Chat surfaces fixture re-creates `@avazal/testing` surfaces with conflicting IDs and content
 - Severity: medium
-- Files: apps/web/src/components/dev/chat-surfaces-fixture.ts:263-289, apps/web/src/components/dev/chat-surfaces-fixture.ts:338-373, apps/web/src/components/dev/chat-surface-tabs.ts:4-5, packages/testing/src/chat-board-surfaces.ts:16-67, packages/testing/src/chat-board-surfaces.ts:282-317
+- Files: apps/web/src/components/dev/chat/fixtures/chat-surfaces-fixture.ts:263-289, apps/web/src/components/dev/chat/fixtures/chat-surfaces-fixture.ts:338-373, apps/web/src/components/dev/chat/chat-surface-tabs.ts:4-5, packages/testing/src/chat-board-surfaces.ts:16-67, packages/testing/src/chat-board-surfaces.ts:282-317
 - Problem: Several fixtures repeat or contradict the shared test data:
   - `CANVAS_HTML` copies `PILOT_PLAN_HTML` (with `thead`/`tbody` and a hostile `<script>` line added), and `FIXTURE_CANVAS` re-states `pilotPlan(now)`.
   - `PILOT_PLAN_ID` re-declares `PILOT_PLAN_FILE.id`.
@@ -3082,7 +3082,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-5: The shared chat board is rebuilt in seven modules
 - Severity: medium
-- Files: apps/web/src/components/dev/chat-fixtures.ts:61, apps/web/src/components/dev/chat-saved-backend.ts:29-30, apps/web/src/components/dev/chat-directory-backend.ts:14-22, apps/web/src/components/dev/chat-search-fixture.ts:20-22, apps/web/src/components/dev/chat-surfaces-fixture.ts:24-25, apps/web/src/components/dev/chat-dialog-preview.tsx:58, apps/web/src/components/dev/chat-people-fixture.ts:42
+- Files: apps/web/src/components/dev/chat/fixtures/chat-fixtures.ts:61, apps/web/src/components/dev/chat/backends/chat-saved-backend.ts:29-30, apps/web/src/components/dev/chat/backends/chat-directory-backend.ts:14-22, apps/web/src/components/dev/chat/fixtures/chat-search-fixture.ts:20-22, apps/web/src/components/dev/chat/fixtures/chat-surfaces-fixture.ts:24-25, apps/web/src/components/dev/chat/chat-dialog-preview.tsx:58, apps/web/src/components/dev/chat/fixtures/chat-people-fixture.ts:42
 - Problem: `chatBoard(CHAT_FIXTURE_NOW)` and `fixtureMembers(board)` run at module load in six files. A seventh call uses a different clock (`2026-10-29T12:00:00Z`). `entryOf` (look up a board conversation by id) is written three times (`chat-fixtures.ts:77`, `chat-saved-backend.ts:46`, `chat-directory-backend.ts:19`), and `chat-fixtures.ts` calls `fixtureMembers(board)` four more times inside render paths. Each copy can drift from the board the sidebar renders, as the dialog preview already has.
 - Fix: In `chat-fixture-board.ts` (or a new `chat-fixture-store.ts`), export one `FIXTURE_BOARD = chatBoard(CHAT_FIXTURE_NOW)`, `FIXTURE_MEMBERS = fixtureMembers(FIXTURE_BOARD)`, `FIXTURE_CONVERSATIONS` and `boardEntry(conversationId | externalId)`. Import them everywhere and delete the local `board`, `members` and `entryOf` copies. `chat-fixtures.ts` keeps its extended `board`, built as `{ ...FIXTURE_BOARD, conversations: [...] }`.
 - Crosses areas: no
@@ -3091,16 +3091,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-6: Fixture `draftSummary` duplicates the server's, with different gap counting
 - Severity: medium
-- Files: apps/web/src/components/dev/mail-fixture-builders.ts:49-69, packages/ai/src/domain/drafts/draft-text.ts:14, packages/ai/src/domain/drafts/draft-text.ts:50-75
+- Files: apps/web/src/components/dev/mail/fixtures/mail-fixture-builders.ts:49-69, packages/ai/src/domain/drafts/draft-text.ts:14, packages/ai/src/domain/drafts/draft-text.ts:50-75
 - Problem: The dev builder rebuilds `ThreadDraftSummary` from scratch. It counts gaps as `gapTokenIds(body).length`, while the server uses `new Set(gapTokenIds(body)).size`. A body that repeats a gap token therefore shows a different "N gaps" count in `/dev/mail` than in the product. The builder also keeps summaries for `Sent`, `Discarded` and `Superseded` drafts, which the server drops.
 - Fix: Move `draftSummary(id, status, editedBody)` and its `currentBody` and `unfilledGaps` helpers from `packages/ai/src/domain/drafts/draft-text.ts` into `@avazal/schema/mail-ai`, which is pure and already exports `gapTokenIds` and `draftPreview`. Re-point `packages/ai` to it. Make the dev builder `draft ? { draft: draftSummary(draft.id, draft.status, draft.editedBody) } : {}` and filter out `undefined`.
 - Crosses areas: yes (packages/ai, packages/schema)
-- Risk: low ; Test: packages/ai tests covering draft-text, apps/web/src/mail/draft-view.test.ts
+- Risk: low ; Test: packages/ai tests covering draft-text, apps/web/src/mail/drafts/draft-view.test.ts
 - Status: fixed d0af7b66. draftSummary moved to @avazal/schema/draft-summary (test moved); ai-store and dev builder use it
 
 ### WDEV-7: Mail fixtures and the server dev seed hand-maintain the same scenario corpus
 - Severity: medium
-- Files: apps/web/src/components/dev/mail-fixtures-needs-reply.ts:13-50, apps/web/src/components/dev/mail-fixtures-elsewhere.ts, apps/server/src/dev/seed/cases/needs-reply.ts:14-45, apps/server/src/dev/seed/cases/elsewhere.ts
+- Files: apps/web/src/components/dev/mail/fixtures/mail-fixtures-needs-reply.ts:13-50, apps/web/src/components/dev/mail/fixtures/mail-fixtures-elsewhere.ts, apps/server/src/dev/seed/cases/needs-reply.ts:14-45, apps/server/src/dev/seed/cases/elsewhere.ts
 - Problem: 9 of the 19 web fixture subjects also exist in the server seed: "Partner meeting next week?", "Pilot contract redlines", "Data room access", "Intro: Avazal and Lumen Health", "Harbor PM call notes", the Stripe payout, the Vercel deploy, the weekly digest and the pricing newsletter. The message text and draft bodies are copied word for word, but the people's addresses differ (e.g. `maya@northbeam.vc` in web vs. the server's `people.ts` record). Chat already avoids this: both sides read one `@avazal/testing/chat-boards`.
 - Fix: Add `packages/testing/src/mail-scenarios.ts` holding the shared scenarios (people, subjects, relative message times, draft bodies, label names). Have `apps/server/src/dev/seed/cases/*` map it to `SeedThread` and `components/dev/mail-fixtures-*` map it to `ThreadDetail` through `thread()`/`message()`. Keep each side's extra cases local.
 - Crosses areas: yes (apps/server dev seed, packages/testing)
@@ -3109,7 +3109,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-8: The preview-state toolbar is copy-pasted four times
 - Severity: medium
-- Files: apps/web/src/components/dev/mail-preview-toolbar.tsx:10-30, apps/web/src/components/dev/label-settings-toolbar.tsx:10-32, apps/web/src/components/dev/draft-settings-preview.tsx:30-46, apps/web/src/components/dev/sending-health-preview.tsx:80-96, apps/web/src/components/dev/chat-preview-toolbar.tsx:14-15
+- Files: apps/web/src/components/dev/mail-preview-toolbar.tsx:10-30, apps/web/src/components/dev/label-settings-toolbar.tsx:10-32, apps/web/src/components/dev/settings/draft-settings-preview.tsx:30-46, apps/web/src/components/dev/settings/sending-health-preview.tsx:80-96, apps/web/src/components/dev/chat/chat-preview-toolbar.tsx:14-15
 - Problem: The same `<nav aria-label="Preview states">` with identical classes, a `Link` per state and a `ThemeToggle` appears in four files. The option class string appears five times. Two of the four live inline in preview components rather than in a toolbar file.
 - Fix: Add `components/dev/preview-state-nav.tsx` exporting `PreviewStateNav({ options, current, to })`, plus the `OPTION` class constant reused by `chat-preview-toolbar.tsx`. Replace the four navs with it and delete `mail-preview-toolbar.tsx` and `label-settings-toolbar.tsx`.
 - Crosses areas: no
@@ -3118,7 +3118,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-9: Query-cache seeding is repeated about ten times, and one seed never turns off fetching
 - Severity: medium
-- Files: apps/web/src/components/dev/use-design-fixture-data.ts:36-80, apps/web/src/components/dev/use-fixture-sidebar-data.ts:76-106, apps/web/src/components/dev/use-fixture-chat-sidebar.ts:12-20, apps/web/src/components/dev/use-fixture-change-requests.ts:5-12, apps/web/src/components/dev/use-fixture-cross-links.ts:57-76, apps/web/src/components/dev/mail-fixture-senders.ts:36-45
+- Files: apps/web/src/components/dev/design/use-design-fixture-data.ts:36-80, apps/web/src/components/dev/hooks/use-fixture-sidebar-data.ts:76-106, apps/web/src/components/dev/hooks/use-fixture-chat-sidebar.ts:12-20, apps/web/src/components/dev/hooks/use-fixture-change-requests.ts:5-12, apps/web/src/components/dev/hooks/use-fixture-cross-links.ts:57-76, apps/web/src/components/dev/mail/fixtures/mail-fixture-senders.ts:36-45
 - Problem: Each hook repeats `queryClient.setQueryDefaults(key, { enabled: false }); queryClient.setQueryData(key, data)` inside `useState(() => …)` (10 `setQueryDefaults` calls across the folder). `useFixtureSenders` is the one that skips the `enabled: false` default. `composeSendersQuery` is `polled(5 min)` with `refetchOnWindowFocus`, so `/dev/mail?state=send-as` refetches the real `/v1` send-as endpoint after 5 minutes or on window focus. Separately, `useDesignFixtureData` has a dependency-less `useEffect` (line 51) that re-seeds every inbox view on every render to follow `edits`.
 - Fix: Add `components/dev/seed-query.ts` exporting `seedQuery(queryClient, queryKey, data, defaults = {})`, which always sets `enabled: false` and the data, and use it in all six hooks. Give the `useEffect` in `useDesignFixtureData` the dependencies `[design, state, edits]`.
 - Crosses areas: no
@@ -3127,7 +3127,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-10: Chat fixtures hand-roll builders that `@avazal/testing/chat-board-builders` already exports
 - Severity: low
-- Files: apps/web/src/components/dev/chat-saved-backend.ts:42-44, apps/web/src/components/dev/chat-task-comments-fixture.ts:5-7, apps/web/src/components/dev/chat-composer-scenes.ts:38-45, apps/web/src/components/dev/chat-paper-messages.ts:42, apps/web/src/components/dev/chat-composer-backend.ts:58, apps/web/src/components/dev/chat-surfaces-fixture.ts:27-35, apps/web/src/components/dev/chat-saved-backend.ts:25-40
+- Files: apps/web/src/components/dev/chat/backends/chat-saved-backend.ts:42-44, apps/web/src/components/dev/chat/fixtures/chat-task-comments-fixture.ts:5-7, apps/web/src/components/dev/chat/scenes/chat-composer-scenes.ts:38-45, apps/web/src/components/dev/chat/fixtures/chat-paper-messages.ts:42, apps/web/src/components/dev/chat/backends/chat-composer-backend.ts:58, apps/web/src/components/dev/chat/fixtures/chat-surfaces-fixture.ts:27-35, apps/web/src/components/dev/chat/backends/chat-saved-backend.ts:25-40
 - Problem: Several local helpers repeat what `chat-board-builders` already exports:
   - `text` and `paragraph` copy `plain()`.
   - `section(...)` copies `paragraph(...t())`.
@@ -3141,7 +3141,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-11: The same app and file IDs carry different identities in different fixtures
 - Severity: low
-- Files: apps/web/src/components/dev/chat-type-fixtures.ts:30-33, apps/web/src/components/dev/chat-type-fixtures.ts:204-206, apps/web/src/components/dev/chat-type-fixtures.ts:376, apps/web/src/components/dev/chat-surfaces-fixture.ts:149-157, packages/testing/src/chat-boards.ts:60-67, packages/testing/src/chat-boards.ts:73-76
+- Files: apps/web/src/components/dev/chat/fixtures/chat-type-fixtures.ts:30-33, apps/web/src/components/dev/chat/fixtures/chat-type-fixtures.ts:204-206, apps/web/src/components/dev/chat/fixtures/chat-type-fixtures.ts:376, apps/web/src/components/dev/chat/fixtures/chat-surfaces-fixture.ts:149-157, packages/testing/src/chat-boards.ts:60-67, packages/testing/src/chat-boards.ts:73-76
 - Problem: The type fixtures redeclare `A0AUTUMNBILL` (with an `iconUrl` and no emoji) and `A0GITHUB` (with no `memberId`). The board declares the same apps with `iconEmoji: ":autumn:"` and `memberId: U0GITHUB`, so the same bot renders differently in `#types` and `#design`. `F0CALLNOTES` is `harbor-pm-call-notes.pdf` on the board but `call-notes.pdf` in the type and surfaces fixtures. There are also three local `ChatFile` builders: `file`, `fixtureFile` and `video`/`image`.
 - Fix: Export `AUTUMN_BILLING`, `GITHUB` and the shared `ChatFile` constants (e.g. `CALL_NOTES_FILE`) from `@avazal/testing/chat-boards` and import them. Add one `chatFile(id, name, extra)` builder to `chat-board-builders.ts` and use it in all three dev files.
 - Crosses areas: yes (packages/testing)
@@ -3150,19 +3150,19 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-12: Fake-latency and never-settling promise helpers are duplicated, and one export is unused elsewhere
 - Severity: low
-- Files: apps/web/src/components/dev/settle.ts:1-4, apps/web/src/components/dev/chat-surfaces-backend.ts:48-58, apps/web/src/components/dev/chat-composer-backend.ts:15-18, apps/web/src/components/dev/editing-preview.tsx:6, apps/web/src/components/dev/connect-fixture.ts:30, apps/web/src/components/dev/chat-dialog-backend.ts:11, apps/web/src/components/dev/chat-message-scenes.ts:91, apps/web/src/components/dev/chat-saved-backend.ts:174
+- Files: apps/web/src/components/dev/settle.ts:1-4, apps/web/src/components/dev/chat/backends/chat-surfaces-backend.ts:48-58, apps/web/src/components/dev/chat/backends/chat-composer-backend.ts:15-18, apps/web/src/components/dev/editing-preview.tsx:6, apps/web/src/components/dev/chat/fixtures/connect-fixture.ts:30, apps/web/src/components/dev/chat/backends/chat-dialog-backend.ts:11, apps/web/src/components/dev/chat/scenes/chat-message-scenes.ts:91, apps/web/src/components/dev/chat/backends/chat-saved-backend.ts:174
 - Problem: There are three delay helpers (`settle`, `later`, `wait`) and four inline never-resolving promises (`new Promise(() => undefined)`). `connect-fixture.ts` repeats the pending branch of `dialogResult`. `SavedFixture` is exported but only used inside its own file. `connect-fixture.ts` and `chat-dialog-preview.tsx` use relative `./` imports, while the rest of the folder uses `@/components/dev/…`.
 - Fix:
   - Add `pending = <A>() => new Promise<A>(() => undefined)` and `later(thunk, delay)` to `settle.ts`. Replace `wait` with `settle(undefined, DELAY_MS)` and the surfaces `later` with the shared one. Use `pending()` in the four inline sites.
   - Remove the `export` from `SavedFixture`.
   - Switch the two files to `@/components/dev/…` imports.
 - Crosses areas: no
-- Risk: low ; Test: apps/web/src/components/dev/connect-fixture.test.ts
+- Risk: low ; Test: apps/web/src/components/dev/chat/fixtures/connect-fixture.test.ts
 - Status: fixed 4941e402. settle.ts pending/later shared; SavedFixture unexported; @/ imports
 
 ### WDEV-13: The `image-error` state rewrites provider payloads through an untyped JSON round-trip
 - Severity: low
-- Files: apps/web/src/components/dev/chat-fixtures.ts:121-131
+- Files: apps/web/src/components/dev/chat/fixtures/chat-fixtures.ts:121-131
 - Problem: `withBrokenImage` serialises `attachment.payload`, string-replaces `/dev/logos/` and puts the `any` from `JSON.parse` back into a typed `Attachment`. This bypasses the payload type and would silently corrupt any other string that contains the prefix.
 - Fix: Build the broken variant at fixture-definition time instead. In `chat-type-fixtures.ts`, have the block-payload builders take an `logo(name)` resolver (normal vs `missing-`), and let `messagePage` pick the broken conversation for `state === "image-error"`. Delete the JSON round-trip.
 - Crosses areas: no
@@ -3171,7 +3171,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### WDEV-14: `ChatPreview` hides its toolbar with a five-way boolean chain
 - Severity: low
-- Files: apps/web/src/components/dev/chat-preview.tsx:84-89
+- Files: apps/web/src/components/dev/chat/chat-preview.tsx:84-89
 - Problem: Whether the toolbar shows depends on an inline `state === "design" || state === "paper" || …` chain mixed with a `composer === null` check in JSX. Every new design-like state needs another `||`.
 - Fix: Add `const BARE_STATES: ReadonlySet<ChatFixtureState>` next to `CHAT_FIXTURE_STATES` in `chat-fixtures.ts`. Compute `const showToolbar = composer !== null || !BARE_STATES.has(state)` before the return and render `{showToolbar ? <ChatPreviewToolbar … /> : null}`.
 - Crosses areas: no
@@ -3183,7 +3183,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-1: A single defect permanently kills an import worker lane, with nothing logged
 - Severity: high
-- Files: apps/desktop/src/main/slack/import-queue.ts:85-97, apps/desktop/src/main/slack/import.ts:103-122, apps/desktop/src/main/slack/runtime.ts:24, apps/desktop/src/main/slack/snapshot-sync.ts:121-127, apps/desktop/src/main/slack/import.ts:199-206
+- Files: apps/desktop/src/main/slack/import/import-queue.ts:85-97, apps/desktop/src/main/slack/import/import.ts:103-122, apps/desktop/src/main/slack/runtime.ts:24, apps/desktop/src/main/slack/import/sync/snapshot-sync.ts:121-127, apps/desktop/src/main/slack/import/import.ts:199-206
 - Problem: Each lane is `Effect.forever(take -> work(job))`, and `runJob` only handles typed failures with `Effect.catchAll`. A defect ends the forked lane fiber for good. Defects can come from `Effect.promise(() => view.post(...))` when `net.request` throws, or from any `Effect.die`. Because the fiber is `forkScoped`, nothing reports the failure, so each defect silently removes one of the 5 lanes until the app restarts. The periodic snapshot loop (`Effect.forever(sleep, run)`) and the 5-minute background refresh (`Effect.repeat`) also stop for good after one defect.
 - Fix: In `runJob`, swap `Effect.catchAll(recover(...))` for `Effect.catchAllCause`. Send `Cause.failureOption` to `recover` and log the other causes with `Effect.logError("slack import task died", cause)`. Wrap `run` in snapshot-sync's forked loop, and `refreshAll` in import.ts's periodic loop, with `Effect.catchAllCause(Effect.logError)` so they keep running. In runtime.ts, change `post` to `Effect.tryPromise(...).pipe(Effect.orElseSucceed(() => FAILED))`, using a failed `SlackResponse` (status 0) to match `slackApiPost`'s own fallback.
 - Crosses areas: no
@@ -3192,7 +3192,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-2: Notification clicks and deep links do nothing when the macOS window is closed
 - Severity: high
-- Files: apps/desktop/src/main/index.ts:69-72, apps/desktop/src/main/index.ts:96-101, apps/desktop/src/main/index.ts:185-192, apps/desktop/src/main/window.ts:45
+- Files: apps/desktop/src/main/index.ts:69-72, apps/desktop/src/main/index.ts:96-101, apps/desktop/src/main/index.ts:185-192, apps/desktop/src/main/window/window.ts:45
 - Problem: `navigate` calls `window?.loadURL(...)`. After the user closes the window (the app stays alive because `window-all-closed` is a no-op), `window` is null, so a notification click, an `open` deep link or a completed sign-in callback does nothing. At most `activate` reopens the app at `/`. `createMainWindow(path)` already takes a path, but `openWindow` never passes one.
 - Fix: Make `openWindow` take `path = "/"` and pass it to `createMainWindow(path)`. In `navigate`, call `openWindow(path)` when `window === null`, and only call `loadURL` when a window already exists. Then call `focusWindow()`.
 - Crosses areas: no
@@ -3210,7 +3210,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-4: The Slack sign-in promise never settles if minting the token rejects
 - Severity: medium
-- Files: apps/desktop/src/main/slack/sign-in-sheet.ts:130-138, apps/desktop/src/main/slack/view.ts:76-86, apps/desktop/src/main/index.ts:165-171
+- Files: apps/desktop/src/main/slack/session/sign-in-sheet.ts:130-138, apps/desktop/src/main/slack/view.ts:76-86, apps/desktop/src/main/index.ts:165-171
 - Problem: `finish` calls `resolve(signedIn ? await arrived() : false)`. If `arrived()` (`tokens.mint`) rejects, which happens when `net.request` throws inside `slackRequest`'s executor, `resolve` never runs. `done` never settles, the `finally` that clears `signing` never runs, and the renderer's `signInSlack` IPC invoke hangs forever.
 - Fix: Change it to `resolve(signedIn ? await arrived().catch(() => false) : false)`. Alternatively, wrap the body of `finish` in `try/finally { resolve(...) }`.
 - Crosses areas: no
@@ -3219,25 +3219,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-5: Slack sign-in and update failures are swallowed with no log
 - Severity: medium
-- Files: apps/desktop/src/main/index.ts:166, apps/desktop/src/main/index.ts:203, apps/desktop/src/main/updater.ts:43, apps/desktop/src/main/slack/view.ts:45-48, apps/desktop/src/main/slack/snapshot-sync.ts:61-63
+- Files: apps/desktop/src/main/index.ts:166, apps/desktop/src/main/index.ts:203, apps/desktop/src/main/updates/updater.ts:43, apps/desktop/src/main/slack/view.ts:45-48, apps/desktop/src/main/slack/import/sync/snapshot-sync.ts:61-63
 - Problem: `slackView.signIn(request).catch(() => false)`, `startUpdates(...).catch(() => undefined)`, `checkForUpdates().catch(() => null)` and the storage clear in `view.clear` all drop their errors without logging them. `snapshotTask` turns every error into a `skipped` outcome, and `desktop-slack.ts` throws that outcome away with `Effect.asVoid`. As a result, a failing followed-threads or channel-sections sync leaves no trace.
 - Fix: Log before falling back in each place. Use `console.error` to match protocol.ts and updater.ts in the Promise code. In `snapshotTask`, add `Effect.tapError((error) => Effect.logWarning("slack snapshot skipped").pipe(Effect.annotateLogs({ task: reader.name, reason: syncErrorReason(error) })))` before `catchAll`. Return values stay the same.
 - Crosses areas: no
-- Risk: low ; Test: apps/desktop/src/main/slack/snapshot-sync.test.ts
+- Risk: low ; Test: apps/desktop/src/main/slack/import/sync/snapshot-sync.test.ts
 - Status: fixed a7a8d1a7. Slack sign-in, update start/check, Slack storage clear and skipped snapshot syncs now logged; fallbacks unchanged
 
 ### DSK-6: The cookie jar is not flushed on quit, and write or decrypt failures are silent
 - Severity: medium
-- Files: apps/desktop/src/main/cookie-jar.ts:66-85, apps/desktop/src/main/cookie-jar.ts:95-99, apps/desktop/src/main/index.ts:143-145
+- Files: apps/desktop/src/main/auth/cookie-jar.ts:66-85, apps/desktop/src/main/auth/cookie-jar.ts:95-99, apps/desktop/src/main/index.ts:143-145
 - Problem: `save` chains the async encrypt and `writeFile`, then calls `.catch(() => undefined)`. `will-quit` never waits for `jar.flushed()`, so a session cookie that rotates just before quit can be lost. `flushed()` and `clear()` are never called in production code. `read` maps every error to `{}`, including a transient decrypt failure, and the next `merge` then overwrites the stored session, which signs the user out with no log.
 - Fix: In `will-quit`, when `jar.flushed()` has a pending write, call `event.preventDefault()`, then `jar.flushed().finally(() => app.exit())`. Alternatively, call `before-quit` once and guard it with a flag. Log write failures in `save`. In `read`, return `{}` only for `ENOENT`. For other errors, log them and turn persistence off for that run so the file is not overwritten. Delete `clear` if it stays unused.
 - Crosses areas: no
-- Risk: medium ; Test: apps/desktop/src/main/cookie-jar.test.ts (add `openCookieJar` cases with a fake cipher)
+- Risk: medium ; Test: apps/desktop/src/main/auth/cookie-jar.test.ts (add `openCookieJar` cases with a fake cipher)
 - Status: fixed 1b49b8d7. will-quit waits for a pending cookie write; read/write failures logged (ENOENT silent); unused clear removed. Not done: turning persistence off after a decrypt failure (a permanent keychain failure would force sign-in on every launch)
 
 ### DSK-7: deviceCacheKey can mint two keys concurrently and regenerates the key on any decrypt error
 - Severity: medium
-- Files: apps/desktop/src/main/device-cache-key.ts:11-27
+- Files: apps/desktop/src/main/auth/device-cache-key.ts:11-27
 - Problem: Two overlapping reads (for example, a renderer reload while the first write is still pending) can both see `null` and both call `createKey`. The second write wins, so data sealed with the first key can't be read again. `readKey` also catches every error, including a keychain or decrypt failure, and replaces the key, which throws away the device cache. It uses the synchronous `safeStorage` API on the main thread, while cookie-jar.ts uses the async one.
 - Fix: Memoize the module-level promise (`let key: Promise<string> | null`) and reset it on rejection. Only treat `ENOENT` as missing, and rethrow decrypt errors. Switch to `safeStorage.encryptStringAsync`/`decryptStringAsync`, matching `openJar` in index.ts. The sealed format does not change.
 - Crosses areas: no
@@ -3246,34 +3246,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-8: Slack auth error codes and the response envelope are copied from packages/slack
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-errors.ts:7-13, apps/desktop/src/main/slack/slack-errors.ts:41-46, packages/slack/src/transport/wire.ts:52-58, packages/slack/src/schemas/responses.ts:14-19
+- Files: apps/desktop/src/main/slack/transport/slack-errors.ts:7-13, apps/desktop/src/main/slack/transport/slack-errors.ts:41-46, packages/slack/src/transport/wire.ts:52-58, packages/slack/src/schemas/responses.ts:14-19
 - Problem: `AUTH_ERRORS` in the desktop code is the same five-code set as `AUTH_ERRORS` in `@avazal/slack/wire`. `Envelope` is a looser copy of `@avazal/slack/responses` `Envelope`. A new Slack auth code added in one place would be missed in the other.
 - Fix: Export `AUTH_ERRORS` as `SLACK_AUTH_ERRORS` from packages/slack/src/transport/wire.ts and import it in slack-errors.ts. Import `Envelope` from `@avazal/slack/responses`. A missing `ok` already falls back to `{ ok: undefined, error: undefined }` through `Option.getOrElse`, so the classification stays the same.
 - Crosses areas: yes (packages/slack)
-- Risk: low ; Test: apps/desktop/src/main/slack/web-api.test.ts
+- Risk: low ; Test: apps/desktop/src/main/slack/transport/web-api.test.ts
 - Status: fixed 58416c47. new leaf @avazal/slack/error-codes (no chat/google-sync/platform deps); desktop slack-errors imports SLACK_AUTH_ERRORS and narrows @avazal/slack/responses Envelope with partial(pick(ok,error)) so classification is unchanged
 
 ### DSK-9: Three API clients each hand-roll cookie, electron-origin and Set-Cookie handling
 - Severity: medium
-- Files: apps/desktop/src/main/auth.ts:83-98, apps/desktop/src/main/protocol.ts:107-114, apps/desktop/src/main/protocol.ts:149, apps/desktop/src/main/slack/import-api.ts:101-115
+- Files: apps/desktop/src/main/auth/auth.ts:83-98, apps/desktop/src/main/protocol.ts:107-114, apps/desktop/src/main/protocol.ts:149, apps/desktop/src/main/slack/import/import-api.ts:101-115
 - Problem: `auth.ts` `call`, `protocol.ts` `forwardToApi` and `import-api.ts` `call` each build `cookie: jar.header()` and `electron-origin: ${DESKTOP_SCHEME}:/`, then each call `jar.merge(response.headers.getSetCookie())`. A change to the session handshake has to be made in three places.
 - Fix: Add `apiHeaders()` and `absorb(response)` to the object returned by `openCookieJar`, or add a small `api-session.ts` that takes the jar. Call them from all three places. Header values stay the same.
 - Crosses areas: no
-- Risk: low ; Test: apps/desktop/src/main/auth.test.ts, apps/desktop/src/main/slack/import-api.test.ts
+- Risk: low ; Test: apps/desktop/src/main/auth/auth.test.ts, apps/desktop/src/main/slack/import/import-api.test.ts
 - Status: fixed 8650e843. api-session.ts apiHeaders/absorbCookies used by the proxy, import api and sign-in (b56a37af)
 
 ### DSK-10: External JSON is cast with `as` instead of decoded with Schema
 - Severity: medium
-- Files: apps/desktop/src/main/auth.ts:28-40, apps/desktop/src/main/auth.ts:127-130, apps/desktop/src/main/window.ts:27-33, apps/desktop/src/main/cookie-jar.ts:69
+- Files: apps/desktop/src/main/auth/auth.ts:28-40, apps/desktop/src/main/auth/auth.ts:127-130, apps/desktop/src/main/window/window.ts:27-33, apps/desktop/src/main/auth/cookie-jar.ts:69
 - Problem: `linkUrl` casts the `/desktop/link-ticket` response to `{ ticket: string }`. `decodeHandoff` checks fields by hand after `JSON.parse ... as Partial<HandoffCode>`. `readState` spreads `JSON.parse(...) as WindowState` straight into the `BrowserWindow` options. The cookie file is cast to `Cookies`. A malformed `window.json`, such as `bounds` stored as a string, flows into native window options without any check.
 - Fix: Define small Schemas (`LinkTicket = Struct({ ticket: String })`, `HandoffCode`, `WindowState` with optional `Rectangle` and number fields, and `Cookies` as a Record of `{ value, expires: NullOr(Number) }`). Decode them with `Schema.decodeUnknownOption(Schema.parseJson(...))` and keep the current fallbacks: `null`, `{}`, or throwing on a bad ticket. full-sync-switch.ts already follows this pattern.
 - Crosses areas: no
-- Risk: low ; Test: apps/desktop/src/main/auth.test.ts; window.ts needs characterisation test
+- Risk: low ; Test: apps/desktop/src/main/auth/auth.test.ts; window.ts needs characterisation test
 - Status: fixed b56a37af. handoff and link ticket (b56a37af), window state (4d8015d2) and cookie file (1b49b8d7) decoded with Schema
 
 ### DSK-11: An old token fetch can answer a new caller after `tokens.clear()`
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-token.ts:94-121, apps/desktop/src/main/slack/slack-token.ts:171-175
+- Files: apps/desktop/src/main/slack/session/slack-token.ts:94-121, apps/desktop/src/main/slack/session/slack-token.ts:171-175
 - Problem: `clear()` increments `generation` but leaves `pending` as it is. A `token(teamId)` call made after a sign-out or fresh sign-in joins the old in-flight promise, which resolves to `null` because `current()` is false. The caller then sees the team as signed out, and the import marks it `signed_out`.
 - Fix: Run `pending.clear()` inside `clear()`. In `fetchToken`'s `finally`, delete only when `pending.get(teamId) === inflight`, so an old fetch can't remove a newer entry.
 - Crosses areas: no
@@ -3282,7 +3282,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-12: The Slack session, token and sign-in logic has no tests
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-token.ts, apps/desktop/src/main/slack/view.ts, apps/desktop/src/main/slack/sign-in-sheet.ts, apps/desktop/src/main/slack/token-window.ts, apps/desktop/src/main/slack/desktop-slack.ts
+- Files: apps/desktop/src/main/slack/session/slack-token.ts, apps/desktop/src/main/slack/view.ts, apps/desktop/src/main/slack/session/sign-in-sheet.ts, apps/desktop/src/main/slack/session/token-window.ts, apps/desktop/src/main/slack/desktop-slack.ts
 - Problem: The epoch/generation checks, the cooling TTLs, the `pending` dedupe, the gating of turned-off teams, and the sign-in `signing` map are all race-prone, and none of them has a test. DSK-3, DSK-4 and DSK-11 all sit in this code.
 - Fix: `makeSlackTokens(slack, windows)` already takes injected dependencies. Add slack-token.test.ts with a fake `TokenWindows` and a stubbed `slackApiPost` that covers the dedupe, clear during fetch, cooling and `accept`. Add desktop-slack.test.ts with a fake `SlackView` that checks `turnOffFullSync` gates `token` and `refresh`.
 - Crosses areas: no
@@ -3291,11 +3291,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-13: Window-state and full-sync file writes can throw or fail silently
 - Severity: low
-- Files: apps/desktop/src/main/window.ts:35-43, apps/desktop/src/main/window.ts:97, apps/desktop/src/main/slack/full-sync-switch.ts:21-23
+- Files: apps/desktop/src/main/window/window.ts:35-43, apps/desktop/src/main/window/window.ts:97, apps/desktop/src/main/slack/import/sync/full-sync-switch.ts:21-23
 - Problem: `saveState` runs `writeFileSync` inside the `close` handler with no guard, so a failed write (disk full, permissions) surfaces as an uncaught main-process exception while the window closes. `makeFullSyncSwitch.save` throws away the `Either` from `writeFileSync`, so a failed save quietly turns full sync back on after the next restart.
 - Fix: Wrap `saveState` with `Either.try` the way full-sync-switch.ts does, and in both places log the `Left` with `console.error` instead of dropping it.
 - Crosses areas: no
-- Risk: low ; Test: apps/desktop/src/main/slack/full-sync-switch.test.ts
+- Risk: low ; Test: apps/desktop/src/main/slack/import/sync/full-sync-switch.test.ts
 - Status: fixed 4d8015d2. window state and full-sync writes guarded and logged
 
 ### DSK-14: The did-finish-load hook is registered after queued deep links are drained
@@ -3309,20 +3309,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DSK-15: Slack constants and helpers are duplicated across the desktop code and its e2e helpers
 - Severity: low
-- Files: apps/desktop/src/main/slack/slack-session.ts:69, apps/desktop/src/main/slack/token-window.ts:13, apps/desktop/src/main/slack/slack-token.ts:15, apps/desktop/e2e/real-slack/slack-state.ts:4, apps/desktop/e2e/real-slack/slack-state.ts:127, apps/desktop/e2e/real-slack/slack-state.ts:74, apps/desktop/e2e/real-slack/slack-live-client.ts:17-21, apps/desktop/src/main/slack/slack-socket.ts:32-36
+- Files: apps/desktop/src/main/slack/session/slack-session.ts:69, apps/desktop/src/main/slack/session/token-window.ts:13, apps/desktop/src/main/slack/session/slack-token.ts:15, apps/desktop/e2e/real-slack/slack-state.ts:4, apps/desktop/e2e/real-slack/slack-state.ts:127, apps/desktop/e2e/real-slack/slack-state.ts:74, apps/desktop/e2e/real-slack/slack-live-client.ts:17-21, apps/desktop/src/main/slack/live/slack-socket.ts:32-36
 - Problem: `SLACK_ORIGIN` is defined twice in src. `BOOT_TOKEN` and the `NodeWebSocket` cast are copied into the e2e helpers. The e2e code hard-codes `"persist:slack"` instead of using `SLACK_PARTITION`. `slackCookieHeader = cookieHeader` is a pointless alias.
 - Fix: Export `SLACK_ORIGIN` from slack-session.ts and import it in token-window.ts. Export `BOOT_TOKEN` and `NodeWebSocket` from slack-token.ts and slack-socket.ts, then import them, along with `SLACK_PARTITION`, in the e2e helpers. Rename `cookieHeader` in slack-state.ts to `slackCookieHeader` and drop the alias.
 - Crosses areas: no
-- Risk: low ; Test: apps/desktop/src/main/slack/slack-socket.test.ts
+- Risk: low ; Test: apps/desktop/src/main/slack/live/slack-socket.test.ts
 - Status: fixed 7461dff2. SLACK_ORIGIN defined once, cookieHeader alias dropped. Not done: importing BOOT_TOKEN, NodeWebSocket and SLACK_PARTITION into e2e/real-slack (those modules import electron/main-process code; real-Slack tier can't run here to verify)
 
 ### DSK-16: `makeDesktopAuth` exposes `linkUrl`, which nothing outside the module uses
 - Severity: low
-- Files: apps/desktop/src/main/auth.ts:140
+- Files: apps/desktop/src/main/auth/auth.ts:140
 - Problem: `linkUrl` is returned on `DesktopAuth`, but only `requestLink` uses it internally. index.ts and auth.test.ts never read it. The `linkUrl` matches in the e2e specs are unrelated local variables.
 - Fix: Return `{ requestSignIn, completeSignIn, requestLink }` and keep `linkUrl` private.
 - Crosses areas: no
-- Risk: low ; Test: apps/desktop/src/main/auth.test.ts
+- Risk: low ; Test: apps/desktop/src/main/auth/auth.test.ts
 - Status: fixed b56a37af. linkUrl kept private
 
 
@@ -3330,7 +3330,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-1: Clipboard failures are swallowed at every copy call site
 - Severity: high
-- Files: apps/web/src/chat/chat-toasts.tsx:11, apps/web/src/components/chat/channels/conversation-commands.ts:6-25, apps/web/src/components/tabs/tab-context-menu.tsx:33-38, apps/web/src/components/chat/profile/profile-more-menu.tsx:15, apps/web/src/components/chat/profile/contact-row.tsx:30, apps/web/src/components/chat/mention-card-menu.tsx:21, packages/ui/src/hooks/use-copy.ts:20-30
+- Files: apps/web/src/chat/chat-toasts.tsx:11, apps/web/src/components/chat/channels/menus/conversation-commands.ts:6-25, apps/web/src/components/tabs/menu/tab-context-menu.tsx:33-38, apps/web/src/components/chat/profile/profile-more-menu.tsx:15, apps/web/src/components/chat/profile/contact-row.tsx:30, apps/web/src/components/chat/blocks/mention-card-menu.tsx:21, packages/ui/src/hooks/use-copy.ts:20-30
 - Problem: `copyWithNotice` is `copyText(text).then(showChatNotice)` with no rejection branch, and six callers add `.catch(() => undefined)`. When `navigator.clipboard.writeText` rejects (no focus, permission denied, Electron sandbox), nothing is copied, no toast appears and nothing is logged. `useCopy` does the same thing with `() => setCopied(false)`, so `CopyButton` does nothing on failure. The two `message-mutations.ts` callers (lines 207-221) are the only ones where the failure reaches a mutation error state.
 - Fix: handle the rejection once in `copyWithNotice` by calling `showChatFailure(id, "Couldn't copy")` from the same file, then remove the six `.catch(() => undefined)` calls. In `useCopy`, return the rejection, or expose a `failed` state, instead of turning it into `copied=false`. This adds a failure toast that does not exist today. Under the no-visible-change rule, that part is a **Local follow-up**. The minimum change that is safe now is to report the error to the existing error policy instead of discarding it.
 - Crosses areas: yes (apps/web chat, tabs)
@@ -3339,7 +3339,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-2: `useShortcut` ignores Shift and Alt, so `mod+s` also fires on ⌘⇧S and `mod+enter` on ⌘⇧↵
 - Severity: high
-- Files: packages/ui/src/hooks/keyboard/use-shortcut.ts:3-14, packages/ui/src/hooks/keyboard/use-shortcut.ts:31-49, packages/ui/src/hooks/keyboard/use-shortcut.ts:53-57, packages/ui/src/components/dialog-frame/dialog-footer.tsx:27, apps/web/src/components/settings/save-button.tsx:16, apps/web/src/components/layout/theme-shortcut.tsx:7, apps/web/src/components/tasks/tasks-toolbar.tsx:28
+- Files: packages/ui/src/hooks/keyboard/use-shortcut.ts:3-14, packages/ui/src/hooks/keyboard/use-shortcut.ts:31-49, packages/ui/src/hooks/keyboard/use-shortcut.ts:53-57, packages/ui/src/components/dialog-frame/dialog-footer.tsx:27, apps/web/src/components/settings/forms/save-button.tsx:16, apps/web/src/components/layout/theme-shortcut.tsx:7, apps/web/src/components/tasks/tasks-toolbar.tsx:28
 - Problem: The hook matches with `event.key.toLowerCase() === key` and a meta check only. Any Shift or Alt combination still triggers: ⌘⇧S saves settings, ⇧T or ⌥T toggles the theme, and ⌘⇧↵ confirms every `DialogFooter`. The listener is a global capture listener with `stop: true`. The hook also carries its own `isTyping`, which duplicates `isTypingIn` in `lib/key-chord.ts:39`, even though `lib/key-chord.ts` already has exact-token matching (`keyToken`, `ChordMap`). `isMac` sits in this hook file but is a platform helper.
 - Fix: rewrite `useShortcut` on top of `useKeymap` with a `ChordMap` keyed by `keyToken` (`meta ? "mod+" + key : key`). That makes modifier matching exact. Keep the typing and overlay guards as an `ignore` predicate that reuses `isTypingIn`. Keep the current closing-dialog semantics deliberately, or document the difference. Move `isMac` to `lib/platform.ts` and update `use-meta-key-label.ts`.
 - Crosses areas: yes (apps/web settings, tasks, layout, chat consumers)
@@ -3348,7 +3348,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-3: Three apps/web dialogs re-implement `FormDialog`
 - Severity: medium
-- Files: packages/ui/src/components/dialog/form-dialog.tsx:12-38, apps/web/src/components/mail/send-time-dialog.tsx:20-34, apps/web/src/documents/editor-link-dialog.tsx:22-29, apps/web/src/components/settings/members/invite-dialog.tsx:21-33
+- Files: packages/ui/src/components/dialog/form-dialog.tsx:12-38, apps/web/src/components/mail/sending/send-time-dialog.tsx:20-34, apps/web/src/documents/editor/editor-link-dialog.tsx:22-29, apps/web/src/components/settings/members/invite-dialog.tsx:21-33
 - Problem: `FormDialog` (BaseDialog + `<form className="grid gap-4" onSubmit={preventDefault; onSubmit()}>`) has one consumer, `file-properties-dialog.tsx`. Three other dialogs paste the same BaseDialog + form + preventDefault block by hand. The only differences are `noValidate` and a dialog `className`.
 - Fix: let `FormDialog` accept `className` (forwarded to BaseDialog) and `noValidate`, or spread the form props. Then replace the three hand-written blocks with `<FormDialog onSubmit={form.handleSubmit}>`. The markup stays identical.
 - Crosses areas: yes (apps/web mail, documents, settings)
@@ -3357,7 +3357,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-4: Document dialogs bypass `useAppForm` fields and use a native `<select>`
 - Severity: medium
-- Files: apps/web/src/documents/file-properties-dialog.tsx:136-175, apps/web/src/documents/editor-link-dialog.tsx:14-50, packages/ui/src/hooks/form/use-app-form.ts:8-19
+- Files: apps/web/src/documents/files/file-properties-dialog.tsx:136-175, apps/web/src/documents/editor/editor-link-dialog.tsx:14-50, packages/ui/src/hooks/form/use-app-form.ts:8-19
 - Problem: Both dialogs use raw `useForm` and hand-build label + `Input`/`<input>` + error markup. `file-properties-dialog` renders a native `<select>`, which AGENTS.md "Product controls" forbids. Elsewhere (`invite-dialog`, `send-time-dialog`, `snippet-dialog`, `link-dialog`) the shared `field.TextField` / `field.SelectField` from `useAppForm` are used, and they wire `aria-invalid`/`aria-describedby` and `FieldInfo`. The hand-built fields have none of that.
 - Fix: switch both dialogs to `useAppForm`, `form.AppField` + `field.TextField` and `field.SelectField` (options = `[{value:"",label:"Workspace"}, ...folders]`). This changes how the select and the labels look, so it is a **Local follow-up** that needs a Paper board check.
 - Crosses areas: yes (apps/web documents)
@@ -3366,7 +3366,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-5: Two parallel dialog primitives (shadcn `BaseDialog`/`FormDialog` vs `DialogFrame`)
 - Severity: medium
-- Files: packages/ui/src/components/dialog/base-dialog.tsx:1-42, packages/ui/src/components/dialog/form-dialog.tsx:1-39, packages/ui/src/components/dialog-frame/dialog-frame-root.tsx:1-41, apps/web/src/documents/document-history.tsx, apps/web/src/components/mail/send-time-dialog.tsx:20, apps/web/src/components/settings/members/invite-dialog.tsx:21, apps/web/src/documents/editor-link-dialog.tsx:22
+- Files: packages/ui/src/components/dialog/base-dialog.tsx:1-42, packages/ui/src/components/dialog/form-dialog.tsx:1-39, packages/ui/src/components/dialog-frame/dialog-frame-root.tsx:1-41, apps/web/src/documents/document/history/document-history.tsx, apps/web/src/components/mail/sending/send-time-dialog.tsx:20, apps/web/src/components/settings/members/invite-dialog.tsx:21, apps/web/src/documents/editor/editor-link-dialog.tsx:22
 - Problem: `docs/design/dialogs-spec.md:20` says `DialogFrame` is the frame for "every dialog". 19 apps/web files follow that, but 5 dialogs still use the older shadcn `BaseDialog` look (different header, close ×, padding, no pending lock). The result is two dialog systems with different dismissal rules: `BaseDialog` has no `pending` guard against Escape or scrim clicks.
 - Fix: port the five BaseDialog users to `DialogFrame` + `DialogFrame.Header/Title/Description/Close` (+ `DialogFooter` where there is a primary action), then delete `base-dialog.tsx` and `form-dialog.tsx`. This is a visible change, so it is a **Local follow-up** (update the boards first, per AGENTS.md).
 - Crosses areas: yes (apps/web documents, mail, settings)
@@ -3375,7 +3375,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-6: Contact card and shortcuts sheet duplicate the same side-sheet frame
 - Severity: medium
-- Files: apps/web/src/contacts/contact-card.tsx:48-79, apps/web/src/components/mail/shortcuts-sheet.tsx:22-54, packages/ui/src/components/ui/dialog/sheet.tsx:34-73
+- Files: apps/web/src/contacts/contact-card.tsx:48-79, apps/web/src/components/mail/commands/shortcuts-sheet.tsx:22-54, packages/ui/src/components/ui/dialog/sheet.tsx:34-73
 - Problem: Both files repeat the same `Sheet` setup character for character: `onOpenChange` close adapter, the long `SheetContent` className with `SCRIM_BACKDROP`, `showCloseButton={false}`, `side="right"`, a 48px header with `SheetTitle` and an `esc` Kbd close button, and an sr-only `SheetDescription`. As a side effect, `SheetContent`'s `showCloseButton` close button never shows: these two callers turn it off, and `Sidebar` hides it with `[&>button]:hidden`.
 - Fix: add a compound `SidePanel` to packages/ui (`side-panel/`: Root(open,onClose,initialFocus), Header, Title, Close(label), Description) that holds the className and markup once. Use it in both files. Then remove `showCloseButton` and the close-button branch from `SheetContent` along with the `[&>button]:hidden` workaround in `sidebar.tsx:54`.
 - Crosses areas: yes (apps/web contacts, mail)
@@ -3384,7 +3384,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-7: `Sidebar` and `SidebarMenuButton` carry dead shadcn modes; every consumer passes the same three props
 - Severity: medium
-- Files: packages/ui/src/components/ui/sidebar/sidebar.tsx:16-112, packages/ui/src/components/ui/sidebar/sidebar.tsx:114-127, packages/ui/src/components/ui/sidebar/sidebar-menu.tsx:36-101, apps/web/src/components/mail/mail-sidebar.tsx:79, apps/web/src/components/chat/chat-sidebar.tsx:46, apps/web/src/components/settings/settings-sidebar.tsx:35, apps/web/src/documents/files-screen.tsx:42, apps/web/src/calendar/calendar-screen.tsx:109
+- Files: packages/ui/src/components/ui/sidebar/sidebar.tsx:16-112, packages/ui/src/components/ui/sidebar/sidebar.tsx:114-127, packages/ui/src/components/ui/sidebar/sidebar-menu.tsx:36-101, apps/web/src/components/mail/sidebar/mail-sidebar.tsx:79, apps/web/src/components/chat/sidebar/chat-sidebar.tsx:46, apps/web/src/components/settings/layout/settings-sidebar.tsx:35, apps/web/src/documents/files/files-screen.tsx:42, apps/web/src/calendar/layout/calendar-screen.tsx:109
 - Problem: All five callers pass `className="p-0" collapsible="offcanvas" variant="inset"`, so the `collapsible="none"|"icon"`, `variant="sidebar"|"floating"` and `side` branches never run. `p-0` cancels the `p-2` that `inset` adds. `SidebarInset` is never imported. `SidebarMenuButton` is only reached through `SidebarItem.Button`, which leaves out `size` and `variant` and never passes `tooltip`. That makes the `cva` variants (`outline`, `sm`, `lg`), the tooltip branch, its `useSidebar()` call and every `group-data-[collapsible=icon]` class dead. knip misses all of this because `src/components/ui/**` is ignored (UI-9).
 - Fix: fix `Sidebar` to the offcanvas + inset behaviour (no `side`, `variant` or `collapsible` props), keep `data-variant="inset"`/`data-collapsible` for the existing CSS hooks, drop `p-2` and the caller `className="p-0"`, delete `SidebarInset`. Reduce `SidebarMenuButton` to a `useRender` button with the default classes and `active` state, and move it into `sidebar-item/sidebar-item-button.tsx`.
 - Crosses areas: yes (apps/web shells)
@@ -3420,7 +3420,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-11: Two `useContext` + `.Provider` holdouts (React 19 rule)
 - Severity: low
-- Files: packages/ui/src/components/ui/sidebar/sidebar-provider.tsx:24-33, packages/ui/src/components/ui/sidebar/sidebar-provider.tsx:77-93, apps/web/src/mail/mail-actions.tsx:1-28
+- Files: packages/ui/src/components/ui/sidebar/sidebar-provider.tsx:24-33, packages/ui/src/components/ui/sidebar/sidebar-provider.tsx:77-93, apps/web/src/mail/threads/mail-actions.tsx:1-28
 - Problem: Everywhere else the repo uses `use(Context)` and `<Context value>`. These two files still use `React.useContext` and `<X.Provider>`, which the `react19-no-forwardref` rule and the charlie skill forbid. `forwardRef` itself does not appear anywhere.
 - Fix: replace `useContext` with `use` and `<Ctx.Provider value>` with `<Ctx value>` in both files. No behaviour change.
 - Crosses areas: yes (apps/web mail)
@@ -3429,7 +3429,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-12: `ConfirmDialog` uses a boolean `destructive` mode that is immediately mapped to a tone
 - Severity: low
-- Files: packages/ui/src/components/dialog/confirm-dialog.tsx:9, packages/ui/src/components/dialog/confirm-dialog.tsx:123, apps/web/src/components/chat/directory/group-menu.tsx:97, apps/web/src/components/chat/block-actions.tsx:104 (+7 bare `destructive` call sites)
+- Files: packages/ui/src/components/dialog/confirm-dialog.tsx:9, packages/ui/src/components/dialog/confirm-dialog.tsx:123, apps/web/src/components/chat/directory/groups/group-menu.tsx:97, apps/web/src/components/chat/blocks/block-actions.tsx:104 (+7 bare `destructive` call sites)
 - Problem: `destructive?: boolean` is converted to `tone={destructive ? "destructive" : "brand"}` for `DialogFooter`, which already takes `tone: "brand" | "destructive"`. The composition rules ask for explicit variants, not boolean modes.
 - Fix: replace the prop with `tone?: "brand" | "destructive"` and pass it straight through. Update the 9 call sites (`destructive` becomes `tone="destructive"`, `destructive={x}` becomes `tone={x ? "destructive" : "brand"}`).
 - Crosses areas: yes (apps/web settings, labels, chat)
@@ -3456,7 +3456,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-15: Two icon-button APIs (`IconButton` vs `Button size="icon-*"/"mail-icon"`)
 - Severity: low
-- Files: packages/ui/src/components/buttons/icon-button.tsx:1-20, packages/ui/src/lib/styles/buttons/icon-button-variants.ts:1-27, packages/ui/src/lib/styles/buttons/button-variants.ts:39-46, apps/web/src/documents/document-header-actions.ts:1-2, apps/web/src/components/settings/scheduling/row-icon-button.tsx:4-25
+- Files: packages/ui/src/components/buttons/icon-button.tsx:1-20, packages/ui/src/lib/styles/buttons/icon-button-variants.ts:1-27, packages/ui/src/lib/styles/buttons/button-variants.ts:39-46, apps/web/src/documents/document/document-header-actions.ts:1-2, apps/web/src/components/settings/scheduling/row-icon-button.tsx:4-25
 - Problem: `IconButton` (which requires an `aria-label`) is used in 9 files. 31 other icon-only buttons use `Button` with `size="icon-sm"|"icon-xs"|"mail-icon"` plus per-file className overrides. Two of those overrides have become local primitives, `HEADER_ICON_BUTTON` and `RowIconButton`. Labelling, focus ring and sizing differ by file.
 - Fix: add the existing looks to `iconButtonVariants` with the exact current classes (`mail` = the `mail-icon` classes plus the BUTTON base, `header` = `HEADER_ICON_BUTTON`). Migrate the 31 call sites to `IconButton`, then remove the icon sizes from `buttonVariants`, `HEADER_ICON_BUTTON` and `RowIconButton`.
 - Crosses areas: yes (apps/web shell, mail, documents, calendar, chat, settings)
@@ -3474,7 +3474,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### UI-17: Two different exports named `Tabs`
 - Severity: low
-- Files: packages/ui/src/components/tabs/tabs-primitive.tsx:1-2, packages/ui/src/components/tabs/tabs.tsx:6-10, apps/web/src/components/chat/emoji-picker.tsx:1
+- Files: packages/ui/src/components/tabs/tabs-primitive.tsx:1-2, packages/ui/src/components/tabs/tabs.tsx:6-10, apps/web/src/components/chat/emoji/emoji-picker.tsx:1
 - Problem: `components/tabs-primitive.tsx` re-exports Base UI's `Tabs` (Root/List/Tab/Panel) under the same name as the design-system `Tabs` compound (`Tabs.Tab active`, `Tabs.Count`), even though the two APIs are unrelated. Its only consumer is the emoji picker. It is also a bare re-export, which code-standards forbids.
 - Fix: rename the export to `TabsPrimitive` (file `tabs-primitive.tsx` already says so) and update `emoji-picker.tsx`.
 - Crosses areas: yes (apps/web chat)
@@ -3523,7 +3523,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 ### CHAT-3: Preference patches lose updates when they race
 - Severity: high
 - Files: packages/chat/src/repositories/chat-preferences.ts:67-97
-- Problem: `set` reads the sealed blob, merges the patch in memory, seals the result and upserts it, with no transaction or lock. Two concurrent PATCHes for different fields both read the old blob, and the second write drops the first patch. This happens with web and desktop open together, or with quick toggles (`apps/web/src/chat/use-chat-preferences.ts` fires one mutation per change). The merge cannot be done in SQL because the column is sealed.
+- Problem: `set` reads the sealed blob, merges the patch in memory, seals the result and upserts it, with no transaction or lock. Two concurrent PATCHes for different fields both read the old blob, and the second write drops the first patch. This happens with web and desktop open together, or with quick toggles (`apps/web/src/chat/view/use-chat-preferences.ts` fires one mutation per change). The merge cannot be done in SQL because the column is sealed.
 - Fix: Run `storedFor` and the upsert inside `db.transaction`, and take `pg_advisory_xact_lock(hashtext('chat-preferences:' || org || ':' || user))` first. Copy the `lockSidebar` pattern from `sidebar-writes.ts`. Pass `tx` to `storedFor`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (two concurrent `set` calls with disjoint patches both survive)
@@ -3541,7 +3541,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 ### CHAT-5: Message pages leave out huddle participants and inviters from `members`
 - Severity: medium
 - Files: packages/chat/src/repositories/hydrate/hydrate.ts:796-807, packages/chat/src/domain/members/member-refs.ts:9-36
-- Problem: `referencedMembers` (used by `membersOf` for every message, thread, later, search and pinned page) collects members from system events only through `"memberId" in message.system`. It therefore misses `joined.inviterId` and `huddle.memberIds`. The web renders both by name or avatar (`apps/web/src/chat/system-text.ts:18`, `huddle-chip.tsx:31`). `domain/member-refs.ts` already has the correct `systemMembers` for `IncomingMessage`. The two copies have drifted apart.
+- Problem: `referencedMembers` (used by `membersOf` for every message, thread, later, search and pinned page) collects members from system events only through `"memberId" in message.system`. It therefore misses `joined.inviterId` and `huddle.memberIds`. The web renders both by name or avatar (`apps/web/src/chat/messages/system-text.ts:18`, `huddle-chip.tsx:31`). `domain/member-refs.ts` already has the correct `systemMembers` for `IncomingMessage`. The two copies have drifted apart.
 - Fix: Export `systemMembers(system: SystemEvent | null)` from `domain/member-refs.ts`, make it take the `SystemEvent`, and use it in both `messageMembers` and `referencedMembers`. The `members` array in responses only grows, so the schema does not change.
 - Crosses areas: no
 - Risk: low (adds rows to `members`; names that showed as a fallback now resolve) ; Test: packages/chat/src/domain/members/member-refs.test.ts (extend for the shared helper)
@@ -3950,7 +3950,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 ### SLK-3: An HTTP 200 `ratelimited` body neither penalizes the bucket nor retries
 - Severity: medium
 - Files: packages/slack/src/transport/wire.ts:91, packages/slack/src/transport/wire.ts:233, packages/slack/src/transport/wire.ts:253, packages/slack/src/transport/wire.ts:282
-- Problem: only the `status === 429` branch calls `penalize` and reads `Retry-After`. An `ok:false, error:"ratelimited"` envelope goes through `failureOf`, which returns `RateLimited({ retryAfter: 30s })`. That skips `penalize`, so other fibers keep spending the same bucket. Because 30s > `MAX_BUDGET_WAIT` (10s), the call is never retried either, even when the response carried a short `Retry-After`. The desktop client treats both cases the same way (apps/desktop/src/main/slack/slack-errors.ts:59).
+- Problem: only the `status === 429` branch calls `penalize` and reads `Retry-After`. An `ok:false, error:"ratelimited"` envelope goes through `failureOf`, which returns `RateLimited({ retryAfter: 30s })`. That skips `penalize`, so other fibers keep spending the same bucket. Because 30s > `MAX_BUDGET_WAIT` (10s), the call is never retried either, even when the response carried a short `Retry-After`. The desktop client treats both cases the same way (apps/desktop/src/main/slack/transport/slack-errors.ts:59).
 - Fix: in `once`, treat `envelope.value.error === "ratelimited"` like the 429 branch: compute `wait` with `retryAfter(response.headers["retry-after"], RATE_LIMIT_FALLBACK)`, `penalize`, then fail `RateLimited({ retryAfter: wait })`. Drop the `"ratelimited"` case from `failureOf`.
 - Crosses areas: no
 - Risk: low ; Test: packages/slack/tests/wire.test.ts (add a 200 + `ratelimited` + `Retry-After: 1` case)
@@ -3985,20 +3985,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SLK-7: Desktop duplicates Slack error classification instead of importing it
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-errors.ts:7, apps/desktop/src/main/slack/slack-errors.ts:41, packages/slack/src/transport/wire.ts:52, packages/slack/src/schemas/responses.ts:14
+- Files: apps/desktop/src/main/slack/transport/slack-errors.ts:7, apps/desktop/src/main/slack/transport/slack-errors.ts:41, packages/slack/src/transport/wire.ts:52, packages/slack/src/schemas/responses.ts:14
 - Problem: desktop redefines the same `AUTH_ERRORS` set (identical five codes) and its own `Envelope` schema. It already imports `@avazal/slack/auth-test`, so the two lists can drift (for example if `account_inactive` handling changes on one side).
 - Fix: move `AUTH_ERRORS` (and the transient-code set) from `wire.ts` into a small `src/error-codes.ts`, export it via a new package subpath, and import it in `slack-errors.ts`. Import `Envelope` from `@avazal/slack/responses` (already exported) in place of the local copy, keeping `ok` optional with `Schema.partial` if the desktop needs that.
 - Crosses areas: yes (apps/desktop)
-- Risk: low ; Test: apps/desktop/src/main/slack/web-api.test.ts
+- Risk: low ; Test: apps/desktop/src/main/slack/transport/web-api.test.ts
 - Status: fixed 58416c47. same commit as DSK-8; wire.ts reads both sets from error-codes.ts
 
 ### SLK-8: Desktop `collectPages` reports a repeated cursor as a complete listing
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-pages.ts:20, apps/desktop/src/main/slack/slack-pages.ts:48, apps/desktop/src/main/slack/slack-followed-threads.ts:39, packages/slack/src/transport/cursor-pages.ts:24
+- Files: apps/desktop/src/main/slack/transport/slack-pages.ts:20, apps/desktop/src/main/slack/transport/slack-pages.ts:48, apps/desktop/src/main/slack/views/slack-followed-threads.ts:39, packages/slack/src/transport/cursor-pages.ts:24
 - Problem: `slackPages` filters a repeated cursor to `None`, so `collectPages` returns `complete: true` for a partial listing. `followedThreads` trusts `complete` before it snapshots followed threads. The server's `cursorPages` fails `Transient` on a repeated cursor for exactly this reason (tested in packages/slack/tests/scheduled-pagination.test.ts:69).
 - Fix: in `slackPages`, fail with a typed error (or set an `incomplete` flag) when `page.next` is `Some` and already in `seen`, so that `collectPages` returns `complete: false`. Better still, export `cursorPages`/`nextCursor` from `@avazal/slack` and use them in desktop to remove the duplicate pager.
 - Crosses areas: yes (apps/desktop)
-- Risk: low ; Test: apps/desktop/src/main/slack/slack-pages.test.ts (add a repeated-cursor case)
+- Risk: low ; Test: apps/desktop/src/main/slack/transport/slack-pages.test.ts (add a repeated-cursor case)
 - Status: fixed 6f4a5736. desktop collectPages reports a repeated cursor as complete:false (tests added)
 
 ### SLK-9: The session `call` signature is redeclared in four modules
@@ -4235,7 +4235,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   2. Have bounces.ts build its parts with a shared `textPart`. The only difference, `partId` / `filename`, can be added by resources.ts at its own call site.
   3. Make `authorized` call `bearerOf(request)`.
 - Crosses areas: no
-- Risk: low ; Test: packages/fakes/tests/gmail/fake.test.ts, apps/server/tests/bounce.integration.test.ts
+- Risk: low ; Test: packages/fakes/tests/gmail/fake.test.ts, apps/server/tests/deliverability/bounce.integration.test.ts
 - Status: fixed 1eccbc68. shared addressOf and textPart; guard uses bearerOf
 
 ### FAKE-12: Slack `FakeFile` construction and `F0…` id minting repeated in three places
@@ -4640,7 +4640,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `recentThreads` and `latestThreads` repeat the same `selectDistinct ... from contactInteraction innerJoin mailThread where org/user/withOneOf orderBy lastMessageAt desc` query. They differ only in the `snippet` column and the limit (5 vs 1), so the two copies can drift.
 - Fix: Extract `threadsWithAny(db, sealed, owner, emails, limit)`. It selects id, accountId, providerThreadId, subject, snippet and lastMessageAt, then opens `MailThreads`. Have `latestThreads` take `[0]` and `contactDetails` map away `snippet`; `contactDetails` already opens `MailThreads` itself at line 349, which collapses into the helper.
 - Crosses areas: no
-- Risk: low ; Test: packages/contacts/tests/contacts-at-rest.integration.test.ts, apps/server/tests/contacts-api.integration.test.ts
+- Risk: low ; Test: packages/contacts/tests/contacts-at-rest.integration.test.ts, apps/server/tests/contacts/contacts-api.integration.test.ts
 - Status: fixed 37d2723b. threadsWithAny serves contact detail and latestThreads
 
 ### CTS-4: addressesOf duplicates contactAddresses
@@ -4656,7 +4656,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: medium
 - Files: packages/contacts/src/repositories/contact-book.ts:400, packages/mail/src/services/threads/mail-hints.ts:20
 - Problem: `notifyContactsChanged` builds `{kind:"contacts",organizationId,userId}` with `JSON.stringify`. The decoder is a private `Notification` schema in mail-hints.ts. A field rename on either side compiles but makes `decodeUnknownOption` drop every contacts hint without a trace.
-- Fix: Export the contacts-hint struct from `@avazal/mail/event-log`, beside `MAIL_EVENTS_CHANNEL`, and reuse it in mail-hints' union. Encode with `Schema.encodeSync(Schema.parseJson(ContactsHint))`. Move `notifyContactsChanged` next to `notifyAccountChanged` in packages/mail/src/repositories/events.ts. The wire payload stays identical.
+- Fix: Export the contacts-hint struct from `@avazal/mail/event-log`, beside `MAIL_EVENTS_CHANNEL`, and reuse it in mail-hints' union. Encode with `Schema.encodeSync(Schema.parseJson(ContactsHint))`. Move `notifyContactsChanged` next to `notifyAccountChanged` in packages/mail/src/repositories/sync/events.ts. The wire payload stays identical.
 - Crosses areas: yes (mail)
 - Risk: low ; Test: packages/mail/tests/mail-hints.integration.test.ts
 - Status: rejected. already fixed on main by MAIL-5 (9a2fd41e, @avazal/mail/hint-payload); notifyContactsChanged now encodes with it
@@ -5032,34 +5032,34 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-3: The chat SSE wire contract is defined three times, and the shared `ChatHint` schema does not match what is sent
 - Severity: medium
-- Files: packages/schema/src/chat/chat.ts:247-271, apps/server/src/routes/chat/events.ts:23-39, apps/web/src/chat/chat-feed.ts:15-38, packages/chat/src/domain/realtime.ts:11-23, apps/server/src/routes/mail/events.ts:23-28, packages/schema/src/mail.ts:44-48
+- Files: packages/schema/src/chat/chat.ts:247-271, apps/server/src/routes/chat/events.ts:23-39, apps/web/src/chat/data/chat-feed.ts:15-38, packages/chat/src/domain/realtime.ts:11-23, apps/server/src/routes/mail/events.ts:23-28, packages/schema/src/mail.ts:44-48
 - Problem: the server hand-writes SSE frames with `JSON.stringify({ workspaceId, seq })`, `named("presence", …)` and `named("typing", { …, threadRootId: threadRootId ?? null })`. The web client decodes them with its own `ChangedHint`, `PresenceEvent` and `TypingEvent` structs, and the realtime signals are a third copy in packages/chat. The shared `ChatHint` union is not used for any of this. Its `Typing` variant (`Typing.fields`: no `workspaceId`, optional `threadRootId`, extra `at`) and its `Read` variant match nothing that is emitted, and the exported `Typing` schema has no users outside chat.ts. Mail does the same: `MailHint` exists in the schema, but mail/events.ts:25 stringifies `{ accountId, seq }` by hand.
 - Fix: in packages/schema/src/chat/chat.ts, replace `Typing` and the unused `ChatHint` variants with three wire structs: `ChatChangedFrame { workspaceId, seq }`, `ChatPresenceFrame { workspaceId, presences }` and `ChatTypingFrame { workspaceId, conversationId, threadRootId: NullOr(ExternalId), memberId }`, matching today's JSON exactly. In events.ts, encode each frame with `Schema.encodeSync(Frame)`. In chat-feed.ts, delete the local structs and decode with the shared ones. In packages/chat, derive `ChatHintSignal` from `Changed | Resync | RealtimeSignal` without `ChatHint`. In mail/events.ts, encode with `Schema.encodeSync(MailHint)`.
 - Crosses areas: yes (chat, web, server routes)
-- Risk: low (wire bytes unchanged) ; Test: apps/server/tests/chat-events-stream.test.ts, apps/web/src/chat/chat-feed.test.ts
+- Risk: low (wire bytes unchanged) ; Test: apps/server/tests/chat/realtime/chat-events-stream.test.ts, apps/web/src/chat/data/chat-feed.test.ts
 - Status: fixed 972b1ba6. Chat{Changed,Presence,Typing,Canvas}Frame in @avazal/schema/chat-live-events encoded by server, decoded by web; unused Typing and ChatHint Presence/Typing/Read variants removed; server test pins bytes, web test decodes captured frames
 
 ### DB-4: The mail event payload contract lives in packages/mail; the HTTP page and the `mail_events.payload` column are untyped, and the web client re-declares a slice
 - Severity: medium
-- Files: packages/mail/src/domain/events.ts:20-62, packages/schema/src/mail.ts:50-60, packages/db/src/schema/mail/events.ts:19, apps/web/src/mail/mail-feed.ts:11-23, packages/mail/src/repositories/sync/event-feed.ts:11-18, packages/db/src/schema/chat/events.ts:315
+- Files: packages/mail/src/domain/events.ts:20-62, packages/schema/src/mail.ts:50-60, packages/db/src/schema/mail/events.ts:19, apps/web/src/mail/data/mail-feed.ts:11-23, packages/mail/src/repositories/sync/event-feed.ts:11-18, packages/db/src/schema/chat/events.ts:315
 - Problem: `GET /v1/mail/events/list` returns `StoredMailEvent.payload: Schema.Unknown`. The real payload union `MailEvent` is in packages/mail (not packages/schema), so apps/web hand-copies the `thread.action_failed` and `outbox.updated` variants in mail-feed.ts, and event-feed.ts declares a third partial `FailedOutboxEvent`. `mail_events.payload` is plain `jsonb()`, whereas `chat_events.payload` is `$type<typeof ChatFeedEvent.Encoded>()`.
 - Fix: move `MailEvent`, plus the `MailAccountId`/`MailMessageId` brands and the `MailAccountStatus` union it uses, from packages/mail/src/domain/{events,account}.ts into a new `packages/schema/src/mail/events.ts`. packages/mail then imports them, with no re-export. Type the column `payload: jsonb("payload").$type<typeof MailEvent.Encoded>().notNull()`. In mail-feed.ts, decode with `Schema.Union(...MailEvent.members.filter(...))` or with the exported variant structs instead of the local copies. Keep `StoredMailEvent.payload` as `Schema.Unknown` on the wire so old clients are unaffected.
 - Crosses areas: yes (mail, web)
-- Risk: low ; Test: apps/web/src/mail/mail-feed.test.ts, apps/server/tests/push-changes.integration.test.ts
+- Risk: low ; Test: apps/web/src/mail/data/mail-feed.test.ts, apps/server/tests/gmail/push-changes.integration.test.ts
 - Status: fixed 29fe0a07. MailEvent, MailAccountId, MailMessageId, MailAccountStatus in @avazal/schema/mail-events; mail_events.payload typed as MailEvent.Encoded; web decodes ThreadActionFailed variant; event-feed narrows typed payload; wire payload stays Unknown
 
 ### DB-5: Mail account status tags are listed twice, and the mailbox HTTP contracts type `status` as a bare string
 - Severity: medium
-- Files: packages/schema/src/mail.ts:86-93, packages/mail/src/domain/account.ts:10-17, packages/schema/src/mail.ts:96-101, packages/schema/src/mail/settings.ts:18-27, apps/web/src/components/settings/mailboxes/mailbox-row.tsx:14, apps/web/src/mail/mailbox-status.ts:36
+- Files: packages/schema/src/mail.ts:86-93, packages/mail/src/domain/account.ts:10-17, packages/schema/src/mail.ts:96-101, packages/schema/src/mail/settings.ts:18-27, apps/web/src/components/settings/mailboxes/mailbox-row.tsx:14, apps/web/src/mail/data/mailbox-status.ts:36
 - Problem: `MailAccountStatusTag` (schema, used for the DB CHECK) restates the six `_tag`s of `MailAccountStatus` (packages/mail) by hand, so adding a status needs two edits that nothing cross-checks. `InboxMailbox.status` and `ConnectedMailbox.status` are `Schema.String`, so the web code compares against untyped literals (`new Set(["Live", "Backfilling", "Degraded"])`, `status === "Backfilling"`) without type checking.
 - Fix: after DB-4 moves `MailAccountStatus` into packages/schema, define `MailAccountStatusTag` next to it and add `satisfies Record<MailAccountStatus["_tag"], null>`, using the same exhaustive-record pattern as contact-interactions.ts. Set `status: MailAccountStatusTag` in `InboxMailbox` and `ConnectedMailbox`. The server only ever writes CHECK-constrained values, so the encoded JSON is unchanged, and the web comparisons become type-checked.
 - Crosses areas: yes (mail, web)
-- Risk: low ; Test: apps/web/src/mail/mailbox-status.test.ts
+- Risk: low ; Test: apps/web/src/mail/data/mailbox-status.test.ts
 - Status: fixed 9c95112b. MailAccountStatusTag beside MailAccountStatus in @avazal/schema/mail-events; transitions keyed by it (both lists cross-checked by tsc); web status rules typed by tag literals; wire status stays Schema.String
 
 ### DB-6: Web API clients re-declare request/response schemas that packages/schema already defines
 - Severity: medium
-- Files: apps/web/src/documents/documents-api.ts:19-20, packages/schema/src/documents/api.ts:29-31, packages/schema/src/documents/api.ts:70, apps/web/src/chat/directory-api.ts:42-48, apps/web/src/chat/directory-api.ts:175-178, packages/schema/src/chat/chat.ts:161-166, packages/schema/src/chat/api/chat.ts:723
+- Files: apps/web/src/documents/api/documents-api.ts:19-20, packages/schema/src/documents/api.ts:29-31, packages/schema/src/documents/api.ts:70, apps/web/src/chat/api/directory-api.ts:42-48, apps/web/src/chat/api/directory-api.ts:175-178, packages/schema/src/chat/chat.ts:161-166, packages/schema/src/chat/api/chat.ts:723
 - Problem: `Nodes` and `History` in documents-api.ts are copies of the inline success schemas of `DocumentsApi.list` and `DocumentsApi.history`. `encodeStatus` in directory-api.ts re-declares `MemberStatus` field for field, and `setMyDnd` hand-encodes `DndRequest` (`until.toISOString()`) instead of using the schema.
 - Fix: in documents-api.ts (schema), export `DocumentNodes = Schema.Struct({ nodes: Schema.Array(FileNode) })` and `DocumentHistory`, use them in the endpoints, and import them in the web client. In directory-api.ts, replace the local struct with `Schema.encodeSync(MemberStatus)` and add `encodeDnd = Schema.encodeSync(DndRequest)` for `setMyDnd`.
 - Crosses areas: yes (web)
@@ -5103,7 +5103,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-10: `browserTimeZone` is a browser-only, module-level mutable cache in the shared contract package
 - Severity: low
-- Files: packages/schema/src/time/zoned-time.ts:63-75, apps/web/src/calendar/calendar-screen.tsx:72, apps/web/src/routes/_authed/calendar.tsx:21, apps/web/src/settings/sending-health-api.ts:9
+- Files: packages/schema/src/time/zoned-time.ts:63-75, apps/web/src/calendar/layout/calendar-screen.tsx:72, apps/web/src/routes/_authed/calendar.tsx:21, apps/web/src/settings/api/sending-health-api.ts:9
 - Problem: packages/schema holds a `let knownTimeZone` cache built on `Date.now()` and `Intl…resolvedOptions()`. The only users are in apps/web. It is UI-runtime state in a package the server also imports.
 - Fix: move `browserTimeZone` and its cache into `apps/web/src/lib/browser-time-zone.ts` and update the four web imports. zoned-time.ts keeps only the pure date math.
 - Crosses areas: yes (web)
@@ -5191,7 +5191,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `reseal` and `referenced` are `Effect.promise(async () => { for ... while ... await })`. A DB error, or an `OpenError` or `SealError` thrown by `openRow` or `sealRow`, becomes an anonymous defect with no span and no table name, though `step` declares only `KeyUnavailable`. The loops also cannot be interrupted between batches.
 - Fix: Make `resealBatch` and `referencesKey` return `Effect`s (`Effect.tryPromise` around the drizzle calls). Rewrite `reseal` with `Effect.iterate` or `Effect.loop` over `tablesOf(scope)`, keeping the `limit - resealed` budget. Rewrite `referenced` with `Effect.findFirst` / `Effect.exists`. Add `Effect.annotateLogs({ table: spec.name })` and keep failures as defects so job retry behaviour does not change.
 - Crosses areas: no
-- Risk: medium ; Test: packages/deliverability/tests/key-rotation.integration.test.ts, apps/server/tests/key-lifecycle.integration.test.ts
+- Risk: medium ; Test: packages/deliverability/tests/key-rotation.integration.test.ts, apps/server/tests/keys/key-lifecycle.integration.test.ts
 - Status: fixed cfa2c3ef. resealBatch/referencesKey return Effects; reseal uses Effect.reduce + iterate, referenced uses Effect.exists, table log annotation, failures stay defects
 
 ### SEC-7: Every rotation step loads every retired key in the database to inspect one key
@@ -5437,7 +5437,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: A mutable `do { … } while (pageToken !== undefined)` keeps paging for as long as the API keeps returning a token. A token that repeats would loop forever inside the `pullAll` cron.
 - Fix: Use `Stream.paginateChunkEffect(undefined, (token) => statsPage(...).pipe(Effect.map((p) => [Chunk.fromIterable(p.stats), Option.fromNullable(p.next)])))` with `Stream.take`/a page cap (for example 20), then `Stream.runCollect`.
 - Crosses areas: no
-- Risk: low ; Test: packages/deliverability/tests/postmaster.test.ts (domain only); apps/server/tests/postmaster.integration.test.ts
+- Risk: low ; Test: packages/deliverability/tests/postmaster.test.ts (domain only); apps/server/tests/deliverability/postmaster.integration.test.ts
 - Status: fixed 8335ab54. Postmaster stats paging via Stream.paginateEffect capped at 50 pages
 
 ### JOB-15: `postmasterMailbox` selection lives in the SendingHealth service and is imported by the Postmaster service
@@ -5461,7 +5461,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 ### JOB-17: `TestDnsResolver` test double lives in the production port module
 - Severity: low
 - Files: packages/deliverability/src/ports/dns-resolver.ts:16-38
-- Problem: The port file exports `ANY_HOST`, `DnsRecords` and `TestDnsResolver`, which are used only by tests and apps/server/tests/worker-harness.ts, so test fixtures ship in the production entry point.
+- Problem: The port file exports `ANY_HOST`, `DnsRecords` and `TestDnsResolver`, which are used only by tests and apps/server/tests/worker/worker-harness.ts, so test fixtures ship in the production entry point.
 - Fix: Move them to `src/ports/test-dns-resolver.ts`, add a `./test-dns-resolver` export, and update the two importers. This follows packages/jobs/src/test-job-queue.ts.
 - Crosses areas: yes (apps/server tests import)
 - Risk: low ; Test: packages/deliverability/tests/health/sending-health.integration.test.ts
@@ -5668,12 +5668,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `runWorkers` copies the production AI job dispatch, but calls `classifier.classify(job)` where production calls `classifier.classifyAttempt(job, delivery.receiveCount)`. The pipeline and bench runs therefore never take the retry-then-fallback path that production takes, and the two dispatchers can drift further apart.
 - Fix: export one `runAiJob = (delivery: Delivery) => Effect<Outcome, ..., Classifier | DraftReply>` from packages/ai, for example `src/services/ai-jobs.ts` holding the body of `AiWorkerLive.run`. Use it in both `AiWorkerLive` and `runWorkers`.
 - Crosses areas: yes (apps/server worker)
-- Risk: low ; Test: packages/ai/tests/pipeline/pipeline.integration.test.ts, apps/server/tests/first-run.integration.test.ts
+- Risk: low ; Test: packages/ai/tests/pipeline/pipeline.integration.test.ts, apps/server/tests/gmail/first-run.integration.test.ts
 - Status: fixed f36ab2e7. runAiJob in @avazal/ai/ai-jobs used by AiWorkerLive and pipeline harness (harness now uses classifyAttempt)
 
 ### AIS-4: Hand-rolled `eventually`/`wait` polling loop is duplicated across packages
 - Severity: medium
-- Files: packages/ai/tests/pipeline/pipeline.integration.test.ts:26-46, apps/server/tests/worker-harness.ts:285-306
+- Files: packages/ai/tests/pipeline/pipeline.integration.test.ts:26-46, apps/server/tests/worker/worker-harness.ts:285-306
 - Problem: two near-identical copies of a `for (;;)` loop built on `Date.now()` and a `setTimeout` promise. Only the timeout default (20s vs 15s) and the bigint-safe JSON differ. This is exactly the hand-rolled timing code that `code-standards` bans.
 - Fix: add `eventually` to `packages/testing` (e.g. `src/eventually.ts`) as `probe.pipe(Effect.repeat({ schedule: Schedule.spaced("100 millis"), until: done }), Effect.timeoutFail({ duration, onTimeout: ... }), Effect.orDie)`, keeping the bigint-safe message. Import it from both places and delete both copies.
 - Crosses areas: yes (apps/server tests, packages/testing)
@@ -5824,7 +5824,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `app.ts` → `layers/chat-providers.ts` → `dev/chat-sandbox-provider.ts` → `@avazal/testing/chat-board-surfaces` is a static import chain in the server runtime, but `@avazal/testing` is a devDependency of `apps/server`. The image only boots because the Dockerfile's `bun install` also installs dev deps. A `--production` install, or a future slimmer image, fails at module load. The cause is that `packages/testing` mixes two jobs. One is test infrastructure (pg, aws-sdk, jose, `TestDatabase`, `TestQueue`). The other is roughly 1,775 lines of chat design fixtures (`chat-boards`, `chat-board-builders`, `chat-board-blocks`, `chat-board-surfaces`) that runtime dev code in `apps/server/src/dev` and `apps/web/src/components/dev` consumes.
 - Fix: Move the four `chat-board*` modules (and `tests/chat-boards.test.ts`) into their own workspace package, e.g. `packages/fixtures` (`@avazal/fixtures`), which depends only on `@avazal/schema`. Add it to `dependencies` of `apps/server`, and to `dependencies` or `devDependencies` of `apps/web`, matching how `/dev/chat` ships. Update the import specifiers (about 35 files), then drop the `chat-board*` exports from `packages/testing/package.json`. No behaviour change.
 - Crosses areas: yes (SRV, WEB, SLACK tests import chat-boards)
-- Risk: low ; Test: packages/testing/tests/chat-boards.test.ts (moves with the code), apps/server/tests/chat-read-api.integration.test.ts
+- Risk: low ; Test: packages/testing/tests/chat-boards.test.ts (moves with the code), apps/server/tests/chat/chat-read-api.integration.test.ts
 - Status: fixed 794fb683. chat-board* modules and their test moved to new @avazal/fixtures (depends only on @avazal/schema); server lists it in dependencies, web and slack in devDependencies; 34 import specifiers updated
 
 ### INF-4: Perf lane scripts copy the e2e stack harness instead of using services.sh and aws-resources.ts
@@ -5847,7 +5847,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### INF-6: Hand-rolled `wait`/`eventually` polling is copied across five test files instead of living in packages/testing
 - Severity: medium
-- Files: apps/server/tests/worker-harness.ts:285-306, packages/ai/tests/pipeline/pipeline.integration.test.ts:26-45, packages/jobs/tests/standard-queue.integration.test.ts:28, packages/jobs/tests/queue-restart.integration.test.ts:17, packages/jobs/tests/job-queue.integration.test.ts:16
+- Files: apps/server/tests/worker/worker-harness.ts:285-306, packages/ai/tests/pipeline/pipeline.integration.test.ts:26-45, packages/jobs/tests/standard-queue.integration.test.ts:28, packages/jobs/tests/queue-restart.integration.test.ts:17, packages/jobs/tests/job-queue.integration.test.ts:16
 - Problem: `wait = (ms) => Effect.promise(() => new Promise(r => setTimeout(r, ms)))` appears five times, and `eventually` (a `for(;;)` loop with `Date.now()`, a 100 ms sleep and `Effect.die` on timeout) twice, with different timeouts (15 s and 20 s) and different JSON serialisation (only the server copy handles bigint). This is the manual retry loop plus `setTimeout`/`Date.now` the standards ban. Its purpose is to escape the `TestClock` that `it.layer` installs.
 - Fix: Add `packages/testing/src/eventually.ts` exporting `eventually(probe, done, timeout)`. Build it as `probe.pipe(Effect.filterOrFail(done, ...), Effect.retry(Schedule.spaced("100 millis")), Effect.timeoutFail(...), TestServices.provideLive)` so it runs on the live clock under `it.layer`, and keep the bigint-safe die message. Export `sleepLive = (d) => TestServices.provideLive(Effect.sleep(d))`. Add an `./eventually` export and replace the five copies.
 - Crosses areas: yes (SRV, AI, JOBS tests)
@@ -5865,11 +5865,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### INF-8: A second cookie jar and two dev-sign-in helpers duplicate `@avazal/testing/auth-session`
 - Severity: medium
-- Files: packages/testing/src/auth-session.ts:5-24, apps/server/tests/dev-sandbox.integration.test.ts:55-100, apps/server/tests/send-api-calls.ts:8-20
+- Files: packages/testing/src/auth-session.ts:5-24, apps/server/tests/dev-sandbox.integration.test.ts:55-100, apps/server/tests/send/send-api-calls.ts:8-20
 - Problem: `dev-sandbox.integration.test.ts` hand-rolls `cookieJar()` because the shared `CookieJar.store` never deletes a cookie the server clears (`name=; Max-Age=0`). The shared jar keeps sending `name=`. `devSignIn` and `send-api-calls.ts#signedIn` each re-implement "POST /api/dev/sign-in and take the first Set-Cookie", and both drop every cookie after the first.
 - Fix: Make `CookieJar.store` delete the entry when the value is empty, matching the copy at lines 88-95. Add `devSignIn(session)` to `auth-session.ts` that posts `/api/dev/sign-in` through `browserSession`. Replace `cookieJar()` with `browserSession`, and have `signedIn` use the shared jar via `apiClient({ jar })`.
 - Crosses areas: yes (SRV tests)
-- Risk: low ; Test: apps/server/tests/dev-sandbox.integration.test.ts, apps/server/tests/authentication.integration.test.ts
+- Risk: low ; Test: apps/server/tests/dev-sandbox.integration.test.ts, apps/server/tests/auth/authentication.integration.test.ts
 - Status: fixed 5f2b80f9. CookieJar.store deletes a cleared cookie; devSignIn(session) in auth-session; dev-sandbox drops its own jar for browserSession, send-api-calls signedIn uses the shared jar
 
 ### INF-9: The React-hydration wait is pasted into 14 e2e files
@@ -5896,7 +5896,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: The perf script copies the RS256 key generation, JWKS server and Google-shaped `SignJWT` claims of `PubSubSignerLive` line for line, using `Date.now()` instead of `Clock`. A change to the claims the server verifies has to be made in both.
 - Fix: Give `PubSubSignerLive` an optional fixed port, or add a `fetch` route on the existing `Bun.serve` that signs from query params. Rewrite `push-signer.ts` as `Layer.launch(PubSubSignerLive)`, or a small `Effect.gen` that serves `/certs` from the layer and signs via `PubSubSigner.sign`, keeping the `push signer http://…` stdout line the lanes grep for.
 - Crosses areas: yes (SRV perf scripts)
-- Risk: low ; Test: apps/server/tests/gmail-webhook.integration.test.ts (signer), `bun --cwd apps/server perf:push`
+- Risk: low ; Test: apps/server/tests/gmail/gmail-webhook.integration.test.ts (signer), `bun --cwd apps/server perf:push`
 - Status: duplicate of WRK-10
 
 ### INF-12: Slack fixtures and catalogue live in infra/ and cross package boundaries by relative path; three Slack Web API clients
@@ -5977,7 +5977,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: Both functions build the same `user` row (slug-derived id, name, email, `emailVerified`, epoch timestamps) and differ only in also inserting an `organization` and in the member role.
 - Fix: Extract `insertUser(db, slug, createdAt)` and `insertMember(db, organizationId, userId, memberId, role, createdAt)` in the same file, and have both exports compose them.
 - Crosses areas: no
-- Risk: low ; Test: apps/server/tests/membership.integration.test.ts (uses both)
+- Risk: low ; Test: apps/server/tests/auth/membership.integration.test.ts (uses both)
 - Status: fixed c94e8ac8. insertMembership shared by seedOrganization and seedMember; full integration tier green
 
 ### INF-21: apps/docs documents an API and product that the code does not have
@@ -6012,16 +6012,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-3: Blank-draft rule implemented separately on client and server
 - Severity: medium
-- Files: packages/chat/src/domain/blank-rich-text.ts:7-14, packages/chat/src/repositories/messages/chat-drafts.ts:21, apps/web/src/chat/composer/draft-sync.ts:18-22
+- Files: packages/chat/src/domain/blank-rich-text.ts:7-14, packages/chat/src/repositories/messages/chat-drafts.ts:21, apps/web/src/chat/composer/drafts/draft-sync.ts:18-22
 - Problem: Web `isBlankContent` decides whether to save or delete a draft. Server `isBlankRichText` decides the same thing in `chat-drafts`. They are byte-for-byte copies, and `blank-rich-text.ts` also re-declares `blockInlines`, which `@avazal/schema/chat-rich-text` already exports. If one copy changes and the other does not, the client saves drafts the server deletes, or the reverse.
 - Fix: Export `isBlankRichText` from `packages/schema/src/chat/messages/rich-text.ts`, next to `blockInlines`. Delete `packages/chat/src/domain/blank-rich-text.ts` and replace `isBlankContent` in web with the schema import. Move the two existing tests to `packages/schema/tests/chat/messages/rich-text.test.ts`.
 - Crosses areas: yes (chat, web, schema)
-- Risk: low ; Test: packages/chat/src/domain/blank-rich-text.test.ts, apps/web/src/chat/composer/draft-sync.test.ts
+- Risk: low ; Test: packages/chat/src/domain/blank-rich-text.test.ts, apps/web/src/chat/composer/drafts/draft-sync.test.ts
 - Status: fixed 7932d974. isBlankRichText in @avazal/schema/chat-rich-text replaces web isBlankContent and packages/chat blank-rich-text.ts; tests moved to schema
 
 ### X-4: Draft gap-token format `{{gap:N}}` defined in four places
 - Severity: medium
-- Files: packages/schema/src/mail/ai.ts:150-153, packages/ai/src/domain/drafts/draft-text.ts:8, packages/ai/src/domain/drafts/check-draft.ts:58, apps/web/src/mail/draft-body.ts:21-23
+- Files: packages/schema/src/mail/ai.ts:150-153, packages/ai/src/domain/drafts/draft-text.ts:8, packages/ai/src/domain/drafts/check-draft.ts:58, apps/web/src/mail/drafts/draft-body.ts:21-23
 - Problem: The gap token is a wire contract between the model output, the server checks and the web editor. Its regex is re-declared in schema, in two ai modules and in web, and web also builds tokens with its own `gapToken(id)`. Schema already exports `gapTokenIds` from the same regex, so the format has a canonical home but three other copies.
 - Fix: In `packages/schema/src/mail/ai.ts`, export `gapToken(id)` and a function that returns a fresh global `RegExp`, or `GAP_TOKEN_SOURCE`, so callers do not share `lastIndex` state. Replace the local regexes in `draft-text.ts`, `check-draft.ts` and `draft-body.ts`, plus `gapToken` in web. `check-draft.ts` uses a non-capturing variant only for `replace`, so the capturing form is equivalent there.
 - Crosses areas: yes (ai, web, schema)
@@ -6039,11 +6039,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-6: Desktop Slack client re-implements Slack error classification and Retry-After parsing from @avazal/slack
 - Severity: medium
-- Files: apps/desktop/src/main/slack/slack-errors.ts:4-13,48-97, apps/desktop/src/main/slack/slack-http.ts:88-91, packages/slack/src/transport/wire.ts:52-95,233-239, packages/google-sync/src/services/google-api.ts:57-69
+- Files: apps/desktop/src/main/slack/transport/slack-errors.ts:4-13,48-97, apps/desktop/src/main/slack/transport/slack-http.ts:88-91, packages/slack/src/transport/wire.ts:52-95,233-239, packages/google-sync/src/services/google-api.ts:57-69
 - Problem: Desktop already depends on `@avazal/slack`, but it re-declares the identical `AUTH_ERRORS` set and its own `retryAfterMs`. That parser only handles delay-seconds, while the shared `retryAfter` also handles HTTP-dates. Desktop also leaves out the package's `TRANSIENT_ERRORS` (`internal_error`, `fatal_error`, `service_unavailable`, `request_timeout`), so the desktop import treats those `ok:false` responses as permanent failures while the server retries them.
 - Fix: Export `AUTH_ERRORS` and `TRANSIENT_ERRORS` from a small `packages/slack/src/transport/error-codes.ts` and add it to `exports`. Desktop `classify` uses both sets and sets `transient: TRANSIENT_ERRORS.has(error)`. Replace `retryAfterMs` with a pure seconds-or-date parser that `google-api.retryAfter` also wraps; see X-7 for where it lives. The extra retries on transient codes are the one intended behaviour change.
 - Crosses areas: yes (desktop, slack, google-sync)
-- Risk: low ; Test: apps/desktop/src/main/slack/web-api.test.ts, apps/desktop/src/main/slack/slack-http.test.ts
+- Risk: low ; Test: apps/desktop/src/main/slack/transport/web-api.test.ts, apps/desktop/src/main/slack/transport/slack-http.test.ts
 - Status: fixed 58416c47. desktop marks SLACK_TRANSIENT_ERRORS ok:false codes transient and retries them (test added). Not done: shared seconds-or-date Retry-After parser (depends on X-7 placement; Slack sends delay-seconds only)
 
 ### X-7: Provider-neutral errors and HTTP helpers live in @avazal/google-sync, so Slack and chat depend on a Google package
@@ -6066,7 +6066,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-9: Mail address parsing and formatting duplicated between web and @avazal/schema
 - Severity: medium
-- Files: apps/web/src/mail/addresses.ts:6-55, packages/schema/src/mail/sending/recipient.ts:8-41, packages/ai/src/domain/state.ts:11-14, apps/web/src/mail/scheduled-summary.ts:2, apps/web/src/components/chat/use-email-member.ts:1
+- Files: apps/web/src/mail/compose/recipients/addresses.ts:6-55, packages/schema/src/mail/sending/recipient.ts:8-41, packages/ai/src/domain/state.ts:11-14, apps/web/src/mail/sending/schedule/scheduled-summary.ts:2, apps/web/src/components/chat/members/use-email-member.ts:1
 - Problem: Web has its own `parseAddress`, `parseAddressList` (a hand-written quote-aware splitter), `formatAddress` and `NEEDS_QUOTES`, while `@avazal/schema/recipient` exports the same three functions. Other web files import the schema versions, so web formats addresses two ways. The copies differ. Web falls back to the local part when there is no display name and strips single quotes. Schema leaves `name` undefined. Web `formatAddress` drops a name equal to the local part. `ai/state.ts` has a third `formatAddress` with no quoting.
 - Fix: Keep web's display helpers (`senderName`, `firstName`, `recipientNames`) and build them on `@avazal/schema/recipient`. Web `parseAddress` becomes `({email, name}) => ({ email, name: name ?? localPart(email) })` over the schema parser, and `parseAddressList` maps the schema list. Web `formatAddress` keeps only its local-part rule and then calls the schema formatter. Replace the ai copy with the schema `formatAddress`. Before switching, check single-quote stripping against the web tests.
 - Crosses areas: yes (web, schema, ai)
@@ -6075,16 +6075,16 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-10: Two Slack cursor paginators with opposite repeated-cursor behaviour
 - Severity: medium
-- Files: packages/slack/src/transport/cursor-pages.ts:15-41, apps/desktop/src/main/slack/slack-pages.ts:12-32, apps/desktop/src/main/slack/web-api.ts:19-21,47-53, packages/slack/src/schemas/responses.ts:8-23, packages/slack/src/schemas/messages/thread-subscriptions.ts:37-38
+- Files: packages/slack/src/transport/cursor-pages.ts:15-41, apps/desktop/src/main/slack/transport/slack-pages.ts:12-32, apps/desktop/src/main/slack/transport/web-api.ts:19-21,47-53, packages/slack/src/schemas/responses.ts:8-23, packages/slack/src/schemas/messages/thread-subscriptions.ts:37-38
 - Problem: Both modules wrap `Stream.paginateEffect` with a seen-cursor set. The package fails with `Transient` when Slack repeats a cursor. Desktop silently stops and reports `complete`. Desktop also re-declares the `response_metadata.next_cursor` schema and next-cursor extraction, which the package exports as `paged` and `nextCursor`. `thread-subscriptions.ts` adds a third extractor that skips trimming.
 - Fix: Export `nextCursor` and a generic `cursorStream(start, fetch, onRepeat)` from `@avazal/slack`, adding `./cursor-pages` to `exports`. `onRepeat` chooses between fail and stop, so each caller keeps its current behaviour. Desktop `slackPages` and `toPage` use it, and `NextCursor` is replaced by the exported `paged` fields. `nextThreadSubscriptionsCursor` uses `nextCursor`.
 - Crosses areas: yes (desktop, slack)
-- Risk: low ; Test: apps/desktop/src/main/slack/slack-pages.test.ts, packages/slack/tests/scheduled-pagination.test.ts
+- Risk: low ; Test: apps/desktop/src/main/slack/transport/slack-pages.test.ts, packages/slack/tests/scheduled-pagination.test.ts
 - Status: fixed 6f4a5736. @avazal/slack/cursor-stream cursorStream(start, fetch, next, onRepeat); server cursorPages fails Transient, desktop history/reply imports stop, nextThreadSubscriptionsCursor removed, desktop NextCursor replaced by paged + nextCursor
 
 ### X-11: Slack `ts` parsing and comparison re-implemented in web, desktop and chat-sync
 - Severity: medium
-- Files: packages/slack/src/mapping/ts.ts:8-36, apps/web/src/chat/message-ts.ts:1-6, apps/desktop/src/main/slack/message-ts.ts:7-21, apps/desktop/src/main/slack/import-order.ts:13-49, apps/desktop/src/main/slack/slack-fake.ts:204, packages/chat-sync/src/domain/message-trust.ts:9,20,27
+- Files: packages/slack/src/mapping/ts.ts:8-36, apps/web/src/chat/message-ts.ts:1-6, apps/desktop/src/main/slack/message-ts.ts:7-21, apps/desktop/src/main/slack/import/import-order.ts:13-49, apps/desktop/src/main/slack/slack-fake.ts:204, packages/chat-sync/src/domain/message-trust.ts:9,20,27
 - Problem: `@avazal/slack` has exact `tsToDate` and `compareTs`. Web has its own `tsToDate`, which drops milliseconds and rejects integer ts. Desktop and chat-sync order messages with `Number(ts)` comparisons. Desktop and web already depend on `@avazal/slack`, but `mapping/ts.ts` is not in its `exports`.
 - Fix: Add `"./ts": "./src/mapping/ts.ts"` to `packages/slack/package.json`. Web `message-share.tsx` uses `optionalTsDate`. It currently gets `null` for invalid input; `optionalTsDate` gives the same result. Desktop `newestTs`/`tsValue` and chat-sync `oldestTs` use `compareTs`, and `notAfter`/`trustedImport` use `tsToDate(...).getTime()`. Delete `apps/web/src/chat/message-ts.ts`.
 - Crosses areas: yes (slack, web, desktop, chat-sync)
@@ -6093,7 +6093,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-12: Gmail-fake account connection harness copied across gmail, calendar, ai (and server) tests
 - Severity: medium
-- Files: packages/gmail/tests/provider-harness.ts:40-85, packages/calendar/tests/calendar-harness.ts:81-122, packages/ai/tests/pipeline/pipeline-harness.ts:208-247, packages/gmail/scripts/perf/quota.ts:17-23, apps/server/tests/worker-harness.ts:391-404, packages/ai/tests/mail-seed.ts:122-135
+- Files: packages/gmail/tests/provider-harness.ts:40-85, packages/calendar/tests/calendar-harness.ts:81-122, packages/ai/tests/pipeline/pipeline-harness.ts:208-247, packages/gmail/scripts/perf/quota.ts:17-23, apps/server/tests/worker/worker-harness.ts:391-404, packages/ai/tests/mail-seed.ts:122-135
 - Problem: jscpd: 46 identical lines (328 tokens) between calendar and gmail, and 32 more with ai. Each copy seeds an auth `account` row, creates a `MailAccounts` row, applies `BackfillStarted`/`BackfillCompleted` and exchanges a fake token with the same `fetch(... grant_type: "authorization_code")`. The copies already drift: `new Date(0)` vs `new Date()` and different return shapes. The server `events` query and ai `eventsOf` are also identical.
 - Fix: Export `issueFakeToken(tokenUrl)` from `@avazal/gmail-fake`, which the gmail, calendar and ai harnesses already use as a dev dependency. Export `connectFakeGmailAccount(slug, { now })` and `mailEventsOf(accountId)` from a `@avazal/mail/testing` subpath, because `MailAccounts` lives in mail and `@avazal/testing` cannot depend on it. Each harness keeps only its layer composition.
 - Crosses areas: yes (gmail, calendar, ai, mail, gmail-fake, server tests)
@@ -6102,7 +6102,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-13: HTML entity decoding re-implemented partially in web calendar notes
 - Severity: low
-- Files: apps/web/src/calendar/event-details.ts:69-87, packages/mail/src/domain/html-entities.ts:111-118
+- Files: apps/web/src/calendar/events/event-details.ts:69-87, packages/mail/src/domain/html-entities.ts:111-118
 - Problem: `plainNotes` decodes only six entities. Google Calendar descriptions often contain `&rsquo;`, `&hellip;` and numeric entities, and these reach the details pane as literal text. `@avazal/mail/html-entities` already has a complete, pure `decodeEntities`. Web depends on `@avazal/mail` only as a dev dependency, so it cannot import it.
 - Fix: Move `html-entities.ts` to `packages/schema/src/mail/content/html-entities.ts` and leave `@avazal/mail/html-entities` re-exporting it, since gmail imports it. Web `plainNotes` then calls `decodeEntities` instead of `ENTITIES`/`ENTITY`. Slack's three-entity decoder in `mrkdwn-angle.ts` is intentional and stays.
 - Crosses areas: yes (web, mail, gmail, schema)
@@ -6111,7 +6111,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-14: `escapeHtml` copied three times with different character sets
 - Severity: low
-- Files: apps/web/src/documents/document-html.ts:27-37, packages/email/src/email.ts:39-44, packages/gmail/src/messages/body.ts:88-89
+- Files: apps/web/src/documents/document/document-html.ts:27-37, packages/email/src/email.ts:39-44, packages/gmail/src/messages/body.ts:88-89
 - Problem: The web copy escapes `& < > " '`. The email copy escapes `& < > "`. The gmail copy escapes `& < >`. The email copy interpolates into `href="..."` attributes, where a single quote would be harmless but the set differs for no stated reason, and a future attribute use of the gmail copy would be unsafe.
 - Fix: Add `escapeHtml`, the full five-character version, to `packages/schema/src/mail/content/html-escape.ts`, which web, email and gmail can all import, and replace the three copies. Escaping more characters only changes the output bytes, not how it renders.
 - Crosses areas: yes (web, email, gmail)
@@ -6120,7 +6120,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-15: Date formatting in a time zone duplicated between @avazal/schema and @avazal/ui
 - Severity: low
-- Files: packages/schema/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/schedule-label.ts:3,25
+- Files: packages/schema/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/sending/schedule/schedule-label.ts:3,25
 - Problem: `formatInZone` in schema and `formatIn` in ui are the same `format(at, pattern, { in: tz(zone) })`. They differ only in whether the zone is optional. `zoneAbbreviation` exists in schema, but web's `schedule-label.ts` calls `tzName(timeZone, at, "short")` directly.
 - Fix: Use `zoneAbbreviation` from `@avazal/schema/format-date` in `schedule-label.ts`. Then either make the schema `formatInZone` zone optional and re-export it as `formatIn` from ui, or leave ui as the browser home and keep schema for server code, with a one-line rule in each file pointing to the other. The re-export is preferred because it removes the second `@date-fns/tz` call site.
 - Crosses areas: yes (schema, ui, web)
@@ -6129,7 +6129,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-16: Profile-photo input limits duplicated between web and schema as magic numbers
 - Severity: low
-- Files: apps/web/src/components/chat/profile/decode-photo.ts:3-5,13-14, packages/schema/src/chat/profile-photo.ts:107-121
+- Files: apps/web/src/components/chat/profile/photo/decode-photo.ts:3-5,13-14, packages/schema/src/chat/profile-photo.ts:107-121
 - Problem: Web re-declares the 10 MB limit, the 8192 px side limit and the accepted types that `validateProfilePhotoInput` hard-codes inline. Changing one side silently changes which files the picker accepts compared with what the validator lets through.
 - Fix: Export `PROFILE_PHOTO_INPUT_MAX_BYTES`, `PROFILE_PHOTO_MAX_SIDE` and `PROFILE_PHOTO_TYPES` from `packages/schema/src/chat/profile-photo.ts`, use them inside `validateProfilePhotoInput`, and import them in `decode-photo.ts`.
 - Crosses areas: yes (web, schema)
@@ -6138,7 +6138,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-17: Pluralisation hand-rolled next to the shared `plural` helper
 - Severity: low
-- Files: packages/ui/src/lib/text/plural.ts:1-8, packages/ui/src/lib/media/media-time.ts:19-20, apps/web/src/components/new-tab/recent-place-card.tsx:99, apps/web/src/components/settings/slack-import/channel-import-list.tsx:25-26, apps/web/src/calendar/event-details.ts:58
+- Files: packages/ui/src/lib/text/plural.ts:1-8, packages/ui/src/lib/media/media-time.ts:19-20, apps/web/src/components/new-tab/recent-place-card.tsx:99, apps/web/src/components/settings/slack-import/channel-import-list.tsx:25-26, apps/web/src/calendar/events/event-details.ts:58
 - Problem: `@avazal/ui/lib/plural` exists, but `media-time.ts` in the same package and three web call sites inline `count === 1 ? "x" : "xs"`.
 - Fix: Replace them with `plural(count, "hour")` and `pluralForm(...)`. Keep `toLocaleString()` in `channel-import-list` by calling `pluralForm` for the noun only.
 - Crosses areas: yes (ui, web)

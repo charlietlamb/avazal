@@ -5,7 +5,7 @@ import {
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { useState } from "react";
-import { EmojiPicker } from "@/components/chat/emoji-picker";
+import { EmojiPicker } from "@/components/chat/emoji/emoji-picker";
 
 export function StatusEmoji({
   onChange,

@@ -1,5 +1,5 @@
 import type { ThreadRow } from "@avazal/schema/mail/ai";
-import { senderName } from "@/mail/addresses";
+import { senderName } from "@/mail/compose/recipients/addresses";
 
 const PEOPLE_LIMIT = 8;
 

@@ -1,5 +1,5 @@
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
-import { emptyFilesCopy } from "@/chat/file-kinds";
+import { emptyFilesCopy } from "@/chat/media/file-kinds";
 import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
 
 export function FilesEmpty({

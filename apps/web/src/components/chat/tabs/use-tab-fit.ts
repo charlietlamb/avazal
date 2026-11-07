@@ -1,6 +1,6 @@
 import { observeResize } from "@avazal/ui/lib/state/observe-resize";
 import { useLayoutEffect, useState } from "react";
-import type { TabFit } from "@/chat/conversation-tabs";
+import type { TabFit } from "@/chat/channels/conversation-tabs";
 
 const widthOf = (element: Element | null | undefined) =>
   element?.getBoundingClientRect().width ?? 0;

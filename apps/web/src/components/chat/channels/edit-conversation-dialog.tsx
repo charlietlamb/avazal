@@ -6,18 +6,18 @@ import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { CHANNEL_TEXT_MAX, isChannelName } from "@/chat/channel-admin";
-import type { EditField } from "@/chat/channel-dialogs";
-import { failureReason } from "@/chat/composer/send-failure";
-import { useChannelActions } from "@/chat/use-channel-actions";
-import { ChannelNameField } from "@/components/chat/channels/channel-name-field";
-import { useServiceName } from "@/components/chat/chat-context";
+import { CHANNEL_TEXT_MAX, isChannelName } from "@/chat/channels/channel-admin";
+import type { EditField } from "@/chat/channels/channel-dialogs";
+import { useChannelActions } from "@/chat/channels/use-channel-actions";
+import { failureReason } from "@/chat/composer/sending/send-failure";
+import { ChannelNameField } from "@/components/chat/channels/create/channel-name-field";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import {
   FIELD,
   FIELD_COUNT,
   FIELD_LABEL,
 } from "@/components/chat/field-styles";
+import { useServiceName } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const COPY = {

@@ -19,18 +19,18 @@ import type {
 } from "@avazal/schema/desktop/slack-send";
 import { Cause, Effect, type Layer, type ManagedRuntime, Stream } from "effect";
 import type { ApiResult } from "../protocol";
-import { gateFullSync } from "./full-sync-gate";
-import type { FullSyncSwitch } from "./full-sync-switch";
-import { SlackImport } from "./import";
-import { ImportApi } from "./import-api";
+import { SlackImport } from "./import/import";
+import { ImportApi } from "./import/import-api";
+import { gateFullSync } from "./import/sync/full-sync-gate";
+import type { FullSyncSwitch } from "./import/sync/full-sync-switch";
+import { SlackSnapshotSync } from "./import/sync/snapshot-sync";
+import { SlackLive } from "./live/slack-live";
 import { makeSlackRuntime } from "./runtime";
-import { slackResetFor } from "./session-reset";
-import { SlackListComments } from "./slack-list-comments";
-import { SlackListViews } from "./slack-list-views";
-import { SlackLive } from "./slack-live";
-import { SlackSend } from "./slack-send";
-import { SlackSnapshotSync } from "./snapshot-sync";
+import { slackResetFor } from "./session/session-reset";
 import type { SlackView } from "./view";
+import { SlackListComments } from "./views/slack-list-comments";
+import { SlackListViews } from "./views/slack-list-views";
+import { SlackSend } from "./views/slack-send";
 
 type SlackImportShape = typeof SlackImport.Service;
 type SlackRuntime = ReturnType<typeof makeSlackRuntime>;

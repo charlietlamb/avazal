@@ -1,7 +1,7 @@
 import { LogoMark } from "@avazal/ui/components/brand/logo-mark";
 import { MARK_VIEWBOX } from "@avazal/ui/lib/theme/brand";
 import { Link } from "@tanstack/react-router";
-import { FADE_LINK } from "@/lib/link-classes";
+import { FADE_LINK } from "@/lib/links/link-classes";
 
 export function LandingMark() {
   return (

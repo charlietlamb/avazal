@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, use } from "react";
-import { failedRechecks } from "@/settings/health-view";
-import type { useSendingHealthActions } from "@/settings/use-sending-health";
+import { failedRechecks } from "@/settings/health/health-view";
+import type { useSendingHealthActions } from "@/settings/health/use-sending-health";
 
 interface SendingHealthState {
   readonly checking: (domain: string) => boolean;

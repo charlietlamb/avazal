@@ -14,7 +14,7 @@ import {
   openApp,
   reportErrors,
 } from "@/components/desktop/handoff-client";
-import { unwrap } from "@/lib/auth-result";
+import { unwrap } from "@/lib/auth/auth-result";
 import { runOncePerSession } from "@/lib/run-once";
 
 export function HandoffSignIn({

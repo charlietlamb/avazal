@@ -1,14 +1,14 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { FormSaveActions } from "@/components/settings/form-save-actions";
-import { InlineTextFormElement } from "@/components/settings/inline-text-row";
+import { FormSaveActions } from "@/components/settings/forms/form-save-actions";
+import { InlineTextFormElement } from "@/components/settings/forms/inline-text-row";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import {
   ProfileDetails,
   type ProfileUser,
 } from "@/components/settings/profile/profile-details";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { authClient } from "@/lib/auth-client";
-import { unwrap } from "@/lib/auth-result";
-import { useInlineTextForm } from "@/settings/use-inline-text-form";
+import { authClient } from "@/lib/auth/auth-client";
+import { unwrap } from "@/lib/auth/auth-result";
+import { useInlineTextForm } from "@/settings/forms/use-inline-text-form";
 
 const FORM_ID = "profile-form";
 

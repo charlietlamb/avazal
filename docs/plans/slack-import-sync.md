@@ -135,7 +135,7 @@ One primitive — per-channel `latest_ts` — with three layers:
 
 ## Loading state / UX
 
-Maps to `apps/web/src/chat/workspace-state.ts` (connecting → syncing(%) → live).
+Maps to `apps/web/src/chat/workspace/workspace-state.ts` (connecting → syncing(%) → live).
 Show structure + unread badges immediately; stream hot windows so rows flip
 `waiting → ready`; a quiet "syncing history" indicator for warm backfill; a
 subtle "fully synced" when deep completes. Never a single blocking spinner.
@@ -164,7 +164,7 @@ followed-threads import. Reuse the sealed/KMS model for stored content.
   the workspace menu (Message history). The effective cutoff is the shallower of
   the depth and Slack's plan retention. A channel stopped by the cutoff keeps its
   boundary token with `backfill_completed_at` set; deepening reopens those.
-- **Desktop worker** (`apps/desktop/src/main/slack/import.ts`): long-lived Effect
+- **Desktop worker** (`apps/desktop/src/main/slack/import/import.ts`): long-lived Effect
   service with an urgent priority queue (user focus → newest page per channel →
   forward gap-fill) and a background queue (older pages, round-robin, so all
   channels fill evenly). Three lanes take only urgent work, two take urgent first

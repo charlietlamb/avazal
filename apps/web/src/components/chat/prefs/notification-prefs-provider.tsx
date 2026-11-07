@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { chatNotifier } from "@/chat/notify";
-import { useChatPreferences } from "@/chat/use-chat-preferences";
+import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { NotificationPrefsContext } from "@/components/chat/prefs/notification-prefs-context";
 
 export function NotificationPrefsProvider({

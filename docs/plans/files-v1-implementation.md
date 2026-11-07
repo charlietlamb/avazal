@@ -124,7 +124,7 @@ Each stage runs relevant unit, integration and end-to-end tests, plus `bun run c
 
 # Repository evidence and review decisions
 
-Existing foundations inspected: `packages/slack/src/provider/reads/slack-surfaces.ts`, `packages/slack/src/mapping/events/workspace-events.ts`, `packages/mail/src/services/attachments/s3-attachment-store.ts`, `packages/jobs/src/job-queue.ts`, `packages/schema/src/access/org-permissions.ts`, `packages/chat-sync/tests/harness.ts`, and `apps/web/src/components/chat/tabs/canvas-tab.tsx`. Before this work, the canvas implementation fetched HTML on demand without durable two-way sync. The existing webhook delivery-record/enqueue sequence is separate, so the new sync path needs durable work recovery rather than assuming an atomic outbox already exists.
+Existing foundations inspected: `packages/slack/src/provider/reads/slack-surfaces.ts`, `packages/slack/src/mapping/events/workspace-events.ts`, `packages/mail/src/services/attachments/s3-attachment-store.ts`, `packages/jobs/src/job-queue.ts`, `packages/schema/src/access/org-permissions.ts`, `packages/chat-sync/tests/harness.ts`, and `apps/web/src/components/chat/tabs/canvas/canvas-tab.tsx`. Before this work, the canvas implementation fetched HTML on demand without durable two-way sync. The existing webhook delivery-record/enqueue sequence is separate, so the new sync path needs durable work recovery rather than assuming an atomic outbox already exists.
 
 Applied skills: repository Effect, Effect best practises, Effect composition, Effect service design and code standards. Existing brain plans remain broader context; this plan implements only files and document sync. Official API/editor references were checked on 28 October 2026.
 

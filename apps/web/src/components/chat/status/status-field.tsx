@@ -2,13 +2,13 @@ import type { MemberStatus } from "@avazal/schema/chat/chat";
 import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_FIELD, MENU_HINT } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { StatusGlyph } from "@/components/chat/status/status-glyph";
 import { untilLabel } from "@/components/chat/status/status-time";
 import {
   AccountCloseIcon,
   AccountSmileIcon,
-} from "@/components/shell/account-menu-icons";
+} from "@/components/shell/account/account-menu-icons";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const FIELD_ITEM =

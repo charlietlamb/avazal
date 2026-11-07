@@ -1,5 +1,5 @@
 import type { Member } from "@avazal/schema/chat/chat";
-import { MemberPhoto } from "@/components/chat/profile/member-photo";
+import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
 
 export function RecipientChip({
   member,

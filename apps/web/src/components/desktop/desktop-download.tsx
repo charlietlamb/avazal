@@ -8,8 +8,8 @@ import {
   detectMacArch,
   installerUrl,
   type MacArch,
-} from "@/lib/desktop-download";
-import { FADE_LINK } from "@/lib/link-classes";
+} from "@/lib/desktop/desktop-download";
+import { FADE_LINK } from "@/lib/links/link-classes";
 
 const other = (arch: MacArch): MacArch => (arch === "arm64" ? "x64" : "arm64");
 

@@ -1,8 +1,8 @@
 import type { OrganizationSettings } from "@avazal/schema/organization";
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { useDomainJoin } from "@/settings/use-domain-join";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { useDomainJoin } from "@/settings/members/use-domain-join";
 
 const SWITCH_ID = "domain-join";
 

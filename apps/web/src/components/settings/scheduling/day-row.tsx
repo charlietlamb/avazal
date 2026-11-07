@@ -12,7 +12,7 @@ import {
   rangesOn,
   removeRange,
   updateRange,
-} from "@/settings/scheduling-form";
+} from "@/settings/scheduling/scheduling-form";
 
 const LINE = "flex h-9 shrink-0 items-center gap-2 px-4";
 

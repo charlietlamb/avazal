@@ -2,9 +2,9 @@ import type {
   ChatFile,
   ChatMessage,
 } from "@avazal/schema/chat/messages/message";
-import { isImageFile, isVideoFile } from "@/chat/file-kinds";
+import { isImageFile, isVideoFile } from "@/chat/media/file-kinds";
+import { VideoAttachment } from "@/components/chat/media/video-attachment";
 import { MediaGallery } from "@/components/chat/message/media-gallery";
-import { VideoAttachment } from "@/components/chat/video-attachment";
 
 const isLiveVideo = (file: ChatFile) =>
   isVideoFile(file) && file.deletedAt === null;

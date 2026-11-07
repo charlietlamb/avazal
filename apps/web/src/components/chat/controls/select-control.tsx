@@ -6,14 +6,14 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { useState } from "react";
 import type { AppOption, AppSelect } from "@/chat/app-content/app-content";
-import { isInvitable } from "@/chat/channel-admin";
-import { useActionScope } from "@/components/chat/block-actions";
-import type { ChatDirectory } from "@/components/chat/chat-context";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { isInvitable } from "@/chat/channels/channel-admin";
+import { useActionScope } from "@/components/chat/blocks/block-actions";
 import type { ControlProps } from "@/components/chat/controls/control-props";
 import { SelectFace } from "@/components/chat/controls/select-face";
 import { faceClass } from "@/components/chat/controls/select-face-class";
 import { withValue } from "@/components/chat/controls/with-value";
+import type { ChatDirectory } from "@/components/chat/shell/chat-context";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const CHOOSABLE: Record<AppSelect["source"], boolean> = {
   static: true,

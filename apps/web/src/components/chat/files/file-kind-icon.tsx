@@ -1,6 +1,6 @@
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
-import { fileKindOfFile } from "@/components/chat/file-kind";
+import { fileKindOfFile } from "@/components/chat/files/file-kind";
 
 export function FileKindIcon({
   className,

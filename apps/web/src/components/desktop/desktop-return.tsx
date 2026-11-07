@@ -3,7 +3,7 @@ import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { useEffect } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { openApp } from "@/components/desktop/handoff-client";
-import { desktopScheme } from "@/lib/desktop-scheme";
+import { desktopScheme } from "@/lib/desktop/desktop-scheme";
 
 export function DesktopReturn({
   next,

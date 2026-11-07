@@ -25,9 +25,9 @@ Decisions the boards carry:
 | Unread dot | `packages/ui/src/components/badge/badge.tsx` | `<Badge variant="dot" />` 6px `brand`; `<Badge variant="ringed-dot" />` 7px with a 2px `background` ring (rail). |
 | Tab tile | `apps/web/src/components/tabs/tab-styles.ts` | `TAB`, `ACTIVE_TAB`, `UNREAD_TAB`, `TAB_LINK`, `TAB_TITLE`, `TAB_MARK`, `ACTIVE_TAB_MARK`, `TAB_OVERFLOW`. |
 | Tab face | `apps/web/src/components/tabs/tab-face.tsx` | `<TabFace active mark title />`: 16px mark slot then the fading title. |
-| Tab slot | `apps/web/src/components/tabs/tab-slot.tsx` | `<TabSlot active indicator close={{ label, onClose }} />`: one 18px slot. `indicator` shows; `close` replaces it on hover, focus and when active. Omit `close` for home tabs. |
+| Tab slot | `apps/web/src/components/tabs/strip/tab-slot.tsx` | `<TabSlot active indicator close={{ label, onClose }} />`: one 18px slot. `indicator` shows; `close` replaces it on hover, focus and when active. Omit `close` for home tabs. |
 | Tab indicator | `apps/web/src/components/tabs/tab-view.tsx` | `TabView.indicator: TabIndicator \| null`, `TabIndicator = { kind: "count"; count } \| { kind: "dot" }`. A non-null indicator also makes the title medium (`UNREAD_TAB`). |
-| Saved workspace tabs | `apps/web/src/tabs/tab-store.ts`, `apps/web/src/routes/_authed/chat.tsx` | A successful workspace read removes tabs for workspaces no longer available. Mail, calendar and connected workspace tabs remain. Obsolete workspace links recover to Chat Activity. Failed workspace reads preserve saved tabs. |
+| Saved workspace tabs | `apps/web/src/tabs/store/tab-store.ts`, `apps/web/src/routes/_authed/chat.tsx` | A successful workspace read removes tabs for workspaces no longer available. Mail, calendar and connected workspace tabs remain. Obsolete workspace links recover to Chat Activity. Failed workspace reads preserve saved tabs. |
 | Strip capacity | `apps/web/src/tabs/tab-model.ts` | `tabCapacity` reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
 | Toast frame | `packages/ui/src/components/toast/toast.tsx` (`Toast`) | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
 
@@ -107,7 +107,7 @@ Separators are `MENU_SEPARATOR` everywhere: 1px, inset 6px, 4px above and below 
 
 ## R01 · App rail
 
-Owner: `apps/web/src/components/shell/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`, `lib/use-command-held.ts`. Spaces render in rail order Chat, Calendar, Email.
+Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`, `lib/use-command-held.ts`. Spaces render in rail order Chat, Calendar, Email.
 
 | Element | Value |
 |---|---|
@@ -136,7 +136,7 @@ Copy: tooltip names are the `RAIL_SPACES` labels: Chat, Calendar, Email.
 
 ## R02–03 · Account, status and pause
 
-Owner: `apps/web/src/components/chat/status/account-menu.tsx`, `pause-menu.tsx`, `dnd-durations.ts`, `status-dialog.tsx`, `use-status-actions.ts`; mail and calendar: `apps/web/src/components/shell/account-menu-items.tsx`, `mail/mail-account-menu.tsx`, `chat/chat-rail.tsx` (`SignedInMenu`). Opens from the rail avatar, `side="right"`, 8px offset, `align="end"`.
+Owner: `apps/web/src/components/chat/status/account-menu.tsx`, `pause-menu.tsx`, `dnd-durations.ts`, `status-dialog.tsx`, `use-status-actions.ts`; mail and calendar: `apps/web/src/components/shell/account/account-menu-items.tsx`, `mail/mail-account-menu.tsx`, `chat/chat-rail.tsx` (`SignedInMenu`). Opens from the rail avatar, `side="right"`, 8px offset, `align="end"`.
 
 Account menu: `DropdownMenuContent className="w-70"` (280px).
 
@@ -172,7 +172,7 @@ Board states: Default (Pause row highlighted, submenu open), Status set + paused
 
 ## R04–07 · Tab bar, tab menus, titlebar
 
-Owner: `apps/web/src/components/tabs/tab-bar.tsx`, `tab-strip.tsx`, `strip-tab.tsx`, `tab-face.tsx`, `tab-slot.tsx`, `tab-styles.ts`, `tab-view.tsx`, `tab-overflow-menu.tsx`, `new-tab-button.tsx`; `chat/chat-tab-bar.tsx`, `chat/chat-home-tab.tsx`, `chat/chat-tab-menu.tsx`, `chat/chat-pane-toggle.tsx`; `mail/mail-tab-bar.tsx`, `mail/inbox-home-tab.tsx`, `mail/draft-tabs.tsx`; `shell/titlebar-nav.tsx`, `shell/sidebar-toggle.tsx`, `shell/pane-toggle.tsx`, `shell/update-button.tsx`; `tabs/tab-model.ts`, `lib/use-desktop-tab-keys.ts`.
+Owner: `apps/web/src/components/tabs/strip/tab-bar.tsx`, `tab-strip.tsx`, `strip-tab.tsx`, `tab-face.tsx`, `tab-slot.tsx`, `tab-styles.ts`, `tab-view.tsx`, `tab-overflow-menu.tsx`, `new-tab-button.tsx`; `chat/chat-tab-bar.tsx`, `chat/chat-home-tab.tsx`, `chat/chat-tab-menu.tsx`, `chat/chat-pane-toggle.tsx`; `mail/mail-tab-bar.tsx`, `mail/inbox-home-tab.tsx`, `mail/draft-tabs.tsx`; `shell/titlebar-nav.tsx`, `shell/sidebar-toggle.tsx`, `shell/pane-toggle.tsx`, `shell/update-button.tsx`; `tabs/tab-model.ts`, `lib/use-desktop-tab-keys.ts`.
 
 Strip:
 
@@ -226,7 +226,7 @@ Titlebar (07): back and forward live in `TitlebarNav`; on desktop the nav clears
 
 ## R08 · Command menu ⌘K
 
-Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`, `command-menu-icon.tsx`, `app-command-menu.tsx`, `command-menu-host.tsx`, `SCRIM_BACKDROP` in `packages/ui/src/lib/popup.ts`; `apps/web/src/command-menu/*` (types, sources, `menu-score.ts`, state); sources `components/chat/chat-command-source.tsx` (`chat/chat-menu-items.ts`), `mail/use-mail-command-source.tsx`, `components/settings/settings-commands.tsx`, `command-menu/global-commands.tsx`.
+Owner: `apps/web/src/components/shell/command-menu/command-menu.tsx`, `command-menu-row.tsx`, `command-menu-icon.tsx`, `app-command-menu.tsx`, `command-menu-host.tsx`, `SCRIM_BACKDROP` in `packages/ui/src/lib/popup.ts`; `apps/web/src/command-menu/*` (types, sources, `menu-score.ts`, state); sources `components/chat/chat-command-source.tsx` (`chat/chat-menu-items.ts`), `mail/use-mail-command-source.tsx`, `components/settings/settings-commands.tsx`, `command-menu/global-commands.tsx`.
 
 | Element | Value |
 |---|---|
@@ -279,7 +279,7 @@ All finishes move group labels, row details and footer hints from `ink-subtle` t
 
 ## R09 · Toasts
 
-Owner: `packages/ui/src/components/toast/toast.tsx` (+ `toast/*`, `show-action-toast.tsx`), `packages/ui/src/lib/notifications/panel-toasts.ts`, `apps/web/src/components/mail/send-toast.tsx`, `send-toast-icon.tsx`, `apps/web/src/chat/chat-toasts.tsx` (`showChatNotice`), `packages/ui/src/components/toast/sonner.tsx` (`PanelToaster`, `Toaster`), `packages/ui/src/lib/notifications/notify.ts`, `apps/web/src/errors/show-error-toast.tsx`, `apps/web/src/components/shell/app-panel.tsx` (mounts the panel toaster).
+Owner: `packages/ui/src/components/toast/toast.tsx` (+ `toast/*`, `show-action-toast.tsx`), `packages/ui/src/lib/notifications/panel-toasts.ts`, `apps/web/src/components/mail/sending/send-toast.tsx`, `send-toast-icon.tsx`, `apps/web/src/chat/chat-toasts.tsx` (`showChatNotice`), `packages/ui/src/components/toast/sonner.tsx` (`PanelToaster`, `Toaster`), `packages/ui/src/lib/notifications/notify.ts`, `apps/web/src/errors/show-error-toast.tsx`, `apps/web/src/components/shell/app-panel.tsx` (mounts the panel toaster).
 
 | Element | Value |
 |---|---|

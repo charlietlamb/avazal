@@ -4,7 +4,7 @@ import { LANDING_DITHER } from "@avazal/ui/lib/theme/dither-presets";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { FADE_LINK } from "@/lib/link-classes";
+import { FADE_LINK } from "@/lib/links/link-classes";
 
 export function AuthFrame({
   title,

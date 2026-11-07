@@ -314,7 +314,7 @@ Better Auth owns the whole connection. It runs the OAuth dance, PKCE, state, the
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `apps/server/tests/gmail-webhook.integration.test.ts` posts through `PubSubSigner`. It asserts an unsigned request gets 401, a signed one enqueues exactly one job on `TestQueue`, and an SSE client sees the hint after `GmailFake` delivers.
+- [ ] `apps/server/tests/gmail/gmail-webhook.integration.test.ts` posts through `PubSubSigner`. It asserts an unsigned request gets 401, a signed one enqueues exactly one job on `TestQueue`, and an SSE client sees the hint after `GmailFake` delivers.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 

@@ -4,28 +4,28 @@ import { type FieldValue, fieldWithRole } from "@avazal/schema/tasks/tasks";
 import { localDateKey } from "@avazal/schema/time/zoned-time";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { localToday } from "@/calendar/calendar-layout";
-import { memberName } from "@/chat/chat-directory";
-import { useConversationMembers } from "@/chat/conversation-members";
-import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { localToday } from "@/calendar/layout/calendar-layout";
+import { memberName } from "@/chat/directory/chat-directory";
+import { useConversationMembers } from "@/chat/directory/conversation-members";
+import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import {
   useChatDirectory,
   useServiceName,
-} from "@/components/chat/chat-context";
+} from "@/components/chat/shell/chat-context";
 import { placeholderSource } from "@/components/tasks/placeholder-source";
+import { useTaskSelection } from "@/components/tasks/table/use-task-selection";
 import type {
   CellRef,
   TasksContextValue,
 } from "@/components/tasks/tasks-context";
 import { useDoneToggle } from "@/components/tasks/use-done-toggle";
-import { useTaskSelection } from "@/components/tasks/use-task-selection";
-import { useViewTab } from "@/components/tasks/use-view-tab";
+import { useViewTab } from "@/components/tasks/views/use-view-tab";
 import { browserTimeZone } from "@/lib/browser-time-zone";
-import { type AppliedView, applyView } from "@/tasks/apply-view";
-import { fitLanes } from "@/tasks/sheet-lanes";
-import { useTaskMutations } from "@/tasks/tasks-mutations";
-import { tasksQuery } from "@/tasks/tasks-queries";
-import { clearFilters } from "@/tasks/view-edits";
+import { useTaskMutations } from "@/tasks/api/tasks-mutations";
+import { tasksQuery } from "@/tasks/api/tasks-queries";
+import { type AppliedView, applyView } from "@/tasks/views/apply-view";
+import { fitLanes } from "@/tasks/views/sheet-lanes";
+import { clearFilters } from "@/tasks/views/view-edits";
 
 const NO_AUTHORS: readonly ExternalId[] = [];
 

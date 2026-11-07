@@ -598,7 +598,7 @@ The model named by the Poteto adapter is unavailable in this toolset. Planning u
 | Source reconciliation | [sync-runner.ts](../../packages/google-sync/src/services/sync-runner.ts), [ingest.ts](../../packages/chat-sync/src/services/ingest/ingest.ts) |
 | Existing draft revalidation | [proposal-checks.ts](../../packages/ai/src/services/scheduling/proposal-checks.ts), [scripted model](../../packages/ai/src/services/drafts/draft-model-scripted.ts) |
 | Test fixtures | [effect-test.ts](../../packages/testing/src/effect-test.ts), [test-database.ts](../../packages/testing/src/test-database.ts), [test-bucket.ts](../../packages/testing/src/aws/test-bucket.ts), [auth-session.ts](../../packages/testing/src/auth-session.ts) |
-| Integration and E2E | [worker-harness.ts](../../apps/server/tests/worker-harness.ts), [api-client.ts](../../apps/server/tests/api-client.ts), [stack.sh](../../apps/web/e2e/stack.sh), [CI](../../.github/workflows/ci.yml) |
+| Integration and E2E | [worker-harness.ts](../../apps/server/tests/worker/worker-harness.ts), [api-client.ts](../../apps/server/tests/api-client.ts), [stack.sh](../../apps/web/e2e/stack.sh), [CI](../../.github/workflows/ci.yml) |
 | Trace and logging foundations | [error-envelope.ts](../../apps/server/src/http/error-envelope.ts), [log-redaction.ts](../../packages/crypto/src/log-redaction.ts) |
 
 Current gaps are explicit. `jev-memory.ts` is a fake model client, not company memory. `apps/docs/mcp.mdx` describes a transport/auth product that was not found in runtime code. Existing CI gates check/build/typecheck/unit tests but not the complete integration and E2E suites. The queue restart test recreates a queue; it does not prove worker-process crash recovery.

@@ -6,9 +6,9 @@ import type {
 } from "@avazal/schema/chat/messages/saved";
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
-import { OptionSelect } from "@/components/settings/option-select";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
+import { OptionSelect } from "@/components/settings/forms/option-select";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 
 const SIDEBAR = [
   {

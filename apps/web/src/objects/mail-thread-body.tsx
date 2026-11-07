@@ -2,11 +2,11 @@ import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ThreadMessages } from "@/components/mail/thread-messages";
-import { threadQuery } from "@/mail/mail-queries";
-import { PLACEHOLDER_THREAD } from "@/mail/placeholder-rows";
-import { displaySubject } from "@/mail/thread-row-text";
-import { seedDetail } from "@/mail/thread-seed";
+import { ThreadMessages } from "@/components/mail/reader/thread/thread-messages";
+import { threadQuery } from "@/mail/data/mail-queries";
+import { PLACEHOLDER_THREAD } from "@/mail/list/placeholder-rows";
+import { displaySubject } from "@/mail/threads/thread-row-text";
+import { seedDetail } from "@/mail/threads/thread-seed";
 
 const PLACEHOLDER = seedDetail(PLACEHOLDER_THREAD);
 const NOT_SENDING: ReadonlySet<string> = new Set();

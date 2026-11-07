@@ -1,7 +1,7 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
-import { TableFrame } from "@/components/tasks/table-frame";
-import { TableMessage } from "@/components/tasks/table-message";
+import { TableMessage } from "@/components/tasks/messages/table-message";
+import { TableFrame } from "@/components/tasks/table/table-frame";
 
 export function TasksUnavailable({ to }: { readonly to: ConversationId }) {
   return (

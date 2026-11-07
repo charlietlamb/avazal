@@ -1,13 +1,13 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { createContext, use } from "react";
-import type { Speaker } from "@/chat/chat-directory";
-import type { MessageActions } from "@/chat/message-mutations";
+import type { Speaker } from "@/chat/directory/chat-directory";
+import type { MessageActions } from "@/chat/messages/message-mutations";
 import type {
   BarState,
   MessageOverlay,
   MessageTarget,
-} from "@/chat/message-ui-store";
+} from "@/chat/messages/message-ui-store";
 
 interface MessageState {
   readonly bar: BarState;

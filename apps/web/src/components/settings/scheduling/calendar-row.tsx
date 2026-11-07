@@ -1,8 +1,8 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { useCalendarGrant } from "@/settings/use-calendar-grant";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { useCalendarGrant } from "@/settings/mailboxes/use-calendar-grant";
 
 export function CalendarRow() {
   const { connected, connect } = useCalendarGrant();

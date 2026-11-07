@@ -1,16 +1,16 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
-import { externalOrgsOf, orgsById } from "@/chat/channel-admin";
-import { conversationTitle } from "@/chat/chat-directory";
-import { ConversationMenu } from "@/components/chat/channels/conversation-menu";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { externalOrgsOf, orgsById } from "@/chat/channels/channel-admin";
+import { conversationTitle } from "@/chat/directory/chat-directory";
+import { ConversationMenu } from "@/components/chat/channels/menus/conversation-menu";
 import { PendingIcon } from "@/components/chat/chat-icons";
-import { ConversationBar } from "@/components/chat/conversation-bar";
+import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
+import { ConversationBar } from "@/components/chat/conversation-bar/conversation-bar";
 import { CONVERSATION_BAR_BUTTON } from "@/components/chat/conversation-bar/conversation-bar-button";
-import { ConversationIcon } from "@/components/chat/conversation-icon";
 import type { ConversationHeaderProps } from "@/components/chat/headers/header-props";
-import { HuddleChip } from "@/components/chat/huddle-chip";
-import { MemberStack } from "@/components/chat/member-stack";
-import { OrgBadge } from "@/components/chat/org-badge";
+import { HuddleChip } from "@/components/chat/huddles/huddle-chip";
+import { MemberStack } from "@/components/chat/members/member-stack";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { OrgBadge } from "@/components/chat/workspace/org-badge";
 
 export function ChannelHeader({
   conversation,

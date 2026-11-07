@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { LabelNameTaken } from "@avazal/schema/mail/api/labels";
 import { toAppError } from "@/errors/app-error";
-import { ApiError } from "@/lib/api";
-import { AuthRequestError } from "@/lib/auth-result";
+import { AuthRequestError } from "@/lib/auth/auth-result";
+import { ApiError } from "@/lib/network/api";
 
 const failed = (status: number, body: unknown = null, traceId?: string) =>
   new ApiError("/v1/mail/threads", status, body, traceId ?? null);

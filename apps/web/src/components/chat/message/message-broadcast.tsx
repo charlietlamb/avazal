@@ -1,5 +1,5 @@
-import { BroadcastLine } from "@/components/chat/broadcast-line";
 import { useMessage } from "@/components/chat/message/message-context";
+import { BroadcastLine } from "@/components/chat/stream/lines/broadcast-line";
 
 export function MessageBroadcast() {
   const { message } = useMessage().state;

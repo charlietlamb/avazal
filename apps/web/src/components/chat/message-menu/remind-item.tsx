@@ -9,11 +9,10 @@ import {
   REMINDER_PRESETS,
   type ReminderPreset,
   reminderAt,
-} from "@/chat/later-reminders";
-import { messageKeyOf } from "@/chat/message-key";
-import { useChatPreferences } from "@/chat/use-chat-preferences";
-import { useLater } from "@/chat/use-later";
-import { useChatDirectory } from "@/components/chat/chat-context";
+} from "@/chat/later/later-reminders";
+import { useLater } from "@/chat/later/use-later";
+import { messageKeyOf } from "@/chat/messages/message-key";
+import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { ReminderIcon } from "@/components/chat/chat-icons";
 import { useMessage } from "@/components/chat/message/message-context";
 import {
@@ -21,6 +20,7 @@ import {
   MESSAGE_MENU_NOTE,
   MESSAGE_MENU_ROW,
 } from "@/components/chat/message-menu/message-menu-styles";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const presetNote = (preset: ReminderPreset, at: Date, timeZone: string) =>

@@ -4,11 +4,11 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { List } from "@avazal/ui/components/list/list";
 import { useState } from "react";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
-import { SettingsLane } from "@/components/settings/settings-lane";
 import { ContactAvatar } from "@/contacts/contact-avatar";
-import { MAILBOX_CAPABILITIES } from "@/settings/capability-row";
-import { mailboxRowView } from "@/settings/mailbox-row";
+import { MAILBOX_CAPABILITIES } from "@/settings/forms/capability-row";
+import { mailboxRowView } from "@/settings/mailboxes/mailbox-row";
 
 export function MailboxRow({
   mailbox,

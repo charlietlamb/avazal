@@ -67,4 +67,4 @@ await writeJson(
     tones,
   }
 );
-await writeJson("../src/chat/emoji-categories.json", { categories });
+await writeJson("../src/chat/emoji/emoji-categories.json", { categories });

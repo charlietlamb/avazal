@@ -7,7 +7,7 @@ import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { UseTestOrgButton } from "@/components/auth/test-org-button";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingMark } from "@/components/landing/landing-mark";
-import { useSignInResult } from "@/lib/use-sign-in-result";
+import { useSignInResult } from "@/lib/auth/use-sign-in-result";
 
 export function Landing() {
   useSignInResult();

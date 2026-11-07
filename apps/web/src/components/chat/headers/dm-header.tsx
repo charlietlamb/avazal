@@ -1,13 +1,16 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
-import { externalOrg, orgsById } from "@/chat/channel-admin";
-import { conversationTitle, memberSpeaker } from "@/chat/chat-directory";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { ConversationBar } from "@/components/chat/conversation-bar";
+import { externalOrg, orgsById } from "@/chat/channels/channel-admin";
+import {
+  conversationTitle,
+  memberSpeaker,
+} from "@/chat/directory/chat-directory";
+import { ConversationBar } from "@/components/chat/conversation-bar/conversation-bar";
 import type { ConversationHeaderProps } from "@/components/chat/headers/header-props";
 import { LivePresenceAvatar } from "@/components/chat/headers/live-presence-avatar";
 import { PersonNote } from "@/components/chat/headers/person-note";
 import { UntitledHeader } from "@/components/chat/headers/untitled-header";
-import { OrgBadge } from "@/components/chat/org-badge";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { OrgBadge } from "@/components/chat/workspace/org-badge";
 
 export function DmHeader({ conversation }: ConversationHeaderProps) {
   const { me, members, orgs } = useChatDirectory();

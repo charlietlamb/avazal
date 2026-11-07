@@ -3,7 +3,7 @@ import {
   showChatFailure,
   showChatNotice,
   showChatReminder,
-} from "@/components/chat/chat-toasts";
+} from "@/components/chat/feedback/chat-toasts";
 import { CheckIcon } from "@/components/icons/app-icons";
 
 const UNDO_MS = 6000;

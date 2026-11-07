@@ -2,12 +2,16 @@ import type { BillingAccount } from "@avazal/schema/billing";
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { List } from "@avazal/ui/components/list/list";
 import { useQuery } from "@tanstack/react-query";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { FEATURE_COPY, limitText, usedText } from "@/settings/billing-view";
-import { billingQuery } from "@/settings/settings-queries";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
+import { billingQuery } from "@/settings/api/settings-queries";
+import {
+  FEATURE_COPY,
+  limitText,
+  usedText,
+} from "@/settings/billing/billing-view";
 
 const PLACEHOLDER: BillingAccount = {
   plan: { id: "plan", name: "Loading plan" },

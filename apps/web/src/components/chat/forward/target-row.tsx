@@ -2,9 +2,12 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { conversationSpeaker, conversationTitle } from "@/chat/chat-directory";
-import { ChatAvatar } from "@/components/chat/chat-avatar";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  conversationSpeaker,
+  conversationTitle,
+} from "@/chat/directory/chat-directory";
+import { ChatAvatar } from "@/components/chat/members/chat-avatar";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const KIND_LABEL: Record<Conversation["kind"], string> = {
   channel: "Channel",

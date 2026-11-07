@@ -3,10 +3,10 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
-import { validateChatSearch } from "@/chat/chat-search";
-import type { ChatSearchInput } from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/search/chat-search";
+import type { ChatSearchInput } from "@/chat/view/chat-view";
 import { useTabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
-import { useStore } from "@/lib/external-store";
+import { useStore } from "@/lib/storage/external-store";
 import { todoReturn } from "@/tasks/todo-places";
 
 export function BackToTodo({

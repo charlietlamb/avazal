@@ -1,29 +1,29 @@
 import type { ComponentType } from "react";
 import type { AppBlock } from "@/chat/app-content/app-content";
-import { ActionsBlock } from "@/components/chat/blocks/actions-block";
 import type {
   BlockKind,
   BlockProps,
 } from "@/components/chat/blocks/block-props";
-import { CallBlock } from "@/components/chat/blocks/call-block";
-import { CardBlock } from "@/components/chat/blocks/card-block";
-import { CarouselBlock } from "@/components/chat/blocks/carousel-block";
-import { ChartBlock } from "@/components/chat/blocks/chart-block";
-import { ContainerBlock } from "@/components/chat/blocks/container-block";
-import { ContextBlock } from "@/components/chat/blocks/context-block";
-import { DataTableBlock } from "@/components/chat/blocks/data-table-block";
-import { DividerBlock } from "@/components/chat/blocks/divider-block";
-import { FieldsBlock } from "@/components/chat/blocks/fields-block";
-import { FileBlock } from "@/components/chat/blocks/file-block";
-import { HeadingBlock } from "@/components/chat/blocks/heading-block";
-import { ImageBlock } from "@/components/chat/blocks/image-block";
-import { InputBlock } from "@/components/chat/blocks/input-block";
-import { PlanBlock } from "@/components/chat/blocks/plan-block";
+import { ChartBlock } from "@/components/chat/blocks/charts/chart-block";
+import { DataTableBlock } from "@/components/chat/blocks/data-table/data-table-block";
+import { ActionsBlock } from "@/components/chat/blocks/layout/actions-block";
+import { CardBlock } from "@/components/chat/blocks/layout/card-block";
+import { CarouselBlock } from "@/components/chat/blocks/layout/carousel-block";
+import { ContainerBlock } from "@/components/chat/blocks/layout/container-block";
+import { ContextBlock } from "@/components/chat/blocks/layout/context-block";
+import { DividerBlock } from "@/components/chat/blocks/layout/divider-block";
+import { FieldsBlock } from "@/components/chat/blocks/layout/fields-block";
+import { HeadingBlock } from "@/components/chat/blocks/layout/heading-block";
+import { InputBlock } from "@/components/chat/blocks/layout/input-block";
+import { CallBlock } from "@/components/chat/blocks/media/call-block";
+import { FileBlock } from "@/components/chat/blocks/media/file-block";
+import { ImageBlock } from "@/components/chat/blocks/media/image-block";
+import { VideoBlock } from "@/components/chat/blocks/media/video-block";
 import { AppRichBlock } from "@/components/chat/blocks/rich-block";
-import { TaskBlock } from "@/components/chat/blocks/task-block";
+import { PlanBlock } from "@/components/chat/blocks/tasks/plan-block";
+import { TaskBlock } from "@/components/chat/blocks/tasks/task-block";
 import { TextBlock } from "@/components/chat/blocks/text-block";
 import { UnknownBlock } from "@/components/chat/blocks/unknown-block";
-import { VideoBlock } from "@/components/chat/blocks/video-block";
 
 const BLOCK: { readonly [K in BlockKind]: ComponentType<BlockProps<K>> } = {
   container: ContainerBlock,

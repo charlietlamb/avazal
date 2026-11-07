@@ -2,9 +2,9 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { OrganizationLogo } from "@/components/shell/organization-logo";
-import { useBrandRefresh } from "@/settings/use-brand-refresh";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { OrganizationLogo } from "@/components/shell/account/organization-logo";
+import { useBrandRefresh } from "@/settings/brand/use-brand-refresh";
 
 const logoNote = (logo: string | null, domain: string | null) => {
   if (logo) {

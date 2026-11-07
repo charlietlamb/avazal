@@ -1,6 +1,6 @@
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
-import { preferencesSearch } from "@/chat/chat-search-patches";
-import { useChatNavigate } from "@/chat/use-chat-navigate";
+import { preferencesSearch } from "@/chat/search/chat-search-patches";
+import { useChatNavigate } from "@/chat/view/use-chat-navigate";
 import { NotificationPrefsProvider } from "@/components/chat/prefs/notification-prefs-provider";
 import { NotificationsBlocked } from "@/components/chat/prefs/notifications-blocked";
 import { NotificationsCard } from "@/components/chat/prefs/notifications-card";

@@ -52,7 +52,7 @@ npm exec --yes --package bun@1.3.14 -- bun run test -- --force
 For the focused persistence and conflict checks:
 
 ```sh
-npm exec --yes --package bun@1.3.14 -- bun test ./packages/documents/tests ./apps/server/tests/document-worker.test.ts ./apps/server/tests/documents-api.integration.test.ts ./apps/server/tests/document-sync-api.integration.test.ts ./apps/server/tests/document-source-identity.integration.test.ts --timeout 30000
+npm exec --yes --package bun@1.3.14 -- bun test ./packages/documents/tests ./apps/server/tests/documents/document-worker.test.ts ./apps/server/tests/documents/documents-api.integration.test.ts ./apps/server/tests/documents/document-sync-api.integration.test.ts ./apps/server/tests/documents/document-source-identity.integration.test.ts --timeout 30000
 ```
 
 The Chrome regressions are `apps/web/e2e/design-specs/files-editor.spec.ts` and `document-persistence.spec.ts`. They use controlled API responses for reproducible UI failures; the live Slack evidence is separate.

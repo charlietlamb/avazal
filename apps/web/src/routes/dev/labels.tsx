@@ -3,7 +3,7 @@ import {
   LABEL_SETTINGS_STATES,
   type LabelSettingsState,
 } from "@/components/dev/dev-states";
-import { LabelSettingsPreview } from "@/components/dev/label-settings-preview";
+import { LabelSettingsPreview } from "@/components/dev/settings/label-settings-preview";
 import {
   type LabelSearch,
   type LabelSearchInput,

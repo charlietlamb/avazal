@@ -10,9 +10,9 @@ import type {
   LabelEditTarget,
   LabelSettingsActions,
 } from "@/labels/label-settings-state";
-import { createLabel, deleteLabel, updateLabel } from "@/mail/labels-api";
-import { labelsQuery, refreshMail } from "@/mail/mail-queries";
-import type { SettingsQuery } from "@/settings/settings-query";
+import { createLabel, deleteLabel, updateLabel } from "@/mail/api/labels-api";
+import { labelsQuery, refreshMail } from "@/mail/data/mail-queries";
+import type { SettingsQuery } from "@/settings/api/settings-query";
 
 export function useLabelSettings(): {
   readonly actions: LabelSettingsActions;

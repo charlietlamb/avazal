@@ -4,9 +4,9 @@ import { DESKTOP_READ_ID } from "@avazal/schema/desktop/bridge";
 import { ServerUnreachable } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { net, protocol } from "electron";
-import { absorbCookies, apiHeaders, sessionIdentity } from "./api-session";
-import type { CookieJar } from "./cookie-jar";
-import type { MediaCache } from "./media-cache";
+import { absorbCookies, apiHeaders, sessionIdentity } from "./auth/api-session";
+import type { CookieJar } from "./auth/cookie-jar";
+import type { MediaCache } from "./media/media-cache";
 import { readController } from "./read-cancellation";
 
 const APP_SCHEME = "app";

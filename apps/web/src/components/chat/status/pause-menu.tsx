@@ -11,13 +11,13 @@ import {
   DND_LABEL,
   dndEndLabel,
   dndUntil,
-} from "@/chat/dnd-durations";
+} from "@/chat/view/dnd-durations";
 import {
   useChatDirectory,
   useServiceLabel,
-} from "@/components/chat/chat-context";
+} from "@/components/chat/shell/chat-context";
 import { PausedTrigger } from "@/components/chat/status/paused-trigger";
-import { AccountBellIcon } from "@/components/shell/account-menu-icons";
+import { AccountBellIcon } from "@/components/shell/account/account-menu-icons";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const GAP_PAST_MENU = 10;

@@ -3,7 +3,7 @@ import { it } from "@avazal/testing/effect-test";
 import { ConfigProvider, Effect, Option } from "effect";
 import { apiClient, apiWithoutWorker } from "./api-client";
 import { entitle } from "./test-billing";
-import { authSession, signUpAndOpen } from "./worker-harness";
+import { authSession, signUpAndOpen } from "./worker/worker-harness";
 
 const ROUTINE_ID = "trig_test";
 const ROUTINE_TOKEN = "sk-ant-oat01-test";

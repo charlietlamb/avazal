@@ -6,9 +6,9 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
-import { useServiceLabel } from "@/components/chat/chat-context";
 import { DotsIcon } from "@/components/chat/chat-icons";
-import { useMessageActions } from "@/components/chat/message-actions-context";
+import { useMessageActions } from "@/components/chat/message/message-actions-context";
+import { useServiceLabel } from "@/components/chat/shell/chat-context";
 
 export function SentMessageMenu({
   message,

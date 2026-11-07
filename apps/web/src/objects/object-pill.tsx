@@ -15,7 +15,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { ProviderMark } from "@/components/chat/provider-mark";
+import { ProviderMark } from "@/components/chat/sources/provider-mark";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { objectKind, providerNoun } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";

@@ -4,17 +4,17 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { List } from "@avazal/ui/components/list/list";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { workspacesQuery } from "@/chat/chat-queries";
-import { signInToSlack, turnOffFullSync } from "@/chat/slack-sign-in";
-import { useSlackSession } from "@/chat/use-slack-session";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { SettingsNotice } from "@/components/settings/settings-notice";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { signInToSlack, turnOffFullSync } from "@/chat/connect/slack-sign-in";
+import { useSlackSession } from "@/chat/connect/use-slack-session";
+import { workspacesQuery } from "@/chat/data/chat-queries";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { SettingsNotice } from "@/components/settings/layout/settings-notice";
+import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { ResetSidebarRow } from "@/components/settings/slack/reset-sidebar-row";
-import { desktop } from "@/lib/desktop";
-import { fullSyncRowView } from "@/settings/full-sync-row";
+import { desktop } from "@/lib/desktop/desktop";
+import { fullSyncRowView } from "@/settings/slack-import/full-sync-row";
 
 const ACTION_LABEL = {
   turn_on: "Turn on",

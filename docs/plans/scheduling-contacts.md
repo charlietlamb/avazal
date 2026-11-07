@@ -49,7 +49,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
   - [ ] Thread A touches `packages/google-sync`, `packages/calendar`, `packages/gmail-fake`, `packages/mail/src/services/{sync-mailbox,push-changes,renew-watch,sweep-stale}.ts`, `apps/server/src/routes/{calendar,webhooks}`, `apps/web/src/calendar`.
   - [ ] Thread B touches `packages/schema/src/mail/sending/deliverability.ts`, `packages/auth`, `packages/scheduling/src/preferences*`, `apps/web/src/settings`.
   - [ ] Thread C touches `packages/scheduling/src/domain` and `packages/scheduling/src/services/availability.ts` only.
-  - [ ] Thread D touches `packages/contacts`, `apps/server/src/routes/contacts`, `apps/web/src/contacts`, and the two caller files it migrates (`packages/ai/src/domain/thread-rows.ts`, `apps/web/src/mail/compose-recipients.ts`).
+  - [ ] Thread D touches `packages/contacts`, `apps/server/src/routes/contacts`, `apps/web/src/contacts`, and the two caller files it migrates (`packages/ai/src/domain/thread-rows.ts`, `apps/web/src/mail/compose/compose-recipients.ts`).
   - [ ] Thread E touches `packages/ai/src/domain/{check-draft,prompt,meeting-request}.ts`, `packages/scheduling/src/services/{holds,proposals}.ts`, and the draft UI.
   - [ ] Shared append-only files are `apps/server/src/routes/api.ts`, `apps/server/src/app.ts`, `packages/db/src/schema.ts` and the Drizzle migration folder. Each owner rebases and runs `bun run db:generate` right before merge so migration numbers never collide.
 - [ ] Hold the review gate. SC-4, SC-5, SC-7, SC-8, SC-9, SC-13 and SC-14 change an interaction. They wait for Charlie's review in chat with screenshots and a video before merge.
@@ -140,7 +140,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 **Files.**
 
 - [ ] Edit `packages/schema/src/mail/sending/deliverability.ts`, `packages/schema/tests/mail/sending/deliverability.test.ts`.
-- [ ] Edit `apps/web/src/settings/update-permissions.ts` and the Mailboxes permissions rows.
+- [ ] Edit `apps/web/src/settings/members/update-permissions.ts` and the Mailboxes permissions rows.
 
 **Build.**
 
@@ -265,7 +265,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] `packages/calendar/tests/event-time.test.ts` and `calendar-event.test.ts`. Run `bun test packages/calendar`.
-- [ ] `packages/calendar/tests/calendar-sync.integration.test.ts` and `apps/server/tests/calendar-webhook.integration.test.ts`. Run `bun run test:integration`.
+- [ ] `packages/calendar/tests/calendar-sync.integration.test.ts` and `apps/server/tests/calendar/calendar-webhook.integration.test.ts`. Run `bun run test:integration`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `Devin testing agent` at the PR head, per the boot recipe.
 
@@ -321,7 +321,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] `packages/scheduling/tests/preferences.test.ts` and `packages/ai/tests/prompts/prompt.test.ts`. Run `bun test packages/scheduling packages/ai`.
-- [ ] `apps/server/tests/scheduling-preferences.integration.test.ts` round-trips `GET` and `PUT /v1/scheduling/preferences`. Run `bun run test:integration`.
+- [ ] `apps/server/tests/calendar/scheduling-preferences.integration.test.ts` round-trips `GET` and `PUT /v1/scheduling/preferences`. Run `bun run test:integration`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `Devin testing agent` at the PR head, per the boot recipe.
 
@@ -368,7 +368,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 
 **Build.**
 
-- [ ] Red. `apps/server/tests/calendar-api.integration.test.ts` asserts `GET /v1/calendar/events?from&to` returns events in the viewer's time zone order, hides events from unselected calendars, and never returns another account's events. Web tests assert the day pane renders an all-day "Ben out" chip and a timed block at the right offset.
+- [ ] Red. `apps/server/tests/calendar/calendar-api.integration.test.ts` asserts `GET /v1/calendar/events?from&to` returns events in the viewer's time zone order, hides events from unselected calendars, and never returns another account's events. Web tests assert the day pane renders an all-day "Ben out" chip and a timed block at the right offset.
 - [ ] Add the `calendar` HTTP API group in `@avazal/schema` with `listEvents`, `listCalendars` and `selectCalendars`. Handlers stay thin and call repository methods through one `CalendarReads` service.
 - [ ] Build the week view and the thread day pane. They refetch on `calendar.changed` hints.
 
@@ -378,7 +378,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `apps/server/tests/calendar-api.integration.test.ts`. Run `bun run test:integration`.
+- [ ] `apps/server/tests/calendar/calendar-api.integration.test.ts`. Run `bun run test:integration`.
 - [ ] `apps/web/src/calendar/*.test.tsx`. Run `bun test apps/web`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `Devin testing agent` at the PR head, per the boot recipe.
@@ -822,7 +822,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 **Files.**
 
 - [ ] Create `apps/server/src/routes/contacts/search.ts`, `packages/contacts/src/domain/search-rank.ts`.
-- [ ] Edit `apps/web/src/mail/compose-recipients.ts`, `apps/web/src/components/mail/recipient-row.tsx`.
+- [ ] Edit `apps/web/src/mail/compose/compose-recipients.ts`, `apps/web/src/components/mail/compose/recipients/recipient-row.tsx`.
 
 **Build.**
 
@@ -836,8 +836,8 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `packages/contacts/tests/search-rank.test.ts` and `apps/web/src/mail/compose-recipients.test.ts`. Run `bun test packages/contacts apps/web`.
-- [ ] `apps/server/tests/contacts-search.integration.test.ts`. Run `bun run test:integration`.
+- [ ] `packages/contacts/tests/search-rank.test.ts` and `apps/web/src/mail/compose/compose-recipients.test.ts`. Run `bun test packages/contacts apps/web`.
+- [ ] `apps/server/tests/contacts/contacts-search.integration.test.ts`. Run `bun run test:integration`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `Devin testing agent` at the PR head, per the boot recipe.
 
@@ -894,7 +894,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] `apps/web/src/contacts/*.test.tsx`. Run `bun test apps/web`.
-- [ ] `apps/server/tests/contacts-api.integration.test.ts`. Run `bun run test:integration`.
+- [ ] `apps/server/tests/contacts/contacts-api.integration.test.ts`. Run `bun run test:integration`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `Devin testing agent` at the PR head, per the boot recipe.
 

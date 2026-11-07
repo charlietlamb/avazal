@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
-import { conversationTitle } from "@/chat/chat-directory";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { ConversationBar } from "@/components/chat/conversation-bar";
+import { conversationTitle } from "@/chat/directory/chat-directory";
+import { ConversationBar } from "@/components/chat/conversation-bar/conversation-bar";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function UntitledHeader({
   conversation,

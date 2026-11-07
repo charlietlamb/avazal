@@ -13,11 +13,11 @@ import {
   REMINDER_PRESETS,
   reminderAt,
   reminderLabel,
-} from "@/chat/later-reminders";
-import { dayClock } from "@/chat/saved-time";
-import { useChatDirectory } from "@/components/chat/chat-context";
+} from "@/chat/later/later-reminders";
+import { dayClock } from "@/chat/saved/saved-time";
 import { ReminderIcon } from "@/components/chat/chat-icons";
-import { SendTimeDialog } from "@/components/mail/send-time-dialog";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { SendTimeDialog } from "@/components/mail/sending/send-time-dialog";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 export function ReminderMenu({

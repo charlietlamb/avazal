@@ -4,13 +4,13 @@ import {
   toggleCommandMenu,
 } from "@/command-menu/command-menu-state";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
-import type { CommandId } from "@/mail/keymap";
-import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
-import { SCHEDULED_VIEW } from "@/mail/mail-view";
-import { useMailUiDispatch } from "@/mail/use-mail-ui";
-import { stepTab } from "@/tabs/tab-list";
-import { openTabs } from "@/tabs/tab-store";
-import { useOpenTab } from "@/tabs/use-open-tab";
+import type { CommandId } from "@/mail/commands/keymap";
+import { type MailTarget, patchSearch } from "@/mail/state/mail-navigation";
+import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
+import { useMailUiDispatch } from "@/mail/state/use-mail-ui";
+import { stepTab } from "@/tabs/bar/tab-list";
+import { useOpenTab } from "@/tabs/navigation/use-open-tab";
+import { openTabs } from "@/tabs/store/tab-store";
 
 const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
   "compose.open": { compose: "new" },

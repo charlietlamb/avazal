@@ -1,10 +1,13 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
 import { useEffect, useEffectEvent } from "react";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { RecordStrip } from "@/components/settings/sending-health/record-strip";
-import { SettingsLane } from "@/components/settings/settings-lane";
 import { startPermissionUpdate } from "@/errors/show-error-toast";
-import { type PendingSetup, postmasterCopy } from "@/settings/postmaster-view";
+import {
+  type PendingSetup,
+  postmasterCopy,
+} from "@/settings/health/postmaster-view";
 
 const VERIFY_EVERY_MS = 15_000;
 

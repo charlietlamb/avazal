@@ -1,7 +1,7 @@
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
 import { useNotificationPrefs } from "@/components/chat/prefs/notification-prefs-context";
-import { SettingsLane } from "@/components/settings/settings-lane";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 
 export function DesktopNotificationsRow() {
   const { actions, state } = useNotificationPrefs();

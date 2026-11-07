@@ -1,9 +1,9 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { useChatDirectory } from "@/components/chat/chat-context";
 import { ACTION_ROW } from "@/components/chat/details/action-row-class";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function LinkOutRow({
   children,

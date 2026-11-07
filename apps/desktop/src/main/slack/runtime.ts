@@ -1,19 +1,19 @@
 import { Effect, Layer, ManagedRuntime, Option } from "effect";
-import { SlackImportLive } from "./import";
-import type { ImportApi } from "./import-api";
-import { SlackPacerLive } from "./pacer";
-import { channelSectionsTask } from "./slack-channel-sections";
-import { followedThreadsTask } from "./slack-followed-threads";
-import { FAILED_RESPONSE } from "./slack-http";
-import { SlackListCommentsLive } from "./slack-list-comments";
-import { SlackListViewsLive } from "./slack-list-views";
-import { SlackLiveLayer } from "./slack-live";
-import { SlackSendLive } from "./slack-send";
-import { slackSocketLayer } from "./slack-socket";
-import { SlackTransport } from "./slack-transport";
-import { slackSnapshotSyncLayer } from "./snapshot-sync";
+import { SlackImportLive } from "./import/import";
+import type { ImportApi } from "./import/import-api";
+import { slackSnapshotSyncLayer } from "./import/sync/snapshot-sync";
+import { SlackLiveLayer } from "./live/slack-live";
+import { slackSocketLayer } from "./live/slack-socket";
+import { SlackPacerLive } from "./transport/pacer";
+import { FAILED_RESPONSE } from "./transport/slack-http";
+import { SlackTransport } from "./transport/slack-transport";
+import { SlackWebLive } from "./transport/web-api";
 import type { SlackView } from "./view";
-import { SlackWebLive } from "./web-api";
+import { channelSectionsTask } from "./views/slack-channel-sections";
+import { followedThreadsTask } from "./views/slack-followed-threads";
+import { SlackListCommentsLive } from "./views/slack-list-comments";
+import { SlackListViewsLive } from "./views/slack-list-views";
+import { SlackSendLive } from "./views/slack-send";
 
 const lookup = (run: () => Promise<string | null>) =>
   Effect.tryPromise(run).pipe(

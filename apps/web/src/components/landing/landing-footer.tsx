@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { FADE_LINK } from "@/lib/link-classes";
+import { FADE_LINK } from "@/lib/links/link-classes";
 
 const FOOTER_LINK = cn(FADE_LINK, "text-muted-foreground");
 

@@ -11,7 +11,7 @@ import { CUSTOM_THEMES } from "@avazal/ui/lib/theme/theme-list";
 import type { ThemeChoice } from "@avazal/ui/lib/theme/themes";
 import { ThemeSwatch } from "@/components/settings/appearance/theme-swatch";
 import { useThemeChoice } from "@/components/settings/appearance/use-theme-choice";
-import { SETTINGS_SELECT_TRIGGER } from "@/components/settings/option-select";
+import { SETTINGS_SELECT_TRIGGER } from "@/components/settings/forms/option-select";
 
 const BASE_OPTIONS = [
   { label: "System", value: "system" },

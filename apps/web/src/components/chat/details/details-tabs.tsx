@@ -1,6 +1,6 @@
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { LightningIcon, RobotIcon } from "@phosphor-icons/react";
-import type { DetailsTab } from "@/chat/chat-view";
+import type { DetailsTab } from "@/chat/view/chat-view";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { DetailsTabLink } from "@/components/chat/details/details-tab-link";
 

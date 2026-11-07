@@ -1,7 +1,7 @@
 import { formatSize } from "@avazal/schema/mail/content/attachment";
 import { Lightbox } from "@avazal/ui/components/lightbox/lightbox";
 import { useEffect, useState } from "react";
-import type { ComposerAttachment } from "@/chat/composer/composer-state";
+import type { ComposerAttachment } from "@/chat/composer/editor/composer-state";
 
 const STAGE_MEDIA =
   "h-auto max-h-full w-auto max-w-full rounded-md object-contain";

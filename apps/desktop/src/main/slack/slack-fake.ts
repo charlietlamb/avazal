@@ -12,9 +12,12 @@ import type {
 import type { FollowedThreadsSnapshot } from "@avazal/schema/chat/sidebar/followed-threads";
 import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
 import { Effect, Layer, Option } from "effect";
-import { ImportApi } from "./import-api";
-import { ImportRejected } from "./import-api-errors";
-import { type SlackResponse, SlackTransport } from "./slack-transport";
+import { ImportApi } from "./import/import-api";
+import { ImportRejected } from "./import/import-api-errors";
+import {
+  type SlackResponse,
+  SlackTransport,
+} from "./transport/slack-transport";
 
 const ok = (json: unknown): SlackResponse => ({
   ok: true,

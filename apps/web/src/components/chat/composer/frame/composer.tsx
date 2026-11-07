@@ -1,0 +1,55 @@
+import { ComposerAttachments } from "@/components/chat/composer/attachments/composer-attachments";
+import { ComposerAlsoSend } from "@/components/chat/composer/composer-also-send";
+import { ComposerBody } from "@/components/chat/composer/frame/composer-body";
+import { ComposerCard } from "@/components/chat/composer/frame/composer-card";
+import { ComposerFooter } from "@/components/chat/composer/frame/composer-footer";
+import { ComposerFrame } from "@/components/chat/composer/frame/composer-frame";
+import { ComposerHeader } from "@/components/chat/composer/frame/composer-header";
+import { ComposerHeaderAction } from "@/components/chat/composer/frame/composer-header-action";
+import { ComposerHint } from "@/components/chat/composer/frame/composer-hint";
+import { ComposerInput } from "@/components/chat/composer/frame/composer-input";
+import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
+import { ComposerSpacer } from "@/components/chat/composer/frame/composer-spacer";
+import { ComposerSchedule } from "@/components/chat/composer/schedule/composer-schedule";
+import { ComposerScheduled } from "@/components/chat/composer/schedule/composer-scheduled";
+import { ComposerWaiting } from "@/components/chat/composer/schedule/composer-waiting";
+import { ComposerSuggestions } from "@/components/chat/composer/suggestions/composer-suggestions";
+import { ComposerCancel } from "@/components/chat/composer/toolbar/composer-cancel";
+import { ComposerEmoji } from "@/components/chat/composer/toolbar/composer-emoji";
+import { ComposerLink } from "@/components/chat/composer/toolbar/composer-link";
+import { ComposerMore } from "@/components/chat/composer/toolbar/composer-more";
+import { ComposerPlus } from "@/components/chat/composer/toolbar/composer-plus";
+import { ComposerSave } from "@/components/chat/composer/toolbar/composer-save";
+import { ComposerSnippet } from "@/components/chat/composer/toolbar/composer-snippet";
+import { ComposerSubmit } from "@/components/chat/composer/toolbar/composer-submit";
+import { ComposerToolbar } from "@/components/chat/composer/toolbar/composer-toolbar";
+import { ComposerEditCard } from "@/components/chat/composer/variants/composer-edit-card";
+
+export const Composer = {
+  AlsoSend: ComposerAlsoSend,
+  Attachments: ComposerAttachments,
+  Body: ComposerBody,
+  Cancel: ComposerCancel,
+  Card: ComposerCard,
+  EditCard: ComposerEditCard,
+  Emoji: ComposerEmoji,
+  Footer: ComposerFooter,
+  Frame: ComposerFrame,
+  Header: ComposerHeader,
+  HeaderAction: ComposerHeaderAction,
+  Hint: ComposerHint,
+  Input: ComposerInput,
+  Link: ComposerLink,
+  More: ComposerMore,
+  Plus: ComposerPlus,
+  Provider: ComposerProvider,
+  Save: ComposerSave,
+  Schedule: ComposerSchedule,
+  Scheduled: ComposerScheduled,
+  Snippet: ComposerSnippet,
+  Spacer: ComposerSpacer,
+  Submit: ComposerSubmit,
+  Suggestions: ComposerSuggestions,
+  Toolbar: ComposerToolbar,
+  Waiting: ComposerWaiting,
+};

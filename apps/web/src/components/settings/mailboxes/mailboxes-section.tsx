@@ -3,26 +3,26 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { MailboxRow } from "@/components/settings/mailboxes/mailbox-row";
 import { DkimSetupCards } from "@/components/settings/sending-health/dkim-setup-card";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
 import { connectToast, permissionToast } from "@/errors/connect-copy";
 import { startGmailConnect } from "@/errors/show-error-toast";
-import { PLACEHOLDER_MAILBOX } from "@/settings/mailbox-row";
 import {
   mailboxesQuery,
   sendingHealthQuery,
-} from "@/settings/settings-queries";
+} from "@/settings/api/settings-queries";
+import { PLACEHOLDER_MAILBOX } from "@/settings/mailboxes/mailbox-row";
 import {
   type ConnectFailure,
   useConnectResultToast,
-} from "@/settings/use-connect-result-toast";
+} from "@/settings/mailboxes/use-connect-result-toast";
 import {
   useMailboxActions,
   useReimporting,
-} from "@/settings/use-mailbox-actions";
+} from "@/settings/mailboxes/use-mailbox-actions";
 
 function MailboxesCard({
   mailboxes,

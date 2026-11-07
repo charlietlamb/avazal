@@ -19,8 +19,8 @@ import {
   PaperclipIcon,
   UserIcon,
 } from "@phosphor-icons/react";
-import { localDateFromKey } from "@/calendar/calendar-layout";
-import { displaySubject } from "@/mail/thread-row-text";
+import { localDateFromKey } from "@/calendar/layout/calendar-layout";
+import { displaySubject } from "@/mail/threads/thread-row-text";
 
 type Tag = ObjectSummary["_tag"];
 

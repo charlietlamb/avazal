@@ -3,7 +3,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { Option, Schema } from "effect";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { ApiError, apiErrorBody, hasStatus, request } from "@/lib/api";
+import { ApiError, apiErrorBody, hasStatus, request } from "@/lib/network/api";
 
 const DEV_SIGN_IN_PATH = "/api/dev/sign-in";
 const MAIL_HOME = "/";

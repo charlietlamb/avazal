@@ -1,8 +1,8 @@
 import type { ChatOrg, Member } from "@avazal/schema/chat/chat";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
-import { MemberLink } from "@/components/chat/member-link";
-import { OrgBadge } from "@/components/chat/org-badge";
+import { MemberLink } from "@/components/chat/members/member-link";
+import { OrgBadge } from "@/components/chat/workspace/org-badge";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 
 export function MemberRow({

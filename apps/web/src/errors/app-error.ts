@@ -31,8 +31,8 @@ import {
 import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { Option, Schema } from "effect";
 import { fromStatus, type Received } from "@/errors/app-error-status";
-import { ApiError } from "@/lib/api";
-import { AuthRequestError } from "@/lib/auth-result";
+import { AuthRequestError } from "@/lib/auth/auth-result";
+import { ApiError } from "@/lib/network/api";
 
 const Context = {
   message: Schema.NullOr(Schema.String),

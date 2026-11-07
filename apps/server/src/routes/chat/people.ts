@@ -16,7 +16,7 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Schema } from "effect";
 import { found } from "../../http/api-errors";
 import { answered } from "./chat-errors";
-import { journaled } from "./operation";
+import { journaled } from "./messages/operation";
 
 export const ChatPeopleApiLive = HttpApiBuilder.group(
   AvazalApi,

@@ -2,7 +2,7 @@ import { DropdownMenuSubTrigger } from "@avazal/ui/components/overlays/dropdown-
 import {
   AccountBellOffIcon,
   AccountChevronIcon,
-} from "@/components/shell/account-menu-icons";
+} from "@/components/shell/account/account-menu-icons";
 
 export function PausedTrigger({ until }: { readonly until: string }) {
   return (

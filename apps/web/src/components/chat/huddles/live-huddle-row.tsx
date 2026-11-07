@@ -3,11 +3,11 @@ import { List } from "@avazal/ui/components/list/list";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { durationLabel, liveLine } from "@/chat/huddle-text";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { durationLabel, liveLine } from "@/chat/messages/huddle-text";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ConversationLane } from "@/components/chat/conversation-lane";
+import { ConversationLane } from "@/components/chat/conversation/conversation-lane";
 import { HuddleFaces } from "@/components/chat/huddles/huddle-faces";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ProviderAnchor } from "@/components/chat/surfaces/provider-anchor";
 import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 

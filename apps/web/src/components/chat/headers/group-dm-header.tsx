@@ -3,13 +3,13 @@ import {
   conversationTitle,
   firstName,
   memberSpeaker,
-} from "@/chat/chat-directory";
-import { ChatAvatar } from "@/components/chat/chat-avatar";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { ConversationBar } from "@/components/chat/conversation-bar";
+} from "@/chat/directory/chat-directory";
+import { GroupConversationMenu } from "@/components/chat/conversation/group-conversation-menu";
+import { ConversationBar } from "@/components/chat/conversation-bar/conversation-bar";
 import { CONVERSATION_BAR_BUTTON } from "@/components/chat/conversation-bar/conversation-bar-button";
-import { GroupConversationMenu } from "@/components/chat/group-conversation-menu";
 import type { ConversationHeaderProps } from "@/components/chat/headers/header-props";
+import { ChatAvatar } from "@/components/chat/members/chat-avatar";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function GroupDmHeader({
   conversation,

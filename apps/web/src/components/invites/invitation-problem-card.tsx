@@ -2,7 +2,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { Link } from "@tanstack/react-router";
 import { InvitationHeading } from "@/components/invites/invitation-heading";
 import { startGoogleSignIn } from "@/errors/show-error-toast";
-import type { InvitationProblem } from "@/settings/invitation-problem";
+import type { InvitationProblem } from "@/settings/members/invitation-problem";
 
 export function InvitationProblemCard({
   problem,

@@ -1,8 +1,8 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { memo } from "react";
-import { useChatDisplay } from "@/chat/chat-display";
-import { Message } from "@/components/chat/message";
-import { streamInset } from "@/components/chat/message/message-inset";
+import { useChatDisplay } from "@/chat/view/chat-display";
+import { streamInset } from "@/components/chat/message/layout/message-inset";
+import { Message } from "@/components/chat/message/message";
 
 export const StreamMessage = memo(function StreamMessage({
   continued,

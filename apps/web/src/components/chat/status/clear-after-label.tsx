@@ -3,8 +3,8 @@ import {
   CLEAR_AFTER_LABEL,
   type ClearAfter,
   statusExpiresAt,
-} from "@/chat/status-presets";
-import { useChatDirectory } from "@/components/chat/chat-context";
+} from "@/chat/status/status-presets";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { untilLabel } from "@/components/chat/status/status-time";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 

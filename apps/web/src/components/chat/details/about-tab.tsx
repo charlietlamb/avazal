@@ -2,11 +2,14 @@ import type { ConversationDetail } from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
-import { createdLine } from "@/chat/channel-admin";
-import { type EditField, openChannelDialog } from "@/chat/channel-dialogs";
-import { isChannel } from "@/chat/chat-directory";
+import { createdLine } from "@/chat/channels/channel-admin";
+import {
+  type EditField,
+  openChannelDialog,
+} from "@/chat/channels/channel-dialogs";
+import { isChannel } from "@/chat/directory/chat-directory";
 import { CaretDownIcon } from "@/components/chat/channels/channel-icons";
-import { copyConversationLink } from "@/components/chat/channels/conversation-commands";
+import { copyConversationLink } from "@/components/chat/channels/menus/conversation-commands";
 import { LinkIcon } from "@/components/chat/chat-icons";
 import { EditButton } from "@/components/chat/details/edit-button";
 import { NameRow } from "@/components/chat/details/name-row";

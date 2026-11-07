@@ -15,7 +15,7 @@ Status (2026-11-05):
 | Browser notification, chat | Same hook, `new Notification` in the page | same |
 | Reminders (Later) | Renderer `setInterval` every 15 s over the cached Later list. Native if allowed, otherwise a toast | `apps/web/src/chat/use-later-reminders.ts` |
 | In-app toast | Reminder fallback only | `chat-toasts.tsx` `showChatReminder` |
-| Desktop notification, mail ("N new emails need a reply") | Renderer diff of `counts.needs_reply`, only while the mail sidebar or calendar is mounted and the window is unfocused | `apps/web/src/lib/use-desktop-attention.ts` |
+| Desktop notification, mail ("N new emails need a reply") | Renderer diff of `counts.needs_reply`, only while the mail sidebar or calendar is mounted and the window is unfocused | `apps/web/src/lib/desktop/use-desktop-attention.ts` |
 | Dock badge | Renderer sums the cached sidebar rows and inbox counts after each query success, then IPC `setBadge` | `lib/use-desktop-badge.ts`, `lib/desktop-badge.ts` |
 | Unread badges in the sidebar and tabs | Server SQL at read time (`sidebar-unread.ts`), refetched after hints | `chat-feed.ts` `staleKeys` |
 | Activity tab | Server query at read time (`activity.ts`), refetched after hints | `activityQuery` |

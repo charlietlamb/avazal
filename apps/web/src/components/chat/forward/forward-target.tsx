@@ -1,15 +1,15 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
+import { useListCursor } from "@/chat/commands/use-list-cursor";
 import {
   conversationTitle,
   conversationWithId,
   isChannel,
   type Members,
-} from "@/chat/chat-directory";
-import { useListCursor } from "@/chat/use-list-cursor";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { useForward } from "@/components/chat/composer/forward-context";
+} from "@/chat/directory/chat-directory";
+import { useForward } from "@/components/chat/composer/forward/forward-context";
 import { TargetRow } from "@/components/chat/forward/target-row";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const SUGGESTIONS = 6;
 

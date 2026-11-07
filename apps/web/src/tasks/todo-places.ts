@@ -1,5 +1,5 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import { createStore } from "@/lib/external-store";
+import { createStore } from "@/lib/storage/external-store";
 
 export interface TodoPlace {
   readonly itemId: ExternalId | null;

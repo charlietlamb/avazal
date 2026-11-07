@@ -3,16 +3,16 @@ import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useEffect, useRef, useState } from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
-import { useCommandMenuContents } from "@/command-menu/command-sources";
-import { COMMAND_MENU_PLACEHOLDER } from "@/components/shell/command-menu";
+import { useCommandMenuContents } from "@/command-menu/sources/command-sources";
+import { COMMAND_MENU_PLACEHOLDER } from "@/components/shell/command-menu/command-menu";
 import {
   CommandMenuFooter,
   type CommandMenuHint,
-} from "@/components/shell/command-menu-footer";
-import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
-import { CommandMenuResults } from "@/components/shell/command-menu-results";
-import { CommandMenuTabs } from "@/components/shell/command-menu-tabs";
-import { useCommandMenu } from "@/components/shell/use-command-menu";
+} from "@/components/shell/command-menu/command-menu-footer";
+import { MenuSearchGlyph } from "@/components/shell/command-menu/command-menu-glyphs";
+import { CommandMenuResults } from "@/components/shell/command-menu/command-menu-results";
+import { CommandMenuTabs } from "@/components/shell/command-menu/command-menu-tabs";
+import { useCommandMenu } from "@/components/shell/command-menu/use-command-menu";
 
 const HINTS: readonly CommandMenuHint[] = [
   { keys: "↑↓", label: "Move" },

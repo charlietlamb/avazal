@@ -76,7 +76,7 @@ The real server and web app ran locally against the Gmail fake, with live Jev an
 | `HydrateMessages` enqueues `Classify` after commit, sweep re-enqueues unclassified mail | `packages/ai/tests/pipeline/pipeline.integration.test.ts`, `ready-sweep.integration.test.ts` |
 | Crash between commit and enqueue recovered by the sweep | `pipeline.integration.test.ts` |
 | Classification row and `message.classified` in one transaction, duplicate jobs idempotent | `classify.integration.test.ts` |
-| Skip inbox and tab moves write a sender override and reclassify, override skips Jev | `classify.integration.test.ts`, `apps/server/tests/inbox.integration.test.ts`, live run below |
+| Skip inbox and tab moves write a sender override and reclassify, override skips Jev | `classify.integration.test.ts`, `apps/server/tests/mail/inbox.integration.test.ts`, live run below |
 | Standard `mail-ai` queue and DLQ in LocalStack and `infra/server.sh` | `packages/jobs/tests/standard-queue.integration.test.ts`, `docker/localstack/resources.json` |
 | A question lands in Needs reply, a payout in Updates, skip inbox keeps the next one out | `media/ai/02-needs-reply-draft-two-gaps.jpg`, `media/ai/08-updates-skip-inbox.jpg`, live run classified the next Stripe payout as `override` with no Jev call |
 | Golden-set bars | classification scorecard above |
@@ -86,7 +86,7 @@ The real server and web app ran locally against the Gmail fake, with live Jev an
 
 | Requirement | Evidence |
 |---|---|
-| Name, description, color, up to 10, seeded Investors, Customers, Intros | `packages/ai/tests/labels/smart-labels.integration.test.ts`, `apps/server/tests/labels.integration.test.ts` |
+| Name, description, color, up to 10, seeded Investors, Customers, Intros | `packages/ai/tests/labels/smart-labels.integration.test.ts`, `apps/server/tests/mail/labels.integration.test.ts` |
 | One noul per label in the same Jev call, typed answers, 0.7 threshold | `packages/ai/tests/labels/label-questions.test.ts`, `smart-labels.integration.test.ts` "labels merged into one Jev request" |
 | All probabilities on the classification, thread shows the union | `smart-labels.integration.test.ts` |
 | Preview over the last 50 messages, 14-day backfill | `smart-labels.integration.test.ts`, `media/ai/09-hiring-preview.jpg` |

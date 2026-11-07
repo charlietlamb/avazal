@@ -1,11 +1,11 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
-import { appProfile } from "@/chat/app-profile";
-import { useDirectoryBackend } from "@/chat/directory-backend";
-import { profileQuery } from "@/chat/directory-queries";
-import { useCachedApp } from "@/chat/use-cached-app";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useDirectoryBackend } from "@/chat/directory/directory-backend";
+import { profileQuery } from "@/chat/directory/directory-queries";
+import { appProfile } from "@/chat/workspace/app-profile";
+import { useCachedApp } from "@/chat/workspace/use-cached-app";
 import { placeholderProfile } from "@/components/chat/directory/directory-placeholders";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export const useProfileSubject = (profileId: ExternalId) => {
   const backend = useDirectoryBackend();

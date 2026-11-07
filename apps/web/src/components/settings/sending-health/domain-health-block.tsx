@@ -4,7 +4,7 @@ import { HealthGroupList } from "@/components/settings/sending-health/health-gro
 import { PostmasterGroup } from "@/components/settings/sending-health/postmaster-group";
 import { useSendingHealth } from "@/components/settings/sending-health/sending-health-provider";
 import { WarmUpGroup } from "@/components/settings/sending-health/warm-up-group";
-import { HEALTH_GROUPS } from "@/settings/health-view";
+import { HEALTH_GROUPS } from "@/settings/health/health-view";
 
 export function DomainHealthBlock({
   health,

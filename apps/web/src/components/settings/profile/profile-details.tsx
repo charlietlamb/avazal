@@ -1,14 +1,14 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { SignOutIcon } from "@phosphor-icons/react";
-import { InlineTextRow } from "@/components/settings/inline-text-row";
-import { SettingsCard } from "@/components/settings/settings-card";
+import { InlineTextRow } from "@/components/settings/forms/inline-text-row";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { startSignOut } from "@/errors/show-error-toast";
 import type {
   InlineSaveState,
   InlineTextForm,
-} from "@/settings/use-inline-text-form";
+} from "@/settings/forms/use-inline-text-form";
 
 const NAME_MAX = 80;
 

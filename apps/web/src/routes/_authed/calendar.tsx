@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { localToday } from "@/calendar/calendar-layout";
-import { CalendarPage } from "@/calendar/calendar-page";
 import { prefetchAroundPlace } from "@/calendar/calendar-queries";
+import { localToday } from "@/calendar/layout/calendar-layout";
+import { CalendarPage } from "@/calendar/layout/calendar-page";
 import {
   calendarPlace,
   placeSearch,
   validateCalendarSearch,
-} from "@/calendar/calendar-search";
+} from "@/calendar/layout/calendar-search";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { queryClient } from "@/query-client";
 

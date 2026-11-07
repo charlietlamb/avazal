@@ -2,16 +2,16 @@ import type { SearchType } from "@avazal/schema/chat/api/search";
 import { Notice } from "@avazal/ui/components/notice/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
-import { queryTerms } from "@/chat/search-highlight";
-import { searchLookups } from "@/chat/search-lookups";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { queryTerms } from "@/chat/search/search-highlight";
+import { searchLookups } from "@/chat/search/search-lookups";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { ListEmpty } from "@/components/chat/home/list-empty";
-import { SearchFilterRow } from "@/components/chat/search/search-filter-row";
+import { SearchFilterRow } from "@/components/chat/search/filters/search-filter-row";
+import { SearchResults } from "@/components/chat/search/results/search-results";
 import { SearchHeader } from "@/components/chat/search/search-header";
-import { SearchResults } from "@/components/chat/search/search-results";
 import { SearchTabs } from "@/components/chat/search/search-tabs";
 import { useSearchScreen } from "@/components/chat/search/use-search-screen";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function SearchScreen({
   query,

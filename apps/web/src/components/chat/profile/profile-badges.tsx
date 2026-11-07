@@ -1,8 +1,8 @@
 import type { Member } from "@avazal/schema/chat/chat";
-import { isAppMember } from "@/chat/app-profile";
-import { externalOrg, orgsById } from "@/chat/channel-admin";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { OrgBadge } from "@/components/chat/org-badge";
+import { externalOrg, orgsById } from "@/chat/channels/channel-admin";
+import { isAppMember } from "@/chat/workspace/app-profile";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { OrgBadge } from "@/components/chat/workspace/org-badge";
 
 const accountNote = (member: Member) => {
   if (member.deleted) {

@@ -75,7 +75,7 @@ Behaviour, the same as Slack's own Save:
 - Person filters offer "me", saved to Slack as `viewer`.
 - In a browser there is no Slack session, so views stay local and Save view doesn't show.
 
-The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-list-views.ts`); `apps/desktop/src/main/slack/slack-list-views.ts` encodes it with `slackViewParams`. The Slack fake implements both methods and reads them back through `files.info`.
+The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-list-views.ts`); `apps/desktop/src/main/slack/views/slack-list-views.ts` encodes it with `slackViewParams`. The Slack fake implements both methods and reads them back through `files.info`.
 
 ## Layout (01, full-app-*)
 

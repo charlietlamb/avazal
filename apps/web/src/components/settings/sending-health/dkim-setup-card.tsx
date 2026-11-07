@@ -2,9 +2,9 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useStoredValue } from "@/lib/use-stored-value";
-import { missingDkimDomains } from "@/settings/health-view";
-import { sendingHealthQuery } from "@/settings/settings-queries";
+import { useStoredValue } from "@/lib/storage/use-stored-value";
+import { sendingHealthQuery } from "@/settings/api/settings-queries";
+import { missingDkimDomains } from "@/settings/health/health-view";
 
 function DkimCard({ domain }: { readonly domain: string }) {
   const { value, store } = useStoredValue(`avazal:dkim-card:${domain}`, "1");

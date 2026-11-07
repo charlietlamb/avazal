@@ -1,8 +1,8 @@
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { type LinkTarget, useOpenLink } from "@/chat/provider-links";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { type LinkTarget, useOpenLink } from "@/chat/connect/provider-links";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function LinkOutLabel({
   className,

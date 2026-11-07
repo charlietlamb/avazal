@@ -3,13 +3,13 @@ import {
   parseOrganizationRole,
 } from "@avazal/schema/access/org-permissions";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { RemoveMemberButton } from "@/components/settings/members/remove-member-button";
-import { SettingsLane } from "@/components/settings/settings-lane";
 import { ContactAvatar } from "@/contacts/contact-avatar";
-import { memberAccess } from "@/settings/member-access";
-import type { OrganizationMember } from "@/settings/settings-queries";
-import type { MemberActions } from "@/settings/use-members";
+import type { OrganizationMember } from "@/settings/api/settings-queries";
+import { memberAccess } from "@/settings/members/member-access";
+import type { MemberActions } from "@/settings/members/use-members";
 
 export function MemberRow({
   actions,

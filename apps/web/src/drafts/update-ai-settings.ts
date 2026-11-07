@@ -1,7 +1,7 @@
 import type { AiSettings } from "@avazal/schema/mail/ai";
 import type { QueryClient } from "@tanstack/react-query";
 import type { AiSettingsPatch } from "@/drafts/draft-settings-state";
-import { aiSettingsQuery } from "@/settings/settings-queries";
+import { aiSettingsQuery } from "@/settings/api/settings-queries";
 
 export const updateAiSettings =
   (

@@ -1,5 +1,5 @@
 import type { Notice } from "@avazal/schema/chat/notices/notice";
-import { desktop } from "@/lib/desktop";
+import { desktop } from "@/lib/desktop/desktop";
 
 type NotifyPermission = "granted" | "denied" | "default" | "unsupported";
 

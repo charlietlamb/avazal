@@ -4,10 +4,10 @@ import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { List } from "@avazal/ui/components/list/list";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
-import { dayClock } from "@/chat/saved-time";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { dayClock } from "@/chat/saved/saved-time";
 import { ReminderIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 export function ScheduledList({

@@ -6,7 +6,7 @@ import {
   SelectValue,
 } from "@avazal/ui/components/ui/select/select";
 import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
-import { ROLE_LABELS } from "@/settings/member-access";
+import { ROLE_LABELS } from "@/settings/members/member-access";
 
 const TRIGGER =
   "h-7.5 w-30 rounded-control px-2.5 font-normal text-ink-muted text-label leading-5 tracking-normal shadow-line hover:bg-selected hover:text-ink-secondary disabled:opacity-100 [&_svg]:size-3 [&_svg]:text-ink-faint";

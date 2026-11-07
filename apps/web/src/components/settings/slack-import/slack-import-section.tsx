@@ -1,15 +1,15 @@
 import type { ImportMode } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { List } from "@avazal/ui/components/list/list";
-import { OptionSelect } from "@/components/settings/option-select";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { SettingsNotice } from "@/components/settings/settings-notice";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { OptionSelect } from "@/components/settings/forms/option-select";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { SettingsNotice } from "@/components/settings/layout/settings-notice";
+import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { ChannelImportList } from "@/components/settings/slack-import/channel-import-list";
-import { useSlackImportActions } from "@/settings/use-slack-import-actions";
-import { useSlackImportData } from "@/settings/use-slack-import-data";
+import { useSlackImportActions } from "@/settings/slack-import/use-slack-import-actions";
+import { useSlackImportData } from "@/settings/slack-import/use-slack-import-data";
 
 const MODE_LABELS: Record<ImportMode, string> = {
   all: "All channels",

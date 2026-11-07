@@ -8,7 +8,7 @@ import {
 import { CalendarBlankIcon, ClockIcon } from "@phosphor-icons/react";
 import { format, isValid, parseISO } from "date-fns";
 import { useState } from "react";
-import { useActionScope } from "@/components/chat/block-actions";
+import { useActionScope } from "@/components/chat/blocks/block-actions";
 import type { ControlProps } from "@/components/chat/controls/control-props";
 import { CONTROL_FACE } from "@/components/chat/controls/select-styles";
 import { withValue } from "@/components/chat/controls/with-value";

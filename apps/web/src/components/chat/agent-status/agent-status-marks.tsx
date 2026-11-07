@@ -1,5 +1,5 @@
 import type { AgentStatusView } from "@/components/chat/agent-status/use-agent-status-views";
-import { ChatAvatar } from "@/components/chat/chat-avatar";
+import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 
 export function AgentStatusMarks({
   agents,

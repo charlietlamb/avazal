@@ -164,7 +164,7 @@ organization({
 }),
 ```
 
-`apps/web/src/lib/auth-client.ts`
+`apps/web/src/lib/auth/auth-client.ts`
 
 ```ts
 organizationClient({ ac, roles }),

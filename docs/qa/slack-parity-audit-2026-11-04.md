@@ -307,12 +307,12 @@ Effort: S (under a day), M (a few days), L (a week or more).
 11. **Slackbot messages are attributed to "App".** Evidence: `msg-rem01.png`. Area: `messageAuthor` for `USLACKBOT` and `USLACK`. Effort: S.
 12. **Canvas and list system rows are truncated.** "made updates to a canvas tab:" and "Shared this List:" carry no target, and the list card is missing. Evidence: `avazal-tabs-and-system-rows.png`. Area: `system-text.ts` (`tabbed_canvas_updated`, `canvas_sharing_message`). Effort: S.
 13. **Profile state from Slack never arrives.** Status, DND and title changes made in Slack don't show after refresh and reload. Area: user and profile refresh (needs `user_change` / `dnd_updated` events or a reconcile). Effort: M. Partly an artefact of no Events API locally; verify on staging.
-14. **Sidebar sections and mute from Slack aren't reflected.** Area: `apps/desktop/src/main/slack/slack-channel-sections.ts` (15-minute cadence), `use-conversation-muted.ts` (no producer of `muted`). Effort: M.
+14. **Sidebar sections and mute from Slack aren't reflected.** Area: `apps/desktop/src/main/slack/views/slack-channel-sections.ts` (15-minute cadence), `use-conversation-muted.ts` (no producer of `muted`). Effort: M.
 15. **Canvas emoji show as `:codes:` and profile cards vanish.** Evidence: `avazal-canvas-bottom.png`. Area: `editor-markdown.ts`, canvas nodes. Effort: S–M.
 16. **Wide Slack lists are clipped with no horizontal scroll.** Evidence: `avazal-list-tab.png`. Area: `components/tasks/task-table.tsx`. Effort: S.
 17. **Ctrl+Shift+C does not apply inline code on Linux.** Area: `editor-commands.ts`; the shortcut may collide with Electron's devtools inspector. Effort: S.
 18. **Search opens without focusing its input, and edited messages show stale text in results.** Evidence: `avazal-search-unfocused.png`. Area: `components/chat/search/*`, search index update on edit. Effort: S.
-19. **The desktop window disappeared once during the session.** The renderer target was gone while the main process stayed alive. This happened after an add-bookmark and delete-message sequence. Cause not confirmed, not reproduced. Collect crash logs (`Crashpad`) and add a `render-process-gone` handler that reopens the window. Area: `apps/desktop/src/main/window.ts`. Effort: M.
+19. **The desktop window disappeared once during the session.** The renderer target was gone while the main process stayed alive. This happened after an add-bookmark and delete-message sequence. Cause not confirmed, not reproduced. Collect crash logs (`Crashpad`) and add a `render-process-gone` handler that reopens the window. Area: `apps/desktop/src/main/window/window.ts`. Effort: M.
 
 ### P2: parity gaps
 

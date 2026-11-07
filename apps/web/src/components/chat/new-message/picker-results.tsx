@@ -2,8 +2,8 @@ import { MENU_ITEM, MENU_LABEL } from "@avazal/ui/lib/popup";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
-import type { PickerItem } from "@/chat/new-message-picker";
-import { MemberPhoto } from "@/components/chat/profile/member-photo";
+import type { PickerItem } from "@/chat/channels/new-message-picker";
+import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
 
 const SECTION: Readonly<Record<PickerItem["kind"], string>> = {
   person: "People",

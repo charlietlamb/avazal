@@ -5,7 +5,7 @@ import {
   PREVIEW_TEXT,
   PREVIEW_TITLE,
 } from "@/components/new-tab/recent-card";
-import { displaySubject } from "@/mail/thread-row-text";
+import { displaySubject } from "@/mail/threads/thread-row-text";
 
 export function MailPreview({
   detail,

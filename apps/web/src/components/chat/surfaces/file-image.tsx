@@ -1,15 +1,15 @@
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { sentPreview } from "@/chat/composer/sent-previews";
-import { fileTitle } from "@/chat/file-kinds";
-import type { FileVariant } from "@/chat/surfaces-api";
-import { useSurfacesBackend } from "@/chat/surfaces-backend";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { ImagePreview } from "@/components/chat/image-preview";
-import { ImageUnavailable } from "@/components/chat/image-unavailable";
-import { useMediaLoading } from "@/components/chat/media-loading";
-import { useImageLoad } from "@/components/chat/use-image-load";
+import type { FileVariant } from "@/chat/api/surfaces-api";
+import { sentPreview } from "@/chat/composer/sending/sent-previews";
+import { fileTitle } from "@/chat/media/file-kinds";
+import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
+import { ImagePreview } from "@/components/chat/media/image-preview";
+import { ImageUnavailable } from "@/components/chat/media/image-unavailable";
+import { useMediaLoading } from "@/components/chat/media/media-loading";
+import { useImageLoad } from "@/components/chat/media/use-image-load";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function useFileHref() {
   const backend = useSurfacesBackend();

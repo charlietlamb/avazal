@@ -2,7 +2,7 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, FolderIcon } from "@phosphor-icons/react";
 import type { KeyboardEvent } from "react";
-import type { FileGroup } from "@/chat/file-kinds";
+import type { FileGroup } from "@/chat/media/file-kinds";
 import { FileRow } from "@/components/chat/files/file-row";
 import { FILE_ROW } from "@/components/chat/files/file-row-class";
 

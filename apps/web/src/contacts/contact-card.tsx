@@ -7,7 +7,7 @@ import { SidePanel } from "@avazal/ui/components/side-panel/side-panel";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MailLink } from "@/components/mail/mail-link";
+import { MailLink } from "@/components/mail/shell/mail-link";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { contactFacts, contactRole } from "@/contacts/contact-facts";
 import { useUpdateContact } from "@/contacts/contacts-mutations";

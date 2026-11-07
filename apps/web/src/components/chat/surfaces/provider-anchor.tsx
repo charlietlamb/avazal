@@ -1,7 +1,7 @@
 import type { ProviderLink } from "@avazal/schema/providers/link";
 import type { ComponentProps } from "react";
-import { openProviderLink } from "@/chat/provider-links";
-import { desktop } from "@/lib/desktop";
+import { openProviderLink } from "@/chat/connect/provider-links";
+import { desktop } from "@/lib/desktop/desktop";
 
 export function ProviderAnchor({
   link,

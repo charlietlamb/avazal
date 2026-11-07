@@ -1,5 +1,5 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
-import type { TabIndicator } from "@/tabs/tab-indicator";
+import type { TabIndicator } from "@/tabs/bar/tab-indicator";
 
 export function TabIndicatorMark({
   indicator,

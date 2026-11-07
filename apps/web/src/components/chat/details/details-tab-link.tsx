@@ -8,8 +8,8 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { detailsSearch } from "@/chat/chat-search-patches";
-import type { DetailsTab } from "@/chat/chat-view";
+import { detailsSearch } from "@/chat/search/chat-search-patches";
+import type { DetailsTab } from "@/chat/view/chat-view";
 
 const TAB_ICONS: Record<DetailsTab, Icon> = {
   about: InfoIcon,

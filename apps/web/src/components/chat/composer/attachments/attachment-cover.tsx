@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { KeyboardEvent } from "react";
-import type { ComposerAttachment } from "@/chat/composer/composer-state";
+import type { ComposerAttachment } from "@/chat/composer/editor/composer-state";
 import {
   TILE_COVER,
   TILE_RING,

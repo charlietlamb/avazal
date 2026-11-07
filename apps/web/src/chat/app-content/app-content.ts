@@ -1,5 +1,5 @@
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import type { Chart } from "./slack-chart";
+import type { Chart } from "./slack/slack-chart";
 
 export type ButtonTone = "primary" | "danger" | "default";
 

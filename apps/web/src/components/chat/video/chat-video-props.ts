@@ -1,5 +1,5 @@
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
-import type { VideoFailure } from "@/chat/video-failure";
+import type { VideoFailure } from "@/chat/media/video/video-failure";
 
 export interface ChatVideoProps {
   readonly autoPlay: boolean;

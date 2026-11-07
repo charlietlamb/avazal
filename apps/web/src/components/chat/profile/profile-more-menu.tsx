@@ -8,9 +8,9 @@ import {
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { isAppMember } from "@/chat/app-profile";
+import { isAppMember } from "@/chat/workspace/app-profile";
 import { CopyIcon, DotsIcon } from "@/components/chat/chat-icons";
-import { copyWithNotice } from "@/components/chat/chat-toasts";
+import { copyWithNotice } from "@/components/chat/feedback/chat-toasts";
 
 export function ProfileMoreMenu({ member }: { readonly member: Member }) {
   const subject = isAppMember(member) ? "App" : "Member";

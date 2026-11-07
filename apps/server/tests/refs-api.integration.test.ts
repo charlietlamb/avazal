@@ -14,7 +14,7 @@ import {
   connectWithSession,
   events,
   signUpWithSession,
-} from "./worker-harness";
+} from "./worker/worker-harness";
 
 const MESSAGE_ID = "<pricing-1@example.com>";
 

@@ -1,24 +1,24 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { conversationWithId, speakerOf } from "@/chat/chat-directory";
+import { conversationWithId, speakerOf } from "@/chat/directory/chat-directory";
 import {
   isTarget,
   type MessagePlace,
   type MessageTarget,
-} from "@/chat/message-ui-store";
-import { isOwnMessage } from "@/chat/own-message";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import {
-  type MessageCommands,
-  MessageContext,
-} from "@/components/chat/message/message-context";
+} from "@/chat/messages/message-ui-store";
+import { isOwnMessage } from "@/chat/messages/own-message";
 import {
   setOverlay,
   useMessageActions,
   useMessageBar,
   useOverlay,
-} from "@/components/chat/message-actions-context";
+} from "@/components/chat/message/message-actions-context";
+import {
+  type MessageCommands,
+  MessageContext,
+} from "@/components/chat/message/message-context";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function MessageProvider({
   children,
