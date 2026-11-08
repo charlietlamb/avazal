@@ -107,7 +107,7 @@ export function EmojiPickerPanel({
           <input
             aria-label="Search emoji"
             autoFocus
-            className="h-9 w-full rounded-md border border-ink-subtle bg-transparent px-3 outline-none focus:border-ink-secondary"
+            className="h-9 w-full rounded-md border-control border-ink-subtle bg-transparent px-3 outline-none focus:border-ink-secondary"
             onChange={(event) => search(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") {

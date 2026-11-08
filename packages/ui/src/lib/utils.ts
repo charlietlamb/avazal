@@ -47,7 +47,7 @@ const merge = extendTailwindMerge({
       tracking: ["control", "heading", "display-sm", "display", "display-xl"],
     },
     classGroups: {
-      "border-w": [{ border: ["thin", "medium"] }],
+      "border-w": [{ border: ["thin", "medium", "control"] }],
       "border-w-t": [{ "border-t": ["thin"] }],
       "border-w-b": [{ "border-b": ["thin"] }],
     },

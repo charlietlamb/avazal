@@ -48,7 +48,7 @@ This pass refines the identity Avazal already has; it is not a new look. Brand b
 - **03 Mail list:** category dots, quiet filter pills, fixed lanes, a fill-only cursor row, and neutral app tiles.
 - **04 Mail thread:** a 720 column, a 20/28 subject, a 0.5px collapsed row, and a reply card with a line and drop. Send is the one brand button.
 - **05 Calendar week:** header calendar chips removed, no half-hour lines, 0.5px rules, and a tabular 11px axis. Events have radius 6 and a 0.5px ring in the calendar colour; selected keeps the ink ring (`calendar-grid-spec.md`).
-- **06 Cmd K:** keeps the Tile structure (index 18). The selected row is fill only, the enter key shows on the selected row only, and the separator is inset.
+- **06 Cmd K:** keeps the Tile finish Charlie picked (index 18): the palette ring with a top highlight, the framed input and footer bands, and a ring, highlight and drop on the selected row and scope chip. Polish is limited to type (15px input, 12/16 group labels), the enter key on the selected row only, and an inset separator.
 - **07 Settings:** a 640 column, 0.5px cards, 13/20 500 labels, and help text in `ink-muted` (12px `ink-faint` failed AA in light). Selects are 30px.
 
 ## Tokens (P9)
@@ -62,9 +62,9 @@ This pass refines the identity Avazal already has; it is not a new look. Brand b
 - **Motion:** the default goes 200ms → 120ms. New durations: hover-in 0, hover-out 120, popover 140 in and 90 out, palette 160, pane 220.
 - **Shadows:**
   - `--shadow-popover`: one recipe per theme.
-  - `--dropdown-shadow`, `--menu-shadow`, `--shadow-popup` and `--floating-shadow`: alias to `--shadow-popover`.
-  - `--shadow-palette-row`: removed.
-  - `--shadow-composer`: new.
+  - `--dropdown-shadow`, `--menu-shadow` and `--floating-shadow`: alias to `--shadow-popover`.
+  - `--shadow-palette` and `--shadow-palette-row`: unchanged. Cmd K keeps the Tile finish.
+  - `--shadow-tab`: new. The active tab gets a `--line-width` ring in `tab-edge`, plus the panel shadow.
 
 The extra themes keep their colour blocks and pick up the width, radius, type and motion changes.
 
@@ -76,7 +76,6 @@ The extra themes keep their colour blocks and pick up the width, radius, type an
 
 ## Gaps and open questions
 
-- Message text ships at 14/20 (`--text-message`), while `typography-spec.md` records 15/22 as approved on board 2EQO. Pick one before building.
-- On 1x displays, 0.5px renders as 1px. Either accept that or gate it with `@media (min-resolution: 2dppx)` and fall back to 1px at the old alpha.
-- The light mention colour is the existing `attention` token. It is unchanged here, but it is the one remaining coloured text.
+- Decided 8 Nov: messages stay 14/20, and hairlines are 0.5px only at `min-resolution: 2dppx` (1px at the old alpha otherwise). The attention mention colour stays.
+- Built as the first pass: tokens, line width, radius, motion, popover shadows, tabs, selection fills, sidebar note tooltip, mail category dots, calendar header and half-hour lines, and settings help text. Not yet built: instant hover-in timing per component, composer card shadow, and empty-state and skeleton geometry.
 - Befores are 2x captures of the dev routes from 8 November. Row 02 uses the existing Avazal run boards because the channel route needs live data.

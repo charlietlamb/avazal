@@ -1,5 +1,5 @@
 const INTERACTIVE_ROW =
-  "rounded-md hover:bg-alpha-4 has-[[data-row-link]:focus-visible]:bg-alpha-4 data-selected:bg-alpha-4 data-cursor:bg-alpha-4 data-cursor:ring-1 data-cursor:ring-tab-edge data-cursor:ring-inset";
+  "rounded-md hover:bg-alpha-4 has-[[data-row-link]:focus-visible]:bg-alpha-4 data-selected:bg-selected data-cursor:bg-selected";
 
 const COMPACT_GEOMETRY = "h-7 gap-2 px-2";
 
@@ -14,7 +14,7 @@ const DIVIDED_LIST =
 
 const DIVIDED_TEXT = {
   content: "flex min-w-[min(100%,12rem)] flex-1 flex-col",
-  description: "text-ink-faint text-xs leading-4",
+  description: "text-ink-muted text-xs leading-4",
 } as const;
 
 export const LIST_DENSITY = {
@@ -49,12 +49,12 @@ export const LIST_DENSITY = {
     content: `${DIVIDED_TEXT.content} min-h-8 justify-center`,
     list: DIVIDED_LIST,
     row: "flex-wrap gap-x-3 gap-y-2 px-4 py-2",
-    title: "truncate text-ink-secondary text-label leading-5",
+    title: "truncate font-medium text-ink text-label leading-5",
   },
   relaxed: {
     ...DIVIDED_TEXT,
     content: `${DIVIDED_TEXT.content} gap-0.5`,
-    list: "flex flex-col overflow-clip rounded-lg ring-1 ring-border ring-inset",
+    list: "flex flex-col overflow-clip rounded-lg border border-border",
     row: "flex-wrap gap-x-4 gap-y-2 px-4 py-3 not-last:shadow-rule",
     title: "truncate font-medium text-ink text-label leading-5",
   },

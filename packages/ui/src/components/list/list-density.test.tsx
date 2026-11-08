@@ -25,10 +25,10 @@ describe("List text parts follow the list density", () => {
     expect(classOf(markup, "Description")).toContain("truncate");
   });
 
-  test("divided titles are regular ink-secondary and descriptions wrap", () => {
+  test("divided titles are medium ink and descriptions wrap", () => {
     const markup = rowText("divided");
-    expect(classOf(markup, "Title")).not.toContain("font-medium");
-    expect(classOf(markup, "Title")).toContain("text-ink-secondary");
+    expect(classOf(markup, "Title")).toContain("font-medium");
+    expect(classOf(markup, "Title")).toContain("text-ink");
     expect(classOf(markup, "Description")).not.toContain("truncate");
   });
 
