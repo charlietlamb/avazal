@@ -1,11 +1,11 @@
-import type { SchedulingPreferences } from "@avazal/schema/scheduling";
+import type { SchedulingPreferences } from "@avazal/schema/calendar/scheduling";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { FormSaveActions } from "@/components/settings/form-save-actions";
+import { FormSaveActions } from "@/components/settings/forms/form-save-actions";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { MeetingsCard } from "@/components/settings/scheduling/meetings-card";
 import { TimeZoneCard } from "@/components/settings/scheduling/time-zone-card";
 import { WorkingHoursCard } from "@/components/settings/scheduling/working-hours-card";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { useSchedulingForm } from "@/settings/use-scheduling-form";
+import { useSchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
 export const SCHEDULING_DESCRIPTION =
   "When you're free. Avazal suggests times inside these hours.";

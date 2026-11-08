@@ -1,4 +1,4 @@
-import type { Interaction, Strength } from "@avazal/schema/contacts";
+import type { Interaction, Strength } from "@avazal/schema/contacts/contacts";
 import { domainOf, isWorkDomain } from "./eligibility";
 import { typicalReplyHours } from "./reply-speed";
 import { strength } from "./strength";

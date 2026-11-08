@@ -1,4 +1,7 @@
-import { DIVIDER_VARIANT, DividerContext } from "@avazal/ui/lib/divider-styles";
+import {
+  DIVIDER_VARIANT,
+  DividerContext,
+} from "@avazal/ui/lib/styles/divider-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ComponentProps, use } from "react";
 

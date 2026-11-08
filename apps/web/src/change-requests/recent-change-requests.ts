@@ -3,8 +3,8 @@ import {
   type ChangeRequestStarted,
 } from "@avazal/schema/change-requests";
 import { Schema } from "effect";
-import { useStore } from "@/lib/external-store";
-import { storedStore } from "@/lib/stored-schema";
+import { useStore } from "@/lib/storage/external-store";
+import { storedStore } from "@/lib/storage/stored-schema";
 
 const STORAGE_KEY = "avazal.change-requests.recent";
 const KEPT = 10;

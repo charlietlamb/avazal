@@ -1,4 +1,4 @@
-import { Capability } from "@avazal/schema/deliverability";
+import { Capability } from "@avazal/schema/mail/sending/deliverability";
 import { Schema } from "effect";
 
 export class DnsLookupFailed extends Schema.TaggedError<DnsLookupFailed>()(

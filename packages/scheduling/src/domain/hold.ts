@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { HoldStateTag } from "@avazal/schema/holds";
+import { HoldStateTag } from "@avazal/schema/calendar/holds";
 import { Either, Schema } from "effect";
 
 const MOVES: Readonly<Record<HoldStateTag, readonly HoldStateTag[]>> = {

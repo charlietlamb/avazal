@@ -1,10 +1,13 @@
-import { List } from "@avazal/ui/components/list";
-import { OptionSelect } from "@/components/settings/option-select";
+import { List } from "@avazal/ui/components/list/list";
+import { OptionSelect } from "@/components/settings/forms/option-select";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { CalendarRow } from "@/components/settings/scheduling/calendar-row";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { timeZoneLabel, timeZoneOptions } from "@/settings/scheduling-form";
-import type { SchedulingForm } from "@/settings/use-scheduling-form";
+import {
+  timeZoneLabel,
+  timeZoneOptions,
+} from "@/settings/scheduling/scheduling-form";
+import type { SchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
 export function TimeZoneCard({ form }: { readonly form: SchedulingForm }) {
   return (

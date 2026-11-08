@@ -1,7 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { chatWorkspace, mailAccount } from "@avazal/db/schema";
-import { SANDBOX_PROVIDER_ID } from "@avazal/mail/sandbox-provider";
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import { SANDBOX_PROVIDER_ID } from "@avazal/mail/services/providers/sandbox-provider";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import { and, eq, ne, type SQL } from "drizzle-orm";
 import { Data, Effect } from "effect";
 

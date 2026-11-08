@@ -1,17 +1,16 @@
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import {
   ClockIcon,
   PaperPlaneTiltIcon,
   PencilSimpleIcon,
 } from "@phosphor-icons/react";
-import type { DraftsTab } from "@/chat/chat-view";
 import {
   PLACEHOLDER_DRAFTS,
   PLACEHOLDER_SCHEDULED,
   PLACEHOLDER_SENT,
-} from "@/chat/saved-placeholders";
-import { useSavedLists } from "@/chat/use-saved-lists";
-import { useChatDirectory } from "@/components/chat/chat-context";
+} from "@/chat/saved/saved-placeholders";
+import { useSavedLists } from "@/chat/saved/use-saved-lists";
+import type { DraftsTab } from "@/chat/view/chat-view";
 import { InfoIcon, PendingIcon } from "@/components/chat/chat-icons";
 import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
@@ -23,6 +22,7 @@ import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   const { capabilities, workspaceId } = useChatDirectory();

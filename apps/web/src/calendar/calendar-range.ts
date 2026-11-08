@@ -1,17 +1,17 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
 import {
   addDays,
   type LocalDate,
   localDateKey,
   weekday,
-} from "@avazal/schema/zoned-time";
-import { formatLocalDay } from "@avazal/ui/lib/format-date";
+} from "@avazal/schema/time/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import {
   allDayOn,
   type CalendarWindow,
   dayWindow,
   weekDays,
-} from "@/calendar/calendar-layout";
+} from "@/calendar/layout/calendar-layout";
 
 export const CALENDAR_VIEWS = ["day", "week", "month"] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];

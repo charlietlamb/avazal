@@ -1,5 +1,5 @@
+import { localstackSqs } from "@avazal/testing/aws/localstack";
 import { requiredEnv } from "@avazal/testing/lane-probe";
-import { localstackSqs } from "@avazal/testing/localstack";
 import { SendMessageCommand } from "@aws-sdk/client-sqs";
 
 const [accountId, historyId, deduplicationId] = process.argv.slice(2);

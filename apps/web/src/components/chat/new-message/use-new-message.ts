@@ -1,20 +1,23 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import { useState } from "react";
-import { failureReason } from "@/chat/composer/send-failure";
-import { closeNewMessage } from "@/chat/new-message-dialog";
+import { closeNewMessage } from "@/chat/channels/new-message-dialog";
 import {
   type PickerItem,
   pickerItems,
   withRecipients,
-} from "@/chat/new-message-picker";
-import { conversationSearch, useChatNavigate } from "@/chat/use-chat-navigate";
-import { usePeople, useUsergroups } from "@/chat/use-directory-data";
-import { useListCursor } from "@/chat/use-list-cursor";
+} from "@/chat/channels/new-message-picker";
+import { useListCursor } from "@/chat/commands/use-list-cursor";
+import { failureReason } from "@/chat/composer/sending/send-failure";
+import { usePeople, useUsergroups } from "@/chat/directory/use-directory-data";
+import {
+  conversationSearch,
+  useChatNavigate,
+} from "@/chat/view/use-chat-navigate";
+import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
 import {
   useChatDirectory,
   useServiceLabel,
-} from "@/components/chat/chat-context";
-import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
+} from "@/components/chat/shell/chat-context";
 
 export const useNewMessage = (onClose = closeNewMessage) => {
   const { conversations, me } = useChatDirectory();

@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { THEME_BOOT_SCRIPT } from "@avazal/ui/lib/themes";
+import { THEME_BOOT_SCRIPT } from "@avazal/ui/lib/theme/themes";
 import { createRootRouteWithContext } from "@tanstack/react-router";
 import "@fontsource-variable/fraunces";
 import { RouteError } from "@/components/errors/route-error";

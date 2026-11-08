@@ -1,15 +1,22 @@
-import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
-import { List } from "@avazal/ui/components/list";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { HuddleEntry } from "@avazal/schema/chat/surfaces";
+import { List } from "@avazal/ui/components/list/list";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { panelSearch, patchChatSearch } from "@/chat/chat-search-patches";
-import { durationLabel, huddleDay, participantsLine } from "@/chat/huddle-text";
-import { setSurfacesUi } from "@/chat/surfaces-ui";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  durationLabel,
+  huddleDay,
+  participantsLine,
+} from "@/chat/messages/huddle-text";
+import {
+  panelSearch,
+  patchChatSearch,
+} from "@/chat/search/chat-search-patches";
+import { setSurfacesUi } from "@/chat/surfaces/surfaces-ui";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ConversationLane } from "@/components/chat/conversation-lane";
+import { ConversationLane } from "@/components/chat/conversation/conversation-lane";
 import { HuddleFaces } from "@/components/chat/huddles/huddle-faces";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
 
 export function RecentHuddleRow({ entry }: { readonly entry: HuddleEntry }) {

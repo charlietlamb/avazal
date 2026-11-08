@@ -1,20 +1,20 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { plainText } from "@avazal/schema/chat-rich-text";
-import type { ChatPreferences } from "@avazal/schema/chat-saved";
-import { shortcodeText } from "@avazal/schema/emoji-text";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import {
   type Notice,
   type NoticePlace,
   noticePath,
-} from "@avazal/schema/notice";
-import { messageKey } from "../domain/message-key";
+} from "@avazal/schema/chat/notices/notice";
+import { messageKey } from "../domain/messages/message-key";
 import {
   type NoticeRules,
   noticeReason,
   noticeText,
-} from "../domain/notice-rules";
-import type { NoticeMessage } from "../repositories/notice-messages";
-import type { DueReminder } from "../repositories/notice-reminders";
+} from "../domain/notices/notice-rules";
+import type { NoticeMessage } from "../repositories/notices/notice-messages";
+import type { DueReminder } from "../repositories/notices/notice-reminders";
 
 const GONE = "This message is no longer available.";
 

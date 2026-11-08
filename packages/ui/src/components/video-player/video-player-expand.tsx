@@ -1,6 +1,6 @@
 import { VideoPlayerButton } from "@avazal/ui/components/video-player/video-player-button";
-import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
-import { MEDIA_GLYPH } from "@avazal/ui/lib/video-player-styles";
+import { useVideoPlayer } from "@avazal/ui/lib/media/video-player-context";
+import { MEDIA_GLYPH } from "@avazal/ui/lib/media/video-player-styles";
 import { CornersOutIcon } from "@phosphor-icons/react";
 
 export function VideoPlayerExpand() {

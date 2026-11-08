@@ -3,9 +3,9 @@ import type {
   SendBlock,
   SendVerdict,
   SendWarning,
-} from "@avazal/schema/deliverability";
-import { URL_SHORTENER_HOSTS } from "@avazal/schema/deliverability";
-import { domainOf, isManagedByGoogle } from "./domain-checks";
+} from "@avazal/schema/mail/sending/deliverability";
+import { URL_SHORTENER_HOSTS } from "@avazal/schema/mail/sending/deliverability";
+import { domainOf, isManagedByGoogle } from "./health/domain-checks";
 import { hasHiddenText, hostOf, linksIn, linkTextMismatches } from "./links";
 
 const WORKSPACE_DAILY_MESSAGES = 2000;

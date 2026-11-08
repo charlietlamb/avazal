@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import type { Strength } from "@avazal/schema/contacts";
+import type { Strength } from "@avazal/schema/contacts/contacts";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";

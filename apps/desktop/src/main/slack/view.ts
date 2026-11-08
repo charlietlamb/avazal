@@ -1,13 +1,13 @@
-import type { SlackSignInRequest } from "@avazal/schema/desktop";
+import type { SlackSignInRequest } from "@avazal/schema/desktop/desktop";
 import type { BrowserWindow, Session } from "electron";
-import { makeInflight } from "./inflight";
-import { makeSignInSheets, type OpenSheet } from "./sign-in-sheet";
-import { slackApiPost } from "./slack-http";
-import { openSlackSession, socketHeaders } from "./slack-session";
-import { makeSlackTokens } from "./slack-token";
-import type { SlackResponse } from "./slack-transport";
+import { makeSignInSheets, type OpenSheet } from "./session/sign-in-sheet";
+import { openSlackSession, socketHeaders } from "./session/slack-session";
+import { makeSlackTokens } from "./session/slack-token";
+import { makeTokenWindows } from "./session/token-window";
 import { destroyWindow } from "./slack-window";
-import { makeTokenWindows } from "./token-window";
+import { makeInflight } from "./transport/inflight";
+import { slackApiPost } from "./transport/slack-http";
+import type { SlackResponse } from "./transport/slack-transport";
 
 export interface SlackView {
   readonly clear: () => Promise<void>;

@@ -1,18 +1,15 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  APP_BLOCKS,
-  FIXTURE_FILE,
-} from "@avazal/chat-fixtures/chat-board-blocks";
-import { BOARD_ME, chatBoard } from "@avazal/chat-fixtures/chat-boards";
+import { APP_BLOCKS, FIXTURE_FILE } from "@avazal/fixtures/chat-board-blocks";
+import { BOARD_ME, chatBoard } from "@avazal/fixtures/chat-boards";
 import {
   ChatEmoji,
   ChatOrg,
   ConversationFields,
   MemberFields,
-} from "@avazal/schema/chat";
-import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
+} from "@avazal/schema/chat/chat";
+import { ChatFile, MessageFields } from "@avazal/schema/chat/messages/message";
 import { Schema } from "effect";
 
 const NOW = new Date("2026-10-24T11:00:00.000Z");

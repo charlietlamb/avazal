@@ -1,5 +1,5 @@
-import { announcement } from "@avazal/ui/lib/media-announcement";
-import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
+import { announcement } from "@avazal/ui/lib/media/media-announcement";
+import { useVideoPlayer } from "@avazal/ui/lib/media/video-player-context";
 import { useEffect, useRef } from "react";
 
 export function VideoPlayerAnnouncer() {

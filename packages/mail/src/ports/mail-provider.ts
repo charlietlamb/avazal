@@ -1,10 +1,10 @@
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import type { MailAccountId } from "@avazal/schema/mail/events";
+import type { SendAsAliases } from "@avazal/schema/mail/sending/send-as";
 import type {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/schema/provider-errors";
-import type { SendAsAliases } from "@avazal/schema/send-as";
+} from "@avazal/schema/providers/errors";
 import { Context, type Effect, type Option } from "effect";
 import type { SyncCursor } from "../domain/cursor";
 import type {
@@ -12,7 +12,7 @@ import type {
   ProviderUnavailable,
   Rejected,
 } from "../domain/errors";
-import type { MessageId, ResolvedEmail } from "../domain/outgoing";
+import type { MessageId, ResolvedEmail } from "../domain/mime/outgoing";
 
 export type Folder = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive";
 

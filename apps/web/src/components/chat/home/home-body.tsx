@@ -1,7 +1,7 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import type { LoadFailure } from "@/chat/chat-data";
+import type { LoadFailure } from "@/chat/data/chat-data";
 import { InlineError } from "@/components/errors/inline-error";
 
 export function HomeBody({

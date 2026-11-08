@@ -1,5 +1,5 @@
-import type { Attendee } from "@avazal/schema/calendar";
-import type { Interaction } from "@avazal/schema/contacts";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
+import type { Interaction } from "@avazal/schema/contacts/contacts";
 import type { ObservedInteraction } from "./derive-contact";
 import { domainOf, normalizeAddress } from "./eligibility";
 

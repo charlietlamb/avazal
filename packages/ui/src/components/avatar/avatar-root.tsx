@@ -2,7 +2,7 @@ import {
   AVATAR_ROOT,
   AVATAR_SIZE,
   type AvatarSize,
-} from "@avazal/ui/lib/avatar-styles";
+} from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 

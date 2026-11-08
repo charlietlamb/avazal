@@ -4,7 +4,7 @@ import {
   type LabelColor,
   type SmartLabel,
   SmartLabelInput,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { Schema } from "effect";
 
 type LabelFormValues = typeof SmartLabelInput.Encoded;

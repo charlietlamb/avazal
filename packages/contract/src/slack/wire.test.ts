@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
-import { RateBudgets } from "@avazal/chat/rate-budgets";
-import { AuthTest } from "@avazal/slack/auth-test";
+import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
+import { makeSlackFake, SlackFake } from "@avazal/fakes/slack/slack-fake";
+import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import { SlackConfig } from "@avazal/slack/config";
-import { MessagePage, PostedMessage } from "@avazal/slack/responses";
-import { runSocketMode } from "@avazal/slack/socket-mode";
-import { SlackWire, SlackWireLive } from "@avazal/slack/wire";
-import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
-import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+import { AuthTest } from "@avazal/slack/schemas/auth-test";
+import { MessagePage, PostedMessage } from "@avazal/slack/schemas/responses";
+import { runSocketMode } from "@avazal/slack/transport/socket-mode";
+import { SlackWire, SlackWireLive } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
 import {

@@ -3,10 +3,10 @@ import {
   CalendarEventView,
   CalendarView,
   type EventResponse,
-} from "@avazal/schema/calendar-api";
+} from "@avazal/schema/calendar/api";
 import { Schema } from "effect";
-import type { CalendarWindow } from "@/calendar/calendar-layout";
-import { jsonBody, request, requestJson } from "@/lib/api";
+import type { CalendarWindow } from "@/calendar/layout/calendar-layout";
+import { jsonBody, request, requestJson } from "@/lib/network/api";
 
 const Calendars = Schema.Array(CalendarView);
 const eventPath = (eventId: string) =>

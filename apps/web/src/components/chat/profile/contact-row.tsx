@@ -1,7 +1,7 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { copyWithNotice } from "@/components/chat/chat-toasts";
+import { copyWithNotice } from "@/components/chat/feedback/chat-toasts";
 
 export function ContactRow({
   icon,

@@ -1,6 +1,6 @@
 import { FieldShell } from "@avazal/ui/components/form/field-shell";
-import { Input } from "@avazal/ui/components/input";
-import { useFieldContext } from "@avazal/ui/hooks/form-context";
+import { Input } from "@avazal/ui/components/inputs/input";
+import { useFieldContext } from "@avazal/ui/hooks/form/form-context";
 
 interface TextFieldProps {
   autoComplete?: string;

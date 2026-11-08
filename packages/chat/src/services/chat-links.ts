@@ -1,22 +1,22 @@
 import { Database } from "@avazal/db/client";
+import type {
+  ChatLink,
+  ConversationLinkQuery,
+} from "@avazal/schema/chat/api/read";
 import {
   type ChatWorkspaceId,
   type ConversationId,
   toExternalId,
-} from "@avazal/schema/chat-ids";
-import type {
-  ChatLink,
-  ConversationLinkQuery,
-} from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import type {
   ProviderLink,
   ProviderTarget,
-} from "@avazal/schema/provider-link";
+} from "@avazal/schema/providers/link";
 import { Context, Effect, Layer, Option } from "effect";
 import { ChatProviders } from "../ports/chat-provider";
-import { capabilitiesOf, type WorkspaceRow } from "../repositories/rows";
-import { viewerIn, viewerOf } from "../repositories/viewer";
+import { capabilitiesOf, type WorkspaceRow } from "../repositories/db/rows";
+import { viewerIn, viewerOf } from "../repositories/db/viewer";
 
 export interface ChatLinksShape {
   readonly conversation: (

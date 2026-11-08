@@ -2,15 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   type DesignScene,
   isDesignScene,
-} from "@/components/dev/design-scenes";
+} from "@/components/dev/design/design-scenes";
 import { FIXTURE_STATES, type FixtureState } from "@/components/dev/dev-states";
-import { MailPreview } from "@/components/dev/mail-preview";
+import { MailPreview } from "@/components/dev/mail/mail-preview";
 import {
   type MailSearch,
   type MailSearchInput,
   mailView,
   validateMailSearch,
-} from "@/mail/mail-search";
+} from "@/mail/data/mail-search";
 
 interface DevMailSearch extends MailSearch {
   readonly scene?: DesignScene;

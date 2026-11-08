@@ -1,7 +1,7 @@
 import {
   FILE_CHIP_ICON,
   FileChipContext,
-} from "@avazal/ui/lib/file-chip-styles";
+} from "@avazal/ui/lib/styles/file-chip-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

@@ -1,5 +1,5 @@
 import { Effect, Layer } from "effect";
-import type { DnsRecordType } from "../domain/dns";
+import type { DnsRecordType } from "../domain/dns/dns";
 import { DnsLookupFailed } from "../domain/errors";
 import { DnsResolver } from "./dns-resolver";
 

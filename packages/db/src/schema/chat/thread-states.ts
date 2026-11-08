@@ -1,4 +1,4 @@
-import { ThreadStateSource } from "@avazal/schema/chat";
+import { ThreadStateSource } from "@avazal/schema/chat/chat";
 import { boolean, index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { oneOf, organizationId, sameTenant } from "../columns";
 import { chatAccount } from "./accounts";

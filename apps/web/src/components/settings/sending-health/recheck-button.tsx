@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 

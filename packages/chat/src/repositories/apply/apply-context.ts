@@ -1,0 +1,81 @@
+import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import { chatAccount, chatConversation } from "@avazal/db/schema";
+import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
+import {
+  type ChatAccountId,
+  type ChatWorkspaceId,
+  type ConversationId,
+  type ExternalId,
+  toAccountId,
+  toConversationId,
+} from "@avazal/schema/chat/ids";
+import { and, eq, inArray } from "drizzle-orm";
+import type { Effect } from "effect";
+import { type ChatChange, conversationRefs } from "../../domain/changes";
+import type { Tx } from "../db/tx";
+
+export interface ApplyContext {
+  readonly accountsByMember: ReadonlyMap<string, readonly ChatAccountId[]>;
+  readonly conversations: Map<string, ConversationId>;
+  readonly emit: (event: ChatFeedEvent) => void;
+  readonly now: Date;
+  readonly organizationId: string;
+  readonly run: <A>(effect: Effect.Effect<A>) => Promise<A>;
+  readonly sealed: typeof SealedTables.Service;
+  readonly tx: Tx;
+  readonly workspaceId: ChatWorkspaceId;
+}
+
+export const loadConversations = async (
+  tx: Tx,
+  workspaceId: ChatWorkspaceId,
+  changes: readonly ChatChange[]
+) => {
+  const externalIds = [...new Set(changes.flatMap(conversationRefs))];
+  if (externalIds.length === 0) {
+    return new Map<string, ConversationId>();
+  }
+  const rows = await tx
+    .select({
+      id: chatConversation.id,
+      externalId: chatConversation.externalId,
+    })
+    .from(chatConversation)
+    .where(
+      and(
+        eq(chatConversation.workspaceId, workspaceId),
+        inArray(chatConversation.externalId, externalIds)
+      )
+    );
+  return new Map(
+    rows.map((row) => [row.externalId, toConversationId(row.id)] as const)
+  );
+};
+
+export const loadAccountsByMember = async (
+  tx: Tx,
+  workspaceId: ChatWorkspaceId
+) => {
+  const rows = await tx
+    .select({
+      id: chatAccount.id,
+      memberExternalId: chatAccount.memberExternalId,
+    })
+    .from(chatAccount)
+    .where(
+      and(
+        eq(chatAccount.workspaceId, workspaceId),
+        eq(chatAccount.status, "active")
+      )
+    );
+  return new Map(
+    Array.from(
+      Map.groupBy(rows, (row) => row.memberExternalId),
+      ([memberId, accounts]) =>
+        [memberId, accounts.map((account) => toAccountId(account.id))] as const
+    )
+  );
+};
+
+export const accountsOf = (context: ApplyContext, memberId: ExternalId) =>
+  context.accountsByMember.get(memberId) ?? [];

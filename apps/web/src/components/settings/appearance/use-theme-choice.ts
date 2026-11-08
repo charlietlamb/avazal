@@ -1,4 +1,8 @@
-import { paintTheme, type ThemeChoice, themeById } from "@avazal/ui/lib/themes";
+import {
+  paintTheme,
+  type ThemeChoice,
+  themeById,
+} from "@avazal/ui/lib/theme/themes";
 import { useTheme } from "next-themes";
 import { useRef, useSyncExternalStore } from "react";
 

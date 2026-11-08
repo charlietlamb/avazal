@@ -1,16 +1,16 @@
-import { Switch } from "@avazal/ui/components/switch";
-import { OptionSelect } from "@/components/settings/option-select";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { OptionSelect } from "@/components/settings/forms/option-select";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { CardHeading } from "@/components/settings/scheduling/card-heading";
 import { HintRow } from "@/components/settings/scheduling/hint-row";
-import { SettingsCard } from "@/components/settings/settings-card";
 import {
   BUFFER_OPTIONS,
   durationLabel,
   MEETING_OPTIONS,
   NOTICE_OPTIONS,
   withValue,
-} from "@/settings/scheduling-form";
-import type { SchedulingForm } from "@/settings/use-scheduling-form";
+} from "@/settings/scheduling/scheduling-form";
+import type { SchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
 const HOLDS_SWITCH = "scheduling-holds-busy";
 const MEETINGS_TITLE = "meetings-title";

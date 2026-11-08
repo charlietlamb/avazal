@@ -1,4 +1,4 @@
-import { escapeHtml } from "@avazal/schema/html-escape";
+import { escapeHtml } from "@avazal/schema/mail/content/html-escape";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Resend } from "resend";
 import { EmailConfig } from "./config";

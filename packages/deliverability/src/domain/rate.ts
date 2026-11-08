@@ -1,4 +1,4 @@
-import type { HealthState } from "@avazal/schema/deliverability";
+import type { HealthState } from "@avazal/schema/mail/sending/deliverability";
 
 const Z_95 = 1.96;
 

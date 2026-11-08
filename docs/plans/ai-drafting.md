@@ -22,7 +22,7 @@ Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, eve
 
 ## One schema module
 
-`packages/schema/src/mail-ai.ts` is the single contract for the server, the web app, Jev answers, and model output. Database `jsonb` columns decode through it at the repository edge.
+`packages/schema/src/mail/ai.ts` is the single contract for the server, the web app, Jev answers, and model output. Database `jsonb` columns decode through it at the repository edge.
 
 - [ ] `Probability` is a branded `Schema.Number` between 0 and 1. `Tab` is `needs_reply | waiting | updates | other`.
 - [ ] `SmartLabelId` is a branded `slbl_` template literal. `SmartLabel` is a `Schema.Class` of `id`, `name` (trimmed, at most 32 characters), `description` (trimmed, at most 500 characters), and `color` from a fixed literal palette.
@@ -39,9 +39,9 @@ Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, eve
 
 **Files.**
 
-- [ ] Create `packages/schema/src/mail-ai.ts` as above.
+- [ ] Create `packages/schema/src/mail/ai.ts` as above.
 - [ ] Create `packages/ai/src/domain/questions.ts`, `rules.ts`, and `tabs.ts`.
-- [ ] Create `packages/ai/src/services/jev.ts`, `classify.ts`, and `packages/ai/src/repositories/ai-store.ts`.
+- [ ] Create `packages/ai/src/services/jev/jev.ts`, `classify.ts`, and `packages/ai/src/repositories/ai-store.ts`.
 - [ ] Create `packages/db/src/schema/ai/classifications.ts` and `sender-overrides.ts`.
 - [ ] Add the standard `mail-ai` queue and its dead-letter queue to `infra/server.sh` and LocalStack.
 
@@ -62,9 +62,9 @@ Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, eve
 
 **Verify, unit.**
 
-- [ ] `packages/schema/tests/mail-ai.test.ts` round-trips every schema with literal values and asserts `Draft` rejects a body whose gap tokens and gaps disagree.
-- [ ] `packages/ai/tests/questions.test.ts`, `rules.test.ts`, and `tabs.test.ts` run on literal fixtures, including override precedence and the uncertain fallback to Other.
-- [ ] `packages/ai/tests/classify.integration.test.ts` runs over `TestDatabase` and `JevMemory` and asserts the stored row, the event, and that a rule hit makes no Jev call.
+- [ ] `packages/schema/tests/mail/ai.test.ts` round-trips every schema with literal values and asserts `Draft` rejects a body whose gap tokens and gaps disagree.
+- [ ] `packages/ai/tests/prompts/questions.test.ts`, `rules.test.ts`, and `tabs.test.ts` run on literal fixtures, including override precedence and the uncertain fallback to Other.
+- [ ] `packages/ai/tests/labels/classify.integration.test.ts` runs over `TestDatabase` and `JevMemory` and asserts the stored row, the event, and that a rule hit makes no Jev call.
 
 **Verify, live.**
 
@@ -86,7 +86,7 @@ Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, eve
 
 **Files.**
 
-- [ ] Create `packages/ai/src/domain/label-questions.ts` and `packages/ai/src/services/smart-labels.ts`.
+- [ ] Create `packages/ai/src/domain/labels/label-questions.ts` and `packages/ai/src/services/classification/smart-labels.ts`.
 - [ ] Create `packages/db/src/schema/ai/smart-labels.ts` and `smart-label-assignments.ts`. The name avoids MAIL-1's `mail_labels`, which mirrors Gmail labels.
 - [ ] Create the label views in the sidebar, the label chip in the thread header, and `apps/web/src/routes/_authed/settings/labels.tsx`.
 
@@ -105,8 +105,8 @@ Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, eve
 
 **Verify, unit.**
 
-- [ ] `packages/ai/tests/label-questions.test.ts` asserts literal labels produce literal questions and that answers decode into typed assignments at the 0.7 threshold.
-- [ ] `packages/ai/tests/smart-labels.integration.test.ts` asserts preview, backfill enqueueing, override precedence, and cascade on delete.
+- [ ] `packages/ai/tests/labels/label-questions.test.ts` asserts literal labels produce literal questions and that answers decode into typed assignments at the 0.7 threshold.
+- [ ] `packages/ai/tests/labels/smart-labels.integration.test.ts` asserts preview, backfill enqueueing, override precedence, and cascade on delete.
 
 **Verify, live.**
 
@@ -127,8 +127,8 @@ Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, eve
 
 **Files.**
 
-- [ ] Create `packages/ai/src/domain/should-draft.ts`, `examples.ts`, `prompt.ts`, and `check-draft.ts`.
-- [ ] Create `packages/ai/src/services/draft-model.ts` and `draft-reply.ts`.
+- [ ] Create `packages/ai/src/domain/drafts/should-draft.ts`, `examples.ts`, `prompt.ts`, and `check-draft.ts`.
+- [ ] Create `packages/ai/src/services/drafts/draft-model.ts` and `draft-reply.ts`.
 - [ ] Create `packages/db/src/schema/ai/drafts.ts` and `settings.ts`.
 - [ ] Create `apps/server/src/routes/mail/drafts.ts`, the draft panel in `apps/web/src/components/inbox/`, and `apps/web/src/routes/_authed/settings/drafts.tsx`.
 - [ ] Bump `effect` to `^3.22` and add `@effect/ai@0.37` and `@effect/ai-openrouter@0.12`.
@@ -153,8 +153,8 @@ Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, eve
 
 **Verify, unit.**
 
-- [ ] `packages/ai/tests/should-draft.test.ts`, `examples.test.ts`, `prompt.test.ts`, and `check-draft.test.ts` run on literal fixtures.
-- [ ] `packages/ai/tests/draft-reply.integration.test.ts` runs over a scripted `DraftModel` layer and asserts `Ready`, regeneration of an untouched draft, `Stale` for an edited one, `Failed` after a failed retry, and `Sent { edited: false }` on an unedited send.
+- [ ] `packages/ai/tests/drafts/should-draft.test.ts`, `examples.test.ts`, `prompt.test.ts`, and `check-draft.test.ts` run on literal fixtures.
+- [ ] `packages/ai/tests/drafts/draft-reply.integration.test.ts` runs over a scripted `DraftModel` layer and asserts `Ready`, regeneration of an untouched draft, `Stale` for an edited one, `Failed` after a failed retry, and `Sent { edited: false }` on an unedited send.
 
 **Verify, live.**
 

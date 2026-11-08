@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SettingsShell } from "@/components/settings/settings-shell";
+import { SettingsShell } from "@/components/settings/layout/settings-shell";
 import { queryClient } from "@/query-client";
 import { warmSettings } from "@/settings/warm-settings";
 

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LabelSettings } from "@/components/labels/label-settings";
+import { LabelSettings } from "@/components/labels/settings/label-settings";
 import { validateLabelSearch } from "@/labels/label-search";
 import { useLabelSettings } from "@/labels/use-label-settings";
 

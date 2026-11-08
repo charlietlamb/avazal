@@ -1,6 +1,6 @@
-import type { SendAsShape } from "@avazal/mail/send-as";
-import type { MailAccountId } from "@avazal/schema/mail-events";
-import type { SendAsAliases } from "@avazal/schema/send-as";
+import type { SendAsShape } from "@avazal/mail/services/outbox/send-as";
+import type { MailAccountId } from "@avazal/schema/mail/events";
+import type { SendAsAliases } from "@avazal/schema/mail/sending/send-as";
 import { Effect, Option } from "effect";
 
 export const aliasEmails = (aliases: Option.Option<SendAsAliases>) =>

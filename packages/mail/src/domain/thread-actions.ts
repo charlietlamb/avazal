@@ -1,4 +1,4 @@
-import type { ThreadAction } from "@avazal/schema/mail-ai";
+import type { ThreadAction } from "@avazal/schema/mail/ai";
 import type { ProviderMessage, SemanticOp } from "../ports/mail-provider";
 
 type ChangeField = "unread" | "inbox";

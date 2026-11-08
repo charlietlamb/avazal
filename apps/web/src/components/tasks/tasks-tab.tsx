@@ -1,16 +1,16 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { SidePane } from "@avazal/ui/components/side-pane";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
-import { TaskPane } from "@/components/tasks/task-pane";
-import { TaskTable } from "@/components/tasks/task-table";
+import { TaskPane } from "@/components/tasks/pane/task-pane";
+import { TaskTable } from "@/components/tasks/table/task-table";
+import { useMeasuredWidth } from "@/components/tasks/table/use-measured-width";
 import { TasksContext } from "@/components/tasks/tasks-context";
 import { TasksFailed } from "@/components/tasks/tasks-failed";
 import { TasksToolbar } from "@/components/tasks/tasks-toolbar";
 import { TasksUnavailable } from "@/components/tasks/tasks-unavailable";
-import { useMeasuredWidth } from "@/components/tasks/use-measured-width";
 import { useTasksTab } from "@/components/tasks/use-tasks-tab";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/network/api";
 
 const PAGE_INSET = 48;
 const NOT_FOUND = 404;

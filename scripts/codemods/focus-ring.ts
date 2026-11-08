@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import ts from "typescript";
 
-const MODULE = "@avazal/ui/lib/focus";
+const MODULE = "@avazal/ui/lib/keyboard/focus";
 
 const SOURCE_FILE = /\.tsx?$/;
 
@@ -201,7 +201,7 @@ if (roots.length === 0) {
 
 const changed = roots
   .flatMap((root) => files(resolve(root)))
-  .filter((path) => !path.endsWith("packages/ui/src/lib/focus.ts"))
+  .filter((path) => !path.endsWith("packages/ui/src/lib/keyboard/focus.ts"))
   .filter((path) => {
     const text = readFileSync(path, "utf8");
     const next = transform(path, text);

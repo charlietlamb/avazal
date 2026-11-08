@@ -3,7 +3,7 @@ import {
   brandableDomain,
   pickLogos,
   workspaceBrand,
-} from "../src/brand-profile";
+} from "../src/organizations/brand-profile";
 
 const logo = (
   url: string,

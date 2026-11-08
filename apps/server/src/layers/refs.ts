@@ -1,9 +1,9 @@
-import { makeCalendarObjectKind } from "@avazal/calendar/calendar-object-kind";
-import { makeChatObjectKind } from "@avazal/chat/chat-object-kind";
-import { makeDocumentObjectKind } from "@avazal/documents/document-object-kind";
-import { makeMailObjectKind } from "@avazal/mail/mail-object-kind";
-import { ObjectKinds } from "@avazal/refs/object-kinds";
-import { ObjectRefsLive } from "@avazal/refs/object-refs";
+import { makeCalendarObjectKind } from "@avazal/calendar/repositories/calendar-object-kind";
+import { makeChatObjectKind } from "@avazal/chat/repositories/chat-object-kind";
+import { makeDocumentObjectKind } from "@avazal/documents/repositories/document-object-kind";
+import { makeMailObjectKind } from "@avazal/mail/repositories/mail-object-kind";
+import { ObjectKinds } from "@avazal/schema/refs/object-kinds";
+import { ObjectRefsLive } from "@avazal/schema/refs/object-refs";
 import { Effect, Layer } from "effect";
 
 const ObjectKindsLive = Layer.effect(

@@ -1,5 +1,5 @@
-import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
-import { List } from "@avazal/ui/components/list";
+import type { LaterKey, LaterState } from "@avazal/schema/chat/messages/saved";
+import { List } from "@avazal/ui/components/list/list";
 import {
   ArchiveIcon,
   BookmarkSimpleIcon,
@@ -8,15 +8,14 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { membersById } from "@/chat/chat-directory";
-import { queryFailure } from "@/chat/query-failure";
-import { useSavedBackend } from "@/chat/saved-backend";
-import { PLACEHOLDER_LATER } from "@/chat/saved-placeholders";
-import { laterQuery } from "@/chat/saved-queries";
-import { useSavedScene } from "@/chat/saved-scene";
-import { useChatPreferences } from "@/chat/use-chat-preferences";
-import { useLater } from "@/chat/use-later";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { queryFailure } from "@/chat/data/query-failure";
+import { membersById } from "@/chat/directory/chat-directory";
+import { useLater } from "@/chat/later/use-later";
+import { useSavedBackend } from "@/chat/saved/saved-backend";
+import { PLACEHOLDER_LATER } from "@/chat/saved/saved-placeholders";
+import { laterQuery } from "@/chat/saved/saved-queries";
+import { useSavedScene } from "@/chat/saved/saved-scene";
+import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { InfoIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
@@ -25,6 +24,7 @@ import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LaterRow } from "@/components/chat/later/later-row";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const TAB_ICONS: Record<LaterState, Icon> = {
   in_progress: ClockIcon,

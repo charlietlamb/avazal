@@ -8,7 +8,7 @@ import {
   DocumentNotFound,
   DocumentRevisionId,
   DocumentStorageFailed,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";

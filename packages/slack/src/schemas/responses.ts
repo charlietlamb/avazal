@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { SlackConversation } from "./conversation";
-import { SlackFile } from "./file";
-import { SlackMessage } from "./message";
+import { SlackFile } from "./messages/file";
+import { SlackMessage } from "./messages/message";
 import { SlackTeam } from "./team";
 import { SlackUser } from "./user";
 

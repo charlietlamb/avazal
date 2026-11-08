@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { Transient } from "@avazal/schema/provider-errors";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { Transient } from "@avazal/schema/providers/errors";
 import { FetchHttpClient, HttpClient } from "@effect/platform";
 import { Effect, Either, Ref, Schema } from "effect";
-import { makeWrites, type WriteDeps } from "../src/slack-writes";
-import type { Params } from "../src/wire";
+import {
+  makeWrites,
+  type WriteDeps,
+} from "../src/provider/writes/slack-writes";
+import type { Params } from "../src/transport/wire";
 
 const entry = (id: string) => ({
   id,

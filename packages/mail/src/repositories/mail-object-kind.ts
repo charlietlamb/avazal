@@ -1,8 +1,8 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
-import { objectKind } from "@avazal/refs/object-kinds";
 import type { Session } from "@avazal/schema/principal";
+import { objectKind } from "@avazal/schema/refs/object-kinds";
 import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
@@ -10,7 +10,7 @@ import { gmailMessageUrl } from "@avazal/schema/refs/parsers/gmail";
 import { typeAheadQuery } from "@avazal/schema/refs/title-match";
 import { and, asc, desc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { Effect } from "effect";
-import { MailMessages, MailThreads } from "./sealed-tables";
+import { MailMessages, MailThreads } from "./sealing/sealed-tables";
 import { viewerAccountIds } from "./viewer";
 
 type MailThreadId = Extract<ObjectSummary, { _tag: "MailThread" }>["id"];

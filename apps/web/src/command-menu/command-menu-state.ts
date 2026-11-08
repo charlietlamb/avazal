@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
-import { createStore, useStore } from "@/lib/external-store";
+import { createStore, useStore } from "@/lib/storage/external-store";
 
 interface CommandMenuState {
   readonly app: CommandMenuApp;

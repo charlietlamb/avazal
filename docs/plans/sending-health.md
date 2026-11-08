@@ -33,14 +33,14 @@ Same conventions as `docs/plans/gmail-sync.md` and `docs/plans/mail-send.md`. On
 No user-visible change.
 
 - [x] Create `packages/deliverability` with `src/domain`, `src/ports`, `src/repositories`, `src/services`, and `tests`, its `package.json` exports per module, no barrels. Add it to the workspace, `turbo.json`, and `knip`. Evidence, `bun run knip` clean.
-- [x] `packages/schema/src/deliverability.ts`: `HealthState` literal, `HealthItem` (`id`, `state`, `title`, `detail`, `evidence`, `fix?`), `DomainHealth` (`domain`, `state`, `items`, `checkedAt`), `SendVerdict` (`blocks`, `warnings`, `slot?`), and `Capability` (`mail | postmaster`) with `scopesFor(capabilities)` and `hasCapability(scope, capability)`. Types derive with `typeof X.Type`. Evidence, schema unit tests.
+- [x] `packages/schema/src/mail/sending/deliverability.ts`: `HealthState` literal, `HealthItem` (`id`, `state`, `title`, `detail`, `evidence`, `fix?`), `DomainHealth` (`domain`, `state`, `items`, `checkedAt`), `SendVerdict` (`blocks`, `warnings`, `slot?`), and `Capability` (`mail | postmaster`) with `scopesFor(capabilities)` and `hasCapability(scope, capability)`. Types derive with `typeof X.Type`. Evidence, schema unit tests.
 - [x] `worstOf(states)` and `summarise(items)` are pure with table tests, including that `not_enough_data` never rolls up to `good`.
 - [x] Bounded rates use a Wilson interval helper. `good` only when the upper bound is below the threshold. Evidence, table tests for 0 of 50, 1 of 212, 10 of 10.
 - [x] Migration adds three tables in `packages/db/src/schema/mail/`, registered in `schema.ts`:
   - `mail_delivery_failures` keyed by (`report_message_id`, `recipient`), with `account_id`, `organization_id`, `outbox_id` nullable, `sent_message_id` nullable, `status_code`, `class` (`hard | soft | policy`), `receiver`, `diagnostic`, `reported_at`.
   - `mail_recipient_suppressions` keyed by (`account_id`, `address`), with `reason`, `source_report_message_id`, `expires_at` nullable, `created_at`.
   - `mail_sending_domains` keyed by (`organization_id`, `domain`), with `checks jsonb`, `postmaster jsonb` nullable, `checked_at`.
-  - jsonb columns encode with `Schema.encodeSync` and decode whole rows with `Schema.decodeUnknownSync`, like `packages/mail/src/repositories/outbox.ts`.
+  - jsonb columns encode with `Schema.encodeSync` and decode whole rows with `Schema.decodeUnknownSync`, like `packages/mail/src/repositories/outbox/outbox.ts`.
 - [x] One repository per table under `packages/deliverability/src/repositories/`, returning `Option`.
 
 ## Domain health check (SH-1)
@@ -57,17 +57,17 @@ Absorbs SEND-6.
 - [x] `SendingHealth.domain(session, domain)` runs the checks, stores a `mail_sending_domains` row, and returns `DomainHealth`.
 - [x] A daily `CheckSendingDomains` `MailJob` re-checks every domain with a connected account, on the local schedule and the EventBridge schedule in `infra/server.sh`. A health change emits a mail event once per account on that domain.
 - [x] The check also runs when a Gmail account connects, from `ConnectMailbox.onAccountLinked`.
-- [x] `sending-health` HTTP API group in the four usual places: `packages/schema/src/sending-health.ts` with `.middleware(Authentication)`, `.add()` in `packages/schema/src/avazal-api.ts`, handlers in `apps/server/src/routes/settings/sending-health.ts`, and `HttpApiBuilder.group` in `apps/server/src/routes/api.ts`. Service layers wired in `apps/server/src/mail-live.ts`.
+- [x] `sending-health` HTTP API group in the four usual places: `packages/schema/src/mail/sending/sending-health.ts` with `.middleware(Authentication)`, `.add()` in `packages/schema/src/api/avazal-api.ts`, handlers in `apps/server/src/routes/settings/sending-health.ts`, and `HttpApiBuilder.group` in `apps/server/src/routes/api.ts`. Service layers wired in `apps/server/src/mail-live.ts`.
 - [x] Web: a Sending health entry in `SETTINGS_GROUPS` under Mail, route `apps/web/src/routes/_authed/settings/sending-health.tsx`, one block per domain, item rows with state pills, fixes with copy buttons. A one-time card after connect when DKIM is missing. Evidence, Chrome screenshots light and dark for a `gmail.com` user, a healthy domain, and a domain missing DKIM.
 
 ## Bounce intelligence (SH-2)
 
-- [x] Gmail adapter: `ProviderBody` gains `deliveryReport?: { status, action, finalRecipient, diagnosticCode?, remoteMta?, originalMessageId? }[]`, filled in `packages/gmail/src/body.ts` from `message/delivery-status` and `text/rfc822-headers` parts, which extraction drops today. Evidence, unit tests on recorded Gmail mailer-daemon and Outlook NDR fixtures.
+- [x] Gmail adapter: `ProviderBody` gains `deliveryReport?: { status, action, finalRecipient, diagnosticCode?, remoteMta?, originalMessageId? }[]`, filled in `packages/gmail/src/messages/body.ts` from `message/delivery-status` and `text/rfc822-headers` parts, which extraction drops today. Evidence, unit tests on recorded Gmail mailer-daemon and Outlook NDR fixtures.
 - [x] Pure classifier from RFC 3463 codes: `5.1.x` hard, `4.x.x` soft, `X.7.x` policy. Named Gmail codes get plain copy: `5.7.1` likely unsolicited, `4.7.28` unusual rate, `5.7.26` DMARC, `5.7.27` SPF, `4.7.30` DKIM, `4.7.32` alignment, `5.7.25` PTR. Outlook `5.7.515`. Evidence, table tests.
 - [x] A `RecordDeliveryFailures` step runs after `storeBodies` in hydrate through a port in mail that deliverability implements, the way `ReadyMessages` is wired. It links to our sent message and outbox row by Message-ID and writes `mail_delivery_failures`. Hard bounces write `mail_recipient_suppressions`. Hydrate stays fetch-and-store.
-- [x] A thread-tab rule in `packages/ai/src/domain/tabs.ts` keeps delivery reports out of Updates and stops a bounce pulling its thread out of Waiting. Reports already skip Needs reply through `no_reply_sender` and `auto_submitted`.
+- [x] A thread-tab rule in `packages/ai/src/domain/labels/tabs.ts` keeps delivery reports out of Updates and stops a bounce pulling its thread out of Waiting. Reports already skip Needs reply through `no_reply_sender` and `auto_submitted`.
 - [x] Thread detail gains `deliveryFailures` per sent message. The reader shows a quiet line under the sent message, e.g. "Rejected by outlook.com as suspected spam (5.7.515)", linking to Sending health.
-- [x] The top-bar status rule in `apps/web/src/mail/mailbox-status.ts` gains a lower-priority state below Degraded for recent, unacknowledged policy rejections with a link to Sending health. Healthy accounts show nothing.
+- [x] The top-bar status rule in `apps/web/src/mail/data/mailbox-status.ts` gains a lower-priority state below Degraded for recent, unacknowledged policy rejections with a link to Sending health. Healthy accounts show nothing.
 - [x] Sending health gains bounce rate over 30 days with the Wilson rule and policy rejections by receiver.
 - [x] gmail-fake returns delivery reports for configured addresses. The sandbox seed adds a bounced send and a policy rejection through a new seed case.
 - [x] Integration test on gmail-fake: send to a bouncing address, the report syncs, the failure and suppression rows exist, the thread shows "Not delivered" and stays in Waiting.
@@ -82,7 +82,7 @@ Absorbs SEND-6.
 - [x] Compose and reply send payloads gain `acknowledged: WarningId[]`. The server re-runs the verdict on send and only rejects unacknowledged blocks and hard blocks. Hard blocks are domain errors mapped in `apps/server/src/routes/mail/compose-errors.ts` and `draft-errors.ts` to transport errors `RecipientSuppressed`, `SenderAuthFailing`, and `SendLimitReached`.
 - [x] Web: ⌘↵ fetches the verdict first. Blocks open `ConfirmDialog` from `@avazal/ui` listing what's wrong with "Send anyway" where an override is allowed. Warnings show inline above the send button. No verdict UI when there's nothing to say.
 - [x] `apps/web/src/errors/error-copy.ts` gets one `ERROR_COPY` row per new error and a new `ErrorAction` `fixSendingHealth`. `apps/web/src/errors/app-error.ts` decodes the new tags.
-- [x] AI drafts: new `DraftRule` entries in `packages/ai/src/domain/check-draft.ts` for shorteners, fake `Re:`, and hidden text, so the draft regenerates before the user sees it.
+- [x] AI drafts: new `DraftRule` entries in `packages/ai/src/domain/drafts/check-draft.ts` for shorteners, fake `Re:`, and hidden text, so the draft regenerates before the user sees it.
 - [x] Integration tests: a suppressed recipient is rejected, an acknowledged warning sends, a Web Risk hit in the fake blocks.
 
 ## Ramp governor (SH-4)
@@ -109,7 +109,7 @@ Absorbs SEND-6.
 - [x] `scopesFor(["mail"])` builds `GMAIL_SCOPES` in `packages/auth/src/auth.ts`. The Gmail provider sets `authorizationUrlParams: { include_granted_scopes: "true" }`, so a plain Reconnect never drops Postmaster.
 - [x] `LinkedAccount` gains `scope` from `account.scope` (comma-joined). Deliverability reads capabilities through it with `hasCapability`. No query on the account table outside auth.
 - [x] `ConnectMailbox.onAccountUpdated` only reads scopes; it also fires on every token refresh.
-- [x] Web `updatePermissions(capability)` in `apps/web/src/lib/auth-client.ts` calls `oauth2.link({ providerId: "gmail", scopes: scopesFor(["mail", capability]), callbackURL, errorCallbackURL })` with Sending health as both URLs, since Better Auth's link `scopes` replaces the provider defaults. A Postmaster `access_denied` gets its own copy.
+- [x] Web `updatePermissions(capability)` in `apps/web/src/lib/auth/auth-client.ts` calls `oauth2.link({ providerId: "gmail", scopes: scopesFor(["mail", capability]), callbackURL, errorCallbackURL })` with Sending health as both URLs, since Better Auth's link `scopes` replaces the provider defaults. A Postmaster `access_denied` gets its own copy.
 - [x] Shared `PermissionRequired` transport error in `packages/schema/src/errors.ts` with the missing capability, status 403. `ERROR_COPY` row "Avazal needs permission to read Google Postmaster" with an `updatePermissions` `ErrorAction`.
 - [x] `PostmasterProvider` port with a Google v2 adapter (`POSTMASTER_API_URL`) and a fake. Domain setup: `domains.create`, `getVerificationToken` shown as a TXT card with copy, `verify` polled. A domain owned by another Google account shows "Ask your admin to add you in Postmaster Tools" with steps.
 - [x] A daily `PullPostmaster` `MailJob` stores spam rate, auth success, delivery errors by reason, and the compliance verdict in `mail_sending_domains.postmaster`. Days with no data show `not_enough_data`, never `good`.
@@ -196,4 +196,4 @@ Decisions made while building, where the code or the platform forced a shape the
 - SH-6. `PullPostmaster` runs daily, locally and on the scheduler (`infra/server.sh`), for every verified domain whose mailbox still has the scope.
 - SH-6. Only Gmail mailboxes get Postmaster. Sandbox mailboxes and `gmail.com` addresses show no Postmaster item.
 - SH-6. gmail-fake now models consent: it records requested scopes, honours `include_granted_scopes`, tracks grants per Google identity, and echoes them in token responses. Controls are `signInAs`, `consentAs` for one consent, `denyScopes`, `refuseConsent`, and `postmaster.publishTxt`, `setStats`, `setCompliance` and `forbid`. The e2e fake script exposes them on its control port.
-- SH-6. `auth-client.ts` holds `linkCapability(capability)`, the `oauth2.link` call with the full scope set and Sending health as both URLs. `updatePermissions(capability, accountId?)` in `apps/web/src/settings/update-permissions.ts` stamps the permission request first, then links. The `updatePermissions` error action and the card's Give access button both go through it.
+- SH-6. `auth-client.ts` holds `linkCapability(capability)`, the `oauth2.link` call with the full scope set and Sending health as both URLs. `updatePermissions(capability, accountId?)` in `apps/web/src/settings/members/update-permissions.ts` stamps the permission request first, then links. The `updatePermissions` error action and the card's Give access button both go through it.

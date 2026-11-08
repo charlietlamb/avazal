@@ -1,24 +1,24 @@
 import {
   DocumentProviders,
   DocumentWriteRejected,
-} from "@avazal/documents/document-providers";
-import { DocumentSourceAccess } from "@avazal/documents/source-access";
-import {
-  DocumentSnapshot,
-  DocumentWritePlan,
-} from "@avazal/schema/document-sync";
+} from "@avazal/documents/sources/document-providers";
+import { DocumentSourceAccess } from "@avazal/documents/sources/source-access";
 import {
   type DocumentError,
   DocumentInvalid,
   DocumentNotFound,
   DocumentStorageFailed,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
+import {
+  DocumentSnapshot,
+  DocumentWritePlan,
+} from "@avazal/schema/documents/sync";
 import { slackFileUrl } from "@avazal/schema/refs/parsers/slack";
 import {
   SlackCanvasSource,
   SlackCanvasSourceLive,
-} from "@avazal/slack/canvas-source";
-import type { WireError } from "@avazal/slack/wire";
+} from "@avazal/slack/canvas/canvas-source";
+import type { WireError } from "@avazal/slack/transport/wire";
 import { Effect, Layer, Schema } from "effect";
 import {
   DocumentSourceIdentity,

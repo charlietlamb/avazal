@@ -49,7 +49,6 @@
         "@avazal/billing": "workspace:*",
         "@avazal/calendar": "workspace:*",
         "@avazal/chat": "workspace:*",
-        "@avazal/chat-fixtures": "workspace:*",
         "@avazal/chat-sync": "workspace:*",
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
@@ -57,12 +56,10 @@
         "@avazal/deliverability": "workspace:*",
         "@avazal/documents": "workspace:*",
         "@avazal/email": "workspace:*",
+        "@avazal/fixtures": "workspace:*",
         "@avazal/gmail": "workspace:*",
-        "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
-        "@avazal/keys": "workspace:*",
         "@avazal/mail": "workspace:*",
-        "@avazal/refs": "workspace:*",
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/slack": "workspace:*",
@@ -74,8 +71,7 @@
         "jose": "catalog:",
       },
       "devDependencies": {
-        "@avazal/gmail-fake": "workspace:*",
-        "@avazal/slack-fake": "workspace:*",
+        "@avazal/fakes": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@aws-sdk/client-sqs": "catalog:",
         "@types/bun": "catalog:",
@@ -122,9 +118,9 @@
         "react-dom": "catalog:",
       },
       "devDependencies": {
-        "@avazal/chat-fixtures": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/fixtures": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@playwright/test": "catalog:",
@@ -161,7 +157,6 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/deliverability": "workspace:*",
-        "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/scheduling": "workspace:*",
@@ -175,8 +170,8 @@
       },
       "devDependencies": {
         "@avazal/calendar": "workspace:*",
+        "@avazal/fakes": "workspace:*",
         "@avazal/gmail": "workspace:*",
-        "@avazal/gmail-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@aws-sdk/client-sqs": "catalog:",
         "@types/bun": "catalog:",
@@ -227,10 +222,8 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
-        "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
-        "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
@@ -238,7 +231,7 @@
       },
       "devDependencies": {
         "@avazal/auth": "workspace:*",
-        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/fakes": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
@@ -251,8 +244,6 @@
       "dependencies": {
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/ids": "workspace:*",
-        "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -261,17 +252,6 @@
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/chat-fixtures": {
-      "name": "@avazal/chat-fixtures",
-      "version": "0.0.0",
-      "dependencies": {
-        "@avazal/schema": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -289,8 +269,8 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/fakes": "workspace:*",
         "@avazal/slack": "workspace:*",
-        "@avazal/slack-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@effect/platform": "catalog:",
         "@types/bun": "catalog:",
@@ -305,7 +285,6 @@
         "@avazal/calendar": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -325,11 +304,10 @@
       "dependencies": {
         "@avazal/calendar": "workspace:*",
         "@avazal/chat": "workspace:*",
+        "@avazal/fakes": "workspace:*",
         "@avazal/gmail": "workspace:*",
-        "@avazal/gmail-fake": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/slack": "workspace:*",
-        "@avazal/slack-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@effect/platform": "catalog:",
         "effect": "catalog:",
@@ -401,8 +379,6 @@
         "@avazal/chat": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/ids": "workspace:*",
-        "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@aws-sdk/client-s3": "catalog:",
         "@aws-sdk/s3-presigned-post": "3.1152.0",
@@ -432,11 +408,23 @@
         "typescript": "catalog:",
       },
     },
-    "packages/fake-server": {
-      "name": "@avazal/fake-server",
+    "packages/fakes": {
+      "name": "@avazal/fakes",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/slack": "workspace:*",
         "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/fixtures": {
+      "name": "@avazal/fixtures",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/schema": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -460,23 +448,11 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
-        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/fakes": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "drizzle-orm": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/gmail-fake": {
-      "name": "@avazal/gmail-fake",
-      "version": "0.0.0",
-      "dependencies": {
-        "@avazal/fake-server": "workspace:*",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -495,17 +471,6 @@
         "typescript": "catalog:",
       },
     },
-    "packages/ids": {
-      "name": "@avazal/ids",
-      "version": "0.0.0",
-      "dependencies": {
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "packages/jobs": {
       "name": "@avazal/jobs",
       "version": "0.0.0",
@@ -521,31 +486,6 @@
         "typescript": "catalog:",
       },
     },
-    "packages/keys": {
-      "name": "@avazal/keys",
-      "version": "0.0.0",
-      "dependencies": {
-        "@avazal/ai": "workspace:*",
-        "@avazal/auth": "workspace:*",
-        "@avazal/calendar": "workspace:*",
-        "@avazal/chat": "workspace:*",
-        "@avazal/contacts": "workspace:*",
-        "@avazal/crypto": "workspace:*",
-        "@avazal/db": "workspace:*",
-        "@avazal/deliverability": "workspace:*",
-        "@avazal/documents": "workspace:*",
-        "@avazal/jobs": "workspace:*",
-        "@avazal/mail": "workspace:*",
-        "@avazal/scheduling": "workspace:*",
-        "drizzle-orm": "catalog:",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "packages/mail": {
       "name": "@avazal/mail",
       "version": "0.0.0",
@@ -554,9 +494,7 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
-        "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
-        "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@aws-sdk/client-s3": "catalog:",
         "drizzle-orm": "catalog:",
@@ -565,22 +503,10 @@
       "devDependencies": {
         "@avazal/billing": "workspace:*",
         "@avazal/email": "workspace:*",
-        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/fakes": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/refs": {
-      "name": "@avazal/refs",
-      "version": "0.0.0",
-      "dependencies": {
-        "@avazal/schema": "workspace:*",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -592,14 +518,13 @@
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/ids": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/fakes": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
@@ -635,23 +560,10 @@
         "micromark-extension-gfm": "3.0.0",
       },
       "devDependencies": {
-        "@avazal/chat-fixtures": "workspace:*",
+        "@avazal/fixtures": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/slack-fake": {
-      "name": "@avazal/slack-fake",
-      "version": "0.0.0",
-      "dependencies": {
-        "@avazal/fake-server": "workspace:*",
-        "@avazal/slack": "workspace:*",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -670,7 +582,6 @@
         "pg": "catalog:",
       },
       "devDependencies": {
-        "@avazal/gmail-fake": "workspace:*",
         "@types/bun": "catalog:",
         "@types/pg": "catalog:",
         "typescript": "catalog:",
@@ -842,8 +753,6 @@
 
     "@avazal/chat": ["@avazal/chat@workspace:packages/chat"],
 
-    "@avazal/chat-fixtures": ["@avazal/chat-fixtures@workspace:packages/chat-fixtures"],
-
     "@avazal/chat-sync": ["@avazal/chat-sync@workspace:packages/chat-sync"],
 
     "@avazal/contacts": ["@avazal/contacts@workspace:packages/contacts"],
@@ -864,23 +773,17 @@
 
     "@avazal/email": ["@avazal/email@workspace:packages/email"],
 
-    "@avazal/fake-server": ["@avazal/fake-server@workspace:packages/fake-server"],
+    "@avazal/fakes": ["@avazal/fakes@workspace:packages/fakes"],
+
+    "@avazal/fixtures": ["@avazal/fixtures@workspace:packages/fixtures"],
 
     "@avazal/gmail": ["@avazal/gmail@workspace:packages/gmail"],
 
-    "@avazal/gmail-fake": ["@avazal/gmail-fake@workspace:packages/gmail-fake"],
-
     "@avazal/google-sync": ["@avazal/google-sync@workspace:packages/google-sync"],
-
-    "@avazal/ids": ["@avazal/ids@workspace:packages/ids"],
 
     "@avazal/jobs": ["@avazal/jobs@workspace:packages/jobs"],
 
-    "@avazal/keys": ["@avazal/keys@workspace:packages/keys"],
-
     "@avazal/mail": ["@avazal/mail@workspace:packages/mail"],
-
-    "@avazal/refs": ["@avazal/refs@workspace:packages/refs"],
 
     "@avazal/scheduling": ["@avazal/scheduling@workspace:packages/scheduling"],
 
@@ -889,8 +792,6 @@
     "@avazal/server": ["@avazal/server@workspace:apps/server"],
 
     "@avazal/slack": ["@avazal/slack@workspace:packages/slack"],
-
-    "@avazal/slack-fake": ["@avazal/slack-fake@workspace:packages/slack-fake"],
 
     "@avazal/testing": ["@avazal/testing@workspace:packages/testing"],
 

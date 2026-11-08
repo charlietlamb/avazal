@@ -1,16 +1,16 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   contactInteraction,
   mailAccount,
   mailMessage,
 } from "@avazal/db/schema";
-import { MailMessages } from "@avazal/mail/sealed-tables";
+import { MailMessages } from "@avazal/mail/repositories/sealing/sealed-tables";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Array as Arr, Effect } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import { type StoredMail, toStoredMail } from "../domain/thread-message";
-import { ContactInteractions } from "./sealed-tables";
+import { ContactInteractions } from "./sealing/sealed-tables";
 import type { Db, Owner, Sealed } from "./types";
 
 const CHUNK = 1000;

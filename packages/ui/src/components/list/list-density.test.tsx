@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { List } from "../list";
+import { List } from "./list";
 
 const rowText = (density?: "row" | "divided" | "relaxed" | "card" | "ruled") =>
   renderToStaticMarkup(

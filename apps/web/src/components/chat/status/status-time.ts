@@ -1,6 +1,6 @@
-import { dayOffset } from "@avazal/ui/lib/format-date";
-import { pluralForm } from "@avazal/ui/lib/plural";
-import { clock12, weekdayDate } from "@avazal/ui/lib/time-label";
+import { pluralForm } from "@avazal/ui/lib/text/plural";
+import { dayOffset } from "@avazal/ui/lib/time/format-date";
+import { clock12, weekdayDate } from "@avazal/ui/lib/time/time-label";
 import { tzOffset } from "@date-fns/tz";
 
 const HOUR_MINUTES = 60;

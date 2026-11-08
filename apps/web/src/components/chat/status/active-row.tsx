@@ -1,10 +1,10 @@
-import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
-import { Switch } from "@avazal/ui/components/switch";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
+} from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 
 const CARD_GAP_PAST_MENU = 16;

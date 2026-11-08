@@ -1,5 +1,5 @@
-import type { ChatCapabilities } from "@avazal/schema/chat";
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ChatCapabilities } from "@avazal/schema/chat/chat";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 
 const SLACK: ChatCapabilities = {
   presence: "poll-one",

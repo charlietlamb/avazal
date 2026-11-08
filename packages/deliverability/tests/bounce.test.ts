@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FailureClass } from "@avazal/schema/deliverability";
+import type { FailureClass } from "@avazal/schema/mail/sending/deliverability";
 import { classify } from "../src/domain/bounce";
 
 describe("classify", () => {

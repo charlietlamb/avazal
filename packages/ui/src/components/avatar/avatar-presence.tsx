@@ -1,7 +1,7 @@
 import {
   AVATAR_PRESENCE,
   type AvatarPresenceStatus,
-} from "@avazal/ui/lib/avatar-styles";
+} from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { symmetricEncrypt } from "better-auth/crypto";
 import { Effect, Redacted } from "effect";
 import type { AuthInstance } from "../src/auth";
-import { fromStoredRefreshToken } from "../src/connections";
+import { fromStoredRefreshToken } from "../src/connections/connections";
 
 const SECRET = "connections-test-secret-connections-test";
 const REF = { accountId: "acct_1", providerId: "gmail", userId: "user_1" };

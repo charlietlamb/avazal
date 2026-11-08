@@ -3,7 +3,7 @@ import {
   plainText,
   type RichText,
   type RichTextBlock,
-} from "../chat-rich-text";
+} from "../chat/messages/rich-text";
 
 const URL_IN_TEXT = /https?:\/\/[^\s<>"]+/gi;
 

@@ -1,16 +1,16 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import type {
   FieldValue,
   Task,
   TaskField,
   TaskSource,
   TaskView,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import { createContext, use } from "react";
-import type { NameOf } from "@/tasks/field-keys";
-import type { ViewTab } from "@/tasks/list-views";
-import type { ViewEdit } from "@/tasks/view-edits";
+import type { NameOf } from "@/tasks/filters/field-keys";
+import type { ViewTab } from "@/tasks/views/list-views";
+import type { ViewEdit } from "@/tasks/views/view-edits";
 
 interface SlackViewSave {
   readonly changed: boolean;

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { OutcomeUnknown } from "@avazal/chat/errors";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { UsergroupCommand } from "@avazal/schema/chat-usergroups";
+import { OutcomeUnknown } from "@avazal/chat/domain/errors";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { UsergroupCommand } from "@avazal/schema/chat/usergroups";
 import { Effect, Schema } from "effect";
-import { type AdminDeps, makeAdmin } from "../src/slack-admin";
-import { makeUsergroupWrites } from "../src/slack-usergroups";
-import type { Params } from "../src/wire";
+import { type AdminDeps, makeAdmin } from "../src/provider/writes/slack-admin";
+import { makeUsergroupWrites } from "../src/provider/writes/slack-usergroups";
+import type { Params } from "../src/transport/wire";
 
 const id = ExternalId.make("S123");
 const alice = ExternalId.make("U123");

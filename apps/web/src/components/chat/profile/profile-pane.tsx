@@ -1,15 +1,13 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { HeaderBar } from "@avazal/ui/components/header-bar";
-import { IconButton } from "@avazal/ui/components/icon-button";
-import { SidePane } from "@avazal/ui/components/side-pane";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { isAppMember } from "@/chat/app-profile";
-import { profileSearch } from "@/chat/chat-search-patches";
-import { AppTag } from "@/components/chat/app-tag";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { MemberPhoto } from "@/components/chat/profile/member-photo";
+import { profileSearch } from "@/chat/search/chat-search-patches";
+import { isAppMember } from "@/chat/workspace/app-profile";
+import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
 import { ProfileActions } from "@/components/chat/profile/profile-actions";
 import { ProfileBadges } from "@/components/chat/profile/profile-badges";
 import { ProfileContact } from "@/components/chat/profile/profile-contact";
@@ -19,6 +17,8 @@ import {
   SelfDialogs,
 } from "@/components/chat/profile/self-dialogs";
 import { useProfileSubject } from "@/components/chat/profile/use-profile-subject";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { AppTag } from "@/components/chat/sources/app-tag";
 import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/icons/app-icons";
 

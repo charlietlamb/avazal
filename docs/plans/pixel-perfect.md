@@ -311,21 +311,21 @@ These match Reply A and New email A.
 
 - [ ] **K-1.** Reply A: the draft card holds the body only. Under it: "To Maya Chen" in quiet text, an attach icon button, and the brand Send with ⌘↵ inside.
 - [ ] **K-2.** New email A: From, To (with quiet Cc and Bcc on the right) and Subject rows, each 40px with a 0.5px bottom border and 12px labels. The border and label colours are the ones decided in Phase 0b (Paper currently has `#FFFFFF0F` and `#797979`). Then the body placeholder, then the action row: Send (disabled until valid), quiet Send later, then attach and delete icon buttons on the right.
-- [ ] **K-3.** Button sizes come from `packages/ui/src/lib/button-variants.ts`: `brand` and `mail` (h-7, radius 7px, 13px) for Send, `quiet` for text actions, and `mail-icon` (size-7, 15px icon) for icon buttons. If Paper's 6px radius on Send differs from `mail`'s 7px, change Paper to match the code, since the code is the design system.
+- [ ] **K-3.** Button sizes come from `packages/ui/src/lib/styles/buttons/button-variants.ts`: `brand` and `mail` (h-7, radius 7px, 13px) for Send, `quiet` for text actions, and `mail-icon` (size-7, 15px icon) for icon buttons. If Paper's 6px radius on Send differs from `mail`'s 7px, change Paper to match the code, since the code is the design system.
 
 ### T. Undo Done
 
 This matches Toast 1.
 
 - [ ] **B-1. Add the unarchive action (D-9).**
-  - Add `"unarchive"` to `ThreadAction` in `packages/schema/src/mail-ai.ts`.
+  - Add `"unarchive"` to `ThreadAction` in `packages/schema/src/mail/ai.ts`.
   - In `ACTION_EFFECTS` (`packages/mail/src/domain/thread-actions.ts`), add `unarchive: { field: "inbox", add: ["INBOX"], remove: [], op: "moveToInbox", readiesMessages: false, stampsArchive: false, clearsArchive: true, targets: (messages) => messages.filter(not labelled INBOX) }`.
   - Add `clearsArchive: boolean` to the effect type, set to `false` on every other action.
-  - In `packages/mail/src/repositories/thread-actions.ts`, when `clearsArchive` is set, run the update next to the existing `stampsArchive` branch, but only for a thread whose stamp is set: `set({ archivedAt: null })` where `id = threadId and archivedAt is not null`, with `.returning({ id: mailThread.id })`.
+  - In `packages/mail/src/repositories/messages/thread-actions.ts`, when `clearsArchive` is set, run the update next to the existing `stampsArchive` branch, but only for a thread whose stamp is set: `set({ archivedAt: null })` where `id = threadId and archivedAt is not null`, with `.returning({ id: mailThread.id })`.
   - Don't follow the `stampsArchive` pattern on line 97, which always counts as a change. A clear counts as a change only when that update returned a row: `changed = targets.length > 0 || effect.stampsArchive || cleared.length > 0`. A thread that's already in the inbox, with no stamp, then writes nothing and emits no `thread.changed`.
   - Tests: unarchive re-adds `INBOX`, leaves `UNREAD` as it was, clears `archivedAt`, and on a thread that's already in the inbox with no archive stamp, writes nothing and emits no `thread.changed`.
 - [ ] **B-2. Add the All view (D-13).**
-  - Add `InboxTab = Schema.Literal("all", ...Tab literals)` in `packages/schema/src/mail-ai.ts`, and use it for the `tab` URL param of `/v1/mail/threads` with default `"all"`.
+  - Add `InboxTab = Schema.Literal("all", ...Tab literals)` in `packages/schema/src/mail/ai.ts`, and use it for the `tab` URL param of `/v1/mail/threads` with default `"all"`.
   - In `inView` (`packages/ai/src/domain/thread-rows.ts`), `"all"` matches every row. Tests next to the existing `inboxRows` tests.
   - Web: `MailSearch.tab` takes `InboxTab`, `DEFAULT_TAB` becomes `"all"`, and the pills (L-1) render All first. The count is the sum of the tab counts.
 - [ ] **T-1. Done and Move toasts in the existing toast stack.**

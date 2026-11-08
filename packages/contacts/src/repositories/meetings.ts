@@ -1,4 +1,4 @@
-import { CalendarEventsTable } from "@avazal/calendar/sealed-calendar";
+import { CalendarEventsTable } from "@avazal/calendar/repositories/sealed-calendar";
 import {
   calendarCalendar,
   calendarEvent,
@@ -9,7 +9,7 @@ import { Effect } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { Meeting } from "../domain/interaction";
 import { insertInteractions } from "./interactions";
-import { ContactInteractions } from "./sealed-tables";
+import { ContactInteractions } from "./sealing/sealed-tables";
 import type { Db, Owner, Sealed } from "./types";
 
 const sourcePrefix = (accountId: string) => `cal:${accountId}:`;

@@ -1,6 +1,6 @@
-import { SenderOverride, StoredTab } from "@avazal/schema/mail-ai";
+import { SenderOverride, StoredTab } from "@avazal/schema/mail/ai";
 import { Schema } from "effect";
-import { MessageFacts } from "../src/domain/facts";
+import { MessageFacts } from "../src/domain/facts/facts";
 
 export const ClassifyCategory = Schema.Literal(
   "needs_reply",

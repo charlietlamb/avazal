@@ -1,12 +1,12 @@
-import type { ChatProviderShape } from "@avazal/chat/chat-provider";
-import { InvalidSignature, Rejected } from "@avazal/chat/errors";
-import { plain } from "@avazal/chat-fixtures/chat-board-builders";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { serverClock } from "@avazal/schema/format-date";
-import { Transient } from "@avazal/schema/provider-errors";
-import { resolveAppAction } from "@avazal/slack/app-actions";
-import { importedHistory } from "@avazal/slack/imported-history";
-import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
+import { InvalidSignature, Rejected } from "@avazal/chat/domain/errors";
+import type { ChatProviderShape } from "@avazal/chat/ports/chat-provider";
+import { plain } from "@avazal/fixtures/chat-board-builders";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { Transient } from "@avazal/schema/providers/errors";
+import { serverClock } from "@avazal/schema/time/format-date";
+import { importedHistory } from "@avazal/slack/mapping/history/imported-history";
+import { resolveAppAction } from "@avazal/slack/mapping/messages/app-actions";
+import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { Clock, Effect, Option, Ref } from "effect";
 import {
   type SandboxState,

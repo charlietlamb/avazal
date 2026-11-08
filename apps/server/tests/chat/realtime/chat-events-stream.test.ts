@@ -1,0 +1,146 @@
+import { expect } from "bun:test";
+import type { ChatHintSignal } from "@avazal/chat/services/chat-hints";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import { it } from "@avazal/testing/effect-test";
+import { Chunk, Effect, Fiber, Stream, TestClock } from "effect";
+import { chatEventStream } from "../../../src/routes/chat/events";
+
+const mine = ChatWorkspaceId.make("chws_mine");
+const theirs = ChatWorkspaceId.make("chws_theirs");
+
+it.effect(
+  "the chat stream coalesces per workspace, drops hidden workspaces and names resync",
+  () =>
+    Effect.gen(function* () {
+      const signals: readonly ChatHintSignal[] = [
+        { _tag: "Changed", workspaceId: mine, seq: 3 },
+        { _tag: "Changed", workspaceId: theirs, seq: 9 },
+        { _tag: "Changed", workspaceId: mine, seq: 4 },
+        { _tag: "Resync" },
+      ];
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          chatEventStream(
+            Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
+            (signal) =>
+              Effect.succeed(
+                signal._tag !== "Changed" || signal.workspaceId === mine
+              ),
+            Effect.succeed(true)
+          ).pipe(Stream.take(4))
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
+        ": connected\nretry: 3000\n\n",
+        ": ping\n\n",
+        'data: {"workspaceId":"chws_mine","seq":4}\n\n',
+        "event: resync\ndata: {}\n\n",
+      ]);
+    })
+);
+
+it.effect(
+  "typing and presence are named events that keep each member apart",
+  () =>
+    Effect.gen(function* () {
+      const conversationId = ConversationId.make("chcv_design");
+      const checkedAt = new Date("2026-10-25T12:00:00Z");
+      const maya = ExternalId.make("U0MAYA");
+      const signals: readonly ChatHintSignal[] = [
+        { _tag: "Typing", workspaceId: mine, conversationId, memberId: maya },
+        {
+          _tag: "Typing",
+          workspaceId: mine,
+          conversationId,
+          memberId: ExternalId.make("U0JIM"),
+        },
+        { _tag: "Typing", workspaceId: mine, conversationId, memberId: maya },
+        {
+          _tag: "Presence",
+          workspaceId: mine,
+          presences: [
+            {
+              memberId: maya,
+              state: "active",
+              source: "avazal",
+              inCall: false,
+              dndUntil: null,
+              checkedAt,
+            },
+          ],
+        },
+      ];
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          chatEventStream(
+            Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
+            () => Effect.succeed(true),
+            Effect.succeed(true)
+          ).pipe(Stream.take(5))
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(2)).toEqual(
+        [
+          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0MAYA"}\n\n',
+          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0JIM"}\n\n',
+          'event: presence\ndata: {"workspaceId":"chws_mine","presences":[{"memberId":"U0MAYA","state":"active","source":"avazal","inCall":false,"dndUntil":null,"checkedAt":"2026-10-25T12:00:00.000Z"}]}\n\n',
+        ]
+      );
+    })
+);
+
+it.effect(
+  "canvas activity and threaded typing keep their wire shape for deployed clients",
+  () =>
+    Effect.gen(function* () {
+      const signals: readonly ChatHintSignal[] = [
+        {
+          _tag: "Typing",
+          workspaceId: mine,
+          conversationId: ConversationId.make("chcv_design"),
+          threadRootId: ExternalId.make("1700000000.000100"),
+          memberId: ExternalId.make("U0MAYA"),
+        },
+        {
+          _tag: "CanvasActivity",
+          workspaceId: mine,
+          fileId: ExternalId.make("F0SPEC"),
+          memberId: ExternalId.make("U0MAYA"),
+        },
+        {
+          _tag: "CanvasActivity",
+          workspaceId: mine,
+          fileId: ExternalId.make("F0PLAN"),
+        },
+      ];
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          chatEventStream(
+            Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
+            () => Effect.succeed(true),
+            Effect.succeed(true)
+          ).pipe(Stream.take(5))
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(2)).toEqual(
+        [
+          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":"1700000000.000100","memberId":"U0MAYA"}\n\n',
+          'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0SPEC","memberId":"U0MAYA"}\n\n',
+          'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0PLAN","memberId":null}\n\n',
+        ]
+      );
+    })
+);

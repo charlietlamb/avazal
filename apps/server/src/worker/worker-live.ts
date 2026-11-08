@@ -1,22 +1,25 @@
-import { ProposalChecks } from "@avazal/ai/proposal-checks";
-import { CalendarSync } from "@avazal/calendar/calendar-sync";
-import { CalendarJob, groupOf as calendarGroupOf } from "@avazal/calendar/jobs";
-import { ChatJob, chatGroupOf } from "@avazal/chat/jobs";
-import { CanvasChanges } from "@avazal/chat-sync/canvas-changes";
-import { ChatSync } from "@avazal/chat-sync/chat-sync";
-import { ContactJobHandler } from "@avazal/contacts/contact-ready-messages";
-import { ContactJob, contactGroupOf } from "@avazal/contacts/jobs";
-import { PeopleCleanup } from "@avazal/contacts/people-cleanup";
-import { Postmaster } from "@avazal/deliverability/postmaster";
-import { SendingHealth } from "@avazal/deliverability/sending-health";
+import { ProposalChecks } from "@avazal/ai/services/scheduling/proposal-checks";
+import {
+  CalendarJob,
+  groupOf as calendarGroupOf,
+} from "@avazal/calendar/domain/jobs";
+import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
+import { ChatJob, chatGroupOf } from "@avazal/chat/domain/jobs";
+import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
+import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-changes";
+import { ContactJob, contactGroupOf } from "@avazal/contacts/domain/jobs";
+import { ContactJobHandler } from "@avazal/contacts/services/contact-ready-messages";
+import { PeopleCleanup } from "@avazal/contacts/services/people-cleanup";
+import { Postmaster } from "@avazal/deliverability/services/postmaster/postmaster";
+import { SendingHealth } from "@avazal/deliverability/services/sending/sending-health";
 import { JobQueue, Outcome } from "@avazal/jobs";
-import { KeyJob, keyGroupOf } from "@avazal/keys/jobs";
-import { KeyLifecycle } from "@avazal/keys/key-lifecycle";
-import { groupOf, MailJob } from "@avazal/mail/jobs";
-import { MailSync } from "@avazal/mail/mail-sync";
-import { Outbox } from "@avazal/mail/outbox";
-import { Holds } from "@avazal/scheduling/holds";
+import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
+import { Outbox } from "@avazal/mail/services/outbox/outbox";
+import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
+import { Holds } from "@avazal/scheduling/services/holds";
 import { Config, Duration, Effect, Layer, Match, Schema } from "effect";
+import { KeyJob, keyGroupOf } from "@/keys/jobs";
+import { KeyLifecycle } from "@/keys/key-lifecycle";
 import { CanvasChangesLive } from "../adapters/canvas-changes";
 import { AiWorkerLive } from "./ai-worker-live";
 import { attemptEach } from "./attempt-each";

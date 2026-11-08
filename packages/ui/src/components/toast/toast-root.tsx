@@ -1,4 +1,4 @@
-import { TOAST_FRAME } from "@avazal/ui/lib/toast-styles";
+import { TOAST_FRAME } from "@avazal/ui/lib/notifications/toast-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

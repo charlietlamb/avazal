@@ -1,9 +1,9 @@
-import { Dialog, DialogContent } from "@avazal/ui/components/ui/dialog";
+import { Dialog, DialogContent } from "@avazal/ui/components/ui/dialog/dialog";
 import {
   DIALOG_FRAME,
   DIALOG_FRAME_WIDTH,
   type DialogFrameWidth,
-} from "@avazal/ui/lib/dialog-frame-styles";
+} from "@avazal/ui/lib/styles/overlays/dialog-frame-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

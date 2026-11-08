@@ -1,4 +1,4 @@
-import type { StoredTab } from "@avazal/schema/mail-ai";
+import type { StoredTab } from "@avazal/schema/mail/ai";
 import type { ClassifyCase } from "./classify-case";
 
 export interface CaseResult {

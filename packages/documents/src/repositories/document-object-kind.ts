@@ -1,9 +1,9 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { documentBinding, fileNode } from "@avazal/db/schema";
-import { objectKind, summariesByRef } from "@avazal/refs/object-kinds";
-import { DocumentId } from "@avazal/schema/documents";
+import { DocumentId } from "@avazal/schema/documents/documents";
 import type { Member } from "@avazal/schema/principal";
+import { objectKind, summariesByRef } from "@avazal/schema/refs/object-kinds";
 import { FileProvider } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
@@ -11,7 +11,7 @@ import { slackFileUrl } from "@avazal/schema/refs/parsers/slack";
 import { matchesTitle, typeAheadQuery } from "@avazal/schema/refs/title-match";
 import { and, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
-import { sourceVisibility } from "../source-visibility";
+import { sourceVisibility } from "../sources/source-visibility";
 import { sourceSeenBy } from "./document-visibility";
 import { FileNodes } from "./sealed-registry";
 

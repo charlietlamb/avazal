@@ -1,5 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
-import { Composer } from "@/components/chat/composer/composer";
+import { Composer } from "@/components/chat/composer/frame/composer";
 import { FIELD } from "@/components/chat/field-styles";
 
 export function ForwardNote() {

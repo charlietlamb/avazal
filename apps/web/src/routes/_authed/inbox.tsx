@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { validateMailSearch } from "@/mail/mail-search";
+import { validateMailSearch } from "@/mail/data/mail-search";
 
 export const Route = createFileRoute("/_authed/inbox")({
   validateSearch: validateMailSearch,

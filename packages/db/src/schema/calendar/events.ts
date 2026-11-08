@@ -3,7 +3,7 @@ import {
   EventKind,
   EventStatus,
   type EventTime,
-} from "@avazal/schema/calendar";
+} from "@avazal/schema/calendar/calendar";
 import { sql } from "drizzle-orm";
 import {
   boolean,

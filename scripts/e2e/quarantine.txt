@@ -1,4 +1,4 @@
-apps/server/tests/push-changes.integration.test.ts
-apps/server/tests/first-run.integration.test.ts
-apps/server/tests/calendar-api.integration.test.ts
-apps/server/tests/chat-surfaces-api.integration.test.ts
+apps/server/tests/gmail/push-changes.integration.test.ts
+apps/server/tests/gmail/first-run.integration.test.ts
+apps/server/tests/calendar/calendar-api.integration.test.ts
+apps/server/tests/chat/chat-surfaces-api.integration.test.ts

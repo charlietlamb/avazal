@@ -1,15 +1,15 @@
-import { plainText } from "@avazal/schema/chat-rich-text";
-import type { ChatDraft } from "@avazal/schema/chat-saved";
-import { shortcodeText } from "@avazal/schema/emoji-text";
-import { List } from "@avazal/ui/components/list";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
-import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
-import type { ChatView } from "@/chat/chat-view";
-import { draftAge } from "@/chat/saved-time";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import type { ChatDraft } from "@avazal/schema/chat/messages/saved";
+import { List } from "@avazal/ui/components/list/list";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
+import { draftAge } from "@/chat/saved/saved-time";
+import type { ChatView } from "@/chat/view/chat-view";
 import { TrashIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const draftView = (draft: ChatDraft): ChatView => ({

@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { readdir } from "node:fs/promises";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { historyChanges } from "@avazal/slack/from-history";
-import { MessagePage } from "@avazal/slack/responses";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { historyChanges } from "@avazal/slack/mapping/history/from-history";
+import { MessagePage } from "@avazal/slack/schemas/responses";
 import { Schema } from "effect";
 
-const directory = new URL("../../../slack-fake/fixtures/", import.meta.url);
+const directory = new URL("../../../fakes/fixtures/slack/", import.meta.url);
 const decodePage = Schema.decodeUnknownSync(MessagePage);
 
 const captured = (await readdir(directory)).filter((name) =>

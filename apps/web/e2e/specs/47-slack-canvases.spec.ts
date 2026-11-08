@@ -1,4 +1,4 @@
-import type { CanvasDirectory } from "@avazal/schema/chat-surfaces";
+import type { CanvasDirectory } from "@avazal/schema/chat/surfaces";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";

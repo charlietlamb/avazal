@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
 import {
@@ -12,8 +12,8 @@ import {
   TestClock,
 } from "effect";
 import { SlackConfig } from "../src/config";
-import { makeSlackProvider } from "../src/slack-provider";
-import { SlackWire, type SlackWireShape } from "../src/wire";
+import { makeSlackProvider } from "../src/provider/slack-provider";
+import { SlackWire, type SlackWireShape } from "../src/transport/wire";
 
 it.effect(
   "identity cache isolates tokens, expires, evicts and invalidates revocations",

@@ -1,4 +1,4 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useNotificationPrefs } from "@/components/chat/prefs/notification-prefs-context";
 
 export function NotificationsBlocked() {

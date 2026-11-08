@@ -8,10 +8,10 @@ import type {
   TabCounts,
   ThreadDraftSummary,
   ThreadRow,
-} from "@avazal/schema/mail-ai";
-import { parseAddress } from "@avazal/schema/recipient";
+} from "@avazal/schema/mail/ai";
+import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import { displayName } from "./address";
-import { threadTab } from "./tabs";
+import { threadTab } from "./labels/tabs";
 
 export interface ThreadFacts {
   readonly accountId: string;

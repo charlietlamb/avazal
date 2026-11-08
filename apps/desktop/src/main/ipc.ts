@@ -1,14 +1,14 @@
-import type {
-  DesktopCallInput,
-  DesktopCallOutput,
-  DesktopRead,
-} from "@avazal/schema/desktop";
-import { DesktopCall, DesktopInvoke } from "@avazal/schema/desktop";
 import {
   desktopCallChannel,
   desktopChannel,
   desktopReadChannel,
-} from "@avazal/schema/desktop-bridge";
+} from "@avazal/schema/desktop/bridge";
+import type {
+  DesktopCallInput,
+  DesktopCallOutput,
+  DesktopRead,
+} from "@avazal/schema/desktop/desktop";
+import { DesktopCall, DesktopInvoke } from "@avazal/schema/desktop/desktop";
 import { Schema } from "effect";
 import { ipcMain } from "electron";
 import { isAppUrl } from "./security";

@@ -1,5 +1,5 @@
 import { Auth } from "@avazal/auth";
-import { Membership } from "@avazal/auth/membership";
+import { Membership } from "@avazal/auth/membership/membership";
 import type { Member } from "@avazal/schema/principal";
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { Chunk, Effect, Option, Stream } from "effect";

@@ -1,17 +1,17 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { Database } from "@avazal/db/client";
 import { memberSettings } from "@avazal/db/schema";
 import type {
   ChatPreferences,
   ChatPreferencesPatch,
-} from "@avazal/schema/chat-saved";
+} from "@avazal/schema/chat/messages/saved";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Runtime } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
-import { Preferences } from "./sealed-tables";
-import type { Db, Tx } from "./tx";
+import type { Db, Tx } from "./db/tx";
+import { Preferences } from "./sealing/sealed-tables";
 
 const lockPreferences = (tx: Tx, session: Session) =>
   advisoryXactLock(

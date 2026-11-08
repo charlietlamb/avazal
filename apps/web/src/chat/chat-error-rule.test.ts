@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { QueryClient } from "@tanstack/react-query";
 import { chatErrorRule } from "@/chat/chat-error-rule";
-import { chatKeys } from "@/chat/chat-keys";
-import { workspacesQuery } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/data/chat-keys";
+import { workspacesQuery } from "@/chat/data/chat-queries";
 
 const seeded = () => {
   const client = new QueryClient();

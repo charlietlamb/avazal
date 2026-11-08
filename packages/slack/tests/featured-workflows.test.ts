@@ -1,9 +1,12 @@
 import { expect, test } from "bun:test";
-import { FeaturedWorkflowCommand } from "@avazal/schema/chat-featured-workflows";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { FeaturedWorkflowCommand } from "@avazal/schema/chat/featured-workflows";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { Effect, Either, Schema } from "effect";
-import { makeSurfaces, type SurfaceDeps } from "../src/slack-surfaces";
-import { retriesSafely } from "../src/tiers";
+import {
+  makeSurfaces,
+  type SurfaceDeps,
+} from "../src/provider/reads/slack-surfaces";
+import { retriesSafely } from "../src/transport/tiers";
 
 const channel = ExternalId.make("C1");
 const workflows = [

@@ -1,7 +1,7 @@
-import { Notice } from "@avazal/ui/components/notice";
-import { PROVIDER_LABEL } from "@/chat/provider-display";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { Notice } from "@avazal/ui/components/notice/notice";
+import { PROVIDER_LABEL } from "@/chat/connect/provider-display";
 import { UnpluggedIcon } from "@/components/chat/chat-icons";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 export function PausedNotice() {

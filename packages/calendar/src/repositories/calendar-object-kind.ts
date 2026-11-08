@@ -1,5 +1,5 @@
-import { objectKind, summariesByRef } from "@avazal/refs/object-kinds";
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import { objectKind, summariesByRef } from "@avazal/schema/refs/object-kinds";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { googleEventUrl } from "@avazal/schema/refs/parsers/google-calendar";
 import { matchesTitle, typeAheadQuery } from "@avazal/schema/refs/title-match";

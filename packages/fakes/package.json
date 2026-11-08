@@ -1,0 +1,26 @@
+{
+  "name": "@avazal/fakes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./gmail/auth/issue-token": "./src/gmail/auth/issue-token.ts",
+    "./gmail/gmail-fake": "./src/gmail/gmail-fake.ts",
+    "./gmail/mail/outgoing": "./src/gmail/mail/outgoing.ts",
+    "./slack/canvas/canvas-markdown": "./src/slack/canvas/canvas-markdown.ts",
+    "./slack/slack-fake": "./src/slack/slack-fake.ts",
+    "./slack/workspace/default-workspace": "./src/slack/workspace/default-workspace.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/slack": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

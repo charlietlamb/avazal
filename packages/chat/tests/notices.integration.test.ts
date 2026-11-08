@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import type { Notice } from "@avazal/schema/notice";
+import type { Notice } from "@avazal/schema/chat/notices/notice";
 import { it } from "@avazal/testing/effect-test";
 import {
   Chunk,
@@ -12,10 +12,10 @@ import {
   Stream,
 } from "effect";
 import type { ChatChange } from "../src/domain/changes";
-import { decodeNoticeCursor } from "../src/domain/notice-cursor";
+import { decodeNoticeCursor } from "../src/domain/notices/notice-cursor";
 import { ChatEventsLive } from "../src/repositories/chat-events";
 import { ChatPreferencesStore } from "../src/repositories/chat-preferences";
-import { NoticeReadsLive } from "../src/repositories/notice-reads";
+import { NoticeReadsLive } from "../src/repositories/notices/notice-reads";
 import { ChatHintsLive } from "../src/services/chat-hints";
 import type { NoticeEnvelope } from "../src/services/notice-steps";
 import { Notices, NoticesLive } from "../src/services/notices";

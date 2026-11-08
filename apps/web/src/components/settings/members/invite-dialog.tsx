@@ -1,11 +1,11 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useStore } from "@tanstack/react-form";
 import {
   INVITE_ROLE_OPTIONS,
   inviteEmailValidator,
-} from "@/settings/invite-form";
-import { useInviteForm } from "@/settings/use-invite-form";
+} from "@/settings/members/invite-form";
+import { useInviteForm } from "@/settings/members/use-invite-form";
 
 export function InviteDialog({
   onClose,

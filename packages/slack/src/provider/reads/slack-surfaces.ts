@@ -1,0 +1,243 @@
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { type ChatWriteError, Rejected } from "@avazal/chat/domain/errors";
+import type { ChatSession } from "@avazal/chat/ports/chat-provider";
+import type { TaskContent } from "@avazal/chat/ports/chat-provider-types";
+import { FeaturedWorkflow } from "@avazal/schema/chat/featured-workflows";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { FieldValue } from "@avazal/schema/tasks/tasks";
+import { Effect, Option, Schema } from "effect";
+import {
+  addBookmarkParams,
+  editBookmarkParams,
+  toBookmark,
+} from "../../mapping/conversations/bookmarks";
+import {
+  canvasDownloadUrl,
+  canvasMeta,
+  isCanvas,
+} from "../../mapping/conversations/canvas";
+import { messageChanges } from "../../mapping/history/from-history";
+import { withCommentCounts } from "../../mapping/tasks/task-comments";
+import { slackCell, toTask, toTaskField } from "../../mapping/tasks/tasks";
+import { Empty } from "../../schemas/responses";
+import {
+  BookmarkResult,
+  BookmarksList,
+  ListItemResult,
+  PinsList,
+  type SlackListColumn,
+} from "../../schemas/surfaces";
+import type { SessionCall } from "../../transport/wire";
+import { listCommentCounts } from "./slack-comment-counts";
+import { makeListReads } from "./slack-list-reads";
+
+type Surface<A> = Effect.Effect<A, ChatWriteError>;
+
+export interface SurfaceDeps {
+  readonly call: SessionCall<ChatWriteError>;
+  readonly download: (url: string) => Surface<string>;
+  readonly listed: boolean;
+}
+
+type SurfaceMethods = Required<
+  Pick<
+    ChatSession,
+    | "featuredWorkflows"
+    | "mutateFeaturedWorkflows"
+    | "addBookmark"
+    | "bookmarks"
+    | "canvas"
+    | "editBookmark"
+    | "createTask"
+    | "pins"
+    | "removeBookmark"
+    | "tasks"
+    | "updateTask"
+  >
+>;
+
+const NOT_A_CANVAS = new Rejected({ reason: "This file isn't a canvas" });
+
+const pinnedChanges = (
+  conversationId: ExternalId,
+  page: typeof PinsList.Type
+): readonly ChatChange[] =>
+  page.items.flatMap((item) =>
+    item.message === undefined
+      ? []
+      : messageChanges(conversationId, {
+          ...item.message,
+          pinned_to: [conversationId],
+        })
+  );
+
+export const makeSurfaces = ({
+  call,
+  download,
+  listed,
+}: SurfaceDeps): SurfaceMethods => {
+  const commentCounts = listCommentCounts(call, listed);
+
+  const { fileInfo, findItem, listColumns, listContent } = makeListReads(call);
+
+  const tasks = (fileId: ExternalId): Surface<TaskContent> =>
+    Effect.gen(function* () {
+      const [{ title, columns, views, defaultView, items }, counts] =
+        yield* Effect.all([listContent(fileId), commentCounts(fileId)], {
+          concurrency: 2,
+        });
+      return {
+        title,
+        fields: columns.map(toTaskField),
+        tasks: withCommentCounts(
+          items.map((item) => toTask(columns, item)),
+          counts
+        ),
+        capabilities: { create: true, comments: "native" },
+        views,
+        defaultView,
+      };
+    });
+
+  const cellsFor = (
+    columns: readonly SlackListColumn[],
+    values: Readonly<Record<string, FieldValue>>
+  ) =>
+    Effect.forEach(Object.entries(values), ([fieldId, value]) => {
+      const plan = slackCell(
+        columns.find((column) => column.id === fieldId),
+        value
+      );
+      return plan._tag === "Refused"
+        ? Effect.fail(new Rejected({ reason: plan.reason }))
+        : Effect.succeed(plan.cell);
+    });
+
+  return {
+    featuredWorkflows: (conversationId) =>
+      Effect.flatMap(
+        call(
+          "workflows.featured.list",
+          { channel_ids: conversationId },
+          Schema.Struct({
+            featured_workflows: Schema.Array(
+              Schema.Struct({
+                channel_id: Schema.String,
+                triggers: Schema.Array(FeaturedWorkflow),
+              })
+            ),
+          })
+        ),
+        ({ result }) => {
+          const channel = result.featured_workflows.find(
+            (entry) => entry.channel_id === conversationId
+          );
+          return channel
+            ? Effect.succeed(channel.triggers)
+            : Effect.fail(
+                new Rejected({
+                  reason:
+                    "Slack did not return this channel's featured workflows",
+                })
+              );
+        }
+      ),
+    mutateFeaturedWorkflows: (conversationId, command) =>
+      call(
+        (
+          {
+            Add: "workflows.featured.add",
+            Remove: "workflows.featured.remove",
+            Set: "workflows.featured.set",
+          } as const
+        )[command._tag],
+        {
+          channel_id: conversationId,
+          trigger_ids: JSON.stringify(command.triggerIds),
+        },
+        Empty
+      ).pipe(Effect.asVoid),
+    bookmarks: (conversationId) =>
+      Effect.map(
+        call("bookmarks.list", { channel_id: conversationId }, BookmarksList),
+        ({ result }) => result.bookmarks.map(toBookmark)
+      ),
+    addBookmark: (conversationId, request) =>
+      Effect.map(
+        call(
+          "bookmarks.add",
+          addBookmarkParams(conversationId, request),
+          BookmarkResult
+        ),
+        ({ result }) => toBookmark(result.bookmark)
+      ),
+    editBookmark: (conversationId, bookmarkId, patch) =>
+      Effect.map(
+        call(
+          "bookmarks.edit",
+          editBookmarkParams(conversationId, bookmarkId, patch),
+          BookmarkResult
+        ),
+        ({ result }) => toBookmark(result.bookmark)
+      ),
+    removeBookmark: (conversationId, bookmarkId) =>
+      call(
+        "bookmarks.remove",
+        { channel_id: conversationId, bookmark_id: bookmarkId },
+        Empty
+      ).pipe(Effect.asVoid),
+    pins: (conversationId) =>
+      Effect.map(
+        call("pins.list", { channel: conversationId }, PinsList),
+        ({ result }) => ({
+          changes: pinnedChanges(conversationId, result),
+          next: Option.none(),
+        })
+      ),
+    canvas: (fileId) =>
+      Effect.gen(function* () {
+        const file = yield* fileInfo(fileId);
+        const url = canvasDownloadUrl(file);
+        if (!isCanvas(file) || url === undefined) {
+          return yield* NOT_A_CANVAS;
+        }
+        return { ...canvasMeta(file), html: yield* download(url) };
+      }),
+    tasks,
+    createTask: (fileId, create) =>
+      Effect.gen(function* () {
+        const { columns } = yield* listColumns(fileId);
+        const cells = yield* cellsFor(columns, create.values);
+        const { result } = yield* call(
+          "slackLists.items.create",
+          { list_id: fileId, initial_fields: JSON.stringify(cells) },
+          ListItemResult
+        );
+        return toTask(columns, result.item);
+      }),
+    updateTask: (fileId, itemId, update) =>
+      Effect.gen(function* () {
+        const { columns } = yield* listColumns(fileId);
+        const cells = yield* cellsFor(columns, {
+          [update.fieldId]: update.value,
+        });
+        yield* call(
+          "slackLists.items.update",
+          {
+            list_id: fileId,
+            cells: JSON.stringify(
+              cells.map((cell) => ({ ...cell, row_id: itemId }))
+            ),
+          },
+          Empty
+        );
+        const updated = yield* findItem(fileId, itemId);
+        if (Option.isNone(updated)) {
+          return yield* new Rejected({
+            reason: "This item is no longer in the list",
+          });
+        }
+        return toTask(columns, updated.value);
+      }),
+  };
+};

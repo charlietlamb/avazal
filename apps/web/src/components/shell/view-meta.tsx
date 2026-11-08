@@ -1,7 +1,7 @@
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { plural } from "@avazal/ui/lib/plural";
-import { type MailView, matchView } from "@/mail/mail-view";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { type MailView, matchView } from "@/mail/state/mail-view";
 
 export function ViewMeta({
   page,

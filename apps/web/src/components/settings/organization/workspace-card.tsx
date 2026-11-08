@@ -1,13 +1,13 @@
-import { Input } from "@avazal/ui/components/input";
-import { List } from "@avazal/ui/components/list";
-import { InlineTextRow } from "@/components/settings/inline-text-row";
+import { Input } from "@avazal/ui/components/inputs/input";
+import { List } from "@avazal/ui/components/list/list";
+import { InlineTextRow } from "@/components/settings/forms/inline-text-row";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { LogoRow } from "@/components/settings/organization/logo-row";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
 import type {
   InlineSaveState,
   InlineTextForm,
-} from "@/settings/use-inline-text-form";
+} from "@/settings/forms/use-inline-text-form";
 
 const NAME_MAX = 64;
 const SLUG_ID = "organization-slug";

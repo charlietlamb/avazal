@@ -1,4 +1,7 @@
-import { emailDomain, isFreeEmailDomain } from "@avazal/schema/email-domain";
+import {
+  emailDomain,
+  isFreeEmailDomain,
+} from "@avazal/schema/mail/sending/email-domain";
 
 const AUTOMATED_LOCAL =
   /^(no-?reply|do-?not-?reply|notifications?|mailer-daemon|bounces?|postmaster)([+.-]|$)/;

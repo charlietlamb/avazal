@@ -12,8 +12,8 @@ import {
   TestContext,
 } from "effect";
 import { WebRisk } from "../src/ports/web-risk";
-import { GoogleWebRiskLive } from "../src/services/google-web-risk";
-import { WebRiskConfig } from "../src/services/web-risk-config";
+import { GoogleWebRiskLive } from "../src/services/web-risk/google-web-risk";
+import { WebRiskConfig } from "../src/services/web-risk/web-risk-config";
 
 const DRAFT_LINK = "https://canary-draft-link.test/private";
 

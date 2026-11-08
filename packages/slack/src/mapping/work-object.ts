@@ -3,7 +3,7 @@ import type {
   WorkObjectAction,
   WorkObjectField,
   WorkObjectValue,
-} from "@avazal/schema/chat-message";
+} from "@avazal/schema/chat/messages/message";
 import { Option, Schema } from "effect";
 import {
   SlackWorkObject,
@@ -12,8 +12,8 @@ import {
   type SlackWorkObjectLayout,
 } from "../schemas/work-object";
 import { toId, toIds } from "./ids";
-import { plainToRichText } from "./mrkdwn";
-import { fromRichTextBlocks } from "./rich-text";
+import { plainToRichText } from "./mrkdwn/mrkdwn";
+import { fromRichTextBlocks } from "./rich-text/rich-text";
 import { epochSecondsToDate } from "./ts";
 
 const decodeEntity = Schema.decodeUnknownOption(SlackWorkObject);

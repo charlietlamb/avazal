@@ -1,4 +1,4 @@
-import { List } from "@avazal/ui/components/list";
+import { List } from "@avazal/ui/components/list/list";
 import type { ReactNode } from "react";
 
 export function RowFacePreview({

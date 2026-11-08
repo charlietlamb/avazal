@@ -1,4 +1,4 @@
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { Context, type Effect, Schema } from "effect";
 import type {
   Compliance,

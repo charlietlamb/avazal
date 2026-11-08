@@ -1,6 +1,6 @@
-import type { ChatData } from "@/chat/chat-data";
-import { EditComposer } from "@/components/chat/composer/edit-composer";
-import { EDITING_CONTENT } from "@/components/dev/chat-composer-scenes";
+import type { ChatData } from "@/chat/data/chat-data";
+import { EditComposer } from "@/components/chat/composer/variants/edit-composer";
+import { EDITING_CONTENT } from "@/components/dev/chat/scenes/chat-composer-scenes";
 import { pending } from "@/components/dev/settle";
 
 const IGNORE = () => undefined;

@@ -1,14 +1,17 @@
-import { ChatEvents } from "@avazal/chat/chat-events";
-import { type ChatHintSignal, ChatHints } from "@avazal/chat/chat-hints";
-import { ChatRealtime } from "@avazal/chat/realtime";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { ChatEvents } from "@avazal/chat/repositories/chat-events";
+import {
+  type ChatHintSignal,
+  ChatHints,
+} from "@avazal/chat/services/chat-hints";
+import { ChatRealtime } from "@avazal/chat/services/realtime";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   ChatAgentStatusFrame,
   ChatCanvasFrame,
   ChatChangedFrame,
   ChatPresenceFrame,
   ChatTypingFrame,
-} from "@avazal/schema/chat-live-events";
+} from "@avazal/schema/chat/live-events";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Match, Schema, Stream } from "effect";

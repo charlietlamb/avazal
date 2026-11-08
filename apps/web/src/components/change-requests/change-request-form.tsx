@@ -2,13 +2,13 @@ import {
   CHANGE_REQUEST_MAX_LENGTH,
   CHANGE_REQUEST_MIN_LENGTH,
 } from "@avazal/schema/change-requests";
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { KbdChord } from "@avazal/ui/components/kbd";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
 import { changeRequestErrorText } from "@/change-requests/change-request-error";
 import type { useStartChangeRequest } from "@/change-requests/use-start-change-request";
-import { submitOnModEnter } from "@/lib/modifier-keys";
+import { submitOnModEnter } from "@/lib/input/modifier-keys";
 
 const ready = (prompt: string) =>
   prompt.trim().length >= CHANGE_REQUEST_MIN_LENGTH;

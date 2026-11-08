@@ -1,17 +1,17 @@
-import type { DomainHealth } from "@avazal/schema/deliverability";
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import type { DomainHealth } from "@avazal/schema/mail/sending/deliverability";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { DomainHealthBlock } from "@/components/settings/sending-health/domain-health-block";
 import { RecheckButton } from "@/components/settings/sending-health/recheck-button";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
 import { startGmailConnect } from "@/errors/show-error-toast";
-import { PLACEHOLDER_HEALTH } from "@/settings/health-placeholder";
+import type { SettingsQuery } from "@/settings/api/settings-query";
+import { PLACEHOLDER_HEALTH } from "@/settings/health/health-placeholder";
 import {
   checkableDomains,
   SENDING_HEALTH_DESCRIPTION,
-} from "@/settings/health-view";
-import type { SettingsQuery } from "@/settings/settings-query";
+} from "@/settings/health/health-view";
 
 function DomainList({
   domains,

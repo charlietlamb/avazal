@@ -1,5 +1,5 @@
-import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
-import { List } from "@avazal/ui/components/list";
+import type { HuddlesPage } from "@avazal/schema/chat/surfaces";
+import { List } from "@avazal/ui/components/list/list";
 import { LiveHuddleRow } from "@/components/chat/huddles/live-huddle-row";
 import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
 

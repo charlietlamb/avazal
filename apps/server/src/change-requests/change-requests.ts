@@ -1,11 +1,11 @@
-import { findUser } from "@avazal/auth/member-queries";
-import { Billing } from "@avazal/billing/billing";
+import { findUser } from "@avazal/auth/membership/member-queries";
+import { Billing } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
-import { makeBrandedId } from "@avazal/ids";
 import {
   ChangeRequestId,
   type ChangeRequestStarted,
 } from "@avazal/schema/change-requests";
+import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { Context, Data, Effect, Layer } from "effect";
 import {

@@ -1,5 +1,5 @@
-import type { ChatChange, ChatChangeOf } from "@avazal/chat/changes";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatChange, ChatChangeOf } from "@avazal/chat/domain/changes";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 
 export const listedFor = (
   changes: readonly ChatChange[],

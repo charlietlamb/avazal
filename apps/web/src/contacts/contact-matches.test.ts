@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { ContactId, ContactSummary } from "@avazal/schema/contacts";
+import type {
+  ContactId,
+  ContactSummary,
+} from "@avazal/schema/contacts/contacts";
 import {
   contactsMatching,
   withServerMatches,

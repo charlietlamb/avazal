@@ -1,0 +1,176 @@
+import { GMAIL_PROVIDER_ID } from "@avazal/auth";
+import type { LinkedAccount } from "@avazal/auth/account-hooks";
+import { makeBrandedId } from "@avazal/schema/ids/make-id";
+import { MailAccountId } from "@avazal/schema/mail/events";
+import {
+  Context,
+  DateTime,
+  Effect,
+  Layer,
+  Option,
+  PubSub,
+  Schema,
+} from "effect";
+import {
+  MailboxWithoutOrganization,
+  WrongGoogleAccount,
+} from "../../domain/errors";
+import { MailAccounts } from "../../repositories/accounts/mail-accounts";
+import { enqueueBestEffort, MailJobs } from "../mail-jobs";
+import { DisconnectMailbox } from "./disconnect-mailbox";
+import { MailboxReconnects } from "./mailbox-reconnects";
+
+const IdTokenClaims = Schema.parseJson(
+  Schema.Struct({ email: Schema.optional(Schema.String) })
+);
+
+const emailFromIdToken = (idToken: string | null | undefined) =>
+  Option.fromNullable(idToken?.split(".")[1]).pipe(
+    Option.flatMap((payload) =>
+      Schema.decodeUnknownOption(IdTokenClaims)(
+        Buffer.from(payload, "base64url").toString()
+      )
+    ),
+    Option.flatMapNullable((claims) => claims.email),
+    Option.getOrNull
+  );
+
+export type LinkOrganization = Effect.Effect<string | undefined>;
+
+type LinkFailure = MailboxWithoutOrganization | WrongGoogleAccount;
+
+const PERMISSION_WINDOW_MS = 10 * 60 * 1000;
+
+export interface ConnectMailboxShape {
+  readonly onAccountLinked: (
+    account: LinkedAccount,
+    organization: LinkOrganization
+  ) => Effect.Effect<MailAccountId | undefined, LinkFailure>;
+  readonly onAccountUnlinked: (account: LinkedAccount) => Effect.Effect<void>;
+  readonly onAccountUpdated: (
+    account: LinkedAccount,
+    organization: LinkOrganization
+  ) => Effect.Effect<void, LinkFailure>;
+}
+
+export class ConnectMailbox extends Context.Tag("@avazal/mail/ConnectMailbox")<
+  ConnectMailbox,
+  ConnectMailboxShape
+>() {}
+
+export const ConnectMailboxLive = Layer.effect(
+  ConnectMailbox,
+  Effect.gen(function* () {
+    const mailboxes = yield* MailAccounts;
+    const jobs = yield* MailJobs;
+    const reconnects = yield* MailboxReconnects;
+    const disconnects = yield* DisconnectMailbox;
+    const backfill = (accountId: MailAccountId) =>
+      enqueueBestEffort(
+        jobs,
+        { _tag: "BackfillPage", accountId, phase: "headers" },
+        "backfill enqueue failed"
+      ).pipe(Effect.annotateLogs({ accountId }));
+
+    const checkSendingDomain = (accountId: MailAccountId) =>
+      enqueueBestEffort(
+        jobs,
+        { _tag: "CheckSendingDomains", accountId },
+        "sending domain check enqueue failed"
+      ).pipe(Effect.annotateLogs({ accountId }));
+
+    const onAccountLinked = (
+      account: LinkedAccount,
+      organization: LinkOrganization
+    ) =>
+      Effect.gen(function* () {
+        if (account.providerId !== GMAIL_PROVIDER_ID) {
+          return;
+        }
+        const at = yield* DateTime.nowAsDate;
+        const pending = yield* mailboxes.pendingPermission(
+          account.userId,
+          new Date(at.getTime() - PERMISSION_WINDOW_MS)
+        );
+        if (pending !== undefined) {
+          yield* mailboxes.recordGrant(pending, null);
+          return yield* new WrongGoogleAccount();
+        }
+        const organizationId = yield* organization;
+        if (!organizationId) {
+          return yield* new MailboxWithoutOrganization();
+        }
+        const id = yield* makeBrandedId(MailAccountId, "macc");
+        const created = yield* mailboxes.create({
+          id,
+          organizationId,
+          userId: account.userId,
+          authAccountId: account.id,
+          provider: GMAIL_PROVIDER_ID,
+          email: emailFromIdToken(account.idToken),
+          scope: account.scope ?? null,
+          now: at,
+        });
+        if (!created) {
+          return;
+        }
+        yield* PubSub.publish(reconnects, created);
+        yield* backfill(created);
+        yield* checkSendingDomain(created);
+        return created;
+      }).pipe(
+        Effect.withSpan("ConnectMailbox.onAccountLinked"),
+        Effect.annotateLogs({
+          authAccountId: account.id,
+          userId: account.userId,
+        })
+      );
+
+    const onAccountUpdated = (
+      account: LinkedAccount,
+      organization: LinkOrganization
+    ) =>
+      Effect.gen(function* () {
+        if (account.providerId !== GMAIL_PROVIDER_ID) {
+          return;
+        }
+        const mailbox = yield* mailboxes.findByAuthAccount(account.id);
+        if (!mailbox) {
+          return yield* Effect.asVoid(onAccountLinked(account, organization));
+        }
+        yield* mailboxes.recordGrant(mailbox.id, account.scope ?? null);
+        yield* mailboxes.clearTokenFailures(mailbox.id);
+        yield* PubSub.publish(reconnects, mailbox.id);
+        if (mailbox.status._tag === "ReauthRequired") {
+          yield* mailboxes.applySignal(
+            mailbox.id,
+            { _tag: "Reconnected" },
+            yield* DateTime.nowAsDate
+          );
+          yield* backfill(mailbox.id);
+        }
+      }).pipe(
+        Effect.withSpan("ConnectMailbox.onAccountUpdated"),
+        Effect.annotateLogs({ authAccountId: account.id })
+      );
+
+    const onAccountUnlinked = (account: LinkedAccount) =>
+      Effect.gen(function* () {
+        const mailbox = yield* mailboxes.findByAuthAccount(account.id);
+        if (!mailbox) {
+          return;
+        }
+        yield* disconnects.disconnect(mailbox.id);
+        yield* mailboxes.remove(mailbox.id, yield* DateTime.nowAsDate);
+      }).pipe(
+        Effect.withSpan("ConnectMailbox.onAccountUnlinked"),
+        Effect.annotateLogs({ authAccountId: account.id })
+      );
+
+    return ConnectMailbox.of({
+      onAccountLinked,
+      onAccountUpdated,
+      onAccountUnlinked,
+    });
+  })
+);

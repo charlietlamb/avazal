@@ -1,5 +1,5 @@
-import { CalendarDate, type EventTime } from "@avazal/schema/calendar";
-import { parseLocalDate, zonedInstant } from "@avazal/schema/zoned-time";
+import { CalendarDate, type EventTime } from "@avazal/schema/calendar/calendar";
+import { parseLocalDate, zonedInstant } from "@avazal/schema/time/zoned-time";
 import { Schema } from "effect";
 
 export const GoogleEventTime = Schema.Struct({

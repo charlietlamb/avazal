@@ -1,5 +1,5 @@
-import { AI_INSTRUCTIONS_MAX } from "@avazal/schema/mail-ai";
-import { Textarea } from "@avazal/ui/components/textarea";
+import { AI_INSTRUCTIONS_MAX } from "@avazal/schema/mail/ai";
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
 
 const FIELD_ID = "draft-instructions";
 

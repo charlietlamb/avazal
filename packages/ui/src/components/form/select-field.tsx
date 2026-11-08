@@ -4,7 +4,7 @@ import {
   showsFieldError,
 } from "@avazal/ui/components/form/field-info";
 import { LabelledSelect } from "@avazal/ui/components/form/labelled-select";
-import { useFieldContext } from "@avazal/ui/hooks/form-context";
+import { useFieldContext } from "@avazal/ui/hooks/form/form-context";
 
 interface SelectOption {
   label: string;

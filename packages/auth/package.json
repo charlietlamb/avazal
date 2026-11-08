@@ -5,17 +5,17 @@
   "type": "module",
   "exports": {
     ".": "./src/auth.ts",
-    "./config": "./src/config.ts",
-    "./organization-deletion": "./src/organization-deletion.ts",
     "./account-hooks": "./src/account-hooks.ts",
-    "./connections": "./src/connections.ts",
-    "./late-connections": "./src/late-connections.ts",
-    "./organization-settings": "./src/organization-settings.ts",
-    "./membership": "./src/membership.ts",
-    "./member-queries": "./src/member-queries.ts",
-    "./organization-brand": "./src/organization-brand.ts",
-    "./chat-providers": "./src/chat-providers.ts",
-    "./member-lifecycle": "./src/member-lifecycle.ts"
+    "./config": "./src/config.ts",
+    "./connections/chat-providers": "./src/connections/chat-providers.ts",
+    "./connections/connections": "./src/connections/connections.ts",
+    "./connections/late-connections": "./src/connections/late-connections.ts",
+    "./membership/member-lifecycle": "./src/membership/member-lifecycle.ts",
+    "./membership/member-queries": "./src/membership/member-queries.ts",
+    "./membership/membership": "./src/membership/membership.ts",
+    "./organizations/organization-brand": "./src/organizations/organization-brand.ts",
+    "./organizations/organization-deletion": "./src/organizations/organization-deletion.ts",
+    "./organizations/organization-settings": "./src/organizations/organization-settings.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

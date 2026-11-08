@@ -1,6 +1,6 @@
-import { ChatIngest } from "@avazal/chat-sync/ingest";
-import { AvazalApi } from "@avazal/schema/avazal-api";
-import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
+import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import {
   HttpApiBuilder,
   HttpApiError,

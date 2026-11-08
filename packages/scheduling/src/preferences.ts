@@ -1,5 +1,8 @@
 import { Database } from "@avazal/db/client";
-import { SchedulingPreferences, TimeZone } from "@avazal/schema/scheduling";
+import {
+  SchedulingPreferences,
+  TimeZone,
+} from "@avazal/schema/calendar/scheduling";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import {
   defaultPreferences,

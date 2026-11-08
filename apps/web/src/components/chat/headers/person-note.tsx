@@ -1,11 +1,11 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { shortcodeText } from "@avazal/schema/emoji-text";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import { Dot } from "@avazal/ui/components/dot";
-import { clock12 } from "@avazal/ui/lib/time-label";
-import { presenceNotes } from "@/chat/realtime-model";
-import { useLivePresence } from "@/chat/use-realtime";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { ConversationBar } from "@/components/chat/conversation-bar";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
+import { presenceNotes } from "@/chat/realtime/realtime-model";
+import { useLivePresence } from "@/chat/realtime/use-realtime";
+import { ConversationBar } from "@/components/chat/conversation-bar/conversation-bar";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function PersonNote({ memberId }: { readonly memberId: ExternalId }) {
   const { members, now } = useChatDirectory();

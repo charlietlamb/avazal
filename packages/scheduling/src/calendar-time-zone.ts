@@ -1,5 +1,5 @@
 import { Database } from "@avazal/db/client";
-import { TimeZone } from "@avazal/schema/scheduling";
+import { TimeZone } from "@avazal/schema/calendar/scheduling";
 import { Effect, Layer, Option, Schema } from "effect";
 import { CalendarTimeZone } from "./preferences";
 import { readPrimaryTimeZone } from "./repositories/calendar-time-zone";

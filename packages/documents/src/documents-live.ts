@@ -1,20 +1,20 @@
 import { Database } from "@avazal/db/client";
-import { makeBrandedId } from "@avazal/ids";
 import {
   type CreateDocument,
   DocumentId,
   type SaveDocumentDraft,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
+import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { DateTime, Effect, Layer } from "effect";
 import { documentContent } from "./document-content";
-import { documentHistory } from "./document-history";
 import { Documents } from "./documents";
 import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
-import { type DraftMode, makeRevisionWrites } from "./revision-writes";
-import { sourceVisibility } from "./source-visibility";
+import { sourceVisibility } from "./sources/source-visibility";
+import { documentHistory } from "./sync/document-history";
+import { type DraftMode, makeRevisionWrites } from "./sync/revision-writes";
 
 export const DocumentsLive = Layer.effect(
   Documents,

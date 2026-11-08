@@ -1,4 +1,4 @@
-import { refreshFreeMailContacts } from "@avazal/contacts/free-mail-refresh";
+import { refreshFreeMailContacts } from "@avazal/contacts/services/free-mail-refresh";
 import { Database } from "@avazal/db/client";
 import { maintenanceRun } from "@avazal/db/schema";
 import { and, eq, isNull, lt } from "drizzle-orm";

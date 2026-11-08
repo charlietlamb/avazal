@@ -1,4 +1,4 @@
-import type { FailureClass } from "@avazal/schema/deliverability";
+import type { FailureClass } from "@avazal/schema/mail/sending/deliverability";
 
 const ENHANCED_CODE = /(?:^|[\s-])([245]\.\d{1,3}\.\d{1,3})(?![.\d])/;
 

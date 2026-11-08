@@ -1,0 +1,65 @@
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
+import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
+import { conversationTitle } from "@/chat/directory/chat-directory";
+import { sidebarGroups } from "@/chat/sidebar/sidebar-groups";
+import { useChatPreferences } from "@/chat/view/use-chat-preferences";
+import {
+  isUnsynced,
+  type RowSync,
+  type WorkspaceState,
+  workspaceState,
+} from "@/chat/workspace/workspace-state";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+
+const READY = (): RowSync => "ready";
+
+const syncOfRows = (
+  state: WorkspaceState | null,
+  ordered: readonly SidebarRow[]
+): ((row: SidebarRow) => RowSync) => {
+  if (state !== "connecting" && state !== "syncing") {
+    return READY;
+  }
+  const activeId = ordered.find(isUnsynced)?.conversation.id;
+  return (row) => {
+    if (!isUnsynced(row)) {
+      return "ready";
+    }
+    return row.conversation.id === activeId ? "active" : "waiting";
+  };
+};
+
+export function useSidebarGroups({
+  activeId,
+  connection,
+  rows,
+  sections,
+  slackSidebar,
+}: {
+  readonly activeId: string | null;
+  readonly connection: WorkspaceConnection | null;
+  readonly rows: readonly SidebarRow[];
+  readonly sections: readonly SidebarSection[];
+  readonly slackSidebar: SlackSidebarPrefs | null;
+}) {
+  const { members, now } = useChatDirectory();
+  const { preferences } = useChatPreferences();
+  const state = connection === null ? null : workspaceState(connection);
+  const groups = sidebarGroups(sections, rows, activeId, {
+    hideMuted: preferences.hideMuted,
+    now: now.getTime(),
+    show: preferences.sidebarFilter,
+    slack: slackSidebar,
+    sort: preferences.sidebarSort,
+    title: (conversation) => conversationTitle(conversation, members),
+  }).filter(
+    (group) => !(preferences.dmsTab && group.section.type === "direct_messages")
+  );
+  const syncOf = syncOfRows(
+    state,
+    groups.flatMap((group) => group.rows)
+  );
+  return { groups, state, syncOf };
+}

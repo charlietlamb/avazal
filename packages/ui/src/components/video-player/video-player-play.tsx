@@ -1,6 +1,9 @@
 import { VideoPlayerButton } from "@avazal/ui/components/video-player/video-player-button";
-import { useMedia, useVideoPlayer } from "@avazal/ui/lib/video-player-context";
-import { MEDIA_GLYPH } from "@avazal/ui/lib/video-player-styles";
+import {
+  useMedia,
+  useVideoPlayer,
+} from "@avazal/ui/lib/media/video-player-context";
+import { MEDIA_GLYPH } from "@avazal/ui/lib/media/video-player-styles";
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
 
 export function VideoPlayerPlay() {

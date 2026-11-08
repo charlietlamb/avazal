@@ -1,10 +1,14 @@
 import {
   CalendarProvider,
   type EventChanges,
-} from "@avazal/calendar/calendar-provider";
+} from "@avazal/calendar/ports/calendar-provider";
 import { Database } from "@avazal/db/client";
-import type { Hold, HoldExpiry, HoldsUnavailable } from "@avazal/schema/holds";
-import type { ProposedSlot } from "@avazal/schema/mail-ai";
+import type {
+  Hold,
+  HoldExpiry,
+  HoldsUnavailable,
+} from "@avazal/schema/calendar/holds";
+import type { ProposedSlot } from "@avazal/schema/mail/ai";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { Preferences } from "../preferences";
 import { calendarAccountOf } from "../repositories/calendar-accounts";

@@ -2,14 +2,14 @@ import type {
   CalendarEventView,
   CalendarRange,
   CalendarView,
-} from "@avazal/schema/calendar-api";
+} from "@avazal/schema/calendar/api";
 import type { Session } from "@avazal/schema/principal";
-import type { Transient } from "@avazal/schema/provider-errors";
+import type { Transient } from "@avazal/schema/providers/errors";
 import {
   addDays,
   localDateKey,
   localDateTime,
-} from "@avazal/schema/zoned-time";
+} from "@avazal/schema/time/zoned-time";
 import { Context, Effect, Layer } from "effect";
 import { localMidnight } from "../domain/event-time";
 import {

@@ -1,4 +1,4 @@
-import type { Strength } from "@avazal/schema/contacts";
+import type { Strength } from "@avazal/schema/contacts/contacts";
 
 export interface StrengthHistory {
   readonly lastAt: Date | null;

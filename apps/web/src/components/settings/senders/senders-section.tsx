@@ -1,13 +1,13 @@
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import {
   SenderRuleLine,
   SenderRuleRowView,
 } from "@/components/settings/senders/sender-rule-row";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { useSenderRules } from "@/settings/use-sender-rules";
+import { useSenderRules } from "@/settings/health/use-sender-rules";
 
 const PLACEHOLDER_SENDERS = [
   "updates@example.com",

@@ -1,6 +1,6 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import type { ReactNode } from "react";
-import type { FilterOption } from "@/chat/filter-option";
+import type { FilterOption } from "@/chat/directory/filter-option";
 import { FilterMenu } from "@/components/chat/home/filter-menu";
 
 const SORT_TRIGGER = `flex items-center gap-1.5 rounded-tile font-medium text-ink outline-none ${FOCUS_RING}`;

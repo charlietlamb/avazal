@@ -1,4 +1,4 @@
-import { FileAccess, FileMode } from "@avazal/schema/chat-message";
+import { FileAccess, FileMode } from "@avazal/schema/chat/messages/message";
 import { index, integer, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed, searchTerms } from "../crypto/columns";

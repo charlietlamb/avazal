@@ -2,14 +2,14 @@ import {
   type Interval,
   Weekday,
   type WeeklyRange,
-} from "@avazal/schema/scheduling";
+} from "@avazal/schema/calendar/scheduling";
 import {
   addDays,
   type LocalDate,
   localDateTime,
   weekday,
   zonedInstant,
-} from "@avazal/schema/zoned-time";
+} from "@avazal/schema/time/zoned-time";
 import { DAY, MINUTE, merge } from "./interval";
 
 export const WEEKDAYS = Weekday.literals;

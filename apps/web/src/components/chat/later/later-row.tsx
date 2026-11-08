@@ -1,6 +1,6 @@
-import type { LaterItem, LaterState } from "@avazal/schema/chat-saved";
-import { List } from "@avazal/ui/components/list";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import type { LaterItem, LaterState } from "@avazal/schema/chat/messages/saved";
+import { List } from "@avazal/ui/components/list/list";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   conversationTitle,
@@ -8,22 +8,22 @@ import {
   isDirect,
   type Members,
   speakerOf,
-} from "@/chat/chat-directory";
-import { useChatDisplay } from "@/chat/chat-display";
-import { patchChatSearch } from "@/chat/chat-search-patches";
-import type { LaterPatch } from "@/chat/later-cache";
-import { laterPreview } from "@/chat/later-view";
-import { messageView } from "@/chat/message-view";
-import { shownName } from "@/chat/preference-view";
-import { dayClock } from "@/chat/saved-time";
-import { useChatNavigate } from "@/chat/use-chat-navigate";
-import { ChatAvatar } from "@/components/chat/chat-avatar";
-import { useChatDirectory } from "@/components/chat/chat-context";
+} from "@/chat/directory/chat-directory";
+import type { LaterPatch } from "@/chat/later/later-cache";
+import { laterPreview } from "@/chat/later/later-view";
+import { messageView } from "@/chat/messages/message-view";
+import { dayClock } from "@/chat/saved/saved-time";
+import { patchChatSearch } from "@/chat/search/chat-search-patches";
+import { useChatDisplay } from "@/chat/view/chat-display";
+import { shownName } from "@/chat/view/preference-view";
+import { useChatNavigate } from "@/chat/view/use-chat-navigate";
 import { CompleteIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ConversationIcon } from "@/components/chat/conversation-icon";
+import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
 import { LaterMoreMenu } from "@/components/chat/later/later-more-menu";
 import { ReminderMenu } from "@/components/chat/later/reminder-menu";
+import { ChatAvatar } from "@/components/chat/members/chat-avatar";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const ICON_BUTTON = `relative flex size-6 shrink-0 items-center justify-center rounded-item text-icon outline-none hover:bg-alpha-4 hover:text-ink ${FOCUS_RING} aria-pressed:text-ink`;

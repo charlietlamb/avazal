@@ -1,7 +1,7 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks";
-import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
-import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks/tasks";
+import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
+import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useRef, useState } from "react";
 import { showTodoToast, TODO_TOAST_MS } from "@/components/tasks/todo-toast";
 import { type DoneHolds, holdOf } from "@/tasks/done-holds";

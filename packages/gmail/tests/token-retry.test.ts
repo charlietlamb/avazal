@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
-import { TOKEN_REFRESH_FAILED } from "@avazal/google-sync/sync-resource";
-import { MailProvider } from "@avazal/mail/mail-provider";
-import { MailTokens } from "@avazal/mail/mail-tokens";
-import { MailAccountId } from "@avazal/schema/mail-events";
-import { Transient } from "@avazal/schema/provider-errors";
+import { TOKEN_REFRESH_FAILED } from "@avazal/google-sync/domain/sync-resource";
+import { MailProvider } from "@avazal/mail/ports/mail-provider";
+import { MailTokens } from "@avazal/mail/services/mailboxes/mail-tokens";
+import { MailAccountId } from "@avazal/schema/mail/events";
+import { Transient } from "@avazal/schema/providers/errors";
 import { it } from "@avazal/testing/effect-test";
 import { HttpClient } from "@effect/platform";
 import { Duration, Effect, Fiber, Layer, TestClock } from "effect";
 import { GmailConfig } from "../src/config";
 import { GmailProviderLive } from "../src/gmail-provider";
-import { GmailQuotaLive } from "../src/quota";
+import { GmailQuotaLive } from "../src/transport/quota";
 
 const ACCOUNT = MailAccountId.make("macc_token_retry");
 const lookups = { count: 0 };

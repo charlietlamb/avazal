@@ -1,9 +1,9 @@
-import { DocumentBodyWrite } from "@avazal/schema/document-sync";
 import {
   DocumentOperationState,
   DocumentRevisionOrigin,
   FileNodeKind,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
+import { DocumentBodyWrite } from "@avazal/schema/documents/sync";
 import { sql } from "drizzle-orm";
 import {
   check,

@@ -1,6 +1,6 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { MessagePage } from "@avazal/schema/chat-read-api";
-import { previewText } from "@avazal/schema/chat-rich-text";
+import type { MessagePage } from "@avazal/schema/chat/api/read";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { previewText } from "@avazal/schema/chat/messages/rich-text";
 import { cn } from "@avazal/ui/lib/utils";
 import { PREVIEW } from "@/components/new-tab/recent-card";
 import { ContactAvatar } from "@/contacts/contact-avatar";

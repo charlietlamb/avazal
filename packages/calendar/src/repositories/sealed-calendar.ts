@@ -1,7 +1,7 @@
-import { orgScope } from "@avazal/crypto/scope";
-import { sealedTable } from "@avazal/crypto/sealed-table";
+import { orgScope } from "@avazal/crypto/scopes/scope";
+import { sealedTable } from "@avazal/crypto/sealing/sealed-table";
 import { calendarCalendar, calendarEvent } from "@avazal/db/schema";
-import { Attendee } from "@avazal/schema/calendar";
+import { Attendee } from "@avazal/schema/calendar/calendar";
 import { Schema } from "effect";
 
 export const CalendarCalendars = sealedTable(calendarCalendar, {

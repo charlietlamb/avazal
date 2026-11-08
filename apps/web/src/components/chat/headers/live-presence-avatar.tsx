@@ -1,7 +1,7 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { Speaker } from "@/chat/chat-directory";
-import { useLivePresence } from "@/chat/use-realtime";
-import { PresenceAvatar } from "@/components/chat/presence-avatar";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { Speaker } from "@/chat/directory/chat-directory";
+import { useLivePresence } from "@/chat/realtime/use-realtime";
+import { PresenceAvatar } from "@/components/chat/members/presence-avatar";
 
 export function LivePresenceAvatar({
   memberId,

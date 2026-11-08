@@ -6,14 +6,14 @@
   "exports": {
     "./documents": "./src/documents.ts",
     "./documents-live": "./src/documents-live.ts",
-    "./content-store": "./src/repositories/content-store.ts",
-    "./sealed-registry": "./src/repositories/sealed-registry.ts",
-    "./source-access": "./src/source-access.ts",
-    "./document-providers": "./src/document-providers.ts",
-    "./document-sync": "./src/document-sync.ts",
-    "./document-sync-live": "./src/document-sync-live.ts",
-    "./testing": "./tests/testing.ts",
-    "./document-object-kind": "./src/repositories/document-object-kind.ts"
+    "./repositories/content-store": "./src/repositories/content-store.ts",
+    "./repositories/document-object-kind": "./src/repositories/document-object-kind.ts",
+    "./repositories/sealed-registry": "./src/repositories/sealed-registry.ts",
+    "./sources/document-providers": "./src/sources/document-providers.ts",
+    "./sources/source-access": "./src/sources/source-access.ts",
+    "./sync/document-sync": "./src/sync/document-sync.ts",
+    "./sync/document-sync-live": "./src/sync/document-sync-live.ts",
+    "./testing/testing": "./tests/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
@@ -24,8 +24,6 @@
     "@avazal/chat": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
-    "@avazal/ids": "workspace:*",
-    "@avazal/refs": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/s3-presigned-post": "3.1152.0",

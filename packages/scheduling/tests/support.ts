@@ -4,7 +4,7 @@ import {
   TimeZone,
   type Weekday,
   type WeeklyRange,
-} from "@avazal/schema/scheduling";
+} from "@avazal/schema/calendar/scheduling";
 import type { SchedulingRules } from "../src/domain/scheduling-rules";
 
 export const zone = (name: string) => TimeZone.make(name);

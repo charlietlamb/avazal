@@ -1,17 +1,7 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatAccount, chatEmoji, chatWorkspace } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
-import type { ChatEmoji, Member } from "@avazal/schema/chat";
-import {
-  type ChatAccountId,
-  type ChatWorkspaceId,
-  type ConversationId,
-  type ExternalId,
-  toAccountId,
-  toExternalId,
-  toWorkspaceId,
-} from "@avazal/schema/chat-ids";
 import type {
   ActivityPage,
   ActivityTab,
@@ -22,33 +12,43 @@ import type {
   SidebarScope,
   ThreadPage,
   ThreadsPage,
-} from "@avazal/schema/chat-read-api";
-import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
+} from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import type { ChatEmoji, Member } from "@avazal/schema/chat/chat";
+import {
+  type ChatAccountId,
+  type ChatWorkspaceId,
+  type ConversationId,
+  type ExternalId,
+  toAccountId,
+  toExternalId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option } from "effect";
 import { operationsOf } from "../domain/operation-availability";
 import type { StoredFile } from "../ports/chat-provider-types";
-import { activityRead } from "./activity-read";
-import { conversationDetail } from "./conversation-detail";
-import { findMember, searchMembers, visibleFile } from "./directory";
-import { titleGroup } from "./group-titles";
-import { hydrateMessages, membersOf } from "./hydrate";
-import { MemberNames, MemberNamesLive } from "./member-names";
+import { activityRead } from "./activity/activity-read";
+import { forViewer, openConversations } from "./db/read-viewer";
+import { type MessageRow, workspaceFromRow } from "./db/rows";
+import { type ConversationViewer, viewerIn, viewerOf } from "./db/viewer";
+import { hydrateMessages, membersOf } from "./hydrate/hydrate";
+import { findMember, searchMembers, visibleFile } from "./members/directory";
+import { titleGroup } from "./members/group-titles";
+import { MemberNames, MemberNamesLive } from "./members/member-names";
+import { conversationDetail } from "./messages/conversation-detail";
 import {
   anchorRow,
   historyState,
   type StreamCursor,
   streamPage,
   threadRows,
-} from "./message-stream";
-import { forViewer, openConversations } from "./read-viewer";
-import { type MessageRow, workspaceFromRow } from "./rows";
-import { ChatWorkspaces } from "./sealed-tables";
-import { sidebarRead } from "./sidebar-read";
+} from "./messages/message-stream";
+import { threadsRead } from "./messages/threads-read";
+import { ChatWorkspaces } from "./sealing/sealed-tables";
+import { sidebarRead } from "./sidebar/sidebar-read";
 import { syncProgress } from "./sync-progress";
-import { threadsRead } from "./threads-read";
-import { type ConversationViewer, viewerIn, viewerOf } from "./viewer";
 
 const readCursorOf = (
   viewer: ConversationViewer,

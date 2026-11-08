@@ -1,4 +1,4 @@
-import type { Task, TaskField } from "@avazal/schema/tasks";
+import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 
 export const isTaskDone = (task: Task, doneField: TaskField | undefined) => {
   const value = doneField === undefined ? undefined : task.values[doneField.id];

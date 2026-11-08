@@ -2,7 +2,7 @@ import {
   DocumentId,
   DocumentRevisionId,
   type FileNode,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
 export const PILOT_ID = DocumentId.make("doc_pilot");
 const FOLDER_ID = DocumentId.make("doc_customers");
 const NOW = "2026-10-28T22:00:00.000Z";

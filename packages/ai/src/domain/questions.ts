@@ -1,4 +1,4 @@
-import { Probability } from "@avazal/schema/mail-ai";
+import { Probability } from "@avazal/schema/mail/ai";
 import { Schema } from "effect";
 
 type Wording = string | Readonly<Record<string, string>>;

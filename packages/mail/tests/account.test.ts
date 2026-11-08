@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { MailAccountStatus } from "@avazal/schema/mail-events";
+import type { MailAccountStatus } from "@avazal/schema/mail/events";
 import {
   type AccountSignal,
   isActive,

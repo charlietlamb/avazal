@@ -1,12 +1,16 @@
-import { dayOffset, formatIn, sameDayIn } from "@avazal/ui/lib/format-date";
-import { plural } from "@avazal/ui/lib/plural";
+import { plural } from "@avazal/ui/lib/text/plural";
+import {
+  dayOffset,
+  formatIn,
+  sameDayIn,
+} from "@avazal/ui/lib/time/format-date";
 import {
   clock,
   clock12,
   longDate,
   type StampStyle,
   weekStamp,
-} from "@avazal/ui/lib/time-label";
+} from "@avazal/ui/lib/time/time-label";
 
 const MAIL_STAMP: StampStyle = { clock: "h:mm", day: "MMM d" };
 

@@ -1,7 +1,7 @@
-import { AiStore } from "@avazal/ai/ai-store";
-import { ComposeStore } from "@avazal/ai/compose-store";
-import { DraftStore } from "@avazal/ai/draft-store";
-import { LabelStore } from "@avazal/ai/label-store";
+import { AiStore } from "@avazal/ai/repositories/ai-store";
+import { ComposeStore } from "@avazal/ai/repositories/compose/compose-store";
+import { DraftStore } from "@avazal/ai/repositories/drafts/draft-store";
+import { LabelStore } from "@avazal/ai/repositories/labels/label-store";
 import { Database } from "@avazal/db/client";
 import {
   mailAccount,
@@ -13,17 +13,17 @@ import {
   smartLabel,
   user,
 } from "@avazal/db/schema";
-import { makeBrandedId, makeId } from "@avazal/ids";
-import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { MailStore } from "@avazal/mail/mail-store";
+import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
+import { MailStore } from "@avazal/mail/repositories/mail-store";
 import {
   SANDBOX_CURSOR,
   SANDBOX_PROVIDER_ID,
-} from "@avazal/mail/sandbox-provider";
-import { ComposeDraftId } from "@avazal/schema/mail-ai";
-import { MailAccountId } from "@avazal/schema/mail-events";
+} from "@avazal/mail/services/providers/sandbox-provider";
+import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
+import { ComposeDraftId } from "@avazal/schema/mail/ai";
+import { MailAccountId } from "@avazal/schema/mail/events";
+import { Recipient } from "@avazal/schema/mail/sending/recipient";
 import type { Session } from "@avazal/schema/principal";
-import { Recipient } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
 import { Cause, Clock, Duration, Effect, Option, Schema } from "effect";
 import { isKeyFailure } from "../../worker/key-defect";

@@ -1,29 +1,32 @@
 import { AuthLive } from "@avazal/auth";
 import { AccountHooks } from "@avazal/auth/account-hooks";
 import { AuthConfigLive } from "@avazal/auth/config";
-import { ConnectionsLive } from "@avazal/auth/connections";
+import { ConnectionsLive } from "@avazal/auth/connections/connections";
 import {
   MemberAccounts,
   MemberLifecycleLive,
-} from "@avazal/auth/member-lifecycle";
-import { OrganizationBrand } from "@avazal/auth/organization-brand";
-import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
-import { BillingOff } from "@avazal/billing/billing";
+} from "@avazal/auth/membership/member-lifecycle";
+import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
+import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
+import { BillingOff } from "@avazal/billing/ports/billing";
 import {
   ChatPreferencesStore,
   ChatPreferencesStoreLive,
-} from "@avazal/chat/chat-preferences";
+} from "@avazal/chat/repositories/chat-preferences";
 import {
   ChatSidebarStore,
   ChatSidebarStoreLive,
-} from "@avazal/chat/chat-sidebar-store";
-import { ChatTokens, ChatTokensLive } from "@avazal/chat-sync/chat-tokens";
+} from "@avazal/chat/repositories/sidebar/chat-sidebar-store";
+import {
+  ChatTokens,
+  ChatTokensLive,
+} from "@avazal/chat-sync/services/connections/chat-tokens";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
-import { ChatAccountId } from "@avazal/schema/chat-ids";
+import { ChatAccountId } from "@avazal/schema/chat/ids";
 import { BunRuntime } from "@effect/platform-bun";
 import { Console, Effect, Layer, Option, Schema } from "effect";
 import {

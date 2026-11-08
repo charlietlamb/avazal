@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./billing": "./src/ports/billing.ts",
-    "./autumn-config": "./src/services/autumn-config.ts",
-    "./autumn-billing": "./src/services/autumn-billing.ts"
+    "./ports/billing": "./src/ports/billing.ts",
+    "./services/autumn-billing": "./src/services/autumn-billing.ts",
+    "./services/autumn-config": "./src/services/autumn-config.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

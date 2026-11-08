@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MailPage } from "@/components/mail/mail-page";
-import { preloadMail } from "@/mail/mail-prefetch";
-import { mailView, validateMailSearch } from "@/mail/mail-search";
+import { MailPage } from "@/components/mail/shell/mail-page";
+import { preloadMail } from "@/mail/data/mail-prefetch";
+import { mailView, validateMailSearch } from "@/mail/data/mail-search";
 import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_authed/")({

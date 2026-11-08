@@ -1,6 +1,6 @@
 import { chatConversation, chatMembership } from "@avazal/db/schema";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import type { Db } from "./tx";
+import type { Db } from "./db/tx";
 
 export const syncProgress = async (db: Db, accountIds: readonly string[]) => {
   const reached = or(

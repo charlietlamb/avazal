@@ -1,5 +1,5 @@
-import { ChatAccountsLive } from "@avazal/chat/chat-accounts";
-import { ChatStoreLive } from "@avazal/chat/chat-store";
+import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";

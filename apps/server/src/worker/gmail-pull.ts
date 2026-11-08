@@ -1,4 +1,4 @@
-import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
 import {
   HttpClient,
   HttpClientRequest,

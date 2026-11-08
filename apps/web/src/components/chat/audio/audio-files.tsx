@@ -1,4 +1,4 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { AudioAttachment } from "@/components/chat/audio/audio-attachment";
 
 export function AudioFiles({ files }: { readonly files: readonly ChatFile[] }) {

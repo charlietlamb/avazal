@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./attachments": "./src/attachments.ts",
-    "./body": "./src/body.ts",
     "./config": "./src/config.ts",
     "./gmail-provider": "./src/gmail-provider.ts",
-    "./messages": "./src/messages.ts",
-    "./quota": "./src/quota.ts",
-    "./wire": "./src/wire.ts"
+    "./messages/attachments": "./src/messages/attachments.ts",
+    "./messages/body": "./src/messages/body.ts",
+    "./messages/messages": "./src/messages/messages.ts",
+    "./transport/quota": "./src/transport/quota.ts",
+    "./transport/wire": "./src/transport/wire.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
@@ -32,7 +32,7 @@
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
-    "@avazal/gmail-fake": "workspace:*",
+    "@avazal/fakes": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",

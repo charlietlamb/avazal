@@ -1,6 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { gmailSyncRow, googleSyncState, mailAccount } from "@avazal/db/schema";
-import { isInbound } from "@avazal/mail/provider-labels";
+import { isInbound } from "@avazal/mail/repositories/messages/provider-labels";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 

@@ -3,12 +3,12 @@ import type {
   ChatPreferencesPatch,
   SidebarFilter,
   SidebarSort,
-} from "@avazal/schema/chat-saved";
-import { List } from "@avazal/ui/components/list";
-import { Switch } from "@avazal/ui/components/switch";
-import { OptionSelect } from "@/components/settings/option-select";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
+} from "@avazal/schema/chat/messages/saved";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { List } from "@avazal/ui/components/list/list";
+import { OptionSelect } from "@/components/settings/forms/option-select";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 
 const SIDEBAR = [
   {

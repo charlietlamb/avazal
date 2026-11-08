@@ -2,7 +2,7 @@ import {
   HEADER_BAR_SIZE,
   HeaderBarContext,
   type HeaderBarSize,
-} from "@avazal/ui/lib/header-bar-styles";
+} from "@avazal/ui/lib/styles/navigation/header-bar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

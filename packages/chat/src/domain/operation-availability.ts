@@ -1,10 +1,13 @@
-import type { ChatAccountStatus, ConversationKind } from "@avazal/schema/chat";
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type {
+  ChatAccountStatus,
+  ConversationKind,
+} from "@avazal/schema/chat/chat";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import {
   ChatOperations,
   type OperationAvailability,
-} from "@avazal/schema/chat-operations";
-import { scopeSet } from "@avazal/schema/oauth-scope";
+} from "@avazal/schema/chat/operations/operations";
+import { scopeSet } from "@avazal/schema/providers/oauth-scope";
 import { Schema } from "effect";
 
 const decodeOperations = Schema.decodeUnknownSync(ChatOperations);

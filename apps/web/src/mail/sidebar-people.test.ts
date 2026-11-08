@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
 import { groupPeople } from "@/mail/sidebar-people";
 
 const row = (

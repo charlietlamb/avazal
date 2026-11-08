@@ -2,7 +2,7 @@ import {
   TestQueue,
   TestQueueLive,
   type TestQueueShape,
-} from "@avazal/testing/test-queue";
+} from "@avazal/testing/aws/test-queue";
 import { Effect, Layer } from "effect";
 import { JobQueueWith } from "./job-queue";
 import type { JobQueueConfigShape } from "./job-queue-config";

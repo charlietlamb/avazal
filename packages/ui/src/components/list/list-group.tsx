@@ -1,5 +1,8 @@
-import { ListContext } from "@avazal/ui/lib/list-context";
-import { LIST_DENSITY, LIST_HEADING } from "@avazal/ui/lib/list-styles";
+import { ListContext } from "@avazal/ui/lib/state/list-context";
+import {
+  LIST_DENSITY,
+  LIST_HEADING,
+} from "@avazal/ui/lib/styles/navigation/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, use } from "react";
 

@@ -1,6 +1,6 @@
-import { ObjectRefs } from "@avazal/refs/object-refs";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
+import { ObjectRefs } from "@avazal/schema/refs/object-refs";
 import { MAX_SEARCH_RESULTS } from "@avazal/schema/refs/refs-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";

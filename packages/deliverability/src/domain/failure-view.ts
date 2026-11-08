@@ -1,7 +1,7 @@
-import type { DeliveryFailureView } from "@avazal/schema/deliverability";
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
+import type { DeliveryFailureView } from "@avazal/schema/mail/sending/deliverability";
 import { summaryOf } from "./bounce";
-import type { DeliveryFailure } from "./records";
+import type { DeliveryFailure } from "./dns/records";
 
 const failureView = (failure: DeliveryFailure): DeliveryFailureView => ({
   recipient: failure.recipient,

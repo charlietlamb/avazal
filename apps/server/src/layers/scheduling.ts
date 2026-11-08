@@ -1,10 +1,10 @@
-import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
-import { AvailabilityLive } from "@avazal/scheduling/availability";
+import { GoogleCalendarLive } from "@avazal/calendar/services/google-calendar";
 import { CalendarTimeZoneLive } from "@avazal/scheduling/calendar-time-zone";
-import { ConfirmMeetingLive } from "@avazal/scheduling/confirm-meeting";
-import { HoldsLive } from "@avazal/scheduling/holds";
 import { PreferencesLive } from "@avazal/scheduling/preferences";
-import { ProposalsLive } from "@avazal/scheduling/proposals";
+import { AvailabilityLive } from "@avazal/scheduling/services/availability";
+import { ConfirmMeetingLive } from "@avazal/scheduling/services/confirm-meeting";
+import { HoldsLive } from "@avazal/scheduling/services/holds";
+import { ProposalsLive } from "@avazal/scheduling/services/proposals";
 import { Layer } from "effect";
 
 export const SchedulingLive = ConfirmMeetingLive.pipe(

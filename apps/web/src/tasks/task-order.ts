@@ -1,6 +1,6 @@
-import type { Task, TaskSort } from "@avazal/schema/tasks";
+import type { Task, TaskSort } from "@avazal/schema/tasks/tasks";
 import { type DoneHolds, updatedRank } from "@/tasks/done-holds";
-import { compareKeys, type FieldKey } from "@/tasks/field-keys";
+import { compareKeys, type FieldKey } from "@/tasks/filters/field-keys";
 
 type FirstKey = (task: Task, fieldId: string) => FieldKey | undefined;
 

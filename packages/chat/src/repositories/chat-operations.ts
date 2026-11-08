@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatOperation } from "@avazal/db/schema";
 import {
@@ -7,7 +7,7 @@ import {
   type OperationOutcome,
   type OperationReceipt,
   operationStartedAt,
-} from "@avazal/schema/chat-operation-result";
+} from "@avazal/schema/chat/operations/operation-result";
 import { and, eq, lt } from "drizzle-orm";
 import {
   Cause,
@@ -20,8 +20,8 @@ import {
   Schema,
 } from "effect";
 import { Rejected } from "../domain/errors";
-import { type OperationRecord, Operations } from "./sealed-tables";
-import type { Viewer } from "./viewer";
+import type { Viewer } from "./db/viewer";
+import { type OperationRecord, Operations } from "./sealing/sealed-tables";
 
 const uncertain = (
   id: string,

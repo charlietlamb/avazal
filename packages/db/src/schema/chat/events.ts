@@ -1,4 +1,4 @@
-import type { ChatFeedEvent } from "@avazal/schema/chat";
+import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
 import {
   bigint,
   index,

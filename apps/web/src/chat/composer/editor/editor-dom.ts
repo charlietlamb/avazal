@@ -1,0 +1,167 @@
+import { NBSP, ZERO_WIDTH_SPACE } from "@/chat/composer/editor/chars";
+import type { TextRange } from "@/chat/composer/editor/composer-state";
+import {
+  type ComposerToken,
+  type TokenLabels,
+  tokenElement,
+} from "@/chat/composer/editor/composer-tokens";
+import type { LinkShortcut } from "@/chat/composer/rich-text/links";
+import type { MarkupSpan } from "@/chat/composer/rich-text/markup-inline";
+import {
+  STYLE_TAG,
+  type StyleKey,
+  styleOfTag,
+} from "@/chat/composer/rich-text/text-styles";
+
+const TEXT_NODE = 3;
+
+export interface Caret {
+  readonly node: Text;
+  readonly offset: number;
+}
+
+const ELEMENT_NODE = 1;
+
+const isText = (node: Node | null): node is Text =>
+  node !== null && node.nodeType === TEXT_NODE;
+
+const isElement = (node: Node): node is Element =>
+  node.nodeType === ELEMENT_NODE;
+
+export const caretIn = (
+  root: Element,
+  selection: Selection | null
+): Caret | null => {
+  if (selection === null || !selection.isCollapsed) {
+    return null;
+  }
+  const node = selection.anchorNode;
+  return isText(node) && root.contains(node)
+    ? { node, offset: selection.anchorOffset }
+    : null;
+};
+
+export const textBefore = (caret: Caret) =>
+  caret.node.data.slice(0, caret.offset);
+
+export const startsLine = (root: Element, node: Node) => {
+  if (node.previousSibling !== null) {
+    return false;
+  }
+  const parent = node.parentElement;
+  return parent === root || (parent !== null && parent.parentElement === root);
+};
+
+export const enclosing = (
+  root: Element,
+  node: Node | null,
+  tags: readonly string[]
+) => {
+  let current: Node | null = node;
+  while (current !== null && current !== root) {
+    if (isElement(current) && tags.includes(current.tagName.toUpperCase())) {
+      return current;
+    }
+    current = current.parentNode;
+  }
+  return null;
+};
+
+const collapseAfter = (selection: Selection, node: Text) => {
+  selection.removeAllRanges();
+  const range = node.ownerDocument.createRange();
+  range.setStart(node, node.data.length);
+  range.collapse(true);
+  selection.addRange(range);
+};
+
+export const insertToken = (
+  selection: Selection,
+  range: TextRange,
+  token: ComposerToken,
+  labels: TokenLabels
+) => {
+  const doc = range.node.ownerDocument;
+  const after = range.node.splitText(range.end);
+  range.node.data = range.node.data.slice(0, range.start);
+  const space = doc.createTextNode(NBSP);
+  after.before(tokenElement(doc, token, labels), space);
+  if (after.data.startsWith(" ") || after.data.startsWith(NBSP)) {
+    after.data = after.data.slice(1);
+  }
+  collapseAfter(selection, space);
+};
+
+export const applyInlineShortcut = (
+  selection: Selection,
+  caret: Caret,
+  shortcut: MarkupSpan
+) => {
+  const doc = caret.node.ownerDocument;
+  const tail = caret.node.splitText(caret.offset);
+  caret.node.data = caret.node.data.slice(0, shortcut.start);
+  const wrapper = doc.createElement(STYLE_TAG[shortcut.style]);
+  wrapper.textContent = shortcut.inner;
+  const resume = doc.createTextNode(ZERO_WIDTH_SPACE);
+  tail.before(wrapper, resume);
+  collapseAfter(selection, resume);
+};
+
+export const applyLinkShortcut = (
+  selection: Selection,
+  caret: Caret,
+  shortcut: LinkShortcut
+) => {
+  const doc = caret.node.ownerDocument;
+  const data = caret.node.data;
+  const tail = caret.node.splitText(caret.offset);
+  caret.node.data = data.slice(0, shortcut.start);
+  const link = doc.createElement("a");
+  link.setAttribute("href", shortcut.url);
+  link.textContent = shortcut.text;
+  const rest = data.slice(shortcut.end, caret.offset);
+  const resume = doc.createTextNode(rest === "" ? ZERO_WIDTH_SPACE : rest);
+  tail.before(link, resume);
+  collapseAfter(selection, resume);
+};
+
+export const removeLeading = (node: Text, count: number) => {
+  node.data = node.data.slice(count);
+};
+
+type Format = StyleKey | "link" | "bullet" | "ordered" | "quote" | "codeBlock";
+
+const BLOCK_FORMAT: Readonly<Record<string, Format>> = {
+  UL: "bullet",
+  OL: "ordered",
+  BLOCKQUOTE: "quote",
+  PRE: "codeBlock",
+  A: "link",
+};
+
+export interface Formats {
+  readonly active: ReadonlySet<Format>;
+  readonly language: string | null;
+}
+
+export const NO_FORMATS: Formats = { active: new Set(), language: null };
+
+export const formatsAt = (root: Element, node: Node | null): Formats => {
+  const active = new Set<Format>();
+  let language: string | null = null;
+  let current: Node | null = node;
+  while (current !== null && current !== root) {
+    if (isElement(current)) {
+      const tag = current.tagName.toUpperCase();
+      const format = styleOfTag(tag) ?? BLOCK_FORMAT[tag];
+      if (format !== undefined) {
+        active.add(format);
+      }
+      if (tag === "PRE") {
+        language = current.getAttribute("data-language");
+      }
+    }
+    current = current.parentNode;
+  }
+  return { active, language };
+};

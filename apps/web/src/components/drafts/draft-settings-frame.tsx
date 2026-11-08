@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SettingsFormSection } from "@/components/settings/settings-form-section";
+import { SettingsFormSection } from "@/components/settings/layout/settings-form-section";
 
 export const DRAFT_SETTINGS_FORM = "draft-settings";
 

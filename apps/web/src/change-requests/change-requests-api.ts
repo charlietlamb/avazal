@@ -4,7 +4,7 @@ import {
   StartChangeRequest,
 } from "@avazal/schema/change-requests";
 import { Schema } from "effect";
-import { jsonBody, requestJson } from "@/lib/api";
+import { jsonBody, requestJson } from "@/lib/network/api";
 
 const encodeStart = Schema.encodeSync(StartChangeRequest);
 

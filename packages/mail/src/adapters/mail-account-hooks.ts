@@ -9,7 +9,7 @@ import type {
   MailboxWithoutOrganization,
   WrongGoogleAccount,
 } from "../domain/errors";
-import { ConnectMailbox } from "../services/connect-mailbox";
+import { ConnectMailbox } from "../services/mailboxes/connect-mailbox";
 
 type LinkFailure = MailboxWithoutOrganization | WrongGoogleAccount;
 
