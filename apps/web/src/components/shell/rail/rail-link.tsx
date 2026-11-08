@@ -12,7 +12,7 @@ import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
 const RAIL_TILE = `relative flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
 
 const ACTIVE_TILE =
-  "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active hover:text-ink";
+  "bg-tab-active text-ink shadow-tab hover:bg-tab-active hover:text-ink";
 
 export function RailLink({
   active,

@@ -5,8 +5,7 @@ import { MailLink } from "@/components/mail/shell/mail-link";
 import { RestingRowContext } from "@/mail/list/resting-row";
 import type { MailTarget } from "@/mail/state/mail-navigation";
 
-const RESTING =
-  "data-resting:bg-alpha-4 data-resting:ring-1 data-resting:ring-tab-edge data-resting:ring-inset";
+const RESTING = "data-resting:bg-selected";
 
 export function MailRow({
   children,
