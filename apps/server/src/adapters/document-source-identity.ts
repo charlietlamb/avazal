@@ -1,22 +1,22 @@
-import { Membership } from "@avazal/auth/membership";
-import { ChatLookups } from "@avazal/chat/chat-lookups";
-import type { Viewer } from "@avazal/chat/viewer";
-import { ChatTokens } from "@avazal/chat-sync/chat-tokens";
+import { Membership } from "@avazal/auth/membership/membership";
+import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
+import type { Viewer } from "@avazal/chat/repositories/db/viewer";
+import { ChatTokens } from "@avazal/chat-sync/services/connections/chat-tokens";
 import {
   ChatWorkspaceId,
   type ConversationId,
   type ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { DocumentSourceRef } from "@avazal/schema/document-sync";
+} from "@avazal/schema/chat/ids";
 import {
   type DocumentError,
   DocumentInvalid,
   DocumentNotFound,
   DocumentStorageFailed,
-} from "@avazal/schema/documents";
-import { scopeSet } from "@avazal/schema/oauth-scope";
+} from "@avazal/schema/documents/documents";
+import type { DocumentSourceRef } from "@avazal/schema/documents/sync";
 import type { Member } from "@avazal/schema/principal";
-import type { Caller } from "@avazal/slack/wire";
+import { scopeSet } from "@avazal/schema/providers/oauth-scope";
+import type { Caller } from "@avazal/slack/transport/wire";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 export class DocumentSourceIdentity extends Context.Tag(

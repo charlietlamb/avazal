@@ -1,6 +1,6 @@
 import { Auth } from "@avazal/auth";
-import { Membership } from "@avazal/auth/membership";
-import { Billing } from "@avazal/billing/billing";
+import { Membership } from "@avazal/auth/membership/membership";
+import { Billing } from "@avazal/billing/ports/billing";
 import { AccessPending, NoOrganization } from "@avazal/schema/errors";
 import {
   Authentication,

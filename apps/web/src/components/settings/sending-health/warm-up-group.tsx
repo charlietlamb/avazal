@@ -1,9 +1,9 @@
-import type { RampProgress } from "@avazal/schema/deliverability";
-import { List } from "@avazal/ui/components/list";
-import { Switch } from "@avazal/ui/components/switch";
+import type { RampProgress } from "@avazal/schema/mail/sending/deliverability";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { List } from "@avazal/ui/components/list/list";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { WarmUpRow } from "@/components/settings/sending-health/warm-up-row";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
 
 export function WarmUpGroup({
   busy,

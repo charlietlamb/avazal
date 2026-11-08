@@ -1,4 +1,4 @@
-import { MAX_SMART_LABELS, type SmartLabel } from "@avazal/schema/mail-ai";
+import { MAX_SMART_LABELS, type SmartLabel } from "@avazal/schema/mail/ai";
 import type { LabelEditTarget } from "@/labels/label-settings-state";
 
 type LabelEditorMode =

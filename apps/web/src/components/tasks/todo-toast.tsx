@@ -1,6 +1,6 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { Toast } from "@avazal/ui/components/toast";
-import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { Toast } from "@avazal/ui/components/toast/toast";
+import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 
 export const TODO_TOAST_MS = 6000;
 

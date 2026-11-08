@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { Database } from "@avazal/db/client";
 import { chatOperation } from "@avazal/db/schema";
-import { OPERATION_RETENTION_MS } from "@avazal/schema/chat-operation-result";
+import { OPERATION_RETENTION_MS } from "@avazal/schema/chat/operations/operation-result";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
 import {
@@ -20,7 +20,7 @@ import {
   ChatOperations,
   ChatOperationsLive,
 } from "../src/repositories/chat-operations";
-import { viewerIn } from "../src/repositories/viewer";
+import { viewerIn } from "../src/repositories/db/viewer";
 import { ChatTestLive, setUpWorkspace } from "./chat-fixtures";
 
 const live = ChatOperationsLive.pipe(Layer.provideMerge(ChatTestLive));

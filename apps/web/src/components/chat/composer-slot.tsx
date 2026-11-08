@@ -1,11 +1,11 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArchivedNotice } from "@/components/chat/composer/notices/archived-notice";
 import { PausedNotice } from "@/components/chat/composer/notices/paused-notice";
 import { PreviewNotice } from "@/components/chat/composer/notices/preview-notice";
 import { RestrictedNotice } from "@/components/chat/composer/notices/restricted-notice";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 type Blocked = "preview" | "paused" | "archived" | "restricted";
 

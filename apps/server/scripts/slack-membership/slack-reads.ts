@@ -1,4 +1,4 @@
-import { SlackConversation } from "@avazal/slack/conversation";
+import { SlackConversation } from "@avazal/slack/schemas/conversation";
 import {
   Config,
   Data,

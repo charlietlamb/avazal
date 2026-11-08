@@ -1,4 +1,7 @@
-import type { ImageUnavailable, RemoteImage } from "@avazal/mail/remote-image";
+import type {
+  ImageUnavailable,
+  RemoteImage,
+} from "@avazal/mail/domain/pages/remote-image";
 import { HttpApiError, HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
 

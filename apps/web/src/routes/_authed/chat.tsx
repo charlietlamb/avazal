@@ -1,21 +1,21 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useCallback } from "react";
-import { panesOf } from "@/chat/chat-panes";
-import { chatProvidersQuery, workspacesQuery } from "@/chat/chat-queries";
-import { validateChatSearch } from "@/chat/chat-search";
-import { activityTabOf, chatView } from "@/chat/chat-view";
 import {
   prefetchConversation,
   prefetchWorkspace,
   preloadChat,
   warmOpenedConversation,
   warmWorkspaceOnce,
-} from "@/chat/conversation-prefetch";
-import { useChatConnectResult } from "@/chat/use-chat-connect-result";
-import { selectConnection } from "@/chat/workspace-state";
-import { ChatPage } from "@/components/chat/chat-page";
+} from "@/chat/channels/conversation-prefetch";
+import { useChatConnectResult } from "@/chat/connect/use-chat-connect-result";
+import { chatProvidersQuery, workspacesQuery } from "@/chat/data/chat-queries";
+import { validateChatSearch } from "@/chat/search/chat-search";
+import { panesOf } from "@/chat/view/chat-panes";
+import { activityTabOf, chatView } from "@/chat/view/chat-view";
+import { selectConnection } from "@/chat/workspace/workspace-state";
+import { ChatPage } from "@/components/chat/shell/chat-page";
 import { queryClient } from "@/query-client";
-import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";
+import { forgetUnavailableWorkspaceTabs } from "@/tabs/store/tab-store";
 
 export const Route = createFileRoute("/_authed/chat")({
   ssr: false,

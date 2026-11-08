@@ -1,22 +1,22 @@
-import type { Member } from "@avazal/schema/chat";
-import { Button } from "@avazal/ui/components/button";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type { Member } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { useState } from "react";
-import { failureReason } from "@/chat/composer/send-failure";
-import { useServiceLabel } from "@/components/chat/chat-context";
+import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
-import { MemberPhoto } from "@/components/chat/profile/member-photo";
-import { PhotoDialog } from "@/components/chat/profile/photo-dialog";
+import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
+import { PhotoDialog } from "@/components/chat/profile/photo/photo-dialog";
 import {
   draftOf,
   profileChanges,
 } from "@/components/chat/profile/profile-changes";
+import { useServiceLabel } from "@/components/chat/shell/chat-context";
 import { zoneCity } from "@/components/chat/status/status-time";
 import { useProfileMutation } from "@/components/chat/status/use-status-actions";
 

@@ -1,4 +1,4 @@
-import { nearDay } from "@avazal/ui/lib/format-date";
+import { nearDay } from "@avazal/ui/lib/time/format-date";
 import { TZDate } from "@date-fns/tz";
 import { format, formatDistance, isSameYear, isValid } from "date-fns";
 

@@ -3,10 +3,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import type { ReactNode } from "react";
-import type { FilterOption } from "@/chat/filter-option";
+import type { FilterOption } from "@/chat/directory/filter-option";
 import { CheckIcon, ChevronIcon } from "@/components/icons/app-icons";
 
 export function FilterMenu<Value extends string | null>({

@@ -1,9 +1,9 @@
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
-import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { Link } from "@tanstack/react-router";
-import { panelSearch } from "@/chat/chat-search-patches";
-import { fileTitle } from "@/chat/file-kinds";
+import { fileTitle } from "@/chat/media/file-kinds";
+import { panelSearch } from "@/chat/search/chat-search-patches";
 import { FileKindIcon } from "@/components/chat/files/file-kind-icon";
 
 export function NoPreview({

@@ -2,7 +2,7 @@ import {
   domainOf,
   isWorkDomain,
   normalizeAddress,
-} from "@avazal/contacts/eligibility";
+} from "@avazal/contacts/domain/eligibility";
 
 export interface AttendeeSplit {
   readonly coworkers: readonly string[];

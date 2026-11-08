@@ -9,8 +9,8 @@ import {
   makeSlackFake,
   SlackFake,
   type SlackFakeShape,
-} from "@avazal/slack-fake";
-import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+} from "@avazal/fakes/slack/slack-fake";
+import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import { BunRuntime } from "@effect/platform-bun";
 import { Config, Console, Duration, Effect, Layer, Option } from "effect";
 import {

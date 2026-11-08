@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import {
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import type { AppTask } from "./app-content";
 import { taskPresentation } from "./task-presentation";
 

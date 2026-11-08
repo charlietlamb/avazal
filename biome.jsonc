@@ -38,7 +38,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/components/mail/draft-editor.tsx"],
+      "includes": ["apps/web/src/components/mail/drafts/draft-editor.tsx"],
       "linter": {
         "rules": {
           "a11y": {

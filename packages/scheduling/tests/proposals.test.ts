@@ -1,11 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { CalendarDate } from "@avazal/schema/calendar";
-import type { MeetingRequest, ProposedSlots } from "@avazal/schema/meeting";
+import { CalendarDate } from "@avazal/schema/calendar/calendar";
+import type {
+  MeetingRequest,
+  ProposedSlots,
+} from "@avazal/schema/calendar/meeting";
 import {
   type Interval,
   type SlotRequest,
   TimeZone,
-} from "@avazal/schema/scheduling";
+} from "@avazal/schema/calendar/scheduling";
 import { Effect, Option } from "effect";
 import { Availability } from "../src/services/availability";
 import { makeProposals, type ProposalsShape } from "../src/services/proposals";

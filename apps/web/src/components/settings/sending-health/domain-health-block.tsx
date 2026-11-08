@@ -1,10 +1,10 @@
-import type { DomainHealth } from "@avazal/schema/deliverability";
+import type { DomainHealth } from "@avazal/schema/mail/sending/deliverability";
 import { DomainCard } from "@/components/settings/sending-health/domain-card";
 import { HealthGroupList } from "@/components/settings/sending-health/health-group-list";
 import { PostmasterGroup } from "@/components/settings/sending-health/postmaster-group";
 import { useSendingHealth } from "@/components/settings/sending-health/sending-health-provider";
 import { WarmUpGroup } from "@/components/settings/sending-health/warm-up-group";
-import { HEALTH_GROUPS } from "@/settings/health-view";
+import { HEALTH_GROUPS } from "@/settings/health/health-view";
 
 export function DomainHealthBlock({
   health,

@@ -1,4 +1,7 @@
-import { NOTICE_VARIANT, NoticeContext } from "@avazal/ui/lib/notice-styles";
+import {
+  NOTICE_VARIANT,
+  NoticeContext,
+} from "@avazal/ui/lib/notifications/notice-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ComponentProps, use } from "react";
 

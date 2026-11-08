@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";
+import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
 import { Effect } from "effect";
 import { itemProblems, itemsWithPositions, viewProblems } from "./slack-lists";
 

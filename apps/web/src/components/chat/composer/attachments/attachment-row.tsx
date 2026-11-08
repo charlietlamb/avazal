@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { previewUrl } from "@/chat/composer/attachment-preview";
-import type { ComposerAttachment as Attachment } from "@/chat/composer/composer-state";
+import { previewUrl } from "@/chat/composer/attachments/attachment-preview";
+import type { ComposerAttachment as Attachment } from "@/chat/composer/editor/composer-state";
 import { AttachmentLightbox } from "@/components/chat/composer/attachments/attachment-lightbox";
 import { ComposerAttachment } from "@/components/chat/composer/attachments/composer-attachment";
 import { useOverflowFade } from "@/components/chat/composer/attachments/use-overflow-fade";

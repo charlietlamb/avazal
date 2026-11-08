@@ -1,6 +1,6 @@
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { toggleCommandMenu } from "@/command-menu/command-menu-state";
-import { handledElsewhere } from "@/lib/owns-its-keys";
+import { handledElsewhere } from "@/lib/input/owns-its-keys";
 
 const COMMAND_MENU_KEYS = {
   "mod+k": () => {

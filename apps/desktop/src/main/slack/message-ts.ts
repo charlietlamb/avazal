@@ -1,4 +1,4 @@
-import { compareTs } from "@avazal/slack/ts";
+import { compareTs } from "@avazal/slack/mapping/ts";
 import { Option, Schema } from "effect";
 
 const MessageTs = Schema.Struct({ ts: Schema.String });

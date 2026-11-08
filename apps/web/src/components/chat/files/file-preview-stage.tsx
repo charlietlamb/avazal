@@ -1,16 +1,16 @@
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
 import { Suspense } from "react";
 import {
   fileTitle,
   isImageFile,
   isPdfFile,
   isVideoFile,
-} from "@/chat/file-kinds";
+} from "@/chat/media/file-kinds";
 import { NoPreview } from "@/components/chat/files/no-preview";
 import { isTextFile } from "@/components/chat/files/text-file";
 import { TextPreview } from "@/components/chat/files/text-preview";
 import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";
-import { StageVideo } from "@/components/chat/video/stage-video";
+import { StageVideo } from "@/components/chat/video/stage/stage-video";
 
 export function Stage({ entry }: { readonly entry: FileEntry }) {
   const href = useFileHref()(entry.file, "full");

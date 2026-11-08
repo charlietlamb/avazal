@@ -1,6 +1,6 @@
 import { pillClass } from "@avazal/ui/lib/pill";
 import type { ReactNode } from "react";
-import type { FilterOption } from "@/chat/filter-option";
+import type { FilterOption } from "@/chat/directory/filter-option";
 import { FilterMenu } from "@/components/chat/home/filter-menu";
 
 export function FilterPill<Value extends string | null>({

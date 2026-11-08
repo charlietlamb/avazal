@@ -1,7 +1,7 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import { useConversationMuted } from "@/chat/use-conversation-muted";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { useConversationMuted } from "@/chat/channels/use-conversation-muted";
 import { CONVERSATION_BAR_BUTTON } from "@/components/chat/conversation-bar/conversation-bar-button";
-import { HeaderBell } from "@/components/chat/header-bell";
+import { HeaderBell } from "@/components/chat/headers/header-bell";
 
 export function ConversationBell({
   conversationId,

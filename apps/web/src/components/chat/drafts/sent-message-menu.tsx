@@ -1,14 +1,14 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
-import { useServiceLabel } from "@/components/chat/chat-context";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
 import { DotsIcon } from "@/components/chat/chat-icons";
-import { useMessageActions } from "@/components/chat/message-actions-context";
+import { useMessageActions } from "@/components/chat/message/message-actions-context";
+import { useServiceLabel } from "@/components/chat/shell/chat-context";
 
 export function SentMessageMenu({
   message,

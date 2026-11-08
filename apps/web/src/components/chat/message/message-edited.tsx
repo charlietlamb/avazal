@@ -1,6 +1,6 @@
 import { EditedMark } from "@/components/chat/message/edited-mark";
+import { editedInHeader } from "@/components/chat/message/layout/message-payload";
 import { useMessage } from "@/components/chat/message/message-context";
-import { editedInHeader } from "@/components/chat/message/message-payload";
 
 export function MessageEdited() {
   const { message } = useMessage().state;

@@ -1,4 +1,4 @@
-import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 

@@ -3,7 +3,7 @@ import {
   DocumentInvalid,
   DocumentNotFound,
   DocumentStorageFailed,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
 import { Effect } from "effect";
 
 const isDocumentOutcome = (

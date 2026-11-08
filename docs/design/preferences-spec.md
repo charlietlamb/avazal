@@ -24,11 +24,11 @@ Decisions the board carries:
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `DialogFrame` | `packages/ui/src/components/dialog-frame.tsx` (parts in `dialog-frame/`, looks in `lib/dialog-frame-styles.ts`) | `open`, `onClose`, `width: "confirm" \| "form" \| "picker" \| "details"`; parts `Header`, `Heading`, `Title`, `Description`, `Close`, `Failure`, `Note` | 101, 102 and the other chat dialogs |
+| `DialogFrame` | `packages/ui/src/components/dialog-frame/dialog-frame.tsx` (parts in `dialog-frame/`, looks in `lib/dialog-frame-styles.ts`) | `open`, `onClose`, `width: "confirm" \| "form" \| "picker" \| "details"`; parts `Header`, `Heading`, `Title`, `Description`, `Close`, `Failure`, `Note` | 101, 102 and the other chat dialogs |
 | `DialogFailure` | `packages/ui/src/components/dialog-frame/dialog-failure.tsx` (`DialogFrame.Failure`) | `title`, `reason`; `role="alert"` | 102 |
 | `SettingsCard density="relaxed"` | `settings/settings-card.tsx` over `List` (`lib/list-styles.ts`) | rows `List.Row` > `List.Content` (`List.Title`, `List.Description`) + `SettingsLane kind="control"`; no fill, 1px inset `border` ring, rows ruled by `shadow-rule` | 101, 102 |
 | `OptionSelect look="pill"` | `settings/scheduling/option-select.tsx` → `SelectTrigger variant="pill"` | `label`, `name`, `onChange`, `options`, `value`; 180px popup | Default reminder time |
-| `Switch size="compact"` | `packages/ui/src/components/switch.tsx` | `checked`, `onCheckedChange` | Desktop notifications |
+| `Switch size="compact"` | `packages/ui/src/components/inputs/switch.tsx` | `checked`, `onCheckedChange` | Desktop notifications |
 | `NotificationPrefsProvider` | `chat/prefs/notification-prefs-provider.tsx` (context in `notification-prefs-context.ts`) | `{ state: { desktop, blocked, reminderTime }, actions: { setDesktop, setReminderTime }, meta: { loaded } }` over `useChatPreferences` (TanStack Query, optimistic `PUT`) and `chatNotifier().permission()` | `NotificationsDialog`, `DesktopNotificationsRow`, `ReminderTimeRow`, `NotificationsBlocked`, `NotificationsCard` |
 | `reminderTimes`, `reminderClock` | `chat/reminder-times.ts` | 06:00 to 20:00 hourly plus a saved off-hour time; `"09:00"` → "9:00 AM" (`clock12`) | Default reminder time |
 
@@ -58,7 +58,7 @@ Toggle theme (rail button, `t`, command menu) moves between Light and Dark from 
 
 | Part | File | Rule |
 |---|---|---|
-| Registry | `packages/ui/src/lib/theme-list.ts`, helpers in `themes.ts` | One entry per theme: id, label, mode, credit, swatch. |
+| Registry | `packages/ui/src/lib/theme/theme-list.ts`, helpers in `themes.ts` | One entry per theme: id, label, mode, credit, swatch. |
 | Tokens | `packages/ui/src/styles/themes/<id>.css` | One `:root[data-theme]` block setting every token in `theme.css` except `--radius`. |
 | Selection | `next-themes`, `theme` in local storage | Same key as before. `value` maps each theme to the `dark` or `light` class, so `dark:` variants keep working. Read the mode with `themeMode`, never `resolvedTheme === "dark"`. |
 | First paint | `THEME_BOOT_SCRIPT` in the root head | Sets `data-theme` before the body parses. |

@@ -1,11 +1,11 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { useQuery } from "@tanstack/react-query";
-import { rejectionReason } from "@/chat/surface-errors";
-import { useSurfacesBackend } from "@/chat/surfaces-backend";
-import { conversationFilesQuery } from "@/chat/surfaces-queries";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { rejectionReason } from "@/chat/surfaces/surface-errors";
+import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
+import { conversationFilesQuery } from "@/chat/surfaces/surfaces-queries";
 import { FilesBrowser } from "@/components/chat/files/files-browser";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
 

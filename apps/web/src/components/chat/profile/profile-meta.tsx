@@ -1,16 +1,16 @@
-import type { MemberProfile } from "@avazal/schema/chat-read-api";
-import { shortcodeText } from "@avazal/schema/emoji-text";
-import { Avatar } from "@avazal/ui/components/avatar";
-import { clock12 } from "@avazal/ui/lib/time-label";
-import { isPaused } from "@/chat/dnd-durations";
-import { presenceLook } from "@/chat/realtime-model";
-import { useLivePresence } from "@/chat/use-realtime";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import type { MemberProfile } from "@avazal/schema/chat/api/read";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
+import { presenceLook } from "@/chat/realtime/realtime-model";
+import { useLivePresence } from "@/chat/realtime/use-realtime";
+import { isPaused } from "@/chat/view/dnd-durations";
 import { MetaLine } from "@/components/chat/profile/meta-line";
 import {
   ClockIcon,
   PaletteIcon,
 } from "@/components/chat/profile/profile-icons";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import {
   offsetLabel,
   untilLabel,

@@ -1,6 +1,6 @@
-import { Compose } from "@avazal/ai/compose";
-import { ForwardCompose } from "@avazal/ai/forward-compose";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { Compose } from "@avazal/ai/services/compose/compose";
+import { ForwardCompose } from "@avazal/ai/services/compose/forward-compose";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";

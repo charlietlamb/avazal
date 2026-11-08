@@ -102,6 +102,8 @@ test("a Slack work object shows its fields and actions instead of an empty card"
     "Passed",
     "Changes",
     "+11 −6",
+    "2 days ago",
+    "As of",
   ]) {
     await expect(card).toContainText(text);
   }
@@ -109,6 +111,9 @@ test("a Slack work object shows its fields and actions instead of an empty card"
     card.getByRole("link", { name: "Open in Capy" })
   ).toHaveAttribute("href", "https://capy.ai");
   await expect(card.getByText("Merge", { exact: true })).toBeVisible();
+  await expect(card.locator("[data-member-link]")).toHaveCount(1);
+  await expect(card.locator('img[src="/dev/logos/capy.png"]')).toBeVisible();
+  await expect(row.getByText("Capy", { exact: true }).first()).toBeVisible();
 });
 
 test("a rich_text block mixed with other blocks keeps its own text in order", async ({

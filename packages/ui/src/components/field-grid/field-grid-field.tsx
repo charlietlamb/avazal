@@ -1,7 +1,7 @@
 import {
   FIELD_GRID_SIZE,
   FieldGridContext,
-} from "@avazal/ui/lib/field-grid-styles";
+} from "@avazal/ui/lib/styles/field-grid-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ComponentProps, use } from "react";
 

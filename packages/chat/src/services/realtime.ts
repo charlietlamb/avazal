@@ -1,20 +1,27 @@
 import { Database } from "@avazal/db/client";
 import { tracedQuery } from "@avazal/db/traced-query";
-import {
-  type ChatWorkspaceId,
-  type ExternalId,
-  toConversationId,
-  toWorkspaceId,
-} from "@avazal/schema/chat-ids";
 import type {
   HeartbeatRequest,
   SlackAgentStatusSeen,
   SlackTypingSeen,
   TypingRequest,
   WorkspacePresences,
-} from "@avazal/schema/chat-realtime-api";
+} from "@avazal/schema/chat/api/realtime";
+import {
+  type ChatWorkspaceId,
+  type ExternalId,
+  toConversationId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Match, Option } from "effect";
+import { capabilitiesOf } from "../repositories/db/rows";
+import {
+  type ConversationViewer,
+  viewerIn,
+  viewerOf,
+  viewerOfExternal,
+} from "../repositories/db/viewer";
 import {
   anyDue,
   knownPeople,
@@ -23,14 +30,7 @@ import {
   notifyRealtime,
   readPresences,
   watchMembers,
-} from "../repositories/presence";
-import { capabilitiesOf } from "../repositories/rows";
-import {
-  type ConversationViewer,
-  viewerIn,
-  viewerOf,
-  viewerOfExternal,
-} from "../repositories/viewer";
+} from "../repositories/members/presence";
 import type { ChatHintSignal } from "./chat-hints";
 
 export interface Heartbeat {

@@ -1,0 +1,216 @@
+import { describe, expect, test } from "bun:test";
+import { Draft } from "@avazal/schema/mail/ai";
+import { Either } from "effect";
+import {
+  type CheckSources,
+  checkDraft,
+} from "../../src/domain/drafts/check-draft";
+
+const sources: CheckSources = {
+  offeredTimes: [],
+  ownerName: "Olive Owner",
+  ownerStatements: ["Tell them Thursday works for me."],
+  signature: "Olive Owner\nFounder, Acme Robotics\n+44 20 7946 0958",
+  texts: [
+    "Can we meet at 9:30 on the 24th? The deck is at https://acme.example/deck and costs 1,200. Short link https://bit.ly/acme-deck",
+    "Always cc ops@acme.test",
+  ],
+};
+
+const ruleOf = (body: string, gaps: Draft["gaps"] = []) =>
+  Either.match(checkDraft(new Draft({ body, gaps }), sources), {
+    onLeft: (failure) => failure.rule,
+    onRight: () => "ok",
+  });
+
+describe("checkDraft", () => {
+  test("rejects a shortened link even when the thread used it", () => {
+    expect(ruleOf("The deck is at https://bit.ly/acme-deck.\n\nOlive")).toBe(
+      "url_shortener"
+    );
+  });
+
+  test("rejects a body that opens like a subject line", () => {
+    expect(ruleOf("Re: the deck\n\nLooks good.\n\nOlive")).toBe("fake_reply");
+    expect(ruleOf("Fwd: notes")).toBe("fake_reply");
+  });
+
+  test("rejects invisible characters", () => {
+    expect(ruleOf("Looks\u200b good.\n\nOlive")).toBe("hidden_text");
+  });
+
+  test("accepts a draft whose links and numbers all come from the sources, with a short sign-off", () => {
+    expect(
+      ruleOf(
+        "Yes, 9:30 on the 24th works. The deck at https://acme.example/deck. is fine at 1200, cc ops@acme.test.\n\nThanks,\nOlive"
+      )
+    ).toBe("ok");
+  });
+
+  test("accepts the owner's full name as a sign-off and ignores digits inside gap tokens", () => {
+    expect(
+      ruleOf("I can do {{gap:1}}.\n\nBest,\nOlive Owner", [
+        { id: 1, label: "time", question: "When?" },
+      ])
+    ).toBe("ok");
+  });
+
+  test("rejects a draft that repeats a line of the Gmail signature", () => {
+    expect(ruleOf("Sounds good.\n\nOlive Owner\nFounder, Acme Robotics")).toBe(
+      "signature"
+    );
+  });
+
+  test("rejects a closing paragraph with contact details", () => {
+    expect(ruleOf("Sounds good.\n\nOlive\nolive@acme.test")).toBe(
+      "contact_block"
+    );
+    expect(ruleOf("Sounds good.\n\nOlive\n+1 (415) 555-0100")).toBe(
+      "contact_block"
+    );
+  });
+
+  test("rejects a link or email address absent from the sources", () => {
+    expect(ruleOf("Book here: https://cal.example/olive and we are set.")).toBe(
+      "unknown_link"
+    );
+    expect(ruleOf("Write to finance@acme.test about it.\n\nThanks")).toBe(
+      "unknown_link"
+    );
+  });
+
+  test("rejects a number absent from the sources", () => {
+    expect(ruleOf("Let us meet at 10:00 instead.")).toBe("unknown_number");
+    expect(ruleOf("The price is 1,500.")).toBe("unknown_number");
+  });
+
+  test("rejects a promise to confirm or follow up later", () => {
+    expect(
+      ruleOf("The fix is {{gap:1}}. I'll confirm once it is live.", [
+        { id: 1, label: "Fix ETA", question: "When is the fix live?" },
+      ])
+    ).toBe("deferred_answer");
+    expect(ruleOf("We will get back to you on pricing.")).toBe(
+      "deferred_answer"
+    );
+    expect(ruleOf("I'll get these to you by Wednesday.")).toBe(
+      "deferred_answer"
+    );
+    expect(ruleOf("I'll send the deck by Saturday.")).toBe("ok");
+  });
+
+  test("rejects availability the owner never stated", () => {
+    expect(ruleOf("I can make Tuesday afternoon.")).toBe(
+      "assumed_availability"
+    );
+    expect(ruleOf("wednesday afternoon works for me.")).toBe(
+      "assumed_availability"
+    );
+    expect(
+      ruleOf("I'm free that day {{gap:1}}.", [
+        { id: 1, label: "Talk", question: "Can you give the talk?" },
+      ])
+    ).toBe("assumed_availability");
+    expect(
+      ruleOf("I'm free {{gap:1}}.", [
+        { id: 1, label: "Availability", question: "When are you free?" },
+      ])
+    ).toBe("ok");
+  });
+
+  test("accepts availability the owner stated in the instructions or their own messages", () => {
+    expect(ruleOf("Thursday works for me.")).toBe("ok");
+    expect(ruleOf("I can make Thursday afternoon.")).toBe("ok");
+    expect(ruleOf("I can make Thursday, and Friday works too.")).toBe(
+      "assumed_availability"
+    );
+  });
+
+  test("skips the signature rule when the account has no signature", () => {
+    expect(
+      Either.isRight(
+        checkDraft(
+          new Draft({ body: "Founder, Acme Robotics here.", gaps: [] }),
+          {
+            ...sources,
+            signature: null,
+          }
+        )
+      )
+    ).toBe(true);
+  });
+});
+
+describe("checkDraft with proposed slots", () => {
+  const offered: CheckSources = {
+    ownerName: "Olive Owner",
+    ownerStatements: [],
+    signature: null,
+    texts: ["Can the 4 of us find 30 minutes next week?"],
+    offeredTimes: [
+      "Tue 27 Oct 3pm GMT / 11am EDT",
+      "Thu 29 Oct 10am GMT / 6am EDT",
+    ],
+  };
+  const ruleWith = (body: string) =>
+    Either.match(checkDraft(new Draft({ body, gaps: [] }), offered), {
+      onLeft: (failure) => failure.rule,
+      onRight: () => "ok",
+    });
+
+  test("allows exactly the offered times", () => {
+    expect(
+      ruleWith(
+        "Happy to. Would Tue 27 Oct 3pm GMT / 11am EDT or Thu 29 Oct 10am GMT / 6am EDT work?\n\nOlive"
+      )
+    ).toBe("ok");
+  });
+
+  test("rejects an offered time not copied exactly, so chips and booked warnings can find it", () => {
+    expect(ruleWith("I'm free Tuesday at 3pm.\n\nOlive")).toBe("inexact_times");
+    expect(
+      ruleWith(
+        "Tuesday 27 October works for me at 11am EDT or 3pm GMT.\n\nOlive"
+      )
+    ).toBe("inexact_times");
+  });
+
+  test("rejects a day that was not offered", () => {
+    expect(ruleWith("I'm free Wednesday.\n\nOlive")).toBe(
+      "assumed_availability"
+    );
+  });
+
+  test("rejects prompt wording about the owner", () => {
+    expect(
+      ruleWith(
+        "The owner's calendar is free at these times:\n\n{{times}}\n\nOlive"
+      )
+    ).toBe("third_person_owner");
+    expect(ruleWith("The owner will join the call.\n\nOlive")).toBe(
+      "third_person_owner"
+    );
+  });
+
+  test("allows the owner the thread is talking about", () => {
+    const aboutOwner = {
+      ...offered,
+      texts: ["Has the owner of the venue replied?"],
+    };
+    const rule = (body: string) =>
+      Either.match(checkDraft(new Draft({ body, gaps: [] }), aboutOwner), {
+        onLeft: (failure) => failure.rule,
+        onRight: () => "ok",
+      });
+    expect(rule("Yes, the owner replied.\n\nOlive")).toBe("ok");
+    expect(rule("The owner\u2019s calendar is free.\n\nOlive")).toBe(
+      "third_person_owner"
+    );
+  });
+
+  test("rejects a time that was not offered", () => {
+    expect(ruleWith("How about Tuesday at 4pm?\n\nOlive")).toBe(
+      "assumed_availability"
+    );
+  });
+});

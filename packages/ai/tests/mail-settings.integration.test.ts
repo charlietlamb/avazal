@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
-import type { MailJob } from "@avazal/mail/jobs";
-import { MailAccountsLive } from "@avazal/mail/mail-accounts";
-import { MailJobs } from "@avazal/mail/mail-jobs";
-import { grantsOf } from "@avazal/schema/deliverability";
+import type { MailJob } from "@avazal/mail/domain/jobs";
+import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
+import { grantsOf } from "@avazal/schema/mail/sending/deliverability";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer, Ref } from "effect";
 import { AiStore } from "../src/repositories/ai-store";
 import { MailSettings, MailSettingsLive } from "../src/services/mail-settings";
-import { LabelHarness } from "./label-harness";
+import { LabelHarness } from "./labels/label-harness";
 import { seedAccount } from "./mail-seed";
 
 class EnqueuedJobs extends Effect.Service<EnqueuedJobs>()("EnqueuedJobs", {

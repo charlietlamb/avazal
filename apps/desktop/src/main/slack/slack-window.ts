@@ -1,5 +1,5 @@
 import { BrowserWindow } from "electron";
-import { SLACK_PARTITION } from "./slack-session";
+import { SLACK_PARTITION } from "./session/slack-session";
 
 const LOAD_TIMEOUT_MS = 15_000;
 

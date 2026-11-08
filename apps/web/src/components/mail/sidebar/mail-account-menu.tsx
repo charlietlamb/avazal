@@ -1,0 +1,75 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { MENU_ICON } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
+import { KeyboardIcon } from "@phosphor-icons/react";
+import {
+  AccountMenuItems,
+  type SidebarUserInfo,
+} from "@/components/shell/account/account-menu-items";
+import { UserMenuHeader } from "@/components/shell/account/user-menu-header";
+import { RailAvatar } from "@/components/shell/rail/rail-avatar";
+import { useRunCommand } from "@/mail/commands/use-run-command";
+import { useMailUiDispatch, useMailUiSelect } from "@/mail/state/use-mail-ui";
+
+export function MailAccountMenu({
+  user,
+}: {
+  readonly user: SidebarUserInfo | null;
+}) {
+  const run = useRunCommand();
+  const open = useMailUiSelect(
+    (state) => state.overlay === "account" || state.overlay === "accounts"
+  );
+  const switcherOpen = useMailUiSelect((state) => state.overlay === "accounts");
+  const dispatch = useMailUiDispatch();
+  return (
+    <DropdownMenu
+      onOpenChange={(next) =>
+        dispatch({ type: "overlay", overlay: next ? "account" : "none" })
+      }
+      open={open}
+    >
+      <DropdownMenuTrigger
+        aria-label="Account"
+        className={cn("rounded-item outline-none", FOCUS_RING)}
+        data-design="user"
+      >
+        <RailAvatar user={user} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="w-70"
+        data-design="account-menu"
+        side="right"
+        sideOffset={8}
+      >
+        <UserMenuHeader user={user} />
+        <AccountMenuItems
+          shortcuts={
+            <DropdownMenuItem onClick={() => run("help.toggle")}>
+              <KeyboardIcon className={MENU_ICON} />
+              <span className="flex-1">Keyboard shortcuts</span>
+              <DropdownMenuShortcut>?</DropdownMenuShortcut>
+            </DropdownMenuItem>
+          }
+          switcher={{
+            open: switcherOpen,
+            onOpenChange: (next) =>
+              dispatch({
+                type: "overlay",
+                overlay: next ? "accounts" : "account",
+              }),
+          }}
+          user={user}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

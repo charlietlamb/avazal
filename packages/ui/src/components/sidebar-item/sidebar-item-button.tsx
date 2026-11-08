@@ -1,5 +1,5 @@
-import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
-import { SidebarItemSelection } from "@avazal/ui/lib/sidebar-item-selection";
+import { SidebarItemSelection } from "@avazal/ui/lib/state/sidebar-item-selection";
+import { SIDEBAR_ITEM } from "@avazal/ui/lib/styles/navigation/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

@@ -1,5 +1,5 @@
-import { Outbox } from "@avazal/mail/outbox";
-import { OutboxQueue } from "@avazal/mail/outbox-queue";
+import { Outbox } from "@avazal/mail/services/outbox/outbox";
+import { OutboxQueue } from "@avazal/mail/services/outbox/outbox-queue";
 import { Effect, Layer } from "effect";
 
 export const OutboxWorkerLive = Layer.scopedDiscard(

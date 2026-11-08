@@ -50,13 +50,13 @@ Built ourselves, as the thin layer requires: the media store (`lib/media-store.t
 | Part | Built from | Notes |
 |---|---|---|
 | `VideoAttachment` | `video-attachment.tsx`, `video/inline-video.tsx`, `VideoFrame` (`MEDIA_FRAME`), `VideoPoster` (`PlayBadge`, duration pill, actions), `videoBox` | Renders the poster with no player code. Warms the player chunk on pointer enter or focus, mounts it on press. |
-| `VideoPlayer` compound | `packages/ui/src/components/video-player.tsx` over `lib/media-store.ts` | One component for inline, file preview and lightbox. The variants are `InlineVideoPlayer` (Expand, overlay actions) and `StageVideoPlayer` (Fullscreen); the compact bar comes from a container query. |
+| `VideoPlayer` compound | `packages/ui/src/components/video-player/video-player.tsx` over `lib/media-store.ts` | One component for inline, file preview and lightbox. The variants are `InlineVideoPlayer` (Expand, overlay actions) and `StageVideoPlayer` (Fullscreen); the compact bar comes from a container query. |
 | Scrub | `VideoPlayer.Scrub` | Time tooltip uses the shared tooltip look. |
 | Speed | `VideoPlayer.Speed`: shared `DropdownMenu` (`MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`) with `container` set to the player | No native `<select>`. |
 | Volume | `VideoPlayer.Volume`: mute button and hover popover with a vertical slider | |
 | Failures | `MediaFailure` (`components/chat/media-failure.tsx`), shared with `ImageUnavailable` | Same glyph size, title, note and `line` action. |
 | Grid | `ImageGrid` with `VideoTile` | Video tiles add `PlayBadge` and the duration pill; with a video in the grid every tile opens the lightbox. |
-| Lightbox | `Lightbox` (`packages/ui/src/components/lightbox.tsx`) composed by `video/media-lightbox.tsx` | The same `<video>` moves in through `video/video-host.tsx`, so playback doesn't restart. |
+| Lightbox | `Lightbox` (`packages/ui/src/components/lightbox/lightbox.tsx`) composed by `video/media-lightbox.tsx` | The same `<video>` moves in through `video/video-host.tsx`, so playback doesn't restart. |
 | File preview | `Stage` in `file-preview-stage.tsx` | Renders `StageVideo` (the stage player, no autoplay) instead of the native `<video>`. |
 
 ## Inline (111)

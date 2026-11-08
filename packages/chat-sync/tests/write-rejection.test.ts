@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { OutcomeUnknown, Rejected } from "@avazal/chat/errors";
-import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
+import { OutcomeUnknown, Rejected } from "@avazal/chat/domain/errors";
+import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
 import { Effect, Exit } from "effect";
 import {
   deliveredButStale,

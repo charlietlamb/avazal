@@ -1,7 +1,7 @@
 import type {
   MailAccountStatus,
   MailAccountStatusTag,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
 import { Schema } from "effect";
 
 type StatusTag = MailAccountStatusTag;

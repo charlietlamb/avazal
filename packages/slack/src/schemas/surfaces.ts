@@ -1,8 +1,8 @@
 import { Option, Schema } from "effect";
-import { SlackFile } from "./file";
 import { LenientNumber, LenientPositions } from "./lenient";
-import { SlackListViews } from "./list-views";
-import { SlackMessage } from "./message";
+import { SlackListViews } from "./lists/list-views";
+import { SlackFile } from "./messages/file";
+import { SlackMessage } from "./messages/message";
 import { paged } from "./responses";
 
 export const SlackBookmark = Schema.Struct({

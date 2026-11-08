@@ -1,0 +1,242 @@
+import { type Draft, GAP_TOKEN } from "@avazal/schema/mail/ai";
+import { URL_SHORTENER_HOSTS } from "@avazal/schema/mail/sending/deliverability";
+import { Either, Schema } from "effect";
+
+export const DraftRule = Schema.Literal(
+  "signature",
+  "contact_block",
+  "unknown_link",
+  "unknown_number",
+  "deferred_answer",
+  "assumed_availability",
+  "inexact_times",
+  "third_person_owner",
+  "url_shortener",
+  "fake_reply",
+  "hidden_text"
+);
+export type DraftRule = typeof DraftRule.Type;
+
+export class DraftRejected extends Schema.TaggedError<DraftRejected>()(
+  "DraftRejected",
+  { rule: DraftRule }
+) {}
+
+export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
+  signature:
+    "it repeated the owner's email signature. End with at most a short sign-off and first name",
+  contact_block:
+    "it ended with contact details. Never write email addresses, phone numbers or links after the sign-off",
+  unknown_link:
+    "it contained a link or email address that is not in the thread or the instructions. Use a gap instead",
+  unknown_number:
+    "it contained a number, date, time or amount that is not in the thread or the instructions. Use a gap instead",
+  assumed_availability:
+    'it said the owner can make a proposed day or time ("I can make Tuesday", "I\'m free on the 4th", "Tuesday works"), even with a gap after it. The owner\'s availability is not in the thread, so the gap must hold the whole availability answer and sit before the day: write "I\'m {{gap:1}} for the meeting on Tuesday" or "On Tuesday I\'m {{gap:1}}". Never write "I can make", "I\'m free", "I\'m available" or "works" next to the day',
+  inexact_times:
+    "it wrote a meeting time itself. Write the token {{times}} on its own line where the offered times go, since it becomes the exact list, and name no other day or time",
+  third_person_owner:
+    'it called the person writing "the owner", copying these instructions. Write in the first person, as "I" and "my calendar"',
+  url_shortener:
+    "it used a link shortener. Spam filters distrust shortened links, so never use bit.ly, tinyurl or similar",
+  fake_reply:
+    'it started with "Re:" or "Fwd:" like a subject line. Write only the body of the reply',
+  hidden_text:
+    "it contained invisible characters. Write plain visible text only",
+  deferred_answer:
+    "it promised to confirm, follow up or get back later. Answer now, and use a gap for any fact you do not have",
+};
+
+export const MALFORMED_FEEDBACK =
+  "its gaps did not match its {{gap:N}} tokens. Every token needs exactly one gaps entry with the same id, and every entry needs exactly one token";
+
+export interface CheckSources {
+  readonly offeredTimes: readonly string[];
+  readonly ownerName: string;
+  readonly ownerStatements: readonly string[];
+  readonly signature: string | null;
+  readonly texts: readonly string[];
+}
+
+const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
+const PHONE = /\+?\d[\d\s().-]{6,}\d/;
+const NUMBER = /\d+(?:[.,:]\d+)*/g;
+const TRAILING_PUNCTUATION = /[.,;:!?)\]'"]+$/;
+const PARAGRAPH_BREAK = /\n\s*\n/;
+const WORD = /\S+/g;
+const DAY =
+  "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|that day|that date|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)";
+const AVAILABILITY = new RegExp(
+  `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}?\\b(${DAY})\\b|\\b(${DAY})\\b[^.\\n]{0,30}\\bworks\\b`,
+  "gi"
+);
+const TIME_OF_DAY = /\b(\d{1,2}(?::\d{2})?)\s?(am|pm)\b/gi;
+const DEFERRAL =
+  /\b(?:i['’]ll|i will|we['’]ll|we will)\s+(?:confirm|let you know|follow up|get back to you|circle back|keep you posted|update you|(?:send|share|get) (?:it|this|these|them|that)(?: over| through| across)?(?: to you)? (?:by|before))\b/i;
+
+const SUBJECT_PREFIX = /^\s*(?:re|fwd?|fw)\s*:/i;
+const INVISIBLE = /[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/;
+const LEADING_WWW = /^www\./;
+
+const hostOf = (link: string) => {
+  try {
+    return new URL(link.startsWith("http") ? link : `https://${link}`).hostname
+      .toLowerCase()
+      .replace(LEADING_WWW, "");
+  } catch {
+    return "";
+  }
+};
+
+const usesShortener = (body: string) =>
+  (body.match(LINK) ?? []).some((link) =>
+    URL_SHORTENER_HOSTS.has(hostOf(normalizeLink(link)))
+  );
+
+const normalizeLine = (line: string) => line.trim().toLowerCase();
+const normalizeLink = (link: string) =>
+  link.toLowerCase().replace(TRAILING_PUNCTUATION, "");
+const normalizeNumber = (number: string) =>
+  number.replaceAll(",", "").replace(TRAILING_PUNCTUATION, "");
+
+const lines = (text: string) =>
+  text
+    .split("\n")
+    .map(normalizeLine)
+    .filter((line) => line !== "");
+
+const repeatsSignature = (body: string, sources: CheckSources) => {
+  if (sources.signature === null) {
+    return false;
+  }
+  const name = normalizeLine(sources.ownerName);
+  const firstName = name.split(" ")[0] ?? name;
+  const signatureLines = new Set(
+    lines(sources.signature).filter(
+      (line) =>
+        (line.match(WORD)?.length ?? 0) >= 2 &&
+        line !== name &&
+        line !== firstName
+    )
+  );
+  return lines(body).some((line) => signatureLines.has(line));
+};
+
+const SIGN_OFF_LINES = 5;
+
+const hasContactBlock = (body: string) => {
+  const paragraphs = body.trim().split(PARAGRAPH_BREAK);
+  const closing = lines(paragraphs.at(-1) ?? "");
+  if (paragraphs.length < 2 || closing.length > SIGN_OFF_LINES) {
+    return false;
+  }
+  return closing.some(
+    (line) => PHONE.test(line) || (line.match(LINK)?.length ?? 0) > 0
+  );
+};
+
+const unknownLink = (body: string, corpus: string) =>
+  (body.match(LINK) ?? [])
+    .map(normalizeLink)
+    .some((link) => !corpus.includes(link));
+
+const unknownNumber = (body: string, corpus: string) => {
+  const known = new Set((corpus.match(NUMBER) ?? []).map(normalizeNumber));
+  return (body.match(NUMBER) ?? [])
+    .map(normalizeNumber)
+    .some((number) => !known.has(number));
+};
+
+const DAY_KEY_LENGTH = 3;
+
+const availableDays = (text: string) =>
+  [...text.matchAll(AVAILABILITY)].map((match) =>
+    (match[1] ?? match[2] ?? "").toLowerCase().slice(0, DAY_KEY_LENGTH)
+  );
+
+const DAY_NAME =
+  /\b(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/gi;
+
+const offeredDays = (label: string) =>
+  (label.match(DAY_NAME) ?? []).map((day) =>
+    day.toLowerCase().slice(0, DAY_KEY_LENGTH)
+  );
+
+const timesOfDay = (text: string) =>
+  [...text.matchAll(TIME_OF_DAY)].map(([, clock, half]) =>
+    `${clock}${half}`.toLowerCase()
+  );
+
+const assumesAvailability = (body: string, sources: CheckSources) => {
+  const stated = new Set([
+    ...sources.ownerStatements.flatMap(availableDays),
+    ...sources.offeredTimes.flatMap(offeredDays),
+  ]);
+  const offered = new Set(sources.offeredTimes.flatMap(timesOfDay));
+  return (
+    availableDays(body).some((day) => !stated.has(day)) ||
+    (offered.size > 0 && timesOfDay(body).some((time) => !offered.has(time)))
+  );
+};
+
+const withoutLabels = (body: string, labels: readonly string[]) =>
+  labels.reduce((rest, label) => rest.split(label).join(" "), body);
+
+const inexactTimes = (body: string, sources: CheckSources) =>
+  sources.offeredTimes.length > 0 &&
+  timesOfDay(withoutLabels(body, sources.offeredTimes)).length > 0;
+
+const OWNER_MENTION = /\bthe owner\b/i;
+const OWNER_CALENDAR =
+  /\bthe owner(?:['\u2019]s)? (?:calendar|schedule|availability|is free|is available|can make)\b/i;
+
+const narratesOwner = (body: string, corpus: string) =>
+  OWNER_CALENDAR.test(body) ||
+  (OWNER_MENTION.test(body) && !OWNER_MENTION.test(corpus));
+
+const RULES: readonly {
+  readonly rule: DraftRule;
+  readonly breaks: (
+    body: string,
+    sources: CheckSources,
+    corpus: string
+  ) => boolean;
+}[] = [
+  { rule: "hidden_text", breaks: (body) => INVISIBLE.test(body) },
+  { rule: "fake_reply", breaks: (body) => SUBJECT_PREFIX.test(body) },
+  { rule: "url_shortener", breaks: (body) => usesShortener(body) },
+  { rule: "signature", breaks: repeatsSignature },
+  { rule: "contact_block", breaks: (body) => hasContactBlock(body) },
+  {
+    rule: "unknown_link",
+    breaks: (body, _, corpus) => unknownLink(body, corpus),
+  },
+  {
+    rule: "unknown_number",
+    breaks: (body, _, corpus) => unknownNumber(body, corpus),
+  },
+  { rule: "deferred_answer", breaks: (body) => DEFERRAL.test(body) },
+  {
+    rule: "assumed_availability",
+    breaks: assumesAvailability,
+  },
+  { rule: "inexact_times", breaks: inexactTimes },
+  {
+    rule: "third_person_owner",
+    breaks: (body, _, corpus) => narratesOwner(body, corpus),
+  },
+];
+
+export const checkDraft = (
+  draft: Draft,
+  sources: CheckSources
+): Either.Either<Draft, DraftRejected> => {
+  const body = draft.body.replace(GAP_TOKEN, " ");
+  const corpus = [...sources.texts, ...sources.offeredTimes]
+    .join("\n")
+    .toLowerCase();
+  const broken = RULES.find(({ breaks }) => breaks(body, sources, corpus));
+  return broken === undefined
+    ? Either.right(draft)
+    : Either.left(new DraftRejected({ rule: broken.rule }));
+};

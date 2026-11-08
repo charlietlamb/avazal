@@ -1,5 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { List } from "@avazal/ui/components/list";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { List } from "@avazal/ui/components/list/list";
 import { EditButton } from "@/components/chat/details/edit-button";
 
 export function NameRow({

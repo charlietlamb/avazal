@@ -1,12 +1,15 @@
+import { MediaRateItems } from "@avazal/ui/components/media/media-rate-items";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { MediaRateItems } from "@avazal/ui/components/media-rate-items";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { VideoPlayerButton } from "@avazal/ui/components/video-player/video-player-button";
-import { rateLabel } from "@avazal/ui/lib/media-rates";
-import { useMedia, useVideoPlayer } from "@avazal/ui/lib/video-player-context";
+import { rateLabel } from "@avazal/ui/lib/media/media-rates";
+import {
+  useMedia,
+  useVideoPlayer,
+} from "@avazal/ui/lib/media/video-player-context";
 
 export function VideoPlayerSpeed() {
   const { actions, meta } = useVideoPlayer();

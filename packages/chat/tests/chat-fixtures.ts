@@ -1,7 +1,7 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import type { ConversationFields } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { ConversationFields } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
@@ -9,13 +9,13 @@ import type { ChatChange, IncomingMessage } from "../src/domain/changes";
 import {
   ChatAccounts,
   ChatAccountsLive,
-} from "../src/repositories/chat-accounts";
-import { ChatDirectoryLive } from "../src/repositories/chat-directory";
-import { ChatDraftsLive } from "../src/repositories/chat-drafts";
+} from "../src/repositories/accounts/chat-accounts";
 import { ChatLookupsLive } from "../src/repositories/chat-lookups";
 import { ChatPreferencesStoreLive } from "../src/repositories/chat-preferences";
 import { ChatReadsLive } from "../src/repositories/chat-reads";
 import { ChatStore, ChatStoreLive } from "../src/repositories/chat-store";
+import { ChatDirectoryLive } from "../src/repositories/members/chat-directory";
+import { ChatDraftsLive } from "../src/repositories/messages/chat-drafts";
 
 export const ChatTestLive = Layer.mergeAll(
   ChatStoreLive,

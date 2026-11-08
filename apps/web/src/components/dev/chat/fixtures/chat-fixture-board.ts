@@ -1,0 +1,197 @@
+import type {
+  BoardConversation,
+  BoardMessage,
+  ChatBoard,
+} from "@avazal/fixtures/chat-board-builders";
+import type { SidebarRow, ThreadPage } from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import type {
+  ChatCapabilities,
+  Conversation,
+  Member,
+} from "@avazal/schema/chat/chat";
+import {
+  ChatAccountId,
+  ChatWorkspaceId,
+  ConversationId,
+  type ExternalId,
+} from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import {
+  mentionTargets,
+  previewText,
+} from "@avazal/schema/chat/messages/rich-text";
+import { FIXTURE_TABS } from "@/components/dev/chat/chat-surface-tabs";
+
+export const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");
+
+const SLACK_LIKE: ChatCapabilities = {
+  presence: "poll-one",
+  typing: "avazal-only",
+  readState: "write+poll",
+  threadReadState: "avazal-only",
+  threads: "all-conversations",
+  customEmoji: true,
+  scheduleSend: true,
+  pins: true,
+  bookmarks: true,
+  canvases: true,
+  lists: true,
+  huddles: true,
+  linkOut: { label: "Slack" },
+};
+
+export const atHour = (now: Date, day: number, hour: number, minute = 0) => {
+  const at = new Date(now);
+  at.setDate(at.getDate() + day);
+  at.setHours(hour, minute, 0, 0);
+  return at;
+};
+
+export const conversationIdOf = (externalId: string) =>
+  ConversationId.make(`chcv_${externalId.toLowerCase()}`);
+
+export const boardEntry = (board: ChatBoard, id: string) =>
+  board.conversations.find(
+    (entry) =>
+      entry.fields.externalId === id ||
+      conversationIdOf(entry.fields.externalId) === id
+  );
+
+export const fixtureConnection = (
+  board: ChatBoard,
+  status: WorkspaceConnection["workspace"]["status"]
+): WorkspaceConnection => ({
+  workspace: {
+    id: FIXTURE_WORKSPACE_ID,
+    provider: "slack",
+    externalId: board.workspace.externalId,
+    name: board.workspace.name,
+    domain: board.workspace.domain,
+    iconUrl: board.workspace.iconUrl,
+    plan: board.workspace.plan,
+    status,
+    statusReason: null,
+    capabilities: SLACK_LIKE,
+    ownAppId: board.workspace.ownAppId,
+    historyDays: 90,
+  },
+  account: {
+    id: ChatAccountId.make("chac_board"),
+    workspaceId: FIXTURE_WORKSPACE_ID,
+    memberId: board.me,
+    status: status === "disconnected" ? "revoked" : "active",
+  },
+  sync:
+    status === "connecting"
+      ? { conversations: 13, backfilled: 5, complete: 2 }
+      : null,
+});
+
+export const fixtureMembers = (board: ChatBoard): readonly Member[] =>
+  board.members.map((member) => ({
+    ...member,
+    workspaceId: FIXTURE_WORKSPACE_ID,
+  }));
+
+export const fixtureConversation = (
+  entry: BoardConversation
+): Conversation => ({
+  id: conversationIdOf(entry.fields.externalId),
+  workspaceId: FIXTURE_WORKSPACE_ID,
+  ...entry.fields,
+  tabs: FIXTURE_TABS[entry.fields.externalId] ?? entry.fields.tabs,
+  latestMessageAt: entry.messages.at(-1)?.sentAt ?? null,
+});
+
+const rootPreviewOf = (entry: BoardConversation, message: BoardMessage) => {
+  const thread = message.thread;
+  if (thread === null || !thread.broadcast || thread.rootId === message.id) {
+    return null;
+  }
+  const root = entry.messages.find(
+    (candidate) => candidate.id === thread.rootId
+  );
+  return root === undefined ? null : previewText(root.content);
+};
+
+export const fixtureMessage = (
+  entry: BoardConversation,
+  message: BoardMessage
+): ChatMessage => ({
+  ...message,
+  conversationId: conversationIdOf(entry.fields.externalId),
+  thread:
+    message.thread === null
+      ? null
+      : {
+          ...message.thread,
+          following: entry.following.includes(message.thread.rootId),
+          rootPreview: rootPreviewOf(entry, message),
+        },
+  reactions: message.reactions.map((reaction) => ({
+    emoji: reaction.emoji,
+    count: reaction.memberIds.length,
+    memberIds: reaction.memberIds,
+  })),
+  deletedAt: null,
+});
+
+export const isTopLevel = (message: BoardMessage) =>
+  message.thread === null ||
+  message.thread.rootId === message.id ||
+  message.thread.broadcast;
+
+const authorOf = (message: BoardMessage) =>
+  message.author._tag === "Member" ? message.author.memberId : null;
+
+const readAt = (entry: BoardConversation) =>
+  entry.messages.find((message) => message.id === entry.lastReadId)?.sentAt ??
+  null;
+
+const unreadOf = (entry: BoardConversation, me: ExternalId) => {
+  const read = readAt(entry);
+  return entry.messages.filter(
+    (message) =>
+      isTopLevel(message) &&
+      authorOf(message) !== me &&
+      (read === null || message.sentAt > read)
+  );
+};
+
+export const fixtureRow = (
+  entry: BoardConversation,
+  me: ExternalId
+): SidebarRow => {
+  const unread = unreadOf(entry, me);
+  const direct = entry.fields.kind === "dm" || entry.fields.kind === "group";
+  return {
+    conversation: fixtureConversation(entry),
+    unread: unread.length,
+    mentions: direct
+      ? unread.length
+      : unread.filter((message) =>
+          mentionTargets(message.content).some(
+            (target) =>
+              target === me || target === "here" || target === "channel"
+          )
+        ).length,
+    muted: entry.muted,
+    closed: false,
+    groupMemberIds: entry.fields.kind === "group" ? entry.memberIds : undefined,
+  };
+};
+
+export const fixtureThread = (
+  entry: BoardConversation,
+  root: BoardMessage,
+  members: readonly Member[]
+): ThreadPage => ({
+  root: fixtureMessage(entry, root),
+  replies: entry.messages
+    .filter(
+      (message) => message.thread?.rootId === root.id && message.id !== root.id
+    )
+    .map((message) => fixtureMessage(entry, message)),
+  members,
+});

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Address } from "../src/domain/facts";
+import { Address } from "../src/domain/facts/facts";
 
 const DraftThreadMessage = Schema.Struct({
   from: Address,

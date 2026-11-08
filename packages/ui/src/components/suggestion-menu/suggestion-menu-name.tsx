@@ -1,8 +1,8 @@
-import { splitMatch } from "@avazal/ui/lib/split-match";
 import {
   SUGGESTION_MATCH,
   SUGGESTION_NAME,
-} from "@avazal/ui/lib/suggestion-menu-styles";
+} from "@avazal/ui/lib/styles/overlays/suggestion-menu-styles";
+import { splitMatch } from "@avazal/ui/lib/text/split-match";
 import { cn } from "@avazal/ui/lib/utils";
 
 export function SuggestionMenuName({

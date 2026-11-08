@@ -1,4 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,8 +8,8 @@ import {
   detectMacArch,
   installerUrl,
   type MacArch,
-} from "@/lib/desktop-download";
-import { FADE_LINK } from "@/lib/link-classes";
+} from "@/lib/desktop/desktop-download";
+import { FADE_LINK } from "@/lib/links/link-classes";
 
 const other = (arch: MacArch): MacArch => (arch === "arm64" ? "x64" : "arm64");
 

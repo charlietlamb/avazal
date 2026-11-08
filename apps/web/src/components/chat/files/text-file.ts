@@ -1,4 +1,4 @@
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
 
 const TEXT_LIMIT = 512 * 1024;
 

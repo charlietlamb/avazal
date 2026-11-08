@@ -8,11 +8,14 @@ import {
   TestClock,
   TestContext,
 } from "effect";
-import { Connections, makeConnectionsMemory } from "../src/connections";
+import {
+  Connections,
+  makeConnectionsMemory,
+} from "../src/connections/connections";
 import {
   BindConnectionsLive,
   LateConnectionsLive,
-} from "../src/late-connections";
+} from "../src/connections/late-connections";
 
 const REF = { accountId: "T1:U1", providerId: "slack", userId: "user_1" };
 

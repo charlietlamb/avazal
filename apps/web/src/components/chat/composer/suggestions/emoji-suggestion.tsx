@@ -1,6 +1,6 @@
-import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import type { SuggestionProps } from "@/components/chat/composer/suggestions/suggestion-row";
-import { EmojiGlyph } from "@/components/chat/emoji-glyph";
+import { EmojiGlyph } from "@/components/chat/emoji/emoji-glyph";
 
 export function EmojiSuggestion({
   query,

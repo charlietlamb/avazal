@@ -1,5 +1,5 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { Strength } from "@avazal/schema/contacts";
+import { Strength } from "@avazal/schema/contacts/contacts";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
 import {

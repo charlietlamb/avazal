@@ -1,17 +1,17 @@
-import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { MailJobs } from "@avazal/mail/mail-jobs";
-import { MailAccountId } from "@avazal/schema/mail-events";
+import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
+import { MailAccountId } from "@avazal/schema/mail/events";
 import type {
   ConnectedMailbox,
   SenderRule,
-} from "@avazal/schema/mail-settings";
+} from "@avazal/schema/mail/settings";
 import type { Session } from "@avazal/schema/principal";
-import type { Transient } from "@avazal/schema/provider-errors";
+import type { Transient } from "@avazal/schema/providers/errors";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import {
   ownedMailboxes,
   ownedSenderOverrides,
-} from "../repositories/mail-settings-rows";
+} from "../repositories/settings/mail-settings-rows";
 
 const REIMPORTABLE = new Set(["Live", "Backfilling", "Degraded"]);
 const mailboxIdOf = Schema.decodeUnknownOption(MailAccountId);

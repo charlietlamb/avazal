@@ -1,9 +1,9 @@
 import { Database } from "@avazal/db/client";
-import { isFreeEmailDomain } from "@avazal/schema/email-domain";
+import { isFreeEmailDomain } from "@avazal/schema/mail/sending/email-domain";
 import { Effect, Option, Stream } from "effect";
 import { domainOf } from "../domain/eligibility";
-import { companyContactPage } from "../repositories/company-contacts";
-import { contactAddresses } from "../repositories/contacts";
+import { companyContactPage } from "../repositories/contacts/company-contacts";
+import { contactAddresses } from "../repositories/contacts/contacts";
 import { sealedRows } from "../repositories/types";
 import { ContactProjection } from "./contact-projection";
 

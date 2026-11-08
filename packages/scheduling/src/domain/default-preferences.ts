@@ -1,5 +1,5 @@
-import type { SchedulingPreferences } from "@avazal/schema/scheduling";
-import { TimeZone } from "@avazal/schema/scheduling";
+import type { SchedulingPreferences } from "@avazal/schema/calendar/scheduling";
+import { TimeZone } from "@avazal/schema/calendar/scheduling";
 import { Option } from "effect";
 import { DEFAULT_WORKING_HOURS } from "./weekly-range";
 

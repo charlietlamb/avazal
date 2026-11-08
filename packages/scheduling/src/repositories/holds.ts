@@ -1,15 +1,15 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
   calendarEvent,
   calendarHold,
 } from "@avazal/db/schema";
-import { LiveHoldState } from "@avazal/schema/holds";
+import { LiveHoldState } from "@avazal/schema/calendar/holds";
 import {
   type MailAccountId,
   toMailAccountId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
 import { and, asc, eq, inArray, lte, notExists, type SQL } from "drizzle-orm";
 import { Effect } from "effect";
 import { ENDED_STATES } from "../domain/hold";

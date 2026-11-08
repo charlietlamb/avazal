@@ -1,5 +1,5 @@
-import { SmartLabels } from "@avazal/ai/smart-labels";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { SmartLabels } from "@avazal/ai/services/classification/smart-labels";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";

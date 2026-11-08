@@ -1,4 +1,4 @@
-import { LIST_HEADING } from "@avazal/ui/lib/list-styles";
+import { LIST_HEADING } from "@avazal/ui/lib/styles/navigation/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

@@ -1,6 +1,6 @@
-import type { SidebarRow } from "@avazal/schema/chat-read-api";
-import { RingSpinner } from "@avazal/ui/components/ring-spinner";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 
 export function ChannelRowCount({
   row,

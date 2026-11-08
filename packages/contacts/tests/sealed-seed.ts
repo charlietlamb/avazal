@@ -1,8 +1,8 @@
 import {
   CalendarCalendars,
   CalendarEventsTable,
-} from "@avazal/calendar/sealed-calendar";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+} from "@avazal/calendar/repositories/sealed-calendar";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -12,7 +12,7 @@ import {
   contactInteraction,
   peopleProfile,
 } from "@avazal/db/schema";
-import type { Attendee } from "@avazal/schema/calendar";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
 import { eq, type SQL } from "drizzle-orm";
 import { Effect } from "effect";
 import {
@@ -20,7 +20,7 @@ import {
   ContactInteractions,
   Contacts,
   PeopleProfiles,
-} from "../src/repositories/sealed-tables";
+} from "../src/repositories/sealing/sealed-tables";
 
 type Text = string | null;
 

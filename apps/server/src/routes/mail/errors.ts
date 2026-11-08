@@ -1,29 +1,29 @@
-import type { Compose } from "@avazal/ai/compose";
+import type { Compose } from "@avazal/ai/services/compose/compose";
+import type { ForwardCompose } from "@avazal/ai/services/compose/forward-compose";
+import type { ReplySender } from "@avazal/ai/services/compose/send-reply";
+import type { UndoError } from "@avazal/ai/services/compose/send-undo";
 import type {
   ComposePreviewError,
   ReplyPreviewError,
-} from "@avazal/ai/draft-verdicts";
-import type { ForwardCompose } from "@avazal/ai/forward-compose";
-import type { ReplySender } from "@avazal/ai/send-reply";
-import type { UndoError } from "@avazal/ai/send-undo";
+} from "@avazal/ai/services/drafts/draft-verdicts";
 import type {
   PostmasterPermissionMissing,
   SendingDomainNotFound,
-} from "@avazal/deliverability/errors";
+} from "@avazal/deliverability/domain/errors";
 import type {
   PostmasterReauth,
   PostmasterUnavailable,
-} from "@avazal/deliverability/postmaster-provider";
-import type { Outbox } from "@avazal/mail/outbox";
-import { NoMailbox } from "@avazal/schema/compose-api";
-import { InvalidRecipients } from "@avazal/schema/drafts-api";
+} from "@avazal/deliverability/ports/postmaster";
+import type { Outbox } from "@avazal/mail/services/outbox/outbox";
 import {
   PermissionRequired,
   ReconnectRequired,
   ServerUnreachable,
 } from "@avazal/schema/errors";
-import { AlreadySent } from "@avazal/schema/outbox-api";
-import { InvalidSender } from "@avazal/schema/send-as";
+import { NoMailbox } from "@avazal/schema/mail/api/compose";
+import { InvalidRecipients } from "@avazal/schema/mail/api/drafts";
+import { AlreadySent } from "@avazal/schema/mail/api/outbox";
+import { InvalidSender } from "@avazal/schema/mail/sending/send-as";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match } from "effect";
 import { notFound } from "../../http/api-errors";

@@ -1,4 +1,4 @@
-import type { ContactId, ContactPatch } from "@avazal/schema/contacts";
+import type { ContactId, ContactPatch } from "@avazal/schema/contacts/contacts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateContact } from "@/contacts/contacts-api";
 import { CONTACTS_KEY } from "@/contacts/contacts-queries";

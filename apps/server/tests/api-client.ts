@@ -7,7 +7,7 @@ import {
   servicesHarness,
   TEST_OUTBOX_CONFIG,
   workerHarness,
-} from "./worker-harness";
+} from "./worker/worker-harness";
 
 export const UnusedPushVerifier = Layer.succeed(
   PushVerifier,

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { LinkTarget } from "@/chat/provider-links";
-import { ChatSourceMark } from "@/components/chat/chat-source-mark";
+import type { LinkTarget } from "@/chat/connect/provider-links";
+import { ChatSourceMark } from "@/components/chat/sources/chat-source-mark";
 
 export interface HeaderSource {
   readonly name: string | null;

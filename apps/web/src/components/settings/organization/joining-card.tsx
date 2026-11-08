@@ -2,8 +2,8 @@ import type { OrganizationSettings } from "@avazal/schema/organization";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { InlineError } from "@/components/errors/inline-error";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { DomainJoinRow } from "@/components/settings/organization/domain-join-row";
-import { SettingsCard } from "@/components/settings/settings-card";
 
 const PLACEHOLDER_SETTINGS: OrganizationSettings = {
   role: "member",

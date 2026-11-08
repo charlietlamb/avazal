@@ -1,5 +1,5 @@
-import { ReadyMessages } from "@avazal/mail/ready-messages";
-import type { Transient } from "@avazal/schema/provider-errors";
+import { ReadyMessages } from "@avazal/mail/ports/ready-messages";
+import type { Transient } from "@avazal/schema/providers/errors";
 import { Context, Effect, Layer, Match } from "effect";
 import type { ContactJob } from "../domain/jobs";
 import { ContactJobs } from "./contact-jobs";

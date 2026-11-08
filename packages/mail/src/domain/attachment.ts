@@ -3,7 +3,7 @@ import {
   AttachmentKey,
   encodedTotal,
   MESSAGE_LIMIT_BYTES,
-} from "@avazal/schema/attachment";
+} from "@avazal/schema/mail/content/attachment";
 import { Option, Schema } from "effect";
 
 export class AttachmentsOverLimit extends Schema.TaggedError<AttachmentsOverLimit>()(

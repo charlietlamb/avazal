@@ -11,11 +11,10 @@
   "dependencies": {
     "@avazal/calendar": "workspace:*",
     "@avazal/chat": "workspace:*",
+    "@avazal/fakes": "workspace:*",
     "@avazal/gmail": "workspace:*",
-    "@avazal/gmail-fake": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
-    "@avazal/slack-fake": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@effect/platform": "catalog:",
     "effect": "catalog:"

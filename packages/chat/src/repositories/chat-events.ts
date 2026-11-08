@@ -5,17 +5,17 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ChatFeedEvent, type StoredChatEvent } from "@avazal/schema/chat";
+import { ChatFeedEvent, type StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
   ConversationId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { ChatEventsNotice } from "../domain/realtime";
-import type { Tx } from "./tx";
+import type { Tx } from "./db/tx";
 
 export const CHAT_EVENTS_CHANNEL = "chat_events";
 

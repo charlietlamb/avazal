@@ -1,22 +1,22 @@
 import { expect } from "bun:test";
-import { Inbox } from "@avazal/ai/inbox";
-import { ReplySender } from "@avazal/ai/send-reply";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { ReplySender } from "@avazal/ai/services/compose/send-reply";
+import { Inbox } from "@avazal/ai/services/inbox";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   googleSyncState,
   mailAccount,
   mailMessageBody,
 } from "@avazal/db/schema";
-import { MailJobs } from "@avazal/mail/mail-jobs";
-import { MailSync } from "@avazal/mail/mail-sync";
-import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import { MailBodies } from "@avazal/mail/sealed-tables";
+import { MailBodies } from "@avazal/mail/repositories/sealing/sealed-tables";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
+import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
+import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
 import {
   type MailAccountId,
   toMailAccountId,
   toMailMessageId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
 import type { Session } from "@avazal/schema/principal";
 import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
@@ -34,8 +34,8 @@ import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
 import { apiHarness } from "./api-client";
-import { jobsSettled } from "./jobs-settled";
-import { API_ORIGIN, accountState, WEB_URL } from "./worker-harness";
+import { jobsSettled } from "./worker/jobs-settled";
+import { API_ORIGIN, accountState, WEB_URL } from "./worker/worker-harness";
 
 const REPLY_SUBJECT = "Re: Pilot contract redlines";
 

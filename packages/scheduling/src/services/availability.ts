@@ -1,14 +1,14 @@
 import {
   type BusyRange,
   CalendarProvider,
-} from "@avazal/calendar/calendar-provider";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+} from "@avazal/calendar/ports/calendar-provider";
 import type {
   HoldVisibility,
   Interval,
   SlotRequest,
   Suggestion,
-} from "@avazal/schema/scheduling";
+} from "@avazal/schema/calendar/scheduling";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { splitAttendees } from "../domain/attendees";
 import { type Busy, busyOf } from "../domain/busy";

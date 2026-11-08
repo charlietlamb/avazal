@@ -1,9 +1,9 @@
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import type {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/schema/provider-errors";
+} from "@avazal/schema/providers/errors";
 import { Context, type Effect, type Option, Schema } from "effect";
 import type { GoogleEvent } from "../domain/calendar-event";
 

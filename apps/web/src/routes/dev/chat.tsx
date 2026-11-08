@@ -1,33 +1,33 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { panesOf } from "@/chat/chat-panes";
-import { validateChatSearch } from "@/chat/chat-search";
+import { validateChatSearch } from "@/chat/search/chat-search";
+import { panesOf } from "@/chat/view/chat-panes";
 import {
   type ChatSearch,
   type ChatSearchInput,
   chatView,
-} from "@/chat/chat-view";
+} from "@/chat/view/chat-view";
+import { ChatPreview } from "@/components/dev/chat/chat-preview";
+import {
+  CHAT_FIXTURE_STATES,
+  type ChatFixtureState,
+} from "@/components/dev/chat/fixtures/chat-fixtures";
 import {
   type ComposerScene,
   isComposerScene,
-} from "@/components/dev/chat-composer-scenes";
+} from "@/components/dev/chat/scenes/chat-composer-scenes";
 import {
   type DialogScene,
   type DialogState,
   isDialogScene,
-} from "@/components/dev/chat-dialog-scenes";
-import {
-  CHAT_FIXTURE_STATES,
-  type ChatFixtureState,
-} from "@/components/dev/chat-fixtures";
+} from "@/components/dev/chat/scenes/chat-dialog-scenes";
 import {
   type ChatMessageScene,
   isChatMessageScene,
-} from "@/components/dev/chat-message-scenes";
-import { ChatPreview } from "@/components/dev/chat-preview";
+} from "@/components/dev/chat/scenes/chat-message-scenes";
 import {
   isSurfaceScene,
   type SurfaceScene,
-} from "@/components/dev/chat-surface-scenes";
+} from "@/components/dev/chat/scenes/chat-surface-scenes";
 
 interface DevChatSearch extends ChatSearch {
   readonly composer?: ComposerScene;

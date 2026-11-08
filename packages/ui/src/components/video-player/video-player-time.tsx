@@ -1,5 +1,5 @@
-import { mediaClock } from "@avazal/ui/lib/media-time";
-import { useMedia } from "@avazal/ui/lib/video-player-context";
+import { mediaClock } from "@avazal/ui/lib/media/media-time";
+import { useMedia } from "@avazal/ui/lib/media/video-player-context";
 
 export function VideoPlayerTime() {
   const second = useMedia((media) => Math.floor(media.currentTime));

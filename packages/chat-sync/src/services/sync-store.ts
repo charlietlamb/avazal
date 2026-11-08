@@ -1,4 +1,4 @@
-import { joinedMembership } from "@avazal/chat/membership";
+import { joinedMembership } from "@avazal/chat/repositories/members/membership";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -13,7 +13,7 @@ import {
   type ImportMode,
   StoredHistoryDays,
   type WorkspaceStatus,
-} from "@avazal/schema/chat";
+} from "@avazal/schema/chat/chat";
 import {
   type ChatAccountId,
   type ChatProviderId,
@@ -23,7 +23,7 @@ import {
   toAccountId,
   toConversationId,
   toWorkspaceId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 

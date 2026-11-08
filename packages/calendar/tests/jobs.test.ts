@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { toMailAccountId } from "@avazal/schema/mail-events";
+import { toMailAccountId } from "@avazal/schema/mail/events";
 import { Effect } from "effect";
 import {
   CALENDAR_SCHEDULE_GROUP,

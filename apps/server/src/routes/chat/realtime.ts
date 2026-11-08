@@ -1,7 +1,7 @@
-import { ChatRealtime } from "@avazal/chat/realtime";
-import { ChatWrites } from "@avazal/chat-sync/chat-writes";
-import { PresencePoll } from "@avazal/chat-sync/poll-presence";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { ChatRealtime } from "@avazal/chat/services/realtime";
+import { PresencePoll } from "@avazal/chat-sync/services/directory/poll-presence";
+import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";

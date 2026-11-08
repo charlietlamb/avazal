@@ -1,10 +1,10 @@
 import { contactInteraction, mailThread } from "@avazal/db/schema";
-import { Interaction } from "@avazal/schema/contacts";
+import { Interaction } from "@avazal/schema/contacts/contacts";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import { byAddressChunks, interactionIsWithOneOf } from "./addresses";
-import { ContactInteractions } from "./sealed-tables";
+import { ContactInteractions } from "./sealing/sealed-tables";
 import type { Db, Owner, Sealed } from "./types";
 
 const decodeInteraction = Schema.decodeUnknownSync(

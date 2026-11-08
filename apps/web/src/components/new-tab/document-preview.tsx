@@ -1,4 +1,4 @@
-import type { Document } from "@avazal/schema/documents";
+import type { Document } from "@avazal/schema/documents/documents";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   PREVIEW,

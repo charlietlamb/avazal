@@ -1,5 +1,5 @@
-import { runAiJob } from "@avazal/ai/ai-jobs";
-import { AiQueue } from "@avazal/ai/ai-queue";
+import { runAiJob } from "@avazal/ai/services/queue/ai-jobs";
+import { AiQueue } from "@avazal/ai/services/queue/ai-queue";
 import type { Delivery } from "@avazal/jobs";
 import { Effect, Layer } from "effect";
 import { finishWhenScopeDestroyed } from "./destroyed-scope";

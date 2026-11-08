@@ -1,4 +1,4 @@
-import { ChatAccountStatus } from "@avazal/schema/chat";
+import { ChatAccountStatus } from "@avazal/schema/chat/chat";
 import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { account } from "../auth/accounts";
 import { user } from "../auth/users";

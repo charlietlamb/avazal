@@ -1,12 +1,18 @@
-import type { ChatChange, IncomingMessage } from "@avazal/chat/changes";
-import { ChatAccounts, ChatAccountsLive } from "@avazal/chat/chat-accounts";
+import type { ChatChange, IncomingMessage } from "@avazal/chat/domain/changes";
+import {
+  SEARCH_PAGE,
+  type SearchPlan,
+} from "@avazal/chat/domain/search/search-plan";
+import {
+  ChatAccounts,
+  ChatAccountsLive,
+} from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import {
   ChatDirectory,
   ChatDirectoryLive,
   type ChatDirectoryShape,
-} from "@avazal/chat/chat-directory";
-import { ChatStore, ChatStoreLive } from "@avazal/chat/chat-store";
-import { SEARCH_PAGE, type SearchPlan } from "@avazal/chat/search-plan";
+} from "@avazal/chat/repositories/members/chat-directory";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfig } from "@avazal/db/config";
@@ -21,7 +27,7 @@ import {
   ExternalId,
   toAccountId,
   toConversationId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { adminQuery } from "@avazal/testing/test-database";
 import { BunRuntime } from "@effect/platform-bun";

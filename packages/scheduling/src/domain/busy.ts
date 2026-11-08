@@ -1,10 +1,13 @@
-import { localMidnight } from "@avazal/calendar/event-time";
+import { localMidnight } from "@avazal/calendar/domain/event-time";
 import type {
   Availability,
   EventKind,
   EventTime,
-} from "@avazal/schema/calendar";
-import type { HoldVisibility, Interval } from "@avazal/schema/scheduling";
+} from "@avazal/schema/calendar/calendar";
+import type {
+  HoldVisibility,
+  Interval,
+} from "@avazal/schema/calendar/scheduling";
 
 export type BusyWeight = "focus" | "hard" | "hold" | "soft";
 

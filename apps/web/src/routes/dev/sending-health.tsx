@@ -3,7 +3,7 @@ import {
   SENDING_HEALTH_STATES,
   type SendingHealthState,
 } from "@/components/dev/dev-states";
-import { SendingHealthPreview } from "@/components/dev/sending-health-preview";
+import { SendingHealthPreview } from "@/components/dev/settings/sending-health-preview";
 
 const isState = (value: unknown): value is SendingHealthState =>
   SENDING_HEALTH_STATES.some((state) => state === value);

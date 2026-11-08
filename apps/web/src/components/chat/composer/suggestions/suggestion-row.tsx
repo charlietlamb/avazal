@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { Suggestion } from "@/chat/composer/autocomplete";
+import type { Suggestion } from "@/chat/composer/mentions/autocomplete";
 import { BroadcastSuggestion } from "@/components/chat/composer/suggestions/broadcast-suggestion";
 import { ChannelSuggestion } from "@/components/chat/composer/suggestions/channel-suggestion";
 import { EmojiSuggestion } from "@/components/chat/composer/suggestions/emoji-suggestion";

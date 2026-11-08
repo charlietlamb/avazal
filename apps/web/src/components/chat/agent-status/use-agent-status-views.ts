@@ -1,9 +1,9 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { agentStatusTtl } from "@avazal/schema/chat-realtime-api";
-import { agentStatusLines } from "@/chat/agent-status-model";
-import { memberSpeaker, type Speaker } from "@/chat/chat-directory";
-import { useAgentStatuses } from "@/chat/use-realtime";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { agentStatusTtl } from "@avazal/schema/chat/api/realtime";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { memberSpeaker, type Speaker } from "@/chat/directory/chat-directory";
+import { useAgentStatuses } from "@/chat/realtime/use-realtime";
+import { agentStatusLines } from "@/chat/status/agent-status-model";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const FADE_MS = 200;
 

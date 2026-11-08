@@ -1,15 +1,15 @@
-import { plainText } from "@avazal/schema/chat-rich-text";
-import type { MessageList } from "@avazal/schema/chat-surfaces";
-import { shortcodeText } from "@avazal/schema/emoji-text";
-import { List } from "@avazal/ui/components/list";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
-import { clock12 } from "@avazal/ui/lib/time-label";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import type { MessageList } from "@avazal/schema/chat/surfaces";
+import { List } from "@avazal/ui/components/list/list";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { groupByDay } from "@/chat/chat-time";
-import { messageView } from "@/chat/message-view";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { messageView } from "@/chat/messages/message-view";
 import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
 import { SentMessageMenu } from "@/components/chat/drafts/sent-message-menu";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function SentList({ page }: { readonly page: MessageList }) {
   const { now } = useChatDirectory();

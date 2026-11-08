@@ -1,4 +1,4 @@
-import { MAIL_SUBJECTS } from "@avazal/chat-fixtures/mail-scenarios";
+import { MAIL_SUBJECTS } from "@avazal/fixtures/mail-scenarios";
 import { ana, sam } from "../people";
 import type { SeedCompose } from "../seed-case";
 

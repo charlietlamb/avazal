@@ -1,6 +1,6 @@
-import { SOFT_FILL } from "@avazal/ui/lib/button-variants";
+import { SOFT_FILL } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { BLOCK_CONTROL } from "@/components/chat/block-button";
+import { BLOCK_CONTROL } from "@/components/chat/blocks/block-button";
 
 export const CONTROL_FACE = cn(
   BLOCK_CONTROL,

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
+import { localstackSqs, localstackUrl } from "@avazal/testing/aws/localstack";
+import { makeTestQueue } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
-import { localstackSqs, localstackUrl } from "@avazal/testing/localstack";
-import { makeTestQueue } from "@avazal/testing/test-queue";
 import { Array as Arr, Duration, Effect, Layer } from "effect";
 import {
   type Delivery,

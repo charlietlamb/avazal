@@ -1,4 +1,4 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { richTextUrls } from "@avazal/schema/refs/link-urls";
 import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
 import { ObjectSummary } from "@avazal/schema/refs/object-summary";
@@ -11,7 +11,7 @@ import {
   skipToken,
 } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { jsonBody, requestJson } from "@/lib/api";
+import { jsonBody, requestJson } from "@/lib/network/api";
 import { refBatcher } from "@/objects/ref-batch";
 
 const REF_STALE_MS = 60_000;

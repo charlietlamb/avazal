@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { GmailFake } from "@avazal/gmail-fake";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer, TestClock } from "effect";
 import {

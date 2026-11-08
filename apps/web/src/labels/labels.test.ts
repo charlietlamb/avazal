@@ -1,14 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
+import {
+  LabelLimitReached,
+  LabelNameTaken,
+} from "@avazal/schema/mail/api/labels";
 import {
   FIXTURE_LABELS,
   INVESTORS,
   INVESTORS_ID,
   LIMIT_LABELS,
-} from "@/components/dev/label-fixtures";
+} from "@/components/dev/settings/label-fixtures";
 import { labelEditorMode } from "@/labels/label-editor-mode";
 import { labelSaveError } from "@/labels/label-save-error";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/network/api";
 
 describe("labelEditorMode", () => {
   test("opens the create form under the limit", () => {

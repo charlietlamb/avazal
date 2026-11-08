@@ -1,7 +1,7 @@
 import { FetchHttpClient } from "@effect/platform";
 import { Clock, Effect, Layer } from "effect";
-import { classifyFacts } from "../src/services/classify-facts";
-import { JevLive, jevCostUsd } from "../src/services/jev";
+import { classifyFacts } from "../src/services/classification/classify-facts";
+import { JevLive, jevCostUsd } from "../src/services/jev/jev";
 import type { ClassifyCase } from "./classify-case";
 import { type CaseResult, scoreClassification } from "./classify-scorecard";
 import { type EvalLabelSet, loadLabelSet, NO_LABELS } from "./eval-labels";

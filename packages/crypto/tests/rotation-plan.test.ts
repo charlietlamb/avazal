@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { bytea } from "@avazal/db/columns";
+import { bytea } from "@avazal/db/schema/crypto/columns";
 import { pgTable, text } from "drizzle-orm/pg-core";
 import { Duration, Schema } from "effect";
-import { planRotation, type RotationState } from "../src/rotation-plan";
-import { chatScope, mailScope, orgScope } from "../src/scope";
-import { holdsScope, sealedRegistry } from "../src/sealed-registry";
-import { sealedTable } from "../src/sealed-table";
+import {
+  planRotation,
+  type RotationState,
+} from "../src/rotation/rotation-plan";
+import { chatScope, mailScope, orgScope } from "../src/scopes/scope";
+import { holdsScope, sealedRegistry } from "../src/sealing/sealed-registry";
+import { sealedTable } from "../src/sealing/sealed-table";
 
 const RETIRED_AT = new Date("2026-10-25T10:00:00Z");
 const minutesAfter = (minutes: number) =>

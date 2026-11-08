@@ -1,6 +1,6 @@
-import { Cipher } from "@avazal/crypto/cipher";
-import { orgScope } from "@avazal/crypto/scope";
-import { DocumentStorageFailed } from "@avazal/schema/documents";
+import { orgScope } from "@avazal/crypto/scopes/scope";
+import { Cipher } from "@avazal/crypto/sealing/cipher";
+import { DocumentStorageFailed } from "@avazal/schema/documents/documents";
 import { Config, Context, Effect, Layer, Option } from "effect";
 import { Files } from "files-sdk";
 import { s3 } from "files-sdk/s3";

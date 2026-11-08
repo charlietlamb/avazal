@@ -6,15 +6,15 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
-import { validateChatSearch } from "@/chat/chat-search";
-import type { ChatSearch, ChatSearchInput } from "@/chat/chat-view";
-import { taskItemParam } from "@/chat/task-item";
-import { openOutside } from "@/lib/open-outside";
+import { validateChatSearch } from "@/chat/search/chat-search";
+import { taskItemParam } from "@/chat/surfaces/task-item";
+import type { ChatSearch, ChatSearchInput } from "@/chat/view/chat-view";
 import {
   closestAt,
   isPlainClick,
   type PlainClickEvent,
-} from "@/lib/plain-click";
+} from "@/lib/input/plain-click";
+import { openOutside } from "@/lib/links/open-outside";
 import { withPane } from "@/objects/object-pane-search";
 import { refOf, refQuery } from "@/objects/ref-queries";
 

@@ -1,7 +1,7 @@
 import type {
   CalendarEventDetail,
   CalendarEventView,
-} from "@avazal/schema/calendar-api";
+} from "@avazal/schema/calendar/api";
 import {
   keepPreviousData,
   type QueryClient,
@@ -13,13 +13,13 @@ import {
   fetchCalendars,
   fetchEventDetail,
 } from "@/calendar/calendar-api";
-import type { CalendarWindow } from "@/calendar/calendar-layout";
 import {
   type CalendarPlace,
   daysWindow,
   rangeDays,
   stepDate,
 } from "@/calendar/calendar-range";
+import type { CalendarWindow } from "@/calendar/layout/calendar-layout";
 import { STREAMED } from "@/data/policy";
 
 const CALENDAR_KEY = ["calendar"] as const;

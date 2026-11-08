@@ -1,4 +1,7 @@
-import { parseAddress, parseAddressList } from "@avazal/schema/recipient";
+import {
+  parseAddress,
+  parseAddressList,
+} from "@avazal/schema/mail/sending/recipient";
 import type { ThreadMessage } from "./interaction";
 
 export interface StoredMail extends ThreadMessage {

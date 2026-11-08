@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Option, TestClock, TestContext } from "effect";
-import { contactsByAddress } from "../src/repositories/contacts";
+import { contactsByAddress } from "../src/repositories/contacts/contacts";
 import { ContactBook, ContactBookLive } from "../src/services/contact-book";
 import {
   ContactProjection,

@@ -14,9 +14,9 @@ Decisions the boards carry:
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `SidePane` | `packages/ui/src/components/side-pane.tsx` | `aria-label`, children; compose `Header` and `Body`; `aside` `w-95 shrink-0 flex-col` with a 1px `border` left inset, `max-lg:w-full` within `SidePane.Layout`; body `no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto` | thread, profile, file preview |
-| `SidePane.Header` | `packages/ui/src/components/header-bar.tsx` | `size="pane"`; compose mark, `HeaderBar.Title`, context and `IconButton` close; 44px (`h-11`), `pr-2.5`, `pl-2.5` with a mark else `pl-4.5`, 6px gap; title 13 / 20 semibold `ink` truncating; context "in" `ink-subtle` + 12px `ConversationIcon` `ink-faint` + name 13 / 20 medium `ink-faint`, truncates first; `border-b border-border` | all panes |
-| Close | `packages/ui/src/components/icon-button.tsx` | `variant="toolbar" size="lg"` with a 14px `CloseIcon` | all panes |
+| `SidePane` | `packages/ui/src/components/side-pane/side-pane.tsx` | `aria-label`, children; compose `Header` and `Body`; `aside` `w-95 shrink-0 flex-col` with a 1px `border` left inset, `max-lg:w-full` within `SidePane.Layout`; body `no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto` | thread, profile, file preview |
+| `SidePane.Header` | `packages/ui/src/components/header-bar/header-bar.tsx` | `size="pane"`; compose mark, `HeaderBar.Title`, context and `IconButton` close; 44px (`h-11`), `pr-2.5`, `pl-2.5` with a mark else `pl-4.5`, 6px gap; title 13 / 20 semibold `ink` truncating; context "in" `ink-subtle` + 12px `ConversationIcon` `ink-faint` + name 13 / 20 medium `ink-faint`, truncates first; `border-b border-border` | all panes |
+| Close | `packages/ui/src/components/buttons/icon-button.tsx` | `variant="toolbar" size="lg"` with a 14px `CloseIcon` | all panes |
 | Source mark | `ThreadSourceMark` (existing, 28px) | | thread |
 | Messages | `ThreadRootMessage`, `ThreadReplyMessage`, `DeletedMessage` (`chat/message/`), `OutboxMessage` (existing) | | thread |
 | Composer | `ComposerSlot` with `threadRootId` and the Also send row (existing) | | thread |

@@ -1,7 +1,7 @@
-import { isWorkspaceScopedKey } from "@/chat/chat-keys";
-import { workspacesQuery } from "@/chat/chat-queries";
-import { unconfirmedWrite } from "@/chat/composer/send-failure";
-import type { QueryErrorRule } from "@/lib/make-query-client";
+import { unconfirmedWrite } from "@/chat/composer/sending/send-failure";
+import { isWorkspaceScopedKey } from "@/chat/data/chat-keys";
+import { workspacesQuery } from "@/chat/data/chat-queries";
+import type { QueryErrorRule } from "@/lib/network/make-query-client";
 
 export const chatErrorRule: QueryErrorRule = {
   notFound: (queryKey, client) => {

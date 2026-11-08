@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
-import { CalendarSync } from "@avazal/calendar/calendar-sync";
-import { GmailFake } from "@avazal/gmail-fake";
-import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { gmailMessageUrl } from "@avazal/schema/refs/parsers/gmail";
 import { googleEventUrl } from "@avazal/schema/refs/parsers/google-calendar";
@@ -14,7 +14,7 @@ import {
   connectWithSession,
   events,
   signUpWithSession,
-} from "./worker-harness";
+} from "./worker/worker-harness";
 
 const MESSAGE_ID = "<pricing-1@example.com>";
 

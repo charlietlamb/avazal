@@ -1,6 +1,9 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { Toast } from "@avazal/ui/components/toast";
-import { dismissThen, panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { Toast } from "@avazal/ui/components/toast/toast";
+import {
+  dismissThen,
+  panelToasts,
+} from "@avazal/ui/lib/notifications/panel-toasts";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const handWritten = (title: string, detail: string) =>

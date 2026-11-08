@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { documentQuery, documentsQuery } from "@/documents/documents-queries";
-import { FilesPage } from "@/documents/files-page";
-import { validateFilesSearch } from "@/documents/files-search";
+import {
+  documentQuery,
+  documentsQuery,
+} from "@/documents/api/documents-queries";
+import { FilesPage } from "@/documents/files/files-page";
+import { validateFilesSearch } from "@/documents/files/files-search";
 import { queryClient } from "@/query-client";
 
 const warmDocuments = async () => {

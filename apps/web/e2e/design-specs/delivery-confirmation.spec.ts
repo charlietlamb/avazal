@@ -1,11 +1,11 @@
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { MessagePage } from "@avazal/schema/chat-read-api";
+import { chatBoard } from "@avazal/fixtures/chat-boards";
+import { MessagePage } from "@avazal/schema/chat/api/read";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { expect } from "@playwright/test";
 import { Schema } from "effect";
-import { pendingMessage } from "../../src/chat/composer/outbox";
-import { sceneOutbox } from "../../src/components/dev/chat-composer-scenes";
-import { fixtureConversation } from "../../src/components/dev/chat-fixture-board";
+import { pendingMessage } from "../../src/chat/composer/outbox/outbox";
+import { fixtureConversation } from "../../src/components/dev/chat/fixtures/chat-fixture-board";
+import { sceneOutbox } from "../../src/components/dev/chat/scenes/chat-composer-scenes";
 import { test } from "../design-test";
 
 for (const theme of ["light", "dark"] as const) {

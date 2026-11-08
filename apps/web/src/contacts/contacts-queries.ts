@@ -1,4 +1,4 @@
-import type { ContactId } from "@avazal/schema/contacts";
+import type { ContactId } from "@avazal/schema/contacts/contacts";
 import {
   type QueryClient,
   queryOptions,
@@ -11,7 +11,7 @@ import {
 } from "@/contacts/contacts-api";
 import { STREAMED } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import type { Address } from "@/mail/addresses";
+import type { Address } from "@/mail/compose/recipients/addresses";
 
 const CONTACTS_STALE_MS = 60_000;
 const SEARCH_STALE_MS = 30_000;

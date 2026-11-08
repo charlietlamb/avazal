@@ -1,15 +1,15 @@
 import {
   defaultPreferences,
   UTC,
-} from "@avazal/scheduling/default-preferences";
+} from "@avazal/scheduling/domain/default-preferences";
 import { useQuery } from "@tanstack/react-query";
 import { InlineError } from "@/components/errors/inline-error";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import {
   SCHEDULING_DESCRIPTION,
   SchedulingForm,
 } from "@/components/settings/scheduling/scheduling-form";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { schedulingPreferencesQuery } from "@/settings/settings-queries";
+import { schedulingPreferencesQuery } from "@/settings/api/settings-queries";
 
 const PLACEHOLDER = defaultPreferences(UTC);
 

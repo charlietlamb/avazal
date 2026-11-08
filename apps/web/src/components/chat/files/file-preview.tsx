@@ -1,18 +1,18 @@
-import { formatSize } from "@avazal/schema/attachment";
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
-import { Button } from "@avazal/ui/components/button";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
+import { formatSize } from "@avazal/schema/mail/content/attachment";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
-import { fileDay, fileKindLabel, fileTitle } from "@/chat/file-kinds";
-import { fileLinkAttributes } from "@/chat/file-links";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { fileDay, fileKindLabel, fileTitle } from "@/chat/media/file-kinds";
+import { fileLinkAttributes } from "@/chat/media/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { FileKindIcon } from "@/components/chat/files/file-kind-icon";
 import { Stage } from "@/components/chat/files/file-preview-stage";
 import type { FileLabels } from "@/components/chat/files/use-file-labels";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useFileHref } from "@/components/chat/surfaces/file-image";
-import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
+import { HEADER_ICON_BUTTON } from "@/documents/document/document-header-actions";
 
 export function FilePreview({
   entry,

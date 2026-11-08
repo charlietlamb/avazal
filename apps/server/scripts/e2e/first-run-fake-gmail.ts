@@ -2,7 +2,7 @@ import {
   GmailFake,
   type GmailFakeShape,
   makeGmailFake,
-} from "@avazal/gmail-fake";
+} from "@avazal/fakes/gmail/gmail-fake";
 import { BunRuntime } from "@effect/platform-bun";
 import { Clock, Console, Effect, Layer } from "effect";
 import { serveControl } from "./control-server";

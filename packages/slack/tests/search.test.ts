@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { searchMatch, slackSearchQuery } from "../src/mapping/search";
 
 const base = {

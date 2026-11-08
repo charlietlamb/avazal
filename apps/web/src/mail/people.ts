@@ -1,11 +1,11 @@
-import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { dayRange } from "@avazal/ui/lib/time-label";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { dayRange } from "@avazal/ui/lib/time/time-label";
 import {
   type Address,
   firstName,
   parseAddressList,
   senderName,
-} from "@/mail/addresses";
+} from "@/mail/compose/recipients/addresses";
 
 export interface Owner {
   readonly email: string | null;

@@ -1,8 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat";
-import type { FileEntry } from "@avazal/schema/chat-surfaces";
-import { memberName } from "@/chat/chat-directory";
-import { sharedInLabel } from "@/chat/file-kinds";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { FileEntry } from "@avazal/schema/chat/surfaces";
+import { memberName } from "@/chat/directory/chat-directory";
+import { sharedInLabel } from "@/chat/media/file-kinds";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useConversationById } from "@/components/chat/surfaces/use-conversation-by-id";
 
 export interface FileLabels {

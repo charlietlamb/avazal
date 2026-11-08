@@ -1,7 +1,7 @@
 import {
   TOAST_ICON_TONE,
   type ToastIconTone,
-} from "@avazal/ui/lib/toast-styles";
+} from "@avazal/ui/lib/notifications/toast-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

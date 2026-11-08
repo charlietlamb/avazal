@@ -1,0 +1,80 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import {
+  openDeviceCache,
+  wipeDeviceCache,
+} from "@/data/device-cache/open-device-cache";
+import {
+  forgetUser,
+  rememberedUser,
+  rememberUser,
+} from "@/data/device-cache/remembered-user";
+import { type SessionResult, sessionOf, state } from "@/lib/auth/session-state";
+import { desktop } from "@/lib/desktop/desktop";
+import { serverUrl } from "@/lib/server/server-url";
+import { queryClient } from "@/query-client";
+
+const SESSION_PATH = "/api/auth/get-session";
+const ACCESS_PATH = "/v1/access";
+
+const SIGNED_IN = state("signedIn");
+let signedInHere = false;
+
+const getSession = createServerFn({ method: "GET" }).handler(() => {
+  const baseUrl = serverUrl();
+  if (!baseUrl) {
+    return state("signedOut");
+  }
+  const headers = { cookie: getRequest().headers.get("cookie") ?? "" };
+  return fetch(`${baseUrl}${SESSION_PATH}`, { headers })
+    .catch(() => null)
+    .then((response) =>
+      sessionOf(response, () =>
+        fetch(`${baseUrl}${ACCESS_PATH}`, { headers }).catch(() => null)
+      )
+    );
+});
+
+const getDesktopSession = () =>
+  fetch(SESSION_PATH)
+    .catch(() => null)
+    .then((response) =>
+      sessionOf(response, () => fetch(ACCESS_PATH).catch(() => null))
+    );
+
+const fetchSession = (): Promise<SessionResult> =>
+  desktop ? getDesktopSession() : getSession();
+
+const confirmRemembered = (userId: string) =>
+  fetchSession().then((result) => {
+    if (result.session === "unreachable" || result.userId === userId) {
+      return;
+    }
+    forgetUser();
+    wipeDeviceCache().finally(() => window.location.reload());
+  });
+
+const resumeRemembered = async (userId: string) => {
+  signedInHere = true;
+  confirmRemembered(userId).catch(() => undefined);
+  await openDeviceCache(queryClient, userId);
+  return SIGNED_IN;
+};
+
+const startSession = async () => {
+  const result = await fetchSession();
+  signedInHere = typeof window !== "undefined" && result.session === "signedIn";
+  if (signedInHere && result.userId !== undefined) {
+    rememberUser(result.userId);
+    await openDeviceCache(queryClient, result.userId);
+  }
+  return state(result.session);
+};
+
+export const currentSession = () => {
+  if (signedInHere) {
+    return SIGNED_IN;
+  }
+  const remembered = typeof window === "undefined" ? null : rememberedUser();
+  return remembered === null ? startSession() : resumeRemembered(remembered);
+};

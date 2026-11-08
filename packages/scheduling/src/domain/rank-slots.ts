@@ -1,5 +1,5 @@
-import type { Interval } from "@avazal/schema/scheduling";
-import { localDateTime } from "@avazal/schema/zoned-time";
+import type { Interval } from "@avazal/schema/calendar/scheduling";
+import { localDateTime } from "@avazal/schema/time/zoned-time";
 import { type Busy, blockingWeights, intervalsWeighted } from "./busy";
 import { covers, DAY, HOUR, MINUTE, overlaps, QUARTER } from "./interval";
 import type { SchedulingRules } from "./scheduling-rules";

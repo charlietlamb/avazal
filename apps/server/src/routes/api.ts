@@ -1,4 +1,4 @@
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   HttpApiBuilder,
   HttpApp,
@@ -12,15 +12,15 @@ import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
 import { ChatChannelsApiLive } from "./chat/channels";
 import { ChatEventsApiLive } from "./chat/events";
+import { ChatReadApiLive } from "./chat/messages/read";
+import { ChatSavedApiLive } from "./chat/messages/saved";
+import { ChatSearchApiLive } from "./chat/messages/search";
+import { ChatWriteApiLive } from "./chat/messages/write";
 import { NoticesApiLive } from "./chat/notices";
 import { ChatPeopleApiLive } from "./chat/people";
-import { ChatReadApiLive } from "./chat/read";
 import { RealtimeApiLive } from "./chat/realtime";
-import { ChatSavedApiLive } from "./chat/saved";
-import { ChatSearchApiLive } from "./chat/search";
 import { ChatSurfacesApiLive } from "./chat/surfaces";
 import { ChatWorkspacesApiLive } from "./chat/workspaces";
-import { ChatWriteApiLive } from "./chat/write";
 import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
 import { LinksApiLive } from "./links";

@@ -1,5 +1,5 @@
+import { MEDIA_FOCUS } from "@avazal/ui/lib/media/video-player-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import { MEDIA_FOCUS } from "@avazal/ui/lib/video-player-styles";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
 const SIDE = {

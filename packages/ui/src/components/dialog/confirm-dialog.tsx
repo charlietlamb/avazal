@@ -1,5 +1,5 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useState } from "react";
 
 export interface ConfirmDialogProps {

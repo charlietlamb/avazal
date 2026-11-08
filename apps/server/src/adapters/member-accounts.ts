@@ -1,9 +1,12 @@
-import { MemberAccounts, type MemberRef } from "@avazal/auth/member-lifecycle";
-import { ChatDisconnect } from "@avazal/chat-sync/chat-disconnect";
-import { connectedChatAccounts } from "@avazal/chat-sync/member-chat-accounts";
+import {
+  MemberAccounts,
+  type MemberRef,
+} from "@avazal/auth/membership/member-lifecycle";
+import { connectedChatAccounts } from "@avazal/chat-sync/repositories/member-chat-accounts";
+import { ChatDisconnect } from "@avazal/chat-sync/services/connections/chat-disconnect";
 import { Database } from "@avazal/db/client";
-import { DisconnectMailbox } from "@avazal/mail/disconnect-mailbox";
-import { MailAccounts } from "@avazal/mail/mail-accounts";
+import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
+import { DisconnectMailbox } from "@avazal/mail/services/mailboxes/disconnect-mailbox";
 import { Effect, Layer } from "effect";
 
 export const MemberAccountsLive = Layer.effect(

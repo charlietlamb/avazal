@@ -3,7 +3,7 @@ import {
   formatAddress,
   parseAddressList,
   senderName,
-} from "../src/mail/addresses";
+} from "../src/mail/compose/recipients/addresses";
 import { listTime, messageTime, typicalReply } from "../src/mail/mail-time";
 
 const UTC = "UTC";

@@ -1,12 +1,12 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import { DropdownMenuShortcut } from "@avazal/ui/components/dropdown-menu";
-import { isChannel } from "@/chat/chat-directory";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { DropdownMenuShortcut } from "@avazal/ui/components/overlays/dropdown-menu";
+import { isChannel } from "@/chat/directory/chat-directory";
 import { PinIcon } from "@/components/chat/chat-icons";
 import { useMessage } from "@/components/chat/message/message-context";
 import { MessageMenuIcon } from "@/components/chat/message-menu/message-menu-icon";
 import { MessageMenuItem } from "@/components/chat/message-menu/message-menu-item";
 import { MessageMenuLabel } from "@/components/chat/message-menu/message-menu-label";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const pinLabel = (message: ChatMessage, channel: boolean) => {
   if (message.pinned) {

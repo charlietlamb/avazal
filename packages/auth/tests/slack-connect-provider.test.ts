@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Effect, Redacted } from "effect";
-import { chatProviders } from "../src/chat-providers";
+import { chatProviders } from "../src/connections/chat-providers";
 
 const fixture = async (wrongTeam = false) => {
   const calls: string[] = [];

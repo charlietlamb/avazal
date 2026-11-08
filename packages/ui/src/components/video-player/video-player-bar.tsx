@@ -1,5 +1,8 @@
+import {
+  MEDIA_CHROME,
+  MEDIA_SHOWN,
+} from "@avazal/ui/lib/media/video-player-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import { MEDIA_CHROME, MEDIA_SHOWN } from "@avazal/ui/lib/video-player-styles";
 import type { ReactNode } from "react";
 
 export function VideoPlayerBar({ children }: { readonly children: ReactNode }) {

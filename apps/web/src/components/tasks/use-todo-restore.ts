@@ -1,6 +1,6 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { useCallback } from "react";
-import { focusCell } from "@/tasks/cell-focus";
+import { focusCell } from "@/tasks/cells/cell-focus";
 import { rememberTodoPlace, todoPlaces } from "@/tasks/todo-places";
 
 /* Coming back from a message puts the table back where it was: same scroll, same row focused. */

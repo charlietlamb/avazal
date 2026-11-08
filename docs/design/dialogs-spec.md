@@ -17,12 +17,12 @@ Decisions the boards carry:
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `DialogFrame` | `packages/ui/src/components/dialog-frame.tsx` (parts in `dialog-frame/`) | `open`, `onClose`, `width: "confirm" \| "form" \| "picker" \| "details"`, `pending?`, children; compose `Header`, `Heading`, `Title`, `Description`, `Close` and `Failure` | every dialog |
+| `DialogFrame` | `packages/ui/src/components/dialog-frame/dialog-frame.tsx` (parts in `dialog-frame/`) | `open`, `onClose`, `width: "confirm" \| "form" \| "picker" \| "details"`, `pending?`, children; compose `Header`, `Heading`, `Title`, `Description`, `Close` and `Failure` | every dialog |
 | `DialogFailure` | `packages/ui/src/components/dialog-frame/dialog-failure.tsx` | `title`, `reason`; the failure row above the footer | every dialog |
 | `DialogFooter` | `packages/ui/src/components/dialog-frame/dialog-footer.tsx` | children for the left slot, `cancelLabel = "Cancel"`, `label`, `tone`, `pending?`, `pendingLabel?`, `onCancel`, `onConfirm`; 8px gap, 30px buttons, `<Kbd variant="brand">⌘↵</Kbd>`; pending hides the key and disables both | every dialog |
 | `ConfirmDialog` | `packages/ui/src/components/dialog/confirm-dialog.tsx` (existing) | `tone` (`brand` or `destructive`) passed to `DialogFooter`; renders the frame at 400px with no × and `DialogFooter`; failures render `DialogFailure` above the footer | 88, 95, 99 |
 | `Field`, `TextField`, `SelectField` | existing form fields | label 12 / 16 medium `ink-secondary`, 6px gap, 32px input (`alpha-4`, `line-strong` ring, `rounded-control`, `edge` when focused, `destructive` ring on error), helper 12 / 16 `ink-faint`, error 12 / 16 `destructive` | all forms |
-| `RecipientField` | `packages/ui/src/components/recipient-field.tsx` | children; min 36px, chips `RecipientChip` 24px (`chip`, `rounded-sm`, 16px face or 13px glyph, 13 / 16 medium, 16px ×) | 89, 90, 91, 94 |
+| `RecipientField` | `packages/ui/src/components/inputs/recipient-field.tsx` | children; min 36px, chips `RecipientChip` 24px (`chip`, `rounded-sm`, 16px face or 13px glyph, 13 / 16 medium, 16px ×) | 89, 90, 91, 94 |
 | `PickerResults` | `chat/new-message/picker-results.tsx` (existing, restyled) | `MENU_ITEM` rows with names left-aligned 10px after the avatar or icon, `MENU_LABEL` groups, trailing `MENU_HINT`; disabled rows at 55% with "Already in channel" | 89, 90, 91, 94 |
 | `MessageQuote` | `chat/message-quote.tsx` (existing) | 20px avatar, name, time, text on `fill-card` with `border-subtle` ring | 88, 89 |
 | `SettingsCard` rows | `chat/details/*` | bordered card, rows 12px 14px with `border-subtle` rules: label 12 / 16 medium `ink-faint`, value 13 / 20 `ink`, trailing action 13 / 16 medium `ink-menu` | 96 |

@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
-import { makeBrandedId } from "@avazal/ids";
-import { ContactId } from "@avazal/schema/contacts";
+import { ContactId } from "@avazal/schema/contacts/contacts";
+import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import { Context, DateTime, Effect, Layer, Option, Stream } from "effect";
 import {
   deriveContact,
@@ -8,7 +8,7 @@ import {
   isEligible,
 } from "../domain/derive-contact";
 import { meetingInteractions, threadInteractions } from "../domain/interaction";
-import { notifyContactsChanged } from "../repositories/contact-updates";
+import { notifyContactsChanged } from "../repositories/contacts/contact-updates";
 import {
   contactAddresses,
   contactsByAddress,
@@ -18,7 +18,7 @@ import {
   pastNextMeetings,
   removeContactEmails,
   updateDerived,
-} from "../repositories/contacts";
+} from "../repositories/contacts/contacts";
 import { accountHasHistory, historyOf } from "../repositories/history";
 import {
   insertInteractions,

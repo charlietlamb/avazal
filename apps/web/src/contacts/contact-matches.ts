@@ -1,6 +1,6 @@
-import type { ContactSummary } from "@avazal/schema/contacts";
+import type { ContactSummary } from "@avazal/schema/contacts/contacts";
 import { labelRank, matchesWords } from "@avazal/schema/match";
-import type { Address } from "@/mail/addresses";
+import type { Address } from "@/mail/compose/recipients/addresses";
 
 const SUGGESTION_LIMIT = 8;
 

@@ -1,8 +1,8 @@
-import { ChatSyncLive } from "@avazal/chat-sync/chat-sync";
-import { ChatIngest } from "@avazal/chat-sync/ingest";
+import { ChatSyncLive } from "@avazal/chat-sync/services/chat-sync";
+import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { SlackConfig } from "@avazal/slack/config";
-import { runSocketMode } from "@avazal/slack/socket-mode";
-import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
+import { runSocketMode } from "@avazal/slack/transport/socket-mode";
+import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { Effect, Layer } from "effect";
 
 const SocketModeLive = Layer.scopedDiscard(

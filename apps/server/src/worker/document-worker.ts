@@ -1,4 +1,4 @@
-import { DocumentSync } from "@avazal/documents/document-sync";
+import { DocumentSync } from "@avazal/documents/sync/document-sync";
 import { Config, Effect, Layer, Schedule } from "effect";
 import { keepRunning } from "./keep-running";
 

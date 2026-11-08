@@ -1,4 +1,4 @@
-import { useNewMessageOpen } from "@/chat/new-message-dialog";
+import { useNewMessageOpen } from "@/chat/channels/new-message-dialog";
 import { NewMessageForm } from "@/components/chat/new-message/new-message-form";
 
 export function NewMessageDialog() {

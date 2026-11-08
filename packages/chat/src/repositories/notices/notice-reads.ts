@@ -1,0 +1,53 @@
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import { Database } from "@avazal/db/client";
+import type { Session } from "@avazal/schema/principal";
+import { Context, Effect, Layer } from "effect";
+import type { Viewer } from "../db/viewer";
+import { dndUntilOf, type MessageRef } from "./notice-lookups";
+import { loadNoticeMessages, type NoticeMessage } from "./notice-messages";
+import { type DueReminder, dueReminders, viewersFor } from "./notice-reminders";
+
+export interface NoticeReadsShape {
+  readonly dndUntil: (viewer: Viewer) => Effect.Effect<Date | null>;
+  readonly messages: (
+    viewer: Viewer,
+    refs: readonly MessageRef[]
+  ) => Effect.Effect<readonly NoticeMessage[]>;
+  readonly reminders: (
+    viewer: Viewer,
+    after: Date,
+    now: Date
+  ) => Effect.Effect<readonly DueReminder[]>;
+  readonly viewers: (session: Session) => Effect.Effect<readonly Viewer[]>;
+}
+
+export class NoticeReads extends Context.Tag("@avazal/chat/NoticeReads")<
+  NoticeReads,
+  NoticeReadsShape
+>() {}
+
+export const NoticeReadsLive = Layer.effect(
+  NoticeReads,
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const sealed = yield* SealedTables;
+    return NoticeReads.of({
+      dndUntil: (viewer) =>
+        Effect.promise(() => dndUntilOf(db, viewer)).pipe(
+          Effect.withSpan("NoticeReads.dndUntil")
+        ),
+      messages: (viewer, refs) =>
+        loadNoticeMessages(db, sealed, viewer, refs).pipe(
+          Effect.withSpan("NoticeReads.messages")
+        ),
+      reminders: (viewer, after, now) =>
+        dueReminders(db, sealed, viewer, after, now).pipe(
+          Effect.withSpan("NoticeReads.reminders")
+        ),
+      viewers: (session) =>
+        Effect.promise(() => viewersFor(db, session)).pipe(
+          Effect.withSpan("NoticeReads.viewers")
+        ),
+    });
+  })
+);

@@ -1,4 +1,4 @@
-import type { CalendarEventDetail } from "@avazal/schema/calendar-api";
+import type { CalendarEventDetail } from "@avazal/schema/calendar/api";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import { otherPeople } from "../domain/other-people";

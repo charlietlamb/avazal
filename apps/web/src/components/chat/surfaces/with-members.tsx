@@ -1,9 +1,9 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import type { ReactNode } from "react";
 import {
   ChatDirectoryContext,
   useChatDirectory,
-} from "@/components/chat/chat-context";
+} from "@/components/chat/shell/chat-context";
 
 export function WithMembers({
   children,

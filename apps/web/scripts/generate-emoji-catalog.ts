@@ -60,8 +60,11 @@ const writeJson = (path: string, value: unknown) =>
     new URL(path, import.meta.url),
     `${JSON.stringify(value, null, 2)}\n`
   );
-await writeJson("../../../packages/schema/src/emoji-catalog.json", {
-  glyphs,
-  tones,
-});
-await writeJson("../src/chat/emoji-categories.json", { categories });
+await writeJson(
+  "../../../packages/schema/src/chat/messages/emoji-catalog.json",
+  {
+    glyphs,
+    tones,
+  }
+);
+await writeJson("../src/chat/emoji/emoji-categories.json", { categories });

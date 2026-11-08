@@ -1,15 +1,15 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { List } from "@avazal/ui/components/list";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
-import { postingLines } from "@/chat/channel-admin";
-import { openChannelDialog } from "@/chat/channel-dialogs";
-import { isChannel } from "@/chat/chat-directory";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { postingLines } from "@/chat/channels/channel-admin";
+import { openChannelDialog } from "@/chat/channels/channel-dialogs";
+import { isChannel } from "@/chat/directory/chat-directory";
 import { ArchiveIcon, LockIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { ACTION_ROW } from "@/components/chat/details/action-row-class";
 import { LinkOutRow } from "@/components/chat/details/link-out-row";
 import { NameRow } from "@/components/chat/details/name-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function SettingsTab({
   conversation,

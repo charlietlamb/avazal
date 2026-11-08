@@ -1,8 +1,8 @@
+import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { CardHeading } from "@/components/settings/scheduling/card-heading";
 import { FocusTime } from "@/components/settings/scheduling/focus-time";
 import { WeekRows } from "@/components/settings/scheduling/week-rows";
-import { SettingsCard } from "@/components/settings/settings-card";
-import type { SchedulingForm } from "@/settings/use-scheduling-form";
+import type { SchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
 const WORKING_HOURS_TITLE = "working-hours-title";
 

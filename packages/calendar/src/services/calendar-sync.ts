@@ -1,12 +1,15 @@
 import { constantTimeEqual } from "@avazal/crypto/constant-time";
-import type { SyncFleet, SyncTrigger } from "@avazal/google-sync/sync-resource";
+import type {
+  SyncFleet,
+  SyncTrigger,
+} from "@avazal/google-sync/domain/sync-resource";
 import {
   SyncRunner,
   SyncRunnerLive,
   withSyncSignals,
-} from "@avazal/google-sync/sync-runner";
-import type { MailAccountId } from "@avazal/schema/mail-events";
-import type { RateLimited, Transient } from "@avazal/schema/provider-errors";
+} from "@avazal/google-sync/services/sync-runner";
+import type { MailAccountId } from "@avazal/schema/mail/events";
+import type { RateLimited, Transient } from "@avazal/schema/providers/errors";
 import { Clock, Context, DateTime, Duration, Effect, Layer } from "effect";
 import {
   type CalendarError,

@@ -1,4 +1,4 @@
-import { RingSpinner } from "@avazal/ui/components/ring-spinner";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 

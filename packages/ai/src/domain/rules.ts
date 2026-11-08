@@ -1,5 +1,5 @@
 import { Option } from "effect";
-import type { MessageFacts } from "./facts";
+import type { MessageFacts } from "./facts/facts";
 
 export type RuleName =
   | "gmail_category"

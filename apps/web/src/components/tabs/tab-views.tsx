@@ -6,37 +6,37 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { searchFor } from "@/chat/chat-search-patches";
-import type { homeTab } from "@/components/chat/chat-home-tab";
+import { searchFor } from "@/chat/search/chat-search-patches";
 import { LockIcon } from "@/components/chat/chat-icons";
+import type { homeTab } from "@/components/chat/shell/chat-home-tab";
 import {
   CalendarIcon,
   DraftsIcon,
   InboxIcon,
   ScheduledIcon,
 } from "@/components/icons/app-icons";
-import { MailLink } from "@/components/mail/mail-link";
-import { AccountSlidersIcon } from "@/components/shell/account-menu-icons";
+import { MailLink } from "@/components/mail/shell/mail-link";
+import { AccountSlidersIcon } from "@/components/shell/account/account-menu-icons";
 import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
 import { ContactAvatar } from "@/contacts/contact-avatar";
-import { sectionTarget } from "@/mail/section-tabs";
-import { displaySubject } from "@/mail/thread-row-text";
-import type { TabIndicator } from "@/tabs/tab-indicator";
+import { sectionTarget } from "@/mail/inbox/section-tabs";
+import { displaySubject } from "@/mail/threads/thread-row-text";
+import type { TabIndicator } from "@/tabs/bar/tab-indicator";
 import {
   CALENDAR_LOCATION,
   chatLocation,
   documentLocation,
   FILES_HOME_LOCATION,
   settingsLocation,
-} from "@/tabs/tab-location";
+} from "@/tabs/store/tab-location";
 import type {
   ChatTab,
   DocumentTab,
   Section,
   SettingsTab,
   ThreadTab,
-} from "@/tabs/tab-schema";
-import { showBlankTab } from "@/tabs/tab-store";
+} from "@/tabs/store/tab-schema";
+import { showBlankTab } from "@/tabs/store/tab-store";
 
 interface TabLinkProps {
   readonly "aria-current": "page" | undefined;

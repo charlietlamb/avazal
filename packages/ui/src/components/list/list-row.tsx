@@ -1,5 +1,8 @@
-import { ListContext } from "@avazal/ui/lib/list-context";
-import { LIST_DENSITY, LIST_ROW_BASE } from "@avazal/ui/lib/list-styles";
+import { ListContext } from "@avazal/ui/lib/state/list-context";
+import {
+  LIST_DENSITY,
+  LIST_ROW_BASE,
+} from "@avazal/ui/lib/styles/navigation/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

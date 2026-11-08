@@ -1,8 +1,8 @@
-import type { IncomingMessage } from "@avazal/chat/changes";
-import type { ScheduledSend } from "@avazal/chat/chat-provider-types";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { IncomingMessage } from "@avazal/chat/domain/changes";
+import type { ScheduledSend } from "@avazal/chat/ports/chat-provider-types";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { Clock, Effect } from "effect";
 
 const MICROS = 1_000_000;

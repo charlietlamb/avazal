@@ -1,12 +1,12 @@
 import { Layer } from "effect";
-import { CipherLive } from "./cipher";
-import { DataKeyStoreLive } from "./data-key-store-live";
-import type { KeyProvider } from "./key-provider";
-import { type Keyring, KeyringLive } from "./keyring";
-import { KmsKeyProviderLive } from "./kms-key-provider";
-import { MemoryDataKeyStoreLive } from "./memory-data-key-store";
-import { MemoryKeyProviderLive } from "./memory-key-provider";
-import { SealedTablesLive } from "./sealed-tables";
+import { DataKeyStoreLive } from "./keys/data-keys/data-key-store-live";
+import { MemoryDataKeyStoreLive } from "./keys/data-keys/memory-data-key-store";
+import type { KeyProvider } from "./keys/key-provider";
+import { type Keyring, KeyringLive } from "./keys/keyring";
+import { KmsKeyProviderLive } from "./keys/kms-key-provider";
+import { MemoryKeyProviderLive } from "./keys/memory-key-provider";
+import { CipherLive } from "./sealing/cipher";
+import { SealedTablesLive } from "./sealing/sealed-tables";
 
 const withAccessors = <E, R>(
   keyring: Layer.Layer<Keyring | KeyProvider, E, R>

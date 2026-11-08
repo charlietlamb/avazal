@@ -1,0 +1,143 @@
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import {
+  Bookmark,
+  BookmarkList,
+  type BookmarkPatch,
+  type BookmarkRequest,
+  CanvasDirectory,
+  CanvasDocument,
+  type FileFilter,
+  type FileSort,
+  FilesPage,
+  HuddlesPage,
+  TabTitles,
+} from "@avazal/schema/chat/surfaces";
+import { conversationPath, workspacePath } from "@/chat/api/chat-http";
+import { fileUrl } from "@/chat/media/file-urls";
+import { jsonBody, request, requestJson } from "@/lib/network/api";
+
+export interface FilesInput {
+  readonly kind: FileFilter;
+  readonly sort: FileSort;
+}
+
+export type FileVariant = "thumb" | "full";
+
+const bookmarkPath = (conversationId: ConversationId, bookmarkId: ExternalId) =>
+  `${conversationPath(conversationId)}/bookmarks/${encodeURIComponent(bookmarkId)}`;
+
+const filePath = (
+  conversationId: ConversationId,
+  kind: "canvases",
+  fileId: ExternalId
+) =>
+  `${conversationPath(conversationId)}/${kind}/${encodeURIComponent(fileId)}`;
+
+const filesParams = ({ kind, sort }: FilesInput) =>
+  new URLSearchParams({ kind, sort });
+
+export const fetchFiles = async (
+  workspaceId: ChatWorkspaceId,
+  input: FilesInput,
+  signal?: AbortSignal
+) =>
+  requestJson(
+    FilesPage,
+    `${workspacePath(workspaceId)}/files?${filesParams(input)}`,
+    {
+      signal,
+    }
+  );
+
+export const fetchCanvases = async (
+  workspaceId: ChatWorkspaceId,
+  signal?: AbortSignal
+) =>
+  requestJson(CanvasDirectory, `${workspacePath(workspaceId)}/canvases`, {
+    signal,
+  });
+
+export const fetchHuddles = async (
+  workspaceId: ChatWorkspaceId,
+  signal?: AbortSignal
+) =>
+  requestJson(HuddlesPage, `${workspacePath(workspaceId)}/huddles`, { signal });
+
+export const fetchConversationFiles = async (
+  conversationId: ConversationId,
+  input: FilesInput,
+  signal?: AbortSignal
+) =>
+  requestJson(
+    FilesPage,
+    `${conversationPath(conversationId)}/files?${filesParams(input)}`,
+    { signal }
+  );
+
+export const fetchBookmarks = async (
+  conversationId: ConversationId,
+  signal?: AbortSignal
+) =>
+  requestJson(BookmarkList, `${conversationPath(conversationId)}/bookmarks`, {
+    signal,
+  });
+
+export const addBookmark = async (
+  conversationId: ConversationId,
+  body: BookmarkRequest
+) =>
+  requestJson(
+    Bookmark,
+    `${conversationPath(conversationId)}/bookmarks`,
+    jsonBody("POST", body)
+  );
+
+export const editBookmark = async (
+  conversationId: ConversationId,
+  bookmarkId: ExternalId,
+  body: BookmarkPatch
+) =>
+  requestJson(
+    Bookmark,
+    bookmarkPath(conversationId, bookmarkId),
+    jsonBody("PATCH", body)
+  );
+
+export const removeBookmark = async (
+  conversationId: ConversationId,
+  bookmarkId: ExternalId
+) => {
+  await request(bookmarkPath(conversationId, bookmarkId), {
+    method: "DELETE",
+  });
+};
+
+export const fetchCanvas = async (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  signal?: AbortSignal
+) =>
+  requestJson(CanvasDocument, filePath(conversationId, "canvases", fileId), {
+    signal,
+  });
+
+export const fetchTabTitles = async (
+  conversationId: ConversationId,
+  fileIds: readonly ExternalId[],
+  signal?: AbortSignal
+) =>
+  requestJson(
+    TabTitles,
+    `${conversationPath(conversationId)}/tab-titles?${new URLSearchParams({ fileIds: fileIds.join(",") })}`,
+    { signal }
+  );
+
+export const fileHref = (
+  workspaceId: ChatWorkspaceId,
+  fileId: ExternalId,
+  variant: FileVariant
+) => fileUrl(workspaceId, fileId, variant);

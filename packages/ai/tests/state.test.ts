@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { excerpt, stripQuotedAndSignature } from "../src/domain/excerpt";
+import { excerpt, stripQuotedAndSignature } from "../src/domain/facts/excerpt";
+import { toMessageFacts } from "../src/domain/facts/stored-facts";
 import { jevState } from "../src/domain/state";
-import { toMessageFacts } from "../src/domain/stored-facts";
-import { factsWith, personFacts } from "./facts-fixture";
+import { factsWith, personFacts } from "./facts/facts-fixture";
 
 describe("excerpt", () => {
   test("drops quoted history, quote markers, and signatures", () => {

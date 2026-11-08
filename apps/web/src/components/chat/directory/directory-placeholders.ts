@@ -1,11 +1,11 @@
-import type { Member, Usergroup } from "@avazal/schema/chat";
-import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
+import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
+import type { MemberProfile } from "@avazal/schema/chat/api/read";
+import type { Member, Usergroup } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { MemberProfile } from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/ids";
 
 const WORKSPACE = ChatWorkspaceId.make("chws_placeholder");
 const NAMES = ["Placeholder Name", "Short Name", "A Longer Placeholder"];

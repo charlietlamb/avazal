@@ -1,11 +1,11 @@
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
-import { useServiceLabel } from "@/components/chat/chat-context";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { ChatDialog } from "@/components/chat/chat-dialog";
-import { useForward } from "@/components/chat/composer/forward-context";
+import { useForward } from "@/components/chat/composer/forward/forward-context";
 import { ForwardFooter } from "@/components/chat/forward/forward-footer";
 import { ForwardNote } from "@/components/chat/forward/forward-note";
 import { ForwardQuote } from "@/components/chat/forward/forward-quote";
 import { ForwardTarget } from "@/components/chat/forward/forward-target";
+import { useServiceLabel } from "@/components/chat/shell/chat-context";
 
 export function ForwardDialog() {
   const { actions, state } = useForward();

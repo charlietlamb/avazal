@@ -1,9 +1,9 @@
-import type { DirectoryTab } from "@/chat/chat-view";
-import { useDirectoryCounts } from "@/chat/use-directory-data";
-import { ChannelsTab } from "@/components/chat/directory/channels-tab";
+import { useDirectoryCounts } from "@/chat/directory/use-directory-data";
+import type { DirectoryTab } from "@/chat/view/chat-view";
+import { ChannelsTab } from "@/components/chat/directory/channels/channels-tab";
 import { DirectoryTabs } from "@/components/chat/directory/directory-tabs";
-import { GroupsTab } from "@/components/chat/directory/groups-tab";
-import { PeopleTab } from "@/components/chat/directory/people-tab";
+import { GroupsTab } from "@/components/chat/directory/groups/groups-tab";
+import { PeopleTab } from "@/components/chat/directory/people/people-tab";
 
 function TabBody({ tab }: { readonly tab: DirectoryTab }) {
   switch (tab) {

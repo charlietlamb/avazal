@@ -1,6 +1,6 @@
-import { CalendarSync } from "@avazal/calendar/calendar-sync";
-import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
+import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { decodeGmailNotification } from "../../adapters/gmail-notification";

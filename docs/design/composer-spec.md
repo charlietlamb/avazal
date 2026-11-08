@@ -17,7 +17,7 @@ Decisions the boards carry:
 
 ## Composition
 
-The composer is the `Composer` compound (`apps/web/src/components/chat/composer/composer.tsx`, one part per file beside it). Parts read one context, `{ state, actions, meta }` (`composer-context.ts`), and never know how state is kept; providers fill it. Variants compose the parts they need.
+The composer is the `Composer` compound (`apps/web/src/components/chat/composer/frame/composer.tsx`, one part per file beside it). Parts read one context, `{ state, actions, meta }` (`composer-context.ts`), and never know how state is kept; providers fill it. Variants compose the parts they need.
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
@@ -37,7 +37,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | `Composer.AlsoSend` | `composer-also-send.tsx` | 22px row with the shared 14px `Checkbox`, `ink-muted`, `ink-secondary` on. | 84 |
 | `Composer.Footer`, `Hint`, `Cancel`, `Save` | `composer-footer.tsx`, … | "Esc to cancel · ↵ to save", 26px Cancel line, Save brand, "Saving…" on `brand/60`. | 86 |
 | `Composer.Snippet` | `composer-snippet.tsx`, `snippet-dialog.tsx` | The 520px snippet dialog, open while `dialog` is `snippet`. | 85 |
-| Mentions | `packages/ui/src/lib/mention.ts`, `rich/*-inline.tsx`, `chat/composer/composer-tokens.ts` | `mentionClass(tone)` for the stream inlines and the composer's token spans; `tokenIncludes` picks `attention`; `relabelTokens` fixes labels that load after a draft. | 77, 79, stream |
+| Mentions | `packages/ui/src/lib/text/mention.ts`, `rich/*-inline.tsx`, `chat/composer/composer-tokens.ts` | `mentionClass(tone)` for the stream inlines and the composer's token spans; `tokenIncludes` picks `attention`; `relabelTokens` fixes labels that load after a draft. | 77, 79, stream |
 | `ComposerSlot` | `chat/composer-slot.tsx`, `composer/notices/*` | Wraps a variant; sending paused, archived or admins only swap it for `Notice variant="card"` in a slot as tall as the composer. | 87 |
 
 ## Composer (77)

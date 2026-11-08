@@ -1,7 +1,7 @@
 import {
   SIDEBAR_ITEM_SLOT,
   type SidebarItemSlotVariant,
-} from "@avazal/ui/lib/sidebar-item-styles";
+} from "@avazal/ui/lib/styles/navigation/sidebar-item-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

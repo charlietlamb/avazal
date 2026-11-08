@@ -1,6 +1,6 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { KbdChord } from "@avazal/ui/components/kbd";
-import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
+import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import type { ReactNode } from "react";
 
 export function DialogFooter({

@@ -2,13 +2,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MESSAGE_BAR_BUTTON } from "@avazal/ui/lib/popup";
 import type { ReactNode } from "react";
 import { MoreIcon } from "@/components/chat/chat-icons";
-import { MessageBarTooltip } from "@/components/chat/message/message-bar-tooltip";
+import { MessageBarTooltip } from "@/components/chat/message/hover-bar/message-bar-tooltip";
 import { useMessage } from "@/components/chat/message/message-context";
-import { runMenuShortcut } from "@/components/chat/run-menu-shortcut";
+import { runMenuShortcut } from "@/components/chat/shell/run-menu-shortcut";
 
 export function MessageMenuRoot({
   children,

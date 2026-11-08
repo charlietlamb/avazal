@@ -1,7 +1,7 @@
 import {
   ContactProjection,
   ContactProjectionLive,
-} from "@avazal/contacts/contact-projection";
+} from "@avazal/contacts/services/contact-projection";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";

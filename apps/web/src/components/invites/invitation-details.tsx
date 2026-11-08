@@ -1,7 +1,7 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { InvitationHeading } from "@/components/invites/invitation-heading";
-import type { InvitationProblem } from "@/settings/invitation-problem";
-import { invitationRoleLabel } from "@/settings/member-access";
+import type { InvitationProblem } from "@/settings/members/invitation-problem";
+import { invitationRoleLabel } from "@/settings/members/member-access";
 
 export interface InvitationSummary {
   readonly email: string;

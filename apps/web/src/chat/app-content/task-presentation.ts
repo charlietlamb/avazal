@@ -1,4 +1,7 @@
-import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import {
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import type { AppTask } from "./app-content";
 
 const READ_PATH = /^Read\s+((?:~\/|\/|[\w.-]+\/)\S+)$/;

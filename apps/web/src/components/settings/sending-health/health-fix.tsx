@@ -1,4 +1,4 @@
-import type { HealthFix } from "@avazal/schema/deliverability";
+import type { HealthFix } from "@avazal/schema/mail/sending/deliverability";
 import { RecordStrip } from "@/components/settings/sending-health/record-strip";
 
 export function HealthFixBody({ fix }: { readonly fix: HealthFix }) {

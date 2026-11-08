@@ -1,9 +1,9 @@
-import type { ComposerAttachment as Attachment } from "@/chat/composer/composer-state";
+import type { ComposerAttachment as Attachment } from "@/chat/composer/editor/composer-state";
 import { AttachmentCover } from "@/components/chat/composer/attachments/attachment-cover";
 import { AttachmentRemove } from "@/components/chat/composer/attachments/attachment-remove";
 import { FileCard } from "@/components/chat/composer/attachments/file-card";
 import { MediaTile } from "@/components/chat/composer/attachments/media-tile";
-import { useComposer } from "@/components/chat/composer/composer-context";
+import { useComposer } from "@/components/chat/composer/frame/composer-context";
 
 export function ComposerAttachment({
   attachment,

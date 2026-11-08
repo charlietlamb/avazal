@@ -1,4 +1,4 @@
-import { MAIL_SUBJECTS } from "@avazal/chat-fixtures/mail-scenarios";
+import { MAIL_SUBJECTS } from "@avazal/fixtures/mail-scenarios";
 import type { Duration } from "effect";
 import { TEST_OWNER } from "../people";
 import { type Person, person, type SeedThread } from "../seed-case";

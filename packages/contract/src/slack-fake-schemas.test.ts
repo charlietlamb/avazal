@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { AuthTest } from "@avazal/slack/auth-test";
+import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
+import {
+  isValidSignature,
+  type SignedRequest,
+} from "@avazal/slack/auth/signature";
+import { AuthTest } from "@avazal/slack/schemas/auth-test";
 import {
   ConversationInfo,
   ConversationMembers,
@@ -19,9 +24,7 @@ import {
   Usergroups,
   UserInfo,
   UsersList,
-} from "@avazal/slack/responses";
-import { isValidSignature, type SignedRequest } from "@avazal/slack/signature";
-import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";
+} from "@avazal/slack/schemas/responses";
 import { Clock, Effect, Either, Schema } from "effect";
 
 const ALICE = "U0ALICE";

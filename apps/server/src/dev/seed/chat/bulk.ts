@@ -1,4 +1,4 @@
-import type { ChatChange } from "@avazal/chat/changes";
+import type { ChatChange } from "@avazal/chat/domain/changes";
 import {
   id,
   mention,
@@ -6,9 +6,9 @@ import {
   plain,
   t,
   tsOf,
-} from "@avazal/chat-fixtures/chat-board-builders";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { Attachment } from "@avazal/schema/chat-message";
+} from "@avazal/fixtures/chat-board-builders";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { Attachment } from "@avazal/schema/chat/messages/message";
 
 export const BULK_CONVERSATIONS = 50;
 const BULK_MESSAGES = 2000;

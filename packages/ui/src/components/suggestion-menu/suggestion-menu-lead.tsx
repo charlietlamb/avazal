@@ -1,4 +1,4 @@
-import { SUGGESTION_LEAD } from "@avazal/ui/lib/suggestion-menu-styles";
+import { SUGGESTION_LEAD } from "@avazal/ui/lib/styles/overlays/suggestion-menu-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

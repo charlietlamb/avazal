@@ -1,5 +1,5 @@
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
-import { isTypingIn } from "@avazal/ui/lib/key-chord";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
+import { isTypingIn } from "@avazal/ui/lib/keyboard/key-chord";
 import type { RefObject } from "react";
 
 export function useSlashFocus(target: RefObject<HTMLInputElement | null>) {

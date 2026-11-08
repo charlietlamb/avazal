@@ -1,7 +1,10 @@
-import { type DraftRequest, draftRequest } from "../src/domain/draft-request";
-import { pickExamples } from "../src/domain/examples";
-import type { Address } from "../src/domain/facts";
-import { toPromptMessage } from "../src/domain/prompt-thread";
+import {
+  type DraftRequest,
+  draftRequest,
+} from "../src/domain/drafts/draft-request";
+import type { Address } from "../src/domain/facts/facts";
+import { pickExamples } from "../src/domain/prompts/examples";
+import { toPromptMessage } from "../src/domain/prompts/prompt-thread";
 import type { DraftCase } from "./draft-case";
 
 const EXAMPLE_SPACING_MS = 60_000;

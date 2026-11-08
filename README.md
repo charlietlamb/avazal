@@ -36,7 +36,7 @@ bun dev
 - `@avazal/auth` — Better Auth with organizations and OAuth
 - `@avazal/email` — Resend-backed email with a local no-provider fallback
 - `@avazal/ui` — shared React components
-- `@avazal/gmail-fake` — in-memory Gmail API server for tests
+- `@avazal/fakes` — in-memory Gmail and Slack API servers for tests
 - `@avazal/testing` — integration harness: `TestDatabase`, `TestQueue`, `PubSubSigner`, and `it.layer`
 
 ## Tests

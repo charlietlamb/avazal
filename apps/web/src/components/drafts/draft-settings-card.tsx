@@ -1,8 +1,8 @@
-import type { AiSettings } from "@avazal/schema/mail-ai";
+import type { AiSettings } from "@avazal/schema/mail/ai";
 import { DRAFT_SETTINGS_FORM } from "@/components/drafts/draft-settings-frame";
 import { DraftsToggle } from "@/components/drafts/drafts-toggle";
 import { InstructionsForm } from "@/components/drafts/instructions-form";
-import { SettingsCard } from "@/components/settings/settings-card";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
 import type { DraftSettingsActions } from "@/drafts/draft-settings-state";
 
 export function DraftSettingsCard({

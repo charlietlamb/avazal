@@ -1,4 +1,4 @@
-import type { MailEvent } from "@avazal/schema/mail-events";
+import type { MailEvent } from "@avazal/schema/mail/events";
 import {
   bigint,
   index,

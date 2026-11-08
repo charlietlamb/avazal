@@ -1,6 +1,6 @@
-import { mediaActions } from "@avazal/ui/lib/media-actions";
+import { mediaActions } from "@avazal/ui/lib/media/media-actions";
+import { useVideoPlayer } from "@avazal/ui/lib/media/video-player-context";
 import { cn } from "@avazal/ui/lib/utils";
-import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
 import { type ComponentProps, useEffect } from "react";
 
 export function VideoPlayerMedia({

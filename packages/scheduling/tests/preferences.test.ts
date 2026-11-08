@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { SchedulingPreferences, TimeZone } from "@avazal/schema/scheduling";
+import {
+  SchedulingPreferences,
+  TimeZone,
+} from "@avazal/schema/calendar/scheduling";
 import { Either, Option, Schema } from "effect";
 import {
   defaultPreferences,

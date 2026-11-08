@@ -9,12 +9,15 @@ import {
   type Scope,
   Stream,
 } from "effect";
-import { freshCursor, type NoticeCursor } from "../domain/notice-cursor";
-import { makeNoticeLog } from "../domain/notice-log";
+import {
+  freshCursor,
+  type NoticeCursor,
+} from "../domain/notices/notice-cursor";
+import { makeNoticeLog } from "../domain/notices/notice-log";
 import { ChatEvents } from "../repositories/chat-events";
 import { ChatPreferencesStore } from "../repositories/chat-preferences";
-import { NoticeReads } from "../repositories/notice-reads";
-import type { Viewer } from "../repositories/viewer";
+import type { Viewer } from "../repositories/db/viewer";
+import { NoticeReads } from "../repositories/notices/notice-reads";
 import { type ChatHintSignal, ChatHints } from "./chat-hints";
 import {
   messageNotices,

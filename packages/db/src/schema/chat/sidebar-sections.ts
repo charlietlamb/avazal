@@ -1,4 +1,4 @@
-import { SidebarSectionType } from "@avazal/schema/chat-sidebar-sections";
+import { SidebarSectionType } from "@avazal/schema/chat/sidebar/sections";
 import { sql } from "drizzle-orm";
 import {
   boolean,

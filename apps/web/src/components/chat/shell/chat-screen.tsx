@@ -1,0 +1,215 @@
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat/chat";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
+import { PanelToaster } from "@avazal/ui/components/toast/sonner";
+import type { ReactNode } from "react";
+import { type CSSProperties, useState } from "react";
+import { useChatDesktopCommands } from "@/chat/commands/use-chat-desktop-commands";
+import { useRunChatCommand } from "@/chat/commands/use-run-chat-command";
+import { CONNECTABLE } from "@/chat/connect/provider-display";
+import type { ChatData } from "@/chat/data/chat-data";
+import {
+  conversationSpeaker,
+  conversationTitle,
+  membersById,
+  unreadTotal,
+} from "@/chat/directory/chat-directory";
+import { emojiSet } from "@/chat/emoji/emoji";
+import type { MessageActions } from "@/chat/messages/message-mutations";
+import {
+  EMPTY_MESSAGE_UI,
+  type MessageUi,
+} from "@/chat/messages/message-ui-store";
+import { chatStripTab } from "@/chat/tabs/chat-strip-tab";
+import { useChatTabs } from "@/chat/tabs/use-chat-tabs";
+import { ChatDisplayContext } from "@/chat/view/chat-display";
+import { type ChatPanes, NO_PANES } from "@/chat/view/chat-panes";
+import type { ChatView } from "@/chat/view/chat-view";
+import { useChatPreferences } from "@/chat/view/use-chat-preferences";
+import { workspaceState } from "@/chat/workspace/workspace-state";
+import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-host";
+import { ConversationDetails } from "@/components/chat/details/conversation-details";
+import { MessageActionsProvider } from "@/components/chat/message/message-actions-context";
+import { MessageDialogs } from "@/components/chat/message/message-dialogs";
+import { NotificationsDialog } from "@/components/chat/prefs/notifications-dialog";
+import { ChatRail } from "@/components/chat/rail/chat-rail";
+import { ChatCommandSource } from "@/components/chat/shell/chat-command-source";
+import {
+  type ChatDirectory,
+  ChatDirectoryContext,
+} from "@/components/chat/shell/chat-context";
+import { ChatPanelBody } from "@/components/chat/shell/chat-panel-body";
+import { ChatTabBar } from "@/components/chat/shell/chat-tab-bar";
+import { ChatSidebar } from "@/components/chat/sidebar/chat-sidebar";
+import { OutboxReconnect } from "@/components/chat/stream/outbox/outbox-reconnect";
+import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
+import { AppPanel } from "@/components/shell/app-panel";
+import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
+
+const NO_PREVIEW_TABS: readonly ConversationId[] = [];
+const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
+
+export interface ChatScreenProps {
+  readonly actions: MessageActions;
+  readonly children?: ReactNode;
+  readonly data: ChatData;
+  readonly mailUnread?: number;
+  readonly messageUi?: MessageUi;
+  readonly now: Date;
+  readonly panes?: ChatPanes;
+  readonly previewTabs?: readonly ConversationId[];
+  readonly user: SidebarUserInfo | null;
+  readonly view: ChatView;
+  readonly withFiles: boolean;
+}
+
+const directoryOf = (
+  data: ChatData,
+  rows: readonly SidebarRow[],
+  now: Date,
+  withFiles: boolean
+): ChatDirectory => {
+  const connection = data.connection.data;
+  return {
+    capabilities: connection?.workspace.capabilities ?? null,
+    ...(connection?.account.operations
+      ? { operations: connection.account.operations }
+      : {}),
+    connectable: data.connectable ?? [],
+    conversations: new Map(
+      rows.map(
+        (row) => [row.conversation.externalId, row.conversation] as const
+      )
+    ),
+    emoji: emojiSet(data.emoji),
+    me: connection?.account.memberId ?? null,
+    members: membersById(
+      data.sidebar.data?.members ?? [],
+      data.messages.data?.members ?? [],
+      data.thread.data?.members ?? [],
+      data.activity.data?.members ?? []
+    ),
+    now,
+    orgs: data.sidebar.data?.orgs ?? [],
+    ownAppId: connection?.workspace.ownAppId ?? null,
+    plan: connection?.workspace.plan ?? null,
+    historyDays: connection?.workspace.historyDays ?? DEFAULT_HISTORY_DAYS,
+    provider: connection?.workspace.provider ?? null,
+    sendingPaused:
+      connection !== null && workspaceState(connection) === "disconnected",
+    withFiles,
+    workspaceId: connection?.workspace.id ?? null,
+    workspaceName: connection?.workspace.name ?? null,
+  };
+};
+
+export function ChatScreen({
+  actions,
+  children,
+  data,
+  mailUnread = 0,
+  messageUi = EMPTY_MESSAGE_UI,
+  now,
+  panes = NO_PANES,
+  previewTabs = NO_PREVIEW_TABS,
+  user,
+  view,
+  withFiles,
+}: ChatScreenProps) {
+  const connection = data.connection.data;
+  const rows = data.sidebar.data?.rows ?? [];
+  const byId = new Map<string, Conversation>(
+    rows.map((row) => [row.conversation.id, row.conversation] as const)
+  );
+  const current = view.kind === "conversation" ? view.conversationId : null;
+  const directory = directoryOf(data, rows, now, withFiles);
+  const stripTab = (target: Conversation) =>
+    chatStripTab(
+      target,
+      target.workspaceId,
+      conversationTitle(target, directory.members),
+      conversationSpeaker(target, directory.members, directory.me)?.imageUrl ??
+        null
+    );
+  const [preview] = useState(() =>
+    previewTabs.length === 0
+      ? null
+      : previewTabs.flatMap((id) => {
+          const target = byId.get(id);
+          return target === undefined ? [] : [stripTab(target)];
+        })
+  );
+  const conversation =
+    current === null
+      ? null
+      : (byId.get(current) ?? data.messages.data?.conversation ?? null);
+  const tabActions = useChatTabs({
+    activeId: current,
+    current: conversation === null ? null : stripTab(conversation),
+    preview,
+  });
+  const chatCommands = useRunChatCommand({
+    activeId: current,
+    closeTab: tabActions.close,
+  });
+  useChatDesktopCommands(chatCommands.run);
+  const { preferences } = useChatPreferences();
+  return (
+    <ChatDirectoryContext value={directory}>
+      <ChatDisplayContext value={preferences}>
+        <MessageActionsProvider actions={actions} initial={messageUi}>
+          <AppSidebarProvider
+            className="h-svh min-h-0 bg-background text-xs"
+            style={WITH_SIDEBAR}
+          >
+            <ChatSidebar
+              connection={connection}
+              connections={data.workspaces}
+              linking={data.linking}
+              loading={data.connection.loading}
+              rail={
+                <ChatRail
+                  loading={data.connection.loading}
+                  now={now}
+                  provider={connection?.workspace.provider ?? CONNECTABLE}
+                  unread={{ chat: unreadTotal(rows), mail: mailUnread }}
+                  user={user}
+                />
+              }
+              rows={data.sidebar.data?.rows ?? null}
+              sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
+              slackSidebar={data.sidebar.data?.slackSidebar ?? null}
+              view={view}
+            />
+            <AppPanel
+              bar={<ChatTabBar actions={tabActions} view={view} />}
+              overlay={<PanelToaster />}
+            >
+              <ChatPanelBody
+                conversation={conversation}
+                data={data}
+                profile={panes.profile}
+                view={view}
+              />
+            </AppPanel>
+          </AppSidebarProvider>
+          <ChatCommandSource run={chatCommands.run} show={chatCommands.show} />
+          <MessageDialogs />
+          <ChannelDialogsHost />
+          <OutboxReconnect />
+          {panes.details === null || conversation === null ? null : (
+            <ConversationDetails
+              conversation={conversation}
+              detail={data.detail}
+              tab={panes.details}
+            />
+          )}
+          {panes.prefs === null ? null : <NotificationsDialog />}
+          {children}
+        </MessageActionsProvider>
+      </ChatDisplayContext>
+    </ChatDirectoryContext>
+  );
+}

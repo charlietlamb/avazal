@@ -1,6 +1,6 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
-import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
+import { useMailUiDispatch, useMailUiSelect } from "@/mail/state/use-mail-ui";
 
 export function PaneToggle() {
   const open = useMailUiSelect((state) => state.paneOpen);

@@ -1,7 +1,7 @@
 import type {
   HealthItem,
   SuppressedRecipient,
-} from "@avazal/schema/deliverability";
+} from "@avazal/schema/mail/sending/deliverability";
 import {
   Disclosure,
   DisclosurePanel,

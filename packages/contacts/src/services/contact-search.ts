@@ -1,10 +1,10 @@
-import { ContactSuggestion } from "@avazal/schema/contacts";
+import { ContactSuggestion } from "@avazal/schema/contacts/contacts";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Schema } from "effect";
 import {
   ContactDirectory,
   ContactDirectoryLive,
-} from "../repositories/contact-directory";
+} from "../repositories/contacts/contact-directory";
 
 export interface ContactSearchShape {
   readonly search: (

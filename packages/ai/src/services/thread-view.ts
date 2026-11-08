@@ -1,8 +1,8 @@
-import { DeliveryFailures } from "@avazal/deliverability/delivery-failures";
-import { withDeliveryFailures } from "@avazal/deliverability/failure-view";
-import { ImageLinks } from "@avazal/mail/image-links";
-import { ThreadBodies } from "@avazal/mail/thread-bodies";
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import { withDeliveryFailures } from "@avazal/deliverability/domain/failure-view";
+import { DeliveryFailures } from "@avazal/deliverability/repositories/delivery-failures";
+import { ImageLinks } from "@avazal/mail/services/media/image-links";
+import { ThreadBodies } from "@avazal/mail/services/threads/thread-bodies";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import type { Session } from "@avazal/schema/principal";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 import { Inbox } from "./inbox";

@@ -1,4 +1,4 @@
-import { SendBlock } from "@avazal/schema/deliverability";
+import { SendBlock } from "@avazal/schema/mail/sending/deliverability";
 import { Schema } from "effect";
 
 export class CursorExpired extends Schema.TaggedError<CursorExpired>()(

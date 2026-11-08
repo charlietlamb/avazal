@@ -1,5 +1,5 @@
-import type { AiSettings } from "@avazal/schema/mail-ai";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import type { AiSettings } from "@avazal/schema/mail/ai";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import {

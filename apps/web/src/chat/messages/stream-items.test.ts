@@ -1,0 +1,170 @@
+import { describe, expect, test } from "bun:test";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import {
+  dropNewLine,
+  keepReadLine,
+  newLineKey,
+  streamItems,
+  withoutOpenDay,
+} from "@/chat/messages/stream-items";
+
+const conversationId = ConversationId.make("chcv_design");
+const me = ExternalId.make("U0ME");
+
+const message = (id: string, sentAt: string, author: string): ChatMessage => ({
+  conversationId,
+  id: ExternalId.make(id),
+  sentAt: new Date(sentAt),
+  author: { _tag: "Member", memberId: ExternalId.make(author) },
+  kind: "message",
+  system: null,
+  content: { blocks: [] },
+  attachments: [],
+  thread: null,
+  editedAt: null,
+  restricted: null,
+  files: [],
+  reactions: [],
+  pinned: false,
+  deletedAt: null,
+});
+
+describe("streamItems", () => {
+  test("adds day dividers and the new line before the first unread from someone else", () => {
+    const messages = [
+      message("1", "2026-10-24T09:00:00Z", "U0MAYA"),
+      message("2", "2026-10-25T09:00:00Z", "U0ME"),
+      message("3", "2026-10-25T09:05:00Z", "U0MAYA"),
+    ];
+    const items = streamItems(
+      messages,
+      {
+        conversationId,
+        messageId: ExternalId.make("1"),
+        at: new Date("2026-10-24T09:00:00Z"),
+      },
+      me,
+      new Date("2026-10-25T12:00:00Z"),
+      "UTC"
+    );
+    expect(
+      items.map((item) => (item.kind === "day" ? item.label : item.key))
+    ).toEqual(["Yesterday", "1", "Today", "2", "new", "3"]);
+  });
+
+  test("groups a follow-up from the same person within five minutes", () => {
+    const items = streamItems(
+      [
+        message("1", "2026-10-25T09:00:00Z", "U0MAYA"),
+        message("2", "2026-10-25T09:04:00Z", "U0MAYA"),
+        message("3", "2026-10-25T09:05:00Z", "U0DAN"),
+        message("4", "2026-10-25T09:20:00Z", "U0DAN"),
+        { ...message("5", "2026-10-25T09:21:00Z", "U0DAN"), kind: "system" },
+      ],
+      null,
+      me,
+      new Date("2026-10-25T12:00:00Z"),
+      "UTC"
+    );
+    expect(
+      items.flatMap((item) =>
+        item.kind === "message" ? [[item.key, item.grouped]] : []
+      )
+    ).toEqual([
+      ["1", false],
+      ["2", true],
+      ["3", false],
+      ["4", false],
+      ["5", false],
+    ]);
+  });
+
+  test("dropping the new line regroups the message under it as if it had been read", () => {
+    const messages = [
+      message("1", "2026-10-25T09:00:00Z", "U0MAYA"),
+      message("2", "2026-10-25T09:01:00Z", "U0MAYA"),
+    ];
+    const now = new Date("2026-10-25T12:00:00Z");
+    const unread = streamItems(
+      messages,
+      { conversationId, messageId: ExternalId.make("1"), at: now },
+      me,
+      now,
+      "UTC"
+    );
+    expect(dropNewLine(unread)).toEqual(
+      streamItems(messages, null, me, now, "UTC")
+    );
+  });
+
+  test("dropping the new line keeps a message after a day divider ungrouped", () => {
+    const messages = [
+      message("1", "2026-10-24T23:59:00Z", "U0MAYA"),
+      message("2", "2026-10-25T00:01:00Z", "U0MAYA"),
+    ];
+    const now = new Date("2026-10-25T12:00:00Z");
+    const unread = streamItems(
+      messages,
+      { conversationId, messageId: ExternalId.make("1"), at: now },
+      me,
+      now,
+      "UTC"
+    );
+    expect(dropNewLine(unread)).toEqual(
+      streamItems(messages, null, me, now, "UTC")
+    );
+  });
+  test("the oldest day's divider waits until that day's first message has loaded", () => {
+    const items = streamItems(
+      [
+        message("1", "2026-10-24T09:00:00Z", "U0MAYA"),
+        message("2", "2026-10-25T09:00:00Z", "U0MAYA"),
+      ],
+      null,
+      me,
+      new Date("2026-10-25T12:00:00Z")
+    );
+    expect(withoutOpenDay(items, true).map((item) => item.kind)).toEqual([
+      "message",
+      "day",
+      "message",
+    ]);
+    expect(withoutOpenDay(items, false)).toBe(items);
+  });
+});
+
+describe("keepReadLine", () => {
+  const messages = [
+    message("1", "2026-10-25T09:00:00Z", "U0MAYA"),
+    message("2", "2026-10-25T09:01:00Z", "U0MAYA"),
+  ];
+  const now = new Date("2026-10-25T12:00:00Z");
+  const unread = streamItems(
+    messages,
+    {
+      conversationId,
+      messageId: ExternalId.make("1"),
+      at: new Date("2026-10-25T09:00:00Z"),
+    },
+    me,
+    now,
+    "UTC"
+  );
+  const read = streamItems(messages, null, me, now, "UTC");
+
+  test("puts a read line back where the New line was, with the message under it ungrouped", () => {
+    const before = newLineKey(unread);
+    expect(before).not.toBeNull();
+    expect(keepReadLine(read, before ?? "")).toEqual(
+      unread.map((item) =>
+        item.kind === "new" ? { ...item, read: true } : item
+      )
+    );
+  });
+
+  test("leaves the items alone when a New line is already there or the message is gone", () => {
+    expect(keepReadLine(unread, "2")).toBe(unread);
+    expect(keepReadLine(read, "missing")).toBe(read);
+  });
+});

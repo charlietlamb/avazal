@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { TodoSheetPreview } from "@/components/dev/todo-sheet-preview";
+import { TodoSheetPreview } from "@/components/dev/todo-sheet/todo-sheet-preview";
 import {
   isTodoSheetBoard,
   type TodoSheetBoard,
-} from "@/components/dev/todo-sheet-scenes";
+} from "@/components/dev/todo-sheet/todo-sheet-scenes";
 
 interface TodoSheetSearch {
   readonly board: TodoSheetBoard;

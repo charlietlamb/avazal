@@ -25,7 +25,7 @@ Apply the user-supplied Effect and poteto skills during implementation. Use pote
 - [ ] Extend shared chat schemas with an operation-specific availability union. Include available transport, missing scope, session required, forbidden, unsupported and temporarily unavailable states. Bind evaluations to account and resource.
 - [ ] Extend `packages/chat/src/domain/capabilities.ts` for these operations. Retain unrelated provider flags until their callers migrate. Derive availability from actual grants, browser identity and resource permissions. Recheck authorization when executing.
 - [ ] Add typed operation results for confirmed success, definitive rejection and unresolved delivery. Keep in-flight UI state separate. Return a reconciliation ID for unresolved writes.
-- [ ] Audit existing own-app actions in `packages/slack/src/slack-provider.ts`. Show success only after the owning command confirms its result. Leave third-party actions as explicit handoffs in this scope.
+- [ ] Audit existing own-app actions in `packages/slack/src/provider/slack-provider.ts`. Show success only after the owning command confirms its result. Leave third-party actions as explicit handoffs in this scope.
 - [ ] Update affected controls to consume the shared result. Do not duplicate capability decisions in each component.
 
 **Verify.** Test every availability branch, account switching and permission revocation between render and execution. In the app, disconnect the browser and verify OAuth features still work. Simulate response loss after a committed write and verify no automatic duplicate request or false success.
@@ -43,9 +43,9 @@ Apply the user-supplied Effect and poteto skills during implementation. Use pote
 | Featured workflows | Add `workflows.featured.list/add/remove/set` for channel placement. Workflow execution remains out of scope. | Selection and order survive reload in Slack and Avazal. |
 | App-owned schedules | Reconcile `chat.scheduledMessages.list`, `chat.scheduleMessage` and `chat.deleteScheduledMessage` with existing schedule records. Deduplicate provider IDs. | Create, cancel and one controlled delivery agree in both clients. Slack-native drafts remain a separate source. |
 
-Extend `slack-session.ts` for photos, `slack-admin.ts` for groups and invitations, and `slack-surfaces.ts` for featured workflows. Extend `packages/chat/src/ports/chat-provider.ts`, shared chat API contracts and thin server handlers. Keep scope changes in `packages/slack/src/scopes.ts`. Existing installations need actual reauthorization; changing the scope declaration is insufficient. Connect approval may require an eligible bot token and management role. Never enable a trial implicitly.
+Extend `slack-session.ts` for photos, `slack-admin.ts` for groups and invitations, and `slack-surfaces.ts` for featured workflows. Extend `packages/chat/src/ports/chat-provider.ts`, shared chat API contracts and thin server handlers. Keep scope changes in `packages/slack/src/auth/scopes.ts`. Existing installations need actual reauthorization; changing the scope declaration is insufficient. Connect approval may require an eligible bot token and management role. Never enable a trial implicitly.
 
-Fix schedule pagination in `packages/slack/src/slack-writes.ts`. Its current listing reads one page. Preserve known thread roots and rich content when merging limited provider responses. Public scheduling currently rejects files; do not silently discard attachments or claim attachment parity. Keep `apps/server/src/worker/local-schedules.ts` from scheduling an imported provider record again.
+Fix schedule pagination in `packages/slack/src/provider/writes/slack-writes.ts`. Its current listing reads one page. Preserve known thread roots and rich content when merging limited provider responses. Public scheduling currently rejects files; do not silently discard attachments or claim attachment parity. Keep `apps/server/src/worker/local-schedules.ts` from scheduling an imported provider record again.
 
 ## 3. Prove and build the local browser bridge
 

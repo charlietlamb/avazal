@@ -1,7 +1,7 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import type { FileNode } from "@avazal/schema/documents";
-import type { InboxPage } from "@avazal/schema/inbox-api";
-import type { ThreadRow } from "@avazal/schema/mail-ai";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import type { FileNode } from "@avazal/schema/documents/documents";
+import type { ThreadRow } from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import {
   CalendarEventId,
   MailThreadId,
@@ -16,9 +16,9 @@ import {
 } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { EVENTS_KEY } from "@/calendar/calendar-queries";
-import { documentsQuery } from "@/documents/documents-queries";
-import { createListeners } from "@/lib/external-store";
-import { INBOX_KEY } from "@/mail/mail-queries";
+import { documentsQuery } from "@/documents/api/documents-queries";
+import { createListeners } from "@/lib/storage/external-store";
+import { INBOX_KEY } from "@/mail/data/mail-queries";
 
 type Summarize = (data: unknown) => readonly SearchSummary[];
 

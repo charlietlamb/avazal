@@ -60,7 +60,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@avazal/chat-fixtures": "workspace:*",
+    "@avazal/fixtures": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/mail": "workspace:*",

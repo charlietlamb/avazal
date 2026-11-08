@@ -1,6 +1,6 @@
-import type { ChatChange } from "@avazal/chat/changes";
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { MessageList } from "@avazal/schema/chat-surfaces";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { MessageList } from "@avazal/schema/chat/surfaces";
 
 export const newlyPinned = (
   stored: MessageList,

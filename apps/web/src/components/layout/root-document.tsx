@@ -1,4 +1,4 @@
-import { Providers } from "@avazal/ui/components/providers";
+import { Providers } from "@avazal/ui/components/providers/providers";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { DesktopWindowTheme } from "@/components/layout/desktop-window-theme";

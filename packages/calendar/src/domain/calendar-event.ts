@@ -4,7 +4,7 @@ import type {
   EventKind,
   EventStatus,
   EventTime,
-} from "@avazal/schema/calendar";
+} from "@avazal/schema/calendar/calendar";
 import { Schema } from "effect";
 import { eventTimeOf, GoogleEventTime } from "./event-time";
 

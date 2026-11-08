@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
-import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop";
-import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop/bridge";
+import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop/desktop";
 import {
   app,
   type BrowserWindow,
@@ -10,26 +10,26 @@ import {
   safeStorage,
   session,
 } from "electron";
-import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth";
+import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth/auth";
+import { type CookieJar, openCookieJar } from "./auth/cookie-jar";
+import { deviceCacheKey } from "./auth/device-cache-key";
 import { config } from "./config";
-import { type CookieJar, openCookieJar } from "./cookie-jar";
-import { deviceCacheKey } from "./device-cache-key";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
-import { makeMediaCache } from "./media-cache";
-import { setAppMenu } from "./menu";
+import { makeMediaCache } from "./media/media-cache";
 import { startNotices } from "./notices";
 import { registerAppScheme, serveApp } from "./protocol";
 import { cancelRead } from "./read-cancellation";
 import { harden } from "./security";
 import { makeDesktopSlack } from "./slack/desktop-slack";
-import { makeFullSyncSwitch } from "./slack/full-sync-switch";
-import { importApiLayer } from "./slack/import-api";
+import { importApiLayer } from "./slack/import/import-api";
+import { makeFullSyncSwitch } from "./slack/import/sync/full-sync-switch";
 import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
-import { currentUpdate, installUpdate, startUpdates } from "./updater";
-import { createMainWindow } from "./window";
-import { setWindowTheme } from "./window-theme";
+import { currentUpdate, installUpdate, startUpdates } from "./updates/updater";
+import { setAppMenu } from "./window/menu";
+import { createMainWindow } from "./window/window";
+import { setWindowTheme } from "./window/window-theme";
 
 const RENDERER_POLL_MS = 250;
 const DEV_APP_NAME = "Avazal Dev";

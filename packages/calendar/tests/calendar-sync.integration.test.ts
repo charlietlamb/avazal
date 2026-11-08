@@ -1,11 +1,11 @@
 import { describe, expect } from "bun:test";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { calendarEvent } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { scopesFor } from "@avazal/schema/deliverability";
-import { MailAccountId } from "@avazal/schema/mail-events";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
+import { MailAccountId } from "@avazal/schema/mail/events";
+import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, type Layer, TestClock } from "effect";

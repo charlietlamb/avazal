@@ -1,0 +1,131 @@
+import {
+  flagParam,
+  type Params,
+  requiredParam,
+  SlackError,
+  textParam,
+} from "../http/params";
+import { postComment } from "../lists/list-comments";
+import {
+  type FakePostInput,
+  postMessage,
+  sentBefore,
+} from "../messages/messages";
+import { changeReaction } from "../messages/reactions";
+import { answerMentions } from "../workspace/agents";
+import { joinedConversation } from "../workspace/workspace-state";
+import {
+  type Caller,
+  type MethodContext,
+  type MethodFamily,
+  userMethod,
+} from "./method";
+import { blocksParam } from "./writes";
+
+const appAuthor = (appId: string, userId: string, params: Params) => {
+  const username = textParam(params, "username");
+  return {
+    bot_id: `B${appId.slice(1)}`,
+    app_id: appId,
+    bot_profile: {
+      id: `B${appId.slice(1)}`,
+      app_id: appId,
+      name: username ?? "Fake App",
+      icons: {},
+      deleted: false,
+    },
+    ...(username === undefined ? {} : { username }),
+    user: userId,
+  };
+};
+
+const reaction = (
+  { state, params, now, emit }: MethodContext,
+  caller: Caller,
+  add: boolean
+) => {
+  const conversation = joinedConversation(
+    state.workspace,
+    requiredParam(params, "channel"),
+    caller.userId
+  );
+  emit(
+    changeReaction(
+      state.workspace,
+      now,
+      {
+        channel: conversation.id,
+        ts: requiredParam(params, "timestamp"),
+        name: requiredParam(params, "name").replaceAll(":", ""),
+        user: caller.userId,
+      },
+      add
+    )
+  );
+  return {};
+};
+
+export const chatMethods: MethodFamily = {
+  "chat.postMessage": userMethod(({ state, params, now, emit }, caller) => {
+    const comment = postComment(state.workspace, now, {
+      channel: requiredParam(params, "channel"),
+      text: textParam(params, "text") ?? "",
+      threadTs: textParam(params, "thread_ts") ?? "",
+      user: caller.userId,
+    });
+    if (comment !== undefined) {
+      return {
+        channel: requiredParam(params, "channel"),
+        ts: comment.ts,
+        message: comment,
+      };
+    }
+    const conversation = joinedConversation(
+      state.workspace,
+      requiredParam(params, "channel"),
+      caller.userId
+    );
+    const text = textParam(params, "text") ?? "";
+    const blocks = blocksParam(params);
+    if (text === "" && blocks === undefined) {
+      throw new SlackError({ code: "no_text" });
+    }
+    const clientMessageId = textParam(params, "client_msg_id");
+    const earlier =
+      clientMessageId === undefined
+        ? undefined
+        : sentBefore(conversation, caller.userId, clientMessageId);
+    if (earlier !== undefined) {
+      return { channel: conversation.id, ts: earlier.ts, message: earlier };
+    }
+    const threadTs = textParam(params, "thread_ts");
+    const input: FakePostInput = {
+      channel: conversation.id,
+      user: caller.userId,
+      text,
+      ...(blocks === undefined ? {} : { blocks }),
+      ...(threadTs === undefined ? {} : { threadTs }),
+      broadcast: flagParam(params, "reply_broadcast"),
+      extra: {
+        ...(caller.appId === undefined
+          ? {}
+          : appAuthor(caller.appId, caller.userId, params)),
+        ...(clientMessageId === undefined
+          ? {}
+          : { client_msg_id: clientMessageId }),
+      },
+    };
+    const posted = postMessage(state.workspace, now, input);
+    emit(posted.emitted);
+    for (const answer of answerMentions(state.workspace, now, input, posted)) {
+      emit(answer.emitted);
+    }
+    return { channel: posted.channel, ts: posted.ts, message: posted.message };
+  }),
+  "reactions.add": userMethod((context, caller) =>
+    reaction(context, caller, true)
+  ),
+  "reactions.remove": userMethod((context, caller) =>
+    reaction(context, caller, false)
+  ),
+};

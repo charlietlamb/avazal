@@ -5,24 +5,24 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { FormSaveActions } from "@/components/settings/form-save-actions";
-import { InlineTextFormElement } from "@/components/settings/inline-text-row";
+import { FormSaveActions } from "@/components/settings/forms/form-save-actions";
+import { InlineTextFormElement } from "@/components/settings/forms/inline-text-row";
+import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { JoiningCard } from "@/components/settings/organization/joining-card";
 import {
   WorkspaceCard,
   type WorkspaceDetails,
 } from "@/components/settings/organization/workspace-card";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { authClient } from "@/lib/auth-client";
-import { unwrap } from "@/lib/auth-result";
-import { brandDomain } from "@/settings/brand-refresh";
+import { authClient } from "@/lib/auth/auth-client";
+import { unwrap } from "@/lib/auth/auth-result";
 import {
   type FullOrganization,
   fullOrganizationQuery,
   organizationSettingsQuery,
-} from "@/settings/settings-queries";
-import { useInlineTextForm } from "@/settings/use-inline-text-form";
+} from "@/settings/api/settings-queries";
+import { brandDomain } from "@/settings/brand/brand-refresh";
+import { useInlineTextForm } from "@/settings/forms/use-inline-text-form";
 
 const FORM_ID = "organization-form";
 

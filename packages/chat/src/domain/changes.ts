@@ -6,9 +6,9 @@ import {
   PresenceState,
   ThreadStateSource,
   Usergroup,
-} from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
+} from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import { ChatFile, MessageFields } from "@avazal/schema/chat/messages/message";
 import { Schema } from "effect";
 
 const MessageRef = {

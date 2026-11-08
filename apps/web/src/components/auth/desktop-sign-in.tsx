@@ -1,4 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useState } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
@@ -6,8 +6,8 @@ import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { UseTestOrgButton } from "@/components/auth/test-org-button";
 import { signInToast } from "@/errors/connect-copy";
 import { presentToast, startGoogleSignIn } from "@/errors/show-error-toast";
-import { desktop } from "@/lib/desktop";
-import { useSignInResult } from "@/lib/use-sign-in-result";
+import { useSignInResult } from "@/lib/auth/use-sign-in-result";
+import { desktop } from "@/lib/desktop/desktop";
 
 const DESKTOP_SIGN_IN_FAILED = "desktop_sign_in_failed";
 

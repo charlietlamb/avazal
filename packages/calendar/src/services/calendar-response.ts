@@ -1,13 +1,13 @@
 import {
-  decodeGoogleJson,
-  logGoogleFailure,
-} from "@avazal/google-sync/google-api";
-import {
   errorReasons,
   isRateLimited,
-} from "@avazal/google-sync/google-failure";
-import { RateLimited, Transient } from "@avazal/schema/provider-errors";
-import { retryAfter } from "@avazal/schema/provider-retry";
+} from "@avazal/google-sync/domain/google-failure";
+import {
+  decodeGoogleJson,
+  logGoogleFailure,
+} from "@avazal/google-sync/services/google-api";
+import { RateLimited, Transient } from "@avazal/schema/providers/errors";
+import { retryAfter } from "@avazal/schema/providers/retry";
 import type { HttpClientResponse } from "@effect/platform";
 import { Duration, Effect, type Schema } from "effect";
 

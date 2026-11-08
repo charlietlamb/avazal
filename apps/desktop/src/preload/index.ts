@@ -4,7 +4,7 @@ import {
   desktopCallChannel,
   desktopChannel,
   desktopReadChannel,
-} from "@avazal/schema/desktop-bridge";
+} from "@avazal/schema/desktop/bridge";
 import { contextBridge, ipcRenderer } from "electron";
 
 const bridge: DesktopBridge = {

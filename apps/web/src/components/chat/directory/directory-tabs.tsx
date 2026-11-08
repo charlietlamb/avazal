@@ -1,4 +1,4 @@
-import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import {
   GlobeIcon,
   HashIcon,
@@ -6,7 +6,7 @@ import {
   UsersIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
-import { DIRECTORY_TABS, type DirectoryTab } from "@/chat/chat-view";
+import { DIRECTORY_TABS, type DirectoryTab } from "@/chat/view/chat-view";
 import { InvitationsLink } from "@/components/chat/directory/invitations-link";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";

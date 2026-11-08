@@ -4,7 +4,7 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { Effect } from "effect";
 import {
   type ChatJob,

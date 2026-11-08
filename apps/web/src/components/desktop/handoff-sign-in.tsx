@@ -1,8 +1,8 @@
 import {
   DESKTOP_CONNECT_PATH,
   DESKTOP_RETURN_PATH,
-} from "@avazal/schema/desktop-bridge";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+} from "@avazal/schema/desktop/bridge";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useState } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
@@ -14,7 +14,7 @@ import {
   openApp,
   reportErrors,
 } from "@/components/desktop/handoff-client";
-import { unwrap } from "@/lib/auth-result";
+import { unwrap } from "@/lib/auth/auth-result";
 import { runOncePerSession } from "@/lib/run-once";
 
 export function HandoffSignIn({

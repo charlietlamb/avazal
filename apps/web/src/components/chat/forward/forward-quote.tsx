@@ -1,5 +1,5 @@
-import { useForward } from "@/components/chat/composer/forward-context";
-import { MessageQuote } from "@/components/chat/message-quote";
+import { useForward } from "@/components/chat/composer/forward/forward-context";
+import { MessageQuote } from "@/components/chat/message/message-quote";
 
 export function ForwardQuote() {
   const { meta } = useForward();

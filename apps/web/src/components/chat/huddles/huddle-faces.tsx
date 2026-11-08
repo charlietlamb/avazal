@@ -1,7 +1,7 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import { memberSpeaker } from "@/chat/chat-directory";
-import { ChatAvatar } from "@/components/chat/chat-avatar";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { memberSpeaker } from "@/chat/directory/chat-directory";
+import { ChatAvatar } from "@/components/chat/members/chat-avatar";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const MAX_FACES = 3;
 

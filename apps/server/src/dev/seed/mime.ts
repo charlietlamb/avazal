@@ -1,4 +1,4 @@
-import type { MessagePart } from "@avazal/gmail/wire";
+import type { MessagePart } from "@avazal/gmail/transport/wire";
 
 type MessageHeader = NonNullable<MessagePart["headers"]>[number];
 
