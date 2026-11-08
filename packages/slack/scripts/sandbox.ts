@@ -1,9 +1,9 @@
-import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Duration, Effect, Layer, Option } from "effect";
 import { SlackConfig } from "../src/config";
 import { AuthTest } from "../src/schemas/auth-test";
-import { type Caller, SlackWire, SlackWireLive } from "../src/wire";
+import { type Caller, SlackWire, SlackWireLive } from "../src/transport/wire";
 import { assertSandboxTeam, SANDBOX_TEAM } from "./sandbox-team";
 
 export const SANDBOX_CHANNELS = ["C0CBZASTGE8"] as const;

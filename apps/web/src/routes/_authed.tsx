@@ -1,22 +1,22 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { useSlackLinks } from "@/chat/use-slack-links";
+import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
 import { Landing } from "@/components/landing/landing";
-import { AppCommandMenu } from "@/components/shell/app-command-menu";
-import { authClient } from "@/lib/auth-client";
-import { desktop } from "@/lib/desktop";
-import { currentSession } from "@/lib/get-session";
-import { useDesktopBadge } from "@/lib/use-desktop-badge";
-import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
-import { usePressNavigation } from "@/lib/use-press-navigation";
-import { usePrimaryInputKey } from "@/lib/use-primary-input-key";
-import { useRefreshAfterLink } from "@/lib/use-refresh-after-link";
+import { AppCommandMenu } from "@/components/shell/command-menu/app-command-menu";
+import { authClient } from "@/lib/auth/auth-client";
+import { currentSession } from "@/lib/auth/get-session";
+import { useRefreshAfterLink } from "@/lib/auth/use-refresh-after-link";
+import { desktop } from "@/lib/desktop/desktop";
+import { useDesktopBadge } from "@/lib/desktop/use-desktop-badge";
+import { useDesktopTabKeys } from "@/lib/desktop/use-desktop-tab-keys";
+import { usePressNavigation } from "@/lib/input/use-press-navigation";
+import { usePrimaryInputKey } from "@/lib/input/use-primary-input-key";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
-import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
-import { useLaunchNewTab } from "@/tabs/use-launch-new-tab";
-import { useTabNavigation } from "@/tabs/use-tab-navigation";
+import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zone";
+import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
+import { useTabNavigation } from "@/tabs/navigation/use-tab-navigation";
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: () => currentSession(),

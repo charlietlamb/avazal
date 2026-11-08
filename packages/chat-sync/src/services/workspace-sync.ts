@@ -1,7 +1,7 @@
-import { ChatAccounts } from "@avazal/chat/chat-accounts";
-import type { ChangePage } from "@avazal/chat/chat-provider-types";
-import { ChatStore } from "@avazal/chat/chat-store";
-import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
+import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
+import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   Array as Arr,
   Clock,
@@ -17,8 +17,8 @@ import { changePages } from "../domain/change-pages";
 import { drainUntil } from "../domain/drain-until";
 import { listedFor, unlistedMemberships } from "../domain/unlisted-memberships";
 import { ChatJobs } from "./chat-jobs";
-import { DirectorySync, type RosterStart } from "./directory-sync";
-import { ProviderAccess, type SyncError } from "./provider-access";
+import { ProviderAccess, type SyncError } from "./connections/provider-access";
+import { DirectorySync, type RosterStart } from "./directory/directory-sync";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
 
 const READ_REFRESH_CHUNK = 50;

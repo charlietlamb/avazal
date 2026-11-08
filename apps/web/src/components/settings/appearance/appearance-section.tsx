@@ -1,14 +1,14 @@
-import { List } from "@avazal/ui/components/list";
-import { Switch } from "@avazal/ui/components/switch";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { List } from "@avazal/ui/components/list/list";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { themeById } from "@avazal/ui/lib/themes";
-import { useChatPreferences } from "@/chat/use-chat-preferences";
+import { themeById } from "@avazal/ui/lib/theme/themes";
+import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { ChatAppearanceCard } from "@/components/settings/appearance/chat-appearance-card";
 import { ThemeSelect } from "@/components/settings/appearance/theme-select";
 import { useThemeChoice } from "@/components/settings/appearance/use-theme-choice";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 
 export function AppearanceSection() {
   const { loaded, preferences, set } = useChatPreferences();

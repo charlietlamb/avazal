@@ -1,6 +1,6 @@
-import type { SuppressedRecipient } from "@avazal/schema/deliverability";
-import { List } from "@avazal/ui/components/list";
-import { shortDate } from "@avazal/ui/lib/time-label";
+import type { SuppressedRecipient } from "@avazal/schema/mail/sending/deliverability";
+import { List } from "@avazal/ui/components/list/list";
+import { shortDate } from "@avazal/ui/lib/time/time-label";
 
 export function SuppressedList({
   recipients,

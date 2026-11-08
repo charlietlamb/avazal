@@ -1,11 +1,11 @@
-import { receivedFiles } from "@avazal/gmail/attachments";
-import { toBody } from "@avazal/gmail/body";
-import { toProviderMessage } from "@avazal/gmail/messages";
-import type { Message } from "@avazal/gmail/wire";
+import { receivedFiles } from "@avazal/gmail/messages/attachments";
+import { toBody } from "@avazal/gmail/messages/body";
+import { toProviderMessage } from "@avazal/gmail/messages/messages";
+import type { Message } from "@avazal/gmail/transport/wire";
 import type {
   DeliveryReportEntry,
   ReceivedFile,
-} from "@avazal/mail/mail-provider";
+} from "@avazal/mail/ports/mail-provider";
 import { imageAttachmentId } from "./mime";
 import type { SeedMessage } from "./seed-case";
 

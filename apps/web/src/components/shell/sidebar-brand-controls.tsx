@@ -1,9 +1,9 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { SearchIcon } from "@/components/icons/app-icons";
-import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
-import { AccountTitleMenu } from "@/components/shell/account-title-menu";
+import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
+import { AccountTitleMenu } from "@/components/shell/account/account-title-menu";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
-import { useRunCommand } from "@/mail/use-run-command";
+import { useRunCommand } from "@/mail/commands/use-run-command";
 
 export function SidebarBrandControls({
   user,

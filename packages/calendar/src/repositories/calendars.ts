@@ -1,15 +1,15 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { calendarCalendar, mailAccount } from "@avazal/db/schema";
-import { makeId } from "@avazal/ids";
-import { SYNCING_STATUSES } from "@avazal/mail/account";
-import { connectedViewerAccountIds } from "@avazal/mail/viewer";
-import type { CalendarView } from "@avazal/schema/calendar-api";
-import { hasCapability } from "@avazal/schema/deliverability";
+import { SYNCING_STATUSES } from "@avazal/mail/domain/account";
+import { connectedViewerAccountIds } from "@avazal/mail/repositories/viewer";
+import type { CalendarView } from "@avazal/schema/calendar/api";
+import { makeId } from "@avazal/schema/ids/make-id";
 import {
   type MailAccountId,
   toMailAccountId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
+import { hasCapability } from "@avazal/schema/mail/sending/deliverability";
 import type { Session } from "@avazal/schema/principal";
 import {
   and,

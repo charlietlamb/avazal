@@ -1,5 +1,5 @@
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
-import { IconButton } from "@avazal/ui/components/icon-button";
 import { XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 

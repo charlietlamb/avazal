@@ -1,6 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { schedulingPreferences, user } from "@avazal/db/schema";
-import type { SchedulingPreferences } from "@avazal/schema/scheduling";
+import type { SchedulingPreferences } from "@avazal/schema/calendar/scheduling";
 import { eq } from "drizzle-orm";
 
 type Db = typeof Database.Service;

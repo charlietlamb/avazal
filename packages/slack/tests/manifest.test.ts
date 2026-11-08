@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Schema } from "effect";
-import { OPTIONAL_USER_SCOPES, USER_SCOPES } from "../src/scopes";
+import { OPTIONAL_USER_SCOPES, USER_SCOPES } from "../src/auth/scopes";
 
 const Manifest = Schema.Struct({
   oauth_config: Schema.Struct({

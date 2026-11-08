@@ -1,17 +1,20 @@
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { OrganizationSettings } from "@avazal/schema/organization";
-import { List } from "@avazal/ui/components/list";
-import { plural } from "@avazal/ui/lib/plural";
+import { List } from "@avazal/ui/components/list/list";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { MemberRow } from "@/components/settings/members/member-row";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
 import { ContactAvatar } from "@/contacts/contact-avatar";
-import { useSessionUser } from "@/lib/auth-session-actions";
-import { memberAccess } from "@/settings/member-access";
-import type { FullOrganization } from "@/settings/settings-queries";
-import { type MemberActions, useRevokingInvites } from "@/settings/use-members";
+import { useSessionUser } from "@/lib/auth/auth-session-actions";
+import type { FullOrganization } from "@/settings/api/settings-queries";
+import { memberAccess } from "@/settings/members/member-access";
+import {
+  type MemberActions,
+  useRevokingInvites,
+} from "@/settings/members/use-members";
 
 const INVITE_EXPIRY = "Expire after 48 hours";
 

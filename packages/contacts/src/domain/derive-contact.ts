@@ -1,4 +1,4 @@
-import type { Interaction } from "@avazal/schema/contacts";
+import type { Interaction } from "@avazal/schema/contacts/contacts";
 import { eligibility } from "./eligibility";
 import { companyFromDomain, projectContact } from "./project-contact";
 

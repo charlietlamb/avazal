@@ -1,10 +1,10 @@
-import { IconButton } from "@avazal/ui/components/icon-button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avazal/ui/components/popover";
-import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
+} from "@avazal/ui/components/overlays/popover";
+import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";

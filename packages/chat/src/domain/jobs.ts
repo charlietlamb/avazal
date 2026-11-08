@@ -4,7 +4,7 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 
 export const ChatJob = Schema.Union(

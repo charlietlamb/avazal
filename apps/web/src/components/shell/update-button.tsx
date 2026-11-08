@@ -1,6 +1,6 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { useDesktopUpdate } from "@/lib/use-desktop-update";
+import { useDesktopUpdate } from "@/lib/desktop/use-desktop-update";
 
 export function UpdateButton() {
   const { state, install } = useDesktopUpdate();

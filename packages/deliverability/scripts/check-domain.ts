@@ -1,8 +1,8 @@
 import { Console, Effect } from "effect";
-import { domainChecks } from "../src/domain/domain-checks";
+import { domainChecks } from "../src/domain/health/domain-checks";
 import { DnsResolver } from "../src/ports/dns-resolver";
-import { gatherAnswers } from "../src/services/dns-answers";
-import { SystemDnsResolverLive } from "../src/services/system-dns-resolver";
+import { gatherAnswers } from "../src/services/dns/dns-answers";
+import { SystemDnsResolverLive } from "../src/services/dns/system-dns-resolver";
 
 const checkDomain = (domain: string) =>
   Effect.gen(function* () {

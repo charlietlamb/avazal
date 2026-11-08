@@ -1,4 +1,4 @@
-import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
+import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 
 export function ThemeShortcut() {

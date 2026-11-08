@@ -4,7 +4,7 @@ import { migrationsFolder } from "@avazal/db/migrations";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Config, Effect, Layer, Redacted } from "effect";
 import { Client } from "pg";
-import { randomSuffix } from "./localstack";
+import { randomSuffix } from "./aws/localstack";
 
 export const TEST_DATABASE_PREFIX = "test_";
 

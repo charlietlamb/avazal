@@ -1,9 +1,9 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { FileKind } from "@avazal/schema/chat-surfaces";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { FileKind } from "@avazal/schema/chat/surfaces";
 import { Kbd } from "@avazal/ui/components/kbd";
-import { SearchField } from "@avazal/ui/components/search-field";
+import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { type KeyboardEvent, useRef, useState } from "react";
-import type { FileGroup } from "@/chat/file-kinds";
+import type { FileGroup } from "@/chat/media/file-kinds";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { FolderRow } from "@/components/chat/files/folder-row";
 import { useSlashFocus } from "@/components/chat/files/use-slash-focus";

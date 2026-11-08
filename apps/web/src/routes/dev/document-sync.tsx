@@ -2,21 +2,21 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
-import { DocumentId } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
+} from "@avazal/schema/chat/ids";
+import { DocumentId } from "@avazal/schema/documents/documents";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
+import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
-import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
-import { DocumentHistory } from "@/documents/document-history";
-import { documentQuery } from "@/documents/documents-queries";
-import { FilePropertiesDialog } from "@/documents/file-properties-dialog";
-import { FilesScreen } from "@/documents/files-screen";
-import { OpenDocument } from "@/documents/open-document";
-import { SlackCanvasDocument } from "@/documents/slack-canvas-document";
+import { documentQuery } from "@/documents/api/documents-queries";
+import { DocumentHistory } from "@/documents/document/history/document-history";
+import { OpenDocument } from "@/documents/document/open-document";
+import { FilePropertiesDialog } from "@/documents/files/file-properties-dialog";
+import { FilesScreen } from "@/documents/files/files-screen";
+import { SlackCanvasDocument } from "@/documents/slack/slack-canvas-document";
 
 export const Route = createFileRoute("/dev/document-sync")({
   ssr: false,

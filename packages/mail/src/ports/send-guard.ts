@@ -1,9 +1,9 @@
-import type { Acknowledgement } from "@avazal/schema/deliverability";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import type { MailAccountId } from "@avazal/schema/mail/events";
+import type { Acknowledgement } from "@avazal/schema/mail/sending/deliverability";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer } from "effect";
 import type { SendRefused, SendUnconfirmed } from "../domain/errors";
-import type { OutgoingEmail } from "../domain/outgoing";
+import type { OutgoingEmail } from "../domain/mime/outgoing";
 
 export interface GuardedSend {
   readonly accountId: MailAccountId;

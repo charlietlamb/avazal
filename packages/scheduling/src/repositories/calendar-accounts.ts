@@ -1,10 +1,10 @@
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
-import { hasCapability } from "@avazal/schema/deliverability";
 import {
   type MailAccountId,
   toMailAccountId,
-} from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/events";
+import { hasCapability } from "@avazal/schema/mail/sending/deliverability";
 import { and, eq, ne } from "drizzle-orm";
 import { Effect, Option } from "effect";
 

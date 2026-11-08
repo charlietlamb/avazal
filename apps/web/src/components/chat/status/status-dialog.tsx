@@ -1,4 +1,4 @@
-import type { MemberStatus } from "@avazal/schema/chat";
+import type { MemberStatus } from "@avazal/schema/chat/chat";
 import { StatusForm } from "@/components/chat/status/status-form";
 
 export function StatusDialog({

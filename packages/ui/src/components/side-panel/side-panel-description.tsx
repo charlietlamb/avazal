@@ -1,4 +1,4 @@
-import { SheetDescription } from "@avazal/ui/components/ui/sheet";
+import { SheetDescription } from "@avazal/ui/components/ui/dialog/sheet";
 import type { ReactNode } from "react";
 
 export function SidePanelDescription({

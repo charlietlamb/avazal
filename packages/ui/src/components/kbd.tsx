@@ -1,5 +1,5 @@
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { keyGlyphs, keySpeech } from "@avazal/ui/lib/key-glyphs";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
+import { keyGlyphs, keySpeech } from "@avazal/ui/lib/keyboard/key-glyphs";
 import { cn } from "@avazal/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";

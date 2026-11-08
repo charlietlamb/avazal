@@ -1,5 +1,5 @@
-import { MediaScrub } from "@avazal/ui/components/media-scrub";
-import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
+import { MediaScrub } from "@avazal/ui/components/media/media-scrub";
+import { useVideoPlayer } from "@avazal/ui/lib/media/video-player-context";
 
 export function VideoPlayerScrub() {
   const { actions, meta } = useVideoPlayer();

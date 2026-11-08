@@ -1,4 +1,4 @@
-import { Tabs } from "@avazal/ui/components/tabs";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import type { ReactNode } from "react";
 
 export function HomeTabs({

@@ -1,4 +1,4 @@
-import { GmailNotification } from "@avazal/mail/notify-mailbox";
+import { GmailNotification } from "@avazal/mail/services/sync/notify-mailbox";
 import { Schema } from "effect";
 
 const decodeJson = Schema.decodeUnknownOption(

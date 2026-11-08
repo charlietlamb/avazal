@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Schema } from "effect";
-import { missingInlineImages, toBody } from "../src/body";
-import { Message } from "../src/wire";
+import { missingInlineImages, toBody } from "../src/messages/body";
+import { Message } from "../src/transport/wire";
 
 const data = (bytes: Buffer) => bytes.toString("base64url");
 const utf8 = (text: string) => data(Buffer.from(text));

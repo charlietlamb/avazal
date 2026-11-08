@@ -1,4 +1,4 @@
-import { ChatReads, ChatReadsLive } from "@avazal/chat/chat-reads";
+import { ChatReads, ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
@@ -7,7 +7,7 @@ import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { BunRuntime } from "@effect/platform-bun";
 import { and, desc, eq } from "drizzle-orm";

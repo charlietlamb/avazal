@@ -1,6 +1,6 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useServiceLabel } from "@/components/chat/chat-context";
-import { useForward } from "@/components/chat/composer/forward-context";
+import { useForward } from "@/components/chat/composer/forward/forward-context";
+import { useServiceLabel } from "@/components/chat/shell/chat-context";
 
 export function ForwardFooter() {
   const service = useServiceLabel() ?? "Slack";

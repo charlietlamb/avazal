@@ -2,7 +2,7 @@ import {
   ClassificationSource,
   type LabelProbability,
   StoredTab,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { jsonb, pgTable, real, text } from "drizzle-orm/pg-core";
 import { oneOf, organizationId, sameTenant } from "../columns";
 import { mailMessage } from "./messages";

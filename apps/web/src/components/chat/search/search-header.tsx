@@ -1,5 +1,5 @@
-import { HeaderBar } from "@avazal/ui/components/header-bar";
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useSearchDraft } from "@/components/chat/search/use-search-draft";
 

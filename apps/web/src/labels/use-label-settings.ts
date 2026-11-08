@@ -2,7 +2,7 @@ import type {
   SmartLabel,
   SmartLabelId,
   SmartLabelInput,
-} from "@avazal/schema/mail-ai";
+} from "@avazal/schema/mail/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -10,9 +10,9 @@ import type {
   LabelEditTarget,
   LabelSettingsActions,
 } from "@/labels/label-settings-state";
-import { createLabel, deleteLabel, updateLabel } from "@/mail/labels-api";
-import { labelsQuery, refreshMail } from "@/mail/mail-queries";
-import type { SettingsQuery } from "@/settings/settings-query";
+import { createLabel, deleteLabel, updateLabel } from "@/mail/api/labels-api";
+import { labelsQuery, refreshMail } from "@/mail/data/mail-queries";
+import type { SettingsQuery } from "@/settings/api/settings-query";
 
 export function useLabelSettings(): {
   readonly actions: LabelSettingsActions;

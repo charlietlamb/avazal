@@ -1,5 +1,5 @@
 import { stampTime } from "@/chat/chat-time";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function EditedMark({ at }: { readonly at: Date }) {
   const { now } = useChatDirectory();

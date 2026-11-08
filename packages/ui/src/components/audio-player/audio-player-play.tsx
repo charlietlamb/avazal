@@ -1,10 +1,10 @@
-import { RingSpinner } from "@avazal/ui/components/ring-spinner";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { useDelayedFlag } from "@avazal/ui/hooks/use-delayed-flag";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import {
   useAudioMedia,
   useAudioPlayer,
-} from "@avazal/ui/lib/audio-player-context";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+} from "@avazal/ui/lib/media/audio-player-context";
 import { cn } from "@avazal/ui/lib/utils";
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
 

@@ -1,4 +1,4 @@
-import type { DraftOutcome } from "../src/services/draft-attempts";
+import type { DraftOutcome } from "../src/services/drafts/draft-attempts";
 import { type Bar, quantile } from "./classify-scorecard";
 import type { DraftCase } from "./draft-case";
 import { inventedFacts, type Judgement } from "./draft-judge";

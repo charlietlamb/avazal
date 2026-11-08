@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import type { AiSettings } from "@avazal/schema/mail-ai";
+import type { AiSettings } from "@avazal/schema/mail/ai";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import {
   AI_SETTINGS_SCOPE,
   type AiSettingsPatch,
 } from "@/drafts/draft-settings-state";
 import { updateAiSettings } from "@/drafts/update-ai-settings";
-import { aiSettingsQuery } from "@/settings/settings-queries";
+import { aiSettingsQuery } from "@/settings/api/settings-queries";
 
 test("a toggle and an instructions save in flight together both keep their change", async () => {
   const queryClient = new QueryClient();

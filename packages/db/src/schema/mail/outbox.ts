@@ -1,4 +1,4 @@
-import { OutboxSource, OutboxStatus } from "@avazal/schema/outbox";
+import { OutboxSource, OutboxStatus } from "@avazal/schema/mail/sending/outbox";
 import { sql } from "drizzle-orm";
 import { index, integer, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";

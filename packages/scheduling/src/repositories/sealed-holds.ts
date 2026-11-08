@@ -1,5 +1,5 @@
-import { orgScope } from "@avazal/crypto/scope";
-import { sealedTable } from "@avazal/crypto/sealed-table";
+import { orgScope } from "@avazal/crypto/scopes/scope";
+import { sealedTable } from "@avazal/crypto/sealing/sealed-table";
 import { calendarHold } from "@avazal/db/schema";
 import { Schema } from "effect";
 

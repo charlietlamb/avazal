@@ -1,8 +1,8 @@
-import { formatSize } from "@avazal/schema/attachment";
-import { ProgressTrack } from "@avazal/ui/components/progress-track";
+import { formatSize } from "@avazal/schema/mail/content/attachment";
+import { ProgressTrack } from "@avazal/ui/components/media/progress-track";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import type { ComposerAttachment } from "@/chat/composer/composer-state";
+import type { ComposerAttachment } from "@/chat/composer/editor/composer-state";
 import {
   FILE_CARD,
   TILE_TEXT_BUTTON,
@@ -10,9 +10,9 @@ import {
 import {
   AlertIcon,
   COMPOSER_FILE_ICONS,
-} from "@/components/chat/composer/composer-icons";
-import { fileKindOf } from "@/components/chat/file-kind";
-import { fileExtension } from "@/lib/file-name";
+} from "@/components/chat/composer/frame/composer-icons";
+import { fileKindOf } from "@/components/chat/files/file-kind";
+import { fileExtension } from "@/lib/storage/file-name";
 
 const metaOf = (attachment: ComposerAttachment, extension: string) =>
   [extension.toUpperCase(), formatSize(attachment.size)]

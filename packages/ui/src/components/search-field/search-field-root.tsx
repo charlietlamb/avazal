@@ -2,7 +2,7 @@ import {
   SEARCH_FIELD_VARIANT,
   SearchFieldContext,
   type SearchFieldVariant,
-} from "@avazal/ui/lib/search-field-styles";
+} from "@avazal/ui/lib/styles/search-field-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

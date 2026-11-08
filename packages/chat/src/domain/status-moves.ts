@@ -1,4 +1,4 @@
-import { ChatAccountStatus, WorkspaceStatus } from "@avazal/schema/chat";
+import { ChatAccountStatus, WorkspaceStatus } from "@avazal/schema/chat/chat";
 
 const WORKSPACE_MOVES = {
   connecting: ["live", "disconnected"],

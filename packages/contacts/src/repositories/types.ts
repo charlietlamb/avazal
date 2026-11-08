@@ -1,4 +1,4 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
 
 export type Db = typeof Database.Service;

@@ -1,4 +1,4 @@
-import type { AnySealedTable } from "@avazal/crypto/sealed-table";
+import type { AnySealedTable } from "@avazal/crypto/sealing/sealed-table";
 import { Failures } from "./delivery-failures";
 import { Suppressions } from "./recipient-suppressions";
 

@@ -1,4 +1,4 @@
-import { DIALOG_FRAME } from "@avazal/ui/lib/dialog-frame-styles";
+import { DIALOG_FRAME } from "@avazal/ui/lib/styles/overlays/dialog-frame-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 

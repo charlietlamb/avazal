@@ -1,0 +1,118 @@
+import type { ChannelDirectory } from "@avazal/schema/chat/api/channels";
+import type { Member } from "@avazal/schema/chat/chat";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import { matchesWords } from "@avazal/schema/match";
+import {
+  keepPreviousData,
+  queryOptions,
+  skipToken,
+} from "@tanstack/react-query";
+import type { SearchInput } from "@/chat/api/directory-api";
+import { matchesMember } from "@/chat/channels/channel-admin";
+import { chatKeys } from "@/chat/data/chat-keys";
+import type { DirectoryBackend } from "@/chat/directory/directory-backend";
+import { polled, STREAMED } from "@/data/policy";
+
+const SEARCH_STALE_MS = 60_000;
+
+export const channelDirectoryQuery = (
+  backend: DirectoryBackend,
+  workspaceId: ChatWorkspaceId | null
+) =>
+  queryOptions({
+    queryKey: chatKeys.directory(workspaceId, "channels"),
+    queryFn: workspaceId
+      ? () => backend.fetchChannelDirectory(workspaceId, "")
+      : skipToken,
+    ...STREAMED,
+  });
+
+export const channelsMatching =
+  (query: string) =>
+  (directory: ChannelDirectory): ChannelDirectory => ({
+    channels: directory.channels.filter(({ conversation }) =>
+      matchesWords(
+        query,
+        conversation.name,
+        conversation.topic,
+        conversation.purpose
+      )
+    ),
+  });
+
+export const peopleDirectoryQuery = (
+  backend: DirectoryBackend,
+  workspaceId: ChatWorkspaceId | null
+) =>
+  queryOptions({
+    queryKey: chatKeys.directory(workspaceId, "people"),
+    queryFn: workspaceId
+      ? () => backend.fetchDirectoryMembers(workspaceId, "")
+      : skipToken,
+    ...STREAMED,
+  });
+
+export const peopleMatching =
+  (query: string) =>
+  (people: readonly Member[]): readonly Member[] =>
+    people.filter((member) => matchesMember(member, query));
+
+export const usergroupsQuery = (
+  backend: DirectoryBackend,
+  workspaceId: ChatWorkspaceId | null
+) =>
+  queryOptions({
+    queryKey: chatKeys.directory(workspaceId, "usergroups"),
+    queryFn: workspaceId
+      ? () => backend.fetchUsergroups(workspaceId)
+      : skipToken,
+    ...STREAMED,
+  });
+
+export const conversationMembersQuery = (
+  backend: DirectoryBackend,
+  workspaceId: ChatWorkspaceId | null,
+  conversationId: ConversationId | null
+) =>
+  queryOptions({
+    queryKey: chatKeys.conversationMembers(workspaceId, conversationId),
+    queryFn: conversationId
+      ? () => backend.fetchConversationMembers(conversationId)
+      : skipToken,
+    ...STREAMED,
+  });
+
+export const profileQuery = (
+  backend: DirectoryBackend,
+  workspaceId: ChatWorkspaceId | null,
+  memberId: ExternalId | null
+) =>
+  queryOptions({
+    queryKey: chatKeys.profile(workspaceId, memberId),
+    queryFn:
+      workspaceId && memberId
+        ? () => backend.fetchProfile(workspaceId, memberId)
+        : skipToken,
+    ...STREAMED,
+  });
+
+export const chatSearchQuery = (
+  backend: DirectoryBackend,
+  input: SearchInput | null
+) =>
+  queryOptions({
+    queryKey: chatKeys.search(
+      input?.workspaceId ?? null,
+      input === null ? null : { ...input }
+    ),
+    queryFn:
+      input && input.q.trim() !== ""
+        ? () => backend.searchChat(input)
+        : skipToken,
+    ...polled(SEARCH_STALE_MS),
+    placeholderData: keepPreviousData,
+  });

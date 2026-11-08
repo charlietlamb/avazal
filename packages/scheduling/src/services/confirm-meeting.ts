@@ -2,8 +2,8 @@ import {
   type ConfirmRequest,
   type Hold,
   HoldsUnavailable,
-} from "@avazal/schema/holds";
-import { parseAddress } from "@avazal/schema/recipient";
+} from "@avazal/schema/calendar/holds";
+import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import { Context, Effect, Layer } from "effect";
 import { ownedDrafts } from "../repositories/owned-drafts";
 import { ownedDraft } from "./hold-placement";

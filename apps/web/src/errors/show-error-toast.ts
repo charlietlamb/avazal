@@ -1,7 +1,7 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import type { Capability } from "@avazal/schema/deliverability";
-import { notifyError } from "@avazal/ui/lib/notify";
-import { connectChat } from "@/chat/connect-chat";
+import type { ChatProviderId } from "@avazal/schema/chat/ids";
+import type { Capability } from "@avazal/schema/mail/sending/deliverability";
+import { notifyError } from "@avazal/ui/lib/notifications/notify";
+import { connectChat } from "@/chat/connect/connect-chat";
 import { type AppError, toAppError } from "@/errors/app-error";
 import {
   ACTION_LABELS,
@@ -9,7 +9,7 @@ import {
   type ErrorToast,
   errorToast,
 } from "@/errors/error-copy";
-import { connectGmail } from "@/lib/auth-linking";
+import { connectGmail } from "@/lib/auth/auth-linking";
 import {
   addAccount,
   signInWithGoogle,
@@ -17,8 +17,8 @@ import {
   signOutAll,
   switchAccount,
   switchWorkspace,
-} from "@/lib/auth-session-actions";
-import { updatePermissions } from "@/settings/update-permissions";
+} from "@/lib/auth/auth-session-actions";
+import { updatePermissions } from "@/settings/members/update-permissions";
 
 const attempt = (task: () => Promise<unknown>) => {
   const run = () => {

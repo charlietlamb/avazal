@@ -37,7 +37,6 @@
     "@avazal/billing": "workspace:*",
     "@avazal/calendar": "workspace:*",
     "@avazal/chat": "workspace:*",
-    "@avazal/chat-fixtures": "workspace:*",
     "@avazal/chat-sync": "workspace:*",
     "@avazal/contacts": "workspace:*",
     "@avazal/crypto": "workspace:*",
@@ -45,12 +44,10 @@
     "@avazal/deliverability": "workspace:*",
     "@avazal/documents": "workspace:*",
     "@avazal/email": "workspace:*",
+    "@avazal/fixtures": "workspace:*",
     "@avazal/gmail": "workspace:*",
-    "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
-    "@avazal/keys": "workspace:*",
     "@avazal/mail": "workspace:*",
-    "@avazal/refs": "workspace:*",
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
@@ -62,12 +59,18 @@
     "jose": "catalog:"
   },
   "devDependencies": {
-    "@avazal/gmail-fake": "workspace:*",
-    "@avazal/slack-fake": "workspace:*",
+    "@avazal/fakes": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@aws-sdk/client-sqs": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
+  },
+  "exports": {
+    "./keys/jobs": "./src/keys/jobs.ts",
+    "./keys/key-lifecycle": "./src/keys/key-lifecycle.ts",
+    "./keys/repositories/key-lifecycle-live": "./src/keys/repositories/key-lifecycle-live.ts",
+    "./keys/repositories/organization-deletion-live": "./src/keys/repositories/organization-deletion-live.ts",
+    "./keys/repositories/sealed-registry": "./src/keys/repositories/sealed-registry.ts"
   }
 }

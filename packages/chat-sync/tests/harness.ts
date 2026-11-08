@@ -1,20 +1,26 @@
-import { makeConnectionsMemory } from "@avazal/auth/connections";
-import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
-import { type ChatJob, chatGroupOf } from "@avazal/chat/jobs";
-import { type RateBudgets, RateBudgetsLive } from "@avazal/chat/rate-budgets";
+import { makeConnectionsMemory } from "@avazal/auth/connections/connections";
+import { type ChatJob, chatGroupOf } from "@avazal/chat/domain/jobs";
+import {
+  ChatProviders,
+  makeChatProviders,
+} from "@avazal/chat/ports/chat-provider";
+import {
+  type RateBudgets,
+  RateBudgetsLive,
+} from "@avazal/chat/repositories/rate-budgets";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { account, chatWorkspace } from "@avazal/db/schema";
-import { Transient } from "@avazal/schema/provider-errors";
-import { SlackConfig } from "@avazal/slack/config";
-import { signBody } from "@avazal/slack/signature";
-import { makeSlackProvider } from "@avazal/slack/slack-provider";
-import { SLACK_PROVIDER_ID, SlackWireLive } from "@avazal/slack/wire";
 import {
   makeSlackFake,
   SlackFake,
   type SlackFakeOptions,
-} from "@avazal/slack-fake";
+} from "@avazal/fakes/slack/slack-fake";
+import { Transient } from "@avazal/schema/providers/errors";
+import { signBody } from "@avazal/slack/auth/signature";
+import { SlackConfig } from "@avazal/slack/config";
+import { makeSlackProvider } from "@avazal/slack/provider/slack-provider";
+import { SLACK_PROVIDER_ID, SlackWireLive } from "@avazal/slack/transport/wire";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
@@ -22,7 +28,10 @@ import { eq } from "drizzle-orm";
 import { Clock, Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
 import { ChatJobs } from "../src/services/chat-jobs";
 import { ChatSync, ChatSyncLive } from "../src/services/chat-sync";
-import { ChatConnectLive, ConnectChat } from "../src/services/connect-chat";
+import {
+  ChatConnectLive,
+  ConnectChat,
+} from "../src/services/connections/connect-chat";
 
 const SIGNING_SECRET = "test-signing-secret";
 

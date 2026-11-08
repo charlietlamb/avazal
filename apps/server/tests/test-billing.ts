@@ -1,4 +1,4 @@
-import { Billing, BillingUnavailable } from "@avazal/billing/billing";
+import { Billing, BillingUnavailable } from "@avazal/billing/ports/billing";
 import type { Entitlement } from "@avazal/schema/billing";
 import { Context, Effect, Layer, Ref } from "effect";
 

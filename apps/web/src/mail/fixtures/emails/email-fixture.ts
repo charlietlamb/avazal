@@ -1,4 +1,4 @@
-import type { EmailSurface } from "@/mail/email-surface";
+import type { EmailSurface } from "@/mail/email/email-surface";
 
 export type EmailCategory =
   | "plain"

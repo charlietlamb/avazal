@@ -3,12 +3,12 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { SOFT_FILL } from "@avazal/ui/lib/button-variants";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { SOFT_FILL } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import type { AppOption } from "@/chat/app-content/app-content";
-import { useActionScope } from "@/components/chat/block-actions";
+import { useActionScope } from "@/components/chat/blocks/block-actions";
 import { DotsIcon } from "@/components/chat/chat-icons";
 import type { ControlProps } from "@/components/chat/controls/control-props";
 import { withValue } from "@/components/chat/controls/with-value";

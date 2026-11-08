@@ -2,12 +2,12 @@ import type {
   ProviderSearchQuery,
   RecentRequest,
   SearchMatch,
-} from "@avazal/chat/chat-provider-types";
-import type { SearchHas } from "@avazal/schema/chat-search-api";
+} from "@avazal/chat/ports/chat-provider-types";
+import type { SearchHas } from "@avazal/schema/chat/api/search";
 import { Option, Schema } from "effect";
 import { SearchHit } from "../schemas/responses";
 import { toId } from "./ids";
-import { mrkdwnToRichText } from "./mrkdwn";
+import { mrkdwnToRichText } from "./mrkdwn/mrkdwn";
 import { isTs, tsToDate } from "./ts";
 
 const HAS_MODIFIERS: Readonly<Record<SearchHas, string>> = {

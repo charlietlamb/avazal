@@ -1,15 +1,15 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { KbdChord } from "@avazal/ui/components/kbd";
-import { useShortcutClick } from "@avazal/ui/hooks/use-shortcut-click";
-import { FilterMenu } from "@/components/tasks/filter-menu";
-import { GroupMenu } from "@/components/tasks/group-menu";
-import { SortMenu } from "@/components/tasks/sort-menu";
+import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
+import { FilterMenu } from "@/components/tasks/menus/filter-menu";
+import { GroupMenu } from "@/components/tasks/menus/group-menu";
+import { SortMenu } from "@/components/tasks/menus/sort-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { TasksSearch } from "@/components/tasks/tasks-search";
-import { ViewChips } from "@/components/tasks/view-chips";
-import { ViewSave } from "@/components/tasks/view-save";
-import { ViewTabs } from "@/components/tasks/view-tabs";
-import type { ViewTab } from "@/tasks/list-views";
+import { ViewChips } from "@/components/tasks/views/view-chips";
+import { ViewSave } from "@/components/tasks/views/view-save";
+import { ViewTabs } from "@/components/tasks/views/view-tabs";
+import type { ViewTab } from "@/tasks/views/list-views";
 
 export function TasksToolbar({
   counts,

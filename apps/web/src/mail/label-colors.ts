@@ -1,4 +1,4 @@
-import type { LabelColor } from "@avazal/schema/mail-ai";
+import type { LabelColor } from "@avazal/schema/mail/ai";
 
 interface LabelColorMeta {
   readonly fill: string;

@@ -1,15 +1,15 @@
 import { AudioPlayerButton } from "@avazal/ui/components/audio-player/audio-player-button";
+import { MediaRateItems } from "@avazal/ui/components/media/media-rate-items";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { MediaRateItems } from "@avazal/ui/components/media-rate-items";
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import {
   useAudioMedia,
   useAudioPlayer,
-} from "@avazal/ui/lib/audio-player-context";
-import { rateLabel } from "@avazal/ui/lib/media-rates";
+} from "@avazal/ui/lib/media/audio-player-context";
+import { rateLabel } from "@avazal/ui/lib/media/media-rates";
 
 export function AudioPlayerSpeed() {
   const { actions } = useAudioPlayer();

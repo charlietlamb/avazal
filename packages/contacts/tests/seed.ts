@@ -1,4 +1,4 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   contact,
@@ -11,12 +11,12 @@ import {
   isAutoSubmitted,
   MailMessages,
   MailThreads,
-} from "@avazal/mail/sealed-tables";
-import type { Attendee } from "@avazal/schema/calendar";
+} from "@avazal/mail/repositories/sealing/sealed-tables";
+import type { Attendee } from "@avazal/schema/calendar/calendar";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { Contacts } from "../src/repositories/sealed-tables";
+import { Contacts } from "../src/repositories/sealing/sealed-tables";
 import { insertCalendars, insertEvents } from "./sealed-seed";
 
 export const NOW = new Date("2026-10-21T12:00:00.000Z");

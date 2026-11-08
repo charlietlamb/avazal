@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -12,7 +12,7 @@ import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, TestClock, TestContext } from "effect";
-import { ContactEmails } from "../src/repositories/sealed-tables";
+import { ContactEmails } from "../src/repositories/sealing/sealed-tables";
 import {
   ContactProjection,
   ContactProjectionLive,

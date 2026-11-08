@@ -2,7 +2,7 @@ import type {
   HealthItem,
   HealthState,
   PostmasterSetup,
-} from "@avazal/schema/deliverability";
+} from "@avazal/schema/mail/sending/deliverability";
 import { Schema } from "effect";
 
 const STATS_DAYS = 7;

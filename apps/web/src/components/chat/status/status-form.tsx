@@ -1,13 +1,13 @@
-import type { MemberStatus } from "@avazal/schema/chat";
-import { shortcodeText } from "@avazal/schema/emoji-text";
-import { Button } from "@avazal/ui/components/button";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import type { MemberStatus } from "@avazal/schema/chat/chat";
+import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { MENU_HINT, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
-import { failureReason } from "@/chat/composer/send-failure";
+import { failureReason } from "@/chat/composer/sending/send-failure";
 import {
   CLEAR_AFTER,
   CLEAR_AFTER_LABEL,
@@ -16,14 +16,14 @@ import {
   STATUS_PRESETS,
   STATUS_TEXT_MAX,
   statusExpiresAt,
-} from "@/chat/status-presets";
-import {
-  useChatDirectory,
-  useServiceLabel,
-} from "@/components/chat/chat-context";
+} from "@/chat/status/status-presets";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
 import { FilterMenu } from "@/components/chat/home/filter-menu";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/shell/chat-context";
 import { ClearAfterLabel } from "@/components/chat/status/clear-after-label";
 import { StatusEmoji } from "@/components/chat/status/status-emoji";
 import { useStatusMutation } from "@/components/chat/status/use-status-actions";

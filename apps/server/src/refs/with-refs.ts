@@ -1,7 +1,7 @@
-import { ObjectRefs } from "@avazal/refs/object-refs";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { CurrentMember } from "@avazal/schema/principal";
 import { richTextUrls } from "@avazal/schema/refs/link-urls";
+import { ObjectRefs } from "@avazal/schema/refs/object-refs";
 import type { ResolvedRefs } from "@avazal/schema/refs/refs-api";
 import { Effect } from "effect";
 

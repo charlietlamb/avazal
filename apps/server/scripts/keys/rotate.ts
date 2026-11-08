@@ -3,10 +3,10 @@ import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
-import { KeyLifecycle } from "@avazal/keys/key-lifecycle";
-import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
 import { BunRuntime } from "@effect/platform-bun";
 import { Effect, Layer } from "effect";
+import { KeyLifecycle } from "@/keys/key-lifecycle";
+import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 
 const scope = process.argv[2];
 

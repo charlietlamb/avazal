@@ -2,29 +2,33 @@ import type {
   ConnectCommand,
   ConnectInvites,
   ConnectResult,
-} from "@avazal/schema/chat-connect";
+} from "@avazal/schema/chat/connections/connect";
 import type {
   FeaturedWorkflow,
   FeaturedWorkflowCommand,
-} from "@avazal/schema/chat-featured-workflows";
-import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+} from "@avazal/schema/chat/featured-workflows";
+import type { ChatProviderId, ExternalId } from "@avazal/schema/chat/ids";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import type { ProfilePhotoRequest } from "@avazal/schema/chat/profile-photo";
 import type {
   Bookmark,
   BookmarkPatch,
   BookmarkRequest,
-} from "@avazal/schema/chat-surfaces";
+} from "@avazal/schema/chat/surfaces";
 import type {
   UsergroupCommand,
   UsergroupWriteResult,
-} from "@avazal/schema/chat-usergroups";
+} from "@avazal/schema/chat/usergroups";
 import type {
   ProviderLink,
   ProviderTarget,
-} from "@avazal/schema/provider-link";
-import type { TaskCommentThread } from "@avazal/schema/task-comments";
-import type { Task, TaskCreate, TaskValueUpdate } from "@avazal/schema/tasks";
+} from "@avazal/schema/providers/link";
+import type { TaskCommentThread } from "@avazal/schema/tasks/comments";
+import type {
+  Task,
+  TaskCreate,
+  TaskValueUpdate,
+} from "@avazal/schema/tasks/tasks";
 import { Context, Effect, type Option, type Redacted } from "effect";
 import type { ChatChange, FileSource } from "../domain/changes";
 import {

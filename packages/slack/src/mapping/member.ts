@@ -1,13 +1,13 @@
-import type { ChatChange } from "@avazal/chat/changes";
+import type { ChatChange } from "@avazal/chat/domain/changes";
 import type {
   MemberFields,
   MemberKind,
   MemberStatus,
-} from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type { SlackUser } from "../schemas/user";
-import { avatarImages, avatarUrl } from "./avatar";
 import { nonEmpty, toId } from "./ids";
+import { avatarImages, avatarUrl } from "./messages/avatar";
 import { epochSecondsToDate } from "./ts";
 
 const SYSTEM_MEMBERS: ReadonlySet<string> = new Set(["USLACKBOT", "USLACK"]);

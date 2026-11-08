@@ -1,5 +1,5 @@
-import type { DnsRecord } from "@avazal/schema/deliverability";
-import { CopyButton } from "@avazal/ui/components/copy-button";
+import type { DnsRecord } from "@avazal/schema/mail/sending/deliverability";
+import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 
 export function RecordStrip({ record }: { readonly record: DnsRecord }) {
   return (

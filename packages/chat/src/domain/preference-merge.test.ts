@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ChatPreferences } from "@avazal/schema/chat-saved";
+import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import { resolvePreferences } from "./preference-merge";
 
 const DEFAULTS: ChatPreferences = {

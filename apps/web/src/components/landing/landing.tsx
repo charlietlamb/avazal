@@ -1,13 +1,13 @@
-import { Dither } from "@avazal/ui/components/ui/dither";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
-import { LANDING_DITHER } from "@avazal/ui/lib/dither-presets";
+import { Dither } from "@avazal/ui/components/ui/dither/dither";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { LANDING_DITHER } from "@avazal/ui/lib/theme/dither-presets";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { UseTestOrgButton } from "@/components/auth/test-org-button";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingMark } from "@/components/landing/landing-mark";
-import { useSignInResult } from "@/lib/use-sign-in-result";
+import { useSignInResult } from "@/lib/auth/use-sign-in-result";
 
 export function Landing() {
   useSignInResult();

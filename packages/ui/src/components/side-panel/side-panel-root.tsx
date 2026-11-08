@@ -1,6 +1,6 @@
-import { Sheet, SheetContent } from "@avazal/ui/components/ui/sheet";
+import { Sheet, SheetContent } from "@avazal/ui/components/ui/dialog/sheet";
 import { SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
-import { SidePanelContext } from "@avazal/ui/lib/side-panel-context";
+import { SidePanelContext } from "@avazal/ui/lib/state/side-panel-context";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";
 

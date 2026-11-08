@@ -1,11 +1,11 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { recentPlaceKey } from "@/command-menu/recent-place-key";
-import { useRecentPlaces } from "@/command-menu/recent-places";
+import { recentPlaceKey } from "@/command-menu/recent/recent-place-key";
+import { useRecentPlaces } from "@/command-menu/recent/recent-places";
 import { NewTabSearch } from "@/components/new-tab/new-tab-search";
 import { RecentPlaceCard } from "@/components/new-tab/recent-place-card";
-import { useActiveWorkspaceName } from "@/components/shell/use-active-workspace-name";
+import { useActiveWorkspaceName } from "@/components/shell/account/use-active-workspace-name";
 import { useTabView } from "@/components/tabs/tab-view";
-import { useOpenTab } from "@/tabs/use-open-tab";
+import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 
 const SHOWN = 6;
 

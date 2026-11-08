@@ -1,5 +1,5 @@
 import { CryptoLive } from "@avazal/crypto/layers";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import {
@@ -9,12 +9,15 @@ import {
   mailOutbox,
   mailThread,
 } from "@avazal/db/schema";
-import { ComposeDrafts, MailDrafts } from "@avazal/mail/sealed-drafts";
+import {
+  ComposeDrafts,
+  MailDrafts,
+} from "@avazal/mail/repositories/sealing/sealed-drafts";
 import {
   MailMessages,
   MailOutbox,
   MailThreads,
-} from "@avazal/mail/sealed-tables";
+} from "@avazal/mail/repositories/sealing/sealed-tables";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 

@@ -1,10 +1,10 @@
-import { ChatJobs, ChatJobsLive } from "@avazal/chat-sync/chat-jobs";
+import { ChatJobs, ChatJobsLive } from "@avazal/chat-sync/services/chat-jobs";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { chatMember, chatWorkspace } from "@avazal/db/schema";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
-import { toWorkspaceId } from "@avazal/schema/chat-ids";
+import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import { BunRuntime } from "@effect/platform-bun";
 import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
 import { Console, Effect, Layer } from "effect";

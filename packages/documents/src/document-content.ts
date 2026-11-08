@@ -1,12 +1,12 @@
 import { Database } from "@avazal/db/client";
-import { makeBrandedId } from "@avazal/ids";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   DocumentInvalid,
   DocumentRevisionId,
   type DocumentRevisionOrigin,
   type DocumentId as Id,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
+import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { DateTime, Effect, Schema } from "effect";
 import {
@@ -16,8 +16,8 @@ import {
 import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
-import { sourceVisibility } from "./source-visibility";
-import type { BindingRow } from "./sync-repository";
+import { sourceVisibility } from "./sources/source-visibility";
+import type { BindingRow } from "./sync/sync-repository";
 
 const isChatWorkspaceId = Schema.is(ChatWorkspaceId);
 const REFUSED = new Set([

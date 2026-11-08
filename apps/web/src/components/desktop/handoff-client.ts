@@ -1,13 +1,16 @@
-import type { SignInFlow } from "@avazal/schema/desktop";
-import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop/bridge";
+import type { SignInFlow } from "@avazal/schema/desktop/desktop";
 import { electronProxyClient } from "@better-auth/electron/proxy";
 import { createAuthClient } from "better-auth/react";
 import { Schema } from "effect";
 import { toAppError } from "@/errors/app-error";
 import { toastAppError } from "@/errors/show-error-toast";
-import { GMAIL_PROVIDER_ID, GOOGLE_CAPABILITIES } from "@/lib/auth-linking";
-import { unwrap } from "@/lib/auth-result";
-import { desktopScheme } from "@/lib/desktop-scheme";
+import {
+  GMAIL_PROVIDER_ID,
+  GOOGLE_CAPABILITIES,
+} from "@/lib/auth/auth-linking";
+import { unwrap } from "@/lib/auth/auth-result";
+import { desktopScheme } from "@/lib/desktop/desktop-scheme";
 
 export interface DesktopHandoff {
   readonly client_id: string;

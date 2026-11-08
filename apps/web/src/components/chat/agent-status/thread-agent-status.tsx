@@ -1,4 +1,4 @@
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { AgentStatusMarks } from "@/components/chat/agent-status/agent-status-marks";
 import { AgentStatusPill } from "@/components/chat/agent-status/agent-status-pill";
 import { AgentStatusText } from "@/components/chat/agent-status/agent-status-text";

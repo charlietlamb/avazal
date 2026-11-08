@@ -2,8 +2,8 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
-import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
+} from "@avazal/ui/components/overlays/tooltip";
+import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import type { VariantProps } from "class-variance-authority";
 import type { ComponentProps, ReactElement, ReactNode } from "react";

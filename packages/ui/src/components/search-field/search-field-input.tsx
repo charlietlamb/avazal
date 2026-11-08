@@ -1,7 +1,7 @@
 import {
   SEARCH_FIELD_VARIANT,
   SearchFieldContext,
-} from "@avazal/ui/lib/search-field-styles";
+} from "@avazal/ui/lib/styles/search-field-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ComponentProps, use } from "react";
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Schema } from "effect";
-import { toBody } from "../src/body";
-import { Message } from "../src/wire";
+import { toBody } from "../src/messages/body";
+import { Message } from "../src/transport/wire";
 import { BODY_FIXTURES } from "./fixtures/bodies";
 
 const message = (payload: unknown) =>

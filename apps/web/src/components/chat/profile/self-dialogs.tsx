@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Member } from "@avazal/schema/chat/chat";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { StatusDialog } from "@/components/chat/status/status-dialog";
 

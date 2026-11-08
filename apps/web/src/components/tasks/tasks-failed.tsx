@@ -1,7 +1,7 @@
-import { rejectionReason } from "@/chat/surface-errors";
-import { TableAction } from "@/components/tasks/table-action";
-import { TableFrame } from "@/components/tasks/table-frame";
-import { TableMessage } from "@/components/tasks/table-message";
+import { rejectionReason } from "@/chat/surfaces/surface-errors";
+import { TableMessage } from "@/components/tasks/messages/table-message";
+import { TableAction } from "@/components/tasks/table/table-action";
+import { TableFrame } from "@/components/tasks/table/table-frame";
 
 export function TasksFailed({
   error,

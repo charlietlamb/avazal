@@ -1,7 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { chatAccount } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
-import { ChatAccountId } from "@avazal/schema/chat-ids";
+import { ChatAccountId } from "@avazal/schema/chat/ids";
 import { and, eq, ne } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 

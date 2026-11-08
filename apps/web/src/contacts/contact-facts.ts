@@ -1,4 +1,4 @@
-import type { ContactDetail } from "@avazal/schema/contacts";
+import type { ContactDetail } from "@avazal/schema/contacts/contacts";
 import { messageTime, typicalReply } from "@/mail/mail-time";
 
 const capitalize = (text: string) =>

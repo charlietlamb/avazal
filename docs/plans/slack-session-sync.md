@@ -78,7 +78,7 @@ throwaway harnesses.
 ## What already carries over
 
 - `PUT /v1/chat/workspaces/:workspaceId/followed-threads` and
-  `packages/chat-sync/src/services/chat-followed-threads.ts` are transport
+  `packages/chat-sync/src/services/surfaces/chat-followed-threads.ts` are transport
   agnostic. The controller is the only part that changes.
 - The in-page reader (paginate `subscriptions.thread.getTimestamps`, map to the
   snapshot, drop zero `last_read`) is small and the same in every host.

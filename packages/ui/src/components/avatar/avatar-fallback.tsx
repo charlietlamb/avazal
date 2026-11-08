@@ -1,4 +1,7 @@
-import { AVATAR_TONE, type AvatarTone } from "@avazal/ui/lib/avatar-styles";
+import {
+  AVATAR_TONE,
+  type AvatarTone,
+} from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 

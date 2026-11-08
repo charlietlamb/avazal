@@ -1,17 +1,17 @@
+import { noticeFeed } from "@avazal/schema/chat/notices/feed";
 import {
   type Notice,
   noticeAction,
   rememberShown,
-} from "@avazal/schema/notice";
-import { noticeFeed } from "@avazal/schema/notice-feed";
+} from "@avazal/schema/chat/notices/notice";
 import { useRouter } from "@tanstack/react-router";
 import { Effect, Fiber, Schema, Stream } from "effect";
 import { useEffect, useEffectEvent } from "react";
 import { chatNotifier, showBrowserNotice } from "@/chat/notify";
-import { showChatReminder } from "@/components/chat/chat-toasts";
-import { desktop } from "@/lib/desktop";
-import { storedSchema } from "@/lib/stored-schema";
-import { windowAttended } from "@/lib/window-attention";
+import { showChatReminder } from "@/components/chat/feedback/chat-toasts";
+import { desktop } from "@/lib/desktop/desktop";
+import { windowAttended } from "@/lib/desktop/window-attention";
+import { storedSchema } from "@/lib/storage/stored-schema";
 
 const NOTICES_URL = "/v1/notices/events";
 const WAKE_EVENTS = ["online", "focus", "pageshow"] as const;

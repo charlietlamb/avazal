@@ -3,7 +3,7 @@ import {
   DRAFT_SETTINGS_STATES,
   type DraftSettingsFixture,
 } from "@/components/dev/dev-states";
-import { DraftSettingsPreview } from "@/components/dev/draft-settings-preview";
+import { DraftSettingsPreview } from "@/components/dev/settings/draft-settings-preview";
 
 const isState = (value: unknown): value is DraftSettingsFixture =>
   DRAFT_SETTINGS_STATES.some((state) => state === value);

@@ -1,4 +1,7 @@
-import { TabContext, TabsContext } from "@avazal/ui/lib/tabs-styles";
+import {
+  TabContext,
+  TabsContext,
+} from "@avazal/ui/lib/styles/navigation/tabs-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

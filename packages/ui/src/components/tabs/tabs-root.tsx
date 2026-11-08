@@ -4,7 +4,7 @@ import {
   type TabsLook,
   type TabsSize,
   type TabsVariant,
-} from "@avazal/ui/lib/tabs-styles";
+} from "@avazal/ui/lib/styles/navigation/tabs-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

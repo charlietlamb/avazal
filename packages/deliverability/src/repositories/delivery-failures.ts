@@ -1,12 +1,12 @@
-import { mailScope } from "@avazal/crypto/scope";
-import { sealedTable } from "@avazal/crypto/sealed-table";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { mailScope } from "@avazal/crypto/scopes/scope";
+import { sealedTable } from "@avazal/crypto/sealing/sealed-table";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailDeliveryFailure } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { DeliveryFailure } from "../domain/records";
+import { DeliveryFailure } from "../domain/dns/records";
 
 export interface DeliveryFailuresShape {
   readonly forSentMessages: (

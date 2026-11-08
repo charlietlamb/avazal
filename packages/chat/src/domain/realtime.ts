@@ -1,9 +1,9 @@
-import { Presence } from "@avazal/schema/chat";
+import { Presence } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 
 export const CHAT_REALTIME_CHANNEL = "chat_realtime";

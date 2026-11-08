@@ -4,7 +4,7 @@ import type {
   RejectionReason,
   SlotRequest,
   SlotResult,
-} from "@avazal/schema/scheduling";
+} from "@avazal/schema/calendar/scheduling";
 import {
   type Busy,
   type BusyWeight,

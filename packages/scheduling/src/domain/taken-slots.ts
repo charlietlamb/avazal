@@ -1,5 +1,5 @@
-import type { ProposedSlot } from "@avazal/schema/mail-ai";
-import type { Interval } from "@avazal/schema/scheduling";
+import type { Interval } from "@avazal/schema/calendar/scheduling";
+import type { ProposedSlot } from "@avazal/schema/mail/ai";
 import { covers } from "./interval";
 
 export const takenSlots = (

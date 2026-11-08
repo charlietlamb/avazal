@@ -2,7 +2,7 @@ import {
   isPaneSummary,
   type PaneSummary,
 } from "@avazal/schema/refs/object-summary";
-import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import {
   type ComponentProps,
   type KeyboardEvent,
@@ -10,7 +10,10 @@ import {
   useEffect,
   useState,
 } from "react";
-import { findTrigger, type TriggerMatch } from "@/chat/composer/autocomplete";
+import {
+  findTrigger,
+  type TriggerMatch,
+} from "@/chat/composer/mentions/autocomplete";
 import { ObjectSuggestion } from "@/components/chat/composer/suggestions/object-suggestion";
 import { objectKind } from "@/objects/object-kinds";
 import { useObjectSearch } from "@/search/use-object-search";

@@ -1,7 +1,10 @@
-import { decodeNoticeCursor } from "@avazal/chat/notice-cursor";
-import { Notices } from "@avazal/chat/notices";
-import { AvazalApi } from "@avazal/schema/avazal-api";
-import { encodeNoticeFrame, NOTICE_EVENT } from "@avazal/schema/notice";
+import { decodeNoticeCursor } from "@avazal/chat/domain/notices/notice-cursor";
+import { Notices } from "@avazal/chat/services/notices";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import {
+  encodeNoticeFrame,
+  NOTICE_EVENT,
+} from "@avazal/schema/chat/notices/notice";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
 import { Effect, Stream } from "effect";

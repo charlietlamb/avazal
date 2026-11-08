@@ -1,24 +1,24 @@
 import { useForm, useStore } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { SurfacesBackendContext } from "@/chat/surfaces-backend";
+import { SurfacesBackendContext } from "@/chat/surfaces/surfaces-backend";
 import {
   ChatDirectoryContext,
   useChatDirectory,
-} from "@/components/chat/chat-context";
-import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
-import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
+} from "@/components/chat/shell/chat-context";
+import { fixtureSurfacesBackend } from "@/components/dev/chat/backends/chat-surfaces-backend";
+import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat/fixtures/chat-fixture-board";
 import {
   PILOT_MARKDOWN,
   SLACK_CANVAS_MARKDOWN,
   TYPOGRAPHY_MARKDOWN,
 } from "@/components/dev/files-fixtures";
-import { CanvasDocumentView } from "@/documents/canvas-document-view";
-import { CanvasOutline } from "@/documents/canvas-outline";
-import type { DocumentMode } from "@/documents/document-editors";
-import { DocumentModeSwitch } from "@/documents/document-mode-switch";
-import { DocumentReader } from "@/documents/document-reader";
-import { FileDocumentView } from "@/documents/file-document-view";
+import { CanvasDocumentView } from "@/documents/canvas/canvas-document-view";
+import { CanvasOutline } from "@/documents/canvas/canvas-outline";
+import type { DocumentMode } from "@/documents/document/document-editors";
+import { DocumentModeSwitch } from "@/documents/document/document-mode-switch";
+import { DocumentReader } from "@/documents/document/document-reader";
+import { FileDocumentView } from "@/documents/files/file-document-view";
 
 type Sample = "pilot" | "slack" | "typography";
 

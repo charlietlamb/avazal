@@ -1,5 +1,5 @@
-import type { MessagePart } from "@avazal/gmail/wire";
-import type { Gap, SenderOverride } from "@avazal/schema/mail-ai";
+import type { MessagePart } from "@avazal/gmail/transport/wire";
+import type { Gap, SenderOverride } from "@avazal/schema/mail/ai";
 import type { Duration } from "effect";
 import type { InlineImage } from "./mime";
 

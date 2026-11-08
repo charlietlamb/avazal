@@ -1,13 +1,16 @@
 import { expect, test } from "bun:test";
-import { CalendarList, EventsList } from "@avazal/calendar/calendar-wire";
+import {
+  CalendarList,
+  EventsList,
+} from "@avazal/calendar/domain/calendar-wire";
+import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import {
   HistoryList,
   Message,
   MessageList,
   Profile,
   SendAsList,
-} from "@avazal/gmail/wire";
-import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
+} from "@avazal/gmail/transport/wire";
 import { Effect, type Schema } from "effect";
 import { compare, type Drift, getJson, report } from "./compare";
 

@@ -1,5 +1,5 @@
-import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
-import { slackViewParams } from "@avazal/slack/list-view-writes";
+import type { SlackListViewWrite } from "@avazal/schema/desktop/slack-list-views";
+import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { expectNoShift, recordShifts, syntheticClick } from "../layout-shift";

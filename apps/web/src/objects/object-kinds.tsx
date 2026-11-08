@@ -1,11 +1,11 @@
-import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import type { CalendarEventView } from "@avazal/schema/calendar/api";
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import type {
   ObjectSummary,
   SummaryOf,
 } from "@avazal/schema/refs/object-summary";
-import { formatLocalDay } from "@avazal/ui/lib/format-date";
-import { weekdayClock, weekStamp } from "@avazal/ui/lib/time-label";
+import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
+import { weekdayClock, weekStamp } from "@avazal/ui/lib/time/time-label";
 import {
   CalendarBlankIcon,
   ChatCircleIcon,
@@ -19,8 +19,8 @@ import {
   PaperclipIcon,
   UserIcon,
 } from "@phosphor-icons/react";
-import { localDateFromKey } from "@/calendar/calendar-layout";
-import { displaySubject } from "@/mail/thread-row-text";
+import { localDateFromKey } from "@/calendar/layout/calendar-layout";
+import { displaySubject } from "@/mail/threads/thread-row-text";
 
 type Tag = ObjectSummary["_tag"];
 

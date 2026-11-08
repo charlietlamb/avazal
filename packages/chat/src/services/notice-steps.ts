@@ -1,14 +1,17 @@
-import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat";
-import { toWorkspaceId } from "@avazal/schema/chat-ids";
-import type { Notice } from "@avazal/schema/notice";
+import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat/chat";
+import { toWorkspaceId } from "@avazal/schema/chat/ids";
+import type { Notice } from "@avazal/schema/chat/notices/notice";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect, Option, Ref } from "effect";
-import { encodeNoticeCursor, type NoticeCursor } from "../domain/notice-cursor";
-import type { NoticeLog } from "../domain/notice-log";
+import {
+  encodeNoticeCursor,
+  type NoticeCursor,
+} from "../domain/notices/notice-cursor";
+import type { NoticeLog } from "../domain/notices/notice-log";
 import type { ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
-import type { NoticeReadsShape } from "../repositories/notice-reads";
-import type { Viewer } from "../repositories/viewer";
+import type { Viewer } from "../repositories/db/viewer";
+import type { NoticeReadsShape } from "../repositories/notices/notice-reads";
 import { messageNotice, reminderNotice } from "./notice-build";
 
 export interface NoticeEnvelope {

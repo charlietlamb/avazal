@@ -1,6 +1,6 @@
 import type { JobQueueError } from "@avazal/jobs";
-import type { EventThread } from "@avazal/schema/calendar-api";
-import type { MailAccountId } from "@avazal/schema/mail-events";
+import type { EventThread } from "@avazal/schema/calendar/api";
+import type { MailAccountId } from "@avazal/schema/mail/events";
 import type { Session } from "@avazal/schema/principal";
 import { Context, type Effect, type Option } from "effect";
 

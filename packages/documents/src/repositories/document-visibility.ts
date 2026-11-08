@@ -1,4 +1,4 @@
-import { ownedBy } from "@avazal/chat/viewer";
+import { ownedBy } from "@avazal/chat/repositories/db/viewer";
 import { chatAccount, documentBinding } from "@avazal/db/schema";
 import type { Member } from "@avazal/schema/principal";
 import { and, eq, exists, type SQL } from "drizzle-orm";

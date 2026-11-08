@@ -1,7 +1,7 @@
-import { AttachmentStore } from "@avazal/mail/attachment-store";
-import { ReceivedAttachments } from "@avazal/mail/received-attachments";
-import { attachmentKey } from "@avazal/schema/attachment";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { AttachmentStore } from "@avazal/mail/services/attachments/attachment-store";
+import { ReceivedAttachments } from "@avazal/mail/services/attachments/received-attachments";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { attachmentKey } from "@avazal/schema/mail/content/attachment";
 import { CurrentMember } from "@avazal/schema/principal";
 import {
   HttpApiBuilder,

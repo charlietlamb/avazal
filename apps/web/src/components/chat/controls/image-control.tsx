@@ -1,5 +1,5 @@
 import type { ControlProps } from "@/components/chat/controls/control-props";
-import { ThumbImage } from "@/components/chat/thumb-image";
+import { ThumbImage } from "@/components/chat/media/thumb-image";
 
 export function ImageControl({ control }: ControlProps<"image">) {
   return (

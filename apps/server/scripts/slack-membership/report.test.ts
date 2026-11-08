@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
+import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
 import {
   churn,
   type Sources,

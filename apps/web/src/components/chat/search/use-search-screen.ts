@@ -1,17 +1,17 @@
-import type { SearchType } from "@avazal/schema/chat-search-api";
+import type { SearchType } from "@avazal/schema/chat/api/search";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { patchChatSearch } from "@/chat/chat-search-patches";
-import { useDirectoryBackend } from "@/chat/directory-backend";
-import { chatSearchQuery } from "@/chat/directory-queries";
+import { useDirectoryBackend } from "@/chat/directory/directory-backend";
+import { chatSearchQuery } from "@/chat/directory/directory-queries";
+import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import {
   NO_FILTERS,
   type SearchFilters,
   searchInput,
-} from "@/chat/search-filters";
-import { placeholderSearch } from "@/chat/search-placeholder";
-import { useChatDirectory } from "@/components/chat/chat-context";
+} from "@/chat/search/search-filters";
+import { placeholderSearch } from "@/chat/search/search-placeholder";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function useSearchScreen({
   query,

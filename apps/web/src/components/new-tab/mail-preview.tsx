@@ -1,11 +1,11 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   PREVIEW,
   PREVIEW_TEXT,
   PREVIEW_TITLE,
 } from "@/components/new-tab/recent-card";
-import { displaySubject } from "@/mail/thread-row-text";
+import { displaySubject } from "@/mail/threads/thread-row-text";
 
 export function MailPreview({
   detail,

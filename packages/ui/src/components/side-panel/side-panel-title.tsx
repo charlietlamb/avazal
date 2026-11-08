@@ -1,4 +1,4 @@
-import { SheetTitle } from "@avazal/ui/components/ui/sheet";
+import { SheetTitle } from "@avazal/ui/components/ui/dialog/sheet";
 import type { ReactNode } from "react";
 
 export function SidePanelTitle({ children }: { readonly children: ReactNode }) {

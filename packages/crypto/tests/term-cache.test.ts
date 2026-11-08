@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { makeTermCache } from "../src/term-cache";
+import { makeTermCache } from "../src/scopes/term-cache";
 
 describe("term cache", () => {
   test("stays bounded and keeps recently used entries", () => {

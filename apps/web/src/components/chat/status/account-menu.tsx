@@ -4,36 +4,36 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
-import { preferencesSearch } from "@/chat/chat-search-patches";
-import { isPaused } from "@/chat/dnd-durations";
-import { useChatNavigate } from "@/chat/use-chat-navigate";
-import {
-  useChatDirectory,
-  useServiceLabel,
-} from "@/components/chat/chat-context";
+import { preferencesSearch } from "@/chat/search/chat-search-patches";
+import { isPaused } from "@/chat/view/dnd-durations";
+import { useChatNavigate } from "@/chat/view/use-chat-navigate";
 import {
   type SelfDialog,
   SelfDialogs,
 } from "@/components/chat/profile/self-dialogs";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/shell/chat-context";
 import { ActiveRow } from "@/components/chat/status/active-row";
 import { PauseMenu } from "@/components/chat/status/pause-menu";
 import { StatusField } from "@/components/chat/status/status-field";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
-import { SendTimeDialog } from "@/components/mail/send-time-dialog";
-import { AccountMenuHeader } from "@/components/shell/account-menu-header";
+import { SendTimeDialog } from "@/components/mail/sending/send-time-dialog";
+import { AccountMenuHeader } from "@/components/shell/account/account-menu-header";
 import {
   AccountBellIcon,
   AccountPersonIcon,
-} from "@/components/shell/account-menu-icons";
+} from "@/components/shell/account/account-menu-icons";
 import {
   AccountMenuItems,
   type SidebarUserInfo,
-} from "@/components/shell/account-menu-items";
+} from "@/components/shell/account/account-menu-items";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 type AccountDialog = SelfDialog | "pause";

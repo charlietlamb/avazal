@@ -1,7 +1,7 @@
 import {
   DESKTOP_SCHEME,
   DEV_DESKTOP_SCHEME,
-} from "@avazal/schema/desktop-bridge";
+} from "@avazal/schema/desktop/bridge";
 import { expect, test } from "@playwright/test";
 
 const scheme =

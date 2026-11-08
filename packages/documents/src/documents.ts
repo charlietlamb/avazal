@@ -12,7 +12,7 @@ import type {
   RestoreDocument,
   SaveDocument,
   SaveDocumentDraft,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
 import type { Member } from "@avazal/schema/principal";
 import { Context, type Effect } from "effect";
 export class Documents extends Context.Tag("@avazal/documents/Documents")<

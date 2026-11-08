@@ -1,9 +1,9 @@
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
-import { SettingsLane } from "@/components/settings/settings-lane";
-import { inviteExpiry } from "@/settings/invite-expiry";
-import { invitationRoleLabel } from "@/settings/member-access";
-import type { OrganizationInvitation } from "@/settings/settings-queries";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import type { OrganizationInvitation } from "@/settings/api/settings-queries";
+import { inviteExpiry } from "@/settings/members/invite-expiry";
+import { invitationRoleLabel } from "@/settings/members/member-access";
 
 export function InvitationRow({
   invitation,

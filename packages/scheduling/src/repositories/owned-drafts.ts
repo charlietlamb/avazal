@@ -1,9 +1,12 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft, mailThread } from "@avazal/db/schema";
-import { MailDrafts } from "@avazal/mail/sealed-drafts";
-import { MailThreads } from "@avazal/mail/sealed-tables";
-import type { ProposedSlots, StoredAcceptance } from "@avazal/schema/meeting";
+import { MailDrafts } from "@avazal/mail/repositories/sealing/sealed-drafts";
+import { MailThreads } from "@avazal/mail/repositories/sealing/sealed-tables";
+import type {
+  ProposedSlots,
+  StoredAcceptance,
+} from "@avazal/schema/calendar/meeting";
 import { and, eq } from "drizzle-orm";
 import { type Cause, Effect } from "effect";
 

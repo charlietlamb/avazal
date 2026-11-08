@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Transient } from "@avazal/schema/provider-errors";
+import { Transient } from "@avazal/schema/providers/errors";
 import { Effect, Logger } from "effect";
 import { unreachable } from "../src/http/api-errors";
 

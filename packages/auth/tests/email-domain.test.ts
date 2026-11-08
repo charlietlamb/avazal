@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { joinableDomain } from "../src/email-domain";
+import { joinableDomain } from "../src/organizations/email-domain";
 
 describe("joinableDomain", () => {
   test("returns the work domain of a work email", () => {

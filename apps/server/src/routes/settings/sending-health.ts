@@ -1,8 +1,8 @@
-import { DraftVerdicts } from "@avazal/ai/draft-verdicts";
-import { MailSettings } from "@avazal/ai/mail-settings";
-import { Postmaster } from "@avazal/deliverability/postmaster";
-import { SendingHealth } from "@avazal/deliverability/sending-health";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { DraftVerdicts } from "@avazal/ai/services/drafts/draft-verdicts";
+import { MailSettings } from "@avazal/ai/services/mail-settings";
+import { Postmaster } from "@avazal/deliverability/services/postmaster/postmaster";
+import { SendingHealth } from "@avazal/deliverability/services/sending/sending-health";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";

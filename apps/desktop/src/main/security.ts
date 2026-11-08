@@ -1,5 +1,5 @@
-import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop-bridge";
-import { parseSlackLink } from "@avazal/schema/slack-link";
+import { parseSlackLink } from "@avazal/schema/chat/slack/link";
+import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop/bridge";
 import { app, type Session, shell, type WebContents } from "electron";
 
 const EXTERNAL_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);

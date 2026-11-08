@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import type { ComponentProps } from "react";
 
 export function MediaFailureAction(

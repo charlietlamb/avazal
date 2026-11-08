@@ -1,5 +1,5 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { Task, TaskField } from "@avazal/schema/tasks";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { isTaskDone } from "@/tasks/task-done";
 
 export type TaskSection = "open" | "done";

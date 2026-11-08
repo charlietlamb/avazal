@@ -1,6 +1,6 @@
 import { JobQueue } from "@avazal/jobs";
 import { makeEnqueuer } from "@avazal/jobs/enqueuer";
-import { Transient } from "@avazal/schema/provider-errors";
+import { Transient } from "@avazal/schema/providers/errors";
 import { Context, Effect, Layer } from "effect";
 import {
   deduplicationId,

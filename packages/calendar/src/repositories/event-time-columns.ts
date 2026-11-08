@@ -1,5 +1,5 @@
 import { calendarEvent } from "@avazal/db/schema";
-import { CalendarDate, type EventTime } from "@avazal/schema/calendar";
+import { CalendarDate, type EventTime } from "@avazal/schema/calendar/calendar";
 
 export const storedEventTimeFields = {
   timeKind: calendarEvent.timeKind,

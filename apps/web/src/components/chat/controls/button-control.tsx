@@ -1,4 +1,4 @@
-import { BlockButton } from "@/components/chat/block-button";
+import { BlockButton } from "@/components/chat/blocks/block-button";
 import type { ControlProps } from "@/components/chat/controls/control-props";
 
 export function ButtonControl({ control, id }: ControlProps<"button">) {

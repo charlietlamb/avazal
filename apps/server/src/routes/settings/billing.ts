@@ -1,5 +1,5 @@
-import { Billing } from "@avazal/billing/billing";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { Billing } from "@avazal/billing/ports/billing";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { requirePermission } from "../../http/permit";

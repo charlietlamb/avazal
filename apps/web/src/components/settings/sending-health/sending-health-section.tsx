@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { SendingHealthProvider } from "@/components/settings/sending-health/sending-health-provider";
 import { SendingHealthView } from "@/components/settings/sending-health/sending-health-view";
 import { permissionToast } from "@/errors/connect-copy";
-import { sendingHealthQuery } from "@/settings/settings-queries";
+import { sendingHealthQuery } from "@/settings/api/settings-queries";
+import { useSendingHealthActions } from "@/settings/health/use-sending-health";
 import {
   type ConnectFailure,
   useConnectResultToast,
-} from "@/settings/use-connect-result-toast";
-import { useSendingHealthActions } from "@/settings/use-sending-health";
+} from "@/settings/mailboxes/use-connect-result-toast";
 
 const postmasterResultToast = ({ error }: ConnectFailure) =>
   permissionToast(error, "postmaster");

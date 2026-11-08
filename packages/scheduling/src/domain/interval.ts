@@ -1,4 +1,4 @@
-import type { Interval } from "@avazal/schema/scheduling";
+import type { Interval } from "@avazal/schema/calendar/scheduling";
 
 export const MINUTE = 60_000;
 

@@ -1,4 +1,4 @@
-import { LIST_ROW_LINK } from "@avazal/ui/lib/list-styles";
+import { LIST_ROW_LINK } from "@avazal/ui/lib/styles/navigation/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

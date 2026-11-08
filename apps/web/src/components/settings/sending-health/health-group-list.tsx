@@ -1,11 +1,11 @@
-import type { DomainHealth } from "@avazal/schema/deliverability";
+import type { DomainHealth } from "@avazal/schema/mail/sending/deliverability";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { HealthItemRow } from "@/components/settings/sending-health/health-item-row";
-import { SettingsCard } from "@/components/settings/settings-card";
 import {
   groupItems,
   type HealthGroup,
   openFixItem,
-} from "@/settings/health-view";
+} from "@/settings/health/health-view";
 
 export function HealthGroupList({
   group,

@@ -1,8 +1,8 @@
-import { Availability } from "@avazal/scheduling/availability";
-import { ConfirmMeeting } from "@avazal/scheduling/confirm-meeting";
-import { Holds } from "@avazal/scheduling/holds";
 import { Preferences } from "@avazal/scheduling/preferences";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { Availability } from "@avazal/scheduling/services/availability";
+import { ConfirmMeeting } from "@avazal/scheduling/services/confirm-meeting";
+import { Holds } from "@avazal/scheduling/services/holds";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Option } from "effect";

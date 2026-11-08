@@ -1,7 +1,13 @@
 import { VideoPlayerButton } from "@avazal/ui/components/video-player/video-player-button";
+import {
+  useMedia,
+  useVideoPlayer,
+} from "@avazal/ui/lib/media/video-player-context";
+import {
+  MEDIA_FOCUS,
+  MEDIA_GLYPH,
+} from "@avazal/ui/lib/media/video-player-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import { useMedia, useVideoPlayer } from "@avazal/ui/lib/video-player-context";
-import { MEDIA_FOCUS, MEDIA_GLYPH } from "@avazal/ui/lib/video-player-styles";
 import { SpeakerHighIcon, SpeakerSlashIcon } from "@phosphor-icons/react";
 import type { KeyboardEvent, PointerEvent } from "react";
 

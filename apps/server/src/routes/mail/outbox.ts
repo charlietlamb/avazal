@@ -1,7 +1,7 @@
-import { SendUndo } from "@avazal/ai/send-undo";
-import { Outbox } from "@avazal/mail/outbox";
-import { scheduledSend } from "@avazal/mail/outbox-domain";
-import { AvazalApi } from "@avazal/schema/avazal-api";
+import { SendUndo } from "@avazal/ai/services/compose/send-undo";
+import { scheduledSend } from "@avazal/mail/domain/outbox/outbox";
+import { Outbox } from "@avazal/mail/services/outbox/outbox";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";

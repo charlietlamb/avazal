@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { dataTableView } from "./data-table-view";
-import { slackBlocks } from "./slack-blocks";
+import { slackBlocks } from "./slack/slack-blocks";
 
 test("sorts raw numbers numerically, filters every cell and clamps a stale page", () => {
   const [block] = slackBlocks([

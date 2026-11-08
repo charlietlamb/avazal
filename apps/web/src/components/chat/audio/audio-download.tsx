@@ -1,8 +1,8 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
-import { AudioPlayer } from "@avazal/ui/components/audio-player";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import { AudioPlayer } from "@avazal/ui/components/audio-player/audio-player";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { downloadHref } from "@/chat/download-href";
-import { fileLinkAttributes } from "@/chat/file-links";
+import { downloadHref } from "@/chat/media/download-href";
+import { fileLinkAttributes } from "@/chat/media/file-links";
 
 export function AudioDownload({
   file,

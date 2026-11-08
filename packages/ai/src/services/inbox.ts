@@ -1,32 +1,32 @@
-import { ReceivedAttachment } from "@avazal/schema/attachment";
-import type { InboxPage } from "@avazal/schema/inbox-api";
 import type {
   SenderOverrideRequest,
   ThreadDetail,
-} from "@avazal/schema/mail-ai";
-import { toMailAccountId } from "@avazal/schema/mail-events";
+} from "@avazal/schema/mail/ai";
+import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { ReceivedAttachment } from "@avazal/schema/mail/content/attachment";
+import { toMailAccountId } from "@avazal/schema/mail/events";
+import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import type { Session } from "@avazal/schema/principal";
-import type { Transient } from "@avazal/schema/provider-errors";
-import { parseAddress } from "@avazal/schema/recipient";
+import type { Transient } from "@avazal/schema/providers/errors";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { displayName } from "../domain/address";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
+import { isFromOwner } from "../domain/facts/stored-facts";
+import { rescuedThreadIds, rescueSince } from "../domain/labels/spam-rescue";
+import { waitingSince } from "../domain/labels/tabs";
 import { sortProgress } from "../domain/sort-progress";
-import { rescuedThreadIds, rescueSince } from "../domain/spam-rescue";
-import { isFromOwner } from "../domain/stored-facts";
-import { waitingSince } from "../domain/tabs";
 import {
   type InboxView,
   inboxRows,
   shownThreadRow,
 } from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";
-import { ComposeStore } from "../repositories/compose-store";
-import { DraftStore } from "../repositories/draft-store";
-import { LabelStore } from "../repositories/label-store";
-import type { StoredMessage } from "../repositories/message-facts";
-import { AiQueue, enqueueAiJobs } from "./ai-queue";
-import { makeThreadDraft } from "./thread-draft";
+import { ComposeStore } from "../repositories/compose/compose-store";
+import { DraftStore } from "../repositories/drafts/draft-store";
+import type { StoredMessage } from "../repositories/facts/message-facts";
+import { LabelStore } from "../repositories/labels/label-store";
+import { makeThreadDraft } from "./drafts/thread-draft";
+import { AiQueue, enqueueAiJobs } from "./queue/ai-queue";
 
 export interface InboxShape {
   readonly page: (

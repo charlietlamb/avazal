@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import {
   ChipCloseGlyph,
   ToolSearchGlyph,
-} from "@/components/tasks/sheet-icons";
+} from "@/components/tasks/table/sheet-icons";
 import { TOOL } from "@/components/tasks/tool-class";
 
 export function TasksSearch({

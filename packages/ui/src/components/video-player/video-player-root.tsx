@@ -1,16 +1,16 @@
 import {
   toggleFullscreen,
   useFullscreen,
-} from "@avazal/ui/hooks/use-fullscreen";
-import { usePlayerKeys } from "@avazal/ui/hooks/use-player-keys";
-import { usePointerActivity } from "@avazal/ui/hooks/use-pointer-activity";
-import { mediaActions } from "@avazal/ui/lib/media-actions";
-import { createMediaStore } from "@avazal/ui/lib/media-store";
-import { cn } from "@avazal/ui/lib/utils";
+} from "@avazal/ui/hooks/media/use-fullscreen";
+import { usePlayerKeys } from "@avazal/ui/hooks/media/use-player-keys";
+import { usePointerActivity } from "@avazal/ui/hooks/media/use-pointer-activity";
+import { mediaActions } from "@avazal/ui/lib/media/media-actions";
+import { createMediaStore } from "@avazal/ui/lib/media/media-store";
 import {
   VideoPlayerContext,
   type VideoPlayerValue,
-} from "@avazal/ui/lib/video-player-context";
+} from "@avazal/ui/lib/media/video-player-context";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   type CSSProperties,
   type ReactNode,

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { ListItems, SurfaceFileInfo } from "@avazal/slack/surfaces";
-import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";
+import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
+import { ListItems, SurfaceFileInfo } from "@avazal/slack/schemas/surfaces";
 import { Effect } from "effect";
 import { compare, report } from "./compare";
 import {

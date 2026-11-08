@@ -4,7 +4,7 @@ import {
   type InvitationSummary,
 } from "@/components/invites/invitation-details";
 import { InvitationProblemCard } from "@/components/invites/invitation-problem-card";
-import { useInvitation } from "@/settings/use-invitation";
+import { useInvitation } from "@/settings/members/use-invitation";
 
 const NOOP = () => undefined;
 

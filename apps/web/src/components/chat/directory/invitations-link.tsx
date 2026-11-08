@@ -1,10 +1,10 @@
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
-import { useOpenLink } from "@/chat/provider-links";
+import { useOpenLink } from "@/chat/connect/provider-links";
+import { ArrowOutIcon } from "@/components/chat/chat-icons";
 import {
   useChatDirectory,
   useServiceLabel,
-} from "@/components/chat/chat-context";
-import { ArrowOutIcon } from "@/components/chat/chat-icons";
+} from "@/components/chat/shell/chat-context";
 
 export function InvitationsLink() {
   const { workspaceId } = useChatDirectory();

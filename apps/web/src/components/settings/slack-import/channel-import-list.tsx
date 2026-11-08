@@ -1,15 +1,15 @@
-import type { ImportMode } from "@avazal/schema/chat";
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import { List } from "@avazal/ui/components/list";
-import { SearchField } from "@avazal/ui/components/search-field";
-import { Switch } from "@avazal/ui/components/switch";
+import type { ImportMode } from "@avazal/schema/chat/chat";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { Switch } from "@avazal/ui/components/inputs/switch";
+import { List } from "@avazal/ui/components/list/list";
+import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useState } from "react";
 import { SearchIcon } from "@/components/chat/chat-icons";
-import { JoinButton } from "@/components/chat/directory/join-button";
-import { OptionSelect } from "@/components/settings/option-select";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsLane } from "@/components/settings/settings-lane";
+import { JoinButton } from "@/components/chat/directory/channels/join-button";
+import { OptionSelect } from "@/components/settings/forms/option-select";
+import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
   CHANNEL_FILTER_LABELS,
   CHANNEL_FILTERS,
@@ -17,8 +17,8 @@ import {
   channelDescription,
   channelMatches,
   emptyChannelsMessage,
-} from "@/settings/channel-import-view";
-import type { ChannelRow } from "@/settings/slack-import-rows";
+} from "@/settings/slack-import/channel-import-view";
+import type { ChannelRow } from "@/settings/slack-import/slack-import-rows";
 
 const LOADING_ROWS = 4;
 

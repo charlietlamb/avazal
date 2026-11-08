@@ -164,7 +164,7 @@ organization({
 }),
 ```
 
-`apps/web/src/lib/auth-client.ts`
+`apps/web/src/lib/auth/auth-client.ts`
 
 ```ts
 organizationClient({ ac, roles }),
@@ -183,7 +183,7 @@ organizationClient({ ac, roles }),
 
 One service resolves the member, and one pair of handlers reacts to joins and departures, whichever path they came through.
 
-`packages/auth/src/membership.ts`
+`packages/auth/src/membership/membership.ts`
 
 ```ts
 export interface MembershipShape {
@@ -197,7 +197,7 @@ export class Membership extends Context.Tag("@avazal/auth/Membership")<Membershi
 - **`resolve`** is `lookup`, falling back to today's heal path: last active org, then first membership, then auto-join, then create. Better Auth's `createOrganization` and `addMember` already return the member, so this needs no extra query.
 - **Ensure runs on first use, not at session creation.** It moves out of `session.create.before` and into `Authentication`, so a Slack Connect guest who signs in to open a card doesn't get an empty workspace.
 
-`packages/auth/src/membership-hooks.ts`
+`packages/auth/src/membership/membership-hooks.ts`
 
 ```ts
 const refuseSelf = async (target: { readonly userId: string }) => {
@@ -217,7 +217,7 @@ export const membershipHooks = (lifecycle: MemberLifecycle) => ({
 }) satisfies OrganizationOptions["organizationHooks"];
 ```
 
-`packages/auth/src/membership-plugin.ts (leave has no org hook)`
+`packages/auth/src/membership/membership-plugin.ts (leave has no org hook)`
 
 ```ts
 hooks: { after: [{
@@ -511,17 +511,17 @@ const fromHeaders = Effect.fn("Authentication.fromHeaders")(function* (headers: 
 ## File layout
 
 ```ts
-packages/ids/src/prefixes.ts                       + grt, aev
+packages/schema/src/ids/prefixes.ts                       + grt, aev
 packages/schema/src/principal.ts                   ids, Owner, Session, Member, Agent, Guest, tags, both middlewares
 packages/schema/src/mail-ids.ts                    MailAccountId (moved), MailThreadId, CalendarEventId
 packages/schema/src/access/org-permissions.ts      OrganizationRole, statements, ac, roles, permits, parseOrganizationRole
 packages/schema/src/access/object-ref.ts           ShareableRef, GuardedRef, Grantee
 packages/schema/src/access/level.ts                Level, LevelOrder, atLeast, highest, lowest, actionLevel
 packages/schema/src/access-api.ts                  AccessApi, SharedApi
-packages/auth/src/membership.ts                    Membership (lookup, resolve)
-packages/auth/src/membership-hooks.ts              refuseSelf, membershipHooks
-packages/auth/src/membership-plugin.ts             leave after-hook
-packages/auth/src/member-lifecycle.ts              MemberLifecycle (joined, gone, refuseExisting)
+packages/auth/src/membership/membership.ts                    Membership (lookup, resolve)
+packages/auth/src/membership/membership-hooks.ts              refuseSelf, membershipHooks
+packages/auth/src/membership/membership-plugin.ts             leave after-hook
+packages/auth/src/membership/member-lifecycle.ts              MemberLifecycle (joined, gone, refuseExisting)
 packages/access/src/domain/errors.ts               NotVisible, NotPermitted, GrantNotFound, InvalidGrantee
 packages/access/src/policy.ts                      ObjectPolicy, Policies, ObjectPolicies, policyFor
 packages/access/src/access.ts                      Access

@@ -1,5 +1,5 @@
 import { dedupHash } from "@avazal/jobs/dedup-hash";
-import { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
+import { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
 import { Schema } from "effect";
 
 export const BackfillPhase = Schema.Literal("headers", "spam", "sentBodies");

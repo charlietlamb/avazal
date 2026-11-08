@@ -6,14 +6,14 @@ import {
   PILOT_ID,
   PILOT_MARKDOWN,
 } from "@/components/dev/files-fixtures";
+import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
-import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
-import type { DocumentMode } from "@/documents/document-editors";
-import { DocumentHeader } from "@/documents/document-header";
-import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
-import { FileDocumentView } from "@/documents/file-document-view";
-import { fileAncestors } from "@/documents/file-tree";
-import { FilesScreen } from "@/documents/files-screen";
+import type { DocumentMode } from "@/documents/document/document-editors";
+import { DocumentHeader } from "@/documents/document/document-header";
+import { DocumentSaveIndicator } from "@/documents/document/document-save-indicator";
+import { FileDocumentView } from "@/documents/files/file-document-view";
+import { fileAncestors } from "@/documents/files/file-tree";
+import { FilesScreen } from "@/documents/files/files-screen";
 
 export const Route = createFileRoute("/dev/files")({
   component: DevFiles,

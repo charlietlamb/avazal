@@ -1,7 +1,7 @@
-import { Input } from "@avazal/ui/components/input";
-import { Textarea } from "@avazal/ui/components/textarea";
+import { Input } from "@avazal/ui/components/inputs/input";
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { cn } from "@avazal/ui/lib/utils";
-import { useActionScope } from "@/components/chat/block-actions";
+import { useActionScope } from "@/components/chat/blocks/block-actions";
 import type { ControlProps } from "@/components/chat/controls/control-props";
 
 const INPUT_TYPE = {

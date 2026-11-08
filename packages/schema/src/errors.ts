@@ -1,7 +1,7 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { ChatProviderId } from "./chat-ids";
-import { Capability } from "./deliverability";
+import { ChatProviderId } from "./chat/ids";
+import { Capability } from "./mail/sending/deliverability";
 
 const messageOr = (fallback: string) =>
   Schema.optionalWith(Schema.String, { default: () => fallback });

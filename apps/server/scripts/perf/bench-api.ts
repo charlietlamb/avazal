@@ -1,11 +1,11 @@
 import { contactsList } from "@avazal/contacts/bench/contacts-list";
 import { contactsSearch } from "@avazal/contacts/bench/contacts-search";
-import { GmailFake } from "@avazal/gmail-fake";
-import { seedHoldDraft } from "@avazal/scheduling/hold-seed";
-import { DAY, MINUTE, QUARTER } from "@avazal/scheduling/interval";
+import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { DAY, MINUTE, QUARTER } from "@avazal/scheduling/domain/interval";
+import { seedHoldDraft } from "@avazal/scheduling/testing/holds/hold-seed";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "../../tests/api-client";
-import { connectWithCalendar } from "../../tests/worker-harness";
+import { connectWithCalendar } from "../../tests/worker/worker-harness";
 import { percentile } from "./percentile";
 
 const WARMUP = 30;

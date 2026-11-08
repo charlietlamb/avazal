@@ -1,5 +1,8 @@
 import type { AuthInstance } from "@avazal/auth";
-import { ErrorResponseSchema, HealthResponseSchema } from "@avazal/schema/api";
+import {
+  ErrorResponseSchema,
+  HealthResponseSchema,
+} from "@avazal/schema/api/api";
 import { json } from "../http/json";
 import type { ApiHandler } from "./api";
 import { type ErrorUrlOf, handleAuth } from "./auth/handler";

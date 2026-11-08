@@ -1,12 +1,15 @@
-import { Button } from "@avazal/ui/components/button";
-import { List } from "@avazal/ui/components/list";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { SettingsLane } from "@/components/settings/settings-lane";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { overrideLabel, type SenderRuleRow } from "@/settings/sender-rules";
+import {
+  overrideLabel,
+  type SenderRuleRow,
+} from "@/settings/health/sender-rules";
 
 export function SenderRuleLine({
   action,

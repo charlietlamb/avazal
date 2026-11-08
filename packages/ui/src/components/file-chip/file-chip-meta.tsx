@@ -1,7 +1,7 @@
 import {
   FILE_CHIP_META,
   FileChipContext,
-} from "@avazal/ui/lib/file-chip-styles";
+} from "@avazal/ui/lib/styles/file-chip-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ComponentProps, use } from "react";
 

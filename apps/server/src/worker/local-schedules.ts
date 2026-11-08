@@ -1,10 +1,10 @@
-import { CalendarJobs } from "@avazal/calendar/calendar-jobs";
-import { ChatJobs } from "@avazal/chat-sync/chat-jobs";
+import { CalendarJobs } from "@avazal/calendar/services/calendar-jobs";
+import { ChatJobs } from "@avazal/chat-sync/services/chat-jobs";
 import type { JobQueueError } from "@avazal/jobs";
-import { KeyLifecycle } from "@avazal/keys/key-lifecycle";
-import { MailJobs } from "@avazal/mail/mail-jobs";
-import type { Transient } from "@avazal/schema/provider-errors";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
+import type { Transient } from "@avazal/schema/providers/errors";
 import { Config, Duration, Effect, Layer, Schedule } from "effect";
+import { KeyLifecycle } from "@/keys/key-lifecycle";
 
 export const LocalSchedulesLive = Layer.scopedDiscard(
   Effect.gen(function* () {

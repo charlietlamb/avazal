@@ -1,4 +1,4 @@
-import { parseSlackLink } from "../../slack-link";
+import { parseSlackLink } from "../../chat/slack/link";
 import type { ObjectRef } from "../object-ref";
 import { httpsUrl } from "./url";
 

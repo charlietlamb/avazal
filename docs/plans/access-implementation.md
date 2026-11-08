@@ -7,7 +7,7 @@ Build plan for docs/plans/access.md.
 - Read docs/plans/access.md first.
 - Then read skills: effect, effect-composition, effect-service-design, code-standards, repo-hygiene, repo-map.
 - Codebase conventions win over skills: Context.Tag + Layer.effect, Schema.TaggedError without status, Effect.fn spans.
-- Canonical files: packages/mail/src/services/outbox.ts, packages/schema/src/organization.ts, apps/server/src/routes/mail/outbox-errors.ts, apps/server/tests/organization.integration.test.ts.
+- Canonical files: packages/mail/src/services/outbox/outbox.ts, packages/schema/src/organization.ts, apps/server/src/routes/mail/outbox-errors.ts, apps/server/tests/auth/organization.integration.test.ts.
 - No // comments, no any, no casts except the single policyFor cast, explicit types, subpath exports, no barrels, bun + bun:test.
 - Done only when bun run lint, bun run typecheck, bun run knip, bun test for touched packages and bun run test:integration (if DB touched) pass.
 - Commit only own paths (git add -N new files, git commit -- <paths>), plain message, no attribution trailers, never --no-verify, no push, never commit .infisical.yaml/.openlogs/.env*.

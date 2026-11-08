@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Duration } from "effect";
-import { budgetOf, pageLimit, retriesSafely } from "../src/tiers";
+import { budgetOf, pageLimit, retriesSafely } from "../src/transport/tiers";
 
 test("unlisted history and replies each get one call a minute", () => {
   const history = budgetOf("conversations.history", false);

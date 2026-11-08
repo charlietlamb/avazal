@@ -1,4 +1,7 @@
-import { type BadgeLook, badgeClass } from "@avazal/ui/lib/badge-styles";
+import {
+  type BadgeLook,
+  badgeClass,
+} from "@avazal/ui/lib/styles/buttons/badge-styles";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 

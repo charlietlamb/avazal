@@ -1,17 +1,17 @@
-import { plural } from "@avazal/ui/lib/plural";
-import { shortAge } from "@avazal/ui/lib/time-label";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { shortAge } from "@avazal/ui/lib/time/time-label";
 import { useQuery } from "@tanstack/react-query";
-import { messagesQuery } from "@/chat/chat-queries";
-import type { RecentPlace } from "@/command-menu/recent-places";
+import { messagesQuery } from "@/chat/data/chat-queries";
+import type { RecentPlace } from "@/command-menu/recent/recent-places";
 import { ChatPreview, latestLines } from "@/components/new-tab/chat-preview";
 import { DocumentPreview } from "@/components/new-tab/document-preview";
 import { MailPreview } from "@/components/new-tab/mail-preview";
 import { PlacePreview } from "@/components/new-tab/place-preview";
 import { RecentCard } from "@/components/new-tab/recent-card";
 import type { TabView } from "@/components/tabs/tab-views";
-import { documentQuery } from "@/documents/documents-queries";
-import { threadQuery } from "@/mail/mail-queries";
-import { recentPlaceKind } from "@/tabs/recent-place-kind";
+import { documentQuery } from "@/documents/api/documents-queries";
+import { threadQuery } from "@/mail/data/mail-queries";
+import { recentPlaceKind } from "@/tabs/store/recent-place-kind";
 import {
   type ChatTab,
   type DocumentTab,
@@ -19,7 +19,7 @@ import {
   isDocumentTab,
   isThreadTab,
   type ThreadTab,
-} from "@/tabs/tab-schema";
+} from "@/tabs/store/tab-schema";
 
 const PLACE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   drafts: "Emails you haven't sent yet",

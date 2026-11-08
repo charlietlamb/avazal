@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import type { ChatJob } from "@avazal/chat/jobs";
+import type { ChatJob } from "@avazal/chat/domain/jobs";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat/ids";
 import { Duration } from "effect";
 import {
   deduplicationKey,

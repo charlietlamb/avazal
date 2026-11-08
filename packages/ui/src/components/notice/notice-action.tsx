@@ -1,9 +1,9 @@
-import { Button } from "@avazal/ui/components/button";
+import { Button } from "@avazal/ui/components/buttons/button";
 import {
   NOTICE_VARIANT,
   NoticeContext,
   type NoticeVariant,
-} from "@avazal/ui/lib/notice-styles";
+} from "@avazal/ui/lib/notifications/notice-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";

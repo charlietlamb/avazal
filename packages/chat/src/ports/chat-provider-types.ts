@@ -1,13 +1,13 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
-import type { SearchHas } from "@avazal/schema/chat-search-api";
+import type { SearchHas } from "@avazal/schema/chat/api/search";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type {
   ListView,
   Task,
   TaskCapabilities,
   TaskField,
-} from "@avazal/schema/tasks";
+} from "@avazal/schema/tasks/tasks";
 import type { Option, Redacted, Stream } from "effect";
 import type { ChatChange, FileSource } from "../domain/changes";
 import type { ChatProviderError } from "../domain/errors";

@@ -1,16 +1,16 @@
-import type { ChatChange } from "@avazal/chat/changes";
-import { ChatDirectory } from "@avazal/chat/chat-directory";
-import type { ChatSession } from "@avazal/chat/chat-provider";
-import { ChatStore } from "@avazal/chat/chat-store";
-import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
-import type { MemberStatus } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { type ChatWriteError, Rejected } from "@avazal/chat/domain/errors";
+import type { ChatSession } from "@avazal/chat/ports/chat-provider";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
+import { ChatDirectory } from "@avazal/chat/repositories/members/chat-directory";
 import type {
   ManualPresence,
   ProfileRequest,
-} from "@avazal/schema/chat-people-api";
-import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
-import type { MemberProfile } from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/api/people";
+import type { MemberProfile } from "@avazal/schema/chat/api/read";
+import type { MemberStatus } from "@avazal/schema/chat/chat";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ProfilePhotoRequest } from "@avazal/schema/chat/profile-photo";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import { deliveredButStale } from "../domain/write-rejection";
@@ -20,7 +20,7 @@ import {
   type WriteError,
   WriteNotFound,
   type Writer,
-} from "./write-context";
+} from "./writes/write-context";
 
 type Write<A> = Effect.Effect<A, WriteError>;
 

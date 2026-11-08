@@ -1,10 +1,13 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
-import { useOpenMedia } from "@/chat/open-media";
-import { ImageAttachment } from "@/components/chat/image-attachment";
-import { ImageGrid } from "@/components/chat/image-grid";
+import type {
+  ChatFile,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
+import { useOpenMedia } from "@/chat/media/open-media";
+import { ImageAttachment } from "@/components/chat/media/image-attachment";
+import { ImageGrid } from "@/components/chat/media/image-grid";
 import { useMessageTarget } from "@/components/chat/message/message-context";
-import { LightboxItem } from "@/components/chat/video/lightbox-item";
-import { MediaLightbox } from "@/components/chat/video/media-lightbox";
+import { LightboxItem } from "@/components/chat/video/stage/lightbox-item";
+import { MediaLightbox } from "@/components/chat/video/stage/media-lightbox";
 
 export function MediaGallery({
   files,

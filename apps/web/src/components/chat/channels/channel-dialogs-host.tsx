@@ -1,29 +1,29 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useNavigate } from "@tanstack/react-router";
 import {
   archiveCopy,
   kickCopy,
   leaveCopy,
   unarchiveCopy,
-} from "@/chat/channel-copy";
+} from "@/chat/channels/channel-copy";
 import {
   closeChannelDialog,
   isSectionDialog,
   useChannelDialog,
-} from "@/chat/channel-dialogs";
-import { detailsSearch } from "@/chat/chat-search-patches";
-import { useChannelActions } from "@/chat/use-channel-actions";
-import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";
-import { BrowseChannelsDialog } from "@/components/chat/channels/browse-channels-dialog";
+} from "@/chat/channels/channel-dialogs";
+import { useChannelActions } from "@/chat/channels/use-channel-actions";
+import { detailsSearch } from "@/chat/search/chat-search-patches";
+import { BrowseChannelsDialog } from "@/components/chat/channels/browse/browse-channels-dialog";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
-import { CreateChannelDialog } from "@/components/chat/channels/create-channel-dialog";
+import { CreateChannelDialog } from "@/components/chat/channels/create/create-channel-dialog";
 import { EditConversationDialog } from "@/components/chat/channels/edit-conversation-dialog";
-import { FeaturedWorkflowsDialog } from "@/components/chat/channels/featured-workflows-dialog";
+import { FeaturedWorkflowsDialog } from "@/components/chat/channels/featured-workflows/featured-workflows-dialog";
+import { AddPeopleDialog } from "@/components/chat/channels/members/add-people-dialog";
 import {
   useChatDirectory,
   useServiceLabel,
-} from "@/components/chat/chat-context";
-import { SidebarSectionDialogs } from "@/components/chat/sidebar-section-dialogs";
+} from "@/components/chat/shell/chat-context";
+import { SidebarSectionDialogs } from "@/components/chat/sidebar/sections/sidebar-section-dialogs";
 
 function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
   const dialog = useChannelDialog();

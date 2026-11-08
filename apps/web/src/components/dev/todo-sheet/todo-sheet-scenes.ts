@@ -1,0 +1,186 @@
+import {
+  DEFAULT_TASK_VIEW,
+  type ListView,
+  type Task,
+  type TaskView,
+  VIEWER,
+} from "@avazal/schema/tasks/tasks";
+import { CELL_CASES } from "@/components/dev/todo-sheet/todo-sheet-cells";
+import {
+  type SheetItem,
+  tasksOf,
+} from "@/components/dev/todo-sheet/todo-sheet-fixture";
+import { MANY, ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
+import { markEdited } from "@/tasks/views/list-views";
+
+type SceneFailure = "none" | "load" | "access" | "save";
+
+export interface TodoSheetScene {
+  readonly comments: "native" | "link" | "pending";
+  readonly failure: SceneFailure;
+  readonly loading: boolean;
+  readonly readOnly: boolean;
+  readonly slackWrites: boolean;
+  readonly tab: string | null;
+  readonly tasks: readonly Task[];
+  readonly view: TaskView;
+  readonly views: readonly ListView[];
+  readonly width: number;
+}
+
+const WIDE = 1176;
+const NARROW = 760;
+
+const BASE: TodoSheetScene = {
+  comments: "native",
+  failure: "none",
+  loading: false,
+  readOnly: false,
+  slackWrites: false,
+  tab: null,
+  tasks: tasksOf(ROWS),
+  view: DEFAULT_TASK_VIEW,
+  views: [],
+  width: WIDE,
+};
+
+const scene = (patch: Partial<TodoSheetScene>): TodoSheetScene => ({
+  ...BASE,
+  ...patch,
+});
+
+const edited = (patch: Partial<TaskView>) =>
+  markEdited({ ...DEFAULT_TASK_VIEW, ...patch });
+
+const withRows = (change: (item: SheetItem) => SheetItem) =>
+  tasksOf(ROWS.map(change));
+
+const customView = (
+  id: string,
+  name: string,
+  filters: ListView["filters"]
+): ListView => ({
+  id,
+  name,
+  kind: "table",
+  preset: null,
+  columns: [],
+  filters,
+  sorts: [],
+  groupBy: null,
+  showCompleted: false,
+});
+
+const CUSTOM_VIEWS: readonly ListView[] = [
+  customView("View0MINE", "Assigned to me", [
+    { fieldId: "Assignee", op: { _tag: "Is", values: [VIEWER] } },
+  ]),
+  customView("View0WEEK", "This week", [
+    { fieldId: "Due", op: { _tag: "Before", date: "2026-11-10" } },
+  ]),
+];
+
+const emptied = (id: number) => (item: SheetItem) =>
+  item.id === id ? { id, title: "" } : item;
+
+const SCENES = {
+  "01-views-open": scene({}),
+  "02-views-all-items-done-in-place": scene({ tab: "@all" }),
+  "03-views-completed": scene({ tab: "@completed" }),
+  "04-views-custom-slack-view": scene({
+    tab: "View0WEEK",
+    views: CUSTOM_VIEWS,
+  }),
+  "05-views-item-open": scene({}),
+  "06-data-loading": scene({ loading: true }),
+  "07-data-empty-list": scene({ tasks: [] }),
+  "08-data-all-done": scene({
+    tasks: withRows((item) => ({ ...item, done: true })),
+  }),
+  "09-data-no-match": scene({
+    tasks: withRows((item) =>
+      item.pri === "high" ? { ...item, pri: "medium" } : item
+    ),
+    view: edited({
+      filters: [{ fieldId: "Priority", op: { _tag: "Is", values: ["high"] } }],
+    }),
+  }),
+  "10-data-couldn-t-load": scene({ failure: "load" }),
+  "11-data-no-access": scene({ failure: "access" }),
+  "12-data-long-list-scrolled": scene({ tasks: tasksOf(MANY) }),
+  "13-data-narrow-window": scene({ width: NARROW }),
+  "14-tools-search": scene({}),
+  "15-tools-filter-applied": scene({
+    view: edited({
+      filters: [
+        { fieldId: "Priority", op: { _tag: "Is", values: ["high"] } },
+        { fieldId: "Assignee", op: { _tag: "Is", values: ["U0CHARLIE"] } },
+      ],
+    }),
+  }),
+  "16-tools-add-filter-menu": scene({}),
+  "17-tools-sorted-by-due-date": scene({
+    view: edited({ sorts: [{ fieldId: "Due", direction: "asc" }] }),
+  }),
+  "18-tools-grouped-by-priority": scene({
+    view: edited({ groupBy: "Priority" }),
+  }),
+  "19-tools-column-menu": scene({}),
+  "20-tools-hidden-fields": scene({ width: NARROW }),
+  "21-editing-rename": scene({}),
+  "22-editing-rename-a-long-title": scene({}),
+  "23-editing-rename-cleared": scene({}),
+  "24-editing-context": scene({}),
+  "25-editing-assignee-picker": scene({}),
+  "26-editing-due-date-picker": scene({}),
+  "27-editing-priority-picker": scene({}),
+  "28-editing-add-a-message-link": scene({}),
+  "29-editing-link-not-valid": scene({}),
+  "30-editing-new-item": scene({}),
+  "31-editing-keyboard-focus": scene({}),
+  "32-editing-save-failed": scene({ failure: "save" }),
+  "33-editing-read-only-list": scene({ readOnly: true }),
+  "34-done-just-completed": scene({}),
+  "35-done-reopened": scene({ tab: "@completed" }),
+  "36-done-done-row-menu": scene({ tab: "@all" }),
+  "37-links-row-menu": scene({}),
+  "38-links-row-menu-no-message": scene({}),
+  "39-links-link-copied": scene({}),
+  "40-links-message-hover": scene({}),
+  "41-links-several-messages": scene({
+    tasks: withRows((item) =>
+      item.id === 6
+        ? { ...item, msg: ["C0TEAM", "C0BILLING", "C0INCIDENTS"] }
+        : item
+    ),
+  }),
+  "42-links-message-not-available": scene({
+    tasks: withRows((item) =>
+      item.id === 1 ? { ...item, msg: [null] } : item
+    ),
+  }),
+  "43-pane-done-item": scene({ tab: "@completed" }),
+  "44-pane-empty-item": scene({ tasks: withRows(emptied(3)) }),
+  "45-pane-rename-in-the-pane": scene({}),
+  "46-pane-comments-loading": scene({ comments: "pending" }),
+  "47-pane-comments-in-slack-only": scene({ comments: "link" }),
+  "48-pane-pane-menu": scene({}),
+  "49-views-save-to-slack": scene({
+    slackWrites: true,
+    tab: "View0MINE",
+    views: CUSTOM_VIEWS,
+    view: edited({
+      filters: [{ fieldId: "Assignee", op: { _tag: "Is", values: [VIEWER] } }],
+      sorts: [{ fieldId: "Due", direction: "asc" }],
+    }),
+  }),
+  "cell-values": scene({ tab: "@all", tasks: tasksOf(CELL_CASES) }),
+} satisfies Record<string, TodoSheetScene>;
+
+export type TodoSheetBoard = keyof typeof SCENES;
+
+export const isTodoSheetBoard = (value: unknown): value is TodoSheetBoard =>
+  typeof value === "string" && Object.hasOwn(SCENES, value);
+
+export const todoSheetScene = (board: TodoSheetBoard): TodoSheetScene =>
+  SCENES[board];

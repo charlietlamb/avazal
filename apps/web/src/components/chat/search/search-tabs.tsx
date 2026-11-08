@@ -1,4 +1,4 @@
-import type { SearchCounts, SearchType } from "@avazal/schema/chat-search-api";
+import type { SearchCounts, SearchType } from "@avazal/schema/chat/api/search";
 import {
   ChatCircleIcon,
   ChatTextIcon,
@@ -8,10 +8,10 @@ import {
   NoteIcon,
   UserIcon,
 } from "@phosphor-icons/react";
-import { SEARCH_TYPES, TYPE_LABEL } from "@/chat/search-filters";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { SEARCH_TYPES, TYPE_LABEL } from "@/chat/search/search-filters";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const ICONS: Readonly<Record<SearchType, Icon>> = {
   messages: ChatTextIcon,

@@ -1,0 +1,51 @@
+import type { MessagePage } from "@avazal/schema/chat/api/read";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import { isImageFile, isVideoFile } from "@/chat/media/file-kinds";
+import { fileUrl } from "@/chat/media/file-urls";
+
+export const MEDIA_WARM_LIMIT = 8;
+
+const warmed = new Set<string>();
+const inFlight = new Set<HTMLImageElement>();
+
+const shownAsMedia = (file: ChatFile) =>
+  file.deletedAt === null && (isImageFile(file) || isVideoFile(file));
+
+export const mediaWorthWarming = (
+  page: MessagePage,
+  limit = MEDIA_WARM_LIMIT
+): readonly ChatFile[] =>
+  page.messages
+    .flatMap((message) => message.files.filter(shownAsMedia))
+    .slice(-limit)
+    .toReversed();
+
+/* Loads the thumbnails a conversation opens on into the browser cache, newest first, so they paint with the messages. */
+export const warmMedia = (
+  workspaceId: ChatWorkspaceId,
+  page: MessagePage,
+  limit = MEDIA_WARM_LIMIT
+) => {
+  if (typeof Image === "undefined") {
+    return;
+  }
+  for (const file of mediaWorthWarming(page, limit)) {
+    const source = fileUrl(workspaceId, file.id, "thumb");
+    if (warmed.has(source)) {
+      continue;
+    }
+    warmed.add(source);
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.decoding = "async";
+    const settle = () => inFlight.delete(image);
+    image.onload = settle;
+    image.onerror = () => {
+      settle();
+      warmed.delete(source);
+    };
+    inFlight.add(image);
+    image.src = source;
+  }
+};

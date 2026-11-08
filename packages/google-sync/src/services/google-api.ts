@@ -1,4 +1,4 @@
-import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
+import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
 import {
   type HttpClient,
   type HttpClientError,

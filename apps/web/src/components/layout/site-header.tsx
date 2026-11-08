@@ -1,4 +1,4 @@
-import { Wordmark } from "@avazal/ui/components/wordmark";
+import { Wordmark } from "@avazal/ui/components/brand/wordmark";
 import { Link } from "@tanstack/react-router";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 

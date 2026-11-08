@@ -1,4 +1,4 @@
-import type { ContactSummary } from "@avazal/schema/contacts";
+import type { ContactSummary } from "@avazal/schema/contacts/contacts";
 import { useQuery } from "@tanstack/react-query";
 import { contactsListQuery } from "@/contacts/contacts-queries";
 

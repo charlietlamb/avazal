@@ -4,10 +4,10 @@ import {
   type ContactPatch,
   ContactSuggestion,
   ContactSummary,
-} from "@avazal/schema/contacts";
+} from "@avazal/schema/contacts/contacts";
 import { Schema } from "effect";
-import { jsonBody, request, requestJson } from "@/lib/api";
-import type { Address } from "@/mail/addresses";
+import { jsonBody, request, requestJson } from "@/lib/network/api";
+import type { Address } from "@/mail/compose/recipients/addresses";
 
 const CONTACTS_PATH = "/v1/contacts";
 const ContactSummaries = Schema.Array(ContactSummary);

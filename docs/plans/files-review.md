@@ -35,8 +35,8 @@ The review server is on port 3015. Verification uses Bun 1.3.14, matching CI; th
 | --- | --- |
 | Encrypted immutable Markdown through Files SDK | `packages/documents/src/repositories/content-store.ts` |
 | Native documents, revisions and drafts | `packages/documents/src/documents-live.ts`, `revision-writes.ts` |
-| Durable publish state and recovery | `packages/documents/src/publish-worker.ts`, `publish-execution.ts`, `operation-repository.ts` |
-| Provider contract and Slack adapter | `packages/documents/src/document-providers.ts`, `packages/slack/src/canvas-source.ts` |
+| Durable publish state and recovery | `packages/documents/src/publish/publish-worker.ts`, `publish-execution.ts`, `operation-repository.ts` |
+| Provider contract and Slack adapter | `packages/documents/src/sources/document-providers.ts`, `packages/slack/src/canvas/canvas-source.ts` |
 | Existing auth and source access | `apps/server/src/document-source-identity.ts`, `document-sources.ts` |
 | Shared editor and conflict comparison | `apps/web/src/documents/` |
 | Reproducible tests and live evidence | `docs/plans/files-sync-validation.md`, `.audit/files-sync/` |
@@ -52,7 +52,7 @@ npm exec --yes --package bun@1.3.14 -- bun run test -- --force
 For the focused persistence and conflict checks:
 
 ```sh
-npm exec --yes --package bun@1.3.14 -- bun test ./packages/documents/tests ./apps/server/tests/document-worker.test.ts ./apps/server/tests/documents-api.integration.test.ts ./apps/server/tests/document-sync-api.integration.test.ts ./apps/server/tests/document-source-identity.integration.test.ts --timeout 30000
+npm exec --yes --package bun@1.3.14 -- bun test ./packages/documents/tests ./apps/server/tests/documents/document-worker.test.ts ./apps/server/tests/documents/documents-api.integration.test.ts ./apps/server/tests/documents/document-sync-api.integration.test.ts ./apps/server/tests/documents/document-source-identity.integration.test.ts --timeout 30000
 ```
 
 The Chrome regressions are `apps/web/e2e/design-specs/files-editor.spec.ts` and `document-persistence.spec.ts`. They use controlled API responses for reproducible UI failures; the live Slack evidence is separate.

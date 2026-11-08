@@ -1,7 +1,7 @@
 import { isObjectId, prefixOf } from "@avazal/schema/refs/object-id";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { validateChatSearch } from "@/chat/chat-search";
-import { validateFilesSearch } from "@/documents/files-search";
+import { validateChatSearch } from "@/chat/search/chat-search";
+import { validateFilesSearch } from "@/documents/files/files-search";
 
 const fullView = (id: string, message: string | undefined) => {
   if (!isObjectId(id)) {

@@ -1,6 +1,9 @@
-import { Cipher } from "@avazal/crypto/cipher";
-import { orgScope } from "@avazal/crypto/scope";
-import { DocumentStorageFailed, FileNode } from "@avazal/schema/documents";
+import { orgScope } from "@avazal/crypto/scopes/scope";
+import { Cipher } from "@avazal/crypto/sealing/cipher";
+import {
+  DocumentStorageFailed,
+  FileNode,
+} from "@avazal/schema/documents/documents";
 import { Effect, Schema } from "effect";
 import type { NodeRow } from "../repository";
 import { FileNodes } from "./sealed-registry";

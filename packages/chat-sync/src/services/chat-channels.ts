@@ -1,37 +1,37 @@
-import type { ChatChange, ChatChangeOf } from "@avazal/chat/changes";
-import { ChatDirectory } from "@avazal/chat/chat-directory";
-import type { ChangePage } from "@avazal/chat/chat-provider-types";
-import { ChatReads } from "@avazal/chat/chat-reads";
-import { ChatStore } from "@avazal/chat/chat-store";
-import { Rejected } from "@avazal/chat/errors";
-import type { Conversation } from "@avazal/schema/chat";
+import type { ChatChange, ChatChangeOf } from "@avazal/chat/domain/changes";
+import { Rejected } from "@avazal/chat/domain/errors";
+import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
+import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
+import { ChatDirectory } from "@avazal/chat/repositories/members/chat-directory";
 import type {
   ChannelDirectory,
   ConversationAction,
   ConversationMembers,
   CreateChannelRequest,
   UpdateConversationRequest,
-} from "@avazal/schema/chat-channels-api";
+} from "@avazal/schema/chat/api/channels";
+import type { ConversationDetail } from "@avazal/schema/chat/api/read";
+import type { Conversation } from "@avazal/schema/chat/chat";
 import {
   type ChatWorkspaceId,
   type ConversationId,
   type ExternalId,
   toExternalId,
   toWorkspaceId,
-} from "@avazal/schema/chat-ids";
-import type { ConversationDetail } from "@avazal/schema/chat-read-api";
+} from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Stream } from "effect";
 import { changePages } from "../domain/change-pages";
-import { channelMembers } from "./chat-channel-members";
-import { ChatImportSettings } from "./import-settings";
+import { channelMembers } from "./directory/chat-channel-members";
+import { ChatImportSettings } from "./imports/import-settings";
 import {
   type ConversationWriter,
   WriteContext,
   type WriteError,
   WriteNotFound,
   type Writer,
-} from "./write-context";
+} from "./writes/write-context";
 
 const DIRECTORY_PAGES = 5;
 

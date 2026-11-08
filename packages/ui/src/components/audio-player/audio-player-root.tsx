@@ -1,10 +1,10 @@
-import { useMediaSelect } from "@avazal/ui/hooks/use-media-select";
+import { useMediaSelect } from "@avazal/ui/hooks/media/use-media-select";
 import {
   AudioPlayerContext,
   type AudioPlayerValue,
-} from "@avazal/ui/lib/audio-player-context";
-import { mediaActions } from "@avazal/ui/lib/media-actions";
-import { createMediaStore } from "@avazal/ui/lib/media-store";
+} from "@avazal/ui/lib/media/audio-player-context";
+import { mediaActions } from "@avazal/ui/lib/media/media-actions";
+import { createMediaStore } from "@avazal/ui/lib/media/media-store";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 

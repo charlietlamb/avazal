@@ -1,10 +1,10 @@
-import type { Conversation } from "@avazal/schema/chat";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame";
-import { DialogTitle } from "@avazal/ui/components/ui/dialog";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogTitle } from "@avazal/ui/components/ui/dialog/dialog";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
-import { useChatDirectory } from "@/components/chat/chat-context";
 import { HeadphonesIcon } from "@/components/chat/chat-icons";
-import { ConversationIcon } from "@/components/chat/conversation-icon";
+import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function DetailsHeader({
   conversation,

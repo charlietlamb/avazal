@@ -1,6 +1,6 @@
-import { excerpt } from "./excerpt";
-import type { Address, MessageFacts } from "./facts";
-import { neutralizeInstructions } from "./neutralize";
+import { excerpt } from "./facts/excerpt";
+import type { Address, MessageFacts } from "./facts/facts";
+import { neutralizeInstructions } from "./prompts/neutralize";
 
 const BODY_EXCERPT_CHARS = 4000;
 const EARLIER_EXCERPT_CHARS = 400;

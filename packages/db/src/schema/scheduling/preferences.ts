@@ -1,4 +1,7 @@
-import { HoldVisibility, type WeeklyRange } from "@avazal/schema/scheduling";
+import {
+  HoldVisibility,
+  type WeeklyRange,
+} from "@avazal/schema/calendar/scheduling";
 import { integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
 import { instant, oneOf } from "../columns";

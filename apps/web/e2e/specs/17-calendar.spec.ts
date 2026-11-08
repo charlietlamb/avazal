@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { scopesFor } from "@avazal/schema/deliverability";
+import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
 import { expect, type Page, test } from "@playwright/test";
 import {
   layoutScore,

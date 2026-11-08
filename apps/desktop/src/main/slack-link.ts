@@ -1,4 +1,4 @@
-import { slackAppUrl } from "@avazal/schema/slack-deep-link";
+import { slackAppUrl } from "@avazal/schema/chat/slack/deep-link";
 import { shell } from "electron";
 
 const OPENABLE = new Set(["slack:", "https:"]);

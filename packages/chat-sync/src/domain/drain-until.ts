@@ -1,5 +1,5 @@
-import type { ChangePage } from "@avazal/chat/chat-provider-types";
-import type { ChatProviderError } from "@avazal/chat/errors";
+import type { ChatProviderError } from "@avazal/chat/domain/errors";
+import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import { Clock, Effect, Option } from "effect";
 
 export const drainUntil = (

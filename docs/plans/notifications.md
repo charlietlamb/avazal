@@ -15,7 +15,7 @@ Status (2026-11-05):
 | Browser notification, chat | Same hook, `new Notification` in the page | same |
 | Reminders (Later) | Renderer `setInterval` every 15 s over the cached Later list. Native if allowed, otherwise a toast | `apps/web/src/chat/use-later-reminders.ts` |
 | In-app toast | Reminder fallback only | `chat-toasts.tsx` `showChatReminder` |
-| Desktop notification, mail ("N new emails need a reply") | Renderer diff of `counts.needs_reply`, only while the mail sidebar or calendar is mounted and the window is unfocused | `apps/web/src/lib/use-desktop-attention.ts` |
+| Desktop notification, mail ("N new emails need a reply") | Renderer diff of `counts.needs_reply`, only while the mail sidebar or calendar is mounted and the window is unfocused | `apps/web/src/lib/desktop/use-desktop-attention.ts` |
 | Dock badge | Renderer sums the cached sidebar rows and inbox counts after each query success, then IPC `setBadge` | `lib/use-desktop-badge.ts`, `lib/desktop-badge.ts` |
 | Unread badges in the sidebar and tabs | Server SQL at read time (`sidebar-unread.ts`), refetched after hints | `chat-feed.ts` `staleKeys` |
 | Activity tab | Server query at read time (`activity.ts`), refetched after hints | `activityQuery` |
@@ -37,7 +37,7 @@ Settings that exist:
    - Production: Slack Events API to `routes/webhooks/slack.ts`.
    - Socket mode is off in production and in the stack. Local dev forces it off, via `SLACK_SOCKET_MODE` in `packages/slack/src/config.ts`.
 2. **Ingest.**
-   - `ChatIngest.receive` (`packages/chat-sync/src/services/ingest.ts`) verifies, dedupes on the delivery id, seals, and enqueues a `ChatIngest` job.
+   - `ChatIngest.receive` (`packages/chat-sync/src/services/ingest/ingest.ts`) verifies, dedupes on the delivery id, seals, and enqueues a `ChatIngest` job.
    - Nothing is applied inline.
 3. **Queue.**
    - SQS FIFO, group `chat:<workspaceId>`, so the jobs for a workspace run one at a time and in order.
@@ -235,10 +235,10 @@ chat_later.remind_at ───────────────── 15 s ti
 ```
 
 - **Schema**:
-  - `packages/schema/src/notice.ts` defines `Notice`: id, reason, title, body, path, place, delivery, at.
+  - `packages/schema/src/chat/notices/notice.ts` defines `Notice`: id, reason, title, body, path, place, delivery, at.
   - The same file has the wire frame, `noticeAction` (one delivery rule: shown, focused place, native allowed, reminder toast fallback), `rememberShown`, and the `NoticesApi` group.
 - **Rules**:
-  - `packages/chat/src/domain/notice-rules.ts` is the only place a notify decision is made: off or nothing, DND, own, deleted, DM, mention, followed reply plus `threadReplies`, keywords, and everything-mode skipping muted.
+  - `packages/chat/src/domain/notices/notice-rules.ts` is the only place a notify decision is made: off or nothing, DND, own, deleted, DM, mention, followed reply plus `threadReplies`, keywords, and everything-mode skipping muted.
   - `notice-build.ts` turns facts into `Notice`s for messages and reminders.
 - **Producers**:
   - Chat messages (`message.upserted` events) and Later reminders are streams inside `Notices` (`services/notices.ts`, `notice-steps.ts`).
@@ -249,7 +249,7 @@ chat_later.remind_at ───────────────── 15 s ti
   - There is no coalescing delay. The existing 5 s ping and session check are shared with the hint streams (`liveStream` in `http/hint-stream.ts`).
   - Each frame carries an opaque cursor: per-workspace seq, reminder watermark, and `since`. `Last-Event-ID` resumes after the last notice, without loss.
 - **Client feed**:
-  - `packages/schema/src/notice-feed.ts` is one Effect `Stream` used by desktop main and the web.
+  - `packages/schema/src/chat/notices/feed.ts` is one Effect `Stream` used by desktop main and the web.
   - It resumes from the last id, uses exponential backoff from 100 ms with a 30 s cap (reset on the first frame), and reconnects after 15 s of silence.
   - A wake signal reconnects at once: `powerMonitor` resume or unlock on desktop; `online`, `focus` or `pageshow` on web.
 - **Desktop**:

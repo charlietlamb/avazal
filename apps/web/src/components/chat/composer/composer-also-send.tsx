@@ -1,8 +1,8 @@
-import { Checkbox } from "@avazal/ui/components/checkbox";
+import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
 import { cn } from "@avazal/ui/lib/utils";
 import { useId } from "react";
-import { useComposer } from "@/components/chat/composer/composer-context";
-import { useConversationComposer } from "@/components/chat/composer/conversation-composer-context";
+import { useComposer } from "@/components/chat/composer/frame/composer-context";
+import { useConversationComposer } from "@/components/chat/composer/variants/conversation-composer-context";
 
 export function ComposerAlsoSend() {
   const { actions, state } = useComposer();

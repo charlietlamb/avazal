@@ -1,4 +1,4 @@
-import type { SortProgress } from "@avazal/schema/inbox-api";
+import type { SortProgress } from "@avazal/schema/mail/api/inbox";
 import { Duration } from "effect";
 
 const SETTLE_AFTER_IMPORT = Duration.minutes(30);

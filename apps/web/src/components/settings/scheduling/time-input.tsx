@@ -1,6 +1,9 @@
-import { Input } from "@avazal/ui/components/input";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { useState } from "react";
-import { minutesToClock, parseClock } from "@/settings/scheduling-form";
+import {
+  minutesToClock,
+  parseClock,
+} from "@/settings/scheduling/scheduling-form";
 
 const COMPLETE_LENGTH = 4;
 

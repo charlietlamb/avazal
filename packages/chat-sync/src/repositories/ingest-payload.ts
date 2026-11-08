@@ -1,6 +1,6 @@
-import { Cipher } from "@avazal/crypto/cipher";
-import { chatScope } from "@avazal/crypto/scope";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { chatScope } from "@avazal/crypto/scopes/scope";
+import { Cipher } from "@avazal/crypto/sealing/cipher";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { Effect, Option, Schema } from "effect";
 
 const SQS_MAX_BODY_BYTES = 262_144;

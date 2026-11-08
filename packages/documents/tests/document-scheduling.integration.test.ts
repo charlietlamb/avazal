@@ -9,13 +9,13 @@ import {
   DocumentInvalid,
   DocumentRevisionId,
   DocumentStorageFailed,
-} from "@avazal/schema/documents";
+} from "@avazal/schema/documents/documents";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Either, Option, Ref, Schema } from "effect";
-import { DocumentSync } from "../src/document-sync";
 import { Documents } from "../src/documents";
-import { makeOperationRepository } from "../src/operation-repository";
-import { runSync, source } from "./sync-harness";
+import { makeOperationRepository } from "../src/operations/operation-repository";
+import { DocumentSync } from "../src/sync/document-sync";
+import { runSync, source } from "./sync/sync-harness";
 
 const revision = (id: string | null) =>
   Schema.decodeUnknownSync(DocumentRevisionId)(id);

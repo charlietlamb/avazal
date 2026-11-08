@@ -1,10 +1,10 @@
-import type { ThreadAction } from "@avazal/schema/mail-ai";
+import type { ThreadAction } from "@avazal/schema/mail/ai";
+import type { StoredMailEvent } from "@avazal/schema/mail/api/events";
 import type {
   MailAccountId,
   MailAccountStatus,
   MailMessageId,
-} from "@avazal/schema/mail-events";
-import type { StoredMailEvent } from "@avazal/schema/mail-events-api";
+} from "@avazal/schema/mail/events";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, type Option } from "effect";
 import type { SyncCursor } from "../domain/cursor";
@@ -13,13 +13,13 @@ import type {
   ReceivedFile,
   SentMessage,
 } from "../ports/mail-provider";
-import { makeApplyChanges } from "./apply-changes";
-import { makeEventFeed } from "./event-feed";
-import { makeMessageBodies } from "./message-bodies";
-import { makeMessageLookups } from "./message-lookups";
-import { makePendingChanges, type PendingChange } from "./pending-changes";
-import { makeSyncState } from "./sync-state";
-import type { AppliedAction } from "./thread-actions";
+import { makeMessageBodies } from "./messages/message-bodies";
+import { makeMessageLookups } from "./messages/message-lookups";
+import type { AppliedAction } from "./messages/thread-actions";
+import { makeApplyChanges } from "./sync/apply-changes";
+import { makeEventFeed } from "./sync/event-feed";
+import { makePendingChanges, type PendingChange } from "./sync/pending-changes";
+import { makeSyncState } from "./sync/sync-state";
 
 export interface AccountSyncState {
   readonly accountId: MailAccountId;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { ChatChange } from "@avazal/chat/changes";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { commentMessages } from "../src/services/task-comment-messages";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { commentMessages } from "../src/services/tasks/task-comment-messages";
 
 const CHANNEL = ExternalId.make("C0LIST");
 const TEAM = ConversationId.make("chcv_team");

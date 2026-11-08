@@ -1,10 +1,10 @@
-import type { ChatChange } from "@avazal/chat/changes";
-import { ChatAccounts } from "@avazal/chat/chat-accounts";
-import { ChatStore } from "@avazal/chat/chat-store";
-import { BOARD_ME, chatBoard } from "@avazal/chat-fixtures/chat-boards";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { BOARD_ME, chatBoard } from "@avazal/fixtures/chat-boards";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect } from "effect";
 import {

@@ -1,0 +1,70 @@
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { cn } from "@avazal/ui/lib/utils";
+import type { OutboxEntry } from "@/chat/composer/outbox/outbox";
+import { useChatSend } from "@/chat/composer/sending/use-chat-send";
+import { useChatDisplay } from "@/chat/view/chat-display";
+import {
+  streamInset,
+  THREAD_REPLY_INSET,
+} from "@/components/chat/message/layout/message-inset";
+import { Message } from "@/components/chat/message/message";
+import { OutboxStatusLine } from "@/components/chat/stream/outbox/outbox-status-line";
+
+const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
+  "Sending",
+  "Waiting",
+  "Unsynced",
+]);
+
+export function OutboxMessage({
+  conversation,
+  continued = false,
+  entry,
+  grouped = false,
+  inset,
+  message,
+}: {
+  readonly continued?: boolean;
+  readonly conversation: Conversation;
+  readonly entry: OutboxEntry;
+  readonly grouped?: boolean;
+  readonly inset: "stream" | "reply";
+  readonly message: ChatMessage;
+}) {
+  const compact = useChatDisplay().density === "compact";
+  const chat = useChatSend(conversation);
+  const busy = BUSY.has(entry.status._tag);
+  return (
+    <Message message={message} place={inset === "stream" ? "stream" : "thread"}>
+      <article
+        aria-busy={busy}
+        className={cn(
+          "group/message relative flex gap-2",
+          inset === "stream"
+            ? streamInset({ compact, continued, grouped })
+            : THREAD_REPLY_INSET
+        )}
+        data-outbox={entry.status._tag}
+      >
+        {grouped ? <Message.Gutter /> : <Message.Avatar />}
+        <Message.Content>
+          {grouped ? null : (
+            <Message.Header>
+              <Message.Author />
+              <Message.Time />
+            </Message.Header>
+          )}
+          <div className="flex flex-col opacity-55 [&>*+*]:mt-1">
+            <Message.Body tone={inset === "reply" ? "quiet" : "default"} />
+          </div>
+          <OutboxStatusLine
+            entry={entry}
+            onDiscard={() => chat.discard(entry)}
+            onRetry={() => chat.retry(entry)}
+          />
+        </Message.Content>
+      </article>
+    </Message>
+  );
+}

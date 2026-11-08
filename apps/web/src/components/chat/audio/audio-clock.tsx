@@ -1,7 +1,7 @@
-import type { ChatFile } from "@avazal/schema/chat-message";
-import { AudioPlayer } from "@avazal/ui/components/audio-player";
-import { useAudioMedia } from "@avazal/ui/lib/audio-player-context";
-import { mediaClock } from "@avazal/ui/lib/media-time";
+import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import { AudioPlayer } from "@avazal/ui/components/audio-player/audio-player";
+import { useAudioMedia } from "@avazal/ui/lib/media/audio-player-context";
+import { mediaClock } from "@avazal/ui/lib/media/media-time";
 
 const MS_PER_SECOND = 1000;
 

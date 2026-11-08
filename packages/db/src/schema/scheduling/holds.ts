@@ -1,4 +1,4 @@
-import { HoldStateTag } from "@avazal/schema/holds";
+import { HoldStateTag } from "@avazal/schema/calendar/holds";
 import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
