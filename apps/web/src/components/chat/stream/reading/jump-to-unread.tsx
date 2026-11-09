@@ -22,10 +22,13 @@ export function JumpToUnread({
 }) {
   const { now } = useChatDirectory();
   return (
-    <div className="sticky top-0 z-20 h-0 shrink-0" inert={hidden}>
+    <div
+      className="pointer-events-none sticky top-0 z-20 h-0 shrink-0"
+      inert={hidden}
+    >
       <div
         className={cn(
-          "@container/unread flex justify-center bg-panel px-3 py-2 transition-[opacity,visibility] duration-300",
+          "@container/unread pointer-events-none flex justify-center px-3 py-2 transition-[opacity,visibility] duration-300",
           hidden && "invisible opacity-0"
         )}
       >
