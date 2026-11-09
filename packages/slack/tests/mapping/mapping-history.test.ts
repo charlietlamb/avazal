@@ -622,6 +622,19 @@ describe("messageChanges on hand-made messages", () => {
     ]);
   });
 
+  test("Slack's no-preview placeholder attachment is dropped", () => {
+    const message = upserted(
+      mapOne({
+        type: "message",
+        ts: "1792900800.000901",
+        text: "Connect your calendar",
+        attachments: [{ id: 1, fallback: "[no preview available]" }],
+      }),
+      "1792900800.000901"
+    );
+    expect(message.attachments).toEqual([]);
+  });
+
   test("a message without a ts maps to nothing", () => {
     expect(mapOne({ type: "message", ts: "", text: "x" })).toEqual([]);
     expect(mapOne({ type: "message", ts: "abc", text: "x" })).toEqual([]);

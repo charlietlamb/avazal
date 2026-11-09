@@ -26,22 +26,9 @@ for (const theme of ["light", "dark"] as const) {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     const carousel = page.getByRole("region", { name: "Cards" });
-    const height = await carousel.evaluate(
-      (e) => e.getBoundingClientRect().height
-    );
-    await page.getByRole("button", { name: "Next card", exact: true }).click();
-    await expect(
-      carousel.getByText("Harbor PM", { exact: true })
-    ).toBeVisible();
-    expect(
-      Math.abs(
-        (await carousel.evaluate((e) => e.getBoundingClientRect().height)) -
-          height
-      )
-    ).toBeLessThan(1);
-    await page
-      .getByRole("button", { name: "Previous card", exact: true })
-      .click();
+    for (const name of ["Northwind Ltd", "Harbor PM"]) {
+      await expect(carousel.getByText(name, { exact: true })).toBeVisible();
+    }
 
     await table.scrollIntoViewIfNeeded();
     await table.getByRole("button", { name: "Next", exact: true }).click();

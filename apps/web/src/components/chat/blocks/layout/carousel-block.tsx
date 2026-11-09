@@ -1,54 +1,16 @@
-import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { useState } from "react";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
 import { CardBlock } from "@/components/chat/blocks/layout/card-block";
 export function CarouselBlock({ block, id }: BlockProps<"carousel">) {
-  const [selected, setSelected] = useState(0);
-  const index = Math.min(selected, Math.max(0, block.cards.length - 1));
   return (
     <section
       aria-label="Cards"
-      aria-roledescription="carousel"
-      className="min-w-0"
+      className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-1"
     >
-      <div className="grid">
-        {block.cards.map((card, at) => (
-          <div
-            aria-hidden={at !== index}
-            className="col-start-1 row-start-1 min-w-0"
-            inert={at !== index}
-            key={`card:${at}`}
-            style={{ visibility: at === index ? "visible" : "hidden" }}
-          >
-            <CardBlock block={card} id={`${id}:${at}`} />
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 flex items-center justify-end gap-2">
-        <span
-          aria-live="polite"
-          className="text-ink-muted text-xs tabular-nums"
-        >
-          {block.cards.length ? index + 1 : 0} of {block.cards.length}
-        </span>
-        <IconButton
-          aria-label="Previous card"
-          disabled={index === 0}
-          look="ghost"
-          onClick={() => setSelected(index - 1)}
-        >
-          <CaretLeftIcon />
-        </IconButton>
-        <IconButton
-          aria-label="Next card"
-          disabled={index >= block.cards.length - 1}
-          look="ghost"
-          onClick={() => setSelected(index + 1)}
-        >
-          <CaretRightIcon />
-        </IconButton>
-      </div>
+      {block.cards.map((card, at) => (
+        <div className="flex w-72 shrink-0 snap-start" key={`card:${at}`}>
+          <CardBlock block={card} id={`${id}:${at}`} />
+        </div>
+      ))}
     </section>
   );
 }
