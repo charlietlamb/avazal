@@ -94,6 +94,50 @@ test.describe("at 2x", () => {
   });
 });
 
+test("a profile photo shows instead of initials while it loads", async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const hold = async () => {
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`${PHOTO}_*.png`, async (route) => {
+      await gate;
+      await route.fallback().catch(() => undefined);
+    });
+  };
+  await servePhotos(page);
+  const pane = profile(page);
+  const photo = pane.locator(`img[src^="${PHOTO}"]`);
+  const expectPhotoWhileLoading = async (shot: string) => {
+    await expect(pane.locator("[aria-busy]")).toHaveCount(0);
+    await expect(photo).toBeAttached();
+    await expect(pane.getByText("M", { exact: true })).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath(shot) });
+    release();
+    await expect(photo).toBeVisible();
+    expect(
+      await photo.evaluate((image: HTMLImageElement) => image.naturalWidth)
+    ).toBeGreaterThan(0);
+  };
+  try {
+    await openGeneral(page);
+    await hold();
+    await message(page, VENUE)
+      .getByRole("link", { name: "@Maya Chen" })
+      .click();
+    await expectProfile(page, "U0MAYA", "Maya Chen");
+    await expectPhotoWhileLoading("opened.png");
+    await hold();
+    await page.reload();
+    await expectProfile(page, "U0MAYA", "Maya Chen");
+    await expectPhotoWhileLoading("reloaded.png");
+  } finally {
+    release();
+  }
+});
+
 test("an author's name and avatar open their profile", async ({ page }) => {
   await openGeneral(page);
   const post = message(page, VENUE);
