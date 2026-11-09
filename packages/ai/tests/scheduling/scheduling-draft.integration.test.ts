@@ -8,11 +8,9 @@ import { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { ReadyMessagesNoop } from "@avazal/mail/ports/ready-messages";
 import { MailDrafts } from "@avazal/mail/repositories/sealing/sealed-drafts";
-import { Holds } from "@avazal/scheduling/services/holds";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { Drafts } from "../../src/services/drafts/drafts";
 import { ProposalChecks } from "../../src/services/scheduling/proposal-checks";
 import {
   classifyAndDraft,
@@ -177,28 +175,6 @@ it.live(pipelineHarness(ReadyMessagesNoop), 60_000)(
         yield* classifyAndDraft(seeded.accountId, "mmsg_schedule-plain-m1");
         expect(model.meetingPrompts().length).toBe(extracted);
         expect((yield* draftOf(seeded))?.proposedSlots).toBeNull();
-      })
-    );
-
-    it.effect("discarding a scheduling draft releases its holds", () =>
-      Effect.gen(function* () {
-        const seeded = yield* seedKnownThread("schedule-discard");
-        yield* grantCalendar(seeded);
-        yield* askToMeet(seeded, "schedule-discard-m2");
-        const draft = yield* draftOf(seeded);
-        expect(draft).toBeDefined();
-        if (!draft) {
-          return;
-        }
-        const holds = yield* Holds;
-        const { userId } = seeded.session;
-        const placed = yield* holds.hold(userId, draft.id, "3d");
-        expect(placed.length).toBeGreaterThan(0);
-        yield* (yield* Drafts).discard(seeded.session, draft.id);
-        const after = yield* holds.forDraft(userId, draft.id);
-        expect(after.map(({ state }) => state)).toEqual(
-          placed.map(() => "Released")
-        );
       })
     );
 

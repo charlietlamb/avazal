@@ -4,12 +4,9 @@ import type {
   EventKind,
   EventTime,
 } from "@avazal/schema/calendar/calendar";
-import type {
-  HoldVisibility,
-  Interval,
-} from "@avazal/schema/calendar/scheduling";
+import type { Interval } from "@avazal/schema/calendar/scheduling";
 
-export type BusyWeight = "focus" | "hard" | "hold" | "soft";
+export type BusyWeight = "focus" | "hard" | "soft";
 
 export interface Busy {
   readonly interval: Interval;
@@ -25,7 +22,6 @@ export interface CalendarBusySource {
 }
 
 const KIND_WEIGHTS: Partial<Record<EventKind, BusyWeight>> = {
-  avazalHold: "hold",
   focusTime: "focus",
   outOfOffice: "hard",
 };
@@ -50,10 +46,7 @@ export const busyOf = (source: CalendarBusySource): Busy | undefined => {
   };
 };
 
-export const blockingWeights = (
-  holds: HoldVisibility
-): ReadonlySet<BusyWeight> =>
-  new Set(holds === "busy" ? ["hard", "hold"] : ["hard"]);
+export const BLOCKING: ReadonlySet<BusyWeight> = new Set(["hard"]);
 
 export const intervalsWeighted = (
   busy: readonly Busy[],

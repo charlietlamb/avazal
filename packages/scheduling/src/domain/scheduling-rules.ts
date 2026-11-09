@@ -4,7 +4,6 @@ export type SchedulingRules = Pick<
   SchedulingPreferences,
   | "bufferMinutes"
   | "focusBlocks"
-  | "holds"
   | "minimumNoticeMinutes"
   | "timeZone"
   | "workingHours"

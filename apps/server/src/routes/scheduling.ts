@@ -1,7 +1,6 @@
 import { Preferences } from "@avazal/scheduling/preferences";
 import { Availability } from "@avazal/scheduling/services/availability";
 import { ConfirmMeeting } from "@avazal/scheduling/services/confirm-meeting";
-import { Holds } from "@avazal/scheduling/services/holds";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
@@ -16,7 +15,6 @@ export const SchedulingApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const preferences = yield* Preferences;
       const availability = yield* Availability;
-      const holds = yield* Holds;
       const meetings = yield* ConfirmMeeting;
 
       return handlers
@@ -40,20 +38,15 @@ export const SchedulingApiLive = HttpApiBuilder.group(
             availability.suggest(userId, payload)
           ).pipe(Effect.withSpan("SchedulingApi.suggest"))
         )
-        .handle("hold", ({ payload }) =>
-          Effect.flatMap(currentUser, (userId) =>
-            holds.hold(userId, payload.draftId, payload.expiry)
-          ).pipe(Effect.withSpan("SchedulingApi.hold"))
-        )
-        .handle("holds", ({ urlParams }) =>
-          Effect.flatMap(currentUser, (userId) =>
-            holds.forDraft(userId, urlParams.draftId)
-          ).pipe(Effect.withSpan("SchedulingApi.holds"))
-        )
         .handle("confirm", ({ payload }) =>
           Effect.flatMap(currentUser, (userId) =>
             meetings.confirm(userId, payload)
           ).pipe(Effect.withSpan("SchedulingApi.confirm"))
+        )
+        .handle("meeting", ({ urlParams }) =>
+          Effect.flatMap(currentUser, (userId) =>
+            meetings.meeting(userId, urlParams.draftId)
+          ).pipe(Effect.withSpan("SchedulingApi.meeting"))
         );
     })
 );

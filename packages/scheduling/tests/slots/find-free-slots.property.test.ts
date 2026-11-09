@@ -36,12 +36,7 @@ const scenario = FastCheck.record({
     FastCheck.record({
       offset: FastCheck.integer({ min: -60, max: 14 * 24 * 12 }),
       length: FastCheck.integer({ min: 1, max: 48 }),
-      weight: FastCheck.constantFrom<Busy["weight"]>(
-        "hard",
-        "focus",
-        "hold",
-        "soft"
-      ),
+      weight: FastCheck.constantFrom<Busy["weight"]>("hard", "focus", "soft"),
     }),
     { maxLength: 30 }
   ),
@@ -49,7 +44,6 @@ const scenario = FastCheck.record({
   durationMinutes: FastCheck.constantFrom(15, 30, 45, 60, 90, 120),
   excludedDays: FastCheck.subarray([...WEEKDAYS]),
   focusBlocks: FastCheck.array(range, { maxLength: 3 }),
-  holds: FastCheck.constantFrom<"busy" | "free">("busy", "free"),
   minimumNoticeMinutes: FastCheck.integer({ min: 0, max: 32 }).map(
     (n) => n * 15
   ),
@@ -88,7 +82,6 @@ const solve = (input: Scenario, busy = busyOf(input)) =>
     rules: {
       bufferMinutes: input.bufferMinutes,
       focusBlocks: input.focusBlocks,
-      holds: input.holds,
       minimumNoticeMinutes: input.minimumNoticeMinutes,
       timeZone: input.timeZone,
       workingHours: input.workingHours,
@@ -132,10 +125,7 @@ describe("findFreeSlots properties", () => {
     check((input) => {
       const pad = input.bufferMinutes * MINUTE;
       const blocking = busyOf(input)
-        .filter(
-          ({ weight }) =>
-            weight === "hard" || (weight === "hold" && input.holds === "busy")
-        )
+        .filter(({ weight }) => weight === "hard")
         .map(({ interval }) => ({
           start: interval.start - pad,
           end: interval.end + pad,

@@ -61,7 +61,6 @@ const SEEDED_TABLES = [
   "contact_interactions",
   "calendar_calendars",
   "calendar_events",
-  "calendar_holds",
 ];
 
 const section = (text: string): RichText => ({
@@ -339,10 +338,6 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
           method: "PUT",
           body: JSON.stringify({ body: canary("editedbody") }),
         });
-        const hold = yield* call("/v1/scheduling/holds", {
-          method: "POST",
-          body: JSON.stringify({ draftId, expiry: "1d" }),
-        });
 
         yield* (yield* ContactJobs)
           .enqueue({ _tag: "BackfillContacts", accountId })
@@ -437,7 +432,6 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
           senderOverride: senderOverride.status,
           labelOverride: labelOverride.status,
           draftEdit: draftEdit.status,
-          hold: hold.status,
           nickname: nickname.status,
           scheduled: scheduled.status,
           unsent: unsent.status,
@@ -452,7 +446,6 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
           senderOverride: 204,
           labelOverride: 204,
           draftEdit: 204,
-          hold: 200,
           nickname: 204,
           scheduled: 202,
           unsent: 201,

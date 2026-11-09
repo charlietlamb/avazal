@@ -1,6 +1,6 @@
 import type { Interval } from "@avazal/schema/calendar/scheduling";
 import { localDateTime } from "@avazal/schema/time/zoned-time";
-import { type Busy, blockingWeights, intervalsWeighted } from "./busy";
+import { BLOCKING, type Busy, intervalsWeighted } from "./busy";
 import { covers, DAY, HOUR, MINUTE, overlaps, QUARTER } from "./interval";
 import type { SchedulingRules } from "./scheduling-rules";
 import {
@@ -23,7 +23,7 @@ const scorer = ({ busy, rules, slots, theirTimeZone }: RankInput) => {
     start: Math.min(...slots.map((slot) => slot.start)),
     end: Math.max(...slots.map((slot) => slot.end)),
   };
-  const meetings = intervalsWeighted(busy, blockingWeights(rules.holds));
+  const meetings = intervalsWeighted(busy, BLOCKING);
   const near = rules.bufferMinutes * MINUTE + QUARTER;
   const theirHours = theirTimeZone
     ? expandWeekly(DEFAULT_WORKING_HOURS, span, theirTimeZone)

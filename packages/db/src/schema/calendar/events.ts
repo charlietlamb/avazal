@@ -17,7 +17,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
-import { calendarHold } from "../scheduling/holds";
 import { calendarCalendar } from "./calendars";
 
 type TimeKind = EventTime["_tag"];
@@ -44,9 +43,6 @@ export const calendarEvent = pgTable(
     attendees: sealed("attendees").notNull(),
     organizer: sealed("organizer"),
     private: boolean("private").notNull().default(false),
-    holdId: text("hold_id").references(() => calendarHold.id, {
-      onDelete: "set null",
-    }),
     recurringEventId: text("recurring_event_id"),
     meetingLink: sealed("meeting_link"),
     description: sealed("description"),
@@ -69,7 +65,6 @@ export const calendarEvent = pgTable(
     index("calendar_events_account_all_day_idx")
       .on(table.accountId, table.startDate)
       .where(sql`${table.timeKind} = 'AllDay'`),
-    index("calendar_events_hold_idx").on(table.holdId),
     check(
       "calendar_events_time_check",
       sql`(${table.timeKind} = 'Timed' and ${table.startsAt} is not null and ${table.endsAt} is not null and ${table.startDate} is null and ${table.endDate} is null) or (${table.timeKind} = 'AllDay' and ${table.startDate} is not null and ${table.endDate} is not null and ${table.startsAt} is null and ${table.endsAt} is null)`

@@ -11,7 +11,7 @@ const RUNS = 500;
 const WARMUP = 50;
 const start = Date.parse("2026-11-02T00:00Z");
 const window = { start, end: start + 14 * DAY };
-const weights: Busy["weight"][] = ["hard", "hard", "focus", "hold", "soft"];
+const weights: Busy["weight"][] = ["hard", "hard", "focus", "soft"];
 const busy: Busy[] = Array.from({ length: 500 }, (_, index) => {
   const at = window.start + ((index * 7919) % ((14 * DAY) / QUARTER)) * QUARTER;
   return {
@@ -22,7 +22,6 @@ const busy: Busy[] = Array.from({ length: 500 }, (_, index) => {
 const rules: SchedulingRules = {
   bufferMinutes: 10,
   focusBlocks: [],
-  holds: "busy",
   minimumNoticeMinutes: 240,
   timeZone: TimeZone.make("Europe/London"),
   workingHours: DEFAULT_WORKING_HOURS,

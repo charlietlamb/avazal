@@ -57,7 +57,7 @@ export const handleCalendar = (
       return listEvents(state, calendarId, url);
     }
     return method === "POST"
-      ? insert(state, calendarId, request, now)
+      ? insert(state, calendarId, request, url, now)
       : notFound();
   }
   if (eventId === "watch" && method === "POST") {

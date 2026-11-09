@@ -1,5 +1,9 @@
 import { Database } from "@avazal/db/client";
-import { mailAccount } from "@avazal/db/schema";
+import {
+  calendarCalendar,
+  calendarEvent,
+  mailAccount,
+} from "@avazal/db/schema";
 import {
   type MailAccountId,
   toMailAccountId,
@@ -59,3 +63,29 @@ export const calendarAccountOf: Effect.Effect<
       }))
     )
 );
+
+export const readPrimaryCalendarId = (db: Db, accountId: string) =>
+  db
+    .select({ googleId: calendarCalendar.googleId })
+    .from(calendarCalendar)
+    .where(
+      and(
+        eq(calendarCalendar.accountId, accountId),
+        eq(calendarCalendar.primary, true)
+      )
+    )
+    .limit(1)
+    .then(([primary]) => primary?.googleId);
+
+export const hasSyncedEvent = (db: Db, accountId: string, googleId: string) =>
+  db
+    .select({ id: calendarEvent.id })
+    .from(calendarEvent)
+    .where(
+      and(
+        eq(calendarEvent.accountId, accountId),
+        eq(calendarEvent.googleId, googleId)
+      )
+    )
+    .limit(1)
+    .then((rows) => rows.length > 0);

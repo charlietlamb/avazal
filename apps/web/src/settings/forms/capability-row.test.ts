@@ -5,7 +5,7 @@ describe("capabilityRowView", () => {
   test("a granted calendar shows as connected with nothing to do", () => {
     expect(capabilityRowView("calendar", "granted")).toEqual({
       title: "Calendar",
-      description: "Suggest meeting times and hold them on your calendar.",
+      description: "Suggest meeting times and send the invite.",
       status: { label: "Connected", tone: "ok" },
       action: null,
     });

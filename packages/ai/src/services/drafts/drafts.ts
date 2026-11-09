@@ -1,4 +1,3 @@
-import { Holds } from "@avazal/scheduling/services/holds";
 import type {
   AiSettings,
   DraftEditRequest,
@@ -39,7 +38,6 @@ export const DraftsLive = Layer.effect(
   Drafts,
   Effect.gen(function* () {
     const store = yield* DraftStore;
-    const holds = yield* Holds;
 
     const owned = (session: Session, id: DraftId) =>
       Effect.flatMap(store.owned(session.userId, id), (draft) =>
@@ -72,7 +70,6 @@ export const DraftsLive = Layer.effect(
               now: yield* DateTime.nowAsDate,
             })
           );
-          yield* holds.releaseDraft(id);
         }).pipe(
           Effect.withSpan("Drafts.discard"),
           Effect.annotateLogs({ draftId: id })

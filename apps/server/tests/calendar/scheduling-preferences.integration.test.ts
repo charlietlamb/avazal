@@ -22,7 +22,6 @@ it.live(ApiHarness, 60_000)("scheduling preferences", (it) => {
         const first = yield* ada(`${PATH}?timeZone=Europe/Paris`);
         expect(first.status).toBe(200);
         expect(first.body.timeZone).toBe("Europe/Paris");
-        expect(first.body.holds).toBe("free");
 
         const saved = {
           ...first.body,
@@ -31,7 +30,7 @@ it.live(ApiHarness, 60_000)("scheduling preferences", (it) => {
             { day: "monday", start: 840, end: 1080 },
           ],
           focusBlocks: [{ day: "wednesday", start: 540, end: 720 }],
-          holds: "busy",
+          meetingMinutes: 45,
         };
         const put = yield* ada(PATH, {
           method: "PUT",
@@ -41,7 +40,7 @@ it.live(ApiHarness, 60_000)("scheduling preferences", (it) => {
         expect((yield* ada(`${PATH}?timeZone=Asia/Tokyo`)).body).toEqual(saved);
 
         const bob = yield* signedUp("bob@scheduling.test");
-        expect((yield* bob(PATH)).body.holds).toBe("free");
+        expect((yield* bob(PATH)).body.meetingMinutes).toBe(30);
       }).pipe(Effect.scoped)
   );
 

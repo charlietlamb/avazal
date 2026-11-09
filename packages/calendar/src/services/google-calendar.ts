@@ -7,7 +7,7 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Chunk, Effect, identity, Layer, Option, Schema, Stream } from "effect";
+import { Chunk, Effect, Layer, Option, Stream } from "effect";
 import { GoogleEvent } from "../domain/calendar-event";
 import {
   CalendarList,
@@ -95,21 +95,31 @@ export const makeGoogleCalendar = Effect.gen(function* () {
     );
 
   return CalendarProvider.of({
-    insertEvent: (accountId, calendarId, event) =>
+    insertMeeting: (accountId, calendarId, meeting) =>
       Effect.gen(function* () {
         const response = yield* client(
           accountId,
           HttpClientRequest.post(eventsUrl(calendarId)).pipe(
+            HttpClientRequest.setUrlParams({
+              sendUpdates: "all",
+              conferenceDataVersion: "1",
+            }),
             HttpClientRequest.bodyUnsafeJson({
-              id: event.id,
-              summary: event.summary,
-              transparency: event.transparency,
-              start: { dateTime: event.start.toISOString() },
-              end: { dateTime: event.end.toISOString() },
-              extendedProperties: { private: { avazalHoldId: event.holdId } },
+              id: meeting.id,
+              summary: meeting.summary,
+              start: { dateTime: meeting.start.toISOString() },
+              end: { dateTime: meeting.end.toISOString() },
+              attendees: meeting.attendees.map((email) => ({ email })),
+              conferenceData: {
+                createRequest: {
+                  requestId: meeting.id,
+                  conferenceSolutionKey: { type: "hangoutsMeet" },
+                },
+              },
             })
           )
         );
+        /* A retry after Google took the invite but we lost the reply. */
         if (response.status !== 409) {
           return yield* readCalendarResponse(Written, response);
         }
@@ -117,14 +127,10 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           Written,
           yield* client(
             accountId,
-            HttpClientRequest.get(eventUrl(calendarId, event.id))
+            HttpClientRequest.get(eventUrl(calendarId, meeting.id))
           )
         );
-      }).pipe(Effect.withSpan("CalendarProvider.insertEvent")),
-    event: (accountId, calendarId, eventId) =>
-      fetchEvent(accountId, calendarId, eventId).pipe(
-        Effect.withSpan("CalendarProvider.event")
-      ),
+      }).pipe(Effect.withSpan("CalendarProvider.insertMeeting")),
     respond: (accountId, calendarId, eventId, response) =>
       Effect.gen(function* () {
         const current = yield* fetchEvent(accountId, calendarId, eventId);
@@ -149,63 +155,6 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           )
         );
       }).pipe(Effect.withSpan("CalendarProvider.respond")),
-    patchEvent: (
-      accountId,
-      calendarId,
-      event,
-      { attendees, conference, sendUpdates, ...changes }
-    ) =>
-      client(
-        accountId,
-        HttpClientRequest.patch(eventUrl(calendarId, event.id)).pipe(
-          HttpClientRequest.setHeader("If-Match", event.etag),
-          HttpClientRequest.setUrlParams({
-            ...(sendUpdates ? { sendUpdates } : {}),
-            ...(conference ? { conferenceDataVersion: "1" } : {}),
-          }),
-          HttpClientRequest.bodyUnsafeJson({
-            ...changes,
-            ...(attendees
-              ? { attendees: attendees.map((email) => ({ email })) }
-              : {}),
-            ...(conference
-              ? {
-                  conferenceData: {
-                    createRequest: {
-                      requestId: event.id,
-                      conferenceSolutionKey: { type: "hangoutsMeet" },
-                    },
-                  },
-                }
-              : {}),
-          })
-        )
-      ).pipe(
-        Effect.flatMap(
-          unlessChanged(event.id, (response) =>
-            readCalendarResponse(Written, response)
-          )
-        ),
-        Effect.withSpan("CalendarProvider.patchEvent")
-      ),
-    deleteEvent: (accountId, calendarId, event) =>
-      client(
-        accountId,
-        HttpClientRequest.del(eventUrl(calendarId, event.id)).pipe(
-          event.etag === undefined
-            ? identity
-            : HttpClientRequest.setHeader("If-Match", event.etag)
-        )
-      ).pipe(
-        Effect.flatMap(
-          unlessChanged(event.id, (response) =>
-            response.status < 300 || GONE.has(response.status)
-              ? Effect.void
-              : Effect.asVoid(readCalendarResponse(Schema.Unknown, response))
-          )
-        ),
-        Effect.withSpan("CalendarProvider.deleteEvent")
-      ),
     calendars: (accountId) =>
       Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
         client(

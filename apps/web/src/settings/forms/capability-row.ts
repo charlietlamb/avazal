@@ -15,7 +15,7 @@ const COPY: Record<MailboxCapability, { title: string; description: string }> =
   {
     calendar: {
       title: "Calendar",
-      description: "Suggest meeting times and hold them on your calendar.",
+      description: "Suggest meeting times and send the invite.",
     },
   };
 

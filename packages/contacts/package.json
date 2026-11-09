@@ -15,7 +15,6 @@
     "./services/contact-projection": "./src/services/contact-projection.ts",
     "./services/contact-ready-messages": "./src/services/contact-ready-messages.ts",
     "./services/contact-search": "./src/services/contact-search.ts",
-    "./services/free-mail-refresh": "./src/services/free-mail-refresh.ts",
     "./services/people-cleanup": "./src/services/people-cleanup.ts",
     "./testing/sealed-seed": "./tests/sealed-seed.ts"
   },

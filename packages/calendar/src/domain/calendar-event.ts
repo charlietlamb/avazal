@@ -66,7 +66,6 @@ export interface CalendarEvent {
   readonly description: string | null;
   readonly etag: string | null;
   readonly googleId: string;
-  readonly holdId: string | null;
   readonly kind: EventKind;
   readonly meetingLink: string | null;
   readonly organizer: string | null;
@@ -90,13 +89,6 @@ const isGoogleResponse = Schema.is(
 );
 
 const PRIVATE: ReadonlySet<string> = new Set(["private", "confidential"]);
-
-const kindOf = (event: GoogleEvent, holdId: string | null): EventKind => {
-  if (holdId !== null) {
-    return "avazalHold";
-  }
-  return isGoogleKind(event.eventType) ? event.eventType : "default";
-};
 
 const attendeesOf = (event: GoogleEvent): Attendee[] =>
   (event.attendees ?? []).flatMap((attendee) =>
@@ -138,7 +130,6 @@ export const changeOf = (
   if (time === undefined) {
     return removed;
   }
-  const holdId = event.extendedProperties?.private?.avazalHoldId ?? null;
   return {
     _tag: "Upsert",
     event: {
@@ -148,9 +139,8 @@ export const changeOf = (
       title: event.summary ?? "",
       description: event.description?.trim() || null,
       time,
-      kind: kindOf(event, holdId),
+      kind: isGoogleKind(event.eventType) ? event.eventType : "default",
       availability: event.transparency === "transparent" ? "free" : "busy",
-      holdId,
       organizer: event.organizer?.email ?? null,
       private: PRIVATE.has(event.visibility ?? ""),
       recurringEventId: event.recurringEventId ?? null,
