@@ -4,6 +4,7 @@ import {
   replaceMissingImages,
   watchMissingImages,
 } from "@/mail/email/email-missing-images";
+import { dimension } from "@/mail/email/email-surface";
 import {
   cachedFrameSize,
   type FrameSize,
@@ -18,7 +19,7 @@ import {
 
 export const PAPER_MIN_WIDTH = 640;
 export const PAPER_PADDING = 24;
-const SETTLE_LIMIT_MS = 1500;
+const SETTLE_LIMIT_MS = 300;
 
 export interface FrameDocument {
   readonly framed: boolean;
@@ -52,14 +53,46 @@ const imageSettled = (image: HTMLImageElement) =>
         image.addEventListener("error", () => resolve(), { once: true });
       });
 
+const reservesBox = (image: HTMLImageElement) =>
+  dimension(image, "width") !== undefined &&
+  dimension(image, "height") !== undefined;
+
+/* Images with both dimensions already hold their box, so only unsized ones can move the layout after reveal.
+   fonts.ready also waits for the document's load event, so only fonts still loading are awaited. */
 const settled = (document: Document) =>
   Promise.race([
     Promise.all([
-      document.fonts.ready,
-      ...[...document.images].map(imageSettled),
+      ...[...document.fonts]
+        .filter((font) => font.status === "loading")
+        .map((font) => font.loaded.catch(() => undefined)),
+      ...[...document.images]
+        .filter((image) => !reservesBox(image))
+        .map(imageSettled),
     ]),
     new Promise((resolve) => setTimeout(resolve, SETTLE_LIMIT_MS)),
   ]);
+
+/* The frame's load event waits for every image; the srcdoc document is measurable as soon as it is parsed. */
+const whenParsed = (
+  frame: HTMLIFrameElement,
+  parsed: (document: Document) => void
+) => {
+  let handle = 0;
+  const check = () => {
+    const document = frame.contentDocument;
+    if (
+      document !== null &&
+      document.URL === "about:srcdoc" &&
+      document.readyState !== "loading"
+    ) {
+      parsed(document);
+      return;
+    }
+    handle = requestAnimationFrame(check);
+  };
+  check();
+  return () => cancelAnimationFrame(handle);
+};
 
 const forwardKeys = (frame: Document) => {
   const forward = (event: KeyboardEvent) => {
@@ -91,6 +124,8 @@ export function useEmailFrame({
   const host = useRef<HTMLDivElement>(null);
   const openObject = useOpenObjectLink();
   const frames = useRef(new Map<string, HTMLIFrameElement>());
+  /* frameRef is a new callback each render; a parsed frame must not be measured again or every reveal re-renders. */
+  const parsedFrames = useRef(new WeakSet<HTMLIFrameElement>());
   const latest = useRef(version);
   const [shown, setShown] = useState<Shown | null>(null);
   const available = () => host.current?.parentElement?.clientWidth ?? 0;
@@ -151,7 +186,7 @@ export function useEmailFrame({
       return;
     }
     const resize = () => {
-      if (document.readyState !== "complete") {
+      if (document.readyState === "loading") {
         return;
       }
       if (available() !== shownWidth) {
@@ -209,14 +244,17 @@ export function useEmailFrame({
           return;
         }
         frames.current.set(frameVersion, frame);
-        const loaded = () => {
+        if (parsedFrames.current.has(frame)) {
+          return () => frames.current.delete(frameVersion);
+        }
+        const stop = whenParsed(frame, () => {
+          parsedFrames.current.add(frame);
           if (frameVersion === latest.current) {
             measure(frame, frameVersion, frameDoc).catch(() => undefined);
           }
-        };
-        frame.addEventListener("load", loaded);
+        });
         return () => {
-          frame.removeEventListener("load", loaded);
+          stop();
           frames.current.delete(frameVersion);
         };
       },

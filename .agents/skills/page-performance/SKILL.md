@@ -25,6 +25,7 @@ Knobs:
 - `PERF_ONLY="regex"` runs only the loads and interactions whose name matches.
 - `PERF_PROFILE=1` takes a CPU profile of the last run of each interaction and prints the top self-time functions, with the caller stacks of the top five.
 - `AVAZAL_READABLE_BUILD=1` builds without minifying so profiles show real function names. Use it for profiling only; time with the normal build.
+- `PERF_API_MS` delays thread reads and `PERF_IMAGE_MS` delays proxied email images (`scripts/perf/latency-stub.ts`); the stack answers from loopback, so production-like waits only show with these set. Thread warming also preloads images, so stub `/v1/mail/thread-details` to `[]` to measure a truly cold open.
 - Parallel stacks need their own ports: `E2E_SERVER_PORT`, `E2E_WEB_PORT`, `E2E_GMAIL_PORT`, `E2E_GMAIL_CONTROL_PORT`, plus `PERF_BASE_URL=http://127.0.0.1:$E2E_WEB_PORT`.
 
 Scenarios: shared helpers and the original list live in `scripts/perf/scenarios.ts`; each product area adds its own list in `scripts/perf/areas/<area>.ts`. "Ready" means the target is shown and no element matching `[data-skeleton], [aria-busy=true], .animate-pulse` is left. Slack canvas reads are stubbed with an 800 ms delay (`scripts/perf/slack-canvas-stub.ts`), since the e2e stack has no Slack.
