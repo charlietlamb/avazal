@@ -88,9 +88,17 @@ export const ChatReadApiLive = HttpApiBuilder.group(
           )
         )
         .handle("replies", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
-            found(reads.replies(member, path.conversationId, path.messageId))
-          ).pipe(
+          Effect.gen(function* () {
+            const page = yield* found(
+              reads.replies(
+                yield* CurrentMember,
+                path.conversationId,
+                path.messageId
+              )
+            );
+            yield* nudge.afterThread(page);
+            return page;
+          }).pipe(
             withRefs((page) => messageUrls([page.root, ...page.replies])),
             Effect.withSpan("ChatReadApi.replies"),
             Effect.annotateLogs(path)

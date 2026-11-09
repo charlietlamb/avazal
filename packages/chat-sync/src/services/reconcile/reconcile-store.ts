@@ -9,12 +9,27 @@ import { tracedQuery } from "@avazal/db/traced-query";
 import {
   type ChatAccountId,
   type ConversationId,
+  type ExternalId,
   toAccountId,
 } from "@avazal/schema/chat/ids";
-import { and, between, eq, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  between,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 export interface ReconcileStoreShape {
+  readonly storedReplyCounts: (
+    conversationId: ConversationId,
+    rootIds: readonly ExternalId[]
+  ) => Effect.Effect<ReadonlyMap<string, number>>;
   readonly storedTopLevel: (
     conversationId: ConversationId,
     from: Date,
@@ -83,6 +98,45 @@ export const ReconcileStoreLive = Layer.effect(
         Effect.map((rows) => rows.map((row) => toAccountId(row.accountId)))
       );
 
-    return ReconcileStore.of({ storedTopLevel, unreadAccounts });
+    const storedReplyCounts = (
+      conversationId: ConversationId,
+      rootIds: readonly ExternalId[]
+    ) =>
+      rootIds.length === 0
+        ? Effect.succeed(new Map<string, number>())
+        : traced("storedReplyCounts")(() =>
+            db
+              .select({
+                rootId: chatMessage.threadRootId,
+                count: sql<number>`count(*)::int`,
+              })
+              .from(chatMessage)
+              .where(
+                and(
+                  eq(chatMessage.conversationId, conversationId),
+                  inArray(chatMessage.threadRootId, [...rootIds]),
+                  ne(chatMessage.externalId, chatMessage.threadRootId),
+                  isNull(chatMessage.deletedAt)
+                )
+              )
+              .groupBy(chatMessage.threadRootId)
+          ).pipe(
+            Effect.map(
+              (rows) =>
+                new Map(
+                  rows.flatMap((row) =>
+                    row.rootId === null
+                      ? []
+                      : [[row.rootId, row.count] as const]
+                  )
+                )
+            )
+          );
+
+    return ReconcileStore.of({
+      storedTopLevel,
+      unreadAccounts,
+      storedReplyCounts,
+    });
   })
 );
