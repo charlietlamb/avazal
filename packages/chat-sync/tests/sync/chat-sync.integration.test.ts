@@ -17,10 +17,14 @@ import {
 } from "@avazal/db/schema";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
-import { toConversationId, toWorkspaceId } from "@avazal/schema/chat/ids";
+import {
+  toConversationId,
+  toExternalId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
 import { Clock, Duration, Effect, Exit, Option } from "effect";
 import {
   ingestPayloads,
@@ -367,6 +371,69 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
       const stored = yield* messageIdsOf(workspaceId, general);
       const row = stored.find((message) => message.id === target);
       expect(row?.deletedAt).not.toBeNull();
+    })
+  );
+
+  it.effect("reconcile fetches thread replies the events missed", () =>
+    Effect.gen(function* () {
+      const { workspaceId } = yield* connected("chatsync_missed_replies");
+      const fake = yield* SlackFake;
+      const ingest = yield* ChatIngest;
+      const sync = yield* ChatSync;
+      const db = yield* Database;
+      yield* fake.setAutoEvents(false);
+      const now = yield* Clock.currentTimeMillis;
+      const root = yield* fake.post({
+        channel: general,
+        user: bob,
+        text: "root whose replies were missed",
+      });
+      yield* ingest.receive(SLACK_PROVIDER_ID, signed(root.envelope, now), {
+        trusted: false,
+      });
+      yield* drainJobs();
+      yield* Effect.forEach(
+        ["first missed reply", "second missed reply"],
+        (text) =>
+          fake.post({ channel: general, user: alice, text, threadTs: root.ts }),
+        { discard: true }
+      );
+      const [conversation] = yield* Effect.promise(() =>
+        db
+          .select({ id: chatConversation.id })
+          .from(chatConversation)
+          .where(
+            and(
+              eq(chatConversation.workspaceId, workspaceId),
+              eq(chatConversation.externalId, general)
+            )
+          )
+      );
+      yield* (yield* Reconcile).reconcile(toConversationId(conversation?.id));
+      const queued = yield* takeJobs;
+      expect(
+        queued.flatMap((job) =>
+          job._tag === "ChatFetchReplies" ? [job.rootId] : []
+        )
+      ).toEqual([toExternalId(root.ts)]);
+      yield* Effect.forEach(queued, sync.handle, { discard: true });
+      const replies = yield* Effect.promise(() =>
+        db
+          .select({ id: chatMessage.externalId })
+          .from(chatMessage)
+          .where(
+            and(
+              eq(chatMessage.workspaceId, workspaceId),
+              eq(chatMessage.threadRootId, root.ts),
+              ne(chatMessage.externalId, root.ts)
+            )
+          )
+      );
+      expect(replies.length).toBe(2);
+      yield* (yield* Reconcile).reconcile(toConversationId(conversation?.id));
+      expect(
+        (yield* takeJobs).filter((job) => job._tag === "ChatFetchReplies")
+      ).toEqual([]);
     })
   );
 
