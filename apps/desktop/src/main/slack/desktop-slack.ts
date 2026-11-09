@@ -6,6 +6,10 @@ import type {
   SlackWorkspaceRef,
 } from "@avazal/schema/desktop/desktop";
 import type {
+  SlackActionOutcome,
+  SlackActionRequest,
+} from "@avazal/schema/desktop/slack-actions";
+import type {
   SlackListCommentsOutcome,
   SlackListCommentsRequest,
 } from "@avazal/schema/desktop/slack-list-comments";
@@ -13,10 +17,6 @@ import type {
   SlackListViewOutcome,
   SlackListViewWrite,
 } from "@avazal/schema/desktop/slack-list-views";
-import type {
-  SlackActionOutcome,
-  SlackActionRequest,
-} from "@avazal/schema/desktop/slack-actions";
 import type {
   SlackSendOutcome,
   SlackSendRequest,

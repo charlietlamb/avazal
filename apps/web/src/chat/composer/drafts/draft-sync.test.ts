@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { ChatDraft } from "@avazal/schema/chat/messages/saved";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import {
   decideDraft,
   draftFor,

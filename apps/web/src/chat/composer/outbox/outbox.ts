@@ -1,5 +1,4 @@
 import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
-import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import {
   type ChatWorkspaceId,
   type ConversationId,
@@ -13,6 +12,7 @@ import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { blankMessage, hostedFile } from "@/chat/messages/blank-message";
 import { createListeners } from "@/lib/storage/external-store";
 

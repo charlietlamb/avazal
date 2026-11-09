@@ -6,7 +6,6 @@ import {
   ScheduleMessageRequest,
   type SendMessageRequest,
 } from "@avazal/schema/chat/api/write";
-import { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -14,6 +13,7 @@ import type {
 } from "@avazal/schema/chat/ids";
 import { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { Schema } from "effect";
 import {
   conversationPath,

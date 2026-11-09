@@ -9,8 +9,8 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { createContext, use, useSyncExternalStore } from "react";
 import {
   cancelScheduled,

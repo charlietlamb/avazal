@@ -1,6 +1,6 @@
-import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import {
   type KeyboardEvent,

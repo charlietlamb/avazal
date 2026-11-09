@@ -1,9 +1,9 @@
 import { Schema } from "effect";
-import { UploadedFile } from "./uploaded-file";
 import { Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
 import { ChatMessage } from "./message";
 import { RichText } from "./rich-text";
+import { UploadedFile } from "./uploaded-file";
 
 /* Slack-owned saved items and drafts are written back through the desktop app. */
 export const SavedSource = Schema.Literal("avazal", "slack");

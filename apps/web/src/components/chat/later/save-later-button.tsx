@@ -1,8 +1,8 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
+import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { useLater } from "@/chat/later/use-later";
 import { messageKeyOf } from "@/chat/messages/message-key";
-import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { SaveForLaterIcon } from "@/components/chat/chat-icons";
 import { MessageBarTooltip } from "@/components/chat/message/hover-bar/message-bar-tooltip";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";

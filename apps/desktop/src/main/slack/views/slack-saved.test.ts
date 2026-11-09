@@ -1,15 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { Duration, Effect, Layer, Logger, LogLevel } from "effect";
-import { slackPacerLayer } from "../transport/pacer";
+import {
+  SlackSnapshotSync,
+  slackSnapshotSyncLayer,
+} from "../import/sync/snapshot-sync";
 import {
   type FakeSaved,
   makeFakeServer,
   makeFakeSlack,
   ts,
 } from "../slack-fake";
-import { slackSavedTask } from "./slack-saved";
-import { SlackSnapshotSync, slackSnapshotSyncLayer } from "../import/sync/snapshot-sync";
+import { slackPacerLayer } from "../transport/pacer";
 import { SlackWebLive } from "../transport/web-api";
+import { slackSavedTask } from "./slack-saved";
 
 const saved = (n: number, extra: Partial<FakeSaved> = {}): FakeSaved => ({
   channel: "C1",

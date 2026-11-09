@@ -1,5 +1,5 @@
-import { DesktopCall } from "@avazal/schema/desktop/desktop";
 import type { DesktopBridge } from "@avazal/schema/desktop/bridge";
+import { DesktopCall } from "@avazal/schema/desktop/desktop";
 import type { SlackActionRequest } from "@avazal/schema/desktop/slack-actions";
 import { Option, Schema } from "effect";
 

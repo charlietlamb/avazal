@@ -4,7 +4,10 @@ import {
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
 import type { DraftKey, SavedSource } from "@avazal/schema/chat/messages/saved";
-import { type DesktopCaller, runSlackAction } from "@/chat/channels/slack-action";
+import {
+  type DesktopCaller,
+  runSlackAction,
+} from "@/chat/channels/slack-action";
 
 export interface SlackDraftSession {
   readonly call: DesktopCaller;

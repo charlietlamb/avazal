@@ -4,13 +4,13 @@ import {
   SLACK_SAVED_MAX,
   type SlackSavedItem,
 } from "@avazal/schema/chat/messages/slack-saved";
-import { nextCursor } from "@avazal/slack/transport/cursor-stream";
 import { paged } from "@avazal/slack/schemas/responses";
+import { nextCursor } from "@avazal/slack/transport/cursor-stream";
 import { Duration, Effect, Option, Schema } from "effect";
 import { ImportApi } from "../import/import-api";
+import { snapshotTask } from "../import/sync/snapshot-sync";
 import { SlackCallFailed } from "../transport/slack-errors";
 import { collectPages } from "../transport/slack-pages";
-import { snapshotTask } from "../import/sync/snapshot-sync";
 import { SlackWeb } from "../transport/web-api";
 
 const PAGE_SIZE = 50;

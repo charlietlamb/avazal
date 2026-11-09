@@ -5,10 +5,13 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type DesktopCaller,
+  runSlackAction,
+} from "@/chat/channels/slack-action";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { sidebarQuery } from "@/chat/data/chat-queries";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
-import { type DesktopCaller, runSlackAction } from "@/chat/channels/slack-action";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
 import { desktop } from "@/lib/desktop/desktop";

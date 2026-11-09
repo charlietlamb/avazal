@@ -10,8 +10,8 @@ import { messageBlocks } from "@avazal/slack/mapping/messages/post-params";
 import { fromRichTextBlocks } from "@avazal/slack/mapping/rich-text/rich-text";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
 import { ImportApi } from "../import/import-api";
-import { SlackCallFailed, type SlackWebError } from "../transport/slack-errors";
 import { snapshotTask } from "../import/sync/snapshot-sync";
+import { SlackCallFailed, type SlackWebError } from "../transport/slack-errors";
 import { SlackWeb } from "../transport/web-api";
 
 type SetDraft = Extract<SlackActionRequest, { _tag: "SetDraft" }>;

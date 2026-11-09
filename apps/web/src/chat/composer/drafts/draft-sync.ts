@@ -1,4 +1,3 @@
-import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { isBlankRichText } from "@avazal/schema/chat/messages/rich-text";
 import type {
@@ -6,6 +5,7 @@ import type {
   DraftKey,
   DraftsPage,
 } from "@avazal/schema/chat/messages/saved";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 
 export const DRAFT_SAVE_DELAY_MS = 800;
 

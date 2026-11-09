@@ -11,17 +11,20 @@ import {
   TestClock,
   TestContext,
 } from "effect";
-import { slackPacerLayer } from "../transport/pacer";
-import { SlackActions, SlackActionsLive } from "./slack-actions";
-import { slackDraftsTask } from "./slack-drafts";
+import {
+  SlackSnapshotSync,
+  slackSnapshotSyncLayer,
+} from "../import/sync/snapshot-sync";
 import {
   type FakeDraft,
   makeFakeServer,
   makeFakeSlack,
   ts,
 } from "../slack-fake";
-import { SlackSnapshotSync, slackSnapshotSyncLayer } from "../import/sync/snapshot-sync";
+import { slackPacerLayer } from "../transport/pacer";
 import { SlackWebLive } from "../transport/web-api";
+import { SlackActions, SlackActionsLive } from "./slack-actions";
+import { slackDraftsTask } from "./slack-drafts";
 
 const ROOT = ts(1);
 const FIRST_TEXT = /"text":"([^"]*)"/;

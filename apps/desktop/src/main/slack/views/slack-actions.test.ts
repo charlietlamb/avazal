@@ -9,8 +9,6 @@ import {
   TestClock,
   TestContext,
 } from "effect";
-import { slackPacerLayer } from "../transport/pacer";
-import { SlackActions, SlackActionsLive } from "./slack-actions";
 import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import {
   type FakeSaved,
@@ -18,7 +16,9 @@ import {
   makeFakeSlack,
   ts,
 } from "../slack-fake";
+import { slackPacerLayer } from "../transport/pacer";
 import { SlackWebLive } from "../transport/web-api";
+import { SlackActions, SlackActionsLive } from "./slack-actions";
 
 const ROOT = ts(1);
 const QUIET = ts(2);

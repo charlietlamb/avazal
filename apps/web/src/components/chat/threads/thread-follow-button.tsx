@@ -1,7 +1,10 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import { useSetFollowing, useSlackSession } from "@/chat/channels/use-slack-actions";
+import {
+  useSetFollowing,
+  useSlackSession,
+} from "@/chat/channels/use-slack-actions";
 import { BellIcon, BellOffIcon } from "@/components/chat/chat-icons";
 
 function SessionFollowButton({
