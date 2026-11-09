@@ -32,7 +32,34 @@ export type AiAssistantStatus = typeof AiAssistantStatus.Type;
 
 const Goodbye = Schema.Struct({ type: Schema.Literal("goodbye") });
 
-const Frame = Schema.Union(UserTyping, AiAssistantStatus, Goodbye);
+/* Mute, follow and saved changes made anywhere refresh the snapshots straight away. */
+const StateChanged = Schema.Union(
+  Schema.Struct({
+    type: Schema.Literal("pref_change"),
+    name: Schema.Literal("all_notifications_prefs"),
+  }),
+  Schema.Struct({
+    type: Schema.Literal(
+      "thread_subscribed",
+      "thread_unsubscribed",
+      "saved_added",
+      "saved_updated",
+      "saved_deleted"
+    ),
+  })
+);
+
+const DraftChanged = Schema.Struct({
+  type: Schema.Literal("draft_create", "draft_update", "draft_delete"),
+});
+
+const Frame = Schema.Union(
+  UserTyping,
+  AiAssistantStatus,
+  Goodbye,
+  StateChanged,
+  DraftChanged
+);
 export type LiveFrame = typeof Frame.Type;
 
 export const decodeFrame = Schema.decodeUnknownOption(Schema.parseJson(Frame));

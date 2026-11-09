@@ -8,6 +8,7 @@ import type {
 } from "@avazal/schema/chat/messages/saved";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import {
   type AttachmentStore,
   draftAttachments,
@@ -21,6 +22,7 @@ import {
   withDraft,
   withoutDraft,
 } from "@/chat/composer/drafts/draft-sync";
+import { writeSlackDraft } from "@/chat/composer/drafts/slack-draft";
 import {
   uploadedAttachment,
   uploadedFiles,
@@ -66,6 +68,7 @@ export function useDraftSync(
   restore: RefObject<(content: RichText) => void>
 ) {
   const backend = useSavedBackend();
+  const session = useSlackSession();
   const queryClient = useQueryClient();
   const options = draftsQuery(conversation.workspaceId, backend);
   const drafts = useQuery(options);
@@ -124,9 +127,12 @@ export function useDraftSync(
       queryClient.setQueryData(options.queryKey, update);
     };
     if (decision.kind === "save") {
-      saved.current = decision.body;
-      backend
-        .saveDraft({ ...key, ...decision.body }, { keepalive })
+      const body = decision.body;
+      saved.current = body;
+      writeSlackDraft(session, conversation, key, body.content)
+        .then((source) =>
+          backend.saveDraft({ ...key, ...body, source }, { keepalive })
+        )
         .then(
           (draft) => patch((page) => withDraft(page ?? { drafts: [] }, draft)),
           IGNORE
@@ -135,7 +141,9 @@ export function useDraftSync(
     if (decision.kind === "delete") {
       saved.current = null;
       patch((page) => (page === undefined ? page : withoutDraft(page, key)));
-      backend.deleteDraft(key, { keepalive }).catch(IGNORE);
+      writeSlackDraft(session, conversation, key, null)
+        .then(() => backend.deleteDraft(key, { keepalive }))
+        .catch(IGNORE);
     }
   };
   flushRef.current = flush;

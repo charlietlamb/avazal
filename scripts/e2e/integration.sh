@@ -7,6 +7,8 @@ MODE="${E2E_QUARANTINE:-exclude}"
 source "$ROOT/scripts/e2e/services.sh"
 trap services_down EXIT
 cd "$ROOT"
+# AWS SDK clients use the default credential chain; moto accepts any keys.
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-2
 services_up
 
 selected() {

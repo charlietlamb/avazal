@@ -23,6 +23,8 @@
     "./services/imports/chat-message-import": "./src/services/imports/chat-message-import.ts",
     "./services/imports/chat-message-import-plan": "./src/services/imports/chat-message-import-plan.ts",
     "./services/imports/chat-sidebar-import": "./src/services/imports/chat-sidebar-import.ts",
+    "./services/imports/chat-slack-drafts": "./src/services/imports/chat-slack-drafts.ts",
+    "./services/imports/chat-slack-saved": "./src/services/imports/chat-slack-saved.ts",
     "./services/imports/import-settings": "./src/services/imports/import-settings.ts",
     "./services/imports/import-settings-store": "./src/services/imports/import-settings-store.ts",
     "./services/ingest/ingest": "./src/services/ingest/ingest.ts",

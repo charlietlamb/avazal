@@ -1,9 +1,13 @@
 import { Schema } from "effect";
-import { UploadedFile } from "../api/write";
 import { Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
 import { ChatMessage } from "./message";
 import { RichText } from "./rich-text";
+import { UploadedFile } from "./uploaded-file";
+
+/* Slack-owned saved items and drafts are written back through the desktop app. */
+export const SavedSource = Schema.Literal("avazal", "slack");
+export type SavedSource = typeof SavedSource.Type;
 
 export const DraftKey = Schema.Struct({
   conversationId: ConversationId,
@@ -19,6 +23,7 @@ export const ChatDraft = Schema.Struct({
   ...DraftKey.fields,
   content: RichText,
   files: DraftFiles,
+  source: SavedSource,
   updatedAt: Schema.Date,
 });
 export type ChatDraft = typeof ChatDraft.Type;
@@ -32,6 +37,7 @@ export const SaveDraftRequest = Schema.Struct({
   ...DraftKey.fields,
   content: RichText,
   files: DraftFiles,
+  source: Schema.optional(SavedSource),
 });
 export type SaveDraftRequest = typeof SaveDraftRequest.Type;
 
@@ -86,6 +92,7 @@ export const isActivityDone = (done: DoneIndex, key: DoneRef, at: Date) => {
 export const LaterItem = Schema.Struct({
   ...LaterKey.fields,
   state: LaterState,
+  source: SavedSource,
   remindAt: Schema.NullOr(Schema.Date),
   savedAt: Schema.Date,
   message: Schema.NullOr(ChatMessage),
@@ -113,6 +120,7 @@ export const LaterQuery = Schema.Struct({
 
 export const SaveLaterRequest = Schema.Struct({
   ...LaterKey.fields,
+  source: Schema.optional(SavedSource),
   state: Schema.optional(LaterState),
   remindAt: Schema.optional(Schema.NullOr(Schema.Date)),
 });

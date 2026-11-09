@@ -99,6 +99,11 @@ export const MembershipSet = Schema.TaggedStruct("MembershipSet", {
   at: Schema.Date,
 });
 
+export const MutedSet = Schema.TaggedStruct("MutedSet", {
+  memberId: ExternalId,
+  conversationIds: Schema.Array(ExternalId),
+});
+
 export const ReadCursorSet = Schema.TaggedStruct("ReadCursorSet", {
   conversationId: ExternalId,
   memberId: ExternalId,
@@ -175,6 +180,7 @@ export const ChatChange = Schema.Union(
   ConversationMembersSet,
   ConversationMemberSet,
   MembershipSet,
+  MutedSet,
   ReadCursorSet,
   ThreadStateSet,
   MemberUpserted,
@@ -196,6 +202,8 @@ export const conversationRefs = (change: ChatChange): readonly string[] => {
   switch (change._tag) {
     case "ConversationUpserted":
       return [change.conversation.externalId];
+    case "MutedSet":
+      return change.conversationIds;
     case "MemberUpserted":
     case "OrgUpserted":
     case "EmojiChanged":

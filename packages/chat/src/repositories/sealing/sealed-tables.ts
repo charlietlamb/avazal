@@ -16,10 +16,7 @@ import {
   chatWorkspace,
   memberSettings,
 } from "@avazal/db/schema";
-import {
-  ScheduleMessageRequest,
-  UploadedFile,
-} from "@avazal/schema/chat/api/write";
+import { ScheduleMessageRequest } from "@avazal/schema/chat/api/write";
 import {
   AvatarImage,
   ConversationProperties,
@@ -32,6 +29,7 @@ import {
   SystemEvent,
 } from "@avazal/schema/chat/messages/message";
 import { plainText, RichText } from "@avazal/schema/chat/messages/rich-text";
+import { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { OperationOutcome } from "@avazal/schema/chat/operations/operation-result";
 import { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
 import { Schema } from "effect";

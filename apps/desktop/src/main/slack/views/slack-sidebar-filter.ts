@@ -9,6 +9,7 @@ import { compareTs, tsToDate } from "@avazal/slack/mapping/ts";
 import { Effect, Option, Schema } from "effect";
 import { tsOrEpoch } from "../message-ts";
 import { SlackWeb } from "../transport/web-api";
+import { mutedIn, NotificationPrefs } from "./slack-notification-prefs";
 
 const Prefs = Schema.Struct({
   prefs: Schema.Struct({
@@ -16,6 +17,7 @@ const Prefs = Schema.Struct({
     hide_muted_channels_from_sidebar: Schema.optional(Schema.Boolean),
     boost_mentions: Schema.optional(Schema.Boolean),
     channel_sections: Schema.optional(Schema.String),
+    all_notifications_prefs: Schema.optional(NotificationPrefs),
   }),
 });
 
@@ -98,6 +100,10 @@ const prefsOf = (teamId: string) =>
         prefs.channel_sections,
         prefs.sidebar_behavior === PER_SECTION
       ),
+      muted: Option.map(
+        Option.fromNullable(prefs.all_notifications_prefs),
+        mutedIn
+      ),
     };
   });
 
@@ -135,6 +141,7 @@ export const sidebarFilter = (teamId: string) =>
       optionally(activityOf(teamId), "activity"),
     ]);
     const prefs = Option.flatMap(read, (found) => found.prefs);
+    const muted = Option.flatMap(read, (found) => found.muted);
     const settings = Option.match(read, {
       onNone: () => new Map<string, SlackSectionSettings>(),
       onSome: (found) => found.sections,
@@ -144,6 +151,12 @@ export const sidebarFilter = (teamId: string) =>
       ...Option.match(prefs, {
         onNone: () => ({}),
         onSome: (found) => ({ prefs: found }),
+      }),
+      ...Option.match(muted, {
+        onNone: () => ({}),
+        onSome: (found) => ({
+          muted: found.slice(0, SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS),
+        }),
       }),
       ...Option.match(activity, {
         onNone: () => ({}),

@@ -6,7 +6,7 @@ import { postMessageForm } from "@avazal/slack/mapping/messages/post-params";
 import { Context, Effect, Layer, Schema } from "effect";
 import { ImportApi } from "../import/import-api";
 import { sessionTeam } from "../session/session-team";
-import type { SlackWebError } from "../transport/slack-errors";
+import { failureOf, type SlackWebError } from "../transport/slack-errors";
 import { SlackWeb } from "../transport/web-api";
 
 const Posted = Schema.Struct({ ts: Schema.String, message: Schema.Unknown });
@@ -16,21 +16,9 @@ const notSent = (reason: string): SlackSendOutcome => ({
   reason,
 });
 
-const RESPONSE_UNREADABLE = "decode";
-
 const afterPosting = (error: SlackWebError): SlackSendOutcome => {
-  switch (error._tag) {
-    case "SlackSignedOut":
-      return notSent("no Slack session");
-    case "SlackAuthExpired":
-      return notSent(error.error);
-    case "SlackRateLimited":
-      return { _tag: "Unknown", reason: "Slack is rate limiting" };
-    default:
-      return error.transient || error.error === RESPONSE_UNREADABLE
-        ? { _tag: "Unknown", reason: error.error }
-        : notSent(error.error);
-  }
+  const { definite, reason } = failureOf(error);
+  return definite ? notSent(reason) : { _tag: "Unknown", reason };
 };
 
 export class SlackSend extends Context.Tag("@avazal/desktop/SlackSend")<

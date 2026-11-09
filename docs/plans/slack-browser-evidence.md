@@ -43,6 +43,28 @@ The later scheduling experiment established server operations that the initial u
 
 The fixture was addressed only to the signed-in user's self-DM, scheduled for 2 November at 09:00 and cancelled immediately. Nothing was delivered. This proves the Slack-client create/schedule/cancel/cleanup lifecycle, not access through Avazal's OAuth token. Do not map `Dr…` IDs onto public `chat.scheduledMessages` IDs. Retrieve server drafts before reconciling local composer drafts. Server listing/bootstrap, edits with attachments, multiple destinations, thread broadcasts, conflict enforcement and eventual delivery remain untested.
 
+#### Session probes on 2026-11-05 (desktop session token, throwaway drafts deleted afterwards)
+
+- `drafts.list` works with the saved session. It returns `drafts`, `files` and `has_more`, but no cursor: `cursor`, `oldest`, `latest` and `before` all returned the same first page. Deleted drafts stay listed with `is_deleted=true`; filter them out. Read with a large `limit` (100 returned everything here).
+- Destinations are `[{channel_id}]`, `[{channel_id, thread_ts, broadcast}]` for replies, `[{user_ids:[...]}]` after cancelling a schedule, or `[]` for unattached drafts.
+- Slack keeps one attached draft per destination: a second `drafts.create` for the same channel fails with `attached_draft_exists`. A repeated `client_msg_id` updates the same draft instead of duplicating it. This matches Avazal's one draft per conversation and thread.
+- `drafts.update` and `drafts.delete` require `client_last_updated_ts` in milliseconds (`invalid_arguments` without it). It is not a strict compare-and-swap: a timestamp a few hundred milliseconds stale was accepted, and only much older values (or a seconds-unit value) got `draft_has_conflict`. Detect conflicts by comparing `last_updated_ts` yourself.
+- Deleting twice fails with `draft_delete_invalid`, updating a deleted draft fails with `draft_update_invalid`, and an unknown channel fails with `invalid_channel`.
+- The RTM socket sends `draft_create` and `draft_update` (with the full draft) and `draft_delete` (`draft_id`, `client_msg_id`).
+
+#### Drafts sync, implemented 2026-11-05 (commit `e875a6be`)
+
+- Import: the desktop reads `drafts.list` (`limit=1000`, fails on `has_more`) every 15 minutes and on `draft_create`/`draft_update`/`draft_delete`, which refresh only the drafts task. Deleted, sent, scheduled, multi-destination and unattached drafts are skipped. The server takes a Slack draft only when it is newer than the stored one, never touches Avazal-owned drafts, and drops a Slack-owned draft Slack no longer lists only if it was not edited after the read time.
+- Writes: the composer, the Drafts list delete and "edit scheduled" go through `SetDraft` when the desktop session is present. The draft becomes Slack-owned only after Slack confirms. Updates keep Slack's destination and `file_ids`; `client_last_updated_ts` is sent as the ceiling of `last_updated_ts` in milliseconds; `attached_draft_exists`, `draft_has_conflict` and `draft_update_invalid` retry once after re-listing; `draft_delete_invalid` counts as already deleted.
+- Real Slack, through the desktop code against the saved session: create, update and delete for a channel and a thread draft (bold kept), an update after another client edited the draft, a repeated delete, `invalid_channel` for an unknown channel and refusal for another workspace. No probe drafts remained.
+- Known gap: deleting a Slack-owned draft in Avazal without the desktop app leaves it in Slack, so the next read brings it back. Native scheduled drafts (`date_scheduled>0`) are not imported.
+
+### Saved items (session probes on 2026-11-05)
+
+- `saved.update` takes `mark=completed|uncompleted|archived|unarchived` and `date_due` (seconds, `0` clears). Archived sits on top of completed, so leaving archived needs `unarchived` first. Archive sets `date_due=1`; that is not a reminder.
+- `saved.list` needs `filter=saved`, `completed` and `archived` separately. Add and delete are idempotent; updating a missing item fails with `saved_not_found`.
+- RTM sends `saved_added`, `saved_updated` and `saved_deleted`.
+
 ### Realtime
 
 A live `wss-primary.slack.com` connection returned HTTP 101. Its URL contained a browser-session token, routing/build parameters, `batch_presence_aware=1`, `lazy_channels=1` and `no_query_on_subscribe=1`. Never log that URL.

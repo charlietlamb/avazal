@@ -4,6 +4,7 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
+  chatMembership,
   chatSidebarSection,
   chatSidebarSectionItem,
 } from "@avazal/db/schema";
@@ -309,6 +310,51 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
         expect(withFilter).toEqual({
           slackSidebar: { filter: "unreads", hideMuted: true },
           activeAt: latestAt,
+        });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "Slack's muted channels mute those memberships and unmute the rest",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const { call, conversationOf, dm, memberId, workspaceId } =
+          yield* connectSlack("chat-sidebar-muted", "all");
+        const put = (body: unknown) =>
+          call(`/v1/chat/workspaces/${workspaceId}/sidebar-import`, {
+            method: "PUT",
+            body: JSON.stringify(body),
+          });
+        const mutedRows = () =>
+          Effect.map(
+            Effect.promise(() =>
+              db
+                .select({
+                  conversationId: chatMembership.conversationId,
+                  muted: chatMembership.muted,
+                })
+                .from(chatMembership)
+                .where(eq(chatMembership.muted, true))
+            ),
+            (rows) => rows.map((row) => row.conversationId).toSorted()
+          );
+        const base = { memberId, lastUpdated: 1, sections: [] };
+
+        yield* put({ ...base, muted: [SLACK.general, dm, "C0UNKNOWN"] });
+        const both = yield* mutedRows();
+        yield* put({ ...base, muted: [dm] });
+        const one = yield* mutedRows();
+        yield* put(base);
+        const untouched = yield* mutedRows();
+        yield* put({ ...base, muted: [] });
+        const none = yield* mutedRows();
+
+        expect({ both, one, untouched, none }).toEqual({
+          both: [conversationOf(SLACK.general), conversationOf(dm)].toSorted(),
+          one: [conversationOf(dm)],
+          untouched: [conversationOf(dm)],
+          none: [],
         });
       }).pipe(Effect.scoped)
   );
