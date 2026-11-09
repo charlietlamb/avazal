@@ -235,6 +235,16 @@
   .overflow-auto {
     scrollbar-gutter: stable;
   }
+  /* Like Slack, only the innermost hovered scroller shows its thumb. Chromium never repaints ::-webkit-scrollbar-thumb on container hover, so this uses scrollbar-color, which also opts these scrollers out of the ::-webkit-scrollbar rules below. */
+  :where(.overflow-auto, .overflow-x-auto, .overflow-y-auto) {
+    scrollbar-color: transparent transparent;
+    scrollbar-width: thin;
+  }
+  :where(.overflow-auto, .overflow-x-auto, .overflow-y-auto):hover:not(
+    :has(:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto):hover)
+  ) {
+    scrollbar-color: var(--border) transparent;
+  }
   body {
     @apply bg-background text-foreground;
   }
