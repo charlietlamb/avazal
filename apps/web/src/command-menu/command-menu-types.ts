@@ -4,11 +4,14 @@ import type { OpenTab } from "@/tabs/store/tab-schema";
 
 export type CommandMenuApp = "all" | RailSpace;
 
+export type CommandMenuPage = "theme";
+
 export interface CommandMenuItem {
   readonly app?: RailSpace;
   readonly count?: number;
   readonly hint: string | null;
   readonly icon: ReactNode;
+  readonly keepOpen?: boolean;
   readonly key: string;
   readonly keywords: readonly string[];
   readonly label: string;

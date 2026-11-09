@@ -195,3 +195,34 @@ test("calendar: ⌘K opens the menu with calendar commands", async ({ page }) =>
   await expect(page).toHaveURL(MONTH_URL);
   await expect(menu).toHaveCount(0);
 });
+
+test("theme: Select theme lists, previews and applies themes, Escape goes back", async ({
+  page,
+}) => {
+  await openDevChat(page);
+  const root = page.locator("html");
+  const before = await root.getAttribute("data-theme");
+  const menu = await openMenu(page);
+  await menu.getByRole("combobox").fill("select theme");
+  await page.keyboard.press("Enter");
+  const themes = menu.getByRole("combobox", { name: "Search themes" });
+  await expect(themes).toBeFocused();
+  await expect(option(menu, "Dracula")).toBeVisible();
+  await expect(option(menu, "GitHub Dark")).toBeVisible();
+  await themes.fill("drac");
+  await expect(menu.getByRole("option")).toHaveCount(1);
+  await expect(root).toHaveAttribute("data-theme", "dracula");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => root.getAttribute("data-theme")).toBe(before);
+  const search = menu.getByRole("combobox", { name: "Search commands" });
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("select theme");
+  await page.keyboard.press("Enter");
+  await themes.fill("gruvbox dark");
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveCount(0);
+  await expect(root).toHaveAttribute("data-theme", "gruvbox-dark");
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe(
+    "gruvbox-dark"
+  );
+});

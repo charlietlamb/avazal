@@ -15,7 +15,7 @@ const APP_STEP: Readonly<Record<string, 1 | -1>> = {
   ArrowRight: 1,
 };
 
-const isMenuToggle = (event: KeyboardEvent<HTMLDivElement>) =>
+export const isMenuToggle = (event: KeyboardEvent<HTMLDivElement>) =>
   event.key.toLowerCase() === "k" &&
   isModKey(event) &&
   !(event.shiftKey || event.altKey);
@@ -62,7 +62,9 @@ export function useCommandMenu({
     onQueryChange(next);
   };
   const run = (item: CommandMenuItem) => {
-    onClose();
+    if (item.keepOpen !== true) {
+      onClose();
+    }
     item.onSelect();
   };
   const runInNewTab = () => {
