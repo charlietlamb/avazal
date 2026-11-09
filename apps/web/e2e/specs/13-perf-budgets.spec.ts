@@ -21,6 +21,9 @@ const BUDGETS = {
   cursorScriptMs: 3,
 };
 const CURSOR_RENDERS = 8;
+const UPDATES_TAB = /^Updates/;
+const THREAD_DETAIL = /^\/v1\/mail\/threads\/[^/]+$/;
+const WARM_OPEN_MS = 3000;
 
 const median = (values: readonly number[]) => {
   const sorted = values.toSorted((a, b) => a - b);
@@ -128,4 +131,34 @@ test("a j/k cursor move re-renders two rows and costs little script", async ({
       `components rendered per press ${JSON.stringify(counts)}`
     ).toBeLessThanOrEqual(CURSOR_RENDERS);
   }
+});
+
+test("switching tab warms that list so a thread body paints from cache", async ({
+  page,
+}) => {
+  await page.goto("/inbox?tab=needs_reply");
+  await expect(page.locator("ul[data-view='tab:needs_reply']")).toBeVisible();
+  await settle(page);
+  const warmed = page.waitForRequest(
+    (request) =>
+      request.url().includes("/v1/mail/thread-details") &&
+      new URL(request.url()).searchParams.get("ids") !== null
+  );
+  await page.getByRole("link", { name: UPDATES_TAB }).first().click();
+  await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
+  await warmed;
+  await settle(page);
+  /* Clicking marks the thread read and refetches it, so thread reads are held to prove the body paints from the warmed cache. */
+  await page.route(
+    (url) => THREAD_DETAIL.test(url.pathname),
+    () => new Promise<void>(() => undefined)
+  );
+  await page
+    .locator("[data-thread]")
+    .filter({ hasText: "Your weekly PostHog digest" })
+    .first()
+    .click();
+  await expect(
+    page.locator("[data-testid=email-frame]:not([data-measuring])")
+  ).toBeVisible({ timeout: WARM_OPEN_MS });
 });
