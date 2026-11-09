@@ -18,6 +18,18 @@ test("parses quoted display names and bare addresses in one list", () => {
   expect(senderName("", "billing@stripe.com")).toBe("billing");
 });
 
+test("keeps the casing of sender display names", () => {
+  expect(senderName("Alexander Belanger", "alex@hatchet.run")).toBe(
+    "Alexander Belanger"
+  );
+  expect(senderName("Sentry <noreply@sentry.io>", "noreply@sentry.io")).toBe(
+    "Sentry"
+  );
+  expect(senderName("billing@stripe.com", "billing@stripe.com")).toBe(
+    "billing"
+  );
+});
+
 test("formats addresses, quoting names that need it", () => {
   expect(
     [
