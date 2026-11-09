@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   GearSixIcon,
   type Icon,
+  PaletteIcon,
 } from "@phosphor-icons/react";
 import { commandItem } from "@/command-menu/command-item";
 import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
@@ -39,11 +40,13 @@ export const globalCommandGroups = ({
   desktop,
   go,
   mod,
+  selectTheme,
   toggleTheme,
 }: {
   readonly desktop: boolean;
   readonly go: (to: GlobalPath) => void;
   readonly mod: ModKey;
+  readonly selectTheme: () => void;
   readonly toggleTheme: () => void;
 }): readonly CommandMenuGroup[] => [
   {
@@ -77,6 +80,14 @@ export const globalCommandGroups = ({
         icon: <CommandMenuIcon icon={CircleHalfIcon} />,
         hint: glyphs(keysFor("theme.toggle"), mod),
         onSelect: toggleTheme,
+      }),
+      commandItem({
+        key: "theme.select",
+        label: "Select theme",
+        icon: <CommandMenuIcon icon={PaletteIcon} />,
+        hint: null,
+        keepOpen: true,
+        onSelect: selectTheme,
       }),
     ],
   },

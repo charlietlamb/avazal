@@ -10,6 +10,7 @@ const rows = (desktop: boolean) => {
     desktop,
     go: (to) => visited.push(to),
     mod: "⌘",
+    selectTheme: () => undefined,
     toggleTheme: () => undefined,
   });
   const items = groups.flatMap((entry) => entry.items);
@@ -50,6 +51,7 @@ describe("globalCommandGroups", () => {
       desktop: false,
       go: () => undefined,
       mod: "Ctrl",
+      selectTheme: () => undefined,
       toggleTheme: () => undefined,
     }).flatMap((entry) => entry.items);
     expect(items.map((item) => item.label)).toContain("Manage labels");
