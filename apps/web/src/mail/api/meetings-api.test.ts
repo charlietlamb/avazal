@@ -38,6 +38,14 @@ describe("meetings api", () => {
     expect(booked.start).toEqual(new Date(meeting.start));
   });
 
+  test("decodes a confirm reply that carries extra fields", async () => {
+    capture({ ...meeting, id: "hold_1", label: "Intro", state: "Confirmed" });
+    expect(await confirmMeeting("mdrf_1", false, ["ada@example.com"])).toEqual({
+      start: new Date(meeting.start),
+      end: new Date(meeting.end),
+    });
+  });
+
   test("reads a draft without a booked meeting as null", async () => {
     const calls = capture(null);
 

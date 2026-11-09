@@ -66,6 +66,7 @@ export const draftMeetingQuery = (draftId: string) =>
   queryOptions({
     queryKey: [...MAIL_KEY, "meeting", draftId],
     queryFn: ({ signal }) => fetchDraftMeeting(draftId, signal),
+    meta: MISSING_INLINE,
   });
 
 const COMPOSE_KEY = [...MAIL_KEY, "compose"] as const;
