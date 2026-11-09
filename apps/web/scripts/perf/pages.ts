@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { type Browser, chromium, type Page } from "@playwright/test";
 import { AREAS } from "./areas";
+import { stubLatency } from "./latency-stub";
 import { BUSY, observe } from "./probe";
 import {
   CALENDAR_WEEK,
@@ -115,6 +116,7 @@ const newPage = async (browser: Browser, state: State) => {
   });
   await context.addInitScript(observe);
   await stubSlackCanvas(context);
+  await stubLatency(context);
   const page = await context.newPage();
   if (CLIENT_RTT_MS > 0) {
     const cdp = await context.newCDPSession(page);

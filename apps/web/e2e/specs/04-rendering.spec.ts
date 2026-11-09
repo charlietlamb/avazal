@@ -8,6 +8,8 @@ import {
 
 const PNG_DATA_URI = /^data:image\/png;base64,/;
 const MORE_MESSAGES = /more messages/;
+const IMAGE_PROXY = /\/v1\/mail\/image\//;
+const BODY_BEFORE_IMAGES_MS = 3000;
 
 test("hostile mail runs no script and keeps no forms, frames or js links", async ({
   page,
@@ -76,6 +78,32 @@ test("remote images load through the proxy, trackers never load, cid images alwa
     0
   );
   await expect(frame.locator("img[width='1']")).toHaveCount(0);
+});
+
+test("an HTML body shows before its sized remote images arrive", async ({
+  page,
+}) => {
+  await serveRemoteImages(page);
+  let release: () => void = () => undefined;
+  const arrived = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(IMAGE_PROXY, async (route) => {
+    await arrived;
+    await route.fallback();
+  });
+  await openThread(page, "updates", "Your weekly PostHog digest");
+  await expect(
+    page.locator("[data-testid=email-frame]:not([data-measuring])")
+  ).toBeVisible({ timeout: BODY_BEFORE_IMAGES_MS });
+  release();
+  await expect
+    .poll(() =>
+      emailFrame(page)
+        .locator("img[alt^='Hedgehogs']")
+        .evaluate((image: HTMLImageElement) => image.naturalWidth)
+    )
+    .toBe(600);
 });
 
 test("simple HTML with a tracking pixel takes the app surface and typography", async ({
