@@ -36,7 +36,6 @@ import {
   PreferencesLive,
 } from "@avazal/scheduling/preferences";
 import { AvailabilityLive } from "@avazal/scheduling/services/availability";
-import { HoldsLive } from "@avazal/scheduling/services/holds";
 import { ProposalsLive } from "@avazal/scheduling/services/proposals";
 import type { Session } from "@avazal/schema/principal";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -167,7 +166,7 @@ export const pipelineHarness = <E>(
     Layer.provideMerge(SendGuardAllow),
     Layer.provideMerge(GmailProviderLive),
     Layer.provideMerge(
-      Layer.mergeAll(ProposalsLive, HoldsLive).pipe(
+      ProposalsLive.pipe(
         Layer.provideMerge(AvailabilityLive),
         Layer.provide(GoogleCalendarLive),
         Layer.provide(CalendarConfigFromFake)

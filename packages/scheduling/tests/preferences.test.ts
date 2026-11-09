@@ -13,7 +13,7 @@ const zone = Schema.decodeUnknownEither(TimeZone);
 const preferences = Schema.decodeUnknownEither(SchedulingPreferences);
 
 describe("defaultPreferences", () => {
-  test("weekdays 9 to 5, 30 minute meetings, 10 minute buffer, 4 hours notice, holds free", () => {
+  test("weekdays 9 to 5, 30 minute meetings, 10 minute buffer, 4 hours notice", () => {
     const defaults = defaultPreferences(
       Schema.decodeSync(TimeZone)("Europe/London")
     );
@@ -30,7 +30,6 @@ describe("defaultPreferences", () => {
       meetingMinutes: 30,
       bufferMinutes: 10,
       minimumNoticeMinutes: 240,
-      holds: "free",
     });
     expect(Either.isRight(preferences(defaults))).toBe(true);
   });

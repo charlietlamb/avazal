@@ -12,15 +12,15 @@ import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
+import { meetingEventId } from "../src/domain/meeting-event";
 import { NoCalendarTimeZone, PreferencesLive } from "../src/preferences";
 import { AvailabilityLive } from "../src/services/availability";
 import {
   ConfirmMeeting,
   ConfirmMeetingLive,
 } from "../src/services/confirm-meeting";
-import { Holds, HoldsLive } from "../src/services/holds";
 import { ProposalsLive } from "../src/services/proposals";
-import { HOLD_SUBJECT, seedCalendarDraft } from "./holds/hold-seed";
+import { MEETING_SUBJECT, seedCalendarDraft } from "./draft-seed";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
 const SLOTS = [14, 15, 16].map((hour) => ({
@@ -40,7 +40,7 @@ const REQUEST = Schema.decodeUnknownSync(MeetingRequest)({
 });
 
 const Harness = ConfirmMeetingLive.pipe(
-  Layer.provideMerge(Layer.mergeAll(HoldsLive, ProposalsLive)),
+  Layer.provideMerge(ProposalsLive),
   Layer.provideMerge(AvailabilityLive),
   Layer.provideMerge(PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))),
   Layer.provideMerge(CalendarHarness)
@@ -102,7 +102,7 @@ const liveEvents = (accountId: MailAccountId, calendarId: string) =>
     )
   );
 
-const book = (accountId: string, calendarId: string) =>
+const book = (accountId: string, calendarId: string, googleId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const [account] = yield* Effect.promise(() =>
@@ -113,11 +113,11 @@ const book = (accountId: string, calendarId: string) =>
     );
     yield* insertEvents([
       {
-        id: `evt_booked_${accountId}`,
+        id: `evt_${googleId}_${accountId}`,
         organizationId: account?.organizationId ?? "",
         accountId,
         calendarId,
-        googleId: "booked",
+        googleId,
         timeKind: "Timed",
         startsAt: PICKED?.start ?? new Date(NOW),
         endsAt: PICKED?.end ?? new Date(NOW),
@@ -132,28 +132,23 @@ const book = (accountId: string, calendarId: string) =>
 
 describe("ConfirmMeeting", () => {
   test(
-    "Send invite turns the held slot into the invite and releases the other holds",
+    "Send invite books the picked slot with a Meet link and invites the guests",
     Effect.gen(function* () {
       const { accountId, calendarId, draftId, userId } =
         yield* accepted("confirm-basic");
-      const holds = yield* Holds;
-      yield* holds.hold(userId, draftId, "3d");
-      const hold = yield* (yield* ConfirmMeeting).confirm(
+      const meeting = yield* (yield* ConfirmMeeting).confirm(
         userId,
         invite(draftId)
       );
-      expect(hold.state).toBe("Confirmed");
-      expect(hold.start).toEqual(PICKED?.start);
-      const states = (yield* holds.forDraft(userId, draftId)).map(
-        ({ state }) => state
-      );
-      expect(states).toEqual(["Released", "Confirmed", "Released"]);
+      expect(meeting).toEqual({ start: PICKED?.start, end: PICKED?.end });
       const events = yield* liveEvents(accountId, calendarId);
       expect(events).toHaveLength(1);
-      expect(events[0]?.summary).toBe(HOLD_SUBJECT);
+      expect(events[0]?.id).toBe(
+        meetingEventId(draftId, PICKED?.start ?? new Date(NOW))
+      );
+      expect(events[0]?.summary).toBe(MEETING_SUBJECT);
       expect(events[0]?.attendees?.map(({ email }) => email)).toEqual([MAYA]);
       expect(events[0]?.hangoutLink).toBeDefined();
-      expect(events[0]?.transparency).toBe("opaque");
       const invites = yield* (yield* GmailFake).calendar.invites();
       expect(invites).toEqual([
         { eventId: events[0]?.id ?? "", attendees: [MAYA] },
@@ -164,22 +159,18 @@ describe("ConfirmMeeting", () => {
   test(
     "clicking Send invite twice sends exactly one invite",
     Effect.gen(function* () {
-      const { draftId, userId } = yield* accepted("confirm-twice");
-      yield* (yield* Holds).hold(userId, draftId, "1d");
+      const { accountId, calendarId, draftId, userId } =
+        yield* accepted("confirm-twice");
       const confirm = yield* ConfirmMeeting;
-      const results = yield* Effect.all(
+      yield* Effect.all(
         [
           confirm.confirm(userId, invite(draftId)),
           confirm.confirm(userId, invite(draftId)),
         ],
         { concurrency: 2 }
       );
-      const again = yield* confirm.confirm(userId, invite(draftId));
-      expect([...results, again].map(({ state }) => state)).toEqual([
-        "Confirmed",
-        "Confirmed",
-        "Confirmed",
-      ]);
+      yield* confirm.confirm(userId, invite(draftId));
+      expect(yield* liveEvents(accountId, calendarId)).toHaveLength(1);
       expect(yield* (yield* GmailFake).calendar.invites()).toHaveLength(1);
     })
   );
@@ -191,7 +182,6 @@ describe("ConfirmMeeting", () => {
         MAYA,
         "sam@fund.example",
       ]);
-      yield* (yield* Holds).hold(userId, draftId, "1d");
       yield* (yield* ConfirmMeeting).confirm(
         userId,
         invite(draftId, false, [MAYA, "Sam <sam@fund.example>"])
@@ -208,25 +198,9 @@ describe("ConfirmMeeting", () => {
         MAYA,
         "sam@fund.example",
       ]);
-      yield* (yield* Holds).hold(userId, draftId, "1d");
       yield* (yield* ConfirmMeeting).confirm(userId, invite(draftId));
       const [sent] = yield* (yield* GmailFake).calendar.invites();
       expect(sent?.attendees).toEqual([MAYA]);
-    })
-  );
-
-  test(
-    "without holds, Send invite books the picked slot",
-    Effect.gen(function* () {
-      const { accountId, calendarId, draftId, userId } =
-        yield* accepted("confirm-unheld");
-      const hold = yield* (yield* ConfirmMeeting).confirm(
-        userId,
-        invite(draftId)
-      );
-      expect(hold.state).toBe("Confirmed");
-      expect(yield* liveEvents(accountId, calendarId)).toHaveLength(1);
-      expect(yield* (yield* GmailFake).calendar.invites()).toHaveLength(1);
     })
   );
 
@@ -235,7 +209,7 @@ describe("ConfirmMeeting", () => {
     Effect.gen(function* () {
       const { accountId, draftId, userId } =
         yield* accepted("confirm-conflict");
-      yield* book(accountId, "ccal_confirm-conflict");
+      yield* book(accountId, "ccal_confirm-conflict", "booked");
       const confirm = yield* ConfirmMeeting;
       const refused = yield* Effect.flip(
         confirm.confirm(userId, invite(draftId))
@@ -243,7 +217,27 @@ describe("ConfirmMeeting", () => {
       expect(refused.reason).toBe("Conflict");
       expect(yield* (yield* GmailFake).calendar.invites()).toHaveLength(0);
       const forced = yield* confirm.confirm(userId, invite(draftId, true));
-      expect(forced.state).toBe("Confirmed");
+      expect(forced.start).toEqual(PICKED?.start);
+      expect(yield* (yield* GmailFake).calendar.invites()).toHaveLength(1);
+    })
+  );
+
+  test(
+    "a draft reads as booked once its invite has synced back",
+    Effect.gen(function* () {
+      const { accountId, draftId, userId } = yield* accepted("confirm-synced");
+      const confirm = yield* ConfirmMeeting;
+      expect(yield* confirm.meeting(userId, draftId)).toBeNull();
+      yield* book(
+        accountId,
+        "ccal_confirm-synced",
+        meetingEventId(draftId, PICKED?.start ?? new Date(NOW))
+      );
+      expect(yield* confirm.meeting(userId, draftId)).toEqual({
+        start: PICKED?.start,
+        end: PICKED?.end,
+      });
+      expect(yield* confirm.meeting("someone-else", draftId)).toBeNull();
     })
   );
 });

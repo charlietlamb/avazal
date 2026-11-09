@@ -10,7 +10,7 @@
     "./billing": "./src/billing.ts",
     "./calendar/api": "./src/calendar/api.ts",
     "./calendar/calendar": "./src/calendar/calendar.ts",
-    "./calendar/holds": "./src/calendar/holds.ts",
+    "./calendar/invites": "./src/calendar/invites.ts",
     "./calendar/meeting": "./src/calendar/meeting.ts",
     "./calendar/scheduling": "./src/calendar/scheduling.ts",
     "./change-requests": "./src/change-requests.ts",

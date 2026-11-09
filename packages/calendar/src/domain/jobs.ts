@@ -12,8 +12,7 @@ export const CalendarJob = Schema.Union(
     accountId: MailAccountId,
     calendarId: Schema.String,
   }),
-  Schema.TaggedStruct("ExtendCalendarWindow", {}),
-  Schema.TaggedStruct("ReleaseExpiredHolds", {})
+  Schema.TaggedStruct("ExtendCalendarWindow", {})
 );
 export type CalendarJob = typeof CalendarJob.Type;
 

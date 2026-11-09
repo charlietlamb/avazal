@@ -12,7 +12,6 @@ const columns = {
   meetingMinutes: schedulingPreferences.meetingMinutes,
   bufferMinutes: schedulingPreferences.bufferMinutes,
   minimumNoticeMinutes: schedulingPreferences.minimumNoticeMinutes,
-  holds: schedulingPreferences.holds,
 };
 
 export const readStoredPreferences = (db: Db, userId: string) =>

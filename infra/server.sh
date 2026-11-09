@@ -282,6 +282,15 @@ ensure_schedule() {
     --target "$target" >/dev/null
 }
 
+retire_schedule() {
+  local name="$1"
+  if ! aws_ scheduler get-schedule --name "$name" >/dev/null 2>&1; then
+    note "schedule $name retired"
+    return
+  fi
+  change scheduler delete-schedule --name "$name"
+}
+
 ensure_log_group() {
   if aws_ logs describe-log-groups --log-group-name-prefix "$LOG_GROUP" --query "logGroups[?logGroupName=='$LOG_GROUP'] | length(@)" --output text | grep -qx 1; then
     note "log group $LOG_GROUP"
@@ -511,7 +520,7 @@ main() {
   ensure_schedule "${APP}-check-sending-domains" "rate(1 day)" CheckSendingDomains "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-pull-postmaster" "rate(1 day)" PullPostmaster "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-extend-calendar-window" "rate(1 hour)" ExtendCalendarWindow "$queue_arn_value" "$scheduler_role_arn"
-  ensure_schedule "${APP}-release-expired-holds" "rate(5 minutes)" ReleaseExpiredHolds "$queue_arn_value" "$scheduler_role_arn"
+  retire_schedule "${APP}-release-expired-holds"
   ensure_schedule "${APP}-sweep-keys" "rate(1 hour)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-chat-sweep" "rate(5 minutes)" ChatSweep "$queue_arn_value" "$scheduler_role_arn"
 

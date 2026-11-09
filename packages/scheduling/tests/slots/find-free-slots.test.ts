@@ -214,20 +214,6 @@ describe("findFreeSlots", () => {
     ).toEqual([]);
   });
 
-  test("a hold blocks only when holds are shown as busy", () => {
-    const options = {
-      busy: [meeting("10:00", "11:00", "hold")],
-      request: { durationMinutes: 180 },
-    };
-    const workingHours = hours(["monday"], 9, 12);
-    expect(
-      clocks(find({ ...options, rules: { holds: "free", workingHours } }))
-    ).toEqual(["09:00"]);
-    const busy = find({ ...options, rules: { holds: "busy", workingHours } });
-    expect(clocks(busy)).toEqual([]);
-    expect(reasons(busy)).toContainEqual(["busy", "10:00", "11:00"]);
-  });
-
   test("the October daylight-saving Sunday in Europe/London keeps local hours", () => {
     const result = find({
       now: at("2026-10-01T00:00Z"),

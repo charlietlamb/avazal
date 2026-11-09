@@ -1,4 +1,3 @@
-import { Switch } from "@avazal/ui/components/inputs/switch";
 import { OptionSelect } from "@/components/settings/forms/option-select";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { CardHeading } from "@/components/settings/scheduling/card-heading";
@@ -12,7 +11,6 @@ import {
 } from "@/settings/scheduling/scheduling-form";
 import type { SchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
-const HOLDS_SWITCH = "scheduling-holds-busy";
 const MEETINGS_TITLE = "meetings-title";
 const MEETING_SELECT = "w-35";
 
@@ -66,28 +64,6 @@ export function MeetingsCard({ form }: { readonly form: SchedulingForm }) {
               )}
             </form.Field>
           ))}
-          <form.Field name="holds">
-            {(field) => (
-              <HintRow
-                control={
-                  <Switch
-                    checked={field.state.value === "busy"}
-                    id={HOLDS_SWITCH}
-                    onCheckedChange={(busy) =>
-                      field.handleChange(busy ? "busy" : "free")
-                    }
-                  />
-                }
-                hint={
-                  field.state.value === "busy"
-                    ? "On: holds block your calendar"
-                    : "Off: others can still book over them"
-                }
-                htmlFor={HOLDS_SWITCH}
-                title="Show holds as busy"
-              />
-            )}
-          </form.Field>
         </li>
       </SettingsCard>
     </section>

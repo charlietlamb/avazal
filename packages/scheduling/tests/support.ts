@@ -38,7 +38,6 @@ export const hours = (
 export const RULES: SchedulingRules = {
   bufferMinutes: 0,
   focusBlocks: [],
-  holds: "free",
   minimumNoticeMinutes: 0,
   timeZone: zone("Europe/London"),
   workingHours: hours(WORKDAYS, 9, 17),

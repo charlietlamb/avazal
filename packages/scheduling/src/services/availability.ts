@@ -3,7 +3,6 @@ import {
   CalendarProvider,
 } from "@avazal/calendar/ports/calendar-provider";
 import type {
-  HoldVisibility,
   Interval,
   SlotRequest,
   Suggestion,
@@ -23,8 +22,7 @@ const SUGGESTION_LIMIT = 3;
 export interface AvailabilityShape {
   readonly suggest: (
     userId: string,
-    request: SlotRequest,
-    options?: { readonly holds?: HoldVisibility }
+    request: SlotRequest
   ) => Effect.Effect<Suggestion>;
 }
 
@@ -72,9 +70,9 @@ export const AvailabilityLive = Layer.effect(
             );
 
     return Availability.of({
-      suggest: (userId, request, options) =>
+      suggest: (userId, request) =>
         Effect.gen(function* () {
-          const [stored, { accounts, calendar: calendarAccount }, local, now] =
+          const [rules, { accounts, calendar: calendarAccount }, local, now] =
             yield* Effect.all(
               [
                 preferences.get(userId, Option.none()),
@@ -84,7 +82,6 @@ export const AvailabilityLive = Layer.effect(
               ],
               { concurrency: "unbounded" }
             );
-          const rules = { ...stored, holds: options?.holds ?? stored.holds };
           const { coworkers, external } = splitAttendees(
             request.attendees,
             accounts.flatMap(({ email }) => (email ? [email] : []))

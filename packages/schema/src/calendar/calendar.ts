@@ -26,8 +26,7 @@ export const EventKind = Schema.Literal(
   "default",
   "focusTime",
   "outOfOffice",
-  "workingLocation",
-  "avazalHold"
+  "workingLocation"
 );
 export type EventKind = typeof EventKind.Type;
 

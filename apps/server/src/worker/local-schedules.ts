@@ -50,10 +50,6 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     );
     yield* every(
       Schedule.spaced("5 minutes"),
-      calendar.enqueue({ _tag: "ReleaseExpiredHolds" })
-    );
-    yield* every(
-      Schedule.spaced("5 minutes"),
       chat.enqueue({ _tag: "ChatSweep" })
     );
     yield* every(

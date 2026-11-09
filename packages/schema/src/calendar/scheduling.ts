@@ -2,7 +2,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { Authentication } from "../principal";
 import { isIanaTimeZone } from "../time/time-zone";
-import { ConfirmRequest, Hold, HoldRequest, HoldsUnavailable } from "./holds";
+import { ConfirmRequest, Meeting, MeetingUnavailable } from "./invites";
 
 export const TimeZone = Schema.String.pipe(
   Schema.filter(isIanaTimeZone, {
@@ -40,9 +40,6 @@ const WeeklyRanges = Schema.Array(WeeklyRange);
 
 const MeetingMinutes = Schema.Int.pipe(Schema.between(5, 8 * 60));
 
-export const HoldVisibility = Schema.Literal("free", "busy");
-export type HoldVisibility = typeof HoldVisibility.Type;
-
 export const SchedulingPreferences = Schema.Struct({
   timeZone: TimeZone,
   workingHours: WeeklyRanges,
@@ -50,7 +47,6 @@ export const SchedulingPreferences = Schema.Struct({
   meetingMinutes: MeetingMinutes,
   bufferMinutes: Schema.Int.pipe(Schema.between(0, 4 * 60)),
   minimumNoticeMinutes: Schema.Int.pipe(Schema.between(0, 14 * 24 * 60)),
-  holds: HoldVisibility,
 });
 export type SchedulingPreferences = typeof SchedulingPreferences.Type;
 
@@ -141,20 +137,14 @@ export class SchedulingApi extends HttpApiGroup.make("scheduling")
       .addSuccess(Suggestion)
   )
   .add(
-    HttpApiEndpoint.post("hold", "/v1/scheduling/holds")
-      .setPayload(HoldRequest)
-      .addSuccess(Schema.Array(Hold))
-      .addError(HoldsUnavailable)
-  )
-  .add(
     HttpApiEndpoint.post("confirm", "/v1/scheduling/confirm")
       .setPayload(ConfirmRequest)
-      .addSuccess(Hold)
-      .addError(HoldsUnavailable)
+      .addSuccess(Meeting)
+      .addError(MeetingUnavailable)
   )
   .add(
-    HttpApiEndpoint.get("holds", "/v1/scheduling/holds")
+    HttpApiEndpoint.get("meeting", "/v1/scheduling/meeting")
       .setUrlParams(Schema.Struct({ draftId: Schema.String }))
-      .addSuccess(Schema.Array(Hold))
+      .addSuccess(Schema.NullOr(Meeting))
   )
   .middleware(Authentication) {}

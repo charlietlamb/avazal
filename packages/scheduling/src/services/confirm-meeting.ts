@@ -1,63 +1,120 @@
+import { CalendarProvider } from "@avazal/calendar/ports/calendar-provider";
+import { Database } from "@avazal/db/client";
 import {
   type ConfirmRequest,
-  type Hold,
-  HoldsUnavailable,
-} from "@avazal/schema/calendar/holds";
+  type Meeting,
+  MeetingUnavailable,
+} from "@avazal/schema/calendar/invites";
 import { parseAddress } from "@avazal/schema/mail/sending/recipient";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
+import { meetingEventId } from "../domain/meeting-event";
+import {
+  calendarAccountOf,
+  hasSyncedEvent,
+  readPrimaryCalendarId,
+} from "../repositories/calendar-accounts";
 import { ownedDrafts } from "../repositories/owned-drafts";
-import { ownedDraft } from "./hold-placement";
-import { Holds } from "./holds";
 import { Proposals } from "./proposals";
 
 export interface ConfirmMeetingShape {
   readonly confirm: (
     userId: string,
     request: ConfirmRequest
-  ) => Effect.Effect<Hold, HoldsUnavailable>;
+  ) => Effect.Effect<Meeting, MeetingUnavailable>;
+  readonly meeting: (
+    userId: string,
+    draftId: string
+  ) => Effect.Effect<Meeting | null>;
 }
 
 export class ConfirmMeeting extends Context.Tag(
   "@avazal/scheduling/ConfirmMeeting"
 )<ConfirmMeeting, ConfirmMeetingShape>() {}
 
+const unavailable = (reason: MeetingUnavailable["reason"]) =>
+  new MeetingUnavailable({ reason });
+
 export const ConfirmMeetingLive = Layer.effect(
   ConfirmMeeting,
   Effect.gen(function* () {
+    const db = yield* Database;
     const drafts = yield* ownedDrafts;
-    const holds = yield* Holds;
+    const accountsOf = yield* calendarAccountOf;
+    const calendar = yield* CalendarProvider;
     const proposals = yield* Proposals;
+
+    const accepted = (userId: string, draftId: string) =>
+      drafts(userId, draftId).pipe(
+        Effect.flatMap((draft) =>
+          draft.acceptance === null
+            ? Effect.fail(unavailable("NoDraft"))
+            : Effect.succeed({ ...draft, acceptance: draft.acceptance })
+        ),
+        Effect.catchTag("NoSuchElementException", () =>
+          Effect.fail(unavailable("NoDraft"))
+        )
+      );
+
+    const primaryCalendar = (userId: string) =>
+      Effect.gen(function* () {
+        const { calendar: found } = yield* accountsOf(userId);
+        if (Option.isNone(found)) {
+          return yield* unavailable("NoCalendar");
+        }
+        const account = found.value;
+        const calendarId =
+          (yield* Effect.promise(() =>
+            readPrimaryCalendarId(db, account.id)
+          )) ?? account.email;
+        return calendarId === null
+          ? yield* unavailable("NoCalendar")
+          : { accountId: account.id, calendarId };
+      });
 
     return ConfirmMeeting.of({
       confirm: (userId, { attendees, draftId, force }) =>
         Effect.gen(function* () {
-          const { acceptance, subject } = yield* ownedDraft(
-            drafts,
-            userId,
-            draftId
-          );
-          if (acceptance === null) {
-            return yield* new HoldsUnavailable({ reason: "NoDraft" });
-          }
+          const { acceptance, subject } = yield* accepted(userId, draftId);
+          const { slot } = acceptance;
           const taken = force
             ? []
             : yield* proposals.recheck(userId, {
                 request: acceptance.request,
-                slots: [acceptance.slot],
+                slots: [slot],
               });
           if (taken.length > 0) {
-            return yield* new HoldsUnavailable({ reason: "Conflict" });
+            return yield* unavailable("Conflict");
           }
-          return yield* holds.confirm(userId, draftId, acceptance.slot, {
-            summary: subject,
-            attendees: [
-              ...new Set(attendees.map((line) => parseAddress(line).email)),
-            ],
-            conference: true,
-          });
+          const { accountId, calendarId } = yield* primaryCalendar(userId);
+          yield* calendar
+            .insertMeeting(accountId, calendarId, {
+              id: meetingEventId(draftId, slot.start),
+              summary: subject,
+              start: slot.start,
+              end: slot.end,
+              attendees: [
+                ...new Set(attendees.map((line) => parseAddress(line).email)),
+              ],
+            })
+            .pipe(Effect.mapError(() => unavailable("NoCalendar")));
+          return { start: slot.start, end: slot.end };
         }).pipe(
           Effect.withSpan("ConfirmMeeting.confirm"),
           Effect.annotateLogs({ draftId })
+        ),
+      meeting: (userId, draftId) =>
+        accepted(userId, draftId).pipe(
+          Effect.flatMap(({ accountId, acceptance: { slot } }) =>
+            Effect.promise(() =>
+              hasSyncedEvent(db, accountId, meetingEventId(draftId, slot.start))
+            ).pipe(
+              Effect.map((synced) =>
+                synced ? { start: slot.start, end: slot.end } : null
+              )
+            )
+          ),
+          Effect.orElseSucceed(() => null),
+          Effect.withSpan("ConfirmMeeting.meeting")
         ),
     });
   })

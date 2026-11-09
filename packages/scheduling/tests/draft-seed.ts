@@ -20,9 +20,9 @@ import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
 import { eq } from "drizzle-orm";
 import { Effect, TestClock } from "effect";
 
-export const HOLD_SUBJECT = "Intro call";
+export const MEETING_SUBJECT = "Intro call";
 
-export const seedHoldDraft = ({
+const seedSlotsDraft = ({
   accountId,
   at,
   slots,
@@ -54,7 +54,7 @@ export const seedHoldDraft = ({
         organizationId,
         accountId,
         providerThreadId: slug,
-        subject: HOLD_SUBJECT,
+        subject: MEETING_SUBJECT,
         snippet: "",
         lastMessageAt: at,
       },
@@ -70,7 +70,7 @@ export const seedHoldDraft = ({
         toAddress,
         ccAddress: "",
         headers: {},
-        subject: HOLD_SUBJECT,
+        subject: MEETING_SUBJECT,
         snippet: "",
         autoSubmitted: false,
         internalDate: at,
@@ -151,7 +151,7 @@ export const seedCalendarDraft = (
         updatedAt: at,
       },
     ]);
-    const draftId = yield* seedHoldDraft({
+    const draftId = yield* seedSlotsDraft({
       accountId,
       at,
       slots,

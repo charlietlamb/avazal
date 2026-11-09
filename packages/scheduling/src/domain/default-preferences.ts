@@ -14,7 +14,6 @@ export const defaultPreferences = (
   meetingMinutes: 30,
   bufferMinutes: 10,
   minimumNoticeMinutes: 4 * 60,
-  holds: "free",
 });
 
 export const fallbackTimeZone = (
