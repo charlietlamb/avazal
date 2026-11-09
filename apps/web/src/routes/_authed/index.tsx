@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authed/")({
   loaderDeps: ({ search }) => search,
   loader: ({ cause, context, deps }) => {
     if (context.session === "signedIn") {
-      preloadMail(queryClient, deps, { warm: cause === "enter" });
+      preloadMail(queryClient, deps, { cause });
     }
   },
   component: InboxRoute,
