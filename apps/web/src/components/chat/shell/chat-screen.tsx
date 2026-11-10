@@ -88,8 +88,7 @@ const directoryOf = (
     members: membersById(
       data.sidebar.data?.members ?? [],
       data.messages.data?.members ?? [],
-      data.thread.data?.members ?? [],
-      data.activity.data?.members ?? []
+      data.thread.data?.members ?? []
     ),
     now,
     orgs: data.sidebar.data?.orgs ?? [],

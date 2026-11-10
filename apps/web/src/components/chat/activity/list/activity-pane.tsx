@@ -1,12 +1,12 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { authorsOf } from "@/chat/messages/conversation-content";
-import { UnreadPaneHeader } from "@/components/chat/activity/unread/unread-pane-header";
+import { ActivityPaneHeader } from "@/components/chat/activity/list/activity-pane-header";
 import type { ConversationContent } from "@/components/chat/conversation/conversation-screen";
 import { ConversationStream } from "@/components/chat/conversation/conversation-stream";
 
-// Reading here never marks read on its own: E (or the button) does.
-export function UnreadPane({
+// Reads like the conversation screen: scrolling to the newest message marks it read.
+export function ActivityPane({
   content,
   conversation,
   onMarkRead,
@@ -23,10 +23,14 @@ export function UnreadPane({
       className="relative flex min-h-0 min-w-0 flex-1 flex-col"
       data-chat-dropzone=""
     >
-      <UnreadPaneHeader memberIds={authors} onMarkRead={onMarkRead} row={row} />
+      <ActivityPaneHeader
+        memberIds={authors}
+        onMarkRead={onMarkRead}
+        row={row}
+      />
       <ConversationStream
         authors={authors}
-        autoRead={false}
+        autoRead={!content.loading}
         content={content}
         conversation={conversation}
       />

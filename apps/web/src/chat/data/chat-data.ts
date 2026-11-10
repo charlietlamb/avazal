@@ -1,6 +1,4 @@
 import type {
-  ActivityCounts,
-  ActivityPage,
   ConversationDetail,
   MessagePage,
   SidebarPage,
@@ -25,8 +23,6 @@ export interface LoadFailure {
 }
 
 export interface ChatData {
-  readonly activity: Slot<ActivityPage>;
-  readonly activityCounts: ActivityCounts | null;
   readonly connectable: readonly ChatProviderId[] | null;
   readonly connection: Slot<WorkspaceConnection>;
   readonly detail: ConversationDetail | null;

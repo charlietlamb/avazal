@@ -1,4 +1,3 @@
-import type { ActivityCounts } from "@avazal/schema/chat/api/read";
 import {
   AtIcon,
   BellIcon,
@@ -29,22 +28,20 @@ const ICONS: Record<ShownActivityTab, Icon> = {
 };
 
 export function ActivityTabs({
-  aside,
   active,
-  counts,
-  unread,
+  aside,
+  countOf,
 }: {
   readonly active: ShownActivityTab;
   readonly aside?: ReactNode;
-  readonly counts: ActivityCounts | null;
-  readonly unread: number;
+  readonly countOf: (tab: ShownActivityTab) => number | null;
 }) {
   return (
     <HomeTabBar aside={aside} label="Activity">
       {ACTIVITY_TABS.map((tab) => (
         <HomeTab
           active={tab === active}
-          count={tab === "unread" ? unread : (counts?.[tab] ?? null)}
+          count={countOf(tab)}
           icon={ICONS[tab]}
           key={tab}
           to={{ kind: "activity", tab }}

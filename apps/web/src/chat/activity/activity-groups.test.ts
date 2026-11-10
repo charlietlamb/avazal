@@ -7,13 +7,13 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import {
+  activityGroups,
   FOLDED_BY_DEFAULT,
   neighbourOf,
   openConversationId,
   shownRows,
-  unreadCount,
-  unreadGroups,
-} from "@/chat/activity/unread-groups";
+  tabCount,
+} from "@/chat/activity/activity-groups";
 
 const row = (
   name: string,
@@ -62,17 +62,23 @@ const rows = [
   row("quiet", {}),
 ];
 
+const scope = {
+  members,
+  threaded: new Set([ConversationId.make("chcv_general")]),
+};
+
 const names = (list: readonly SidebarRow[]) =>
   list.map((entry) => entry.conversation.name);
 
-describe("unreadGroups", () => {
-  test("splits mentions and DMs, channels, apps and muted", () => {
-    expect(
-      unreadGroups(rows, members, null).map((group) => [
-        group.kind,
-        names(group.rows),
-      ])
-    ).toEqual([
+const grouped = (tab: Parameters<typeof activityGroups>[0]) =>
+  activityGroups(tab, rows, scope, null).map((group) => [
+    group.kind,
+    names(group.rows),
+  ]);
+
+describe("activityGroups", () => {
+  test("unread splits mentions and DMs, channels, apps and muted", () => {
+    expect(grouped("unread")).toEqual([
       ["direct", ["ext-northwind", "maya"]],
       ["channels", ["general"]],
       ["apps", ["billing-bot"]],
@@ -80,22 +86,36 @@ describe("unreadGroups", () => {
     ]);
   });
 
+  test("the other tabs filter the same list", () => {
+    expect(grouped("mentions")).toEqual([["direct", ["ext-northwind"]]]);
+    expect(grouped("dms")).toEqual([["direct", ["maya"]]]);
+    expect(grouped("threads")).toEqual([["channels", ["general"]]]);
+    expect(grouped("all")).toContainEqual(["channels", ["general", "quiet"]]);
+  });
+
   test("keeps the open conversation listed once it is read", () => {
-    const quiet = rows[5]?.conversation.id ?? null;
+    const quiet = ConversationId.make("chcv_quiet");
     expect(
-      names(shownRows(unreadGroups(rows, members, quiet), FOLDED_BY_DEFAULT))
+      names(
+        shownRows(
+          activityGroups("unread", rows, scope, quiet),
+          FOLDED_BY_DEFAULT
+        )
+      )
     ).toContain("quiet");
   });
 
-  test("counts unread conversations, leaving muted ones out", () => {
-    expect(unreadCount(rows)).toBe(4);
+  test("counts conversations per tab, leaving muted out of unread", () => {
+    expect(tabCount("unread", rows, scope)).toBe(4);
+    expect(tabCount("mentions", rows, scope)).toBe(1);
+    expect(tabCount("all", rows, scope)).toBeNull();
   });
 
   test("opens the first shown row and steps through neighbours", () => {
-    const open = openConversationId(undefined, rows, members);
+    const open = openConversationId("unread", undefined, rows, scope);
     expect(open).toBe(ConversationId.make("chcv_ext-northwind"));
     const shown = shownRows(
-      unreadGroups(rows, members, open),
+      activityGroups("unread", rows, scope, open),
       FOLDED_BY_DEFAULT
     );
     expect(neighbourOf(shown, open, 1)).toBe(ConversationId.make("chcv_maya"));

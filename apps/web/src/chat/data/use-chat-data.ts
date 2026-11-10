@@ -2,13 +2,12 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { viewConversationId } from "@/chat/activity/unread-groups";
+import { viewConversationId } from "@/chat/activity/activity-groups";
 import { useConnectPending } from "@/chat/connect/connect-pending";
 import { slackImporter } from "@/chat/connect/slack-importer";
 import type { ChatData } from "@/chat/data/chat-data";
 import { slot } from "@/chat/data/chat-data";
 import {
-  activityQuery,
   chatProvidersQuery,
   conversationQuery,
   emojiQuery,
@@ -21,11 +20,7 @@ import {
 import { useSettledFailure } from "@/chat/data/query-failure";
 import { useOlderMessages } from "@/chat/messages/history/use-older-messages";
 import { useThreadImport } from "@/chat/messages/history/use-thread-import";
-import {
-  activityTabOf,
-  type ChatView,
-  messageAnchor,
-} from "@/chat/view/chat-view";
+import { type ChatView, messageAnchor } from "@/chat/view/chat-view";
 import { selectConnection } from "@/chat/workspace/workspace-state";
 import { isNotFound } from "@/lib/network/api";
 
@@ -59,9 +54,9 @@ export function useChatData(
   const connection = selectConnection(connections, selected);
   const workspaceId = connection?.workspace.id ?? null;
   const sidebar = useQuery(sidebarQuery(workspaceId));
-  const conversationId = viewConversationId(view, sidebar.data);
+  const threads = useQuery(threadsQuery(workspaceId));
+  const conversationId = viewConversationId(view, sidebar.data, threads.data);
   const threadId = view.kind === "conversation" ? view.threadId : null;
-  const tab = activityTabOf(view);
   const messageId = messageAnchor(view);
   const messages = useQuery(
     messagesQuery(workspaceId, conversationId, messageId)
@@ -81,8 +76,6 @@ export function useChatData(
     thread.data,
     thread.refetch
   );
-  const activity = useQuery(activityQuery(workspaceId, tab));
-  const threads = useQuery(threadsQuery(workspaceId));
   const emoji = useQuery(emojiQuery(workspaceId));
   const messagesFailure = useSettledFailure(
     messages,
@@ -92,7 +85,6 @@ export function useChatData(
     thread,
     `${workspaceId}:${conversationId}:${threadId}`
   );
-  const activityFailure = useSettledFailure(activity, `${workspaceId}:${tab}`);
   const threadsFailure = useSettledFailure(threads, `${workspaceId}`);
   return {
     connection: slot(connection, workspaces.isPending),
@@ -116,8 +108,6 @@ export function useChatData(
       threadFailure
     ),
     threadImporting,
-    activity: slot(activity.data, activity.isPending, false, activityFailure),
-    activityCounts: activity.data?.counts ?? null,
     threads: slot(threads.data, threads.isPending, false, threadsFailure),
     emoji: emoji.data ?? [],
     workspaces: connections,

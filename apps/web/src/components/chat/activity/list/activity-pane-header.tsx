@@ -16,7 +16,7 @@ const noteOf = (row: SidebarRow, org: string | null) => {
   return org === null ? state : `${org} · ${state}`;
 };
 
-export function UnreadPaneHeader({
+export function ActivityPaneHeader({
   memberIds,
   onMarkRead,
   row,
@@ -48,10 +48,10 @@ export function UnreadPaneHeader({
       </HeaderBar.Note>
       <HeaderBar.Actions className="gap-1">
         <Button
-          className="gap-1.5 px-2"
+          className="gap-1.5 px-2 text-ink-muted"
           onClick={onMarkRead}
           size="compact-md"
-          variant="hairline"
+          variant="ghost"
         >
           Mark read
           <Kbd>E</Kbd>

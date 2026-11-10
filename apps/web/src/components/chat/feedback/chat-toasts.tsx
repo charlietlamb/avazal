@@ -1,5 +1,4 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
 import { Toast } from "@avazal/ui/components/toast/toast";
 import {
   dismissThen,
@@ -16,7 +15,6 @@ import { CheckIcon, CloseIcon } from "@/components/icons/app-icons";
 export type ChatFailureReport = "inline" | "toast";
 
 const NOTICE_MS = 3000;
-const DONE_TOAST_MS = 6000;
 const UNTIL_ACTED = Number.POSITIVE_INFINITY;
 
 export const showChatNotice = (id: string, title: string, detail = "") =>
@@ -128,21 +126,3 @@ export const copyWithNotice = (
       });
     }
   );
-
-export const showDoneToast = ({
-  id,
-  label,
-  onUndo,
-}: {
-  readonly id: string;
-  readonly label: string;
-  readonly onUndo: () => void;
-}) =>
-  showActionToast({
-    detail: label,
-    duration: DONE_TOAST_MS,
-    icon: <CheckIcon />,
-    id,
-    onUndo,
-    title: "Done",
-  });

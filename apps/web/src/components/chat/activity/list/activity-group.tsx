@@ -2,21 +2,24 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import {
-  type UnreadGroup as Group,
-  UNREAD_GROUP_LABEL,
-} from "@/chat/activity/unread-groups";
-import { UnreadRow } from "@/components/chat/activity/unread/unread-row";
+  ACTIVITY_GROUP_LABEL,
+  type ActivityGroup as Group,
+} from "@/chat/activity/activity-groups";
+import type { ShownActivityTab } from "@/chat/view/chat-view";
+import { ActivityListRow } from "@/components/chat/activity/list/activity-list-row";
 
-export function UnreadGroup({
+export function ActivityGroup({
   folded,
   group,
   onToggle,
   openId,
+  tab,
 }: {
   readonly folded: boolean;
   readonly group: Group;
   readonly onToggle: () => void;
   readonly openId: ConversationId | null;
+  readonly tab: ShownActivityTab;
 }) {
   const Caret = folded ? CaretRightIcon : CaretDownIcon;
   return (
@@ -30,7 +33,7 @@ export function UnreadGroup({
         >
           <Caret aria-hidden="true" className="size-2.5" weight="bold" />
           <span className="flex-1 text-left">
-            {UNREAD_GROUP_LABEL[group.kind]}
+            {ACTIVITY_GROUP_LABEL[group.kind]}
           </span>
           {folded ? (
             <span className="min-w-4.5 text-center text-2xs text-ink-subtle">
@@ -42,10 +45,11 @@ export function UnreadGroup({
       {folded ? null : (
         <SidebarMenu className="gap-px">
           {group.rows.map((row) => (
-            <UnreadRow
+            <ActivityListRow
               active={row.conversation.id === openId}
               key={row.conversation.id}
               row={row}
+              tab={tab}
             />
           ))}
         </SidebarMenu>

@@ -15,7 +15,6 @@ export const ACTIVITY_TABS = [
   "all",
 ] as const;
 export type ShownActivityTab = (typeof ACTIVITY_TABS)[number];
-export type FeedTab = Exclude<ShownActivityTab, "unread">;
 
 export const DIRECTORY_TABS = [
   "people",
@@ -98,9 +97,6 @@ export interface ChatSearch {
 export type ChatSearchInput = {
   readonly [Key in keyof ChatSearch]?: unknown;
 };
-
-export const activityTabOf = (view: ChatView): FeedTab =>
-  view.kind === "activity" && view.tab !== "unread" ? view.tab : "all";
 
 export const chatView = (search: ChatSearch): ChatView => {
   if (search.conversation) {
