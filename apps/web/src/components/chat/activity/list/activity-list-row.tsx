@@ -9,16 +9,19 @@ import {
   isDirect,
 } from "@/chat/directory/chat-directory";
 import { useChatDisplay } from "@/chat/view/chat-display";
+import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ChatLink } from "@/components/chat/chat-link";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
 
-export const UnreadRow = memo(function UnreadRow({
+export const ActivityListRow = memo(function ActivityListRow({
   active,
   row,
+  tab,
 }: {
   readonly active: boolean;
   readonly row: SidebarRow;
+  readonly tab: ShownActivityTab;
 }) {
   const { me, members, orgs } = useChatDirectory();
   const { dmAvatars } = useChatDisplay();
@@ -40,7 +43,7 @@ export const UnreadRow = memo(function UnreadRow({
           <ChatLink
             to={{
               kind: "activity",
-              tab: "unread",
+              tab,
               conversationId: conversation.id,
             }}
           />

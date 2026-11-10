@@ -77,11 +77,11 @@ const viewParams = (search: ChatSearchInput): ChatSearch => {
         decodeTab(search.tab),
         (): ShownActivityTab => "unread"
       );
-      if (tab !== "unread") {
-        return { tab };
-      }
       const open = Option.getOrUndefined(decodeConversation(search.open));
-      return open ? { open } : {};
+      return {
+        ...(tab === "unread" ? {} : { tab }),
+        ...(open ? { open } : {}),
+      };
     }
   }
 };
