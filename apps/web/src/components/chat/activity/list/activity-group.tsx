@@ -27,11 +27,13 @@ export function ActivityGroup({
       <h3 className="font-medium text-ink-faint text-xs">
         <button
           aria-expanded={!folded}
-          className="flex h-7 w-full items-center gap-1.5 rounded-sm pr-1 pl-2 outline-none hover:text-ink-muted focus-visible:text-ink-muted"
+          className="flex h-7 w-full items-center gap-2 rounded-sm pr-1 pl-2 outline-none hover:text-ink-muted focus-visible:text-ink-muted"
           onClick={onToggle}
           type="button"
         >
-          <Caret aria-hidden="true" className="size-2.5" weight="bold" />
+          <span className="flex w-3.5 shrink-0 justify-center">
+            <Caret aria-hidden="true" className="size-2.5" weight="bold" />
+          </span>
           <span className="flex-1 text-left">
             {ACTIVITY_GROUP_LABEL[group.kind]}
           </span>
