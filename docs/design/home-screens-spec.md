@@ -9,7 +9,7 @@ Decisions the boards carry:
 - Brand is logo blue `#1200FF` (`brand`), never purple.
 - Files is not in the sidebar. Files live only on each channel's Files tab (board 22). There is no all-files screen, route, ⌘K entry or home tab.
 - Sidebar nav: New message, Activity, Threads, Drafts & sent, Later ("Only in Avazal"). Huddles is not in the sidebar; it opens from ⌘K and the desktop menu ("Huddles", `chat.huddles`) and the screen still checks `capabilities.huddles`.
-- Activity: four tabs All, DMs, Mentions, Threads. No filters, no toolbar, no "+" tab.
+- Activity: five tabs Unread (default), Mentions, DMs, Threads, All. No filters, no toolbar, no "+" tab. Unread is the E1 catch-up layout (section 19a).
 - Every list row is one line, 36px (`h-9`), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`List.Actions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20 AM", "Done · Undo") are content, not hover actions: pass `always`.
 - Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu").
 - The list starts 8px under the tabs (`HomeBody` `pt-2`). No heading repeats the tab name. Day groups (Today, Yesterday, Monday) where the board shows them.
@@ -100,6 +100,23 @@ Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `cha
 | Done row | name and preview `ink-subtle`, avatar 50% (`opacity-50`), `List.Actions reveal="always"`: 12px check `ink-faint` + "Done" 12 / 16 `ink-faint`, "Undo" 12 / 16 medium `ink-muted` (`pl-1.5`), "Only in Avazal" 11 / 14 `ink-subtle` (`pl-2`). |
 | Empty | list `EmptyState` "You're all caught up" + per-tab copy (existing). |
 | Toast | "Done · Acme Corp · limit kept at 2M · Autumn Billing · Undo" is the shared panel toast (section 1), not part of this screen. |
+
+## 19a · Activity · Unread (E1)
+
+Source: Paper "Charlie 2", page "Avazal activity", board `868N-1` ("E1 · Unread · chosen · built"). Owner: `chat/activity/unread-groups.ts`, `components/chat/activity/unread/*`. Reuses `SidebarItem`, `SidebarRowLeading`, `HeaderBar size="pane"`, `Kbd`, and `ConversationStream` (the stream + composer shared with `ConversationScreen`).
+
+| Element | Value |
+|---|---|
+| Route | `?tab` omitted = Unread; `?open=<conversationId>` picks the open row, else the first shown row. |
+| Tab bar | Unread count = unread conversations (muted excluded). Trailing "Mark all read" 12 / 16 medium `ink-faint` + `⇧E` `Kbd`. |
+| List | 340px (`w-85`) left column, `px-2 pt-2.5 pb-4`, right `border`. Groups in order Mentions & DMs (any mention, DMs and group DMs with people), Unread channels, Apps (DMs with bots/apps), Muted (folded by default). Rows newest first. The open row stays listed after it is read. |
+| Group header | 28px, caret 10px + label 12 / 16 medium `ink-faint`; folded groups show their row count. Click folds. |
+| Row | 28px `SidebarItem.Button` (sidebar row geometry): leading icon/avatar, name (`font-semibold ink` when unread), count slot (mentions, else unread). Muted rows `opacity-60`. |
+| Pane header | `HeaderBar size="pane"`: glyph, name (`text-title`), note "{Org} · N new" / "Caught up" `ink-faint`, "Mark read" `hairline compact-md` + `E` `Kbd`, open-in-full toolbar icon button → conversation view. |
+| Pane body | `ConversationStream` with `autoRead={false}`: viewing never marks read. |
+| Keys | `J` / `K` next / previous shown row; `E` mark open read and move on; `⇧E` mark all read. |
+| Empty | list `EmptyState` "You're all caught up" · "Unread channels, DMs and apps show up here." |
+| Data | `GET /v1/chat/sidebar` rows (unread, mentions, muted) for the list; `GET …/messages` for the pane; mark read via the existing `markRead` mutation. |
 
 ## 20 · Threads
 

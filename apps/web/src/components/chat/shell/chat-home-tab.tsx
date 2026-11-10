@@ -20,7 +20,7 @@ interface HomeTab {
 const ACTIVITY: HomeTab = {
   icon: <BellMark />,
   label: "Activity",
-  to: { kind: "activity", tab: "all" },
+  to: { kind: "activity", tab: "unread" },
 };
 
 const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {

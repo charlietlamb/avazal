@@ -21,6 +21,7 @@ const CLEARED = {
   later: undefined,
   view: undefined,
   tab: undefined,
+  open: undefined,
   dir: undefined,
   q: undefined,
   type: undefined,
@@ -66,7 +67,11 @@ export const searchFor = (view: ChatView): ChatSearch => {
         type: view.type === "messages" ? undefined : view.type,
       };
     default:
-      return { ...CLEARED, tab: view.tab === "all" ? undefined : view.tab };
+      return {
+        ...CLEARED,
+        tab: view.tab === "unread" ? undefined : view.tab,
+        open: view.conversationId,
+      };
   }
 };
 
@@ -97,7 +102,7 @@ export const workspaceSearch =
   (workspace: ChatWorkspaceId) =>
   <Search extends object>(prev: Search) => ({
     ...prev,
-    ...searchFor({ kind: "activity", tab: "all" }),
+    ...searchFor({ kind: "activity", tab: "unread" }),
     profile: undefined,
     pane: undefined,
     workspace,

@@ -1,6 +1,6 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { ChatData } from "@/chat/data/chat-data";
-import type { ShownActivityTab } from "@/chat/view/chat-view";
+import type { FeedTab } from "@/chat/view/chat-view";
 import { placeholderActivity } from "@/chat/view/placeholders";
 import { ActivityScreen } from "@/components/chat/activity/activity-screen";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -12,7 +12,7 @@ export function ActivityScreenFor({
 }: {
   readonly data: ChatData;
   readonly rows: readonly SidebarRow[];
-  readonly tab: ShownActivityTab;
+  readonly tab: FeedTab;
 }) {
   const { now } = useChatDirectory();
   return (

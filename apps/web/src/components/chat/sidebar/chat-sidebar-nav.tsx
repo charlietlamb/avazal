@@ -41,7 +41,7 @@ export function ChatSidebarNav({
           count={unreadTotal(rows)}
           icon={<ActivityIcon />}
           label="Activity"
-          to={{ kind: "activity", tab: "all" }}
+          to={{ kind: "activity", tab: "unread" }}
         />
         <SidebarNavRow
           active={view.kind === "threads"}

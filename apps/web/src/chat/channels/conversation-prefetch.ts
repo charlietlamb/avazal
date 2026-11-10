@@ -29,7 +29,7 @@ import {
   tabTitlesQuery,
 } from "@/chat/surfaces/surfaces-queries";
 import { prefetchCanvasTab, prefetchListTab } from "@/chat/tabs/tab-prefetch";
-import type { ShownActivityTab } from "@/chat/view/chat-view";
+import type { FeedTab } from "@/chat/view/chat-view";
 import { selectConnection } from "@/chat/workspace/workspace-state";
 import { preloadRichEditor } from "@/documents/editor/editor-preload";
 import { whenIdle } from "@/lib/when-idle";
@@ -83,7 +83,7 @@ const warmTabs = async (
 export const prefetchWorkspace = (
   queryClient: QueryClient,
   workspaceId: ChatWorkspaceId,
-  tab: ShownActivityTab
+  tab: FeedTab
 ) =>
   Promise.all([
     queryClient.prefetchQuery(sidebarQuery(workspaceId)),

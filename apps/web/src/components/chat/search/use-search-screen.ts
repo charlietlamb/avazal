@@ -49,7 +49,7 @@ export function useSearchScreen({
     }
     navigate({
       to: ".",
-      search: patchChatSearch({ kind: "activity", tab: "all" }),
+      search: patchChatSearch({ kind: "activity", tab: "unread" }),
     }).catch(() => undefined);
   };
 
