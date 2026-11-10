@@ -104,7 +104,7 @@ export function ActivityScreen({
         <div className="flex min-h-0 flex-1">
           <nav
             aria-label="Activity conversations"
-            className="flex w-85 shrink-0 flex-col overflow-y-auto border-border border-r px-2 pt-2.5 pb-4 [scrollbar-gutter:stable]"
+            className="flex w-85 shrink-0 flex-col overflow-y-auto border-border border-r pt-2.5 pr-2 pb-4 pl-4 [scrollbar-gutter:stable]"
           >
             {groups.map((group) => (
               <ActivityGroup
