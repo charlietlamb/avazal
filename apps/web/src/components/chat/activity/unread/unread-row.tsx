@@ -1,0 +1,64 @@
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { cn } from "@avazal/ui/lib/utils";
+import { memo } from "react";
+import { orgsById, rowExternalOrgs } from "@/chat/channels/channel-admin";
+import {
+  conversationSpeaker,
+  conversationTitle,
+  isDirect,
+} from "@/chat/directory/chat-directory";
+import { useChatDisplay } from "@/chat/view/chat-display";
+import { ChatLink } from "@/components/chat/chat-link";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
+
+export const UnreadRow = memo(function UnreadRow({
+  active,
+  row,
+}: {
+  readonly active: boolean;
+  readonly row: SidebarRow;
+}) {
+  const { me, members, orgs } = useChatDirectory();
+  const { dmAvatars } = useChatDisplay();
+  const { conversation } = row;
+  const unread = row.unread > 0 || row.mentions > 0;
+  const companies = isDirect(conversation)
+    ? rowExternalOrgs(row, members, orgsById(orgs))
+    : [];
+  return (
+    <SidebarItem>
+      <SidebarItem.Button
+        active={active}
+        className={cn(
+          "h-7",
+          unread && "font-semibold text-ink",
+          row.muted && "opacity-60"
+        )}
+        render={
+          <ChatLink
+            to={{
+              kind: "activity",
+              tab: "unread",
+              conversationId: conversation.id,
+            }}
+          />
+        }
+      >
+        <SidebarRowLeading
+          avatars={dmAvatars}
+          conversation={conversation}
+          org={companies[0] ?? null}
+          speaker={conversationSpeaker(conversation, members, me)}
+        />
+        <span className="flex-1 truncate">
+          {conversationTitle(conversation, members)}
+        </span>
+        <SidebarItem.Slot variant="count">
+          {unread ? row.mentions || row.unread : null}
+        </SidebarItem.Slot>
+      </SidebarItem.Button>
+    </SidebarItem>
+  );
+});

@@ -10,9 +10,10 @@ import {
   type ActivityRowModel,
   activityDays,
 } from "@/chat/activity/activity-rows";
+import { unreadCount } from "@/chat/activity/unread-groups";
 import { useActivityDone } from "@/chat/activity/use-activity-done";
 import type { LoadFailure } from "@/chat/data/chat-data";
-import type { ShownActivityTab } from "@/chat/view/chat-view";
+import type { FeedTab } from "@/chat/view/chat-view";
 import { ActivityRow } from "@/components/chat/activity/activity-row";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { CheckIcon } from "@/components/chat/chat-icons";
@@ -22,7 +23,7 @@ import { HomeScreen } from "@/components/chat/home/home-screen";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-const EMPTY_COPY: Record<ShownActivityTab, string> = {
+const EMPTY_COPY: Record<FeedTab, string> = {
   all: "Mentions, replies, reactions and DMs show up here.",
   dms: "New direct messages show up here.",
   mentions: "When someone mentions you, it shows up here.",
@@ -42,7 +43,7 @@ export function ActivityScreen({
   readonly failure?: LoadFailure | null;
   readonly page: ActivityPage;
   readonly rows: readonly SidebarRow[];
-  readonly tab: ShownActivityTab;
+  readonly tab: FeedTab;
 }) {
   const { now, workspaceId } = useChatDirectory();
   const { done, markDone } = useActivityDone(workspaceId);
@@ -70,7 +71,13 @@ export function ActivityScreen({
     <HomeScreen>
       <HomeHeader
         icon={BellIcon}
-        tabs={<ActivityTabs active={tab} counts={counts} />}
+        tabs={
+          <ActivityTabs
+            active={tab}
+            counts={counts}
+            unread={unreadCount(rows)}
+          />
+        }
         title="Activity"
       />
       <HomeBody

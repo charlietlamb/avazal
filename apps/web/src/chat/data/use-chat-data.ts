@@ -2,6 +2,7 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { viewConversationId } from "@/chat/activity/unread-groups";
 import { useConnectPending } from "@/chat/connect/connect-pending";
 import { slackImporter } from "@/chat/connect/slack-importer";
 import type { ChatData } from "@/chat/data/chat-data";
@@ -57,11 +58,10 @@ export function useChatData(
   const connections = workspaces.data ?? NO_WORKSPACES;
   const connection = selectConnection(connections, selected);
   const workspaceId = connection?.workspace.id ?? null;
-  const conversationId =
-    view.kind === "conversation" ? view.conversationId : null;
+  const sidebar = useQuery(sidebarQuery(workspaceId));
+  const conversationId = viewConversationId(view, sidebar.data);
   const threadId = view.kind === "conversation" ? view.threadId : null;
   const tab = activityTabOf(view);
-  const sidebar = useQuery(sidebarQuery(workspaceId));
   const messageId = messageAnchor(view);
   const messages = useQuery(
     messagesQuery(workspaceId, conversationId, messageId)

@@ -41,13 +41,13 @@ describe("chat search", () => {
     });
   });
 
-  test("drops unknown tabs and bad ids, defaulting to all activity", () => {
+  test("drops unknown tabs and bad ids, defaulting to unread activity", () => {
     const search = validateChatSearch({
       conversation: "design",
       tab: "reactions",
     });
     expect(search).toEqual({});
-    expect(chatView(search)).toEqual({ kind: "activity", tab: "all" });
+    expect(chatView(search)).toEqual({ kind: "activity", tab: "unread" });
   });
 
   test("searchFor clears keys from the previous view", () => {

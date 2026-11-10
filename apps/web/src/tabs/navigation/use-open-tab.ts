@@ -45,7 +45,7 @@ export function useOpenTab() {
         return;
       }
       if (tab !== null && isChatHomeTab(tab)) {
-        navigate(chatRoute({ kind: "activity", tab: "all" }, chatHere));
+        navigate(chatRoute({ kind: "activity", tab: "unread" }, chatHere));
         return;
       }
       if (tab !== null && isChatTab(tab)) {

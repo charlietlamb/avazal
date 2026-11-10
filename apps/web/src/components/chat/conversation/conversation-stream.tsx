@@ -1,0 +1,133 @@
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { externalOrg, orgsById } from "@/chat/channels/channel-admin";
+import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
+import { conversationTitle } from "@/chat/directory/chat-directory";
+import { isOwnMessage } from "@/chat/messages/own-message";
+import { streamItems, withoutOpenDay } from "@/chat/messages/stream-items";
+import { useTypingClearsOnMessage } from "@/chat/realtime/use-realtime";
+import { ChannelComposer } from "@/components/chat/composer/variants/channel-composer";
+import { ComposerSlot } from "@/components/chat/composer-slot";
+import { ConversationIntro } from "@/components/chat/conversation/conversation-intro";
+import type { ConversationContent } from "@/components/chat/conversation/conversation-screen";
+import { useMessageActions } from "@/components/chat/message/message-actions-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/shell/chat-context";
+import { HistoryLimitLine } from "@/components/chat/stream/lines/history-limit-line";
+import { LinkedHistoryNotice } from "@/components/chat/stream/lines/linked-history-notice";
+import { MessageStream } from "@/components/chat/stream/message-stream";
+import { InlineError } from "@/components/errors/inline-error";
+
+const placeholderFor = (
+  conversation: Conversation,
+  title: string,
+  org: string | null
+) => {
+  if (conversation.kind === "self") {
+    return "Jot something down";
+  }
+  if (conversation.dmMemberId === null && conversation.kind !== "group") {
+    return `Message #${title}`;
+  }
+  return org === null ? `Message ${title}` : `Message ${title} (${org})`;
+};
+
+export function ConversationStream({
+  authors,
+  autoRead,
+  content,
+  conversation,
+  targetMessage,
+}: {
+  readonly authors: readonly ExternalId[];
+  readonly autoRead: boolean;
+  readonly content: ConversationContent;
+  readonly conversation: Conversation;
+  readonly targetMessage?: string;
+}) {
+  const { me, members, now, orgs, plan } = useChatDirectory();
+  const provider = useServiceLabel();
+  const dmOrg =
+    conversation.dmMemberId === null
+      ? null
+      : externalOrg(members.get(conversation.dmMemberId), orgsById(orgs));
+  const title = conversationTitle(conversation, members);
+  const pending = usePendingMessages(conversation.id, null, content.messages);
+  useTypingClearsOnMessage(conversation.id, null, content.messages);
+  const messageActions = useMessageActions();
+  const editLast = () => {
+    const own = content.messages.findLast(
+      (message: ChatMessage) =>
+        message.deletedAt === null && isOwnMessage(message, me)
+    );
+    if (own !== undefined) {
+      messageActions?.store.set({ editing: { message: own, place: "stream" } });
+    }
+  };
+  const footer = (
+    <>
+      <LinkedHistoryNotice content={content} conversation={conversation} />
+      <ComposerSlot className="px-6 pt-2" conversation={conversation}>
+        <ChannelComposer
+          conversation={conversation}
+          key={conversation.id}
+          onEditLast={editLast}
+          placeholder={placeholderFor(conversation, title, dmOrg?.name ?? null)}
+        />
+      </ComposerSlot>
+    </>
+  );
+  if (content.failure && content.messages.length === 0) {
+    return (
+      <>
+        <div className="flex min-h-0 flex-1 items-start p-6">
+          <InlineError
+            error={content.failure.error}
+            onRetry={content.failure.retry}
+            subject="messages"
+          />
+        </div>
+        {footer}
+      </>
+    );
+  }
+  return (
+    <MessageStream
+      autoRead={{
+        cursor: content.readCursor,
+        enabled: autoRead,
+        messages: content.messages,
+      }}
+      backfilling={content.backfilling}
+      conversation={conversation}
+      footer={footer}
+      hasOlder={content.hasOlder || content.loading}
+      historyCut={content.historyCut}
+      intro={
+        <>
+          {plan === "free" && provider !== null ? (
+            <HistoryLimitLine provider={provider} />
+          ) : null}
+          <ConversationIntro conversation={conversation} memberIds={authors} />
+        </>
+      }
+      items={withoutOpenDay(
+        streamItems(
+          [...content.messages, ...pending.messages],
+          content.readCursor,
+          me,
+          now
+        ),
+        content.hasOlder
+      )}
+      loading={content.loading}
+      older={content.older}
+      pending={pending.entries}
+      provider={provider}
+      targetMessage={targetMessage}
+    />
+  );
+}

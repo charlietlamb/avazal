@@ -1,4 +1,3 @@
-import { ActivityTab } from "@avazal/schema/chat/api/read";
 import { SearchType } from "@avazal/schema/chat/api/search";
 import {
   ChatWorkspaceId,
@@ -28,9 +27,7 @@ import { isPaneId } from "@/objects/object-pane-search";
 const decodeWorkspace = Schema.decodeUnknownOption(ChatWorkspaceId);
 const decodeConversation = Schema.decodeUnknownOption(ConversationId);
 const decodeExternal = Schema.decodeUnknownOption(ExternalId);
-const decodeTab = Schema.decodeUnknownOption(
-  ActivityTab.pipe(Schema.filter((tab) => tab !== "reactions"))
-);
+const decodeTab = Schema.decodeUnknownOption(Schema.Literal(...ACTIVITY_TABS));
 const decodeDirectoryTab = Schema.decodeUnknownOption(
   Schema.Literal(...DIRECTORY_TABS)
 );
@@ -47,9 +44,6 @@ const decodePreferences = Schema.decodeUnknownOption(
   Schema.Literal(...PREFERENCES_PAGES)
 );
 const decodeQuery = Schema.decodeUnknownOption(Schema.String);
-
-const isShown = (tab: ActivityTab): tab is ShownActivityTab =>
-  ACTIVITY_TABS.some((shown) => shown === tab);
 
 const viewParams = (search: ChatSearchInput): ChatSearch => {
   const view = Option.getOrUndefined(decodeView(search.view));
@@ -79,10 +73,15 @@ const viewParams = (search: ChatSearchInput): ChatSearch => {
       };
     }
     default: {
-      const tab = Option.getOrUndefined(
-        decodeTab(search.tab).pipe(Option.filter(isShown))
+      const tab = Option.getOrElse(
+        decodeTab(search.tab),
+        (): ShownActivityTab => "unread"
       );
-      return tab && tab !== "all" ? { tab } : {};
+      if (tab !== "unread") {
+        return { tab };
+      }
+      const open = Option.getOrUndefined(decodeConversation(search.open));
+      return open ? { open } : {};
     }
   }
 };

@@ -4,6 +4,7 @@ import type { ChatData } from "@/chat/data/chat-data";
 import type { ChatView } from "@/chat/view/chat-view";
 import { workspaceState } from "@/chat/workspace/workspace-state";
 import { ActivityScreenFor } from "@/components/chat/activity/activity-screen-for";
+import { UnreadScreen } from "@/components/chat/activity/unread/unread-screen";
 import { Centered } from "@/components/chat/centered";
 import { DisconnectedCard } from "@/components/chat/connect/disconnected-card";
 import { SyncCard } from "@/components/chat/connect/sync-card";
@@ -80,6 +81,16 @@ export function ChatMain({
         (state === "connecting" || state === "syncing")
       ) {
         return <SyncCard connection={connection} rows={rows} />;
+      }
+      if (view.tab === "unread") {
+        return (
+          <UnreadScreen
+            counts={data.activityCounts}
+            data={data}
+            requested={view.conversationId}
+            rows={rows}
+          />
+        );
       }
       return <ActivityScreenFor data={data} rows={rows} tab={view.tab} />;
     }

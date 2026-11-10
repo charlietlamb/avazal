@@ -17,8 +17,13 @@ import type {
 } from "@avazal/schema/chat/messages/message";
 import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
+import { viewConversationId } from "@/chat/activity/unread-groups";
 import { type ChatData, slot } from "@/chat/data/chat-data";
-import type { ChatView, ShownActivityTab } from "@/chat/view/chat-view";
+import {
+  activityTabOf,
+  type ChatView,
+  type FeedTab,
+} from "@/chat/view/chat-view";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
 import { audioConversation } from "@/components/dev/chat/fixtures/chat-audio-fixtures";
 import {
@@ -236,19 +241,19 @@ const activityItems = (source: ChatBoard): readonly ActivityItem[] =>
     )
     .toSorted((left, right) => right.at.getTime() - left.at.getTime());
 
-const TAB_KINDS: Record<ShownActivityTab, readonly ActivityItem["kind"][]> = {
+const TAB_KINDS: Record<FeedTab, readonly ActivityItem["kind"][]> = {
   all: ["mention", "reply", "reaction", "dm"],
   dms: ["dm"],
   mentions: ["mention"],
   threads: ["reply"],
 };
 
-const tabItems = (tab: ShownActivityTab) =>
+const tabItems = (tab: FeedTab) =>
   activityItems(designBoard).filter((item) =>
     TAB_KINDS[tab].includes(item.kind)
   );
 
-const activityPage = (tab: ShownActivityTab): ActivityPage => {
+const activityPage = (tab: FeedTab): ActivityPage => {
   const items = tabItems(tab);
   const ids = new Set(items.map((item) => item.message.conversationId));
   return {
@@ -347,14 +352,16 @@ export const chatFixtureData = (
           }
         : row
     );
-  const conversationId =
-    view.kind === "conversation" ? view.conversationId : null;
+  const conversationId = viewConversationId(view, {
+    rows,
+    members: membersFor(state),
+  });
   const threadId = view.kind === "conversation" ? view.threadId : null;
   const thread =
     conversationId === null || threadId === null
       ? null
       : threadOf(conversationId, threadId);
-  const tab = view.kind === "activity" ? view.tab : "all";
+  const tab = activityTabOf(view);
   return {
     connection: slot(connection),
     connectable: state === "unavailable" ? [] : ["slack"],
