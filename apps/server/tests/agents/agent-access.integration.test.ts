@@ -87,7 +87,10 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const call = yield* owner("agent-anon@agents.test");
       const rpc = yield* machine;
 
-      expect((yield* rpc("/v1/me.get", {})).status).toBe(401);
+      const missing = yield* rpc("/v1/me.get", {});
+      expect(missing.status).toBe(401);
+      expect(missing.body._tag).toBe("KeyRequired");
+      expect(missing.body.message).toContain("Settings → API keys");
       expect(
         (yield* rpc("/v1/me.get", { "x-api-key": "avz_not-a-real-key" })).status
       ).toBe(401);

@@ -8,10 +8,11 @@ import type { Agent, Member } from "@avazal/schema/principal";
 import {
   AgentAuthentication,
   API_KEY_HEADER,
+  KeyRequired,
   ScopeRequired,
 } from "@avazal/schema/public/agent-authentication";
 import { REQUIRED_SCOPES } from "@avazal/schema/public/catalog";
-import { HttpApiError, HttpServerRequest } from "@effect/platform";
+import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option } from "effect";
 
 const BEARER = /^Bearer\s+(.+)$/i;
@@ -23,7 +24,11 @@ const credentialOf = (headers: Readonly<Record<string, string | undefined>>) =>
       Option.fromNullable(BEARER.exec(headers.authorization ?? "")?.[1]?.trim())
   );
 
-const unauthorized = () => new HttpApiError.Unauthorized();
+const unauthorized = () =>
+  new KeyRequired({
+    message:
+      "Send a valid Avazal API key as `Authorization: Bearer avz_…` or `x-api-key`. Keys that are revoked, expired or whose member left the organization stop working; create one in Settings → API keys.",
+  });
 
 export const AgentAuthenticationLive = Layer.effect(
   AgentAuthentication,

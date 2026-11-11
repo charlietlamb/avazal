@@ -63,9 +63,17 @@ const run = (command: Command) =>
       ),
   });
 
+const messageOf = (body: unknown) =>
+  typeof body === "object" &&
+  body !== null &&
+  "message" in body &&
+  typeof body.message === "string"
+    ? body.message
+    : JSON.stringify(body, null, 2);
+
 const failureText = (error: unknown) => {
   if (error instanceof RequestFailed) {
-    return `HTTP ${error.status}\n${JSON.stringify(error.body, null, 2)}`;
+    return `HTTP ${error.status}: ${messageOf(error.body)}`;
   }
   if (error instanceof Error) {
     return error.message;

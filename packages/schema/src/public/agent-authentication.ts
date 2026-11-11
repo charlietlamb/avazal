@@ -1,14 +1,16 @@
-import {
-  HttpApiError,
-  HttpApiMiddleware,
-  HttpApiSchema,
-} from "@effect/platform";
+import { HttpApiMiddleware, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { AgentScope } from "../agents/agent-scopes";
 import { AccessPending } from "../errors";
 import { CurrentMember } from "../principal";
 
 export const API_KEY_HEADER = "x-api-key";
+
+export class KeyRequired extends Schema.TaggedError<KeyRequired>()(
+  "KeyRequired",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 401 })
+) {}
 
 export class ScopeRequired extends Schema.TaggedError<ScopeRequired>()(
   "ScopeRequired",
@@ -20,11 +22,7 @@ export class ScopeRequired extends Schema.TaggedError<ScopeRequired>()(
 export class AgentAuthentication extends HttpApiMiddleware.Tag<AgentAuthentication>()(
   "AgentAuthentication",
   {
-    failure: Schema.Union(
-      HttpApiError.Unauthorized,
-      AccessPending,
-      ScopeRequired
-    ),
+    failure: Schema.Union(KeyRequired, AccessPending, ScopeRequired),
     provides: CurrentMember,
   }
 ) {}
