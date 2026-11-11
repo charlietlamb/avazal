@@ -193,6 +193,88 @@ describe("fromRichTextBlocks", () => {
     );
   });
 
+  test("consecutive sections are one section split by a newline, as Slack draws them", () => {
+    expect(
+      fromRichTextBlocks([
+        {
+          type: "rich_text",
+          elements: [
+            {
+              type: "rich_text_section",
+              elements: [
+                { type: "text", text: "if you wanna get it on it " },
+                { type: "emoji", name: "eyes" },
+              ],
+            },
+            {
+              type: "rich_text_section",
+              elements: [
+                {
+                  type: "link",
+                  url: "https://app.useautumn.com/settings?tab=atom",
+                },
+              ],
+            },
+          ],
+        },
+      ])
+    ).toEqual(
+      Option.some({
+        blocks: [
+          {
+            _tag: "Section",
+            inlines: [
+              { _tag: "Text", text: "if you wanna get it on it " },
+              { _tag: "Emoji", name: "eyes" },
+              { _tag: "Text", text: "\n" },
+              {
+                _tag: "Link",
+                url: "https://app.useautumn.com/settings?tab=atom",
+              },
+            ],
+          },
+        ],
+      })
+    );
+  });
+
+  test("a section already ending in a newline joins without a blank line", () => {
+    expect(
+      fromRichTextBlocks([
+        {
+          type: "rich_text",
+          elements: [
+            {
+              type: "rich_text_section",
+              elements: [{ type: "text", text: "first\n" }],
+            },
+          ],
+        },
+        {
+          type: "rich_text",
+          elements: [
+            {
+              type: "rich_text_section",
+              elements: [{ type: "text", text: "second" }],
+            },
+          ],
+        },
+      ])
+    ).toEqual(
+      Option.some({
+        blocks: [
+          {
+            _tag: "Section",
+            inlines: [
+              { _tag: "Text", text: "first\n" },
+              { _tag: "Text", text: "second" },
+            ],
+          },
+        ],
+      })
+    );
+  });
+
   test("anything that is not a rich_text block is none", () => {
     expect(fromRichTextBlocks([])).toEqual(Option.none());
     expect(
