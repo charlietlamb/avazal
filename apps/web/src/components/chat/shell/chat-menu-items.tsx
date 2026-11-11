@@ -130,6 +130,14 @@ const commandGroup = (
   ),
 });
 
+/* Registered globally so Slack's views are reachable from any screen. */
+export const chatViewsGroup = (
+  run: (id: ChatCommandId) => void
+): CommandMenuGroup => ({
+  ...commandGroup("Slack", CHAT_GO_TO, run),
+  shown: "searching",
+});
+
 export const chatMenuGroups = (
   run: (id: ChatCommandId) => void
 ): readonly CommandMenuGroup[] => [
