@@ -17,8 +17,8 @@ import {
   useServiceLabel,
 } from "@/components/chat/shell/chat-context";
 import { HistoryLimitLine } from "@/components/chat/stream/lines/history-limit-line";
-import { LinkedHistoryNotice } from "@/components/chat/stream/lines/linked-history-notice";
 import { MessageStream } from "@/components/chat/stream/message-stream";
+import { useUnavailableMessageToast } from "@/components/chat/stream/use-unavailable-message-toast";
 import { InlineError } from "@/components/errors/inline-error";
 
 const placeholderFor = (
@@ -57,6 +57,7 @@ export function ConversationStream({
   const title = conversationTitle(conversation, members);
   const pending = usePendingMessages(conversation.id, null, content.messages);
   useTypingClearsOnMessage(conversation.id, null, content.messages);
+  useUnavailableMessageToast(conversation, content);
   const messageActions = useMessageActions();
   const editLast = () => {
     const own = content.messages.findLast(
@@ -68,17 +69,14 @@ export function ConversationStream({
     }
   };
   const footer = (
-    <>
-      <LinkedHistoryNotice content={content} conversation={conversation} />
-      <ComposerSlot className="px-6 pt-2" conversation={conversation}>
-        <ChannelComposer
-          conversation={conversation}
-          key={conversation.id}
-          onEditLast={editLast}
-          placeholder={placeholderFor(conversation, title, dmOrg?.name ?? null)}
-        />
-      </ComposerSlot>
-    </>
+    <ComposerSlot className="px-6 pt-2" conversation={conversation}>
+      <ChannelComposer
+        conversation={conversation}
+        key={conversation.id}
+        onEditLast={editLast}
+        placeholder={placeholderFor(conversation, title, dmOrg?.name ?? null)}
+      />
+    </ComposerSlot>
   );
   if (content.failure && content.messages.length === 0) {
     return (
