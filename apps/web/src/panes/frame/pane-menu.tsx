@@ -10,6 +10,7 @@ import {
 import { PaneGlyph } from "@/components/tabs/tab-icons";
 import { SplitItems } from "@/panes/frame/split-items";
 import { movePaneToTab } from "@/panes/open-in-new-tab";
+import { MAIN_PANE } from "@/panes/pane-layout";
 import { mainRouter } from "@/panes/pane-routers";
 import {
   closeOtherPanes,
@@ -52,12 +53,16 @@ export function PaneMenu({
         <DropdownMenuItem onClick={evenOutPanes}>
           Even out sizes
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={openInMain}>
-          Open in main view
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => movePaneToTab(id)}>
-          Move to new tab
-        </DropdownMenuItem>
+        {id === MAIN_PANE ? null : (
+          <>
+            <DropdownMenuItem onClick={openInMain}>
+              Open in main view
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => movePaneToTab(id)}>
+              Move to new tab
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => closePane(id)}>
           Close pane

@@ -173,11 +173,17 @@ export function PaneDrag() {
       if (!event.altKey || event.button !== 0) {
         return;
       }
-      /* ⌥-click opens the link in a new pane on the right. */
-      const source = sourceAt(event.target);
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>("a[href]")
+          : null;
+      if (link === null || link.origin !== window.location.origin) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      const source = sourceAt(event.target, true);
       if (source?.kind === "open") {
-        event.preventDefault();
-        event.stopPropagation();
         openSource(source);
       }
     };

@@ -1,21 +1,40 @@
-import { createContext, use, useLayoutEffect } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 
 /* The id of the split pane a component renders in, or null in the main surface. */
 export const PaneIdContext = createContext<string | null>(null);
 
 export const usePaneId = () => use(PaneIdContext);
 
-/* A surface whose own header carries the pane controls claims the pane's
-   header slot, so the pane doesn't draw a second title row above it. */
-export const PaneHeaderClaimContext = createContext<() => () => void>(
-  () => () => undefined
-);
+/* The card whose header a surface draws: every split pane, and the main card
+   while panes share the grid with it. */
+export const PaneHeaderContext = createContext<{
+  readonly id: string;
+  readonly claim: () => () => void;
+} | null>(null);
 
-/* Returns the pane id when the caller draws the pane controls itself. */
+export function usePaneHeaderSlot(id: string) {
+  const [claims, setClaims] = useState(0);
+  const claim = useCallback(() => {
+    setClaims((count) => count + 1);
+    return () => setClaims((count) => count - 1);
+  }, []);
+  const header = useMemo(() => ({ id, claim }), [id, claim]);
+  return { claimed: claims > 0, header };
+}
+
+/* A surface whose own header carries the pane controls claims the card's
+   header slot, so the card doesn't draw a second title row above it.
+   Returns the card id when the caller draws the pane controls itself. */
 export function usePaneHeaderClaim() {
-  const id = usePaneId();
-  const claim = use(PaneHeaderClaimContext);
+  const header = use(PaneHeaderContext);
   /* Layout effect: the pane header goes before the first paint, not after. */
-  useLayoutEffect(() => (id === null ? undefined : claim()), [id, claim]);
-  return id;
+  useLayoutEffect(() => header?.claim(), [header]);
+  return header?.id ?? null;
 }

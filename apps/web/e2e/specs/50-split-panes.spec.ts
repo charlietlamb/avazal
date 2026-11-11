@@ -613,3 +613,64 @@ test("split right and split down open the same place beside or under a pane", as
   ).toBeLessThan(10);
   await pause(page);
 });
+
+test("the main card wears the pane header and closing it hands main to the next pane", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await expect(
+    mainCard(page).getByRole("button", { name: "Back" })
+  ).toHaveCount(0);
+  await altOpen(page, "eng");
+  const main = mainCard(page);
+  for (const name of ["Back", "Forward", "Pane actions", "Close pane"]) {
+    await expect(main.getByRole("button", { name })).toHaveCount(1);
+    await expect(pane(page, "eng").getByRole("button", { name })).toHaveCount(
+      1
+    );
+  }
+  await expect(main.locator("[data-pane-drag]")).toHaveCount(0);
+  await pause(page);
+
+  await main.getByRole("button", { name: "Close pane" }).click();
+  await expect(panes(page)).toHaveCount(0);
+  await expect(main).toContainText("Message #eng");
+  await expect(main.getByRole("button", { name: "Back" })).toHaveCount(0);
+});
+
+test("⌥-click on any in-app link opens a pane instead of downloading", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const mainUrl = page.url();
+  let downloads = 0;
+  page.on("download", () => {
+    downloads += 1;
+  });
+  await mainCard(page)
+    .getByRole("link", { name: "Files" })
+    .first()
+    .click({ modifiers: ["Alt"] });
+  await expect(panes(page)).toHaveCount(1);
+  await expect(
+    panes(page).getByRole("heading", { name: "All files" })
+  ).toBeVisible();
+  expect(page.url()).toBe(mainUrl);
+  expect(downloads).toBe(0);
+});
+
+test("the sidebar stays collapsed across sections and reloads", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await toggleSidebar(page, "collapsed");
+  await mainCard(page).getByRole("link", { name: "Files" }).first().click();
+  await expect(
+    mainCard(page).getByRole("heading", { name: "All files" })
+  ).toBeVisible();
+  const sidebar = page.locator('[data-slot="sidebar"][data-state]').first();
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await page.reload();
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+});

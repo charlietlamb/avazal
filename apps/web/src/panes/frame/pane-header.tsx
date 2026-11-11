@@ -5,10 +5,14 @@ import { CloseIcon } from "@/components/icons/app-icons";
 import { BackGlyph, ForwardGlyph } from "@/components/tabs/tab-icons";
 import { useTabView } from "@/components/tabs/tab-view";
 import { PaneMenu } from "@/panes/frame/pane-menu";
+import { MAIN_PANE } from "@/panes/pane-layout";
 import { closePane, usePaneTabs } from "@/panes/pane-store";
 
 /* Any header that is a pane's header is its drag handle (MP2·B). */
 export const PANE_DRAG = "cursor-grab select-none active:cursor-grabbing";
+
+export const dragHandleOf = (id: string | null) =>
+  id === null || id === MAIN_PANE ? undefined : id;
 
 /* The pane's own back and forward, on its private history. */
 export function PaneNav() {
@@ -63,9 +67,9 @@ export function PaneHeader({ id }: { readonly id: string }) {
     <header
       className={cn(
         "flex h-10 shrink-0 items-center gap-1.5 border-border-subtle border-b pr-1.5 pl-2",
-        PANE_DRAG
+        dragHandleOf(id) && PANE_DRAG
       )}
-      data-pane-drag={id}
+      data-pane-drag={dragHandleOf(id)}
     >
       <PaneNav />
       <span className="flex size-4 shrink-0 items-center justify-center text-icon [&_svg]:size-3.5">

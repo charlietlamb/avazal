@@ -30,7 +30,10 @@ const labelOf = (link: HTMLAnchorElement) =>
     ""
   ).trim();
 
-export const sourceAt = (target: EventTarget | null): DragSource | null => {
+export const sourceAt = (
+  target: EventTarget | null,
+  anyLink = false
+): DragSource | null => {
   if (!(target instanceof Element) || target.closest(CONTROLS) !== null) {
     return null;
   }
@@ -43,7 +46,7 @@ export const sourceAt = (target: EventTarget | null): DragSource | null => {
     };
   }
   const link = target.closest<HTMLAnchorElement>("a[href]");
-  if (link === null || link.closest(LINK_SOURCES) === null) {
+  if (link === null || !(anyLink || isDraggableLink(link))) {
     return null;
   }
   const url = new URL(link.href, window.location.href);

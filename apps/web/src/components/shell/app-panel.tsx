@@ -10,7 +10,9 @@ import {
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
 import { ObjectPane } from "@/objects/object-pane";
+import { PaneHeader } from "@/panes/frame/pane-header";
 import { PaneGrid } from "@/panes/grid/pane-grid";
+import { PaneHeaderContext, usePaneHeaderSlot } from "@/panes/pane-context";
 import { MAIN_PANE } from "@/panes/pane-layout";
 import { useFocusedPane, usePaneLayout } from "@/panes/pane-store";
 import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
@@ -31,6 +33,7 @@ export function AppPanel({
   const barHidden = useTabBarHidden();
   const split = usePaneLayout().columns.length > 0;
   const focused = useFocusedPane() === MAIN_PANE;
+  const { claimed, header } = usePaneHeaderSlot(MAIN_PANE);
   const content = (
     <SidePane.Layout pane={pane ? <ObjectPane id={pane} key={pane} /> : null}>
       {children}
@@ -58,11 +61,19 @@ export function AppPanel({
               split && focused && PANEL_FOCUSED
             )}
           >
-            <div
-              className={cn("flex min-h-0 flex-1", blank !== null && "hidden")}
-            >
-              {content}
-            </div>
+            <PaneHeaderContext value={split ? header : null}>
+              {split && !claimed && blank === null ? (
+                <PaneHeader id={MAIN_PANE} />
+              ) : null}
+              <div
+                className={cn(
+                  "flex min-h-0 flex-1",
+                  blank !== null && "hidden"
+                )}
+              >
+                {content}
+              </div>
+            </PaneHeaderContext>
             {blank === null ? null : <NewTabPage key={blank} />}
             {overlay}
           </main>

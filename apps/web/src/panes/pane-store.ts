@@ -179,7 +179,22 @@ export const movePane = (id: string, drop: PaneDrop) => {
   focusPane(id, true);
 };
 
-export const closePane = (id: string) => {
+const closeMain = () => {
+  const next = panesOf(layoutStore.get())[0];
+  if (next === undefined || !closePane(next.id)) {
+    return false;
+  }
+  mainRouter()
+    ?.navigate({ href: next.href })
+    .catch(() => undefined);
+  focusPane(MAIN_PANE, true);
+  return true;
+};
+
+export const closePane = (id: string): boolean => {
+  if (id === MAIN_PANE) {
+    return closeMain();
+  }
   const layout = layoutStore.get();
   if (locatePane(layout, id) === null) {
     return false;
