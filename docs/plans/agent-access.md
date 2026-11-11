@@ -65,6 +65,7 @@ export const Agent = Schema.TaggedStruct("Agent", {
   agentId: AgentId,
   credential: AgentCredential,
   scopes: AgentScopes,
+  identityId: Schema.optional(AgentIdentityId),
 });
 
 export const OrgPrincipal = Schema.Union(Member, Agent);
@@ -131,6 +132,13 @@ export class AgentAccess extends Context.Tag("@avazal/schema/AgentAccess")<
   - `revokeGrant`
 
   `Authentication` and the agents endpoints depend on it. Nothing else calls `auth.api.*Key*` or the OAuth endpoints.
+- **The extension seam.** `createKey` takes optional `identityId` metadata, which it stores and returns as `Agent.identityId` (an optional field). `agentFromKey` and `agentFromAccessToken` end with one `AgentRefinement` service:
+
+  ```ts
+  refine: (agent: Agent) => Effect<Option<Agent>>
+  ```
+
+  Its default layer returns `Option.some(agent)`. `agent-identities.md` provides a layer that attaches the identity and intersects its permissions into `scopes`. `None` means `Unauthorized`. Refinement can only narrow scopes, never widen them; a property test asserts that.
 
 ### Surfaces
 
