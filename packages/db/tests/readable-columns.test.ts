@@ -5,6 +5,8 @@ import { schema } from "../src/schema";
 
 const AUTH_TABLES: Readonly<Record<string, string>> = {
   account: "better-auth; OAuth tokens are sealed by better-auth itself",
+  apikey:
+    "better-auth agent keys; the key column holds a hash, never the secret",
   invitation: "better-auth queries invitations by email",
   member: "better-auth membership: ids and roles",
   organization: "better-auth queries organizations by slug",

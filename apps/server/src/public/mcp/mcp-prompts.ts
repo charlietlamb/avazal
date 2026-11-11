@@ -1,0 +1,96 @@
+import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
+
+interface PromptArgument {
+  readonly description: string;
+  readonly name: string;
+  readonly required: boolean;
+}
+
+export interface McpPrompt {
+  readonly arguments: readonly PromptArgument[];
+  readonly description: string;
+  readonly name: string;
+  readonly scope: AgentScope;
+  readonly text: (args: Readonly<Record<string, string | undefined>>) => string;
+  readonly title: string;
+}
+
+export const MCP_PROMPTS: readonly McpPrompt[] = [
+  {
+    name: "triage_inbox",
+    title: "Triage my inbox",
+    description:
+      "Walk the inbox and suggest what to reply to, archive or ignore.",
+    scope: "mail:read",
+    arguments: [
+      {
+        name: "tab",
+        description: "Inbox tab to triage, needs_reply by default.",
+        required: false,
+      },
+    ],
+    text: ({ tab }) =>
+      [
+        `Call threads_list with tab "${tab ?? "needs_reply"}" and follow nextCursor until it is null or you have 50 threads.`,
+        "Read the threads that need a decision with threads_get.",
+        "Group them into reply now, can wait and archive, with one line on why for each.",
+        "Do not archive, draft or send anything until I confirm.",
+      ].join("\n"),
+  },
+  {
+    name: "draft_reply",
+    title: "Draft a reply",
+    description: "Read a mail thread and prepare a reply for review.",
+    scope: "mail:write",
+    arguments: [
+      { name: "threadId", description: "The mthr_ thread id.", required: true },
+      {
+        name: "intent",
+        description: "What the reply should say, in a few words.",
+        required: false,
+      },
+    ],
+    text: ({ threadId, intent }) =>
+      [
+        `Read thread ${threadId ?? ""} with threads_get.`,
+        intent === undefined
+          ? "Call threads_draft_reply to get Avazal's suggested reply."
+          : `Draft a reply that says: ${intent}.`,
+        "Show me the draft. Only send it with threads_reply once I approve it.",
+      ].join("\n"),
+  },
+  {
+    name: "catch_up_chat",
+    title: "Catch up on chat",
+    description:
+      "Summarise unread chat conversations and what needs an answer.",
+    scope: "chat:read",
+    arguments: [],
+    text: () =>
+      [
+        "Call conversations_list and pick the conversations with unread messages.",
+        "For each, read the latest page with messages_list.",
+        "Summarise each in two lines and list the questions that are waiting on me.",
+      ].join("\n"),
+  },
+  {
+    name: "prepare_meeting",
+    title: "Prepare for a meeting",
+    description:
+      "Gather context on an event's attendees from mail, chat and documents.",
+    scope: "calendar:read",
+    arguments: [
+      {
+        name: "eventId",
+        description: "The calendar event id.",
+        required: true,
+      },
+    ],
+    text: ({ eventId }) =>
+      [
+        `Read event ${eventId ?? ""} with events_get.`,
+        "For each attendee, look up recent mail, chat and documents with search_query.",
+        "Write a short brief: who is coming, open threads with them and what to decide.",
+      ].join("\n"),
+  },
+];

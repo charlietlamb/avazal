@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/auth.ts",
     "./account-hooks": "./src/account-hooks.ts",
+    "./agents/agent-credentials": "./src/agents/agent-credentials.ts",
     "./config": "./src/config.ts",
     "./connections/chat-providers": "./src/connections/chat-providers.ts",
     "./connections/connections": "./src/connections/connections.ts",
@@ -15,7 +16,8 @@
     "./membership/membership": "./src/membership/membership.ts",
     "./organizations/organization-brand": "./src/organizations/organization-brand.ts",
     "./organizations/organization-deletion": "./src/organizations/organization-deletion.ts",
-    "./organizations/organization-settings": "./src/organizations/organization-settings.ts"
+    "./organizations/organization-settings": "./src/organizations/organization-settings.ts",
+    "./agents/agent-refinement": "./src/agents/agent-refinement.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
@@ -27,6 +29,7 @@
     "@avazal/email": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
+    "@better-auth/api-key": "catalog:",
     "@better-auth/core": "catalog:",
     "@better-auth/drizzle-adapter": "catalog:",
     "@better-auth/electron": "catalog:",
