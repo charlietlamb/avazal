@@ -41,7 +41,7 @@ export const TABS_LOOK = {
   pill: {
     sm: {
       list: "flex items-center gap-1.5",
-      tab: `flex h-6.5 items-center gap-1.5 rounded-md bg-tab px-2.5 font-medium text-xs leading-4 outline-none transition-surface hover:bg-alpha-8 ${FOCUS_RING}`,
+      tab: `flex h-6.5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-tab px-2.5 font-medium text-xs leading-4 outline-none transition-surface hover:bg-alpha-8 ${FOCUS_RING}`,
       active:
         "bg-tab-active shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active",
       idle: "",

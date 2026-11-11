@@ -23,7 +23,7 @@ export function MessageRow({
     >
       <MessageAvatar message={message} />
       <span
-        className="w-26 shrink-0 truncate font-medium text-ink-muted text-label leading-4 group-hover/row:text-ink-secondary"
+        className="w-26 min-w-8 truncate font-medium text-ink-muted text-label leading-4 group-hover/row:text-ink-secondary"
         dir="auto"
       >
         {senderLabel(message)}

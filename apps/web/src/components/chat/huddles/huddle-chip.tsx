@@ -20,7 +20,7 @@ export function HuddleChip({
   const open = useOpenLink();
   return (
     <span
-      className="mr-1.5 flex h-6 shrink-0 items-center gap-2 rounded-sm border border-border bg-background pr-0.5 pl-2"
+      className="mr-1.5 flex @max-sm/conversation-bar:hidden h-6 shrink-0 items-center gap-2 rounded-sm border border-border bg-background pr-0.5 pl-2"
       title={`Huddle in #${conversation.name}`}
     >
       <HeadphonesIcon className="size-3 text-icon" />

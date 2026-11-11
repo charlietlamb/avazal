@@ -42,7 +42,11 @@ export function ChannelHeader({
           </Badge>
         ) : null}
         {external.map((org) => (
-          <OrgBadge key={org.externalId} org={org} />
+          <OrgBadge
+            className="@max-sm/conversation-bar:hidden min-w-0 shrink"
+            key={org.externalId}
+            org={org}
+          />
         ))}
       </ConversationBar.Title>
       {conversation.huddle === null ? null : (
