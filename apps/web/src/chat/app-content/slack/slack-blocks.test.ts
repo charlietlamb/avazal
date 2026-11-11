@@ -438,6 +438,19 @@ describe("slackBlocks", () => {
         },
         { type: "image", slack_file: { id: "F0CHART" }, alt_text: "chart" },
         {
+          type: "image",
+          slack_file: {
+            url: "https://files.slack.com/files-pri/T0TEAM-F0INVOICE/invoice.png",
+          },
+          alt_text: "invoice",
+        },
+        {
+          type: "image",
+          image_url:
+            "https://files.slack.com/files-pri/T0TEAM-F0STRIPE/stripe.png",
+          alt_text: "stripe",
+        },
+        {
           type: "context",
           elements: [
             { type: "image", image_url: "https://img/a.png", alt_text: "A" },
@@ -458,6 +471,18 @@ describe("slackBlocks", () => {
         alt: "chart",
         title: null,
         source: { kind: "file", fileId: "F0CHART" },
+      },
+      {
+        kind: "image",
+        alt: "invoice",
+        title: null,
+        source: { kind: "file", fileId: "F0INVOICE" },
+      },
+      {
+        kind: "image",
+        alt: "stripe",
+        title: null,
+        source: { kind: "file", fileId: "F0STRIPE" },
       },
       {
         kind: "context",

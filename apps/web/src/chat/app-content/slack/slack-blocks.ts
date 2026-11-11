@@ -137,19 +137,26 @@ const fileOf = (block: Extract<Block, { type: "file" }>): AppFile => {
   };
 };
 
+const SLACK_PRIVATE_FILE =
+  /^https:\/\/files\.slack\.com\/files-(?:pri|tmb)\/[A-Z0-9]+-(F[A-Z0-9]+)\//;
+
+/* files.slack.com needs the Slack token, so the browser can't load it directly; serve it through the file route instead. */
+const slackFileId = (url: string | undefined) =>
+  url === undefined ? undefined : SLACK_PRIVATE_FILE.exec(url)?.[1];
+
 const imageOf = (
   block: Extract<Block, { type: "image" }>
 ): readonly AppBlock[] => {
   const url = block.image_url ?? block.slack_file?.url;
-  const fileId = block.slack_file?.id;
+  const fileId = block.slack_file?.id ?? slackFileId(url);
   const title = plainOf(block.title);
   const alt = block.alt_text ?? "";
-  if (url !== undefined) {
-    return [{ kind: "image", alt, title, source: { kind: "url", url } }];
+  if (fileId !== undefined) {
+    return [{ kind: "image", alt, title, source: { kind: "file", fileId } }];
   }
-  return fileId === undefined
+  return url === undefined
     ? []
-    : [{ kind: "image", alt, title, source: { kind: "file", fileId } }];
+    : [{ kind: "image", alt, title, source: { kind: "url", url } }];
 };
 
 const TRAILING_SLASH = /\/+$/;
