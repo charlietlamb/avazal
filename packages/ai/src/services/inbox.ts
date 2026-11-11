@@ -19,6 +19,7 @@ import {
   type InboxView,
   inboxRows,
   shownThreadRow,
+  threadsInView,
 } from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";
 import { ComposeStore } from "../repositories/compose/compose-store";
@@ -134,7 +135,7 @@ export const InboxLive = Layer.effect(
             labels,
             ...rows,
             ...(view.folder === "rescue"
-              ? { threads: rescue.slice(0, view.limit) }
+              ? { threads: threadsInView(rescue, view) }
               : {}),
             drafts: draftedThreads + composeDrafts,
             rescue: rescue.length,

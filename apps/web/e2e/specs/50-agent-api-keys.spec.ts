@@ -18,11 +18,8 @@ const mcpTools = async (page: Page, secret: string) => {
     data: { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
   });
   expect(response.status()).toBe(200);
-  const text = await response.text();
-  const json = text.includes("data:")
-    ? text.slice(text.indexOf("data:") + 5).trim()
-    : text;
-  const body = JSON.parse(json) as {
+  expect(response.headers()["content-type"]).toContain("application/json");
+  const body = (await response.json()) as {
     result: { tools: { name: string }[] };
   };
   return body.result.tools.map((tool) => tool.name);
@@ -64,10 +61,15 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
   await expect(row).toBeVisible();
   await expect(row).not.toContainText(secret);
   await row.getByRole("button", { name: "Revoke" }).click();
+  const revoking = page.waitForResponse(
+    (response) => response.request().method() === "DELETE"
+  );
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Revoke" })
     .click();
+  expect((await revoking).status()).toBe(204);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(row).toHaveCount(0);
 
   const revoked = await call(page, secret, "/v1/me.get", {});

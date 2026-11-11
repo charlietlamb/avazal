@@ -1,20 +1,20 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { ChatReadApi, SidebarScope } from "../chat/api/read";
+import { ChatReadApi, SidebarRow, SidebarScope } from "../chat/api/read";
 import {
   ChatSearchApi,
+  MessageHit,
   SearchParams,
   SearchSort,
-  SearchType,
 } from "../chat/api/search";
-import { ChatWorkspacesApi } from "../chat/api/workspaces";
+import { ChatWorkspacesApi, WorkspaceConnection } from "../chat/api/workspaces";
 import { ChatWriteApi } from "../chat/api/write";
+import { Member } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import { ChatMessage } from "../chat/messages/message";
 import { RichText } from "../chat/messages/rich-text";
 import { AgentAuthentication } from "./agent-authentication";
-import { endpointOf, rpcFrom } from "./rpc";
-
-const MESSAGE_PAGE_MAX = 200;
+import { endpointOf, rpcFrom, rpcList } from "./rpc";
 
 const ConversationRef = Schema.Struct({ conversationId: ConversationId });
 const MessageRef = Schema.Struct({
@@ -49,27 +49,29 @@ const withBody = <
 
 export class PublicWorkspacesApi extends HttpApiGroup.make("workspaces")
   .add(
-    rpcFrom("workspaces", "list", endpointOf(ChatWorkspacesApi, "list"), {
+    rpcList("workspaces", "list", endpointOf(ChatWorkspacesApi, "list"), {
       scope: "chat:read",
       summary: "List connected chat workspaces",
-      description: "Slack workspaces connected to Avazal, with their ids.",
+      description:
+        "Slack workspaces connected to Avazal, with their ids, ordered by name.",
+      item: WorkspaceConnection,
     })
   )
   .middleware(AgentAuthentication) {}
 
 export class PublicConversationsApi extends HttpApiGroup.make("conversations")
   .add(
-    rpcFrom("conversations", "list", endpointOf(ChatReadApi, "sidebar"), {
+    rpcList("conversations", "list", endpointOf(ChatReadApi, "sidebar"), {
       scope: "chat:read",
       summary: "List channels and DMs",
       description:
-        "Every channel and direct message in a workspace, grouped into sidebar sections, with unread state.",
-    }).setPayload(
-      Schema.Struct({
+        "Channels and direct messages in a workspace with unread state, most recently active first.",
+      item: SidebarRow,
+      filters: {
         workspaceId: ChatWorkspaceId,
         scope: Schema.optional(SidebarScope),
-      })
-    )
+      },
+    })
   )
   .add(
     rpcFrom("conversations", "get", endpointOf(ChatReadApi, "conversation"), {
@@ -81,43 +83,41 @@ export class PublicConversationsApi extends HttpApiGroup.make("conversations")
 
 export class PublicMessagesApi extends HttpApiGroup.make("messages")
   .add(
-    rpcFrom("messages", "list", endpointOf(ChatReadApi, "messages"), {
+    rpcList("messages", "list", endpointOf(ChatReadApi, "messages"), {
       scope: "chat:read",
       summary: "List messages in a conversation",
       description:
-        "Newest page by default. Pass before or after a message id to page, or around to centre on one.",
-    }).setPayload(
-      Schema.Struct({
-        ...ConversationRef.fields,
-        before: Schema.optional(ExternalId),
-        after: Schema.optional(ExternalId),
-        around: Schema.optional(ExternalId),
-        limit: Schema.optional(
-          Schema.Int.pipe(Schema.between(1, MESSAGE_PAGE_MAX))
-        ),
-      })
-    )
+        "Newest message first; each next page goes further back in time. Thread replies are read with messages_replies.",
+      item: ChatMessage,
+      filters: ConversationRef.fields,
+      extra: { members: Schema.Array(Member) },
+    })
   )
   .add(
-    rpcFrom("messages", "replies", endpointOf(ChatReadApi, "replies"), {
+    rpcList("messages", "replies", endpointOf(ChatReadApi, "replies"), {
       scope: "chat:read",
       summary: "Read a message's thread replies",
-    }).setPayload(MessageRef)
+      description: "The thread root, then its replies oldest first.",
+      item: ChatMessage,
+      filters: MessageRef.fields,
+      extra: { root: ChatMessage, members: Schema.Array(Member) },
+    })
   )
   .add(
-    rpcFrom("messages", "search", endpointOf(ChatSearchApi, "search"), {
+    rpcList("messages", "search", endpointOf(ChatSearchApi, "search"), {
       scope: "chat:read",
-      summary: "Search chat",
+      summary: "Search chat messages",
       description:
-        "Search messages, DMs, files, people, channels or canvases in a workspace.",
-    }).setPayload(
-      Schema.Struct({
+        "Search messages in channels, or only DMs, in a workspace. Use conversations_list for channels and contacts_search for people.",
+      item: MessageHit,
+      filters: {
         ...SearchParams.fields,
-        type: Schema.optional(SearchType),
+        type: Schema.optional(Schema.Literal("messages", "dms")),
         threads: Schema.optional(Schema.Boolean),
         sort: Schema.optional(SearchSort),
-      })
-    )
+      },
+      extra: { members: Schema.Array(Member) },
+    })
   )
   .add(
     rpcFrom("messages", "send", endpointOf(ChatWriteApi, "send"), {

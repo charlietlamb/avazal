@@ -104,6 +104,7 @@
     "./public/agent-authentication": "./src/public/agent-authentication.ts",
     "./public/chat": "./src/public/chat.ts",
     "./public/catalog": "./src/public/catalog.ts",
+    "./public/page": "./src/public/page.ts",
     "./public/public-api": "./src/public/public-api.ts",
     "./public/rpc": "./src/public/rpc.ts",
     "./refs/link-urls": "./src/refs/link-urls.ts",

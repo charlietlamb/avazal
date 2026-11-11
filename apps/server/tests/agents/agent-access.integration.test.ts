@@ -218,4 +218,121 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       expect(search.body.result.isError).toBeFalsy();
     }).pipe(Effect.scoped)
   );
+
+  it.effect("mcp speaks the protocol: initialize, resources, prompts", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-mcp-protocol@agents.test");
+      const key = yield* createKey(call);
+      const rpc = yield* machine;
+      const auth = { "x-api-key": key.secret };
+      const mcp = (method: string, params?: unknown) =>
+        rpc("/mcp", auth, { jsonrpc: "2.0", id: 1, method, params });
+
+      const initialized = yield* mcp("initialize", {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "test", version: "1.0.0" },
+      });
+      const templates = yield* mcp("resources/templates/list");
+      const prompts = yield* mcp("prompts/list");
+      const prompt = yield* mcp("prompts/get", {
+        name: "triage_inbox",
+        arguments: {},
+      });
+      const ping = yield* mcp("ping");
+      const unknownTool = yield* mcp("tools/call", {
+        name: "drafts_send",
+        arguments: {},
+      });
+      const foreign = yield* rpc(
+        "/mcp",
+        { ...auth, origin: "https://evil.example" },
+        { jsonrpc: "2.0", id: 1, method: "ping" }
+      );
+
+      expect(initialized.body.result.protocolVersion).toBe("2025-06-18");
+      expect(Object.keys(initialized.body.result.capabilities)).toEqual(
+        expect.arrayContaining(["tools", "resources", "prompts"])
+      );
+      expect(
+        (
+          templates.body.result.resourceTemplates as { uriTemplate: string }[]
+        ).map((template) => template.uriTemplate)
+      ).toEqual(["avazal://threads/{threadId}", "avazal://documents/{id}"]);
+      expect(
+        (prompts.body.result.prompts as { name: string }[]).map(
+          (entry) => entry.name
+        )
+      ).toEqual(["triage_inbox"]);
+      expect(prompt.body.result.messages[0].content.text).toContain(
+        "nextCursor"
+      );
+      expect(ping.body.result).toEqual({});
+      expect(unknownTool.body.error.code).toBe(-32_602);
+      expect(foreign.status).toBe(403);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("lists page with cursors over rpc, mcp tools and resources", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-pages@agents.test");
+      const key = yield* createKey(call, ["documents:read", "documents:write"]);
+      const rpc = yield* machine;
+      const auth = { "x-api-key": key.secret };
+      for (const name of ["One", "Two", "Three"]) {
+        const created = yield* rpc("/v1/documents.create", auth, {
+          parentId: null,
+          name,
+          kind: "file",
+          markdown: `# ${name}`,
+        });
+        expect(created.status).toBeLessThan(300);
+      }
+
+      const first = yield* rpc("/v1/documents.list", auth, { limit: 2 });
+      const second = yield* rpc("/v1/documents.list", auth, {
+        limit: 2,
+        cursor: first.body.nextCursor,
+      });
+      const invalid = yield* rpc("/v1/documents.list", auth, {
+        cursor: "nope",
+      });
+      const tool = yield* rpc("/mcp", auth, {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "documents_list", arguments: { limit: 2 } },
+      });
+      const resources = yield* rpc("/mcp", auth, {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "resources/list",
+      });
+      const resource = yield* rpc("/mcp", auth, {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "resources/read",
+        params: { uri: resources.body.result.resources[0].uri },
+      });
+
+      const ids = [...first.body.items, ...second.body.items].map(
+        (item: { id: string }) => item.id
+      );
+      expect(first.body.items).toHaveLength(2);
+      expect(typeof first.body.nextCursor).toBe("string");
+      expect(second.body.items).toHaveLength(1);
+      expect(second.body.nextCursor).toBeNull();
+      expect(new Set(ids).size).toBe(3);
+      expect(invalid.status).toBe(400);
+      expect(invalid.body._tag).toBe("InvalidCursor");
+      expect(tool.body.result.structuredContent.items).toHaveLength(2);
+      expect(tool.body.result.structuredContent.nextCursor).toBe(
+        first.body.nextCursor
+      );
+      expect(resources.body.result.resources).toHaveLength(3);
+      expect(resource.body.result.contents[0].mimeType).toBe(
+        "application/json"
+      );
+    }).pipe(Effect.scoped)
+  );
 });

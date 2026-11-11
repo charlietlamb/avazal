@@ -2,33 +2,40 @@ import { HttpApi, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
 import { PublicApi } from "./public-api";
-import { RequiredScope } from "./rpc";
+import { Paginated, RequiredScope } from "./rpc";
 
 export interface PublicOperation {
   readonly description: string;
   readonly inputSchema: Record<string, unknown>;
   readonly name: string;
+  readonly outputSchema: Record<string, unknown> | undefined;
+  readonly paginated: boolean;
   readonly path: string;
+  readonly reachesPeople: boolean;
   readonly readOnly: boolean;
   readonly scope: AgentScope | null;
   readonly title: string;
 }
 
+interface JsonContent {
+  readonly content?: {
+    readonly "application/json"?: { readonly schema?: object };
+  };
+}
+
 interface Operation {
   readonly description?: string;
-  readonly requestBody?: {
-    readonly content?: {
-      readonly "application/json"?: { readonly schema?: object };
-    };
-  };
+  readonly requestBody?: JsonContent;
+  readonly responses?: Record<string, JsonContent>;
   readonly summary?: string;
 }
 
 const COMPONENT_REF = /#\/components\/schemas\//g;
 const EMPTY_INPUT = { type: "object", properties: {} };
 
-const scopesOf = () => {
+const annotationsOf = () => {
   const scopes = new Map<string, AgentScope | null>();
+  const paginated = new Set<string>();
   HttpApi.reflect(PublicApi, {
     onGroup: () => undefined,
     onEndpoint: ({ endpoint }) => {
@@ -36,13 +43,20 @@ const scopesOf = () => {
         endpoint.path,
         Option.getOrNull(Context.getOption(endpoint.annotations, RequiredScope))
       );
+      if (Option.isSome(Context.getOption(endpoint.annotations, Paginated))) {
+        paginated.add(endpoint.path);
+      }
     },
   });
-  return scopes;
+  return { scopes, paginated };
 };
 
+const ANNOTATIONS = annotationsOf();
+
 export const REQUIRED_SCOPES: ReadonlyMap<string, AgentScope | null> =
-  scopesOf();
+  ANNOTATIONS.scopes;
+
+const REACHES_PEOPLE = new Set(["send", "reply"]);
 
 export const operationName = (path: string) =>
   path.replace("/v1/", "").replace(".", "_");
@@ -50,15 +64,25 @@ export const operationName = (path: string) =>
 const isReadOnly = (scope: AgentScope | null) =>
   scope === null || scope.endsWith(":read");
 
-const inputSchemaOf = (operation: Operation, definitions: unknown) => {
-  const schema = operation.requestBody?.content?.["application/json"]?.schema;
-  if (schema === undefined) {
-    return EMPTY_INPUT;
-  }
+const standalone = (schema: object, definitions: unknown) => {
   const inlined = JSON.parse(
     JSON.stringify(schema).replace(COMPONENT_REF, "#/$defs/")
   ) as Record<string, unknown>;
   return { ...inlined, $defs: definitions };
+};
+
+const inputSchemaOf = (operation: Operation, definitions: unknown) => {
+  const schema = operation.requestBody?.content?.["application/json"]?.schema;
+  return schema === undefined ? EMPTY_INPUT : standalone(schema, definitions);
+};
+
+/* MCP structured results must be objects, so only object responses get an output schema. */
+const outputSchemaOf = (operation: Operation, definitions: unknown) => {
+  const schema = operation.responses?.["200"]?.content?.["application/json"]
+    ?.schema as { readonly type?: unknown } | undefined;
+  return schema?.type === "object"
+    ? standalone(schema, definitions)
+    : undefined;
 };
 
 const operationsOf = (): readonly PublicOperation[] => {
@@ -80,7 +104,10 @@ const operationsOf = (): readonly PublicOperation[] => {
         title: operation.summary ?? operationName(path),
         description: operation.description ?? operation.summary ?? "",
         inputSchema: inputSchemaOf(operation, spec.components.schemas),
+        outputSchema: outputSchemaOf(operation, spec.components.schemas),
+        paginated: ANNOTATIONS.paginated.has(path),
         readOnly: isReadOnly(scope),
+        reachesPeople: REACHES_PEOPLE.has(path.split(".")[1] ?? ""),
       },
     ];
   });

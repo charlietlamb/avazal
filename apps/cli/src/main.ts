@@ -19,6 +19,9 @@ Examples:
   avazal me.get
   avazal search.query --q "board deck"
   avazal threads.list '{"tab":"needs_reply","limit":10}'
+  avazal threads.list --tab needs_reply --cursor <nextCursor>
+
+List operations return items and nextCursor; pass it back as --cursor for the next page.
 `;
 
 const print = (value: unknown) =>

@@ -4,18 +4,22 @@ import { DocumentsApi } from "../documents/api";
 import {
   CreateDocument,
   DocumentId,
+  FileNode,
   SaveDocument,
 } from "../documents/documents";
 import { AgentAuthentication } from "./agent-authentication";
-import { endpointOf, rpcFrom } from "./rpc";
+import { endpointOf, rpcFrom, rpcList } from "./rpc";
 
 const DocumentRef = Schema.Struct({ id: DocumentId });
 
 export class PublicDocumentsApi extends HttpApiGroup.make("documents")
   .add(
-    rpcFrom("documents", "list", endpointOf(DocumentsApi, "list"), {
+    rpcList("documents", "list", endpointOf(DocumentsApi, "list"), {
       scope: "documents:read",
       summary: "List documents and folders",
+      description:
+        "Every document and folder, most recently updated first. parentId places each one in the folder tree.",
+      item: FileNode,
     })
   )
   .add(

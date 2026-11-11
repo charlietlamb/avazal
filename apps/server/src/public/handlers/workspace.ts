@@ -1,8 +1,14 @@
+import type { EventTime } from "@avazal/schema/calendar/calendar";
 import { CurrentMember } from "@avazal/schema/principal";
 import { PublicApi } from "@avazal/schema/public/public-api";
+import { MAX_SEARCH_RESULTS } from "@avazal/schema/refs/refs-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { delegate } from "../delegate";
+import { paginate, paginateRanked, timeOf } from "../page";
+
+const startOf = (time: EventTime) =>
+  time._tag === "Timed" ? time.start.toISOString() : time.startDate;
 
 export const PublicMeLive = HttpApiBuilder.group(PublicApi, "me", (handlers) =>
   handlers.handle("get", () =>
@@ -24,7 +30,11 @@ export const PublicSearchLive = HttpApiBuilder.group(
   "search",
   (handlers) =>
     handlers.handle("query", ({ payload }) =>
-      delegate((api) => api.refs.search({ urlParams: payload }))
+      paginateRanked("search.query", payload, (api) =>
+        api.refs.search({
+          urlParams: { q: payload.q, limit: MAX_SEARCH_RESULTS },
+        })
+      )
     )
 );
 
@@ -34,10 +44,21 @@ export const PublicEventsLive = HttpApiBuilder.group(
   (handlers) =>
     handlers
       .handle("list", ({ payload }) =>
-        delegate((api) =>
-          api.calendar.listEvents({
-            urlParams: { ...payload, timeZone: payload.timeZone ?? "UTC" },
-          })
+        paginate(
+          "events.list",
+          payload,
+          {
+            key: (event) => [startOf(event.time), event.id],
+            order: ["asc", "asc"],
+          },
+          (api) =>
+            api.calendar.listEvents({
+              urlParams: {
+                from: payload.from,
+                to: payload.to,
+                timeZone: payload.timeZone ?? "UTC",
+              },
+            })
         )
       )
       .handle("get", ({ payload }) =>
@@ -57,8 +78,20 @@ export const PublicCalendarsLive = HttpApiBuilder.group(
   PublicApi,
   "calendars",
   (handlers) =>
-    handlers.handle("list", () =>
-      delegate((api) => api.calendar.listCalendars())
+    handlers.handle("list", ({ payload }) =>
+      paginate(
+        "calendars.list",
+        payload,
+        {
+          key: (calendar) => [
+            calendar.primary ? 0 : 1,
+            calendar.summary,
+            calendar.id,
+          ],
+          order: ["asc", "asc", "asc"],
+        },
+        (api) => api.calendar.listCalendars()
+      )
     )
 );
 
@@ -67,9 +100,21 @@ export const PublicContactsLive = HttpApiBuilder.group(
   "contacts",
   (handlers) =>
     handlers
-      .handle("list", () => delegate((api) => api.contacts.list()))
+      .handle("list", ({ payload }) =>
+        paginate(
+          "contacts.list",
+          payload,
+          {
+            key: (contact) => [timeOf(contact.lastInteractionAt), contact.id],
+            order: ["desc", "asc"],
+          },
+          (api) => api.contacts.list()
+        )
+      )
       .handle("search", ({ payload }) =>
-        delegate((api) => api.contacts.search({ urlParams: payload }))
+        paginateRanked("contacts.search", payload, (api) =>
+          api.contacts.search({ urlParams: { q: payload.q } })
+        )
       )
       .handle("get", ({ payload }) =>
         delegate((api) => api.contacts.detail({ path: payload }))
@@ -86,7 +131,20 @@ export const PublicDocumentsLive = HttpApiBuilder.group(
   "documents",
   (handlers) =>
     handlers
-      .handle("list", () => delegate((api) => api.documents.list()))
+      .handle("list", ({ payload }) =>
+        paginate(
+          "documents.list",
+          payload,
+          {
+            key: (node) => [node.updatedAt, node.id],
+            order: ["desc", "asc"],
+          },
+          (api) =>
+            api.documents
+              .list()
+              .pipe(Effect.map((documents) => documents.nodes))
+        )
+      )
       .handle("get", ({ payload }) =>
         delegate((api) => api.documents.read({ path: payload }))
       )

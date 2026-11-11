@@ -29,3 +29,12 @@ export const delegate = <A, E>(
         : Effect.die(error)
     )
   );
+
+/* Shapes a delegated result for the public API while letting the dashboard's own error responses through untouched. */
+export const delegateWith = <A, E, B>(
+  call: (client: InternalClient) => Effect.Effect<A, E>,
+  shape: (result: A) => B
+) =>
+  Effect.map(delegate(call), (result) =>
+    HttpServerResponse.isServerResponse(result) ? result : shape(result)
+  );

@@ -4,12 +4,18 @@ import {
   type HttpApiGroup,
   OpenApi,
 } from "@effect/platform";
-import { Context, type Schema } from "effect";
+import { Context, Schema } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
+import { InvalidCursor, PageRequest, pageFields } from "./page";
 
 export class RequiredScope extends Context.Tag("@avazal/schema/RequiredScope")<
   RequiredScope,
   AgentScope | null
+>() {}
+
+export class Paginated extends Context.Tag("@avazal/schema/Paginated")<
+  Paginated,
+  boolean
 >() {}
 
 export const rpcPath = <R extends string, A extends string>(
@@ -39,9 +45,13 @@ interface Docs {
   readonly summary: string;
 }
 
-const describe = (docs: Docs) =>
+const PAGINATION_DOCS =
+  "Returns one page of items. Pass nextCursor back as cursor until it is null.";
+
+const describe = (docs: Docs, paginated = false) =>
   [
     docs.description,
+    paginated ? PAGINATION_DOCS : undefined,
     docs.scope === null
       ? "Any valid credential may call this."
       : `Requires the \`${docs.scope}\` scope.`,
@@ -80,3 +90,51 @@ export const rpcFrom = <
   rpc(resource, action, docs)
     .addSuccess(from.successSchema)
     .addError(from.errorSchema);
+
+interface ListDocs<
+  A,
+  I,
+  R,
+  F extends Schema.Struct.Fields,
+  X extends Schema.Struct.Fields,
+> extends Docs {
+  readonly extra?: X;
+  readonly filters?: F;
+  readonly item: Schema.Schema<A, I, R>;
+}
+
+type NoFields = Record<never, never>;
+
+export const rpcList = <
+  const R extends string,
+  const A extends string,
+  T,
+  TI,
+  TR,
+  E,
+  EI,
+  ER,
+  const F extends Schema.Struct.Fields = NoFields,
+  const X extends Schema.Struct.Fields = NoFields,
+>(
+  resource: R,
+  action: A,
+  from: { readonly errorSchema: Schema.Schema<E, EI, ER> },
+  docs: ListDocs<T, TI, TR, F, X>
+) =>
+  Endpoint.post(action, rpcPath(resource, action))
+    .annotate(RequiredScope, docs.scope)
+    .annotate(Paginated, true)
+    .annotate(OpenApi.Summary, docs.summary)
+    .annotate(OpenApi.Description, describe(docs, true))
+    .setPayload(
+      Schema.Struct({
+        ...(docs.filters ?? ({} as F)),
+        ...PageRequest.fields,
+      })
+    )
+    .addSuccess(
+      Schema.Struct({ ...(docs.extra ?? ({} as X)), ...pageFields(docs.item) })
+    )
+    .addError(from.errorSchema)
+    .addError(InvalidCursor);

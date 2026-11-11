@@ -44,10 +44,11 @@ The public agent API is RPC-style, like [Autumn's API](https://docs.useautumn.co
 - **Keys.** Better Auth `@better-auth/api-key` with the `avz_` prefix, hashed at rest, org and optional `identityId` in metadata. Keys are managed through `AgentCredentials` behind `/v1/agents/keys` and Settings → API keys.
 - **Auth.** `AgentAuthentication` accepts `x-api-key` or `Authorization: Bearer avz_…`, looks up the live membership for the key's org, runs `AgentRefinement`, checks billing, then checks the operation's scope. The live member (and its current role) flows into the dashboard handlers, so an agent never exceeds its member.
 - **Docs.** `/v1/openapi.json` and Scalar at `/v1/docs`.
-- **MCP.** Streamable HTTP at `/mcp`. Tools are generated from `PUBLIC_OPERATIONS` (`threads.list` becomes `threads_list`), filtered to the key's scopes, and call the same RPC handlers.
+- **Pagination.** Every list and search operation (`rpcList`) takes `cursor` and `limit` (50 by default, at most 100) and returns `{ items, nextCursor }`, with `nextCursor: null` on the last page. Cursors are opaque, keyset-based and bound to the operation and its filters, so reusing one with different filters is a 400 `InvalidCursor`.
+- **MCP.** Stateless streamable HTTP at `/mcp` (protocol versions from the SDK, latest 2025-11-25). Tools are generated from `PUBLIC_OPERATIONS` (`threads.list` becomes `threads_list`) with input and output schemas and read-only, destructive and open-world hints, filtered to the key's scopes, and call the same RPC handlers. Records are resources (`avazal://threads/{threadId}`, `avazal://documents/{id}` and so on, with documents listed by cursor), and `triage_inbox`, `draft_reply`, `catch_up_chat` and `prepare_meeting` are prompts. Requests with a foreign `Origin` are refused.
 - **CLI.** `apps/cli` (`@avazal/cli`, binary `avazal`): `avazal threads.list --limit 5`, `avazal describe threads.get`, `avazal ops`, `avazal mcp`.
 
-Still to do from this plan: OAuth 2.1 consent and connected apps (E4), cursors on every list, `IdentityRefinementLive` from the identities plan, and CIMD (E7).
+Still to do from this plan: OAuth 2.1 consent and connected apps (E4) with protected-resource metadata for MCP, `IdentityRefinementLive` from the identities plan, and CIMD (E7).
 
 ## Principles this plan holds to
 

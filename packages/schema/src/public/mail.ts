@@ -2,13 +2,16 @@ import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import {
   ComposeCreate,
+  ComposeDraft,
   ComposeDraftId,
   ComposeFields,
   Folder,
   InboxTab,
   ReplyRequest,
+  SmartLabel,
   SmartLabelId,
   ThreadAction,
+  ThreadRow,
 } from "../mail/ai";
 import { ComposeApi } from "../mail/api/compose";
 import { DraftsApi } from "../mail/api/drafts";
@@ -16,27 +19,25 @@ import { InboxApi } from "../mail/api/inbox";
 import { LabelsApi } from "../mail/api/labels";
 import { SendOptions } from "../mail/sending/outbox";
 import { AgentAuthentication } from "./agent-authentication";
-import { endpointOf, rpcFrom } from "./rpc";
+import { endpointOf, rpcFrom, rpcList } from "./rpc";
 
 const ThreadRef = Schema.Struct({ threadId: Schema.String });
 const DraftRef = Schema.Struct({ draftId: ComposeDraftId });
-const MAX_THREADS = 100;
-
-const ThreadsListRequest = Schema.Struct({
-  tab: Schema.optional(InboxTab),
-  label: Schema.optional(SmartLabelId),
-  folder: Schema.optional(Folder),
-  limit: Schema.optional(Schema.Int.pipe(Schema.between(1, MAX_THREADS))),
-});
 
 export class PublicThreadsApi extends HttpApiGroup.make("threads")
   .add(
-    rpcFrom("threads", "list", endpointOf(InboxApi, "threads"), {
+    rpcList("threads", "list", endpointOf(InboxApi, "threads"), {
       scope: "mail:read",
       summary: "List inbox threads",
       description:
-        "Threads in the shared inbox, newest first, with tab, label and unread counts. Filter by tab, smart label or folder.",
-    }).setPayload(ThreadsListRequest)
+        "Threads in the shared inbox, newest message first. Filter by tab, smart label or folder.",
+      item: ThreadRow,
+      filters: {
+        tab: Schema.optional(InboxTab),
+        label: Schema.optional(SmartLabelId),
+        folder: Schema.optional(Folder),
+      },
+    })
   )
   .add(
     rpcFrom("threads", "get", endpointOf(InboxApi, "thread"), {
@@ -74,9 +75,11 @@ export class PublicThreadsApi extends HttpApiGroup.make("threads")
 
 export class PublicDraftsApi extends HttpApiGroup.make("drafts")
   .add(
-    rpcFrom("drafts", "list", endpointOf(ComposeApi, "list"), {
+    rpcList("drafts", "list", endpointOf(ComposeApi, "list"), {
       scope: "mail:read",
       summary: "List new-message drafts",
+      description: "Most recently edited first.",
+      item: ComposeDraft,
     })
   )
   .add(
@@ -110,9 +113,11 @@ export class PublicDraftsApi extends HttpApiGroup.make("drafts")
 
 export class PublicLabelsApi extends HttpApiGroup.make("labels")
   .add(
-    rpcFrom("labels", "list", endpointOf(LabelsApi, "list"), {
+    rpcList("labels", "list", endpointOf(LabelsApi, "list"), {
       scope: "mail:read",
       summary: "List smart labels",
+      description: "Ordered by name.",
+      item: SmartLabel,
     })
   )
   .middleware(AgentAuthentication) {}
