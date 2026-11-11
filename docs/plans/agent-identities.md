@@ -1,8 +1,8 @@
 # Agent identities plan
 
-Anyone in an org can give an agent its own name, avatar, persona and permissions. That agent can be a local Claude Code session, a Grok bot, or anything that speaks HTTP or MCP. It then reads and posts in any Slack channel its owner can reach. Messages go straight to Slack through the one Avazal app, so Slack and Avazal show the same thread. People prompt an agent from Slack or from Avazal by writing `@claude` or `@Avazal claude`, and the agent answers in that thread. The rule the program enforces is that an identity never reaches further than its owner. The PRs land in order as ID-1 to ID-6.
+Anyone in an org can give an agent its own name, avatar, persona and permissions. The agent can be a local Claude Code session, a Grok bot, or anything that speaks HTTP or MCP. It reads and posts in any Slack channel its owner can reach. Its messages go straight to Slack through the one Avazal app, so Slack and Avazal show the same thread. People prompt an agent by writing `@claude` or `@Avazal claude` in Slack or Avazal, and the agent answers in that thread. The rule the program enforces is that an identity never reaches further than the key it uses or the member who owns it. The PRs land in order as ID-1 to ID-6.
 
-This plan builds on `docs/plans/agent-access.md` (PR #225), which owns API keys, the `Agent` principal, the MCP server and the CLI. Nothing here redefines them. This plan defines `AgentIdentityId` and the `AgentRefinement` layer that agent-access leaves open.
+This plan builds on agent access. The plan is `docs/plans/agent-access.md` (PR #225) and the first slice is PR #229. They own API keys, `AgentAuthentication`, the RPC `PublicApi`, `/mcp` and `apps/cli`. Nothing here redefines them. This plan defines `AgentIdentityId` and provides the `AgentRefinement` layer that agent access leaves open.
 
 ## How to read this
 
@@ -13,6 +13,19 @@ The program runs `~/.agents/skills/poteto-mode/playbooks/autopilot-stack.md`, be
 Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 Services, schema, errors and the HTTP API follow the `effect`, `effect-composition` and `code-standards` skills. Web work follows `charlie`, `design-system` and `no-layout-shift`.
+
+## What agent access already gives us
+
+Read from the head of PR #229, commit `9a86b82d`.
+
+- **Principal.** `Member` in `packages/schema/src/principal.ts` carries an optional `agent: Agent`. `Agent` has `agentId`, `credential` (`api_key` or `oauth`), `name`, `scopes: AgentScopes` and an optional `identityId`.
+- **Scopes.** `AgentScopes` in `packages/schema/src/agents/agent-scopes.ts` is a list of strings such as `chat:read`, `chat:write`, `mail:send` and `search:read`. `grants(scopes, wanted)` is the one check.
+- **Keys.** `AgentCredentials.create(member, input, { identityId })` in `packages/auth/src/agents/agent-credentials.ts` stores `identityId` in Better Auth key metadata, and `verify` returns it on `Agent.identityId`. Settings, API keys lists, creates and revokes keys, with the per-area picker in `apps/web/src/components/settings/api-keys/scope-picker.tsx` and the levels in `apps/web/src/settings/api-keys/agent-scope-options.ts`.
+- **Refinement seam.** `AgentRefinement.refine(member, agent)` in `packages/auth/src/agents/agent-refinement.ts` returns `Option<Agent>`. `AgentAuthenticationLive` reads it with `Effect.serviceOption`, so it is absent until this plan provides it. `None` becomes a 401.
+- **RPC API.** Each public operation is `POST /v1/<resource>.<action>`, declared once in `packages/schema/src/public/*` with `rpc` or `rpcFrom` and a `RequiredScope`. `catalog.ts` reflects them into `REQUIRED_SCOPES` and `PUBLIC_OPERATIONS`.
+- **One implementation per action.** Public handlers call the dashboard handlers in-process through `delegate`, with `DelegatedMember` set to the key's member. `messages.send`, `messages.edit`, `messages.react`, `messages.list` and `messages.replies` already exist and reach `ChatWrites` and the chat reads with `CurrentMember.agent` set.
+- **MCP and CLI follow the catalog.** `/mcp` lists `PUBLIC_OPERATIONS` filtered by the key's scopes, so a new RPC operation becomes a tool with no extra code. `avazal <resource>.<action>` calls any catalog operation, so it also becomes a CLI command with no extra code.
+- **Still landing in agent access.** Cursors on every list and the fuller MCP server (output schemas, resources, prompts, origin checks) are written on the #229 branch but not yet pushed. This plan's new list operation uses that cursor convention.
 
 ## Decisions
 
@@ -25,60 +38,63 @@ Charlie, 2026-11-11.
 
 Design choices this plan makes.
 
-- **One Slack app, many personas.** Agents post with the Avazal bot token and set `username` and `icon_url` per message. Both manifests already grant `chat:write` and `chat:write.customize` to the bot (`infra/slack/manifest.prod.yml`). Slack shows the persona's name and avatar with an APP badge.
-- **An identity is a row, and keys point at it.** `agent_identities` holds the persona. Keys are minted by `AgentCredentials.createKey` in `packages/auth/src/agents/agent-credentials.ts` with `identityId` in their metadata, and the resolved `Agent` principal carries `identityId?: AgentIdentityId`. One identity holds many keys, for example a laptop, CI and a Grok host. Revoking a key leaves the identity. Disabling the identity stops every key.
-- **Permissions have one source.** An identity's `permissions` use the `AgentScopes` record shape from `agent-access.md`, built on the statements in `org-permissions.ts`, and can never hold an `UNDELEGABLE` statement. This plan's `AgentRefinement` layer intersects them into the `Agent` principal's `scopes`, and the one check stays `allows(principal, wanted)`, which is role intersected with scopes. Refinement can only narrow. This plan adds only the reach and audience settings.
-- **No new messaging API.** An `Agent` principal with an identity calls the same `/v1/chat/*` endpoints and MCP tools as everyone else. `WriteContext` picks the bot session and the persona when the principal has an identity. Reads use the owner's viewer.
-- **Persona rendering needs no new column.** `messageAuthor` in `packages/slack/src/mapping/messages/author.ts` already turns `username` and `icons` into an `App` author. The mirror shows the persona's name and avatar as soon as the message syncs.
-- **The inbox stores pointers, not content.** An item names a message. Its content is read at delivery through the owner's access. Grants, membership changes and crypto-shredding all apply, and nothing is copied.
-- **The inbox reuses the notices shape.** `ChatHints` `Changed` triggers it, as it triggers `Notices` in `packages/chat/src/services/notices.ts`. Its rules are pure and sit beside `notice-rules.ts`. Its cursor works like `notice-cursor.ts`.
-- **Agents are woken by push where they can take it.** Live processes get an SSE stream. Hosted bots get a signed webhook. Claude Code gets a channel through `avazal mcp --channel` in `apps/cli`.
+- **One Slack app, many personas.** Agents post with the Avazal bot token and set `username` and `icon_url` per message. Both manifests already grant `chat:write` and `chat:write.customize` to the bot. Slack shows the persona's name and avatar with an APP badge. `messageAuthor` in `packages/slack/src/mapping/messages/author.ts` already maps those fields to an `App` author, so the mirror needs no new column.
+- **An identity is a row, and keys point at it.** `agent_identities` holds the persona. A key minted with `identityId` acts as that identity. One identity holds many keys, for example a laptop, CI and a Grok host. Revoking a key leaves the identity. Disabling the identity stops every key.
+- **Permissions reuse `AgentScopes`.** An identity's `permissions` is an `AgentScopes` list. `IdentityRefinementLive` intersects it with the key's scopes. The member's role still caps everything, because the dashboard handlers run as that member. The Settings form reuses `ScopePicker` and `SCOPE_AREAS`, so there is one permission UI. This plan adds only reach and audience.
+- **No new messaging operations.** An identity posts, replies, edits and reacts through the existing `messages.*` operations. `ChatWrites` sees `member.agent.identityId` and asks `WriteContext` for the bot session and persona instead of the member's Slack token. Reads stay on the member's viewer.
+- **Three new RPC operations and one widened one.** `inbox.next`, `inbox.ack` and `status.set` join `PublicApi`, and `me.get` gains the identity. MCP tools and CLI commands appear for them from the catalog.
+- **Identity management is a dashboard API.** `/v1/agents/identities` sits beside `/v1/agents/keys` on the cookie `Authentication`, because keys can never hold the `agent` statement. The key dialog gains an optional "Acts as" field, so minting a key for an identity is the same flow as any other key.
+- **A key can claim one identity.** `identities.claim` lets a key with no identity create one for its member and bind itself to it. The identity's permissions are the key's scopes and its audience is the owner, so it never widens anything. This is how a Claude Code session sets itself up from the terminal. It lands last, in ID-6, so it can be dropped without touching the rest.
+- **The inbox stores pointers, not content.** An item names a message. Its content is read at delivery through the member's access, so grants, membership changes and crypto-shredding all apply.
+- **The inbox reuses the notices shape.** `ChatHints` `Changed` triggers it, as it triggers `Notices` in `packages/chat/src/services/notices.ts`. Its rules are pure and sit beside `notice-rules.ts`.
+- **Waking agents.** `inbox.next` long-polls, which works over RPC, MCP and the CLI alike. Hosted bots get a signed webhook. Claude Code gets push through a local `avazal mcp --channel` server, because the remote `/mcp` is stateless and cannot push.
 
 ### Default permissions
 
-Each row is a toggle on the identity and maps to an `AgentScopes` entry, for example `chat` with `read` and `write`, or `mail` with `read`, `draft` and `send`. The exact action names follow `org-permissions.ts`.
+Each row is a level in the existing `SCOPE_AREAS` picker, plus the two settings this plan adds.
 
 | Setting | Default | Other values |
 |---|---|---|
-| Read chat | On | Off |
-| Post, reply, edit and delete its own messages | On | Off |
-| React | On | Off |
-| Show a working status | On | Off |
-| Read mail | Off | On |
-| Draft mail | Off | On |
-| Send mail | Off | On |
+| Chat | Post (`chat:read`, `chat:write`) | None, Read |
+| Search | Read (`search:read`) | None |
+| Mail | None | Read, Draft, Send |
+| Calendar | None | Read, Respond |
+| Documents | None | Read, Edit |
+| Contacts | None | Read, Edit |
 | Reach | Every channel the owner is in | Only the listed channels |
 | Who can prompt it | The owner | Anyone in the org |
+
+`chat:write` covers posting, replying, editing its own messages, reacting and setting a working status.
 
 ## Architecture
 
 ```
-Claude Code (CLI, MCP channel)   Grok bot (HTTP, webhook)   People in Slack or Avazal
-          |  avz_ key with identityId    |                      |  "@claude ..." or "@Avazal claude ..."
-          v                              v                      v
-   Authentication -> AgentRefinement -> Agent { identityId, scopes } ChatIngest (user events, app_mention)
-          |                                                     |
-   /v1/chat/* (unchanged) -> WriteContext.asIdentity            v
-          |   bot token, username, icon_url              ChatStore.apply -> ChatHints Changed
-          v                                                     |
-        Slack  ---- user events back into the mirror ---------->|
-                                                                v
-                                       AgentInbox (rules beside notice-rules.ts)
-                                                                |
-                        inbox next and ack, SSE, signed webhook, Claude Code channel
+Claude Code (avazal mcp --channel)   Grok bot (RPC, webhook)   People in Slack or Avazal
+          |  avz_ key with identityId    |                         |  "@claude ..." or "@Avazal claude ..."
+          v                              v                         v
+   AgentAuthentication -> IdentityRefinementLive            ChatIngest (user events, app_mention)
+          |   Member { agent { identityId, scopes } }              |
+   PublicApi messages.* -> delegate -> ChatWrites                  v
+          |   WriteContext.asIdentity, bot token, persona   ChatStore.apply -> ChatHints Changed
+          v                                                        |
+        Slack  ---- user events back into the mirror ------------->|
+                                                                   v
+                                          AgentInbox (rules beside notice-rules.ts)
+                                                                   |
+                            inbox.next and inbox.ack, signed webhook, Claude Code channel
 ```
 
 ## Data
 
 | Table | Columns |
 |---|---|
-| `agent_identities` | `id` (`agid_`), `organization_id`, `owner_user_id`, `name`, `handle` (lowercase, unique per org), `avatar_url`, `persona` (sealed, 2,000 characters at most), `permissions` jsonb, `reach` jsonb (`Owner`, or `Channels` with conversation ids), `audience` (`owner` or `org`), `webhook_url` nullable, `webhook_secret` sealed nullable, `enabled`, `created_at`, `updated_at` |
+| `agent_identities` | `id` (`agid_`), `organization_id`, `owner_user_id`, `name`, `handle` (lowercase, unique per org), `avatar_url`, `persona` (sealed, 2,000 characters at most), `permissions` jsonb (`AgentScopes`), `reach` jsonb (`Owner`, or `Channels` with conversation ids), `audience` (`owner` or `org`), `webhook_url` nullable, `webhook_secret` sealed nullable, `enabled`, `created_at`, `updated_at` |
 | `agent_threads` | `identity_id`, `conversation_id`, `root_message_id`, `delivered_message_id`, `source` (`posted`, `prompted`), `updated_at`. Primary key is (`identity_id`, `conversation_id`, `root_message_id`) |
 | `agent_inbox` | `id`, `identity_id`, `conversation_id`, `root_message_id`, `message_id`, `kind` (`Prompt`, `Reply`), `created_at`, `leased_until` nullable, `acked_at` nullable. Unique on (`identity_id`, `message_id`) |
 
-Tables use `sameTenant` foreign keys, like `chat_bot_grants`. Sealed columns use the org key scope. `MemberLifecycle` deletes a member's identities when they leave the org, and their keys go with them.
+Tables use `sameTenant` foreign keys, like `chat_bot_grants`. Sealed columns use the org key scope. `MemberLifecycle` deletes a member's identities when they leave the org. Their keys already stop working, because `AgentAuthentication` looks up live membership.
 
-The schema lives in `packages/schema/src/agents/identity.ts`. It defines `AgentIdentityId`, `Handle`, `Persona`, `IdentityPermissions`, `Reach`, `Audience`, `InboxItem` and `InboxPacket`. Every type is derived with `typeof X.Type`.
+The schema lives in `packages/schema/src/agents/identity.ts`. It defines `AgentIdentityId`, `Handle`, `Persona`, `Reach`, `Audience`, `AgentIdentity`, `InboxItem` and `InboxPacket`. Permissions reuse `AgentScopes`. `Agent.identityId` in `principal.ts` changes from a plain string to `AgentIdentityId`. Every type is derived with `typeof X.Type`.
 
 ```ts
 export const InboxPacket = Schema.Struct({
@@ -93,11 +109,11 @@ export const InboxPacket = Schema.Struct({
 
 ## How agents manage context
 
-- **The persona is the standing prompt.** The MCP server at `POST /mcp` returns it in the `initialize` result's `instructions`. `GET /v1/agents/me` returns it for HTTP agents. It is capped at 2,000 characters, so an agent can't grow it into a second memory.
-- **A thread is one conversation.** Every packet carries the triggering message, the thread root and the replies since that identity's cursor on that thread. A packet holds 50 messages at most. When `more` is true, the agent reads the rest through the existing thread read.
-- **Acking moves the cursor.** `agent_threads.delivered_message_id` advances on ack. The next packet for that thread starts after it, so an agent never sees the same message twice.
-- **Agents pull everything else.** Channel history, search and mail stay behind the existing reads and MCP tools. Nothing is pushed into an agent unless someone prompted it or replied in its thread.
-- **Session state stays with the agent.** Claude Code keeps its own session, and one session can serve many threads, because every packet names its thread and the reply tool targets that thread. A stateless bot like Grok answers from the packet alone.
+- **The persona is the standing prompt.** `me.get` returns it. `/mcp` appends it to `instructions`, which already comes from a `me.get` call. It is capped at 2,000 characters, so an agent can't grow it into a second memory.
+- **A thread is one conversation.** Every packet carries the triggering message, the thread root and the replies since that identity's cursor on that thread. A packet holds 50 messages at most. When `more` is true, the agent reads the rest with `messages.replies`.
+- **Acking moves the cursor.** `inbox.ack` advances `agent_threads.delivered_message_id`. The next packet for that thread starts after it, so an agent never sees the same message twice.
+- **Agents pull everything else.** Channel history, search and mail stay behind the existing operations. Nothing is pushed into an agent unless someone prompted it or replied in its thread.
+- **Session state stays with the agent.** Claude Code keeps its own session, and one session can serve many threads, because every packet names its thread and the reply goes to that thread. A stateless bot like Grok answers from the packet alone.
 - **Who can start a turn.** Only people in the identity's audience create `Prompt` and `Reply` items. Replies from anyone else still appear in the next packet as context, but they never wake the agent.
 - **No loops.** Messages written by any persona never create items in v1, because their author is the Avazal app. Agent-to-agent hand-offs come later.
 
@@ -125,7 +141,7 @@ export const InboxPacket = Schema.Struct({
   - [ ] `cat ~/.agents/skills/poteto-mode/playbooks/opening-a-pr.md`
   - [ ] `git show origin/main:.agents/skills/effect/SKILL.md`, `git show origin/main:.agents/skills/effect-composition/SKILL.md` and `git show origin/main:.agents/skills/code-standards/SKILL.md`
   - [ ] `git show origin/main:.agents/skills/charlie/SKILL.md` and `git show origin/main:.agents/skills/design-system/SKILL.md` for ID-2 and ID-5
-  - [ ] `git show origin/main:docs/plans/agent-access.md` for the key, principal, MCP and CLI names
+  - [ ] `git show origin/main:docs/plans/agent-access.md`, plus `packages/schema/src/public/` and `packages/auth/src/agents/` once PR #229 has merged
 - [ ] Arm the 30-minute audit tick. In a local session, a real terminal `/loop`. In a cloud root, a cloud-sleeper wake chain. Never leave the cadence to memory.
 - [ ] Use this tick prompt, verbatim. "Re-read the execution playbook from trunk and the armed /goal. Audit the operation against both and fix drift in this tick. Probe every active lane and judge progress by side effects only. Stand down a stuck lane and dispatch its replacement now. Then post a short status message to the operator in chat only when the audit found a tracked change that no earlier status message reported, such as a PR opened, a code-ready head, a round launched or closed, a verdict, a merge, a stuck agent and the action taken, a blocker added or cleared, or a decision only the operator can make. Name every such change and nothing else. Do not repeat a table, the merged list, or an unchanged blocker. If the audit found none, end the turn with no reply text. Either way, log this tick's row in your decision trail. The row names the items reported, or none."
 - [ ] On Charlie's hold or stand-down, send every owner a zero-writes order at once.
@@ -134,13 +150,13 @@ export const InboxPacket = Schema.Struct({
 
 - [ ] Spawn one owner per PR with the full lifecycle that `autopilot-stack.md` names.
 - [ ] Follow this dependency graph. Each child branches from its parent's branch, and the root appends it to the stack.
-  - [ ] ID-1 is first. It branches from `main` once the `Agent` principal from `agent-access.md` (PR #225) has merged.
-  - [ ] ID-2 after ID-1, and after `AgentCredentials` and `AgentRefinement` from `agent-access.md` have merged.
+  - [ ] ID-1 is first. It needs nothing from agent access and branches from `main` now.
+  - [ ] ID-2 after ID-1, and after PR #229 has merged.
   - [ ] ID-3 after ID-2.
   - [ ] ID-4 after ID-3.
   - [ ] ID-5 after ID-4.
-  - [ ] ID-6 after ID-5, and after `apps/cli` from `agent-access.md` has merged.
-- [ ] Hold the file boundaries. ID-1 touches only `packages/slack/**`, `packages/chat/**`, `packages/chat-sync/**`, `packages/fakes/**`, `infra/slack/**` and `apps/web/src/components/settings/**`. ID-2 adds `packages/schema/src/agents/**`, `packages/agents/**`, `packages/db/**`, `apps/server/src/routes/agents/**` and the layer wiring in `apps/server`. ID-6 touches only `apps/cli/**` and `.agents/skills/avazal-agent/**`.
+  - [ ] ID-6 after ID-5.
+- [ ] Hold the file boundaries. ID-1 touches only `packages/slack/**`, `packages/chat/**`, `packages/chat-sync/**`, `packages/fakes/**`, `infra/slack/**` and `apps/web/src/components/settings/**`. ID-2 adds `packages/schema/src/agents/**`, `packages/schema/src/public/me.ts`, `packages/agents/**`, `packages/db/**`, `apps/server/src/routes/agents/**`, `apps/server/src/public/**` and `apps/web/src/components/settings/**`. ID-4 and ID-5 add `packages/schema/src/public/agent-inbox.ts` and its handlers. ID-6 touches only `apps/cli/**`, `packages/auth/src/agents/**`, `packages/schema/src/public/identities.ts` and `.agents/skills/avazal-agent/**`.
 - [ ] Hold the review gate. ID-1, ID-2, ID-3, ID-4, ID-5 and ID-6 all change an interaction. Each waits for Charlie's review in chat with screenshots and a video before it lands.
 
 ### PR mechanics, for every PR
@@ -164,12 +180,12 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 - [ ] `git fetch origin <head-branch> && git checkout <head SHA>`.
 - [ ] Run `bash scripts/cloud/setup.sh && bash scripts/cloud/session.sh` per `.agents/skills/cloud-e2e/SKILL.md`. Wait until the web app answers on its dev URL and the server answers `GET /health`. Lanes that need real Slack use the test workspace and the users Charlie and Jim Bob from that skill.
-- [ ] Deliver input only through the control skill's commands, or through `curl` against the API with a minted `avz_` key. Read-only diagnostics are the server log, `psql` selects on the new tables, and the Slack web client.
+- [ ] Deliver input only through the control skill's commands, or through `curl -X POST <api>/v1/<resource>.<action>` with an `avz_` key. Read-only diagnostics are the server log, `psql` selects on the new tables, and the Slack web client.
 - [ ] Save every screenshot to `/tmp/swarm-<pr-id>/worker-<n>/<slug>.png` and return the paths with the report.
 
 ## Post as a persona with the bot token (ID-1)
 
-**Depends on.** The `Agent` principal from `agent-access.md`.
+**Depends on.** None.
 
 **Files.**
 
@@ -232,60 +248,63 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 ## Create identities and their permissions (ID-2)
 
-**Depends on.** ID-1, plus `AgentCredentials` and `AgentRefinement` from `agent-access.md`.
+**Depends on.** ID-1, and PR #229 merged.
 
 **Files.**
 
-- [ ] Create `packages/schema/src/agents/identity.ts` and `packages/schema/src/agents/identities-api.ts`.
-- [ ] Edit `packages/schema/src/ids/prefixes.ts` and `packages/schema/src/api/avazal-api.ts`.
+- [ ] Create `packages/schema/src/agents/identity.ts` and `packages/schema/src/agents/identities-api.ts`. Edit `packages/schema/src/ids/prefixes.ts`, `packages/schema/src/api/avazal-api.ts` and `packages/schema/src/principal.ts`, where `Agent.identityId` becomes `AgentIdentityId`.
+- [ ] Edit `packages/schema/src/agents/agent-keys.ts` so `CreateAgentKey` takes an optional `identityId`, and `AgentKey` returns it.
+- [ ] Edit `packages/schema/src/public/me.ts` and `apps/server/src/public/handlers/workspace.ts` so `me.get` returns `identity`.
 - [ ] Create `packages/db/src/schema/agents/identities.ts` and one migration.
-- [ ] Create `packages/agents/src/identities/identities.ts`, `identities-live.ts` and `narrow-scopes.ts`.
-- [ ] Create `apps/server/src/routes/agents/identities.ts` and `packages/agents/src/identities/identity-refinement.ts`. Edit the server's layer wiring and `MemberLifecycle`.
-- [ ] Create `apps/web/src/components/settings/agents/` with the list, the dialog and the key reveal, and `apps/web/src/agents/identities-api.ts`.
+- [ ] Create `packages/agents/src/identities/identities.ts`, `identities-live.ts`, `narrow-scopes.ts` and `identity-refinement-live.ts`.
+- [ ] Create `apps/server/src/routes/agents/identities.ts`. Edit `apps/server/src/routes/agents/keys.ts`, `apps/server/src/public/mcp/mcp-handler.ts`, the server's layer wiring and `MemberLifecycle`.
+- [ ] Create `apps/web/src/components/settings/agents/` with the list and the identity dialog, and `apps/web/src/agents/identities-api.ts`. Edit `apps/web/src/components/settings/api-keys/create-key-dialog.tsx` for "Acts as".
 
 **Build.**
 
 - [ ] The schema and the `agid` prefix. Every type is derived with `typeof X.Type`.
-- [ ] `AgentIdentities`, a `Context.Tag` with a `Live` layer, offers `create`, `update`, `list`, `get`, `disable` and `mintKey`. `mintKey` calls `AgentCredentials.createKey` with `identityId` in the metadata and never touches the Better Auth tables directly.
-- [ ] Pure `narrowScopes(scopes, identity.permissions)` intersects two `AgentScopes` records.
-- [ ] `IdentityRefinementLive` provides `AgentRefinement`. Its `refine(agent)` returns `Option.some(agent)` with no `identityId`, loads the identity otherwise, returns `Option.none()` for a missing, disabled or other-member identity so the request gets 401, and returns `Option.some` with `scopes` narrowed by `narrowScopes`.
-- [ ] `MemberLifecycle` deletes a leaving member's identities and their keys.
-- [ ] `AgentIdentitiesApi` at `/v1/agents/identities` (list, create, update, disable, and `POST /:id/keys`) plus `GET /v1/agents/me`, wired in the four usual places with `.middleware(Authentication)`.
-- [ ] Settings, Agents, Identities. A list, a create and edit dialog (name, handle, avatar from presets or an https URL, persona, permissions with the defaults above, reach and audience), and a key shown once. It reuses the settings row, dialog and dropdown components.
+- [ ] `AgentIdentities`, a `Context.Tag` with a `Live` layer, offers `create`, `update`, `list`, `get` and `disable`, each scoped to the calling member. Every method is wrapped in `Effect.withSpan`, and `updated_at` comes from `Clock`.
+- [ ] Pure `narrowScopes(keyScopes, identityPermissions)` returns the scopes in both lists, as `Option<AgentScopes>`. It is `None` when nothing is left, because `AgentScopes` needs one scope at least.
+- [ ] `IdentityRefinementLive` provides `AgentRefinement`. `refine(member, agent)` returns `Option.some(agent)` when there is no `identityId`, which covers every OAuth agent. Otherwise it loads the identity. It returns `Option.none()` when the identity is missing, disabled, in another org, owned by another user, or narrows to nothing, so the request gets 401. Else it returns `Option.some` with `scopes` narrowed. The server provides it beside `AgentAuthenticationLive`, which already reads it with `Effect.serviceOption`.
+- [ ] `/v1/agents/keys` create checks the `identityId` with `AgentIdentities.get(member, id)`, then calls `AgentCredentials.create(member, input, { identityId })`. No identity code touches the Better Auth tables.
+- [ ] `me.get` returns `identity` with `id`, `name`, `handle`, `avatarUrl` and `persona`, or null. `/mcp` appends the persona to the `instructions` it already builds from `me.get`.
+- [ ] `MemberLifecycle` deletes a leaving member's identities.
+- [ ] `AgentIdentitiesApi` at `/v1/agents/identities` (list, create, update, disable), wired in the four usual places with `.middleware(Authentication)`.
+- [ ] Settings, Agents, Identities. A list, and a create and edit dialog with name, handle, avatar from presets or an https URL, persona, permissions through the existing `ScopePicker` with the defaults above, reach and audience. Each row has "Create key", which opens the existing key dialog with "Acts as" filled in. It reuses the settings row, dialog and dropdown components.
 
 **You see.**
 
-- [ ] A new identity appears in Settings with the default permissions, and `GET /v1/agents/me` with its key returns its id, persona and effective scopes.
+- [ ] A new identity appears in Settings with the default permissions. A key created for it returns the identity and the narrowed scopes from `POST /v1/me.get`.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Table tests for `narrowScopes` and handle validation, and a property test that `refine` never widens `scopes`, in `packages/agents/tests/`. Run `bun test packages/agents`.
-- [ ] An integration test that a leaving member's identities and keys are deleted. Run `bun run test:integration`.
+- [ ] Table tests for `narrowScopes` and handle validation, and a property test that `refine` never returns a scope the key lacks, in `packages/agents/tests/`. Run `bun test packages/agents`.
+- [ ] An integration test that keys create rejects another member's identity, and that a leaving member's identities are deleted. Run `bun run test:integration`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head, per the boot recipe.
 
-- [ ] Lane 1. Regression lane against trunk. Open every Settings page at trunk and at head. Trunk lacks identities, so record that and gate the existing pages plus creating an identity at head. Save `id2-regression.png`. Pass when the existing pages match and head lists the new identity.
+- [ ] Lane 1. Regression lane against trunk. Open every Settings page and create a plain key at trunk and at head. Trunk lacks identities, so record that and gate the existing pages, the plain key, plus creating an identity at head. Save `id2-regression.png`. Pass when the existing pages and plain keys match and head lists the new identity.
 - [ ] Lane 2. Create an identity named Claude with the defaults. Save `id2-create.png`. Pass when the row shows the name, handle, avatar and the permissions from the defaults table.
 - [ ] Lane 3. Create a second identity with the same handle. Save `id2-dup-handle.png`. Pass when the dialog shows an inline error and no row is added.
 - [ ] Lane 4. Paste a persona longer than 2,000 characters. Save `id2-persona-cap.png`. Pass when the counter shows the overrun and Save is disabled.
-- [ ] Lane 5. Mint a key and reload the page. Save `id2-key-once.png`. Pass when the key showed once and only its hint remains after reload.
-- [ ] Lane 6. Call `GET /v1/agents/me` with the key. Save `id2-me.png`. Pass when it returns 200 with the identity id and the default effective scopes.
-- [ ] Lane 7. As a member whose role cannot send mail, turn on Send mail and call `/v1/agents/me`. Save `id2-capped.png`. Pass when the effective scopes omit sending mail.
-- [ ] Lane 8. Disable the identity and call `/v1/agents/me` again. Save `id2-disabled.png`. Pass when it returns 401.
-- [ ] Lane 9. Sign in as Jim Bob and open Identities. Save `id2-other-member.png`. Pass when Charlie's identity is absent and `GET /v1/agents/identities/<id>` returns 404.
-- [ ] Lane 10. Open the dialog in dark mode. Save `id2-dialog-dark.png`. Pass when it uses design tokens and the shared dropdown, has no native select, and opens with no layout shift.
+- [ ] Lane 5. Click "Create key" on the identity row, then reload API keys. Save `id2-key.png`. Pass when the key showed once, and its row names the identity.
+- [ ] Lane 6. Call `POST /v1/me.get` with the key. Save `id2-me.png`. Pass when it returns 200 with the identity, its persona, and the default scopes.
+- [ ] Lane 7. Set the identity's Mail to Send, using a key that only has Mail Read, and call `me.get`. Save `id2-narrowed.png`. Pass when the scopes include `mail:read` and omit `mail:write` and `mail:send`.
+- [ ] Lane 8. Disable the identity and call `me.get` again. Save `id2-disabled.png`. Pass when it returns 401 `KeyRequired`, and a plain key from lane 1 still returns 200.
+- [ ] Lane 9. Sign in as Jim Bob and open Identities and the key dialog. Save `id2-other-member.png`. Pass when Charlie's identity is absent from both, and keys create with its id returns 404.
+- [ ] Lane 10. Open the dialog in dark mode. Save `id2-dialog-dark.png`. Pass when it uses design tokens, the shared `ScopePicker` and dropdown, has no native select, and opens with no layout shift.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. Median `Authentication` span time for a cookie session at trunk and at head, plus the median for a key with an identity at head.
-- [ ] Probe. Send 200 `GET /v1/chat/conversations` requests with a cookie at trunk and at head, interleaved, then 200 with an `avz_` key at head.
-- [ ] Baseline. Record the trunk cookie median first.
-- [ ] Rule. Fail if the head cookie median is more than 5 percent above trunk, or if the key and identity median is above 15 milliseconds.
+- [ ] Metric. Median `AgentAuthentication` span time for a plain key at trunk and at head, plus the median for a key with an identity at head.
+- [ ] Probe. Send 200 `POST /v1/conversations.list` requests with a plain key at trunk and at head, interleaved, then 200 with an identity key at head.
+- [ ] Baseline. Record the trunk plain-key median first.
+- [ ] Rule. Fail if the head plain-key median is more than 5 percent above trunk, or if the identity-key median is more than 5 milliseconds above it.
 
 **Review gate.** The operator reviews before merge.
 
 - [ ] Copy the lane 2, 5 and 10 screenshots into `docs/plans/media/agent-identities/id2-review-<slug>.png`.
-- [ ] Record a 30 to 60 second video of creating an identity and minting a key on a lane VM. Save it as `docs/plans/media/agent-identities/id2-review.mp4`.
+- [ ] Record a 30 to 60 second video of creating an identity and a key for it on a lane VM. Save it as `docs/plans/media/agent-identities/id2-review.mp4`.
 - [ ] Post the screenshots and the video in chat for Charlie, the operator. Stop at stack-ready. Wait for his click.
 
 **Merge.**
@@ -295,56 +314,56 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 - [ ] Rebased onto current trunk after the verdict, patch-id unchanged.
 - [ ] The root appends ID-2 to the `feat/agent-identities` stack, and Charlie lands it bottom-up.
 
-## Let agents read and post through the existing chat API (ID-3)
+## Agents post as their identity through the existing API (ID-3)
 
 **Depends on.** ID-2.
 
 **Files.**
 
-- [ ] Edit `packages/chat-sync/src/services/writes/write-context.ts` and `packages/chat-sync/src/services/writes/chat-writes.ts`.
-- [ ] Create `packages/agents/src/identities/reach.ts` and `packages/db/src/schema/agents/threads.ts` with one migration.
-- [ ] Edit `packages/chat/src/errors/chat-errors.ts` and the notices rules for the invite notice.
+- [ ] Edit `packages/chat/src/services/chat-writes.ts` and `packages/chat/src/services/write-context.ts`.
+- [ ] Edit `packages/agents/src/identities/identities.ts` for `reachable`.
+- [ ] Edit the persona render in `apps/web/src/components/chat/` only if ID-1's owner tag needs the identity name.
 
 **Build.**
 
-- [ ] `WriteContext.asIdentity(agent, conversationId)` resolves the owner's `ConversationViewer`, checks `canReach(identity, conversation)`, and returns `asBot(viewer, identity.persona)`. `ChatWrites.send`, `edit`, `react` and `delete` call it when the principal is an `Agent` with an identity. Nothing else in `ChatWrites` changes.
-- [ ] Pure `canReach` covers owner reach, channel lists, archived channels and channels the owner has left.
-- [ ] A private channel without the bot fails with `NeedsInvite`, which maps to a 409 with copy. The owner gets a notice whose "Add Avazal to #channel" action calls `conversations.invite` with their own user token.
-- [ ] A post creates or updates the `agent_threads` row for its thread root.
+- [ ] `WriteContext.asIdentity(member, conversationId)` returns the bot session from `chat_bot_grants` and the persona overrides from ID-1. `ChatWrites.send`, `edit` and `react` call it when `member.agent?.identityId` is set, and keep the member's own session otherwise.
+- [ ] `AgentIdentities.reachable(identity, conversationId)` applies reach. A conversation outside it fails `ConversationNotFound`, the same error as a conversation the member can't see.
+- [ ] `edit` on a message the identity didn't post fails `MessageNotOwned`.
+- [ ] Reads stay on the member's viewer, with reach applied to `conversations.list`, `messages.list`, `messages.replies` and `messages.search`.
+- [ ] No new operation. `messages.send`, `messages.edit` and `messages.react` keep their schemas and scopes, so MCP and the CLI change with no code.
 
 **You see.**
 
-- [ ] `curl` with an `avz_` key posts to `#avazal-test`, and both Slack and Avazal show "Claude (Charlie)" with its avatar.
+- [ ] `POST /v1/messages.send` with an identity key posts in Slack as "Claude (Charlie)" with its avatar, and the same message shows as that persona in Avazal.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Table tests for `canReach`. Run `bun test packages/agents`.
-- [ ] Fake tests for the `asIdentity` path, the join, `NeedsInvite`, and the `agent_threads` upsert. Run `bun test packages/chat-sync`.
+- [ ] `asIdentity` choice and the reach filter as table tests with the fake Slack transport. Run `bun test packages/chat packages/agents`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head, per the boot recipe.
 
-- [ ] Lane 1. Regression lane against trunk. Charlie sends from Avazal at trunk and at head. Trunk lacks agent posting, so record that and gate the person's send plus an agent post at head. Save `id3-regression.png`. Pass when the person's send looks the same on both sides and the agent post shows the persona in Slack and Avazal.
-- [ ] Lane 2. Post with the key to a channel Charlie is in. Save `id3-post.png`. Pass when Slack and Avazal both show the persona message once.
-- [ ] Lane 3. Reply with the key inside an existing thread. Save `id3-reply.png`. Pass when the reply is inline in the thread in both places and an `agent_threads` row exists.
-- [ ] Lane 4. React with the key. Save `id3-react.png`. Pass when the reaction shows in Slack and Avazal.
-- [ ] Lane 5. Edit and delete the agent's own message, then try to edit Charlie's. Save `id3-edit-delete.png`. Pass when the first two apply and the third returns 403.
-- [ ] Lane 6. Post to a channel Charlie is not in. Save `id3-unreachable.png`. Pass when it returns 403 and nothing is posted.
-- [ ] Lane 7. Set reach to a channel list that excludes `#avazal-test`, then post there. Save `id3-reach-list.png`. Pass when it returns 403.
-- [ ] Lane 8. Post to a private channel without the bot, then use the invite action. Save `id3-needs-invite.png`. Pass when the first post returns 409, the notice appears, and the retry after the invite lands.
-- [ ] Lane 9. Post with a key minted without chat write permission. Save `id3-no-scope.png`. Pass when it returns 403.
-- [ ] Lane 10. Read a thread with the key. Save `id3-read.png`. Pass when the response matches what Charlie sees in Avazal for that thread.
+- [ ] Lane 1. Regression lane against trunk. Send, edit and react with a plain key and from the Avazal composer at trunk and at head. Save `id3-regression.png`. Pass when both still post as Charlie, on both sides.
+- [ ] Lane 2. `messages.send` with the identity key to a public channel. Save `id3-post.png`. Pass when Slack shows the persona with the APP badge and Avazal shows the same message once.
+- [ ] Lane 3. `messages.send` with `threadId` set. Save `id3-thread.png`. Pass when the reply sits in the thread in both places.
+- [ ] Lane 4. `messages.edit` on the persona message. Save `id3-edit.png`. Pass when the edit shows in both places, and Appendix A question 2 records whether the persona is kept.
+- [ ] Lane 5. `messages.edit` on a message Charlie wrote. Save `id3-edit-denied.png`. Pass when it returns `MessageNotOwned` and nothing changes.
+- [ ] Lane 6. `messages.react` on any message. Save `id3-react.png`. Pass when the reaction shows from the Avazal app in Slack and in Avazal.
+- [ ] Lane 7. Set reach to one channel, then post to another. Save `id3-reach.png`. Pass when it returns `ConversationNotFound` and `conversations.list` only lists the reach channel.
+- [ ] Lane 8. Post to a private channel without the bot. Save `id3-needs-invite.png`. Pass when it returns `NeedsInvite`, Charlie gets the invite notice, and the post works after he accepts.
+- [ ] Lane 9. Use an identity key without Chat Post. Save `id3-scope.png`. Pass when `messages.send` returns 403 `ScopeRequired` and `/mcp` lists no `messages.send` tool.
+- [ ] Lane 10. Call `messages.send` through `/mcp` and through `avazal messages.send`. Save `id3-mcp-cli.png`. Pass when both post as the persona.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. Median time from the send request to `ChatHints` `Changed` for a person's send at trunk and at head, plus the median for an agent send at head.
-- [ ] Probe. On the hermetic stack, send 20 person messages at trunk and at head, interleaved, then 20 agent messages at head, and log both timestamps.
-- [ ] Baseline. Record the trunk person-send median first.
-- [ ] Rule. Fail if the head person-send median is more than 10 percent above trunk, or if the agent-send median is above 500 milliseconds.
+- [ ] Metric. p95 `ChatWrites.send` time against the fake transport at trunk and at head, for a member and for an identity.
+- [ ] Probe. Send 200 messages each way at trunk and at head, interleaved.
+- [ ] Baseline. Record the trunk member p95 first.
+- [ ] Rule. Fail if the head member p95 is more than 5 percent above trunk, or the identity p95 more than 10 percent above it.
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy the lane 2, 3 and 8 screenshots into `docs/plans/media/agent-identities/id3-review-<slug>.png`.
-- [ ] Record a 30 to 60 second video of an agent posting and replying in a thread on a lane VM. Save it as `docs/plans/media/agent-identities/id3-review.mp4`.
+- [ ] Copy the lane 2, 3 and 10 screenshots into `docs/plans/media/agent-identities/id3-review-<slug>.png`.
+- [ ] Record a 30 to 60 second video of an identity posting and replying in Slack and Avazal on a lane VM. Save it as `docs/plans/media/agent-identities/id3-review.mp4`.
 - [ ] Post the screenshots and the video in chat for Charlie, the operator. Stop at stack-ready. Wait for his click.
 
 **Merge.**
@@ -354,55 +373,53 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 - [ ] Rebased onto current trunk after the verdict, patch-id unchanged.
 - [ ] The root appends ID-3 to the `feat/agent-identities` stack, and Charlie lands it bottom-up.
 
-## Prompt agents from Slack through an inbox (ID-4)
+## Prompt agents from Slack and read the inbox (ID-4)
 
-**Depends on.** ID-3.
+**Depends on.** ID-3, and the cursor convention from agent access on trunk.
 
 **Files.**
 
-- [ ] Create `packages/db/src/schema/agents/inbox.ts` and one migration.
-- [ ] Create `packages/chat/src/domain/agents/inbox-rules.ts` and `prompt.ts` beside `notice-rules.ts`.
-- [ ] Create `packages/agents/src/inbox/inbox.ts`, `inbox-live.ts` and `packet.ts`.
-- [ ] Edit `packages/chat-sync/src/services/ingest/ingest.ts` and `apps/server/src/routes/webhooks/slack.ts` for `app_mention`.
-- [ ] Create `packages/schema/src/agents/inbox-api.ts` and `apps/server/src/routes/agents/inbox.ts`.
+- [ ] Create `packages/db/src/schema/agents/inbox.ts` and one migration for `agent_threads` and `agent_inbox`.
+- [ ] Create `packages/agents/src/inbox/prompt-of.ts`, `inbox-rules.ts`, `agent-inbox.ts` and `agent-inbox-live.ts`.
+- [ ] Create `packages/schema/src/public/agent-inbox.ts` with `inbox.next` and `inbox.ack`, and register it in `public-api.ts`. Create `apps/server/src/public/handlers/agent-inbox.ts`.
+- [ ] Edit `packages/slack/src/auth/scopes.ts` and both manifests for `app_mentions:read`, and the Slack ingest for `app_mention`.
 
 **Build.**
 
-- [ ] Pure `promptOf(text, handles)` reads `@claude ...` and `@Avazal claude ...`.
-- [ ] Pure `inboxItems(changes, identities, threads)` returns `Reply` items for thread rows and `Prompt` items from `promptOf`. It ignores App authors and senders outside the audience.
-- [ ] `AgentInbox` subscribes to `ChatHints` `Changed` the way `Notices` does, and inserts items idempotently on (`identity_id`, `message_id`).
-- [ ] `app_mention` events go through the existing `ChatIngest.receive` and the same rules. Denied or unknown handles get a `chat.postEphemeral` reply naming the identities that person can prompt.
-- [ ] `AgentInboxApi`. `GET /v1/agents/inbox/next` long-polls up to 30 seconds and leases an item for 5 minutes. `POST /v1/agents/inbox/:id/ack` acks it and moves the thread cursor. `GET /v1/agents/inbox/stream` is SSE and reuses the existing realtime stream helper.
-- [ ] The packet builder reads through the existing thread read with the owner's viewer and caps at 50 messages with `more`.
+- [ ] Pure `promptOf(text, handles)` reads `@claude ...` and `@Avazal claude ...` and returns the handle and the prompt.
+- [ ] Pure `inboxRules(message, threads, identities)` returns the items to create. It sits beside `notice-rules.ts` and never creates items for an app author.
+- [ ] `AgentInbox` subscribes to `ChatHints` `Changed`, like `Notices`. It writes items with `ON CONFLICT DO NOTHING` on (`identity_id`, `message_id`), checks audience, and answers denied prompts with `chat.postEphemeral`.
+- [ ] `inbox.next` takes `wait` up to 25 seconds and `cursor`, leases the oldest item for 60 seconds, and returns an `InboxPacket` read through the member's viewer. Scope `chat:read`. `inbox.ack` advances `agent_threads` and acks the item. Scope `chat:read`. Both are `rpc` operations, so `/mcp` and the CLI pick them up.
+- [ ] A persona post through `messages.send` with a `threadId` writes the `agent_threads` row, so replies to it reach the identity.
 
 **You see.**
 
-- [ ] Jim Bob writes `@claude hi` in `#avazal-test`, and one `Prompt` packet arrives on the stream for an identity whose audience is the org.
+- [ ] "@claude what's open?" in Slack creates an item, `inbox.next` returns its packet, and a `messages.send` reply lands in that Slack thread.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Rule tables for own messages, persona messages, duplicate events, audience denial, both prompt forms and unknown handles. Run `bun test packages/chat`.
-- [ ] Lease and ack tests with `TestClock`. Run `bun test packages/agents`.
+- [ ] Table tests for `promptOf` and `inboxRules`, including app authors, audience and duplicate events. Run `bun test packages/agents`.
+- [ ] Lease expiry with `TestClock`, and an integration test that the same Slack event twice makes one item. Run `bun test packages/agents` and `bun run test:integration`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head, per the boot recipe.
 
-- [ ] Lane 1. Regression lane against trunk. Jim Bob writes a plain message and a mention of Charlie at trunk and at head. Trunk lacks the inbox, so record that and gate notices plus a `Prompt` item for `@claude hi` at head. Save `id4-regression.png`. Pass when the notices match on both sides and head delivers the item.
-- [ ] Lane 2. Charlie writes `@claude hi`. Save `id4-plain-prompt.png`. Pass when exactly one `Prompt` item arrives on the stream.
-- [ ] Lane 3. Charlie writes `@Avazal claude hi`. Save `id4-app-mention.png`. Pass when exactly one item arrives, not one per event.
-- [ ] Lane 4. The agent replies with its key and acks, then Charlie replies in the thread without a mention. Save `id4-reply-item.png`. Pass when a `Reply` item arrives whose packet starts after the acked message.
-- [ ] Lane 5. With the audience set to the owner, Jim Bob writes `@claude hi`. Save `id4-audience-denied.png`. Pass when no item arrives and Jim sees an ephemeral reply.
-- [ ] Lane 6. Set the audience to the org, and Jim Bob prompts again. Save `id4-audience-org.png`. Pass when one item arrives.
-- [ ] Lane 7. Charlie writes `@Avazal nobody hi`. Save `id4-unknown.png`. Pass when an ephemeral reply lists his identities and no item is created.
-- [ ] Lane 8. A second persona posts in the agent's thread. Save `id4-no-loop.png`. Pass when no item is created.
-- [ ] Lane 9. With the lease set to 30 seconds by config, call `next` without acking and wait. Save `id4-lease.png`. Pass when the item is delivered again once, then gone after ack.
-- [ ] Lane 10. Charlie writes `@claude hi` from the Avazal composer. Save `id4-avazal-prompt.png`. Pass when one item arrives and the agent's reply shows in the same thread in Slack and Avazal.
+- [ ] Lane 1. Regression lane against trunk. Run the notices flow and a Slack mention of Charlie at trunk and at head. Trunk lacks the inbox, so record that and gate notices plus a prompt item at head. Save `id4-regression.png`. Pass when notices match and head returns the item.
+- [ ] Lane 2. Write "@claude summarise this" in a Slack thread. Save `id4-prompt.png`. Pass when `inbox.next` returns a packet with the trigger, the root and the thread.
+- [ ] Lane 3. Write "@Avazal claude summarise this". Save `id4-app-mention.png`. Pass when it creates the same kind of item.
+- [ ] Lane 4. Reply with `messages.send` and ack. Save `id4-inline.png`. Pass when the reply is inline in the Slack thread and in Avazal.
+- [ ] Lane 5. Reply in that thread without a mention. Save `id4-followup.png`. Pass when a `Reply` item arrives with only the new messages.
+- [ ] Lane 6. Prompt from Avazal's composer. Save `id4-avazal-prompt.png`. Pass when it creates the same item.
+- [ ] Lane 7. As Jim Bob, prompt an owner-audience identity. Save `id4-denied.png`. Pass when Jim gets an ephemeral listing his identities and no item is made.
+- [ ] Lane 8. Prompt an unknown handle. Save `id4-unknown.png`. Pass when the ephemeral lists the known handles.
+- [ ] Lane 9. Call `inbox.next` and let the lease expire without ack. Save `id4-lease.png`. Pass when the item returns on the next call, once.
+- [ ] Lane 10. Write in a thread with two personas. Save `id4-no-loop.png`. Pass when neither persona's posts create an item.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. p95 `ChatIngest.receive` time per Slack event at trunk and at head, plus p95 from event receipt to the item on the SSE stream at head.
+- [ ] Metric. p95 `ChatIngest.receive` time per Slack event at trunk and at head, plus p95 from a prompt event to a waiting `inbox.next` returning at head.
 - [ ] Probe. Replay 500 recorded Slack events through the fake at trunk and at head, interleaved, with 50 of them prompts.
 - [ ] Baseline. Record the trunk ingest p95 first.
-- [ ] Rule. Fail if the head ingest p95 is more than 10 percent above trunk, or if the event-to-stream p95 is above 2 seconds.
+- [ ] Rule. Fail if the head ingest p95 is more than 10 percent above trunk, or if the event-to-inbox p95 is above 2 seconds.
 
 **Review gate.** The operator reviews before merge.
 
@@ -424,13 +441,13 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 **Files.**
 
 - [ ] Create `packages/agents/src/inbox/webhook-delivery.ts` and its job in `packages/jobs`.
-- [ ] Create `apps/server/src/routes/agents/status.ts` and edit `packages/schema/src/agents/inbox-api.ts`.
+- [ ] Edit `packages/schema/src/public/agent-inbox.ts` and `apps/server/src/public/handlers/agent-inbox.ts` for `status.set`.
 - [ ] Edit the identity dialog in `apps/web/src/components/settings/agents/` for the webhook URL and secret.
 
 **Build.**
 
-- [ ] The delivery job posts each packet to `webhook_url`. It signs a timestamp and the body with HMAC SHA-256 in `x-avazal-signature`, the same scheme as `packages/slack/src/auth/signature.ts`. It retries with backoff, and after repeated failures it pauses the webhook and notifies the owner.
-- [ ] `POST /v1/agents/status` calls `assistant.threads.setStatus` with the bot token and publishes `AgentStatus`. A persona post clears it.
+- [ ] The delivery job posts each packet to `webhook_url`. It signs a timestamp and the body with HMAC SHA-256 in `x-avazal-signature`, the same scheme as `packages/slack/src/auth/signature.ts`. It retries with backoff, and after repeated failures it pauses the webhook and notifies the owner. A delivered packet is leased like `inbox.next`, so the bot acks it the same way.
+- [ ] `status.set` takes `conversationId`, `threadId` and `text`, calls `assistant.threads.setStatus` with the bot token, and publishes `AgentStatus`. Scope `chat:write`. A persona post clears it.
 - [ ] The dialog sets the webhook URL and shows the secret once.
 
 **You see.**
@@ -446,14 +463,14 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 - [ ] Lane 1. Regression lane against trunk. Run the existing agent status flow from `agent-thinking-status.md` at trunk and at head. Trunk lacks webhooks, so record that and gate the status flow plus a webhook delivery at head. Save `id5-regression.png`. Pass when the status renders the same on both sides and head delivers the packet.
 - [ ] Lane 2. Point the webhook at the echo server and prompt from Slack. Save `id5-webhook.png`. Pass when the echo log shows a verified signature and the packet.
-- [ ] Lane 3. The echo server replies with its key. Save `id5-reply.png`. Pass when the reply is inline in the Slack thread and in Avazal.
-- [ ] Lane 4. The echo server sets a status. Save `id5-status-slack.png`. Pass when Slack shows the status, and Appendix A question 1 records whether it names the persona or Avazal.
+- [ ] Lane 3. The echo server replies with `messages.send` and acks. Save `id5-reply.png`. Pass when the reply is inline in the Slack thread and in Avazal.
+- [ ] Lane 4. The echo server calls `status.set`. Save `id5-status-slack.png`. Pass when Slack shows the status, and Appendix A question 1 records whether it names the persona or Avazal.
 - [ ] Lane 5. Watch the same thread in Avazal. Save `id5-status-avazal.png`. Pass when the "is working" line shows.
 - [ ] Lane 6. The reply lands. Save `id5-status-cleared.png`. Pass when the status clears in both places.
 - [ ] Lane 7. Replay a delivery with a stale timestamp at the sample verifier. Save `id5-stale.png`. Pass when the verifier rejects it.
 - [ ] Lane 8. Make the echo server return 500 for every delivery. Save `id5-paused.png`. Pass when the webhook pauses and Charlie gets a notice.
 - [ ] Lane 9. Save a webhook in the dialog and reload. Save `id5-secret.png`. Pass when the secret showed once and only its hint remains.
-- [ ] Lane 10. Set a status with a key that lacks the status permission. Save `id5-status-denied.png`. Pass when it returns 403 and nothing shows.
+- [ ] Lane 10. Call `status.set` with a key that only has Chat Read. Save `id5-status-denied.png`. Pass when it returns 403 `ScopeRequired` and nothing shows.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -477,18 +494,21 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 ## Connect Claude Code through the CLI and a channel (ID-6)
 
-**Depends on.** ID-5, plus the CLI from `agent-access.md`.
+**Depends on.** ID-5.
 
 **Files.**
 
-- [ ] Edit `apps/cli` (`@avazal/cli`) with `identity create`, `identity key`, `listen` and `mcp --channel`, built on `@effect/cli` and `HttpApiClient.make(AvazalApi)`.
+- [ ] Create `packages/schema/src/public/identities.ts` with `identities.claim`, and its handler in `apps/server/src/public/handlers/`.
+- [ ] Edit `packages/auth/src/agents/agent-credentials.ts` for `bindIdentity`.
+- [ ] Edit `apps/cli/src/main.ts` and `apps/cli/src/args.ts` for `listen` and `mcp --channel`, and create `apps/cli/src/channel.ts`.
 - [ ] Create `.agents/skills/avazal-agent/SKILL.md`.
 
 **Build.**
 
-- [ ] `avazal identity create`, `avazal identity key`, and `avazal listen`, which prints packets as JSON lines.
-- [ ] `avazal mcp --channel` declares the `claude/channel` capability, emits `notifications/claude/channel` for each packet, and exposes a `reply` tool that posts to the packet's thread and acks it. The persona goes in `instructions`.
-- [ ] The skill explains how to set up an identity for Claude Code, with `avazal listen` as the fallback when channels are off.
+- [ ] `identities.claim` takes a name and optional handle and persona. It works only for an API key with no identity. It creates the identity for the key's member with `permissions` equal to the key's scopes and audience owner, then calls `AgentCredentials.bindIdentity(agentId, identityId)`, which writes the key metadata through Better Auth. Scope `chat:write`. A second claim fails `IdentityAlreadyBound`.
+- [ ] `avazal listen` loops `inbox.next` and prints packets as JSON lines. `avazal identities.claim`, `avazal messages.send` and `avazal inbox.ack` already come from the catalog.
+- [ ] `avazal mcp --channel` runs a local stdio MCP server. It declares the `claude/channel` capability, emits `notifications/claude/channel` for each packet from `inbox.next`, and exposes a `reply` tool that calls `messages.send` on the packet's thread and then `inbox.ack`. The persona goes in `instructions`. Plain `avazal mcp` still prints the remote `/mcp` config.
+- [ ] The skill shows both paths. Create a key in Settings, or claim an identity from the terminal, then run `avazal mcp --channel`, with `avazal listen` as the fallback when channels are off.
 
 **You see.**
 
@@ -497,24 +517,25 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] The channel notification shape against the MCP SDK types, and the `reply` tool's ack. Run `bun test apps/cli`.
+- [ ] `identities.claim` never grants more than the key's scopes, and fails for a bound key or an OAuth agent. Run `bun test packages/agents`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head, per the boot recipe.
 
-- [ ] Lane 1. Regression lane against trunk. Run the CLI's sign-in and a chat read at trunk and at head. Trunk lacks the identity commands, so record that and gate the existing commands plus `avazal listen` at head. Save `id6-regression.png`. Pass when the existing commands print the same output and head prints a packet.
-- [ ] Lane 2. Run `avazal identity create --name Claude`. Save `id6-create.png`. Pass when the identity appears in Settings.
-- [ ] Lane 3. Run `avazal identity key`. Save `id6-key.png`. Pass when the key prints once and `GET /v1/agents/me` accepts it.
+- [ ] Lane 1. Regression lane against trunk. Run `avazal ops`, `avazal me.get` and `avazal mcp` at trunk and at head. Trunk lacks `listen` and the channel, so record that and gate the existing commands plus `avazal listen` at head. Save `id6-regression.png`. Pass when the existing commands print the same output and head prints a packet.
+- [ ] Lane 2. With a plain key, run `avazal identities.claim --name Claude`. Save `id6-claim.png`. Pass when the identity appears in Settings with the key's scopes, and `avazal me.get` shows it.
+- [ ] Lane 3. Run the claim again with the same key. Save `id6-claim-twice.png`. Pass when it returns `IdentityAlreadyBound` and nothing changes.
 - [ ] Lane 4. Run `avazal listen` and prompt from Slack. Save `id6-listen.png`. Pass when one JSON line with the packet prints.
 - [ ] Lane 5. Start Claude Code with the channel and prompt from Slack. Save `id6-claude-channel.png`. Pass when the session shows the channel event with the thread.
 - [ ] Lane 6. Claude Code answers through the `reply` tool. Save `id6-claude-reply.png`. Pass when the reply is inline in the Slack thread and the item is acked.
 - [ ] Lane 7. Prompt from two threads into one Claude Code session. Save `id6-two-threads.png`. Pass when each reply lands in its own thread.
 - [ ] Lane 8. Start Claude Code without the development flag. Save `id6-no-flag.png`. Pass when the CLI prints the `avazal listen` fallback and does not crash.
 - [ ] Lane 9. Disable the identity while `avazal listen` runs. Save `id6-disabled.png`. Pass when listen exits with a clear auth message.
-- [ ] Lane 10. A fresh Claude Code follows `.agents/skills/avazal-agent/SKILL.md` from scratch. Save `id6-skill.png`. Pass when it creates its identity and answers a Slack prompt in the thread.
+- [ ] Lane 10. A fresh Claude Code follows `.agents/skills/avazal-agent/SKILL.md` from scratch. Save `id6-skill.png`. Pass when it claims its identity and answers a Slack prompt in the thread.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. Median CLI start time for `avazal --help` at trunk and at head, plus p95 from an SSE packet to the channel notification at head.
-- [ ] Probe. Run `avazal --help` 20 times at trunk and at head, interleaved, then send 50 prompts to a channel session at head.
+- [ ] Metric. Median CLI start time for `avazal ops` at trunk and at head, plus p95 from an `inbox.next` packet to the channel notification at head.
+- [ ] Probe. Run `avazal ops` 20 times at trunk and at head, interleaved, then send 50 prompts to a channel session at head.
 - [ ] Baseline. Record the trunk start median first.
 - [ ] Rule. Fail if the head start median is more than 10 percent above trunk, or if the packet-to-notification p95 is above 200 milliseconds.
 
@@ -551,7 +572,11 @@ No prototype has run yet. Each question below stays unproven, and the live lane 
 
 - **Posting as the owner with their user token.** It would look like Charlie wrote it.
 - **One Slack app per persona through `apps.manifest.create`.** That would give real @-mentions, DMs and presence. The cost is an admin approval, a token and a Marketplace review for every persona. It could come later if mentions matter more than setup.
-- **New messaging endpoints for agents.** They would duplicate `ChatWriteApi` and drift from it.
+- **Agent-only messaging operations.** `messages.send` already reaches `ChatWrites` with the agent on `CurrentMember`. A second set would drift from it.
+- **One key per identity, or identity fields on the key.** One identity runs on many machines. Keys stay Better Auth rows that point at the identity.
+- **Identity permissions in their own format.** `AgentScopes` and `ScopePicker` already exist, so a second format would mean a second picker and a converter.
+- **An SSE stream for the inbox.** The public API is POST RPC and `/mcp` is stateless, so a long-poll `inbox.next` serves HTTP, MCP and the CLI with one operation.
+- **Push through the remote `/mcp`.** Stateless Streamable HTTP has no stream to push on. The local `avazal mcp --channel` turns `inbox.next` into channel events instead.
 - **Copying message content into the inbox.** That would duplicate sealed content and break crypto-shredding.
 - **The Slack agent split view (`assistant:write`).** It allows one agent per app, so personas can't each have one. Later, the Avazal app itself could be the entry point and route to personas.
 - **Native Avazal channels.** None exist. `ChatProviderId` is `slack`, `teams` or `sandbox`, and Slack stays the source of truth.
@@ -563,10 +588,12 @@ No prototype has run yet. Each question below stays unproven, and the live lane 
 - **Rate limits.** `chat.postMessage` allows about one message per second per channel. The existing transport tiers handle it, and Better Auth's key rate limit caps each key. ID-3.
 - **Avatars must be public URLs.** v1 offers presets served from `apps/web/public` plus any https URL. Uploads come later. ID-2.
 - **Claude Code channels are a research preview.** Custom channels need a development flag, and Team and Enterprise orgs must enable them. `avazal listen` and inbox polling work without them. ID-6.
+- **Claiming from a key.** A leaked plain key could claim an identity. It gets only that key's scopes and an owner-only audience, and it shows in Settings. ID-6.
+- **Agent access still moving.** Cursors and the fuller MCP server are unpushed on the #229 branch. ID-4's `inbox.next` takes the cursor shape that lands there, and ID-2 rebases onto whatever `me.get` and `mcp-handler.ts` look like when #229 merges. ID-2 and ID-4.
 
 ## Appendix D. Links and reading list
 
-- `docs/plans/agent-access.md`, https://github.com/charlietlamb/avazal/pull/225, for `Agent`, `AgentScopes`, `allows`, `AgentCredentials`, `AgentRefinement`, `/mcp` and `apps/cli`.
+- `docs/plans/agent-access.md`, https://github.com/charlietlamb/avazal/pull/225, and the first slice, https://github.com/charlietlamb/avazal/pull/229, for `Agent`, `AgentScopes`, `grants`, `AgentCredentials`, `AgentRefinement`, `PublicApi`, `/mcp` and `apps/cli`.
 - `docs/plans/access.md`, the Agents section, for capping an agent at its member.
 - `docs/plans/agent-thinking-status.md` for how agent status reaches Avazal.
 - `docs/plans/company-brain.md` for the agent inbox and the pull-not-push context model.
