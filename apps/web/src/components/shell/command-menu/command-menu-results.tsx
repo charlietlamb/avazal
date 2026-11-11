@@ -6,6 +6,7 @@ import {
 import { PALETTE_GROUP } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { RefObject } from "react";
+import { commandMenuAppLabel } from "@/command-menu/command-menu-apps";
 import type {
   CommandMenuApp,
   CommandMenuItem,
@@ -13,7 +14,6 @@ import type {
 } from "@/command-menu/command-menu-types";
 import { CommandMenuRow } from "@/components/shell/command-menu/command-menu-row";
 import { CommandMenuSearchRow } from "@/components/shell/command-menu/command-menu-search-row";
-import { commandMenuAppLabel } from "@/components/shell/command-menu/command-menu-tabs";
 
 export interface CommandMenuResultsProps {
   readonly app: CommandMenuApp;

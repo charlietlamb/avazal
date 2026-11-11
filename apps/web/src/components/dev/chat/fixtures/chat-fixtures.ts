@@ -243,7 +243,7 @@ export const chatFixtureData = (
   const rows = (
     state === "types" || state === "image-error" ? board : designBoard
   ).conversations
-    .map((entry) => fixtureRow(entry, board.me))
+    .map((entry) => fixtureRow(entry, board.me, board.members))
     .map((row) =>
       state === "syncing" && UNSYNCED.has(row.conversation.externalId)
         ? {

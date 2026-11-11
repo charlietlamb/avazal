@@ -11,13 +11,13 @@ import { chatKeys } from "@/chat/data/chat-keys";
 import {
   adjustsWhileReading,
   anchorOf,
-  isNearBottom,
   keptAnchor,
   left,
   pin,
   type ReadingPosition,
   reachTop,
   restore,
+  staysAtBottom,
   watchThumbDrag,
 } from "@/components/chat/stream/stream-scroll-position";
 import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
@@ -164,7 +164,7 @@ export function useStickToBottom({
     }
     const rising = element.scrollTop < lastTop.current;
     lastTop.current = element.scrollTop;
-    const atBottom = isNearBottom(element);
+    const atBottom = staysAtBottom(element, rising);
     if (stuck.current && !(atBottom || rising)) {
       pin(element, virtualizer);
       return;

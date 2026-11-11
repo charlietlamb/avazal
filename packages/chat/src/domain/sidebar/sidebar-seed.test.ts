@@ -52,7 +52,7 @@ describe("seedPlan", () => {
   test("drops unshown types, unknown ids and repeats", () => {
     const plan = seedPlan(
       [
-        slack("recent_apps", ["D1"]),
+        slack("unknown", ["D1"], "Agents"),
         slack("unknown", ["C1"]),
         slack("standard", ["C1", "C9"], "One"),
         slack("standard", ["C1", "C2"], "Two"),

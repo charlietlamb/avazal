@@ -10,6 +10,7 @@ import { forViewer } from "../db/read-viewer";
 import { conversationFromRow, workspaceFromRow } from "../db/rows";
 import { mentionTargetsFor, viewerIn } from "../db/viewer";
 import { loadMembers } from "../hydrate/hydrate";
+import { channelOrgIds } from "../members/channel-orgs";
 import { groupMemberIds } from "../members/group-members";
 import { titleGroups } from "../members/group-titles";
 import { joinedMembership } from "../members/membership";
@@ -82,6 +83,7 @@ export const sidebarRead = (
             opened.map(conversationFromRow)
           );
           const groupMembers = yield* groupMemberIds(db, conversations);
+          const channelOrgs = yield* channelOrgIds(db, conversations);
           const members = yield* loadMembers(db, sealed, workspaceId, [
             ...conversations.flatMap((conversation) =>
               conversation.dmMemberId === null ? [] : [conversation.dmMemberId]
@@ -107,6 +109,7 @@ export const sidebarRead = (
                   muted: membership.muted,
                   closed: membership.closed,
                   groupMemberIds: groupMembers.get(conversation.id),
+                  externalOrgIds: channelOrgs.get(conversation.id),
                   activeAt: laterOf(
                     membership.activeAt,
                     slack.latestAt(conversation.externalId)

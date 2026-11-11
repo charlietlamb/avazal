@@ -80,26 +80,6 @@ const avazalLayout = async (desktop: Desktop, body: SidebarBody) => {
   return sections;
 };
 
-const shownUnder = (
-  sections: readonly SidebarLayoutSection[],
-  labels: ReadonlySet<string>
-) =>
-  new Set(
-    sections
-      .filter((section) => labels.has(section.label))
-      .flatMap((section) => section.ids)
-  );
-
-/* Slack files some app and Slackbot DMs under its own Apps section, which Avazal doesn't draw. */
-const withoutAppDms = (
-  sections: readonly SidebarLayoutSection[],
-  shown: ReadonlySet<string>
-) =>
-  sections.map((section) => ({
-    label: section.label,
-    ids: section.ids.filter((id) => !id.startsWith("D") || shown.has(id)),
-  }));
-
 const without = (
   sections: readonly SidebarLayoutSection[],
   skip: ReadonlySet<string>
@@ -178,6 +158,7 @@ test("@real-slack the sidebar keeps Slack's sections, stars, sorting and collaps
             collapsed: false,
             starred: false,
           },
+          { type: "recent_apps", name: null, collapsed: false, starred: false },
         ]));
 
     const slack = await slackSidebarLayout(browser, parity, STARRED_CHANNEL);
@@ -217,10 +198,7 @@ test("@real-slack the sidebar keeps Slack's sections, stars, sorting and collaps
               (id) => slack.badged.has(id) !== badged.has(id)
             );
             const gap = new Set(badgeGap);
-            avazal = without(
-              withoutAppDms(drawn, shownUnder(slack.sections, labels)),
-              gap
-            );
+            avazal = without(drawn, gap);
             expected = without(comparable(slack.sections, labels, known), gap);
             return JSON.stringify(avazal) === JSON.stringify(expected);
           },
@@ -233,6 +211,16 @@ test("@real-slack the sidebar keeps Slack's sections, stars, sorting and collaps
       await desktop.window.screenshot({ path: avazalShot });
       await test.info().attach("avazal-sidebar", {
         path: avazalShot,
+        contentType: "image/png",
+      });
+      await desktop.window
+        .locator("[data-design=chat-sidebar] .overflow-y-auto")
+        .first()
+        .evaluate((node) => node.scrollTo({ top: node.scrollHeight }));
+      const appsShot = test.info().outputPath("avazal-sidebar-apps.png");
+      await desktop.window.screenshot({ path: appsShot });
+      await test.info().attach("avazal-sidebar-apps", {
+        path: appsShot,
         contentType: "image/png",
       });
       test

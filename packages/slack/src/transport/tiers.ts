@@ -71,6 +71,7 @@ const SLACK_METHODS = {
   "pins.list": { tier: "tier2", retry: "safe" },
   "pins.remove": { tier: "tier2", retry: "never" },
   "reactions.add": { tier: "tier3", retry: "never" },
+  "reactions.get": { tier: "tier3", retry: "safe" },
   "reactions.remove": { tier: "tier2", retry: "never" },
   "search.messages": { tier: "tier2", retry: "safe" },
   "slackLists.items.create": { tier: "tier3", retry: "never" },

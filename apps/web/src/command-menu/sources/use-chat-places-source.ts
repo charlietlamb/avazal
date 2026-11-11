@@ -7,16 +7,21 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { chatCommandView } from "@/chat/commands/chat-commands";
 import { sidebarQuery, workspacesQuery } from "@/chat/data/chat-queries";
 import {
   conversationTitle,
   membersById,
 } from "@/chat/directory/chat-directory";
+import { searchFor } from "@/chat/search/chat-search-patches";
 import { canvasDirectoryQuery } from "@/chat/surfaces/surfaces-queries";
 import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/sources/command-sources";
 import { canvasGroups } from "@/components/chat/shell/canvas-menu-items";
-import { conversationGroup } from "@/components/chat/shell/chat-menu-items";
+import {
+  chatViewsGroup,
+  conversationGroup,
+} from "@/components/chat/shell/chat-menu-items";
 import { whenIdle } from "@/lib/when-idle";
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 
@@ -83,8 +88,16 @@ export function useChatPlacesSource() {
   useCommandSource({
     app: "chat",
     scope: "global",
-    build: () =>
-      connections.flatMap((connection, index) => {
+    build: () => [
+      chatViewsGroup((id) => {
+        const view = chatCommandView(id);
+        if (view !== null) {
+          navigate({ to: "/chat", search: searchFor(view) }).catch(
+            () => undefined
+          );
+        }
+      }),
+      ...connections.flatMap((connection, index) => {
         const sidebar = sidebars[index]?.data;
         const directory = hasDirectory(connection.workspace.capabilities)
           ? directories[index]?.data
@@ -118,5 +131,6 @@ export function useChatPlacesSource() {
               })),
         ];
       }),
+    ],
   });
 }

@@ -1,25 +1,11 @@
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { PALETTE_TAB, PALETTE_TAB_ACTIVE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
+import {
+  COMMAND_MENU_APPS,
+  commandMenuAppLabel,
+} from "@/command-menu/command-menu-apps";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
-
-const COMMAND_MENU_APPS: readonly CommandMenuApp[] = [
-  "all",
-  "chat",
-  "mail",
-  "calendar",
-  "files",
-];
-
-const APP_LABEL: Readonly<Record<CommandMenuApp, string>> = {
-  all: "All",
-  chat: "Slack",
-  mail: "Email",
-  calendar: "Calendar",
-  files: "Files",
-};
-
-export const commandMenuAppLabel = (app: CommandMenuApp) => APP_LABEL[app];
 
 export const stepCommandMenuApp = (app: CommandMenuApp, step: 1 | -1) => {
   const count = COMMAND_MENU_APPS.length;
@@ -51,7 +37,7 @@ export function CommandMenuTabs({
           tabIndex={-1}
           type="button"
         >
-          <Tabs.Label>{APP_LABEL[candidate]}</Tabs.Label>
+          <Tabs.Label>{commandMenuAppLabel(candidate)}</Tabs.Label>
         </Tabs.Tab>
       ))}
     </Tabs>

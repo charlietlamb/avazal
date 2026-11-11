@@ -1,0 +1,84 @@
+import { expect, test } from "bun:test";
+import { Window } from "happy-dom";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { useJumpToLine } from "@/components/chat/stream/reading/use-jump-to-line";
+import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
+
+interface Probe {
+  jump: () => void;
+}
+
+function Stream({
+  line,
+  probe,
+  virtualizer,
+}: {
+  readonly line: number | null;
+  readonly probe: Probe;
+  readonly virtualizer: StreamVirtualizer;
+}) {
+  probe.jump = useJumpToLine(virtualizer, line);
+  return null;
+}
+
+const mount = () => {
+  const window = new Window();
+  Object.assign(globalThis, {
+    window,
+    document: window.document,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  const scrolls: number[] = [];
+  const virtualizer = {
+    scrollToIndex: (index: number) => {
+      scrolls.push(index);
+    },
+  } as unknown as StreamVirtualizer;
+  const root = createRoot(
+    window.document.createElement("div") as unknown as HTMLElement
+  );
+  const probe: Probe = { jump: () => undefined };
+  const render = (line: number | null) =>
+    act(() =>
+      root.render(
+        <Stream line={line} probe={probe} virtualizer={virtualizer} />
+      )
+    );
+  return { probe, render, root, scrolls, window };
+};
+
+test("jumping scrolls to the New line", async () => {
+  const stream = mount();
+  await stream.render(40);
+  act(() => stream.probe.jump());
+  expect(stream.scrolls).toEqual([40]);
+  act(() => stream.root.unmount());
+});
+
+test("older messages loaded mid-jump re-aim at the line's new index", async () => {
+  const stream = mount();
+  await stream.render(40);
+  act(() => stream.probe.jump());
+  await stream.render(90);
+  expect(stream.scrolls).toEqual([40, 90]);
+  act(() => stream.root.unmount());
+});
+
+test("once the reader scrolls, loading older messages leaves them be", async () => {
+  const stream = mount();
+  await stream.render(40);
+  act(() => stream.probe.jump());
+  stream.window.document.dispatchEvent(new stream.window.Event("wheel"));
+  await stream.render(90);
+  expect(stream.scrolls).toEqual([40]);
+  act(() => stream.root.unmount());
+});
+
+test("without a jump, loading older messages never scrolls", async () => {
+  const stream = mount();
+  await stream.render(40);
+  await stream.render(90);
+  expect(stream.scrolls).toEqual([]);
+  act(() => stream.root.unmount());
+});

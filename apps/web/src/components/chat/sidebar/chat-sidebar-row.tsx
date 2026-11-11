@@ -3,7 +3,11 @@ import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { weekStamp } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
-import { orgsById, rowExternalOrgs } from "@/chat/channels/channel-admin";
+import {
+  channelExternalOrgs,
+  orgsById,
+  rowExternalOrgs,
+} from "@/chat/channels/channel-admin";
 import {
   conversationSpeaker,
   conversationTitle,
@@ -19,6 +23,7 @@ import { ChatLink } from "@/components/chat/chat-link";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { SidebarRowCompany } from "@/components/chat/sidebar/sidebar-row-company";
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
+import { OrgIcon } from "@/components/chat/workspace/org-badge";
 
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
@@ -39,7 +44,9 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       ? ""
       : weekStamp(conversation.latestMessageAt, now);
   const speaker = conversationSpeaker(conversation, members, me);
-  const companies = direct ? rowExternalOrgs(row, members, orgsById(orgs)) : [];
+  const companies = direct
+    ? rowExternalOrgs(row, members, orgsById(orgs))
+    : channelExternalOrgs(row, orgsById(orgs));
   const button = (
     <SidebarItem.Button
       active={active}
@@ -62,7 +69,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       <SidebarRowLeading
         avatars={dmAvatars}
         conversation={conversation}
-        org={companies[0] ?? null}
+        org={direct ? (companies[0] ?? null) : null}
         speaker={speaker}
       />
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
@@ -77,6 +84,15 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {conversation.kind === "self" ? (
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
+        {direct
+          ? null
+          : companies.map((org) => (
+              <OrgIcon
+                className="size-3 shrink-0 self-center rounded-xs text-badge leading-2"
+                key={org.externalId}
+                org={org}
+              />
+            ))}
       </span>
       {direct ? (
         <SidebarItem.Slot className="w-auto" variant="time">
@@ -99,7 +115,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           muted={row.muted}
           unread={unread}
         >
-          {button}
+          <SidebarRowCompany orgs={companies}>{button}</SidebarRowCompany>
         </SidebarChannelMenu>
       ) : (
         <SidebarDirectMenu conversation={conversation}>

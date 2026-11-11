@@ -1,4 +1,8 @@
 import { labelRank, matchesWords } from "@avazal/schema/match";
+import {
+  appNamedBy,
+  commandMenuAppLabel,
+} from "@/command-menu/command-menu-apps";
 import type {
   CommandMenuApp,
   CommandMenuContents,
@@ -7,6 +11,7 @@ import type {
   CommandMenuSection,
   CommandMenuView,
 } from "@/command-menu/command-menu-types";
+import type { RailSpace } from "@/components/shell/rail/rail-spaces";
 
 export const RECENT_HEADING = "Recent";
 
@@ -101,6 +106,45 @@ const rankedMatches = (
     .toSorted((a, b) => b.rank - a.rank);
 };
 
+const appSection = (
+  groups: readonly CommandMenuGroup[],
+  app: RailSpace
+): CommandMenuSection => {
+  const first = firstByKey();
+  return {
+    heading: commandMenuAppLabel(app),
+    items: groups
+      .filter((group) => group.kind !== "places")
+      .filter((group) => (group.shown ?? "always") !== "browsing")
+      .toSorted((a, b) => headingRank(a.heading) - headingRank(b.heading))
+      .flatMap((group) => group.items)
+      .filter((item) => item.app === app)
+      .filter(first),
+  };
+};
+
+const withAppFirst = (
+  groups: readonly CommandMenuGroup[],
+  query: string,
+  sections: CommandMenuSection[]
+): CommandMenuSection[] => {
+  const app = appNamedBy(query);
+  const lead = app === null ? null : appSection(groups, app);
+  if (lead === null || lead.items.length === 0) {
+    return sections;
+  }
+  const led = new Set(lead.items.map((item) => item.key));
+  return [
+    lead,
+    ...sections
+      .map((section) => ({
+        heading: section.heading ?? "Results",
+        items: section.items.filter((item) => !led.has(item.key)),
+      }))
+      .filter((section) => section.items.length > 0),
+  ];
+};
+
 const searchSections = (
   groups: readonly CommandMenuGroup[],
   query: string
@@ -134,7 +178,7 @@ export const commandMenuView = (
     return { sections: browse(shown, app), searchText: null };
   }
   return {
-    sections: searchSections(shown, text),
+    sections: withAppFirst(shown, text, searchSections(shown, text)),
     searchText:
       search === null || (app !== "all" && searchApp !== app) ? null : text,
   };

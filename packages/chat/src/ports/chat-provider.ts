@@ -168,6 +168,10 @@ export interface ChatSession {
     messageId: ExternalId,
     emoji: string
   ) => Write<void>;
+  readonly reactions: (
+    conversationId: ExternalId,
+    messageId: ExternalId
+  ) => Read<ChangePage>;
   readonly recentMessages: (request: RecentRequest) => Read<RecentPage>;
   readonly remove: (
     conversationId: ExternalId,

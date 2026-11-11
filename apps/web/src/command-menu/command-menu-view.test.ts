@@ -124,6 +124,45 @@ describe("commandMenuView", () => {
     ]);
   });
 
+  test("leads with an app's commands when the query names that app", () => {
+    const groups: readonly CommandMenuGroup[] = [
+      {
+        heading: "Go to",
+        items: [
+          { ...item("Go to Email"), app: "mail" },
+          { ...item("Go to Slack"), app: "chat" },
+        ],
+      },
+      {
+        heading: "Slack",
+        shown: "searching",
+        items: [
+          { ...item("Activity"), app: "chat" },
+          { ...item("Threads"), app: "chat" },
+        ],
+      },
+      {
+        heading: "Conversations",
+        kind: "places",
+        shown: "searching",
+        items: [{ ...item("slack-help", "Channel"), app: "chat" }],
+      },
+    ];
+    expect([
+      shape({ groups, search: null }, "sla").sections,
+      shape({ groups, search: null }, "sl").sections,
+    ]).toEqual([
+      [
+        ["Slack", ["Go to Slack", "Activity", "Threads"]],
+        ["Conversations", ["slack-help"]],
+      ],
+      [
+        ["Conversations", ["slack-help"]],
+        ["Actions", ["Go to Slack"]],
+      ],
+    ]);
+  });
+
   test("searches inside the chosen app only", () => {
     expect([
       shape({ ...WITH_SEARCH, searchApp: "chat" }, "des", "mail"),

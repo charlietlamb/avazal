@@ -1,5 +1,6 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import type { MemberKind } from "@avazal/schema/chat/chat";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { conversationTitle } from "@/chat/directory/chat-directory";
@@ -14,6 +15,8 @@ import {
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const READY = (): RowSync => "ready";
+
+const APP_KINDS: ReadonlySet<MemberKind> = new Set(["bot", "app", "system"]);
 
 const syncOfRows = (
   state: WorkspaceState | null,
@@ -49,6 +52,16 @@ export function useSidebarGroups({
   const state = connection === null ? null : workspaceState(connection);
   const groups = sidebarGroups(sections, rows, activeId, {
     hideMuted: preferences.hideMuted,
+    isApp: (conversation) => {
+      const memberId = conversation.dmMemberId ?? "";
+      const kind = members.get(memberId)?.kind;
+      return (
+        kind !== undefined &&
+        APP_KINDS.has(kind) &&
+        (slackSidebar?.agentsInApps === true ||
+          !(slackSidebar?.agents ?? []).includes(memberId))
+      );
+    },
     now: now.getTime(),
     show: preferences.sidebarFilter,
     slack: slackSidebar,

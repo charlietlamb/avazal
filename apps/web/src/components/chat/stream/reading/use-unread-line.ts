@@ -3,6 +3,7 @@ import { useEffectEvent, useLayoutEffect, useState } from "react";
 import type { StreamItem } from "@/chat/messages/stream-items";
 import { useMessageActions } from "@/components/chat/message/message-actions-context";
 import { useEscapeToMarkRead } from "@/components/chat/stream/reading/use-escape-to-mark-read";
+import { useJumpToLine } from "@/components/chat/stream/reading/use-jump-to-line";
 import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 
 const unreadOf = (items: readonly StreamItem[]) => {
@@ -84,13 +85,10 @@ export function useUnreadLine({
     }
   };
   useEscapeToMarkRead(jumpable === null ? null : markRead);
+  const jump = useJumpToLine(virtualizer, lineIndex);
   return {
     caughtUp: atBottom && unreadSeen,
-    jump: () => {
-      if (lineIndex !== null) {
-        virtualizer.scrollToIndex(lineIndex, { align: "center" });
-      }
-    },
+    jump,
     jumpable,
     markRead,
     track,
