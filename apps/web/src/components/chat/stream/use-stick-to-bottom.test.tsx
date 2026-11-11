@@ -168,6 +168,30 @@ test("rows resizing above the viewport only move a reader, never a pinned stream
   act(() => stream.root.unmount());
 });
 
+test("scrolling up a few pixels from the bottom lets go of it", async () => {
+  const stream = mount();
+  await stream.render(undefined);
+  const scroller = stream.scroller();
+  sizeScroller(scroller, HISTORY_PX);
+  readFrom(scroller, stream.probe, 12);
+  virtualizer.scrollOffset = scroller.scrollTop;
+  expect(adjustsFor(rowAbove)).toBe(true);
+  act(() => stream.root.unmount());
+});
+
+test("scrolling back down near the bottom settles there", async () => {
+  const stream = mount();
+  await stream.render(undefined);
+  const scroller = stream.scroller();
+  sizeScroller(scroller, HISTORY_PX);
+  readFrom(scroller, stream.probe, 300);
+  scroller.scrollTop = HISTORY_PX - VIEWPORT_PX - 20;
+  act(() => stream.probe.onScroll());
+  virtualizer.scrollOffset = scroller.scrollTop;
+  expect(adjustsFor(rowAbove)).toBe(false);
+  act(() => stream.root.unmount());
+});
+
 test("rows measured above a reader scrolling up keep the reading position", async () => {
   const stream = mount();
   await stream.render(undefined);
