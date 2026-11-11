@@ -488,6 +488,50 @@ test("a background tab dragged into the grid moves there under one header", asyn
   await pause(page, 1500);
 });
 
+test("a tab dragged into a New tab moves there and leaves the strip", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await page.locator("[data-tab-new]").click();
+  const tab = (name: string) =>
+    page
+      .locator("[data-tab-id]")
+      .filter({ has: page.getByText(name, { exact: true }) });
+  await expect(tab("New tab")).toHaveCount(1);
+  await pause(page);
+
+  await startDrag(
+    page,
+    await center(tab("design")),
+    await center(mainCard(page))
+  );
+  await finishDrag(page);
+  expect(await titles(page)).toEqual(["design"]);
+  await expect(tab("design")).toHaveCount(0);
+  await expect(tab("New tab")).toHaveCount(1);
+  await pause(page, 1500);
+});
+
+test("a conversation tab dragged into the grid opens beside it", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const mainUrl = page.url();
+  const messages = mainCard(page)
+    .getByRole("navigation", { name: "Conversation tabs" })
+    .getByRole("link", { name: "Messages", exact: true });
+  await startDrag(page, await center(messages), {
+    x: (await right(mainCard(page))) - 30,
+    y: (await center(mainCard(page))).y,
+  });
+  await finishDrag(page);
+  expect(await titles(page)).toEqual(["design"]);
+  await expect(pane(page, "design")).toContainText("Message #design");
+  expect(page.url()).toBe(mainUrl);
+  await expect(mainCard(page)).toContainText("Message #design");
+  await pause(page, 1500);
+});
+
 test("panes belong to their tab and right-click opens a tab or a pane", async ({
   page,
 }) => {

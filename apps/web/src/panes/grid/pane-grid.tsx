@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect } from "react";
+import { Fragment, type ReactNode } from "react";
 import { PaneSurface } from "@/panes/frame/pane-surface";
 import { PaneResizer } from "@/panes/grid/pane-resizer";
 import { PaneSlot } from "@/panes/grid/pane-slot";
@@ -45,11 +45,6 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
   const zoomed = useZoomedPane();
   const narrow = useNarrowPanes(layout);
   const split = layout.columns.length > 0;
-  /* Paper MP1: with panes open the sidebar sits on the ground, not on a card. */
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-panes-split", split);
-    return () => document.documentElement.removeAttribute("data-panes-split");
-  }, [split]);
   let solo: string | null = null;
   if (split) {
     solo = narrow ? focused : zoomed;

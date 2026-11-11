@@ -1,5 +1,4 @@
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
-import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
@@ -8,7 +7,6 @@ import { NewTabPage } from "@/components/new-tab/new-tab-page";
 import {
   PANEL_ALONE,
   PANEL_FOCUSED,
-  PANEL_JOINED,
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
 import { ObjectPane } from "@/objects/object-pane";
@@ -27,7 +25,6 @@ export function AppPanel({
   readonly children: ReactNode;
   readonly overlay?: ReactNode;
 }) {
-  const { open, isMobile } = useSidebar();
   const { inPane } = usePaneScope();
   const blank = useShownBlankTab();
   const { pane } = useSearch({ strict: false });
@@ -43,7 +40,6 @@ export function AppPanel({
   if (inPane) {
     return <div className="flex min-h-0 min-w-0 flex-1">{content}</div>;
   }
-  const joined = open && !isMobile && !split;
   return (
     <div
       className={cn(
@@ -58,7 +54,7 @@ export function AppPanel({
             className={cn(
               PANEL_SURFACE,
               "min-w-0 flex-col transition-[border-color] duration-150",
-              joined ? PANEL_JOINED : PANEL_ALONE,
+              PANEL_ALONE,
               split && focused && PANEL_FOCUSED
             )}
           >

@@ -171,6 +171,8 @@ export const setCurrentTab = (id: string) => {
   current = id;
 };
 
+export const shownTab = () => shownBlank.get() ?? current;
+
 export const openInNewTab = (tab: OpenTab) => place(tab, false);
 
 export const rememberOpenTab = (tab: OpenTab) => place(tab, true);

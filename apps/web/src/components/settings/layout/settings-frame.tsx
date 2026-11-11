@@ -1,5 +1,4 @@
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
-import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { MailHomeContext } from "@/components/mail/shell/mail-link";
@@ -13,23 +12,12 @@ import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import {
   APP_SIDEBAR_STYLE,
   PANEL_ALONE,
-  PANEL_JOINED,
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
 import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
 
 function SettingsPanel({ children }: { readonly children: ReactNode }) {
-  const { open, isMobile } = useSidebar();
-  return (
-    <main
-      className={cn(
-        PANEL_SURFACE,
-        open && !isMobile ? PANEL_JOINED : PANEL_ALONE
-      )}
-    >
-      {children}
-    </main>
-  );
+  return <main className={cn(PANEL_SURFACE, PANEL_ALONE)}>{children}</main>;
 }
 
 function SettingsColumn({ children }: { readonly children: ReactNode }) {
