@@ -386,6 +386,7 @@ test("threads open in one pane on the right that the next thread reuses", async 
 
   await threadPane(page).getByRole("button", { name: "Close thread" }).click();
   await expect(panes(page)).toHaveCount(0);
+  await pause(page, 1500);
 });
 
 test("a thread from the Activity preview opens beside Activity", async ({
@@ -408,6 +409,7 @@ test("a thread from the Activity preview opens beside Activity", async ({
     main.getByRole("navigation", { name: "Activity conversations" })
   ).toBeVisible();
   await expect(page).not.toHaveURL(THREAD_URL);
+  await pause(page, 1500);
 });
 
 test("panes belong to their tab and right-click opens a tab or a pane", async ({
@@ -432,4 +434,5 @@ test("panes belong to their tab and right-click opens a tab or a pane", async ({
     .click();
   await expect(mainCard(page)).toContainText("Message #design");
   expect(await titles(page)).toEqual(["eng"]);
+  await pause(page, 1500);
 });
