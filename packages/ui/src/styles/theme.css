@@ -667,8 +667,8 @@
   --border-line: rgb(255 255 255 / 8%);
   --border-subtle: rgb(255 255 255 / 6%);
   --hairline: rgb(255 255 255 / 9%);
-  --panel: #131314;
-  --raised: #18181b;
+  --panel: #0d1117;
+  --raised: #151b23;
   --selected: rgb(255 255 255 / 7%);
   --art-line: #5c5c61;
   --art-soft: #38383c;
@@ -684,7 +684,7 @@
   --tab-active: var(--panel);
   --tab-edge: rgb(255 255 255 / 12%);
   --tab-hover: rgb(255 255 255 / 8%);
-  --menu: #1c1c1f;
+  --menu: #1c2128;
   --menu-selected: rgb(255 255 255 / 6%);
   --ink-menu: #e4e4e6;
   --presence: #4ade80;
@@ -767,7 +767,7 @@
   --brand-key: rgb(255 255 255 / 18%);
   --brand-key-foreground: rgb(255 255 255 / 65%);
 
-  --background: #0a0a0b;
+  --background: #010409;
   --primary-foreground: #ffffff;
   --destructive: oklch(0.704 0.191 22.216);
   --input: var(--ring-line);
