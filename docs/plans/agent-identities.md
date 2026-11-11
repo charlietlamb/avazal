@@ -2,7 +2,7 @@
 
 Anyone in an org can give an agent its own name, avatar, persona and permissions. That agent can be a local Claude Code session, a Grok bot, or anything that speaks HTTP or MCP. It then reads and posts in any Slack channel its owner can reach. Messages go straight to Slack through the one Avazal app, so Slack and Avazal show the same thread. People prompt an agent from Slack or from Avazal by writing `@claude` or `@Avazal claude`, and the agent answers in that thread. The rule the program enforces is that an identity never reaches further than its owner. The PRs land in order as ID-1 to ID-6.
 
-This plan builds on `docs/plans/agent-access.md`, which owns API keys, the `Agent` principal, the MCP server and the CLI. Nothing here redefines them.
+This plan builds on `docs/plans/agent-access.md` (PR #225), which owns API keys, the `Agent` principal, the MCP server and the CLI. Nothing here redefines them. This plan defines `AgentIdentityId` and the `AgentRefinement` layer that agent-access leaves open.
 
 ## How to read this
 
@@ -26,17 +26,17 @@ Charlie, 2026-11-11.
 Design choices this plan makes.
 
 - **One Slack app, many personas.** Agents post with the Avazal bot token and set `username` and `icon_url` per message. Both manifests already grant `chat:write` and `chat:write.customize` to the bot (`infra/slack/manifest.prod.yml`). Slack shows the persona's name and avatar with an APP badge.
-- **An identity is a row, and keys point at it.** `agent_identities` holds the persona. Better Auth `@better-auth/api-key` keys carry `identityId` in their metadata, as `agent-access.md` specifies. One identity holds many keys, for example a laptop, CI and a Grok host. Revoking a key leaves the identity. Disabling the identity stops every key.
-- **Permissions have one source.** The effective scopes are the owner's role, intersected with the key's `permissions`, intersected with the identity's `permissions`. The scope names come from `agent-access.md`. This plan adds only the reach and audience settings. The `Agent` resolver checks all of it in one place.
+- **An identity is a row, and keys point at it.** `agent_identities` holds the persona. Keys are minted by `AgentCredentials.createKey` in `packages/auth/src/agents/agent-credentials.ts` with `identityId` in their metadata, and the resolved `Agent` principal carries `identityId?: AgentIdentityId`. One identity holds many keys, for example a laptop, CI and a Grok host. Revoking a key leaves the identity. Disabling the identity stops every key.
+- **Permissions have one source.** An identity's `permissions` use the `AgentScopes` record shape from `agent-access.md`, built on the statements in `org-permissions.ts`, and can never hold an `UNDELEGABLE` statement. This plan's `AgentRefinement` layer intersects them into the `Agent` principal's `scopes`, and the one check stays `allows(principal, wanted)`, which is role intersected with scopes. Refinement can only narrow. This plan adds only the reach and audience settings.
 - **No new messaging API.** An `Agent` principal with an identity calls the same `/v1/chat/*` endpoints and MCP tools as everyone else. `WriteContext` picks the bot session and the persona when the principal has an identity. Reads use the owner's viewer.
 - **Persona rendering needs no new column.** `messageAuthor` in `packages/slack/src/mapping/messages/author.ts` already turns `username` and `icons` into an `App` author. The mirror shows the persona's name and avatar as soon as the message syncs.
 - **The inbox stores pointers, not content.** An item names a message. Its content is read at delivery through the owner's access. Grants, membership changes and crypto-shredding all apply, and nothing is copied.
 - **The inbox reuses the notices shape.** `ChatHints` `Changed` triggers it, as it triggers `Notices` in `packages/chat/src/services/notices.ts`. Its rules are pure and sit beside `notice-rules.ts`. Its cursor works like `notice-cursor.ts`.
-- **Agents are woken by push where they can take it.** Live processes get an SSE stream. Hosted bots get a signed webhook. Claude Code gets a channel through the CLI's MCP server.
+- **Agents are woken by push where they can take it.** Live processes get an SSE stream. Hosted bots get a signed webhook. Claude Code gets a channel through `avazal mcp --channel` in `apps/cli`.
 
 ### Default permissions
 
-Scope names follow `agent-access.md`. Each row is a toggle on the identity.
+Each row is a toggle on the identity and maps to an `AgentScopes` entry, for example `chat` with `read` and `write`, or `mail` with `read`, `draft` and `send`. The exact action names follow `org-permissions.ts`.
 
 | Setting | Default | Other values |
 |---|---|---|
@@ -56,7 +56,7 @@ Scope names follow `agent-access.md`. Each row is a toggle on the identity.
 Claude Code (CLI, MCP channel)   Grok bot (HTTP, webhook)   People in Slack or Avazal
           |  avz_ key with identityId    |                      |  "@claude ..." or "@Avazal claude ..."
           v                              v                      v
-   Authentication -> Agent { sponsor, identity, scopes }   ChatIngest (user events, app_mention)
+   Authentication -> AgentRefinement -> Agent { identityId, scopes } ChatIngest (user events, app_mention)
           |                                                     |
    /v1/chat/* (unchanged) -> WriteContext.asIdentity            v
           |   bot token, username, icon_url              ChatStore.apply -> ChatHints Changed
@@ -93,7 +93,7 @@ export const InboxPacket = Schema.Struct({
 
 ## How agents manage context
 
-- **The persona is the standing prompt.** The MCP server returns it in the `initialize` result's `instructions`. `GET /v1/agents/me` returns it for HTTP agents. It is capped at 2,000 characters, so an agent can't grow it into a second memory.
+- **The persona is the standing prompt.** The MCP server at `POST /mcp` returns it in the `initialize` result's `instructions`. `GET /v1/agents/me` returns it for HTTP agents. It is capped at 2,000 characters, so an agent can't grow it into a second memory.
 - **A thread is one conversation.** Every packet carries the triggering message, the thread root and the replies since that identity's cursor on that thread. A packet holds 50 messages at most. When `more` is true, the agent reads the rest through the existing thread read.
 - **Acking moves the cursor.** `agent_threads.delivered_message_id` advances on ack. The next packet for that thread starts after it, so an agent never sees the same message twice.
 - **Agents pull everything else.** Channel history, search and mail stay behind the existing reads and MCP tools. Nothing is pushed into an agent unless someone prompted it or replied in its thread.
@@ -134,13 +134,13 @@ export const InboxPacket = Schema.Struct({
 
 - [ ] Spawn one owner per PR with the full lifecycle that `autopilot-stack.md` names.
 - [ ] Follow this dependency graph. Each child branches from its parent's branch, and the root appends it to the stack.
-  - [ ] ID-1 is first. It branches from `main` once the `Agent` principal from `agent-access.md` has merged.
-  - [ ] ID-2 after ID-1, and after key minting from `agent-access.md` has merged.
+  - [ ] ID-1 is first. It branches from `main` once the `Agent` principal from `agent-access.md` (PR #225) has merged.
+  - [ ] ID-2 after ID-1, and after `AgentCredentials` and `AgentRefinement` from `agent-access.md` have merged.
   - [ ] ID-3 after ID-2.
   - [ ] ID-4 after ID-3.
   - [ ] ID-5 after ID-4.
-  - [ ] ID-6 after ID-5, and after the CLI from `agent-access.md` has merged.
-- [ ] Hold the file boundaries. ID-1 touches only `packages/slack/**`, `packages/chat/**`, `packages/chat-sync/**`, `packages/fakes/**`, `infra/slack/**` and `apps/web/src/components/settings/**`. ID-2 adds `packages/schema/src/agents/**`, `packages/agents/**`, `packages/db/**` and `apps/server/src/routes/agents/**`. ID-6 touches only the CLI package and `.agents/skills/avazal-agent/**`.
+  - [ ] ID-6 after ID-5, and after `apps/cli` from `agent-access.md` has merged.
+- [ ] Hold the file boundaries. ID-1 touches only `packages/slack/**`, `packages/chat/**`, `packages/chat-sync/**`, `packages/fakes/**`, `infra/slack/**` and `apps/web/src/components/settings/**`. ID-2 adds `packages/schema/src/agents/**`, `packages/agents/**`, `packages/db/**`, `apps/server/src/routes/agents/**` and the layer wiring in `apps/server`. ID-6 touches only `apps/cli/**` and `.agents/skills/avazal-agent/**`.
 - [ ] Hold the review gate. ID-1, ID-2, ID-3, ID-4, ID-5 and ID-6 all change an interaction. Each waits for Charlie's review in chat with screenshots and a video before it lands.
 
 ### PR mechanics, for every PR
@@ -232,22 +232,23 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 ## Create identities and their permissions (ID-2)
 
-**Depends on.** ID-1, plus key minting from `agent-access.md`.
+**Depends on.** ID-1, plus `AgentCredentials` and `AgentRefinement` from `agent-access.md`.
 
 **Files.**
 
 - [ ] Create `packages/schema/src/agents/identity.ts` and `packages/schema/src/agents/identities-api.ts`.
 - [ ] Edit `packages/schema/src/ids/prefixes.ts` and `packages/schema/src/api/avazal-api.ts`.
 - [ ] Create `packages/db/src/schema/agents/identities.ts` and one migration.
-- [ ] Create `packages/agents/src/identities/identities.ts`, `identities-live.ts` and `effective-scopes.ts`.
-- [ ] Create `apps/server/src/routes/agents/identities.ts`. Edit the `Agent` resolver from `agent-access.md` and `MemberLifecycle`.
+- [ ] Create `packages/agents/src/identities/identities.ts`, `identities-live.ts` and `narrow-scopes.ts`.
+- [ ] Create `apps/server/src/routes/agents/identities.ts` and `packages/agents/src/identities/identity-refinement.ts`. Edit the server's layer wiring and `MemberLifecycle`.
 - [ ] Create `apps/web/src/components/settings/agents/` with the list, the dialog and the key reveal, and `apps/web/src/agents/identities-api.ts`.
 
 **Build.**
 
 - [ ] The schema and the `agid` prefix. Every type is derived with `typeof X.Type`.
-- [ ] `AgentIdentities`, a `Context.Tag` with a `Live` layer, offers `create`, `update`, `list`, `get`, `disable` and `mintKey`. `mintKey` calls the key service from `agent-access.md` with `identityId` in the metadata and never touches the Better Auth tables directly.
-- [ ] Pure `effectiveScopes(role, keyPermissions, identity)`. A disabled identity resolves to `Unauthorized`. The `Agent` resolver attaches the identity and its effective scopes to the principal.
+- [ ] `AgentIdentities`, a `Context.Tag` with a `Live` layer, offers `create`, `update`, `list`, `get`, `disable` and `mintKey`. `mintKey` calls `AgentCredentials.createKey` with `identityId` in the metadata and never touches the Better Auth tables directly.
+- [ ] Pure `narrowScopes(scopes, identity.permissions)` intersects two `AgentScopes` records.
+- [ ] `IdentityRefinementLive` provides `AgentRefinement`. Its `refine(agent)` returns `Option.some(agent)` with no `identityId`, loads the identity otherwise, returns `Option.none()` for a missing, disabled or other-member identity so the request gets 401, and returns `Option.some` with `scopes` narrowed by `narrowScopes`.
 - [ ] `MemberLifecycle` deletes a leaving member's identities and their keys.
 - [ ] `AgentIdentitiesApi` at `/v1/agents/identities` (list, create, update, disable, and `POST /:id/keys`) plus `GET /v1/agents/me`, wired in the four usual places with `.middleware(Authentication)`.
 - [ ] Settings, Agents, Identities. A list, a create and edit dialog (name, handle, avatar from presets or an https URL, persona, permissions with the defaults above, reach and audience), and a key shown once. It reuses the settings row, dialog and dropdown components.
@@ -258,7 +259,7 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Table tests for `effectiveScopes` and handle validation in `packages/agents/tests/`. Run `bun test packages/agents`.
+- [ ] Table tests for `narrowScopes` and handle validation, and a property test that `refine` never widens `scopes`, in `packages/agents/tests/`. Run `bun test packages/agents`.
 - [ ] An integration test that a leaving member's identities and keys are deleted. Run `bun run test:integration`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head, per the boot recipe.
@@ -480,7 +481,7 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 **Files.**
 
-- [ ] Edit the CLI package from `agent-access.md` with `identity create`, `identity key`, `listen` and `mcp --channel`.
+- [ ] Edit `apps/cli` (`@avazal/cli`) with `identity create`, `identity key`, `listen` and `mcp --channel`, built on `@effect/cli` and `HttpApiClient.make(AvazalApi)`.
 - [ ] Create `.agents/skills/avazal-agent/SKILL.md`.
 
 **Build.**
@@ -495,7 +496,7 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] The channel notification shape against the MCP SDK types, and the `reply` tool's ack. Run `bun test` in the CLI package.
+- [ ] The channel notification shape against the MCP SDK types, and the `reply` tool's ack. Run `bun test apps/cli`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head, per the boot recipe.
 
@@ -565,7 +566,7 @@ No prototype has run yet. Each question below stays unproven, and the live lane 
 
 ## Appendix D. Links and reading list
 
-- `docs/plans/agent-access.md` for keys, the `Agent` principal, MCP and the CLI.
+- `docs/plans/agent-access.md`, https://github.com/charlietlamb/avazal/pull/225, for `Agent`, `AgentScopes`, `allows`, `AgentCredentials`, `AgentRefinement`, `/mcp` and `apps/cli`.
 - `docs/plans/access.md`, the Agents section, for capping an agent at its member.
 - `docs/plans/agent-thinking-status.md` for how agent status reaches Avazal.
 - `docs/plans/company-brain.md` for the agent inbox and the pull-not-push context model.
