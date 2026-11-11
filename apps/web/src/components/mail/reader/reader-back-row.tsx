@@ -4,7 +4,8 @@ import { MailLink } from "@/components/mail/shell/mail-link";
 import type { ReaderPosition } from "@/mail/reader/reader-position";
 import type { MailTarget } from "@/mail/state/mail-navigation";
 import { useMailRoute } from "@/mail/state/mail-route";
-import { forgetTab } from "@/tabs/store/tab-store";
+import { returnToList } from "@/mail/state/use-mail-tabs";
+import { usePaneId } from "@/panes/pane-context";
 
 const BACK: MailTarget = { thread: undefined };
 
@@ -15,7 +16,8 @@ export function ReaderBackRow({
   readonly label: string;
   readonly position: ReaderPosition | null;
 }) {
-  const { threadId } = useMailRoute();
+  const { threadId, view } = useMailRoute();
+  const pane = usePaneId();
   return (
     <div
       className="mb-3.5 -ml-2 flex h-7 shrink-0 items-center"
@@ -27,8 +29,8 @@ export function ReaderBackRow({
         className="flex h-6.5 items-center gap-1.5 rounded-sm pr-2 pl-1.5 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/40"
         go={BACK}
         onClick={() => {
-          if (threadId !== null) {
-            forgetTab(threadId);
+          if (threadId !== null && pane === null) {
+            returnToList(threadId, view);
           }
         }}
       >

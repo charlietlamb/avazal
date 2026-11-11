@@ -15,6 +15,8 @@ export const PaneColumn = Schema.Struct({
 });
 export type PaneColumn = typeof PaneColumn.Type;
 
+/* `main` is the weight layouts gave the main surface before it became a card
+   in its own column; withMain moves it there. */
 export const PaneLayout = Schema.Struct({
   columns: Schema.Array(PaneColumn),
   main: Schema.optional(Schema.Number),
@@ -28,10 +30,15 @@ export const MAX_PANES = 3;
 
 export const MAIN_PANE = "main";
 
-/* The main surface starts wider than the panes beside it (Paper MP1: 460 vs 330). */
-export const MAIN_WEIGHT = 1.4;
+/* The main card's column. Panes land left of, right of, above or below the
+   main card, but it never moves itself, so its content never remounts. */
+export const MAIN_COLUMN = "main-column";
 
-/* `column` adds a new full-height column before `index`; `stack` splits a column. */
+/* The main surface starts wider than the panes beside it (Paper MP1: 460 vs 330). */
+const MAIN_WEIGHT = 1.4;
+
+/* `column` adds a new full-height column before `index`, counting the main
+   card's column (see withMain); `stack` splits a column. */
 export type PaneDrop =
   | { readonly kind: "column"; readonly index: number }
   | { readonly kind: "stack"; readonly column: string; readonly index: number };
@@ -52,26 +59,55 @@ export const opensAsPane = (href: string) => {
   );
 };
 
-const panesOf = (layout: PaneLayout): readonly Pane[] =>
-  layout.columns.flatMap((column) => column.panes);
+const MAIN_CARD: Pane = { id: MAIN_PANE, href: "" };
+
+export const holdsMain = (column: PaneColumn) =>
+  column.panes.some((pane) => pane.id === MAIN_PANE);
+
+/* The layout with the main card placed: a leading column of its own unless
+   panes were already put around it. */
+export const withMain = (layout: PaneLayout): PaneLayout => {
+  if (layout.columns.some(holdsMain)) {
+    return layout;
+  }
+  const { main, ...rest } = layout;
+  return {
+    ...rest,
+    columns: [
+      { id: MAIN_COLUMN, panes: [MAIN_CARD], size: main ?? MAIN_WEIGHT },
+      ...layout.columns,
+    ],
+  };
+};
+
+/* The split panes, never the main card. */
+export const panesOf = (layout: PaneLayout): readonly Pane[] =>
+  layout.columns
+    .flatMap((column) => column.panes)
+    .filter((pane) => pane.id !== MAIN_PANE);
+
+/* Columns beside the main card's column. */
+export const sideColumns = (layout: PaneLayout) =>
+  layout.columns.filter((column) => !holdsMain(column)).length;
 
 export const isFull = (layout: PaneLayout) =>
   panesOf(layout).length >= MAX_PANES;
 
 export const appendDrop = (layout: PaneLayout): PaneDrop => ({
   kind: "column",
-  index: layout.columns.length,
+  index: withMain(layout).columns.length,
 });
 
 const clamp = (index: number, length: number) =>
   Math.max(0, Math.min(index, length));
 
 export const insertPane = (
-  layout: PaneLayout,
+  given: PaneLayout,
   pane: Pane,
   drop: PaneDrop,
   columnId = newId("col")
 ): PaneLayout => {
+  const layout = withMain(given);
   const target =
     drop.kind === "stack"
       ? layout.columns.find((column) => column.id === drop.column)
@@ -104,15 +140,22 @@ export const insertPane = (
   };
 };
 
-export const removePane = (layout: PaneLayout, id: string): PaneLayout => ({
-  ...layout,
-  columns: layout.columns
-    .map((column) => ({
-      ...column,
-      panes: column.panes.filter((pane) => pane.id !== id),
-    }))
-    .filter((column) => column.panes.length > 0),
-});
+/* Taking out the last pane leaves no split at all. */
+export const removePane = (layout: PaneLayout, id: string): PaneLayout => {
+  if (id === MAIN_PANE) {
+    return layout;
+  }
+  const next = {
+    ...layout,
+    columns: layout.columns
+      .map((column) => ({
+        ...column,
+        panes: column.panes.filter((pane) => pane.id !== id),
+      }))
+      .filter((column) => column.panes.length > 0),
+  };
+  return panesOf(next).length === 0 ? EMPTY_LAYOUT : next;
+};
 
 export const locatePane = (layout: PaneLayout, id: string) => {
   for (const [column, { panes }] of layout.columns.entries()) {
@@ -124,36 +167,49 @@ export const locatePane = (layout: PaneLayout, id: string) => {
   return null;
 };
 
-/* Indices in `drop` refer to the layout before the move. */
+/* Indices in `drop` refer to the layout (with main placed) before the move. */
 export const movePane = (
-  layout: PaneLayout,
+  given: PaneLayout,
   id: string,
   drop: PaneDrop,
   columnId = newId("col")
 ): PaneLayout => {
-  const at = locatePane(layout, id);
+  const layout = withMain(given);
+  const at = id === MAIN_PANE ? null : locatePane(layout, id);
   if (at === null) {
-    return layout;
+    return given;
   }
   const from = layout.columns[at.column] as PaneColumn;
   const alone = from.panes.length === 1;
   const { size: _, ...moved } = at.pane;
+  /* Out of the layout, not via removePane, so the main card keeps its column. */
+  const without: PaneLayout = {
+    ...layout,
+    columns: layout.columns
+      .map((column) => ({
+        ...column,
+        panes: column.panes.filter((pane) => pane.id !== id),
+      }))
+      .filter((column) => column.panes.length > 0),
+  };
   if (drop.kind === "stack" && drop.column === from.id) {
     if (alone) {
-      return layout;
+      return given;
     }
     const index = at.row < drop.index ? drop.index - 1 : drop.index;
-    return insertPane(removePane(layout, id), moved, { ...drop, index });
+    return insertPane(without, moved, { ...drop, index });
   }
   const adjusted: PaneDrop =
     drop.kind === "column" && alone && at.column < drop.index
       ? { kind: "column", index: drop.index - 1 }
       : drop;
-  return insertPane(removePane(layout, id), moved, adjusted, columnId);
+  return insertPane(without, moved, adjusted, columnId);
 };
 
 const shape = (layout: PaneLayout) =>
-  layout.columns.map((column) => column.panes.map((pane) => pane.id).join(","));
+  withMain(layout).columns.map((column) =>
+    column.panes.map((pane) => pane.id).join(",")
+  );
 
 export const sameShape = (a: PaneLayout, b: PaneLayout) =>
   shape(a).join("|") === shape(b).join("|");
@@ -183,12 +239,11 @@ export const setPaneHref = (
   );
 };
 
-/* Weights keyed by column id, pane id or MAIN_PANE; anything missing keeps its weight. */
+/* Weights keyed by column or pane id; anything missing keeps its weight. */
 export const setWeights = (
   layout: PaneLayout,
   weights: Readonly<Record<string, number>>
 ): PaneLayout => ({
-  main: weights[MAIN_PANE] ?? layout.main,
   columns: layout.columns.map((column) => ({
     ...column,
     size: weights[column.id] ?? column.size,
@@ -205,6 +260,9 @@ export const evenOut = (layout: PaneLayout): PaneLayout => ({
     panes: panes.map(({ id: paneId, href }) => ({ id: paneId, href })),
   })),
 });
+
+export const columnWeight = (column: PaneColumn) =>
+  column.size ?? (column.id === MAIN_COLUMN ? MAIN_WEIGHT : 1);
 
 /* Narrowest a surface may be squeezed by resizing or by opening another pane. */
 export const MIN_MAIN_WIDTH = 360;
@@ -232,7 +290,7 @@ export const roomFor = (
   if (
     !oneAtATime &&
     width !== null &&
-    !fitsSideBySide(layout.columns.length + 1, width)
+    !fitsSideBySide(sideColumns(layout) + 1, width)
   ) {
     return "tight";
   }
@@ -240,12 +298,9 @@ export const roomFor = (
 };
 
 export const weightOf = (layout: PaneLayout, key: string): number => {
-  if (key === MAIN_PANE) {
-    return layout.main ?? MAIN_WEIGHT;
-  }
-  for (const column of layout.columns) {
+  for (const column of withMain(layout).columns) {
     if (column.id === key) {
-      return column.size ?? 1;
+      return columnWeight(column);
     }
     const pane = column.panes.find(({ id }) => id === key);
     if (pane !== undefined) {
@@ -255,11 +310,11 @@ export const weightOf = (layout: PaneLayout, key: string): number => {
   return 1;
 };
 
-/* Reading order for focus moves: main first, then columns left to right, top to bottom. */
-export const focusOrder = (layout: PaneLayout): readonly string[] => [
-  MAIN_PANE,
-  ...panesOf(layout).map((pane) => pane.id),
-];
+/* Reading order for focus moves: columns left to right, top to bottom. */
+export const focusOrder = (layout: PaneLayout): readonly string[] =>
+  withMain(layout).columns.flatMap((column) =>
+    column.panes.map((pane) => pane.id)
+  );
 
 export const stepFocus = (
   layout: PaneLayout,

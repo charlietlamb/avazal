@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { createStore, useStore } from "@/lib/storage/external-store";
-import { fitsSideBySide, type PaneLayout, roomFor } from "@/panes/pane-layout";
+import {
+  fitsSideBySide,
+  type PaneLayout,
+  roomFor,
+  sideColumns,
+} from "@/panes/pane-layout";
 
 /* Paper MP7: below 1180px the grid shows one pane at a time behind a switcher. */
 const QUERY = "(max-width: 1179px)";
@@ -32,7 +37,7 @@ export const usePaneRoom = (layout: PaneLayout) =>
 export function useNarrowPanes(layout: PaneLayout) {
   const narrow = useNarrowWindow();
   const width = useStore(gridWidth);
-  const columns = layout.columns.length;
+  const columns = sideColumns(layout);
   return (
     narrow || (width !== null && columns > 0 && !fitsSideBySide(columns, width))
   );

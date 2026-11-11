@@ -212,6 +212,20 @@ export const forgetTab = (id: string) => {
   return next;
 };
 
+/* Going back from a tab (an email to its list) turns it into the place it
+   came from, in the same slot, so its split panes stay with it. */
+export const returnTab = (from: string, to: OpenTab) => {
+  const tabs = snapshot();
+  if (!tabs.some((tab) => tab.id === from)) {
+    return;
+  }
+  write(
+    tabs.some((tab) => tab.id === to.id)
+      ? tabs.filter((tab) => tab.id !== from)
+      : replaceTab(tabs, from, to)
+  );
+};
+
 export const keepOnlyTab = (id: string | null) =>
   dismissCurrent(snapshot().filter((tab) => tab.id === id));
 

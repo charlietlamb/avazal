@@ -7,7 +7,8 @@ This spec covers the split grid. The single side pane (thread, profile, file pre
 Decisions the boards carry:
 
 - Free tiling: the main surface plus up to three panes, laid out as columns that can each be split into a stack.
-- Every new pane opens as a new full-height column at the far right. Moving a pane anywhere else is a drag.
+- Every new pane opened by a click, ⌥Click or menu opens as a new full-height column at the far right. A drag lands where it is dropped.
+- The main view is a card in its own column like any pane, so a pane can go left of, right of, above or below it. The main card itself never moves.
 - Floating cards 6px apart, 12px radius. With panes open, the sidebar sits on the ground rather than joining the main card.
 - Each pane holds one surface with its own back and forward history.
 - Panes belong to the tab. Switching tabs swaps the whole grid; a tab with panes shows `+N`.
@@ -47,7 +48,7 @@ Decisions the boards carry:
 | Thread in the Activity preview | Same thread pane; Activity keeps its list and preview. | MP9 |
 | Right-click a link | Open in new tab, Open in new pane. Text fields, the tab strip and rows with their own menus keep theirs. | MP10 |
 | ⌥Click a sidebar or tab-strip link | Opens a new pane at the far right. | MP10 |
-| Drag a tab, sidebar link or pane header into the grid | MP2·B insertion line: a vertical line for a new column, a horizontal one for a stack split. Esc cancels. A background tab **moves**: its tab closes. The tab on screen is copied, since the grid belongs to it. The tab menu reads "Move to a new pane" for background tabs. | MP2·B |
+| Drag a tab, sidebar link or pane header into the grid | MP2·B insertion line: a vertical line for a new column, a horizontal one for a stack split. Every card, the main one included, has the same zones: top and bottom quarter stack above or below it, left and right half add a column on that side; 32px past the outer cards adds an edge column. With no width for another column, only stack splits are offered. Esc cancels. A background tab **moves**: its tab closes. The tab on screen is copied, since the grid belongs to it. The tab menu reads "Move to a new pane" for background tabs. | MP2·B |
 | ⌘W | Closes the focused split pane; closes the tab only when the main view has focus. | MP6 |
 | Settings, Calendar | Never a pane: not draggable into the grid, Open in new pane disabled, ⌥Click navigates normally. | Rules |
 
@@ -59,7 +60,13 @@ Decisions the boards carry:
 | New tab | 44px header row (search mark, workspace › New tab). The body sizes by its card, not the window: one card column when narrow, two from `@md`, three from `@3xl`. |
 | Thread | The thread body under the pane header, no second header. |
 | Activity | List only. A row opens the conversation inside that pane. In the main view Activity keeps its list + preview. |
-| Inbox, files, objects | As in the main view, at the pane's width. |
+| Inbox, files, objects | As in the main view, at the pane's width, under the pane header. An email opened in a pane replaces the list in that pane (back returns to it) and never touches the tab bar. |
+
+## Mail tabs in the main view
+
+Opening an email from the Inbox, or another email from the reader's list, navigates the same tab; it does not add one. Esc or the back row turns that tab back into the list it came from. ⌘W closes the tab.
+
+Open question, not built: whether a pane showing an email should follow the selection in a mail list beside it (a linked reader). For now each pane navigates on its own.
 
 ## Pane header menu (MP6)
 

@@ -158,12 +158,12 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   expect(await titles(page)).toEqual(["eng"]);
   expect(page.url()).toBe(mainUrl);
 
-  /* Dropped over the middle of the main view, it still lands on the far right. */
-  await startDrag(
-    page,
-    await center(sidebarLink(page, "general")),
-    await center(mainCard(page))
-  );
+  /* Dropped over the right half of the last pane, it lands on the far right. */
+  const eng = await pane(page, "eng").boundingBox();
+  await startDrag(page, await center(sidebarLink(page, "general")), {
+    x: (eng?.x ?? 0) + (eng?.width ?? 0) - 30,
+    y: (eng?.y ?? 0) + (eng?.height ?? 0) / 2,
+  });
   await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "column");
   const line = await lineBox(page);
   expect(line.x).toBeGreaterThan((await right(pane(page, "eng"))) - 4);
@@ -270,10 +270,40 @@ test("dragging a pane header moves it with an insertion line", async ({
         (column) => column.querySelectorAll("[data-pane-surface]").length
       )
     );
-  expect(columns).toEqual([2]);
+  expect(columns).toEqual([0, 2]);
   const top = await pane(page, "eng").boundingBox();
   const bottom = await pane(page, "general").boundingBox();
   expect(top?.y ?? 0).toBeLessThan(bottom?.y ?? 0);
+
+  /* The main view is a target too: its top quarter stacks a pane above it. */
+  const main = await mainCard(page).boundingBox();
+  await startDrag(page, await center(header(page, "eng")), {
+    x: (main?.x ?? 0) + (main?.width ?? 0) / 2,
+    y: (main?.y ?? 0) + 40,
+  });
+  const above = await lineBox(page);
+  expect(above.width).toBeGreaterThan(above.height);
+  await finishDrag(page);
+  const engBox = await pane(page, "eng").boundingBox();
+  const mainBox = await mainCard(page).boundingBox();
+  expect(engBox?.y ?? 0).toBeLessThan(mainBox?.y ?? 0);
+  expect(Math.abs((engBox?.x ?? 0) - (mainBox?.x ?? 0))).toBeLessThan(2);
+
+  /* Its left half opens a column left of it; the main view never moves. */
+  const mainNow = await mainCard(page).boundingBox();
+  await startDrag(page, await center(header(page, "general")), {
+    x: (mainNow?.x ?? 0) + 40,
+    y: (mainNow?.y ?? 0) + (mainNow?.height ?? 0) / 2,
+  });
+  const left = await lineBox(page);
+  expect(left.height).toBeGreaterThan(left.width);
+  await finishDrag(page);
+  const generalBox = await pane(page, "general").boundingBox();
+  const mainAfter = await mainCard(page).boundingBox();
+  expect((generalBox?.x ?? 0) + (generalBox?.width ?? 0)).toBeLessThanOrEqual(
+    (mainAfter?.x ?? 0) + 1
+  );
+  await expect(mainCard(page)).toContainText("Message #design");
 });
 
 test("each pane navigates on its own history", async ({ page }) => {

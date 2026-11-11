@@ -18,10 +18,12 @@ import {
   opensAsPane,
   type PaneDrop,
   PaneLayout,
+  panesOf,
   removePane,
   setPaneHref as setHrefIn,
   setWeights,
   stepFocus,
+  withMain,
 } from "@/panes/pane-layout";
 import { paneRoomOf } from "@/panes/pane-room";
 import { forgetPaneRouter, paneRouterFor } from "@/panes/pane-routers";
@@ -41,7 +43,19 @@ const EMPTY_STATE: PaneState = { tab: NO_TAB, layouts: {} };
 
 const stateStore = storedStore("avazal:panes:v2", PaneState, EMPTY_STATE);
 
-const layoutOf = (state: PaneState) => state.layouts[state.tab] ?? EMPTY_LAYOUT;
+/* Cached so a layout saved before the main card had a column reads back as
+   the same object each time. */
+const placedMain = new WeakMap<PaneLayout, PaneLayout>();
+
+const layoutOf = (state: PaneState) => {
+  const layout = state.layouts[state.tab];
+  if (layout === undefined) {
+    return EMPTY_LAYOUT;
+  }
+  const placed = placedMain.get(layout) ?? withMain(layout);
+  placedMain.set(layout, placed);
+  return placed;
+};
 
 const withLayout = (
   layouts: PaneState["layouts"],
@@ -118,15 +132,18 @@ const place = (id: string) => {
   }, 500);
 };
 
-/* New panes always open as a new column at the right edge; moving one is a drag. */
-export const openPane = (href: string): string | null => {
+/* New panes open as a new column at the right edge unless a drag drops them
+   elsewhere; splitting a column needs no extra width. */
+export const openPane = (href: string, drop?: PaneDrop): string | null => {
   const layout = layoutStore.get();
-  if (!opensAsPane(href) || paneRoomOf(layout) !== "open") {
+  const room = paneRoomOf(layout);
+  const fits = drop?.kind === "stack" ? room !== "full" : room === "open";
+  if (!(opensAsPane(href) && fits)) {
     return null;
   }
   const pane = newPane(href);
   place(pane.id);
-  layoutStore.set(insertPane(layout, pane, appendDrop(layout)));
+  layoutStore.set(insertPane(layout, pane, drop ?? appendDrop(layout)));
   zoomedStore.set(null);
   focusPane(pane.id, true);
   return pane.id;
@@ -249,14 +266,20 @@ watchTabMoves((from, to) => {
   });
 });
 
-export const isThreadHref = (href: string) =>
-  new URL(href, "http://pane").searchParams.has("thread");
+/* A chat thread; mail links carry `thread` too, but those are emails. */
+export const isThreadHref = (href: string) => {
+  const url = new URL(href, "http://pane");
+  return (
+    (url.pathname === "/chat" || url.pathname.startsWith("/chat/")) &&
+    url.searchParams.has("thread")
+  );
+};
 
 /* Paper MP8: one thread pane per tab. A thread opens there, else in a new
    column on the right, else in the right-most pane when no column fits. */
 export const openThreadPane = (href: string) => {
   const layout = layoutStore.get();
-  const panes = layout.columns.flatMap((column) => column.panes);
+  const panes = panesOf(layout);
   const thread = panes.find((pane) => isThreadHref(pane.href));
   const target =
     thread ?? (paneRoomOf(layout) === "open" ? undefined : panes.at(-1));

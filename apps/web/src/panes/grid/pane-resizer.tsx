@@ -1,6 +1,6 @@
 import type { KeyboardEvent, PointerEvent } from "react";
 import {
-  MAIN_PANE,
+  MAIN_COLUMN,
   MIN_MAIN_WIDTH,
   MIN_PANE_HEIGHT,
   MIN_PANE_WIDTH,
@@ -24,7 +24,7 @@ const minOf = (id: string, axis: Axis) => {
   if (axis === "y") {
     return MIN_PANE_HEIGHT;
   }
-  return id === MAIN_PANE ? MIN_MAIN_WIDTH : MIN_PANE_WIDTH;
+  return id === MAIN_COLUMN ? MIN_MAIN_WIDTH : MIN_PANE_WIDTH;
 };
 
 /* Shares the two neighbours' combined weight in proportion to their new pixel sizes. */

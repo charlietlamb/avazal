@@ -12,6 +12,7 @@ import {
 import {
   type BlankTab,
   CHAT_HOME_TAB,
+  MAIL_HOME_TAB,
   sectionTab,
   settingsTab,
   type ThreadTab,
@@ -208,6 +209,14 @@ describe("navigateTab", () => {
         ({ id }) => id
       )
     ).toEqual([CHAT_HOME_TAB.id, "a", "c"]);
+  });
+
+  test("an email opened from the Inbox takes the Inbox's tab", () => {
+    expect(
+      navigateTab([MAIL_HOME_TAB, tab("a")], MAIL_HOME_TAB.id, tab("e")).map(
+        ({ id }) => id
+      )
+    ).toEqual(["e", "a"]);
   });
 
   test("adds a tab when moving to another app", () => {

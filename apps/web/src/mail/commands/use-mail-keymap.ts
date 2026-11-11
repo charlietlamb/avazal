@@ -12,6 +12,7 @@ import {
   resolveKey,
   runsIn,
 } from "@/mail/commands/keymap";
+import type { CommandVia } from "@/mail/commands/use-mail-commands";
 import { usePaneCommandGate } from "@/panes/use-pane-command-gate";
 
 const SEQUENCE_TIMEOUT_MS = 1000;
@@ -40,7 +41,7 @@ export function useMailKeymap({
   readonly canFillGap: () => boolean;
   readonly canSend: () => boolean;
   readonly canUndo: () => boolean;
-  readonly run: (id: CommandId) => void;
+  readonly run: (id: CommandId, via?: CommandVia) => void;
 }) {
   const pending = useRef<string | undefined>(undefined);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -62,7 +63,7 @@ export function useMailKeymap({
       return;
     }
     if (isCommandId(id) && runsIn(id, contextAt(document.activeElement))) {
-      run(id);
+      run(id, "menu");
     }
   });
 

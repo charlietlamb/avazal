@@ -8,7 +8,7 @@ import {
   sourceAt,
 } from "@/panes/drag/drag-source";
 import { measureGrid } from "@/panes/drag/grid-geometry";
-import { type DropHit, dropAt, edgeAt } from "@/panes/pane-drop";
+import { type DropHit, dropAt } from "@/panes/pane-drop";
 import {
   movePane as moveIn,
   type PaneRoom,
@@ -34,10 +34,14 @@ const track = (source: DragSource, x: number, y: number): PaneDragState => {
   const geometry = measureGrid();
   const layout = paneLayout();
   if (source.kind === "open") {
+    /* Dropped in, a new pane lands where it's let go, like a moved one. With
+       no width for another column it can still split one. */
     const room = paneRoomOf(layout);
     const hit =
-      room !== "open" || geometry === null ? null : edgeAt(geometry, x, y);
-    return { source, x, y, hit, room };
+      room === "full" || geometry === null
+        ? null
+        : dropAt(geometry, x, y, { canColumn: room === "open" });
+    return { source, x, y, hit, room: hit === null ? room : "open" };
   }
   const hit = geometry === null ? null : dropAt(geometry, x, y);
   const moves =
@@ -50,7 +54,7 @@ const commit = ({ hit, source }: PaneDragState) => {
     return;
   }
   if (source.kind === "open") {
-    openSource(source);
+    openSource(source, hit.drop);
   } else {
     movePane(source.pane, hit.drop);
   }

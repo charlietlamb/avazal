@@ -5,6 +5,8 @@ import {
   fitsSideBySide,
   insertPane,
   isFull,
+  MAIN_COLUMN,
+  MAIN_PANE,
   movePane,
   opensAsPane,
   type Pane,
@@ -14,12 +16,13 @@ import {
   sameShape,
   setPaneHref,
   stepFocus,
+  withMain,
 } from "@/panes/pane-layout";
 
 const pane = (id: string): Pane => ({ id, href: `/chat?c=${id}` });
 
 const shape = (layout: PaneLayout) =>
-  layout.columns.map((column) => column.panes.map(({ id }) => id));
+  withMain(layout).columns.map((column) => column.panes.map(({ id }) => id));
 
 const build = (...columns: string[][]): PaneLayout => ({
   columns: columns.map((ids, index) => ({
@@ -42,7 +45,7 @@ describe("pane layout", () => {
     for (const id of ["a", "b", "c"]) {
       layout = insertPane(layout, pane(id), appendDrop(layout));
     }
-    expect(shape(layout)).toEqual([["a"], ["b"], ["c"]]);
+    expect(shape(layout)).toEqual([["main"], ["a"], ["b"], ["c"]]);
     expect(isFull(layout)).toBe(true);
   });
 
@@ -58,52 +61,102 @@ describe("pane layout", () => {
     expect(fitsSideBySide(2, 931)).toBe(false);
   });
 
-  test("a column drop inserts between columns", () => {
-    const layout = insertPane(build(["a"], ["b"]), pane("c"), {
-      kind: "column",
-      index: 1,
-    });
-    expect(shape(layout)).toEqual([["a"], ["c"], ["b"]]);
+  test("a column drop inserts between columns, main's included", () => {
+    const layout = build(["a"], ["b"]);
+    expect(
+      shape(insertPane(layout, pane("c"), { kind: "column", index: 2 }))
+    ).toEqual([["main"], ["a"], ["c"], ["b"]]);
+    expect(
+      shape(insertPane(layout, pane("c"), { kind: "column", index: 0 }))
+    ).toEqual([["c"], ["main"], ["a"], ["b"]]);
   });
 
-  test("a stack drop splits a column", () => {
-    const layout = insertPane(build(["a"], ["b"]), pane("c"), {
-      kind: "stack",
-      column: "col1",
-      index: 0,
-    });
-    expect(shape(layout)).toEqual([["a"], ["c", "b"]]);
+  test("a stack drop splits a column, main's included", () => {
+    const layout = build(["a"], ["b"]);
+    expect(
+      shape(
+        insertPane(layout, pane("c"), {
+          kind: "stack",
+          column: "col1",
+          index: 0,
+        })
+      )
+    ).toEqual([["main"], ["a"], ["c", "b"]]);
+    expect(
+      shape(
+        insertPane(layout, pane("c"), {
+          kind: "stack",
+          column: MAIN_COLUMN,
+          index: 1,
+        })
+      )
+    ).toEqual([["main", "c"], ["a"], ["b"]]);
   });
 
   test("removing the last pane of a column drops the column", () => {
     expect(shape(removePane(build(["a"], ["b", "c"]), "a"))).toEqual([
+      ["main"],
       ["b", "c"],
     ]);
   });
 
+  test("removing the last pane leaves no split, and main never goes", () => {
+    const above = insertPane(build(), pane("a"), {
+      kind: "stack",
+      column: MAIN_COLUMN,
+      index: 0,
+    });
+    expect(removePane(above, "a")).toBe(EMPTY_LAYOUT);
+    expect(removePane(above, MAIN_PANE)).toBe(above);
+  });
+
   test("moving a lone pane right accounts for its own column", () => {
     const layout = build(["a"], ["b"], ["c"]);
-    expect(shape(movePane(layout, "a", { kind: "column", index: 3 }))).toEqual([
+    expect(shape(movePane(layout, "a", { kind: "column", index: 4 }))).toEqual([
+      ["main"],
       ["b"],
       ["c"],
       ["a"],
     ]);
     expect(
-      sameShape(layout, movePane(layout, "a", { kind: "column", index: 1 }))
+      sameShape(layout, movePane(layout, "a", { kind: "column", index: 2 }))
     ).toBe(true);
+  });
+
+  test("a pane moves left of, above or below the main card", () => {
+    const layout = build(["a"], ["b"]);
+    expect(shape(movePane(layout, "b", { kind: "column", index: 0 }))).toEqual([
+      ["b"],
+      ["main"],
+      ["a"],
+    ]);
+    const above = movePane(layout, "a", {
+      kind: "stack",
+      column: MAIN_COLUMN,
+      index: 0,
+    });
+    expect(shape(above)).toEqual([["a", "main"], ["b"]]);
+    expect(
+      shape(
+        movePane(above, "a", { kind: "stack", column: MAIN_COLUMN, index: 2 })
+      )
+    ).toEqual([["main", "a"], ["b"]]);
+    expect(movePane(layout, MAIN_PANE, { kind: "column", index: 3 })).toBe(
+      layout
+    );
   });
 
   test("moving within a column reorders it", () => {
     const layout = build(["a", "b", "c"]);
     expect(
       shape(movePane(layout, "a", { kind: "stack", column: "col0", index: 3 }))
-    ).toEqual([["b", "c", "a"]]);
+    ).toEqual([["main"], ["b", "c", "a"]]);
   });
 
   test("moving a stacked pane out makes its own column", () => {
     expect(
-      shape(movePane(build(["a", "b"]), "b", { kind: "column", index: 1 }))
-    ).toEqual([["a"], ["b"]]);
+      shape(movePane(build(["a", "b"]), "b", { kind: "column", index: 2 }))
+    ).toEqual([["main"], ["a"], ["b"]]);
   });
 
   test("a lone pane dropped onto its own column stays put", () => {

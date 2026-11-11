@@ -1,5 +1,5 @@
 import { openTabInPane } from "@/panes/open-tab-in-pane";
-import { opensAsPane } from "@/panes/pane-layout";
+import { opensAsPane, type PaneDrop } from "@/panes/pane-layout";
 import { openPane } from "@/panes/pane-store";
 
 export type DragSource =
@@ -57,7 +57,10 @@ export const sourceAt = (target: EventTarget | null): DragSource | null => {
   };
 };
 
-export const openSource = (source: DragSource & { kind: "open" }) =>
+export const openSource = (
+  source: DragSource & { kind: "open" },
+  drop?: PaneDrop
+) =>
   source.tab === undefined
-    ? openPane(source.href)
-    : openTabInPane(source.tab, source.href);
+    ? openPane(source.href, drop)
+    : openTabInPane(source.tab, source.href, drop);
