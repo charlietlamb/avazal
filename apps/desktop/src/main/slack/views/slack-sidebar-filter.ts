@@ -8,6 +8,7 @@ import type {
 import { compareTs, tsToDate } from "@avazal/slack/mapping/ts";
 import { Effect, Option, Schema } from "effect";
 import { tsOrEpoch } from "../message-ts";
+import { collectPages } from "../transport/slack-pages";
 import { SlackWeb } from "../transport/web-api";
 import { mutedIn, NotificationPrefs } from "./slack-notification-prefs";
 
@@ -16,9 +17,28 @@ const Prefs = Schema.Struct({
     sidebar_behavior: Schema.optional(Schema.String),
     hide_muted_channels_from_sidebar: Schema.optional(Schema.Boolean),
     boost_mentions: Schema.optional(Schema.Boolean),
+    hide_agents_in_dm_list: Schema.optional(Schema.Boolean),
     channel_sections: Schema.optional(Schema.String),
     all_notifications_prefs: Schema.optional(NotificationPrefs),
   }),
+});
+
+const MAX_USER_PAGES = 10;
+
+const UsersPage = Schema.Struct({
+  members: Schema.optionalWith(
+    Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        is_bot: Schema.optional(Schema.Boolean),
+        agent_status: Schema.optional(Schema.String),
+      })
+    ),
+    { default: () => [] }
+  ),
+  response_metadata: Schema.optional(
+    Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
+  ),
 });
 
 const SectionPref = Schema.Struct({
@@ -83,10 +103,44 @@ const settingsOf = (
     })
   );
 
+/* Only the web session sees agent_status; Slack keeps agent DMs in Direct messages and other bot DMs under Apps. */
+const agentsOf = (teamId: string) =>
+  Effect.gen(function* () {
+    const web = yield* SlackWeb;
+    const pages = yield* collectPages(
+      Option.none(),
+      (cursor) =>
+        Effect.map(
+          web.call(
+            teamId,
+            "users.list",
+            { limit: "1000", cursor: Option.getOrElse(cursor, () => "") },
+            UsersPage
+          ),
+          (page) => ({
+            items: page.members.filter(
+              (member) =>
+                member.is_bot === true &&
+                member.agent_status === "consistently_an_agent"
+            ),
+            next: Option.fromNullable(page.response_metadata?.next_cursor).pipe(
+              Option.filter((next) => next !== "")
+            ),
+          })
+        ),
+      MAX_USER_PAGES
+    );
+    return pages.items.map((member) => member.id);
+  }).pipe(
+    Effect.tapError(() => Effect.logWarning("slack agents skipped")),
+    Effect.orElseSucceed((): readonly string[] => [])
+  );
+
 const prefsOf = (teamId: string) =>
   Effect.gen(function* () {
     const web = yield* SlackWeb;
     const { prefs } = yield* web.call(teamId, "users.prefs.get", {}, Prefs);
+    const agents = yield* agentsOf(teamId);
     return {
       prefs: Option.map(
         Option.fromNullable(FILTERS[prefs.sidebar_behavior ?? ""]),
@@ -94,6 +148,10 @@ const prefsOf = (teamId: string) =>
           filter,
           hideMuted: prefs.hide_muted_channels_from_sidebar === true,
           boostMentions: prefs.boost_mentions !== false,
+          ...(prefs.hide_agents_in_dm_list === true
+            ? { agentsInApps: true }
+            : {}),
+          ...(agents.length > 0 ? { agents } : {}),
         })
       ),
       sections: settingsOf(

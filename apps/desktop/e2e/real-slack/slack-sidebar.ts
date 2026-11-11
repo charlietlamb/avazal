@@ -90,7 +90,7 @@ export const slackSidebarLayout = async (
   const context = await browser.newContext({
     storageState: { cookies: [...state.cookies], origins: [] },
     userAgent: state.userAgent,
-    viewport: { width: 1280, height: 1000 },
+    viewport: { width: 1280, height: 1300 },
   });
   try {
     const page = await context.newPage();

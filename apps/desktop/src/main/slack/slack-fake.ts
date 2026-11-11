@@ -85,6 +85,7 @@ export interface FakeSlackOptions {
   readonly signedOut?: boolean;
   readonly stars?: readonly string[];
   readonly teamId?: string;
+  readonly users?: readonly Readonly<Record<string, unknown>>[];
 }
 
 const asMessages = (tsList: readonly string[], user: string, thread?: string) =>
@@ -450,6 +451,8 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return options.prefs === undefined
           ? slackError("unknown_method")
           : ok({ prefs: options.prefs });
+      case "users.list":
+        return ok({ members: options.users ?? [] });
       case "stars.list":
         return ok({
           items: (options.stars ?? []).map((channel) => ({
