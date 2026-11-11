@@ -5,7 +5,6 @@ import { UnreadPaneHeader } from "@/components/chat/activity/unread/unread-pane-
 import type { ConversationContent } from "@/components/chat/conversation/conversation-screen";
 import { ConversationStream } from "@/components/chat/conversation/conversation-stream";
 
-// Reading here never marks read on its own: E (or the button) does.
 export function UnreadPane({
   content,
   conversation,
@@ -26,7 +25,7 @@ export function UnreadPane({
       <UnreadPaneHeader memberIds={authors} onMarkRead={onMarkRead} row={row} />
       <ConversationStream
         authors={authors}
-        autoRead={false}
+        autoRead
         content={content}
         conversation={conversation}
       />

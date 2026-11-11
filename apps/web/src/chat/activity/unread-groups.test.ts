@@ -68,7 +68,7 @@ const names = (list: readonly SidebarRow[]) =>
 describe("unreadGroups", () => {
   test("splits mentions and DMs, channels, apps and muted", () => {
     expect(
-      unreadGroups(rows, members, null).map((group) => [
+      unreadGroups(rows, members).map((group) => [
         group.kind,
         names(group.rows),
       ])
@@ -80,11 +80,13 @@ describe("unreadGroups", () => {
     ]);
   });
 
-  test("keeps the open conversation listed once it is read", () => {
-    const quiet = rows[5]?.conversation.id ?? null;
+  test("drops a conversation once it is read", () => {
+    const read = rows.map((entry) =>
+      entry.conversation.name === "general" ? { ...entry, unread: 0 } : entry
+    );
     expect(
-      names(shownRows(unreadGroups(rows, members, quiet), FOLDED_BY_DEFAULT))
-    ).toContain("quiet");
+      names(shownRows(unreadGroups(read, members), FOLDED_BY_DEFAULT))
+    ).not.toContain("general");
   });
 
   test("counts unread conversations, leaving muted ones out", () => {
@@ -94,10 +96,7 @@ describe("unreadGroups", () => {
   test("opens the first shown row and steps through neighbours", () => {
     const open = openConversationId(undefined, rows, members);
     expect(open).toBe(ConversationId.make("chcv_ext-northwind"));
-    const shown = shownRows(
-      unreadGroups(rows, members, open),
-      FOLDED_BY_DEFAULT
-    );
+    const shown = shownRows(unreadGroups(rows, members), FOLDED_BY_DEFAULT);
     expect(neighbourOf(shown, open, 1)).toBe(ConversationId.make("chcv_maya"));
     expect(neighbourOf(shown, open, -1)).toBeNull();
     expect(names(shown)).not.toContain("random");

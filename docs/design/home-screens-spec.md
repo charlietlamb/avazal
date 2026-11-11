@@ -109,11 +109,11 @@ Source: Paper "Charlie 2", page "Avazal activity", board `868N-1` ("E1 · Unread
 |---|---|
 | Route | `?tab` omitted = Unread; `?open=<conversationId>` picks the open row, else the first shown row. |
 | Tab bar | Unread count = unread conversations (muted excluded). Trailing "Mark all read" 12 / 16 medium `ink-faint` + `⇧E` `Kbd`. |
-| List | 340px (`w-85`) left column, `px-2 pt-2.5 pb-4`, right `border`. Groups in order Mentions & DMs (any mention, DMs and group DMs with people), Unread channels, Apps (DMs with bots/apps), Muted (folded by default). Rows newest first. The open row stays listed after it is read. |
+| List | 340px (`w-85`) left column, `px-2 pt-2.5 pb-4`, right `border`. Groups in order Mentions & DMs (any mention, DMs and group DMs with people), Unread channels, Apps (DMs with bots/apps), Muted (folded by default). Rows newest first. A row leaves the list once it is read, including the open one; the pane stays on it. |
 | Group header | 28px, caret 10px + label 12 / 16 medium `ink-faint`; folded groups show their row count. Click folds. |
 | Row | 28px `SidebarItem.Button` (sidebar row geometry): leading icon/avatar, name (`font-semibold ink` when unread), count slot (mentions, else unread). Muted rows `opacity-60`. |
 | Pane header | `HeaderBar size="pane"`: glyph, name (`text-title`), note "{Org} · N new" / "Caught up" `ink-faint`, "Mark read" `hairline compact-md` + `E` `Kbd`, open-in-full toolbar icon button → conversation view. |
-| Pane body | `ConversationStream` with `autoRead={false}`: viewing never marks read. |
+| Pane body | `ConversationStream` with `autoRead`: reading to the bottom marks it read, as in a channel. E still marks read and moves on. |
 | Keys | `J` / `K` next / previous shown row; `E` mark open read and move on; `⇧E` mark all read. |
 | Empty | list `EmptyState` "You're all caught up" · "Unread channels, DMs and apps show up here." |
 | Data | `GET /v1/chat/sidebar` rows (unread, mentions, muted) for the list; `GET …/messages` for the pane; mark read via the existing `markRead` mutation. |

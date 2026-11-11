@@ -47,19 +47,12 @@ const newestFirst = (left: SidebarRow, right: SidebarRow) =>
   (right.conversation.latestMessageAt?.getTime() ?? 0) -
   (left.conversation.latestMessageAt?.getTime() ?? 0);
 
-// The open conversation stays listed after it is read so the list doesn't jump.
 export const unreadGroups = (
   rows: readonly SidebarRow[],
-  members: Members,
-  openId: ConversationId | null
+  members: Members
 ): readonly UnreadGroup[] => {
   const listed = rows
-    .filter(
-      (row) =>
-        isUnreadRow(row) ||
-        (row.unread > 0 && row.muted) ||
-        row.conversation.id === openId
-    )
+    .filter((row) => isUnreadRow(row) || (row.unread > 0 && row.muted))
     .toSorted(newestFirst);
   return ORDER.flatMap((kind) => {
     const grouped = listed.filter((row) => kindOf(row, members) === kind);
@@ -87,8 +80,8 @@ export const openConversationId = (
   members: Members
 ): ConversationId | null =>
   requested ??
-  shownRows(unreadGroups(rows, members, null), FOLDED_BY_DEFAULT)[0]
-    ?.conversation.id ??
+  shownRows(unreadGroups(rows, members), FOLDED_BY_DEFAULT)[0]?.conversation
+    .id ??
   null;
 
 export const viewConversationId = (

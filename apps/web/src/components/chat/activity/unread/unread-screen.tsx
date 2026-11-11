@@ -2,7 +2,8 @@ import type { ActivityCounts, SidebarRow } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { BellIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   FOLDED_BY_DEFAULT,
   openConversationId,
@@ -13,6 +14,7 @@ import {
 } from "@/chat/activity/unread-groups";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
+import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { UnreadGroup } from "@/components/chat/activity/unread/unread-group";
 import { UnreadPane } from "@/components/chat/activity/unread/unread-pane";
@@ -48,12 +50,27 @@ export function UnreadScreen({
 }) {
   const { members } = useChatDirectory();
   const [folded, setFolded] = useState(FOLDED_BY_DEFAULT);
+  const navigate = useNavigate();
   const openId = openConversationId(requested, rows, members);
-  const groups = unreadGroups(rows, members, openId);
+  const groups = unreadGroups(rows, members);
   const shown = shownRows(groups, folded);
   const actions = useUnreadKeys({ open: openId, rows: shown });
   const open = rows.find((row) => row.conversation.id === openId) ?? null;
   const loading = data.sidebar.loading && rows.length === 0;
+  // Pin the default pick, or reading it would drop it and open the next one.
+  useEffect(() => {
+    if (requested === undefined && openId !== null) {
+      navigate({
+        to: ".",
+        replace: true,
+        search: patchChatSearch({
+          kind: "activity",
+          tab: "unread",
+          conversationId: openId,
+        }),
+      }).catch(() => undefined);
+    }
+  }, [navigate, requested, openId]);
   return (
     <HomeScreen>
       <HomeHeader
@@ -77,7 +94,7 @@ export function UnreadScreen({
         }
         title="Activity"
       />
-      {groups.length === 0 && !loading ? (
+      {groups.length === 0 && open === null && !loading ? (
         <HomeBody>
           <ListEmpty
             description="Unread channels, DMs and apps show up here."
