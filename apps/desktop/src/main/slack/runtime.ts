@@ -9,10 +9,13 @@ import { FAILED_RESPONSE } from "./transport/slack-http";
 import { SlackTransport } from "./transport/slack-transport";
 import { SlackWebLive } from "./transport/web-api";
 import type { SlackView } from "./view";
+import { SlackActionsLive } from "./views/slack-actions";
 import { channelSectionsTask } from "./views/slack-channel-sections";
+import { slackDraftsTask } from "./views/slack-drafts";
 import { followedThreadsTask } from "./views/slack-followed-threads";
 import { SlackListCommentsLive } from "./views/slack-list-comments";
 import { SlackListViewsLive } from "./views/slack-list-views";
+import { slackSavedTask } from "./views/slack-saved";
 import { SlackSendLive } from "./views/slack-send";
 
 const lookup = (run: () => Promise<string | null>) =>
@@ -45,15 +48,23 @@ export const makeSlackRuntime = (
     Layer.provide(transportLayer(view)),
     Layer.provide(SlackPacerLive)
   );
+  const snapshots = slackSnapshotSyncLayer([
+    followedThreadsTask,
+    channelSectionsTask,
+    slackSavedTask,
+    slackDraftsTask,
+  ]);
   return ManagedRuntime.make(
     Layer.mergeAll(
       SlackImportLive,
       SlackSendLive,
       SlackListCommentsLive,
       SlackListViewsLive,
-      slackSnapshotSyncLayer([followedThreadsTask, channelSectionsTask]),
+      snapshots,
+      SlackActionsLive.pipe(Layer.provide(snapshots)),
       SlackLiveLayer.pipe(
-        Layer.provide(slackSocketLayer((url) => view.socketHeaders(url)))
+        Layer.provide(slackSocketLayer((url) => view.socketHeaders(url))),
+        Layer.provide(snapshots)
       )
     ).pipe(Layer.provideMerge(web), Layer.provideMerge(api))
   );

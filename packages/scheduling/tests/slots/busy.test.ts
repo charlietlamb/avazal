@@ -42,12 +42,6 @@ describe("busyOf", () => {
     expect(busyOf({ ...meeting, kind: "focusTime" })?.weight).toBe("focus");
   });
 
-  test("an Avazal hold is a hold even though it is shown as free", () => {
-    expect(
-      busyOf({ ...meeting, availability: "free", kind: "avazalHold" })?.weight
-    ).toBe("hold");
-  });
-
   test("an all-day out-of-office covers the local day and is hard", () => {
     expect(
       busyOf({

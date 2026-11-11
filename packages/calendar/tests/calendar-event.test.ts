@@ -68,7 +68,6 @@ describe("changeOf", () => {
         },
         kind: "default",
         availability: "busy",
-        holdId: null,
         private: false,
         organizer: "ben@example.com",
         recurringEventId: "series",
@@ -94,11 +93,11 @@ describe("changeOf", () => {
     });
   });
 
-  test("transparency, event type and the hold marker set kind and availability", () => {
+  test("transparency and event type set kind and availability", () => {
     const shape = (item: object) => {
       const result = change({ id: "e", ...timed, ...item });
       return result._tag === "Upsert"
-        ? [result.event.kind, result.event.availability, result.event.holdId]
+        ? [result.event.kind, result.event.availability]
         : result;
     };
 
@@ -107,18 +106,13 @@ describe("changeOf", () => {
       shape({ eventType: "outOfOffice" }),
       shape({ eventType: "focusTime" }),
       shape({ eventType: "workingLocation", transparency: "transparent" }),
-      shape({
-        transparency: "transparent",
-        extendedProperties: { private: { avazalHoldId: "hold-1" } },
-      }),
       shape({ eventType: "birthday" }),
     ]).toEqual([
-      ["default", "free", null],
-      ["outOfOffice", "busy", null],
-      ["focusTime", "busy", null],
-      ["workingLocation", "free", null],
-      ["avazalHold", "free", "hold-1"],
-      ["default", "busy", null],
+      ["default", "free"],
+      ["outOfOffice", "busy"],
+      ["focusTime", "busy"],
+      ["workingLocation", "free"],
+      ["default", "busy"],
     ]);
   });
 

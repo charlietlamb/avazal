@@ -17,6 +17,7 @@ import {
   SynchronizedRef,
 } from "effect";
 import { ImportApi } from "../import/import-api";
+import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import { signedInAs } from "../session/slack-account";
 import { isRetryable, type SlackWebError } from "../transport/slack-errors";
 import { SlackWeb } from "../transport/web-api";
@@ -82,6 +83,7 @@ export const SlackLiveLayer = Layer.scoped(
     const web = yield* SlackWeb;
     const api = yield* ImportApi;
     const opener = yield* SlackSocket;
+    const snapshots = yield* SlackSnapshotSync;
     const scope = yield* Effect.scope;
     const lives = yield* SynchronizedRef.make(new Map<string, Live>());
     const sentAt = new Map<string, number>();
@@ -129,11 +131,23 @@ export const SlackLiveLayer = Layer.scoped(
           : Effect.void
       );
 
+    const resync = () => Effect.forkScoped(snapshots.syncNow);
+    const resyncDrafts = () => Effect.forkScoped(snapshots.sync("drafts"));
+
     const report = (connection: SlackConnectionRef) =>
       Match.type<Exclude<LiveFrame, { type: "goodbye" }>>().pipe(
         Match.discriminatorsExhaustive("type")({
           user_typing: (event) => reportTyping(connection, event),
           ai_assistant_status: (event) => reportAgentStatus(connection, event),
+          pref_change: resync,
+          thread_subscribed: resync,
+          thread_unsubscribed: resync,
+          saved_added: resync,
+          saved_updated: resync,
+          saved_deleted: resync,
+          draft_create: resyncDrafts,
+          draft_update: resyncDrafts,
+          draft_delete: resyncDrafts,
         })
       );
 

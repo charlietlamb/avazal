@@ -9,7 +9,7 @@ Decisions the boards carry:
 - Brand is logo blue `#1200FF` (`brand`), never purple.
 - Files is not in the sidebar. Files live only on each channel's Files tab (board 22). There is no all-files screen, route, ⌘K entry or home tab.
 - Sidebar nav: New message, Activity, Threads, Drafts & sent, Later ("Only in Avazal"). Huddles is not in the sidebar; it opens from ⌘K and the desktop menu ("Huddles", `chat.huddles`) and the screen still checks `capabilities.huddles`.
-- Activity: four tabs All, DMs, Mentions, Threads. No filters, no toolbar, no "+" tab.
+- Activity: five tabs Unread (default), Mentions, DMs, Threads, All. No filters, no toolbar, no "+" tab. Every tab is the E1.1 list + pane (section 19a); tabs filter it.
 - Every list row is one line, 36px (`h-9`), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`List.Actions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20 AM", "Done · Undo") are content, not hover actions: pass `always`.
 - Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu").
 - The list starts 8px under the tabs (`HomeBody` `pt-2`). No heading repeats the tab name. Day groups (Today, Yesterday, Monday) where the board shows them.
@@ -88,18 +88,25 @@ Owner: `chat/chat-sidebar-nav.tsx`, `chat/chat-commands.ts`, `chat/chat-menu-ite
 
 ## 19 · Activity
 
-Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `chat/activity-rows.ts`, `chat/chat-time.ts`. Primitives: `HomeScreen`, `HeaderBar` + `HomeTabs` + `HeaderMoreButton`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`. Built in phase A as the reference row.
+Every Activity tab is the 19a list + pane; tabs only change which conversations are listed. The old per-message feed (day groups, Done / Undo, app action rows) is retired and its boards are history.
+
+## 19a · Activity (E1.1)
+
+Source: Paper "Charlie 2", page "Avazal activity", board `87ET-1` ("E1.1 · Activity · read on scroll · tabs filter"), revising `868N-1`. Owner: `chat/activity/activity-groups.ts`, `components/chat/activity/activity-screen.tsx`, `components/chat/activity/list/*`. Reuses `SidebarItem`, `SidebarRowLeading`, `HeaderBar size="pane"`, `Kbd`, and `ConversationStream` (the stream + composer shared with `ConversationScreen`).
 
 | Element | Value |
 |---|---|
-| Header | `HomeTabs label="Activity"` in `HeaderBar size="sm"`, 10px gap to the trailing dots. Tabs All, DMs, Mentions, Threads with counts (`ink-subtle`, 0 hidden). Trailing `HeaderMoreButton label="Activity options"`. |
-| Body | `HomeBody` (`px-1.5 pt-2 pb-4`). Day groups via `List.Group` ("Today", "Yesterday", weekday). Rows touch. |
-| Row | `List.Row` with a `List.RowLink` to the message (or its thread). Lanes in order: `List.Mark` (6px); 16px `ChatAvatar` (app icons are a white tile with the mark, Paper `#FFFFFF` fill + 1px `#FFFFFF1A` outline: the avatar's own edge); name `List.Lane w-30` 13 / 18 medium, `ink` unread else `ink-secondary`; place `List.Lane w-32.5` 12 / 16 medium `ink-faint` with a 12px `ink-subtle` glyph (`#`, lock, shared squares, "Thread in design" with the thread-in arrow, "Direct message"); preview `List.Text` (`ink` when unread and actionable, `ink-secondary` unread, `ink-muted` read); actions `List.Actions w-72.5` (hidden below `xl`); time `List.Meta w-16`. |
-| App actions | up to two `BlockButton size="sm"` (22px, 5px radius, `action-primary` / `action-danger`, 12 / 16 medium white, 1px top highlight), then a 22px dots slot `icon`. `always` (content). Resolved approvals: 14px `success` check + "Approved by Sarah Kim · 11:20" 12 / 16 `ink-faint`, `always`. |
-| Mentions hover | Mentions tab (board 19 mentions), highlighted row: `List.Actions` holds "Mark as read" and "✓ Done" (22px, `px-2`, 5px radius, `shadow-line`, 12 / 16 medium `ink`, 11px check stroke 1.6 `ink-secondary`, 5px gap) and a 22px dots button. Hover only. |
-| Done row | name and preview `ink-subtle`, avatar 50% (`opacity-50`), `List.Actions reveal="always"`: 12px check `ink-faint` + "Done" 12 / 16 `ink-faint`, "Undo" 12 / 16 medium `ink-muted` (`pl-1.5`), "Only in Avazal" 11 / 14 `ink-subtle` (`pl-2`). |
-| Empty | list `EmptyState` "You're all caught up" + per-tab copy (existing). |
-| Toast | "Done · Acme Corp · limit kept at 2M · Autumn Billing · Undo" is the shared panel toast (section 1), not part of this screen. |
+| Route | `?tab` omitted = Unread; `?open=<conversationId>` picks the open row on any tab, else the first shown row. |
+| Tabs | Filters over the sidebar rows. Unread: unread or mentioned (muted unread listed, not counted). Mentions: any mention. DMs: DMs and group DMs with people that have unread. Threads: conversations with new replies in followed threads. All: every listed conversation (no count). Counts are conversation counts. |
+| Tab bar trailing | "Mark all read" `Button variant="ghost" size="compact-md"` `px-2 gap-1.5` `ink-muted` + `⇧E` `Kbd`; its right edge lines up with the pane's open icon. |
+| List | 340px (`w-85`) left column, `pt-2.5 pr-2 pb-4 pl-4`, right `border`: row icons and carets sit 24px in, on the tab bar's left edge. Groups in order Mentions & DMs (any mention, DMs and group DMs with people), Channels, Apps (DMs with bots/apps), Muted (folded by default). Rows newest first. A row leaves the list as soon as it is read (by scrolling, `E` or `⇧E`), except on All; the pane stays on it (the auto-picked row is pinned as `?open`) and `J` goes to the next unread. |
+| Group header | 28px, caret 10px centred in a 14px slot (the channel icon slot), 8px gap, so labels line up with row names; label 12 / 16 medium `ink-faint`; folded groups show their row count. Click folds. |
+| Row | 28px `SidebarItem.Button` (sidebar row geometry): leading icon/avatar, name (`font-semibold ink` when unread), count slot (mentions, else unread). Muted rows `opacity-60`. |
+| Pane header | `HeaderBar size="pane"`: glyph, name (`text-title`), note "{Org} · N new" / "Caught up" `ink-faint`, "Mark read" in the same ghost style as "Mark all read" + `E` `Kbd`, open-in-full toolbar icon button → conversation view. |
+| Pane body | `ConversationStream` with auto-read on: scrolling to the newest message marks the conversation read (sidebar and counts update) without leaving Activity. |
+| Keys | `J` / `K` next / previous shown row; `E` mark open read and move on; `⇧E` mark all read. |
+| Empty | list `EmptyState` "You're all caught up" + per-tab copy. |
+| Data | `GET /v1/chat/sidebar` rows (unread, mentions, muted) for the list; `GET /v1/chat/threads` for the Threads filter; `GET …/messages` for the pane; read via the existing `markRead` mutation. |
 
 ## 20 · Threads
 
@@ -199,7 +206,7 @@ Routes are in `packages/schema/src/chat/api/chat.ts`, `chat-surfaces-api.ts`, `c
 
 | Board | Reads | Writes |
 |---|---|---|
-| 19 Activity | `GET /v1/chat/activity?tab=` → `ActivityPage { items[] (kind, at, message, actorId, emoji), conversations[], members[] }`; done set `GET /v1/chat/activity/done`. | Done / Undo `PUT` / `DEL /v1/chat/activity/done`; app buttons `POST …/messages/:id/actions`. |
+| 19 Activity | `GET /v1/chat/sidebar`, `GET /v1/chat/threads`, `GET …/messages` (section 19a). | `markRead`. |
 | 20 Threads | `GET /v1/chat/threads` → `ThreadsPage { threads[] (root, replies, members, newReplies), conversations[] }`. | Read `POST /v1/realtime/read`. |
 | 21 Drafts & sent | Drafts `GET /v1/chat/drafts`; Scheduled `GET /v1/chat/workspaces/:ws/scheduled`; Sent `GET /v1/chat/workspaces/:ws/sent`. | Draft `PUT` / `DEL /v1/chat/drafts`; cancel scheduled `DEL …/conversations/:id/scheduled/:scheduledId`; send now sends then cancels. |
 | 22 Channel files | `GET /v1/chat/conversations/:id/files` → `FilesPage { files[] (FileEntry), members[] }`. | Download via `GET …/files/:fileId?download=1`. |

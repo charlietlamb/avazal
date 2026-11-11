@@ -12,7 +12,10 @@ import {
   type Schema,
 } from "effect";
 import { conversationChanges } from "../mapping/conversations/conversation";
-import { historyChanges } from "../mapping/history/from-history";
+import {
+  historyChanges,
+  reactionsReplaced,
+} from "../mapping/history/from-history";
 import {
   formerMemberChanges,
   memberChanges,
@@ -39,6 +42,7 @@ import {
   FileInfo,
   MessagePage,
   Permalink,
+  ReactionsGet,
   UserInfo,
   UsersList,
 } from "../schemas/responses";
@@ -254,6 +258,19 @@ export const makeSession = (
         );
       }),
     fileStream,
+    reactions: (conversationId, messageId) =>
+      Effect.map(
+        read(
+          "reactions.get",
+          { channel: conversationId, timestamp: messageId, full: true },
+          ReactionsGet
+        ),
+        ({ result }) =>
+          page(
+            [reactionsReplaced(conversationId, messageId, result.message)],
+            Option.none()
+          )
+      ),
     markRead: (conversationId, messageId) =>
       write("conversations.mark", { channel: conversationId, ts: messageId }),
     react: (conversationId, messageId, emoji) =>

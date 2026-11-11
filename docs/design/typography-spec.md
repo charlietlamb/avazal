@@ -12,7 +12,7 @@ Source: Paper Charlie 2 → Avazal run → `00 · Approved native typography · 
 
 Charlie selected **04 · Messages · baseline native 15** on Charlie 2 → avazal chat (`2EQO-0`): https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-J-0.
 
-This confirms the shipped native font, 15px / 22px message body, 700-weight sender names, and unconstrained message width. Variants 05–07 (600-weight names, compact text or capped prose width) are explorations, not implementation requirements. Preserve the approved 14px / 20px composer and omit its @ toolbar button.
+This confirmed the native font, 700-weight sender names and unconstrained message width. The message body is 14px / 20px: Charlie confirmed this as canonical on 8 November 2026, replacing the 15px / 22px on that board. Variants 05–07 (600-weight names, compact text or capped prose width) are explorations, not implementation requirements. Preserve the approved 14px / 20px composer and omit its @ toolbar button.
 
 The font values shipped in `f3b1a2b8`, but archive checks alone did not establish visual parity. A same-content Electron comparison subsequently found layout differences: continued messages now have no bottom padding before the next row’s 2px top inset, thread summaries are 24px high, and populated channels omit the large channel introduction. Empty channels retain their introduction; DM introductions are unchanged.
 

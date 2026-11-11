@@ -60,17 +60,27 @@ const meetLink = (body: Incoming, id: string) =>
     ? {}
     : { hangoutLink: `https://meet.google.com/fake-${id}` };
 
+const notify = (state: CalendarState, url: URL, event: FakeEvent) => {
+  if (url.searchParams.get("sendUpdates") === "all") {
+    state.invites.push({
+      eventId: event.id,
+      attendees: (event.attendees ?? []).map(({ email }) => email),
+    });
+  }
+};
+
 export const insert = async (
   state: CalendarState,
   calendarId: string,
   request: Request,
+  url: URL,
   now: number
 ) => {
   const decoded = await readBody(EventBody, request);
   if (Option.isNone(decoded)) {
     return invalidBody();
   }
-  const { conferenceData: _, id, ...body } = decoded.value;
+  const { conferenceData, id, ...body } = decoded.value;
   if (body.start === undefined || body.end === undefined) {
     return calendarError(400, "required", "Missing end time.");
   }
@@ -91,9 +101,10 @@ export const insert = async (
   const linked = updateEvent(
     state,
     event.id,
-    meetLink(body as Incoming, event.id),
+    meetLink({ conferenceData }, event.id),
     now
   );
+  notify(state, url, linked ?? event);
   return Response.json(
     resource(state.owner, occurrences(linked ?? event, false)[0] as Occurrence)
   );
@@ -142,12 +153,7 @@ export const patch = async (
       { ...changes, ...meetLink({ conferenceData }, event.id) },
       now
     ) ?? event;
-  if (url.searchParams.get("sendUpdates") === "all") {
-    state.invites.push({
-      eventId: event.id,
-      attendees: (updated.attendees ?? []).map(({ email }) => email),
-    });
-  }
+  notify(state, url, updated);
   return Response.json(
     resource(state.owner, occurrences(updated, false)[0] as Occurrence)
   );

@@ -93,6 +93,12 @@ export function useEmojiPicker(onPick: (name: string) => void) {
   const offset = virtualizer.scrollOffset ?? 0;
   const heading = headingAt(rows, offset);
   const current = heading?.kind === "heading" ? heading : undefined;
+  const next = rows.find(
+    (row) => row.kind === "heading" && row.offset > offset
+  );
+  const headingShift = next
+    ? Math.min(0, next.offset - offset - EMOJI_HEADING_PX)
+    : 0;
   const atEnd =
     offset > 0 &&
     offset + (virtualizer.scrollRect?.height ?? 0) >=
@@ -152,6 +158,8 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     category,
     tab: searching ? "search" : (shown?.tab ?? category),
     heading: current?.label ?? null,
+    headingOffset: current?.offset ?? null,
+    headingShift,
     query,
     searching,
     search,

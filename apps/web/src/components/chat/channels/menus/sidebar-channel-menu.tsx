@@ -11,13 +11,12 @@ import type { ReactNode } from "react";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
 import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
 import { useChatNavigate } from "@/chat/view/use-chat-navigate";
-import { BellOffIcon } from "@/components/chat/channels/channel-icons";
-import { ChannelLinkItem } from "@/components/chat/channels/menus/channel-link-item";
 import { ChannelMenuItem } from "@/components/chat/channels/menus/channel-menu-item";
 import {
   copyConversationLink,
   detailsOf,
 } from "@/components/chat/channels/menus/conversation-commands";
+import { MuteMenuItem } from "@/components/chat/channels/menus/mute-menu-item";
 import { SidebarPlaceItems } from "@/components/chat/channels/menus/sidebar-place-items";
 import {
   CheckIcon,
@@ -30,10 +29,12 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 export function SidebarChannelMenu({
   children,
   conversation,
+  muted,
   unread,
 }: {
   readonly children: ReactNode;
   readonly conversation: Conversation;
+  readonly muted: boolean;
   readonly unread: boolean;
 }) {
   const navigate = useChatNavigate();
@@ -71,11 +72,7 @@ export function SidebarChannelMenu({
         {capabilities?.linkOut ? (
           <>
             <DropdownMenuSeparator />
-            <ChannelLinkItem
-              icon={<BellOffIcon />}
-              label="Mute"
-              to={conversation.id}
-            />
+            <MuteMenuItem conversation={conversation} muted={muted} />
           </>
         ) : null}
         <DropdownMenuSeparator />

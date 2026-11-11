@@ -59,5 +59,11 @@
     "document_bindings.connection_id": "Never read.",
     "document_bindings": "Rows whose chat workspace no longer exists in the same organization are deleted, and conversation ids that no longer exist are cleared, before the new FKs are added.",
     "calendar_events.hold_id": "Ids of holds that no longer exist are cleared before the FK is added."
+  },
+  "0076_drop_holds_and_maintenance_runs": {
+    "maintenance_runs": "Dropped: its only run, the free-mail contacts refresh, is removed.",
+    "calendar_holds": "Dropped with calendar holds. Holds still live in Google stay there as free events titled with their slot.",
+    "calendar_events.hold_id": "Dropped with calendar holds; synced hold events become kind default.",
+    "scheduling_preferences.holds": "Dropped with calendar holds."
   }
 }

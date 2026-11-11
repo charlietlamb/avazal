@@ -10,6 +10,7 @@ import {
   TestClock,
   TestContext,
 } from "effect";
+import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import { makeFakeServer, makeFakeSlack } from "../slack-fake";
 import { slackPacerLayer } from "../transport/pacer";
 import { SlackWebLive } from "../transport/web-api";
@@ -69,7 +70,24 @@ const setup = (options: { readonly signedOut?: boolean } = {}) => {
       slackPacerLayer({ interval: Duration.zero, jitter: Duration.zero })
     )
   );
+  let syncs = 0;
+  const taskSyncs: string[] = [];
+  const snapshots = Layer.succeed(
+    SlackSnapshotSync,
+    SlackSnapshotSync.of({
+      sync: (task) =>
+        Effect.sync(() => {
+          taskSyncs.push(task);
+          return [];
+        }),
+      syncNow: Effect.sync(() => {
+        syncs += 1;
+        return [];
+      }),
+    })
+  );
   const layer = SlackLiveLayer.pipe(
+    Layer.provide(snapshots),
     Layer.provide(web),
     Layer.provide(server.layer),
     Layer.provide(gateway.layer)
@@ -82,7 +100,7 @@ const setup = (options: { readonly signedOut?: boolean } = {}) => {
         Logger.withMinimumLogLevel(LogLevel.Error)
       )
     );
-  return { slack, server, gateway, run };
+  return { slack, server, gateway, run, syncs: () => syncs, taskSyncs };
 };
 
 const settle = TestClock.adjust(Duration.millis(10));
@@ -282,5 +300,40 @@ describe("slack live connection", () => {
     );
     expect(gateway.opened).toHaveLength(1);
     expect(server.typingSeen).toEqual([]);
+  });
+
+  test("mute and follow changes from Slack refresh the snapshots", async () => {
+    const { gateway, run, syncs } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push({
+          type: "pref_change",
+          name: "all_notifications_prefs",
+          value: "{}",
+        });
+        yield* gateway.push({ type: "thread_subscribed", subscription: {} });
+        yield* gateway.push({ type: "thread_unsubscribed", subscription: {} });
+        yield* gateway.push({ type: "saved_added", saved: {}, counts: {} });
+        yield* gateway.push({ type: "saved_deleted", saved: {}, counts: {} });
+        yield* gateway.push({ type: "pref_change", name: "theme" });
+        yield* settle;
+      })
+    );
+    expect(syncs()).toBe(5);
+  });
+
+  test("draft changes from Slack refresh only the drafts snapshot", async () => {
+    const { gateway, run, syncs, taskSyncs } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push({ type: "draft_create", draft: {} });
+        yield* gateway.push({ type: "draft_update", draft: {} });
+        yield* gateway.push({ type: "draft_delete", draft_id: "Dr1" });
+        yield* settle;
+      })
+    );
+    expect([syncs(), taskSyncs]).toEqual([0, ["drafts", "drafts", "drafts"]]);
   });
 });

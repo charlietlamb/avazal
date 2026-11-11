@@ -54,7 +54,7 @@ Why 2 over 3: white text fails on light calendar colours such as gold, and Googl
 | Element | Value |
 |---|---|
 | Hour line | 1px `border-subtle`. |
-| Half-hour line | 1px `alpha-4`, new at this scale. |
+| Half-hour line | Removed (Premium polish): hour lines only. |
 | Hour label | 10 / 12 `ink-faint`, unchanged. |
 | Now line | 1px `brand`, 7px dot, above events, today's column only. Unchanged, and it moves with the scale. |
 | Opening scroll | 08:00 in both views, replacing 07:00 in week and 08:00 in day. If an event in view starts earlier, 30 minutes above it. If `workingHours` is set, its start replaces 08:00. Viewing today with now outside the window: now at a third of the viewport. |

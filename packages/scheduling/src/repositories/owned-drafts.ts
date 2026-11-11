@@ -33,7 +33,7 @@ const readOwnedDraft = async (db: Db, userId: string, draftId: string) => {
 
 type StoredDraft = NonNullable<Awaited<ReturnType<typeof readOwnedDraft>>>;
 
-export interface OwnedDraft
+interface OwnedDraft
   extends Omit<StoredDraft, "acceptance" | "proposedSlots" | "subject"> {
   readonly acceptance: StoredAcceptance | null;
   readonly proposedSlots: ProposedSlots | null;

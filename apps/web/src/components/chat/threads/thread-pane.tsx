@@ -28,9 +28,11 @@ import { RepliesImporting } from "@/components/chat/stream/lines/replies-importi
 import { RepliesRule } from "@/components/chat/stream/lines/replies-rule";
 import { OutboxMessage } from "@/components/chat/stream/outbox/outbox-message";
 import { useAutoRead } from "@/components/chat/stream/reading/use-auto-read";
+import { StreamFooter } from "@/components/chat/stream/stream-footer";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
+import { ThreadFollowButton } from "@/components/chat/threads/thread-follow-button";
 import { ThreadSourceMark } from "@/components/chat/threads/thread-source-mark";
 import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/icons/app-icons";
@@ -104,6 +106,15 @@ export function ThreadPane({
     threadRootId: thread.root.id,
   });
   useTypingClearsOnMessage(conversation.id, thread.root.id, thread.replies);
+  const composer = (
+    <ComposerSlot className="px-5 pt-2" conversation={conversation}>
+      <ThreadComposer
+        conversation={conversation}
+        key={`${conversation.id}:${thread.root.id}`}
+        rootId={thread.root.id}
+      />
+    </ComposerSlot>
+  );
   return (
     <SidePane aria-label="Thread" className="relative" data-chat-dropzone="">
       <SidePane.Header className="pl-2.5" size="pane">
@@ -119,6 +130,9 @@ export function ThreadPane({
             {conversationTitle(conversation, members)}
           </span>
         </span>
+        {loading ? null : (
+          <ThreadFollowButton conversation={conversation} root={thread.root} />
+        )}
         <IconButton
           aria-label="Close thread"
           className="[&_svg]:size-3.5"
@@ -139,16 +153,19 @@ export function ThreadPane({
         </IconButton>
       </SidePane.Header>
       {failure ? (
-        <SidePane.Body className="p-5">
-          <InlineError
-            error={failure.error}
-            onRetry={failure.retry}
-            subject="this thread"
-          />
-        </SidePane.Body>
+        <>
+          <SidePane.Body className="p-5">
+            <InlineError
+              error={failure.error}
+              onRetry={failure.retry}
+              subject="this thread"
+            />
+          </SidePane.Body>
+          {composer}
+        </>
       ) : (
         <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
-          <div className="flex flex-col pt-2" ref={content}>
+          <div className="flex min-h-full shrink-0 flex-col pt-2" ref={content}>
             {root}
             <VirtualRows
               linked={target}
@@ -189,16 +206,10 @@ export function ThreadPane({
                 rootId={thread.root.id}
               />
             )}
+            <StreamFooter className="mt-auto">{composer}</StreamFooter>
           </div>
         </SidePane.Body>
       )}
-      <ComposerSlot className="px-5 pt-2" conversation={conversation}>
-        <ThreadComposer
-          conversation={conversation}
-          key={`${conversation.id}:${thread.root.id}`}
-          rootId={thread.root.id}
-        />
-      </ComposerSlot>
     </SidePane>
   );
 }

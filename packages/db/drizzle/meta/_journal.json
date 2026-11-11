@@ -533,6 +533,28 @@
       "when": 1793962252517,
       "tag": "0075_invitation_status_check",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794231452094,
+      "tag": "0076_drop_holds_and_maintenance_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1794234709167,
+      "tag": "0077_chat_later_source",
+      "breakpoints": true
+    },
+
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794234714968,
+      "tag": "0078_chat_drafts_source",
+      "breakpoints": true
     }
   ]
 }

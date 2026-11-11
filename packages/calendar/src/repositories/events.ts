@@ -1,10 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import {
-  calendarCalendar,
-  calendarEvent,
-  calendarHold,
-} from "@avazal/db/schema";
+import { calendarCalendar, calendarEvent } from "@avazal/db/schema";
 import type { SyncBatch } from "@avazal/google-sync/domain/sync-resource";
 import {
   notifyAccountChanged,
@@ -154,7 +150,6 @@ const UPDATED_COLUMNS = [
   "attendees",
   "private",
   "organizer",
-  "holdId",
   "recurringEventId",
   "meetingLink",
   "description",
@@ -261,20 +256,11 @@ export const CalendarEventsLive = Layer.effect(
               attendees: event.attendees,
               organizer: event.organizer,
               private: event.private,
-              holdId: event.holdId,
               recurringEventId: event.recurringEventId,
               meetingLink: event.meetingLink,
               description: event.description,
               remoteUpdatedAt: event.remoteUpdatedAt,
             }))
-          );
-          const knownHolds = rows.map((row) =>
-            row.holdId === null || row.holdId === undefined
-              ? row
-              : {
-                  ...row,
-                  holdId: sql<string>`(select ${calendarHold.id} from ${calendarHold} where ${calendarHold.id} = ${row.holdId})`,
-                }
           );
           const cursorSuperseded = yield* Effect.promise(() =>
             db.transaction(async (tx) => {
@@ -287,7 +273,7 @@ export const CalendarEventsLive = Layer.effect(
                   .delete(calendarEvent)
                   .where(and(scoped, inArray(calendarEvent.googleId, removed)));
               }
-              for (const chunk of Arr.chunksOf(knownHolds, INSERT_CHUNK)) {
+              for (const chunk of Arr.chunksOf(rows, INSERT_CHUNK)) {
                 await tx
                   .insert(calendarEvent)
                   .values(chunk)

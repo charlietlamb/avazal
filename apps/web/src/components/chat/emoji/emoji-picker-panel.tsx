@@ -48,7 +48,7 @@ const TINTS = [
 ] as const;
 
 const HEADING =
-  "mx-1.5 h-[26px] truncate bg-menu px-3.5 font-bold text-[13px] leading-[26px]";
+  "mx-1.5 h-[26px] truncate px-3.5 font-bold text-[13px] leading-[26px]";
 
 export function EmojiPickerPanel({
   onPick,
@@ -60,6 +60,8 @@ export function EmojiPickerPanel({
     category,
     tab,
     heading,
+    headingOffset,
+    headingShift,
     query,
     searching,
     search,
@@ -93,7 +95,7 @@ export function EmojiPickerPanel({
         {TABS.map(({ name, label, Icon }) => (
           <TabsPrimitive.Tab
             aria-label={label}
-            className="flex min-w-0 flex-1 items-start justify-center rounded-t-[10px] pt-1 text-ink-subtle outline-none hover:text-ink focus-visible:bg-alpha-8 data-active:text-ink data-active:shadow-[inset_0_-2px_0_0_var(--ink)]"
+            className="relative flex min-w-0 flex-1 items-start justify-center rounded-t-[10px] pt-1 text-ink-subtle outline-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-ink after:opacity-0 hover:text-ink focus-visible:bg-alpha-8 data-active:text-ink data-active:after:opacity-100"
             key={name}
             title={label}
             value={name}
@@ -107,7 +109,7 @@ export function EmojiPickerPanel({
           <input
             aria-label="Search emoji"
             autoFocus
-            className="h-9 w-full rounded-md border border-ink-subtle bg-transparent px-3 outline-none focus:border-ink-secondary"
+            className="h-9 w-full rounded-md border-control border-ink-subtle bg-transparent px-3 outline-none focus:border-ink-secondary"
             onChange={(event) => search(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") {
@@ -126,7 +128,16 @@ export function EmojiPickerPanel({
           />
         </div>
       ) : null}
-      <div className="relative">
+      <div className="relative overflow-hidden">
+        {heading && !empty ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-7 bg-menu/80 pt-px pr-2.5 backdrop-blur-md"
+            style={{ transform: `translateY(${headingShift}px)` }}
+          >
+            <div className={HEADING}>{heading}</div>
+          </div>
+        ) : null}
         <fieldset
           aria-label="Emoji results"
           className={cn(
@@ -135,16 +146,6 @@ export function EmojiPickerPanel({
           )}
           ref={grid}
         >
-          {heading && !empty ? (
-            <div
-              aria-hidden
-              className="pointer-events-none sticky top-0 z-10 h-0"
-            >
-              <div className="h-7 bg-menu pt-px">
-                <div className={HEADING}>{heading}</div>
-              </div>
-            </div>
-          ) : null}
           {empty ? (
             <div className="pt-px">
               <h3 className={HEADING}>No results</h3>
@@ -175,7 +176,15 @@ export function EmojiPickerPanel({
                     }}
                   >
                     {row.kind === "heading" ? (
-                      <h3 className={cn(HEADING, "mt-px")}>{row.label}</h3>
+                      <h3
+                        className={cn(
+                          HEADING,
+                          "mt-px",
+                          row.offset === headingOffset && "invisible"
+                        )}
+                      >
+                        {row.label}
+                      </h3>
                     ) : (
                       <div className="flex px-[15px]">
                         {row.names.map((name, offset) => {

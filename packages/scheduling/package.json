@@ -15,13 +15,9 @@
     "./domain/taken-slots": "./src/domain/taken-slots.ts",
     "./domain/weekly-range": "./src/domain/weekly-range.ts",
     "./preferences": "./src/preferences.ts",
-    "./repositories/sealed-registry": "./src/repositories/sealed-registry.ts",
     "./services/availability": "./src/services/availability.ts",
     "./services/confirm-meeting": "./src/services/confirm-meeting.ts",
-    "./services/hold-release": "./src/services/hold-release.ts",
-    "./services/holds": "./src/services/holds.ts",
-    "./services/proposals": "./src/services/proposals.ts",
-    "./testing/holds/hold-seed": "./tests/holds/hold-seed.ts"
+    "./services/proposals": "./src/services/proposals.ts"
   },
   "scripts": {
     "bench:availability": "bun scripts/bench-availability.ts",

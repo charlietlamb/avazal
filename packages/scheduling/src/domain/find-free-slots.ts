@@ -6,9 +6,9 @@ import type {
   SlotResult,
 } from "@avazal/schema/calendar/scheduling";
 import {
+  BLOCKING,
   type Busy,
   type BusyWeight,
-  blockingWeights,
   intervalsWeighted,
 } from "./busy";
 import {
@@ -38,7 +38,7 @@ const rejectionLayers = ({
   rules,
 }: FreeSlotInput): [RejectionReason, Interval[]][] => {
   const { window } = request;
-  const blocking = intervalsWeighted(busy, blockingWeights(rules.holds));
+  const blocking = intervalsWeighted(busy, BLOCKING);
   return [
     [
       "notice",

@@ -1,0 +1,2 @@
+ALTER TABLE "chat_later" ADD COLUMN "source" text DEFAULT 'avazal' NOT NULL;--> statement-breakpoint
+ALTER TABLE "chat_later" ADD CONSTRAINT "chat_later_source_check" CHECK ("chat_later"."source" in ('avazal', 'slack'));

@@ -9,7 +9,6 @@ import { loadHighlighter } from "@avazal/ui/lib/text/code-highlight";
 import type { QueryClient } from "@tanstack/react-query";
 import { fileTabIds, untitledFileIds } from "@/chat/channels/conversation-tabs";
 import {
-  activityQuery,
   conversationQuery,
   emojiQuery,
   messagesQuery,
@@ -29,7 +28,6 @@ import {
   tabTitlesQuery,
 } from "@/chat/surfaces/surfaces-queries";
 import { prefetchCanvasTab, prefetchListTab } from "@/chat/tabs/tab-prefetch";
-import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { selectConnection } from "@/chat/workspace/workspace-state";
 import { preloadRichEditor } from "@/documents/editor/editor-preload";
 import { whenIdle } from "@/lib/when-idle";
@@ -82,12 +80,10 @@ const warmTabs = async (
 
 export const prefetchWorkspace = (
   queryClient: QueryClient,
-  workspaceId: ChatWorkspaceId,
-  tab: ShownActivityTab
+  workspaceId: ChatWorkspaceId
 ) =>
   Promise.all([
     queryClient.prefetchQuery(sidebarQuery(workspaceId)),
-    queryClient.prefetchQuery(activityQuery(workspaceId, tab)),
     queryClient.prefetchQuery(threadsQuery(workspaceId)),
     queryClient.prefetchQuery(emojiQuery(workspaceId)),
   ]);

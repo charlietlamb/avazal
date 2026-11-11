@@ -4,16 +4,16 @@ export const TAB_FOCUS_RING =
 const LINK_FOCUS_RING =
   "has-[[data-tab-link]:focus-visible]:ring-1 has-[[data-tab-link]:focus-visible]:ring-ink-muted has-[[data-tab-link]:focus-visible]:ring-inset";
 
-export const TAB = `group/tab relative flex h-7 w-48 min-w-26 shrink items-center gap-2 rounded-md bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} ${LINK_FOCUS_RING}`;
+export const TAB = `group/tab relative flex h-7 w-fit min-w-26 max-w-50 shrink items-center gap-2 rounded-md bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} ${LINK_FOCUS_RING}`;
 
 export const ACTIVE_TAB =
-  "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active";
+  "bg-tab-active text-ink shadow-tab hover:bg-tab-active";
 
 export const TAB_LINK =
   "flex h-full min-w-0 flex-1 items-center gap-2 outline-none";
 
 export const TAB_TITLE =
-  "fade-end min-w-0 flex-1 overflow-hidden whitespace-nowrap";
+  "fade-end -mr-1.5 min-w-0 flex-1 overflow-hidden whitespace-nowrap pr-3";
 
 export const TAB_MARK =
   "flex size-4 shrink-0 items-center justify-center text-icon [&_svg]:size-3.5 [&_svg]:shrink-0";

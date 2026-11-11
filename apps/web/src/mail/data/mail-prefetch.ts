@@ -85,7 +85,7 @@ const ignore = () => undefined;
 export const preloadMail = (
   queryClient: QueryClient,
   search: MailSearch,
-  { warm }: { readonly warm: boolean }
+  { cause }: { readonly cause: "enter" | "stay" | "preload" }
 ) => {
   const view = mailView(search);
   prefetchTarget(queryClient, { thread: search.thread });
@@ -102,9 +102,11 @@ export const preloadMail = (
       )
       .catch(ignore);
   }
-  if (warm) {
+  /* Every list the reader lands on is warmed, not only the first, so its opens and images paint from cache. */
+  if (cause !== "preload") {
+    const warm = cause === "enter" ? warmAround : warmList;
     shown
-      .then(() => whenIdle(() => warmAround(queryClient, view).catch(ignore)))
+      .then(() => whenIdle(() => warm(queryClient, view).catch(ignore)))
       .catch(ignore);
   }
 };

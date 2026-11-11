@@ -26,6 +26,8 @@ import { ChatUsergroupsLive } from "@avazal/chat-sync/services/directory/chat-us
 import { ChatMessageImportLive } from "@avazal/chat-sync/services/imports/chat-message-import";
 import { ChatMessageImportPlanLive } from "@avazal/chat-sync/services/imports/chat-message-import-plan";
 import { ChatSidebarImportLive } from "@avazal/chat-sync/services/imports/chat-sidebar-import";
+import { ChatSlackDraftsLive } from "@avazal/chat-sync/services/imports/chat-slack-drafts";
+import { ChatSlackSavedLive } from "@avazal/chat-sync/services/imports/chat-slack-saved";
 import { ReadRefreshLive } from "@avazal/chat-sync/services/reconcile/read-refresh";
 import { ChatFeaturedWorkflowsLive } from "@avazal/chat-sync/services/surfaces/chat-featured-workflows";
 import { ChatFollowedThreadsLive } from "@avazal/chat-sync/services/surfaces/chat-followed-threads";
@@ -46,6 +48,8 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatConnectInvitesLive,
   ChatFeaturedWorkflowsLive,
   ChatFollowedThreadsLive,
+  ChatSlackSavedLive,
+  ChatSlackDraftsLive,
   ChatMessageImportLive,
   ChatMessageImportPlanLive,
   ChatSearchLive,
@@ -57,6 +61,8 @@ const ChatWritesWithContextLive = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(ChatScheduledMetadataLive),
   Layer.provideMerge(ChatSidebarStoreLive),
+  Layer.provideMerge(ChatLaterLive),
+  Layer.provideMerge(ChatDraftsLive),
   Layer.provideMerge(WriteContextLive),
   Layer.provideMerge(ChatOperationsLive),
   Layer.provideMerge(ChatBotGrantsLive),

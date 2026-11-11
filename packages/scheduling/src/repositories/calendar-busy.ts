@@ -8,24 +8,11 @@ import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
   calendarEvent,
-  calendarHold,
   mailAccount,
 } from "@avazal/db/schema";
 import type { Attendee } from "@avazal/schema/calendar/calendar";
-import { LiveHoldState } from "@avazal/schema/calendar/holds";
 import type { Interval } from "@avazal/schema/calendar/scheduling";
-import {
-  and,
-  eq,
-  gt,
-  gte,
-  inArray,
-  lt,
-  lte,
-  ne,
-  notExists,
-  or,
-} from "drizzle-orm";
+import { and, eq, gt, gte, lt, lte, ne, or } from "drizzle-orm";
 import { Effect } from "effect";
 import type { CalendarBusySource } from "../domain/busy";
 import { DAY } from "../domain/interval";
@@ -98,38 +85,6 @@ const busyOfEvent = (
     : [];
 };
 
-const readUnsyncedHolds = (db: Db, userId: string, window: Interval) =>
-  db
-    .select({ start: calendarHold.slotStart, end: calendarHold.slotEnd })
-    .from(calendarHold)
-    .where(
-      and(
-        eq(calendarHold.userId, userId),
-        inArray(calendarHold.state, LiveHoldState.literals),
-        lt(calendarHold.slotStart, new Date(window.end)),
-        gt(calendarHold.slotEnd, new Date(window.start)),
-        notExists(
-          db
-            .select({ id: calendarEvent.id })
-            .from(calendarEvent)
-            .where(eq(calendarEvent.holdId, calendarHold.id))
-        )
-      )
-    );
-
-const holdBusy = (
-  holds: Awaited<ReturnType<typeof readUnsyncedHolds>>
-): CalendarBusySource[] =>
-  holds.map(
-    ({ start, end }): CalendarBusySource => ({
-      availability: "busy",
-      declined: false,
-      kind: "avazalHold",
-      time: { _tag: "Timed", start, end, timeZone: "UTC" },
-      timeZone: "UTC",
-    })
-  );
-
 export type CalendarBusy = (
   userId: string,
   window: Interval
@@ -143,15 +98,8 @@ export const calendarBusy: Effect.Effect<
   const db = yield* Database;
   const sealed = yield* SealedTables;
   return (userId, window) =>
-    Effect.gen(function* () {
-      const [events, holds] = yield* Effect.all(
-        [
-          Effect.promise(() => readSyncedEvents(db, userId, window)),
-          Effect.promise(() => readUnsyncedHolds(db, userId, window)),
-        ],
-        { concurrency: "unbounded" }
-      );
-      const opened = yield* sealed.open(CalendarEventsTable, events);
-      return [...opened.flatMap(busyOfEvent), ...holdBusy(holds)];
-    });
+    Effect.promise(() => readSyncedEvents(db, userId, window)).pipe(
+      Effect.flatMap((events) => sealed.open(CalendarEventsTable, events)),
+      Effect.map((opened) => opened.flatMap(busyOfEvent))
+    );
 });

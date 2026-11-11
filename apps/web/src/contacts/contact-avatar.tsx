@@ -5,6 +5,7 @@ import {
   avatarToneFor,
 } from "@avazal/ui/lib/styles/avatar-styles";
 import { initials } from "@avazal/ui/lib/text/initials";
+import { ContactPhoto } from "@/contacts/contact-photo";
 
 export function ContactAvatar({
   className,
@@ -21,14 +22,18 @@ export function ContactAvatar({
   readonly owner?: boolean;
   readonly size?: AvatarSize;
 }) {
+  const fallback = (
+    <Avatar.Fallback tone={owner ? "teal" : avatarToneFor(email.toLowerCase())}>
+      {initials(name, email, AVATAR_SIZE[size].letters)}
+    </Avatar.Fallback>
+  );
   return (
     <Avatar className={className} size={size}>
-      {image ? <Avatar.Image alt="" src={image} /> : null}
-      <Avatar.Fallback
-        tone={owner ? "teal" : avatarToneFor(email.toLowerCase())}
-      >
-        {initials(name, email, AVATAR_SIZE[size].letters)}
-      </Avatar.Fallback>
+      {image ? (
+        <ContactPhoto fallback={fallback} key={image} size={size} src={image} />
+      ) : (
+        fallback
+      )}
     </Avatar>
   );
 }

@@ -209,6 +209,7 @@ const start = async () => {
   handleCalls({
     readSlackListComments: slack.readListComments,
     sendSlackMessage: slack.send,
+    slackAction: slack.action,
     writeSlackListView: slack.writeListView,
   });
   handleInvokes({

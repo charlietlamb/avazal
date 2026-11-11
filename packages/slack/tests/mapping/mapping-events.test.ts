@@ -325,9 +325,9 @@ describe("reaction and pin events", () => {
     const custom = { ...events.reactionAdded, reaction: "autumn" };
     expect(eventChanges(custom, context).followUps).toEqual([
       {
-        _tag: "FetchReplies",
+        _tag: "FetchReactions",
         conversationId: PARITY,
-        rootId: id("1792910000.000100"),
+        messageId: id("1792910000.000100"),
       },
     ]);
     const toned = { ...events.reactionAdded, reaction: "+1::skin-tone-3" };

@@ -19,30 +19,20 @@ export class EventChanged extends Schema.TaggedError<EventChanged>()(
 
 export type CalendarError = AuthRevoked | RateLimited | Transient;
 
-export type Transparency = "opaque" | "transparent";
-
 export type EventResponse = "accepted" | "declined" | "tentative";
 
-export interface HoldEventInput {
+/* Inserted with a Meet link and invites sent to every attendee. */
+export interface MeetingInput {
+  readonly attendees: readonly string[];
   readonly end: Date;
-  readonly holdId: string;
   readonly id: string;
   readonly start: Date;
   readonly summary: string;
-  readonly transparency: Transparency;
 }
 
 export interface WrittenEvent {
   readonly etag: string;
   readonly id: string;
-}
-
-export interface EventChanges {
-  readonly attendees?: readonly string[];
-  readonly conference?: boolean;
-  readonly sendUpdates?: "all";
-  readonly summary?: string;
-  readonly transparency?: Transparency;
 }
 
 export interface CalendarListEntry {
@@ -90,16 +80,6 @@ export interface CalendarProviderShape {
   readonly calendars: (
     accountId: MailAccountId
   ) => Effect.Effect<readonly CalendarListEntry[], CalendarError>;
-  readonly deleteEvent: (
-    accountId: MailAccountId,
-    calendarId: string,
-    event: { readonly etag?: string | undefined; readonly id: string }
-  ) => Effect.Effect<void, CalendarError | EventChanged>;
-  readonly event: (
-    accountId: MailAccountId,
-    calendarId: string,
-    eventId: string
-  ) => Effect.Effect<Option.Option<GoogleEvent>, CalendarError>;
   readonly events: (
     accountId: MailAccountId,
     calendarId: string,
@@ -111,17 +91,11 @@ export interface CalendarProviderShape {
     calendarIds: readonly string[],
     window: BusyWindow
   ) => Effect.Effect<ReadonlyMap<string, readonly BusyRange[]>, CalendarError>;
-  readonly insertEvent: (
+  readonly insertMeeting: (
     accountId: MailAccountId,
     calendarId: string,
-    event: HoldEventInput
+    meeting: MeetingInput
   ) => Effect.Effect<WrittenEvent, CalendarError>;
-  readonly patchEvent: (
-    accountId: MailAccountId,
-    calendarId: string,
-    event: WrittenEvent,
-    changes: EventChanges
-  ) => Effect.Effect<WrittenEvent, CalendarError | EventChanged>;
   readonly respond: (
     accountId: MailAccountId,
     calendarId: string,

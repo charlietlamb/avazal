@@ -1,23 +1,23 @@
-import { HoldsUnavailable } from "@avazal/schema/calendar/holds";
+import { MeetingUnavailable } from "@avazal/schema/calendar/invites";
 import type { MeetingAcceptance } from "@avazal/schema/mail/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { apiErrorBody } from "@/lib/network/api";
-import { confirmMeeting } from "@/mail/api/holds-api";
-import { draftHoldsQuery } from "@/mail/data/mail-queries";
+import { confirmMeeting } from "@/mail/api/meetings-api";
+import { draftMeetingQuery } from "@/mail/data/mail-queries";
 
-const holdsUnavailable = apiErrorBody(HoldsUnavailable);
+const meetingUnavailable = apiErrorBody(MeetingUnavailable);
 
 const isConflict = (error: unknown) =>
-  holdsUnavailable(error)?.reason === "Conflict";
+  meetingUnavailable(error)?.reason === "Conflict";
 
 export function useMeetingInvite(
   draftId: string,
   acceptance: MeetingAcceptance
 ) {
   const queryClient = useQueryClient();
-  const query = draftHoldsQuery(draftId);
-  const holds = useQuery(query).data ?? [];
+  const query = draftMeetingQuery(draftId);
+  const booked = useQuery(query).data;
   const [guests, setGuests] = useState(acceptance.attendees);
   const send = useMutation({
     mutationFn: (force: boolean) => confirmMeeting(draftId, force, guests),
@@ -26,11 +26,7 @@ export function useMeetingInvite(
   const conflict = acceptance.conflict || isConflict(send.error);
   const sent =
     send.isSuccess ||
-    holds.some(
-      ({ start, state }) =>
-        state === "Confirmed" &&
-        start.getTime() === acceptance.slot.start.getTime()
-    );
+    booked?.start.getTime() === acceptance.slot.start.getTime();
   return {
     conflict,
     failed: send.isError && !isConflict(send.error),

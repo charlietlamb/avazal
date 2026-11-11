@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatData } from "@/chat/data/chat-data";
+import { conversationContent } from "@/chat/messages/conversation-content";
 import { placeholderThread } from "@/chat/view/placeholders";
 import { ConversationScreen } from "@/components/chat/conversation/conversation-screen";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -15,22 +16,10 @@ export function ConversationView({
   readonly threadId: string | null;
 }) {
   const { now } = useChatDirectory();
-  const page = data.messages.data;
-  const loading = page === null;
   return (
     <ConversationScreen
-      content={{
-        backfilling: page?.backfilling ?? false,
-        historyCut: page?.historyCut ?? false,
-        hasOlder: page?.hasOlder ?? false,
-        loading: loading && data.messages.loading,
-        failure: data.messages.failure ?? null,
-        memberCount: data.detail?.memberCount ?? null,
-        messages: page?.messages ?? [],
-        older: data.older,
-        readCursor: page?.readCursor ?? null,
-      }}
-      conversation={page?.conversation ?? conversation}
+      content={conversationContent(data)}
+      conversation={data.messages.data?.conversation ?? conversation}
       thread={
         threadId === null
           ? null

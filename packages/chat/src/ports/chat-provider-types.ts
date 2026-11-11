@@ -208,6 +208,11 @@ export type ChatFollowUp =
       readonly conversationId: ExternalId;
       readonly rootId: ExternalId;
     }
+  | {
+      readonly _tag: "FetchReactions";
+      readonly conversationId: ExternalId;
+      readonly messageId: ExternalId;
+    }
   | { readonly _tag: "FetchConversation"; readonly conversationId: ExternalId }
   | {
       readonly _tag: "FetchFile";

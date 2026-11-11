@@ -11,7 +11,7 @@ import { useChatConnectResult } from "@/chat/connect/use-chat-connect-result";
 import { chatProvidersQuery, workspacesQuery } from "@/chat/data/chat-queries";
 import { validateChatSearch } from "@/chat/search/chat-search";
 import { panesOf } from "@/chat/view/chat-panes";
-import { activityTabOf, chatView } from "@/chat/view/chat-view";
+import { chatView } from "@/chat/view/chat-view";
 import { selectConnection } from "@/chat/workspace/workspace-state";
 import { ChatPage } from "@/components/chat/shell/chat-page";
 import { queryClient } from "@/query-client";
@@ -23,7 +23,6 @@ export const Route = createFileRoute("/_authed/chat")({
   loaderDeps: ({ search }) => ({
     workspace: search.workspace,
     conversation: search.conversation,
-    activity: activityTabOf(chatView(search)),
   }),
   loader: async ({ context, deps, preload }) => {
     if (context.session !== "signedIn") {
@@ -55,7 +54,7 @@ export const Route = createFileRoute("/_authed/chat")({
     const { workspace } = connection;
     warmWorkspaceOnce(queryClient, workspace);
     await Promise.all([
-      prefetchWorkspace(queryClient, workspace.id, deps.activity),
+      prefetchWorkspace(queryClient, workspace.id),
       deps.conversation === undefined
         ? null
         : prefetchConversation(queryClient, workspace, deps.conversation),

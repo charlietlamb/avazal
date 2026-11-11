@@ -94,3 +94,22 @@ export const backoff = Schedule.identity<SlackWebError>().pipe(
   ),
   Schedule.intersect(Schedule.recurs(RETRIES))
 );
+
+const RESPONSE_UNREADABLE = "decode";
+
+/* Definite failures never reached Slack; the rest may have taken effect. */
+export const failureOf = (error: SlackWebError) => {
+  switch (error._tag) {
+    case "SlackSignedOut":
+      return { definite: true, reason: "no Slack session" };
+    case "SlackAuthExpired":
+      return { definite: true, reason: error.error };
+    case "SlackRateLimited":
+      return { definite: false, reason: "Slack is rate limiting" };
+    default:
+      return {
+        definite: !(error.transient || error.error === RESPONSE_UNREADABLE),
+        reason: error.error,
+      };
+  }
+};

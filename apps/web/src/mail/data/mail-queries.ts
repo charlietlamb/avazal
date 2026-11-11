@@ -14,19 +14,17 @@ import {
   fetchComposeSenders,
   listComposeDrafts,
 } from "@/mail/api/compose-api";
-import { fetchDraftHolds } from "@/mail/api/holds-api";
 import { fetchLabels } from "@/mail/api/labels-api";
 import { fetchInboxPage, fetchThreadDetail } from "@/mail/api/mail-api";
+import { fetchDraftMeeting } from "@/mail/api/meetings-api";
 import { listScheduledSends } from "@/mail/api/outbox-api";
 import { isImporting } from "@/mail/data/mailbox-status";
-import { anyHeld } from "@/mail/drafts/draft-holds";
 import { inboxLimit } from "@/mail/inbox/inbox-limits";
 import type { MailView } from "@/mail/state/mail-view";
 
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 const SENDERS_STALE_MS = 5 * 60_000;
 const SCHEDULED_STALE_MS = 30_000;
-const HOLDS_POLL_MS = 30_000;
 const IMPORT_POLL_MS = 2000;
 
 const importing = (page: InboxPage | undefined) =>
@@ -64,12 +62,11 @@ export const threadQuery = (threadId: string | null) =>
     meta: MISSING_INLINE,
   });
 
-export const draftHoldsQuery = (draftId: string) =>
+export const draftMeetingQuery = (draftId: string) =>
   queryOptions({
-    queryKey: [...MAIL_KEY, "holds", draftId],
-    queryFn: ({ signal }) => fetchDraftHolds(draftId, signal),
-    refetchInterval: (query) =>
-      anyHeld(query.state.data ?? []) ? HOLDS_POLL_MS : false,
+    queryKey: [...MAIL_KEY, "meeting", draftId],
+    queryFn: ({ signal }) => fetchDraftMeeting(draftId, signal),
+    meta: MISSING_INLINE,
   });
 
 const COMPOSE_KEY = [...MAIL_KEY, "compose"] as const;

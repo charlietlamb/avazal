@@ -20,6 +20,7 @@ import { useKeptJump } from "@/components/chat/stream/reading/use-kept-jump";
 import { useReadLine } from "@/components/chat/stream/reading/use-read-line";
 import { useUnreadLine } from "@/components/chat/stream/reading/use-unread-line";
 import { useWatchedArrivals } from "@/components/chat/stream/reading/use-watched-arrivals";
+import { StreamFooter } from "@/components/chat/stream/stream-footer";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
@@ -204,9 +205,7 @@ export function MessageStream({
             stream={stream}
           />
           {footer ? (
-            <div className="sticky bottom-0 z-10 mt-1 bg-[linear-gradient(to_top,var(--color-panel)_34px,transparent_34px)]">
-              {footer}
-            </div>
+            <StreamFooter className="mt-1">{footer}</StreamFooter>
           ) : null}
         </div>
       </div>

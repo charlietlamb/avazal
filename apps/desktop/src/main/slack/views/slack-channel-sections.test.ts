@@ -158,6 +158,23 @@ describe("slack channel sections", () => {
     });
   });
 
+  test("carries Slack's muted channels, from the JSON string prefs.get returns", async () => {
+    const { pushed } = await run([], {
+      prefs: {
+        all_notifications_prefs: JSON.stringify({
+          channels: { C1: { muted: true }, C2: { muted: false } },
+          global: {},
+        }),
+      },
+    });
+    expect(pushed[0]?.muted).toEqual(["C1"]);
+  });
+
+  test("leaves muted out when Slack doesn't send notification prefs", async () => {
+    const { pushed } = await run([], { prefs: { sidebar_behavior: "" } });
+    expect(pushed[0]?.muted).toBeUndefined();
+  });
+
   test("maps every Slack filter and leaves unknown or unreadable ones out", async () => {
     const filterOf = async (prefs?: Record<string, unknown>) =>
       (await run([], prefs === undefined ? {} : { prefs })).pushed[0]?.prefs;

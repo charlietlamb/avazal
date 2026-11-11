@@ -31,6 +31,7 @@ const item = (id: string, state: LaterItem["state"]): LaterItem => ({
   conversationId: design,
   messageId: ExternalId.make(id),
   state,
+  source: "avazal",
   remindAt: null,
   savedAt: SAVED_AT,
   message: message(id),

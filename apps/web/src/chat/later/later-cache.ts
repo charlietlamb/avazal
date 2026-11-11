@@ -55,6 +55,7 @@ const nextLater = (
         previous ?? {
           ...messageKeyOf(change.message),
           state: "in_progress",
+          source: "avazal",
           remindAt: null,
           savedAt: change.savedAt,
           message: change.message,

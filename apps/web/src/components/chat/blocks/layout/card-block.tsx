@@ -4,7 +4,7 @@ import { RichTextView } from "@/components/chat/rich-text";
 export function CardBlock({ block, id }: BlockProps<"card">) {
   return (
     <div
-      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-lg border border-border-subtle p-3"
+      className="flex min-w-0 flex-1 flex-col gap-3 overflow-hidden rounded-lg border border-border-subtle p-3"
       data-rich-card=""
     >
       {block.image ? (
@@ -48,10 +48,14 @@ export function CardBlock({ block, id }: BlockProps<"card">) {
           content={block.subtext}
         />
       ) : null}
-      <ActionsBlock
-        block={{ kind: "actions", controls: block.controls }}
-        id={id}
-      />
+      {block.controls.length > 0 ? (
+        <div className="mt-auto flex justify-end">
+          <ActionsBlock
+            block={{ kind: "actions", controls: block.controls }}
+            id={id}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

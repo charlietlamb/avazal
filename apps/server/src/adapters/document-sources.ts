@@ -20,6 +20,7 @@ import {
 } from "@avazal/slack/canvas/canvas-source";
 import type { WireError } from "@avazal/slack/transport/wire";
 import { Effect, Layer, Schema } from "effect";
+import { accessConfirmations } from "./access-confirmations";
 import {
   DocumentSourceIdentity,
   DocumentSourceIdentityLive,
@@ -65,6 +66,9 @@ const writeError = (error: WireError) =>
         reason: "Slack refused this edit without changing the canvas",
       })
     : documentError(error);
+
+const busy = (error: WireError) =>
+  error._tag === "RateLimited" || error._tag === "Transient";
 
 const invalidResponse = () =>
   new DocumentInvalid({
@@ -152,6 +156,7 @@ const AccessLive = Layer.effect(
   Effect.gen(function* () {
     const identity = yield* DocumentSourceIdentity;
     const slack = yield* SlackCanvasSource;
+    const confirmed = yield* accessConfirmations(busy);
     return DocumentSourceAccess.of({
       check: (member, binding) =>
         Effect.gen(function* () {
@@ -159,9 +164,10 @@ const AccessLive = Layer.effect(
             return yield* new DocumentNotFound();
           }
           const { caller, canWrite } = yield* identity.resolve(member, binding);
-          yield* slack
-            .access(caller, binding.remoteObjectId)
-            .pipe(Effect.mapError(documentError));
+          yield* confirmed(
+            `${member.userId}:${binding.workspaceId}:${binding.remoteObjectId}`,
+            slack.access(caller, binding.remoteObjectId)
+          ).pipe(Effect.mapError(documentError));
           return {
             canWrite,
             url: slackFileUrl(

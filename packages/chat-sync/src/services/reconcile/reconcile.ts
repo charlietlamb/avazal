@@ -8,6 +8,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { NEWEST_PAGE } from "../backfill/backfill";
+import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import {
@@ -62,6 +63,26 @@ const missedDeletes = (
       deletedAt,
     }));
 
+// Replies share the history budget, so each reconcile fetches only the most
+// recently active incomplete threads; later sweeps pick up the rest.
+const THREAD_FETCHES_PER_RECONCILE = 5;
+
+const threadRoots = (changes: readonly ChatChange[]) =>
+  changes
+    .flatMap((change) =>
+      change._tag === "MessageUpserted" &&
+      change.message.thread !== null &&
+      change.message.thread.rootId === change.message.id &&
+      change.message.thread.replyCount > 0
+        ? [change.message.thread]
+        : []
+    )
+    .sort(
+      (left, right) =>
+        (right.latestReplyAt?.getTime() ?? 0) -
+        (left.latestReplyAt?.getTime() ?? 0)
+    );
+
 export const ReconcileLive = Layer.effect(
   Reconcile,
   Effect.gen(function* () {
@@ -70,6 +91,40 @@ export const ReconcileLive = Layer.effect(
     const access = yield* ProviderAccess;
     const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
+    const jobs = yield* ChatJobs;
+
+    const fetchIncompleteThreads = (
+      target: SyncConversation,
+      changes: readonly ChatChange[]
+    ) =>
+      Effect.gen(function* () {
+        const roots = threadRoots(changes);
+        const stored = yield* queries.storedReplyCounts(
+          target.id,
+          roots.map((root) => root.rootId)
+        );
+        const incomplete = roots
+          .filter((root) => (stored.get(root.rootId) ?? 0) < root.replyCount)
+          .slice(0, THREAD_FETCHES_PER_RECONCILE);
+        yield* Effect.forEach(
+          incomplete,
+          (root) =>
+            jobs
+              .enqueue({
+                _tag: "ChatFetchReplies",
+                workspaceId: target.workspaceId,
+                conversationId: target.externalId,
+                rootId: root.rootId,
+              })
+              .pipe(Effect.ignoreLogged),
+          { discard: true }
+        );
+        if (incomplete.length > 0) {
+          yield* Effect.logInfo("reconcile found incomplete threads").pipe(
+            Effect.annotateLogs({ threads: incomplete.length })
+          );
+        }
+      });
 
     const withWorkspace = (
       workspaceId: SyncWorkspace["id"],
@@ -119,6 +174,7 @@ export const ReconcileLive = Layer.effect(
               ...deletes,
             ]);
             yield* members.afterApply(workspace.id, page.value.changes);
+            yield* fetchIncompleteThreads(target, page.value.changes);
             if (deletes.length > 0) {
               yield* Effect.logInfo("reconcile found missed deletes").pipe(
                 Effect.annotateLogs({ deletes: deletes.length })

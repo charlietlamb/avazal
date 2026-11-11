@@ -3,7 +3,7 @@ import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import type { ChatData } from "@/chat/data/chat-data";
 import type { ChatView } from "@/chat/view/chat-view";
 import { workspaceState } from "@/chat/workspace/workspace-state";
-import { ActivityScreenFor } from "@/components/chat/activity/activity-screen-for";
+import { ActivityScreen } from "@/components/chat/activity/activity-screen";
 import { Centered } from "@/components/chat/centered";
 import { DisconnectedCard } from "@/components/chat/connect/disconnected-card";
 import { SyncCard } from "@/components/chat/connect/sync-card";
@@ -81,7 +81,14 @@ export function ChatMain({
       ) {
         return <SyncCard connection={connection} rows={rows} />;
       }
-      return <ActivityScreenFor data={data} rows={rows} tab={view.tab} />;
+      return (
+        <ActivityScreen
+          data={data}
+          requested={view.conversationId}
+          rows={rows}
+          tab={view.tab}
+        />
+      );
     }
   }
 }

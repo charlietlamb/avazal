@@ -1,5 +1,6 @@
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { useNavigate } from "@tanstack/react-router";
+import { openCommandMenuPage } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/sources/command-sources";
 import {
   type GlobalPath,
@@ -22,6 +23,7 @@ export function useGlobalCommandSource() {
         desktop: desktop !== null,
         go,
         mod,
+        selectTheme: () => openCommandMenuPage("theme"),
         toggleTheme: toggle,
       }),
   });

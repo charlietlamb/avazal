@@ -96,6 +96,8 @@ export const CompletedUpload = Schema.Struct({
 
 export const FileInfo = Schema.Struct({ file: SlackFile });
 
+export const ReactionsGet = Schema.Struct({ message: SlackMessage });
+
 export const Permalink = Schema.Struct({ permalink: Schema.String });
 
 export const PresenceInfo = Schema.Struct({

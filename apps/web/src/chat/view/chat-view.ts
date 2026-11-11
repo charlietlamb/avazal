@@ -7,7 +7,13 @@ import type {
 import type { LaterState } from "@avazal/schema/chat/messages/saved";
 import type { PaneId } from "@/objects/object-pane-search";
 
-export const ACTIVITY_TABS = ["all", "dms", "mentions", "threads"] as const;
+export const ACTIVITY_TABS = [
+  "unread",
+  "mentions",
+  "dms",
+  "threads",
+  "all",
+] as const;
 export type ShownActivityTab = (typeof ACTIVITY_TABS)[number];
 
 export const DIRECTORY_TABS = [
@@ -34,7 +40,11 @@ export type ConversationPanel =
   | { readonly kind: "list"; readonly fileId: ExternalId };
 
 export type ChatView =
-  | { readonly kind: "activity"; readonly tab: ShownActivityTab }
+  | {
+      readonly kind: "activity";
+      readonly tab: ShownActivityTab;
+      readonly conversationId?: ConversationId;
+    }
   | { readonly kind: "threads" }
   | { readonly kind: "drafts"; readonly tab: DraftsTab }
   | { readonly kind: "later"; readonly state: LaterState }
@@ -71,6 +81,7 @@ export interface ChatSearch {
   readonly item?: string;
   readonly later?: LaterState;
   readonly message?: ExternalId;
+  readonly open?: ConversationId;
   readonly pane?: PaneId;
   readonly panel?: string;
   readonly prefs?: PreferencesPage;
@@ -86,9 +97,6 @@ export interface ChatSearch {
 export type ChatSearchInput = {
   readonly [Key in keyof ChatSearch]?: unknown;
 };
-
-export const activityTabOf = (view: ChatView): ShownActivityTab =>
-  view.kind === "activity" ? view.tab : "all";
 
 export const chatView = (search: ChatSearch): ChatView => {
   if (search.conversation) {
@@ -117,7 +125,11 @@ export const chatView = (search: ChatSearch): ChatView => {
         type: search.type ?? "messages",
       };
     default:
-      return { kind: "activity", tab: search.tab ?? "all" };
+      return {
+        kind: "activity",
+        tab: search.tab ?? "unread",
+        ...(search.open ? { conversationId: search.open } : {}),
+      };
   }
 };
 

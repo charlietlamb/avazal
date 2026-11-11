@@ -15,6 +15,8 @@ const NAMED_COLORS: Readonly<Record<string, string>> = {
   danger: "#E01E5A",
 };
 const BARE_HEX = /^[0-9a-f]{6}$/i;
+// Slack's fallback for attachments with nothing to show; Slack itself hides it.
+const NO_PREVIEW = "[no preview available]";
 
 const color = (value: string | undefined): string | null => {
   if (value === undefined || value === "") {
@@ -63,7 +65,9 @@ const card = (attachment: SlackAttachment): Attachment => ({
   text: formatted(
     attachment,
     "text",
-    isBare(attachment) ? attachment.fallback : attachment.text
+    isBare(attachment) && attachment.fallback !== NO_PREVIEW
+      ? attachment.fallback
+      : attachment.text
   ),
   authorName: plain(attachment.author_name),
   authorIconUrl: attachment.author_icon ?? null,
@@ -196,6 +200,18 @@ const fromAttachment = (attachment: SlackAttachment): Attachment => {
   return url === undefined ? card(attachment) : unfurl(attachment, url);
 };
 
+const isEmptyCard = (attachment: Attachment) =>
+  attachment._tag === "Card" &&
+  attachment.title === null &&
+  attachment.pretext === null &&
+  attachment.text === null &&
+  attachment.fields.length === 0 &&
+  attachment.imageUrl === null &&
+  attachment.thumbUrl === null &&
+  attachment.authorName === null &&
+  attachment.footer === null;
+
 export const legacyAttachments = (
   attachments: readonly SlackAttachment[]
-): readonly Attachment[] => attachments.map(fromAttachment);
+): readonly Attachment[] =>
+  attachments.map(fromAttachment).filter((item) => !isEmptyCard(item));

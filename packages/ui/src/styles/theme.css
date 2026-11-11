@@ -21,7 +21,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-border: var(--border);
+  --color-border: var(--divider);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
@@ -46,7 +46,7 @@
   --color-ink-subtle: var(--ink-subtle);
   --color-ink-ghost: var(--ink-ghost);
   --color-icon: var(--icon);
-  --color-border-subtle: var(--border-subtle);
+  --color-border-subtle: var(--divider-subtle);
   --color-hairline: var(--hairline);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
@@ -163,7 +163,7 @@
   --color-brand-key-foreground: var(--brand-key-foreground);
   --color-caret: var(--ink-body);
 
-  --shadow-pane: inset 1px 0 0 var(--border);
+  --shadow-pane: inset var(--line-width) 0 0 var(--divider);
   --shadow-panel: var(--panel-shadow);
   --shadow-card: var(--card-shadow);
   --shadow-menu: var(--menu-shadow);
@@ -185,12 +185,14 @@
   --shadow-line: inset 0 0 0 1px var(--line-strong);
   --shadow-hairline: inset 0 0 0 1px var(--hairline);
   --shadow-action: inset 0 1px 0 rgb(255 255 255 / 12%);
-  --shadow-underline: inset 0 -2px 0 var(--ink);
+  --shadow-underline: inset 0 -1.5px 0 var(--ink);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-drop);
-  --shadow-rule: inset 0 -1px 0 var(--border-subtle);
+  --shadow-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider-subtle);
   --shadow-popup: inset 0 1px 0 0 rgb(255 255 255 / 6%), var(--shadow-popover);
   --shadow-showcase: var(--showcase-shadow);
   --shadow-sidebar-border: 0 0 0 1px var(--sidebar-border);
+  --shadow-tab:
+    inset 0 0 0 var(--line-width) var(--tab-edge), var(--panel-shadow);
   --shadow-sidebar-accent: 0 0 0 1px var(--sidebar-accent);
   --color-control-hover: color-mix(
     in oklch,
@@ -206,15 +208,15 @@
   --radius-panel: 12px;
   --radius-palette: 14px;
   --radius-2xs: 2px;
-  --radius-xs: 3px;
+  --radius-xs: 4px;
   --radius-tile: 4px;
-  --radius-item: 5px;
-  --radius-control: 7px;
+  --radius-item: 6px;
+  --radius-control: 8px;
   --spacing-hairline: 0.5px;
   --container-toast: min(640px, 100% - 32px);
   --font-weight-book: 450;
   --font-weight-strong: 560;
-  --tracking-control: -0.01em;
+  --tracking-control: 0em;
   --tracking-heading: -0.02em;
   --tracking-display-sm: -0.04em;
   --tracking-display: -0.045em;
@@ -255,7 +257,8 @@
   --text-3xs: 0.625rem;
   --text-3xs--line-height: 0.875rem;
   --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --default-transition-duration: 200ms;
+  --default-transition-duration: 120ms;
+  --default-border-width: var(--line-width);
   --ease-emphasised: cubic-bezier(0.2, 0, 0, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -344,6 +347,11 @@
 @utility border-t-thin {
   border-style: solid;
   border-top-width: 0.5px;
+}
+
+@utility border-control {
+  border-style: solid;
+  border-width: 1px;
 }
 
 @utility border-medium {
@@ -465,27 +473,27 @@
     pointer-events: none;
     content: "";
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--panel-edge);
+    box-shadow: inset 0 0 0 var(--line-width) var(--panel-edge-line);
   }
 }
 
 :root {
   --radius: 0.625rem;
 
-  --ink: #0f172a;
-  --ink-body: #1e293b;
-  --ink-secondary: #334155;
-  --ink-muted: #64748b;
-  --ink-faint: #94a3b8;
-  --ink-subtle: #a7b2c2;
-  --ink-ghost: #cbd5e1;
-  --icon: #9ba1a9;
-  --border-line: rgb(15 23 42 / 8%);
-  --border-subtle: rgb(15 23 42 / 6%);
-  --hairline: rgb(15 23 42 / 10%);
+  --ink: #17171a;
+  --ink-body: #2a2a2f;
+  --ink-secondary: #3f3f46;
+  --ink-muted: #6b6b73;
+  --ink-faint: #8e8e96;
+  --ink-subtle: #ababb2;
+  --ink-ghost: #d4d4d8;
+  --icon: #85858d;
+  --border-line: rgb(0 0 0 / 8%);
+  --border-subtle: rgb(0 0 0 / 6%);
+  --hairline: rgb(0 0 0 / 10%);
   --panel: #ffffff;
   --raised: #ffffff;
-  --selected: #f1f5f9;
+  --selected: rgb(0 0 0 / 5.5%);
   --art-line: #a7b2c2;
   --art-soft: #d5dce6;
   --art-face: #ffffff;
@@ -496,12 +504,12 @@
   --art-cell: #f1f5f9;
   --art-accent: #334155;
   --art-accent-line: #0f172a;
-  --tab: rgb(15 23 42 / 4%);
+  --tab: rgb(0 0 0 / 4%);
   --tab-active: var(--panel);
-  --tab-edge: rgb(15 23 42 / 12%);
-  --tab-hover: rgb(15 23 42 / 6%);
+  --tab-edge: rgb(0 0 0 / 14%);
+  --tab-hover: rgb(0 0 0 / 7%);
   --menu: #ffffff;
-  --menu-selected: #f1f5f9;
+  --menu-selected: rgb(0 0 0 / 5.5%);
   --ink-menu: var(--ink-body);
   --presence: #22c55e;
   --brand: #1200ff;
@@ -551,7 +559,7 @@
   --avatar-ink: #ffffff;
   --avatar-edge:
     inset 0 0 0 1px rgb(15 23 42 / 8%), inset 0 1px 0 rgb(255 255 255 / 18%);
-  --chip: rgb(15 23 42 / 5%);
+  --chip: rgb(0 0 0 / 4.5%);
   --soft: rgb(15 23 42 / 5%);
   --edge: rgb(15 23 42 / 12%);
   --chip-ai: rgb(18 0 255 / 7%);
@@ -570,8 +578,8 @@
   --file-pdf-foreground: #b42318;
   --file-image-foreground: #2f5fb3;
   --file-doc-foreground: #2f5fb3;
-  --ring-line: rgb(15 23 42 / 12%);
-  --line-strong: rgb(15 23 42 / 12%);
+  --ring-line: rgb(0 0 0 / 11%);
+  --line-strong: rgb(0 0 0 / 14%);
   --search-hit: rgb(15 23 42 / 10%);
   --code-plain: #334155;
   --code-keyword: #1200ff;
@@ -584,7 +592,7 @@
   --brand-key: rgb(255 255 255 / 18%);
   --brand-key-foreground: rgb(255 255 255 / 60%);
 
-  --background: #f8fafc;
+  --background: #f7f7f8;
   --foreground: var(--ink);
   --card: var(--panel);
   --popover: var(--raised);
@@ -611,7 +619,7 @@
   --action-primary: #047857;
   --action-danger: #dc2626;
   --warning: var(--category-needs-reply);
-  --alpha-4: rgb(15 23 42 / 4%);
+  --alpha-4: rgb(0 0 0 / 3.5%);
   --event-mix-rest: 24%;
   --event-mix-past: 11%;
   --event-mix-live: 38%;
@@ -620,13 +628,11 @@
   --control: var(--panel);
 
   --panel-shadow: 0 1px 2px rgb(15 23 42 / 4%);
-  --panel-edge: rgb(15 23 42 / 8%);
+  --panel-edge: rgb(0 0 0 / 8%);
   --card-shadow: 0 0 0 1px rgb(15 23 42 / 10%), 0 2px 8px rgb(15 23 42 / 4%);
-  --menu-shadow: 0 0 0 1px rgb(15 23 42 / 8%), 0 16px 48px rgb(15 23 42 / 16%);
-  --floating-shadow:
-    0 8px 24px rgb(15 23 42 / 12%), 0 0 0 1px rgb(15 23 42 / 4%);
-  --dropdown-shadow:
-    inset 0 0 0 1px rgb(15 23 42 / 8%), 0 16px 40px -12px rgb(15 23 42 / 20%);
+  --menu-shadow: var(--shadow-popover);
+  --floating-shadow: var(--shadow-popover);
+  --dropdown-shadow: var(--shadow-popover);
   --palette-band: var(--alpha-4);
   --palette-band-edge: var(--line-strong);
   --palette-selected: var(--menu-selected);
@@ -643,27 +649,27 @@
     0 0 0 1px rgb(15 23 42 / 10%), 0 2px 4px rgb(15 23 42 / 4%),
     0 40px 100px rgb(18 0 255 / 18%);
   --shadow-popover:
-    0 0 0 1px var(--border-line), 0 16px 32px rgb(15 23 42 / 10%),
-    0 4px 10px rgb(15 23 42 / 6%);
+    inset 0 0 0 0.5px rgb(0 0 0 / 14%), 0 2px 4px rgb(0 0 0 / 4%),
+    0 12px 32px -8px rgb(0 0 0 / 16%);
   --shadow-control:
     0 0 0 0.5px rgb(15 23 42 / 14%), 0 1px 2px rgb(15 23 42 / 8%);
 }
 
 .dark {
-  --ink: #f5f5f5;
-  --ink-body: #d4d4d6;
-  --ink-secondary: #c9c9cb;
-  --ink-muted: #a0a0a1;
-  --ink-faint: #797979;
-  --ink-subtle: #6a6a6c;
+  --ink: #ededef;
+  --ink-body: #d4d4d7;
+  --ink-secondary: #bebec3;
+  --ink-muted: #a0a0a6;
+  --ink-faint: #7c7c83;
+  --ink-subtle: #63636a;
   --ink-ghost: #3f3f46;
-  --icon: #a0a0a1;
+  --icon: #8f8f96;
   --border-line: rgb(255 255 255 / 8%);
   --border-subtle: rgb(255 255 255 / 6%);
   --hairline: rgb(255 255 255 / 9%);
   --panel: #131314;
   --raised: #18181b;
-  --selected: rgb(255 255 255 / 8%);
+  --selected: rgb(255 255 255 / 7%);
   --art-line: #5c5c61;
   --art-soft: #38383c;
   --art-face: #1a1a1c;
@@ -674,10 +680,10 @@
   --art-cell: #1f1f22;
   --art-accent: #d4d4d6;
   --art-accent-line: #f5f5f5;
-  --tab: rgb(255 255 255 / 4%);
-  --tab-active: rgb(255 255 255 / 9%);
+  --tab: rgb(255 255 255 / 5%);
+  --tab-active: var(--panel);
   --tab-edge: rgb(255 255 255 / 12%);
-  --tab-hover: rgb(255 255 255 / 7%);
+  --tab-hover: rgb(255 255 255 / 8%);
   --menu: #1c1c1f;
   --menu-selected: rgb(255 255 255 / 6%);
   --ink-menu: #e4e4e6;
@@ -777,10 +783,9 @@
   --panel-shadow: 0 0 0 1px rgb(0 0 0 / 30%);
   --panel-edge: rgb(255 255 255 / 7%);
   --card-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
-  --menu-shadow: 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 48px rgb(0 0 0 / 50%);
-  --floating-shadow: 0 8px 24px rgb(0 0 0 / 40%), 0 0 0 1px rgb(0 0 0 / 25%);
-  --dropdown-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 50%);
+  --menu-shadow: var(--shadow-popover);
+  --floating-shadow: var(--shadow-popover);
+  --dropdown-shadow: var(--shadow-popover);
   --palette-band: rgb(0 0 0 / 22%);
   --palette-band-edge: rgb(0 0 0 / 40%);
   --palette-selected: var(--alpha-8);
@@ -797,9 +802,26 @@
     0 0 0 1px rgb(255 255 255 / 8%), 0 2px 4px rgb(0 0 0 / 30%),
     0 40px 100px rgb(0 0 0 / 50%);
   --shadow-popover:
-    0 0 0 1px var(--border-line), 0 1px 0 rgb(255 255 255 / 6%) inset,
-    0 16px 32px rgb(0 0 0 / 40%), 0 4px 10px rgb(0 0 0 / 30%);
+    inset 0 0 0 0.5px rgb(255 255 255 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 5%), 0 0 0 0.5px rgb(0 0 0 / 60%),
+    0 16px 40px -8px rgb(0 0 0 / 60%);
   --shadow-control:
     inset 0 0 0 0.5px rgb(255 255 255 / 16%), 0 1px 2px 0.5px rgb(0 0 0 / 40%),
     0 0 0 0.5px rgb(0 0 0 / 16%);
+}
+
+:root {
+  --line-width: 1px;
+  --divider: var(--border);
+  --divider-subtle: var(--border-subtle);
+  --panel-edge-line: var(--panel-edge);
+}
+
+@media (min-resolution: 2dppx) {
+  :root {
+    --line-width: 0.5px;
+    --divider: rgb(from var(--border) r g b / calc(alpha * 1.6));
+    --divider-subtle: rgb(from var(--border-subtle) r g b / calc(alpha * 1.5));
+    --panel-edge-line: rgb(from var(--panel-edge) r g b / calc(alpha * 1.6));
+  }
 }
