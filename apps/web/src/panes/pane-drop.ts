@@ -17,17 +17,22 @@ export interface GridGeometry {
   readonly grid: Box;
 }
 
-interface DropLine {
+export interface DropLine {
   readonly height: number;
   readonly width: number;
   readonly x: number;
   readonly y: number;
 }
 
-export interface DropHit {
+export interface GridHit {
   readonly drop: PaneDrop;
   readonly line: DropLine;
 }
+
+/* A pane dragged onto the tab strip leaves the grid as a tab of its own. */
+export type DropHit =
+  | GridHit
+  | { readonly drop: { readonly kind: "tab" }; readonly line: DropLine };
 
 /* Paper MP2·B: a 4px line centred in the 6px gap where the pane will land. */
 const LINE = 4;
@@ -78,7 +83,7 @@ const stackLine = (
   };
 };
 
-const atColumn = (geometry: GridGeometry, index: number): DropHit => ({
+const atColumn = (geometry: GridGeometry, index: number): GridHit => ({
   drop: { kind: "column", index },
   line: columnLine(geometry, index),
 });
@@ -97,7 +102,7 @@ export const dropAt = (
   x: number,
   y: number,
   { canColumn = true, canStack = true } = {}
-): DropHit | null => {
+): GridHit | null => {
   const { columns } = geometry;
   if (!inGrid(geometry, x, y)) {
     return null;

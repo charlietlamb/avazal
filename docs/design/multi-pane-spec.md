@@ -1,6 +1,6 @@
 # Multi-pane spec
 
-Source: Paper file "Charlie 2", page "Multi-pane" (`p-1A-2`). Chosen boards: **MP1 · 4 panes · nested grid · cards** (`87QD-2`) and **MP2·B · Drag to split · insertion line** (`8C1W-4`). Opening rules: **MP8** thread pane (`8IYE-1`), **MP9** Activity + thread pane (`8JDM-1`), **MP10** right-click (`8JSU-1`), and the **MP8–10 · Opening rules** board (`8NNN-1`). Supporting boards: MP3 ⌘K to the side, MP4 zoom, MP5 new empty pane, MP6 pane header menu, MP7 narrow switcher. Paper is the source of truth: board first, then this spec, then the code.
+Source: Paper file "Charlie 2", page "Multi-pane" (`p-1A-2`). Chosen boards: **MP1 · 4 panes · nested grid · cards** (`87QD-2`) and **MP2·B · Drag to split · insertion line** (`8C1W-4`). Opening rules: **MP8** thread pane (`8IYE-1`), **MP9** Activity + thread pane (`8JDM-1`), **MP10** right-click (`8JSU-1`), and the **MP8–10 · Opening rules** board (`8NNN-1`). Refinements: **MP11 · Activity · divider · refined edges** (`8PU4-0`) and **MP12 · Drag a pane up to the tabs** (`8Q8N-0`). Supporting boards: MP3 ⌘K to the side, MP4 zoom, MP5 new empty pane, MP6 pane header menu, MP7 narrow switcher. Paper is the source of truth: board first, then this spec, then the code.
 
 This spec covers the split grid. The single side pane (thread, profile, file preview without a grid) stays in `side-panes-spec.md`.
 
@@ -31,11 +31,13 @@ Decisions the boards carry:
 
 | Element | Value |
 |---|---|
-| Cards | `panel` fill `#131314`, 12px radius, 1px inner hairline (`#FFFFFF14`, main `#FFFFFF2E`), 1px outer `#0000004D`. 6px between cards. |
+| Cards | `panel` fill `#131314`, 12px radius, 1px `border` hairline (`#FFFFFF14`), 1px outer `#0000004D`. Header dividers one step quieter, `#FFFFFF0F` (`border-subtle`). 6px between cards. (MP11) |
 | Main weight | 1.4 against 1 for each pane (MP1: 460 vs 330). |
 | Minimums | Main 360px, pane 280px wide, 160px tall in a stack. |
 | Cap | Main plus 3 panes (`MAX_PANES`). At the cap, or when another 280px column can't fit, Open in new pane is disabled and a drag shows "3 panes max" and drops nothing. |
-| Focus | The focused card takes `line-strong`. ⌥⌘← / ⌥⌘→ move focus. |
+| Focus | The focused card's hairline steps up to foreground at 20% (`#FFFFFF33` dark). ⌥⌘← / ⌥⌘→ move focus. |
+| Resizers | Hidden until hover (`line-strong`); while dragging, brand at 60% (`#1200FF99`), like the Activity divider. |
+| Close | The panes left in a column, and the columns left in the grid, scale back up to fill the space. |
 | Zoom (MP4) | ⌘⇧↵ fills the grid with the focused pane; the switcher shows the others and "Restore layout ⌘⇧↵". |
 | Narrow (MP7) | Below 1180px, or whenever the open columns no longer fit side by side, one pane shows at a time behind the switcher. |
 
@@ -49,6 +51,7 @@ Decisions the boards carry:
 | Right-click a link | Open in new tab, Open in new pane. Text fields, the tab strip and rows with their own menus keep theirs. | MP10 |
 | ⌥Click a sidebar or tab-strip link | Opens a new pane at the far right. | MP10 |
 | Drag a tab, sidebar link or pane header into the grid | MP2·B insertion line: a vertical line for a new column, a horizontal one for a stack split. Every card, the main one included, has the same zones: top and bottom quarter stack above or below it, left and right half add a column on that side; 32px past the outer cards adds an edge column. With no width for another column, only stack splits are offered. Esc cancels. A background tab **moves**: its tab closes. The tab on screen is copied, since the grid belongs to it. The tab menu reads "Move to a new pane" for background tabs. | MP2·B |
+| Drag a pane header onto the tab strip | A brand insertion line after the last tab; letting go closes the pane and opens it as its own tab. The pane menu's **Move to new tab** does the same. | MP12 |
 | ⌘W | Closes the focused split pane; closes the tab only when the main view has focus. | MP6 |
 | Settings, Calendar | Never a pane: not draggable into the grid, Open in new pane disabled, ⌥Click navigates normally. | Rules |
 
@@ -56,10 +59,11 @@ Decisions the boards carry:
 
 | Surface | In a pane |
 |---|---|
-| Conversation | Full conversation with its own composer; threads go to the thread pane. Its 44px conversation bar is the pane header (back/forward, drag handle, pane menu, close), so there is one title row, not two. |
+| Conversation | Full conversation with its own composer; threads go to the thread pane. Its conversation bar, 40px in a pane, is the pane header (back/forward, drag handle, pane menu, close), so there is one title row, not two. |
 | New tab | 44px header row (search mark, workspace › New tab). The body sizes by its card, not the window: one card column when narrow, two from `@md`, three from `@3xl`. |
 | Thread | The thread body under the pane header, no second header. |
-| Activity | List only. A row opens the conversation inside that pane. In the main view Activity keeps its list + preview. |
+| Activity | List only, under one header row like every home screen (back/forward, title, pane menu, close). A row opens the conversation inside that pane. In the main view Activity keeps its list + preview with a draggable divider: list 240–560px, 340px default, width remembered and kept as the window resizes (MP11). |
+| Threads, Later, Drafts, Huddles | Their home header is the pane header, as with Activity. |
 | Inbox, files, objects | As in the main view, at the pane's width, under the pane header. An email opened in a pane replaces the list in that pane (back returns to it) and never touches the tab bar. |
 
 ## Mail tabs in the main view
@@ -70,7 +74,7 @@ Open question, not built: whether a pane showing an email should follow the sele
 
 ## Pane header menu (MP6)
 
-Built: Zoom pane / Restore layout (⌘⇧↵), Even out sizes, Open in main view, Close pane, Close other panes.
+Built: Zoom pane / Restore layout (⌘⇧↵), Even out sizes, Open in main view, Move to new tab, Close pane, Close other panes. Every pane header shows the same pane glyph for this menu.
 
 ## Data
 
@@ -81,10 +85,10 @@ Built: Zoom pane / Restore layout (⌘⇧↵), Even out sizes, Open in main view
 
 ## Gaps
 
-- MP6 draws Split right (⌘\\), Split down (⌘⇧\\), Move to new tab and Save layout…; none are built. Splitting is by drag only.
+- MP6 draws Split right (⌘\\), Split down (⌘⇧\\) and Save layout…; none are built. Splitting is by drag only.
 - MP3 (⌘K open to the side) and MP5 (new empty pane) are not built; right-click and ⌥Click cover opening to the side.
 - The same conversation open in two panes shares its draft and read state.
 
 ## Verification
 
-`apps/web/e2e/specs/50-split-panes.spec.ts` covers new panes on the right, drag to split, the pane cap, resizing, narrow windows, the thread pane and its reuse, Activity with a thread pane, right-click opening and per-tab panes. Unit tests in `apps/web/src/panes/*.test.ts` cover the layout model and `opensAsPane`.
+`apps/web/e2e/specs/50-split-panes.spec.ts` covers new panes on the right, drag to split, the pane cap, resizing, narrow windows, the thread pane and its reuse, Activity with a thread pane, the Activity divider and its remembered width, dragging a pane to the tab strip, right-click opening and per-tab panes. Unit tests in `apps/web/src/panes/*.test.ts` cover the layout model and `opensAsPane`.

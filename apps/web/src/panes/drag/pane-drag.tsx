@@ -8,6 +8,8 @@ import {
   sourceAt,
 } from "@/panes/drag/drag-source";
 import { measureGrid } from "@/panes/drag/grid-geometry";
+import { tabLineAt } from "@/panes/drag/tab-target";
+import { movePaneToTab } from "@/panes/open-in-new-tab";
 import { type DropHit, dropAt } from "@/panes/pane-drop";
 import {
   movePane as moveIn,
@@ -43,6 +45,16 @@ const track = (source: DragSource, x: number, y: number): PaneDragState => {
         : dropAt(geometry, x, y, { canColumn: room === "open" });
     return { source, x, y, hit, room: hit === null ? room : "open" };
   }
+  const tab = tabLineAt(x, y);
+  if (tab !== null) {
+    return {
+      source,
+      x,
+      y,
+      hit: { drop: { kind: "tab" }, line: tab },
+      room: "open",
+    };
+  }
   const hit = geometry === null ? null : dropAt(geometry, x, y);
   const moves =
     hit !== null && !sameShape(layout, moveIn(layout, source.pane, hit.drop));
@@ -53,10 +65,17 @@ const commit = ({ hit, source }: PaneDragState) => {
   if (hit === null) {
     return;
   }
+  const { drop } = hit;
   if (source.kind === "open") {
-    openSource(source, hit.drop);
+    if (drop.kind !== "tab") {
+      openSource(source, drop);
+    }
+    return;
+  }
+  if (drop.kind === "tab") {
+    movePaneToTab(source.pane);
   } else {
-    movePane(source.pane, hit.drop);
+    movePane(source.pane, drop);
   }
 };
 

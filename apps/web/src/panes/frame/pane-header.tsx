@@ -1,21 +1,14 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { cn } from "@avazal/ui/lib/utils";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { CloseIcon } from "@/components/icons/app-icons";
-import {
-  BackGlyph,
-  ForwardGlyph,
-  PaneGlyph,
-} from "@/components/tabs/tab-icons";
+import { BackGlyph, ForwardGlyph } from "@/components/tabs/tab-icons";
 import { useTabView } from "@/components/tabs/tab-view";
 import { PaneMenu } from "@/panes/frame/pane-menu";
-import { usePaneRoom } from "@/panes/pane-room";
-import {
-  closePane,
-  openPane,
-  usePaneLayout,
-  usePaneTabs,
-} from "@/panes/pane-store";
+import { closePane, usePaneTabs } from "@/panes/pane-store";
+
+/* Any header that is a pane's header is its drag handle (MP2·B). */
+export const PANE_DRAG = "cursor-grab select-none active:cursor-grabbing";
 
 /* The pane's own back and forward, on its private history. */
 export function PaneNav() {
@@ -45,17 +38,11 @@ export function PaneNav() {
 }
 
 /* Paper MP6 menu and close, at the trailing end of whichever header the pane shows. */
-export function PaneControls({
-  icon,
-  id,
-}: {
-  readonly icon?: ReactNode;
-  readonly id: string;
-}) {
+export function PaneControls({ id }: { readonly id: string }) {
   const href = useRouterState({ select: (state) => state.location.href });
   return (
     <>
-      <PaneMenu href={href} icon={icon} id={id} />
+      <PaneMenu href={href} id={id} />
       <IconButton
         aria-label="Close pane"
         look="header"
@@ -67,16 +54,17 @@ export function PaneControls({
   );
 }
 
-/* Paper MP1: 40px header; dragging it moves the pane (MP2·B). */
+/* Paper MP1: 40px header for surfaces that don't draw their own. */
 export function PaneHeader({ id }: { readonly id: string }) {
-  const href = useRouterState({ select: (state) => state.location.href });
   const tab = usePaneTabs().get(id);
   const viewOf = useTabView();
   const view = tab === undefined ? null : viewOf(tab);
-  const full = usePaneRoom(usePaneLayout()) !== "open";
   return (
     <header
-      className="flex h-10 shrink-0 cursor-grab select-none items-center gap-1.5 border-border border-b pr-1.5 pl-2 active:cursor-grabbing"
+      className={cn(
+        "flex h-10 shrink-0 items-center gap-1.5 border-border-subtle border-b pr-1.5 pl-2",
+        PANE_DRAG
+      )}
       data-pane-drag={id}
     >
       <PaneNav />
@@ -90,14 +78,6 @@ export function PaneHeader({ id }: { readonly id: string }) {
       >
         {view?.title ?? ""}
       </h2>
-      <IconButton
-        aria-label="Open in a new pane"
-        disabled={full}
-        look="header"
-        onClick={() => openPane(href)}
-      >
-        <PaneGlyph />
-      </IconButton>
       <PaneControls id={id} />
     </header>
   );

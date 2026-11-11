@@ -100,6 +100,22 @@ describe("pane layout", () => {
     ]);
   });
 
+  test("the pane left after a close fills its column", () => {
+    const resized: PaneLayout = {
+      columns: [
+        {
+          id: "col0",
+          panes: [
+            { ...pane("a"), size: 0.6 },
+            { ...pane("b"), size: 1.4 },
+          ],
+        },
+      ],
+    };
+    const left = removePane(resized, "b");
+    expect(withMain(left).columns[1]?.panes[0]?.size).toBe(1);
+  });
+
   test("removing the last pane leaves no split, and main never goes", () => {
     const above = insertPane(build(), pane("a"), {
       kind: "stack",

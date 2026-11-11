@@ -48,6 +48,11 @@
     ) {
     -webkit-app-region: no-drag;
   }
+
+  /* A pane dragged up to the tabs needs the pointer over the whole strip. */
+  &:where([data-desktop][data-pane-dragging] *) {
+    -webkit-app-region: no-drag;
+  }
 }
 
 [data-desktop] {

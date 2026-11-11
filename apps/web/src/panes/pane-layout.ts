@@ -140,20 +140,41 @@ export const insertPane = (
   };
 };
 
+/* Flex only hands out all the free space when the weights add up to at least
+   one, so the survivors of a close are scaled back up to fill it. */
+const filled = <T extends { readonly size?: number }>(
+  items: readonly T[],
+  weight: (item: T) => number
+): readonly T[] => {
+  const total = items.reduce((sum, item) => sum + weight(item), 0);
+  return total >= 1
+    ? items
+    : items.map((item) => ({ ...item, size: weight(item) / total }));
+};
+
+/* The layout without `id`, the main card's column kept, the rest filling the gap. */
+const takeOut = (layout: PaneLayout, id: string): PaneLayout => ({
+  ...layout,
+  columns: filled(
+    layout.columns
+      .map((column) => ({
+        ...column,
+        panes: filled(
+          column.panes.filter((pane) => pane.id !== id),
+          (pane) => pane.size ?? 1
+        ),
+      }))
+      .filter((column) => column.panes.length > 0),
+    columnWeight
+  ),
+});
+
 /* Taking out the last pane leaves no split at all. */
 export const removePane = (layout: PaneLayout, id: string): PaneLayout => {
   if (id === MAIN_PANE) {
     return layout;
   }
-  const next = {
-    ...layout,
-    columns: layout.columns
-      .map((column) => ({
-        ...column,
-        panes: column.panes.filter((pane) => pane.id !== id),
-      }))
-      .filter((column) => column.panes.length > 0),
-  };
+  const next = takeOut(layout, id);
   return panesOf(next).length === 0 ? EMPTY_LAYOUT : next;
 };
 
@@ -182,16 +203,7 @@ export const movePane = (
   const from = layout.columns[at.column] as PaneColumn;
   const alone = from.panes.length === 1;
   const { size: _, ...moved } = at.pane;
-  /* Out of the layout, not via removePane, so the main card keeps its column. */
-  const without: PaneLayout = {
-    ...layout,
-    columns: layout.columns
-      .map((column) => ({
-        ...column,
-        panes: column.panes.filter((pane) => pane.id !== id),
-      }))
-      .filter((column) => column.panes.length > 0),
-  };
+  const without = takeOut(layout, id);
   if (drop.kind === "stack" && drop.column === from.id) {
     if (alone) {
       return given;

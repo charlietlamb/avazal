@@ -7,8 +7,8 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import type { ReactNode } from "react";
-import { MoreIcon } from "@/components/icons/app-icons";
+import { PaneGlyph } from "@/components/tabs/tab-icons";
+import { movePaneToTab } from "@/panes/open-in-new-tab";
 import { mainRouter } from "@/panes/pane-routers";
 import {
   closeOtherPanes,
@@ -18,14 +18,12 @@ import {
   useZoomedPane,
 } from "@/panes/pane-store";
 
-/* Paper MP6: layout actions for one pane. */
+/* Paper MP6: layout actions for one pane, behind the same pane glyph on every header. */
 export function PaneMenu({
   href,
-  icon = <MoreIcon />,
   id,
 }: {
   readonly href: string;
-  readonly icon?: ReactNode;
   readonly id: string;
 }) {
   const zoomed = useZoomedPane() === id;
@@ -40,7 +38,7 @@ export function PaneMenu({
       <DropdownMenuTrigger
         render={<IconButton aria-label="Pane actions" look="header" />}
       >
-        {icon}
+        <PaneGlyph />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" data-design="pane-menu">
         <DropdownMenuItem onClick={() => toggleZoom(id)}>
@@ -52,6 +50,9 @@ export function PaneMenu({
         </DropdownMenuItem>
         <DropdownMenuItem onClick={openInMain}>
           Open in main view
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => movePaneToTab(id)}>
+          Move to new tab
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => closePane(id)}>

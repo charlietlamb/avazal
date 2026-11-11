@@ -120,8 +120,8 @@ export function PaneResizer({
       <span
         className={
           vertical
-            ? "absolute inset-y-3 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-line-strong opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-data-active:opacity-100"
-            : "absolute inset-x-3 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-line-strong opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-data-active:opacity-100"
+            ? "absolute inset-y-3 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-line-strong opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-data-active:bg-primary/60 group-data-active:opacity-100"
+            : "absolute inset-x-3 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-line-strong opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-data-active:bg-primary/60 group-data-active:opacity-100"
         }
       />
     </div>

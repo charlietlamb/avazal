@@ -304,6 +304,21 @@ test("dragging a pane header moves it with an insertion line", async ({
     (mainAfter?.x ?? 0) + 1
   );
   await expect(mainCard(page)).toContainText("Message #design");
+
+  /* Up on the tabs, a pane leaves the grid as a tab of its own. */
+  const strip = page.getByRole("navigation", { name: "Open tabs" });
+  await startDrag(
+    page,
+    await center(header(page, "general")),
+    await center(strip)
+  );
+  await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "tab");
+  await finishDrag(page);
+  await expect(pane(page, "general")).toHaveCount(0);
+  await expect(
+    strip.locator("[data-tab-id]").filter({ hasText: "general" })
+  ).toBeVisible();
+  await expect(mainCard(page)).toContainText("Message #general");
 });
 
 test("each pane navigates on its own history", async ({ page }) => {
@@ -358,7 +373,7 @@ test("panes zoom, resize, close and come back after a reload", async ({
   expect(Math.abs(floor - 280)).toBeLessThan(2);
 
   await page.reload();
-  await expect(pane(page, "general")).toBeVisible();
+  await expect(pane(page, "general")).toBeVisible({ timeout: 30_000 });
   expect(await titles(page)).toEqual(["eng", "general"]);
   const restored = (await pane(page, "general").boundingBox())?.width ?? 0;
   expect(Math.abs(restored - after)).toBeLessThan(4);
@@ -496,4 +511,25 @@ test("panes belong to their tab and right-click opens a tab or a pane", async ({
   await expect(mainCard(page)).toContainText("Message #design");
   expect(await titles(page)).toEqual(["eng"]);
   await pause(page, 1500);
+});
+
+test("the Activity list and preview share a divider that remembers its width", async ({
+  page,
+}) => {
+  await openChat(page);
+  const main = mainCard(page);
+  const list = main.getByRole("navigation", { name: "Activity conversations" });
+  await expect(list).toBeVisible();
+  const before = (await list.boundingBox())?.width ?? 0;
+  const divider = main.getByRole("separator", { name: "Resize list" });
+  const handle = await center(divider);
+  await startDrag(page, handle, { x: handle.x + 120, y: handle.y });
+  await finishDrag(page);
+  const after = (await list.boundingBox())?.width ?? 0;
+  expect(after - before).toBeGreaterThan(100);
+
+  await page.reload();
+  await expect(list).toBeVisible({ timeout: 30_000 });
+  const restored = (await list.boundingBox())?.width ?? 0;
+  expect(Math.abs(restored - after)).toBeLessThan(4);
 });

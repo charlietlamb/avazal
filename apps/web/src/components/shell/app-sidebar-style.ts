@@ -15,5 +15,5 @@ export const PANEL_JOINED =
 
 export const PANEL_ALONE = "shadow-panel";
 
-/* The focused card in a split: its own rounded hairline in the foreground tone. */
-export const PANEL_FOCUSED = "border-foreground/45";
+/* The focused card in a split: one quiet step brighter than an idle edge. */
+export const PANEL_FOCUSED = "border-foreground/20";

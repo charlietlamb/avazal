@@ -7,19 +7,10 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
+import { openInNewTab } from "@/panes/open-in-new-tab";
 import { opensAsPane } from "@/panes/pane-layout";
 import { usePaneRoom } from "@/panes/pane-room";
-import { mainRouter } from "@/panes/pane-routers";
 import { openPane, usePaneLayout } from "@/panes/pane-store";
-import { openBlankTab } from "@/tabs/store/tab-store";
-
-/* A fresh tab takes the next navigation, so the place lands in it. */
-const openInNewTab = (href: string) => {
-  openBlankTab();
-  mainRouter()
-    ?.navigate({ href })
-    .catch(() => undefined);
-};
 
 function Item({
   children,
