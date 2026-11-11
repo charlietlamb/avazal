@@ -3,6 +3,7 @@ import {
   ContextMenuTrigger,
 } from "@avazal/ui/components/overlays/context-menu";
 import { DropdownMenuContent } from "@avazal/ui/components/overlays/dropdown-menu";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { ChannelMenuItem } from "@/components/chat/channels/menus/channel-menu-item";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
@@ -11,14 +12,18 @@ import { runMenuShortcut } from "@/components/chat/shell/run-menu-shortcut";
 
 export function LinkContextMenu({
   children,
+  className,
   url,
 }: {
   readonly children: ReactNode;
+  readonly className?: string;
   readonly url: string;
 }) {
   return (
     <ContextMenu>
-      <ContextMenuTrigger render={<span className="contents" />}>
+      <ContextMenuTrigger
+        render={<span className={cn("contents", className)} />}
+      >
         {children}
       </ContextMenuTrigger>
       <DropdownMenuContent

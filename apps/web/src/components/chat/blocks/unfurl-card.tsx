@@ -23,7 +23,7 @@ export function UnfurlCard({
     unfurl.imageUrl === null &&
     thumb === null;
   return (
-    <LinkContextMenu url={unfurl.url}>
+    <LinkContextMenu className="flex" url={unfurl.url}>
       <a
         className={cn(
           LINK_CARD,
