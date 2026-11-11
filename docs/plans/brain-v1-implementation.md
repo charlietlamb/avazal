@@ -347,6 +347,8 @@ Read the phase overview first. Use the checklists during execution. Appendix D c
 
 ## Expose the same knowledge service through authenticated MCP (B5)
 
+Delegated auth and the MCP transport are built in [agent-access.md](agent-access.md) E4 and E5. B5 only registers `knowledge_*` tools on that toolkit and verifies them with the lanes below.
+
 **Depends on.** B2 and B4.
 
 **Files.**
