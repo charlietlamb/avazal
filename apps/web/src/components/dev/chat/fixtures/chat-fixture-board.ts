@@ -9,6 +9,7 @@ import type {
   ChatCapabilities,
   Conversation,
   Member,
+  MemberFields,
 } from "@avazal/schema/chat/chat";
 import {
   ChatAccountId,
@@ -159,9 +160,27 @@ const unreadOf = (entry: BoardConversation, me: ExternalId) => {
   );
 };
 
+const externalOrgIdsOf = (
+  entry: BoardConversation,
+  members: readonly MemberFields[]
+) =>
+  entry.fields.shared === "external"
+    ? [
+        ...new Set(
+          entry.memberIds.flatMap((id) => {
+            const org = members.find(
+              (member) => member.externalId === id
+            )?.orgExternalId;
+            return org == null ? [] : [org];
+          })
+        ),
+      ]
+    : undefined;
+
 export const fixtureRow = (
   entry: BoardConversation,
-  me: ExternalId
+  me: ExternalId,
+  members: readonly MemberFields[]
 ): SidebarRow => {
   const unread = unreadOf(entry, me);
   const direct = entry.fields.kind === "dm" || entry.fields.kind === "group";
@@ -179,6 +198,7 @@ export const fixtureRow = (
     muted: entry.muted,
     closed: false,
     groupMemberIds: entry.fields.kind === "group" ? entry.memberIds : undefined,
+    externalOrgIds: externalOrgIdsOf(entry, members),
   };
 };
 

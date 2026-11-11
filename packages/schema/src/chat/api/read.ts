@@ -32,6 +32,7 @@ export const SidebarRow = Schema.Struct({
   muted: Schema.Boolean,
   closed: Schema.Boolean,
   groupMemberIds: Schema.optional(Schema.Array(ExternalId)),
+  externalOrgIds: Schema.optional(Schema.Array(ExternalId)),
   activeAt: Schema.optional(Schema.NullOr(Schema.Date)),
 });
 export type SidebarRow = typeof SidebarRow.Type;

@@ -102,6 +102,15 @@ export const rowExternalOrgs = (
     orgs
   );
 
+export const channelExternalOrgs = (
+  row: Pick<SidebarRow, "externalOrgIds">,
+  orgs: Orgs
+): readonly ChatOrg[] =>
+  (row.externalOrgIds ?? []).flatMap((orgExternalId) => {
+    const org = externalOrg({ orgExternalId }, orgs);
+    return org === null ? [] : [org];
+  });
+
 export interface MemberGroup {
   readonly label: string | null;
   readonly members: readonly Member[];
