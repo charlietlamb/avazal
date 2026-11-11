@@ -1,7 +1,7 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useStore } from "@tanstack/react-form";
-import { ScopeChecklist } from "@/components/settings/api-keys/scope-checklist";
+import { ScopePicker } from "@/components/settings/api-keys/scope-picker";
 import {
   EXPIRY_OPTIONS,
   type useCreateAgentKey,
@@ -11,7 +11,7 @@ const nameValidator = ({ value }: { value: string }) =>
   value.trim() === "" ? "Give the key a name." : undefined;
 
 const scopesValidator = ({ value }: { value: readonly string[] }) =>
-  value.length === 0 ? "Pick at least one scope." : undefined;
+  value.length === 0 ? "Give the key access to at least one area." : undefined;
 
 export function CreateKeyForm({
   failure,
@@ -34,8 +34,8 @@ export function CreateKeyForm({
         <DialogFrame.Heading>
           <DialogFrame.Title>Create an API key</DialogFrame.Title>
           <DialogFrame.Description>
-            Agents use it to act as you in this workspace, limited to the scopes
-            you pick.
+            Agents use it to act as you in this workspace, limited to the
+            permissions you pick.
           </DialogFrame.Description>
         </DialogFrame.Heading>
         <DialogFrame.Close disabled={submitting} />
@@ -69,7 +69,7 @@ export function CreateKeyForm({
         </form.AppField>
         <form.Field name="scopes" validators={{ onSubmit: scopesValidator }}>
           {(field) => (
-            <ScopeChecklist
+            <ScopePicker
               onChange={field.handleChange}
               value={field.state.value}
             />

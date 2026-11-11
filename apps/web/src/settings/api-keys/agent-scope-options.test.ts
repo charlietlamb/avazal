@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { AGENT_SCOPES } from "@avazal/schema/agents/agent-scopes";
-import { scopeSummary } from "@/settings/api-keys/agent-scope-options";
+import {
+  levelOf,
+  SCOPE_AREAS,
+  scopeSummary,
+  withLevel,
+} from "@/settings/api-keys/agent-scope-options";
 
 describe("scopeSummary", () => {
   test("every scope reads as full access", () => {
@@ -17,5 +22,25 @@ describe("scopeSummary", () => {
     expect(scopeSummary(["mail:read", "mail:send", "chat:read"])).toBe(
       "mail read/send, chat read"
     );
+  });
+});
+
+describe("scope levels", () => {
+  const mail = SCOPE_AREAS[0];
+
+  test("the level is the widest one fully granted", () => {
+    expect(mail && levelOf(mail, ["mail:read", "mail:send"]).label).toBe(
+      "Read"
+    );
+    expect(
+      mail && levelOf(mail, ["mail:read", "mail:write", "mail:send"]).label
+    ).toBe("Send");
+  });
+
+  test("setting a level replaces only that area's scopes", () => {
+    const send = mail?.levels.at(-1);
+    expect(
+      mail && send && withLevel(["mail:read", "chat:read"], mail, send)
+    ).toEqual(["mail:read", "mail:write", "mail:send", "chat:read"]);
   });
 });

@@ -4,25 +4,96 @@ import {
   READ_SCOPES,
 } from "@avazal/schema/agents/agent-scopes";
 
-const SCOPE_LABELS: Record<AgentScope, string> = {
-  "mail:read": "Read mail",
-  "mail:write": "Draft and organise mail",
-  "mail:send": "Send mail",
-  "chat:read": "Read chat",
-  "chat:write": "Post in chat",
-  "calendar:read": "Read calendar",
-  "calendar:write": "Respond to events",
-  "documents:read": "Read documents",
-  "documents:write": "Edit documents",
-  "contacts:read": "Read contacts",
-  "contacts:write": "Edit contacts",
-  "search:read": "Search everything",
-};
+interface ScopeLevel {
+  readonly label: string;
+  readonly scopes: readonly AgentScope[];
+}
 
-export const SCOPE_OPTIONS = AGENT_SCOPES.map((scope) => ({
-  scope,
-  label: SCOPE_LABELS[scope],
-}));
+interface ScopeArea {
+  readonly area: string;
+  readonly description: string;
+  readonly label: string;
+  readonly levels: readonly ScopeLevel[];
+}
+
+const NONE: ScopeLevel = { label: "None", scopes: [] };
+
+export const SCOPE_AREAS: readonly ScopeArea[] = [
+  {
+    area: "mail",
+    label: "Mail",
+    description: "Threads, drafts and labels",
+    levels: [
+      NONE,
+      { label: "Read", scopes: ["mail:read"] },
+      { label: "Draft", scopes: ["mail:read", "mail:write"] },
+      { label: "Send", scopes: ["mail:read", "mail:write", "mail:send"] },
+    ],
+  },
+  {
+    area: "chat",
+    label: "Chat",
+    description: "Conversations and messages",
+    levels: [
+      NONE,
+      { label: "Read", scopes: ["chat:read"] },
+      { label: "Post", scopes: ["chat:read", "chat:write"] },
+    ],
+  },
+  {
+    area: "calendar",
+    label: "Calendar",
+    description: "Calendars and events",
+    levels: [
+      NONE,
+      { label: "Read", scopes: ["calendar:read"] },
+      { label: "Respond", scopes: ["calendar:read", "calendar:write"] },
+    ],
+  },
+  {
+    area: "documents",
+    label: "Documents",
+    description: "Docs and canvases",
+    levels: [
+      NONE,
+      { label: "Read", scopes: ["documents:read"] },
+      { label: "Edit", scopes: ["documents:read", "documents:write"] },
+    ],
+  },
+  {
+    area: "contacts",
+    label: "Contacts",
+    description: "People and companies",
+    levels: [
+      NONE,
+      { label: "Read", scopes: ["contacts:read"] },
+      { label: "Edit", scopes: ["contacts:read", "contacts:write"] },
+    ],
+  },
+  {
+    area: "search",
+    label: "Search",
+    description: "Search across everything",
+    levels: [NONE, { label: "Read", scopes: ["search:read"] }],
+  },
+];
+
+const inArea = (area: ScopeArea, scope: AgentScope) =>
+  scope.startsWith(`${area.area}:`);
+
+export const levelOf = (area: ScopeArea, scopes: readonly AgentScope[]) =>
+  area.levels.findLast((level) =>
+    level.scopes.every((scope) => scopes.includes(scope))
+  ) ?? NONE;
+
+export const withLevel = (
+  scopes: readonly AgentScope[],
+  area: ScopeArea,
+  level: ScopeLevel
+) =>
+  AGENT_SCOPES.filter((scope) =>
+    inArea(area, scope) ? level.scopes.includes(scope) : scopes.includes(scope)
+  );
 
 export const DEFAULT_SCOPES: readonly AgentScope[] = READ_SCOPES;
 
@@ -47,14 +118,6 @@ export const scopeSummary = (scopes: readonly AgentScope[]) => {
     .map(([area, levels]) => `${area} ${levels.join("/")}`)
     .join(", ");
 };
-
-export const toggleScope = (
-  scopes: readonly AgentScope[],
-  scope: AgentScope
-) =>
-  scopes.includes(scope)
-    ? scopes.filter((found) => found !== scope)
-    : AGENT_SCOPES.filter((found) => found === scope || scopes.includes(found));
 
 export const mcpConfig = (origin: string, secret: string) =>
   JSON.stringify(
