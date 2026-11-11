@@ -1,7 +1,11 @@
-import { pillClass } from "@avazal/ui/lib/pill";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType, ReactNode } from "react";
-import { chipLabel } from "@/chat/search/search-filters";
 import { ChevronIcon, CloseIcon } from "@/components/icons/app-icons";
+
+export const TEXT_MENU_TRIGGER = `flex h-7 max-w-60 shrink-0 items-center gap-1 rounded-tile font-medium text-xs leading-4 outline-none ${FOCUS_RING}`;
+
+export const IDLE_TEXT = "text-ink-faint hover:text-ink-muted";
 
 export interface ChipTriggerProps {
   readonly children: ReactNode;
@@ -9,37 +13,39 @@ export interface ChipTriggerProps {
 }
 
 export function FilterChip({
+  empty,
   label,
   onClear,
   trigger: Trigger,
   value,
 }: {
+  readonly empty: string;
   readonly label: string;
   readonly onClear: () => void;
   readonly trigger: ComponentType<ChipTriggerProps>;
   readonly value: string | null;
 }) {
-  if (value === null) {
-    return (
-      <Trigger className={pillClass({ variant: "filter" })}>
-        {label}
-        <ChevronIcon className="text-ink-faint" />
-      </Trigger>
-    );
-  }
   return (
-    <span className={pillClass({ on: true, variant: "action" }, "gap-0 px-0")}>
-      <Trigger className="flex h-full max-w-60 items-center truncate rounded-l-control pl-2.5 outline-none focus-visible:bg-alpha-4">
-        {chipLabel(label, value)}
-      </Trigger>
-      <button
-        aria-label={`Clear ${label}`}
-        className="flex h-full items-center rounded-r-control pr-2 pl-1 text-ink-faint outline-none hover:text-ink focus-visible:text-ink"
-        onClick={onClear}
-        type="button"
+    <span className="flex shrink-0 items-center gap-0.5">
+      <Trigger
+        className={cn(
+          TEXT_MENU_TRIGGER,
+          value === null ? IDLE_TEXT : "text-ink"
+        )}
       >
-        <CloseIcon />
-      </button>
+        <span className="truncate">{value ?? empty}</span>
+        <ChevronIcon className="size-2.5 shrink-0 text-icon" />
+      </Trigger>
+      {value === null ? null : (
+        <button
+          aria-label={`Clear ${label}`}
+          className="flex size-4 items-center justify-center rounded-tile text-ink-faint outline-none hover:text-ink focus-visible:text-ink"
+          onClick={onClear}
+          type="button"
+        >
+          <CloseIcon />
+        </button>
+      )}
     </span>
   );
 }

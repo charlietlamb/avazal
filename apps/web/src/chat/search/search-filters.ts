@@ -1,5 +1,5 @@
 import type {
-  SearchHas,
+  SearchCounts,
   SearchSort,
   SearchType,
 } from "@avazal/schema/chat/api/search";
@@ -11,8 +11,8 @@ import type {
 import type { SearchInput } from "@/chat/api/directory-api";
 
 export const SEARCH_TYPES = [
+  "all",
   "messages",
-  "dms",
   "files",
   "people",
   "channels",
@@ -20,6 +20,7 @@ export const SEARCH_TYPES = [
 ] as const satisfies readonly SearchType[];
 
 export const TYPE_LABEL: Readonly<Record<SearchType, string>> = {
+  all: "All",
   messages: "Messages",
   dms: "DMs",
   files: "Files",
@@ -47,62 +48,29 @@ export const DATE_LABEL: Readonly<Record<DatePreset, string>> = {
   year: "Last 12 months",
 };
 
-export const HAS_OPTIONS = [
-  "link",
-  "file",
-  "reaction",
-  "pin",
-] as const satisfies readonly SearchHas[];
-
-export const HAS_LABEL: Readonly<Record<SearchHas, string>> = {
-  link: "Links",
-  file: "Files",
-  reaction: "Reactions",
-  pin: "Pins",
-};
-
 export const SORT_OPTIONS = [
   "relevant",
   "newest",
 ] as const satisfies readonly SearchSort[];
 
 export const SORT_LABEL: Readonly<Record<SearchSort, string>> = {
-  relevant: "Most relevant",
+  relevant: "Best match",
   newest: "Newest",
 };
 
 export interface SearchFilters {
   readonly date: DatePreset | null;
   readonly from: ExternalId | null;
-  readonly has: SearchHas | null;
   readonly in: ConversationId | null;
   readonly sort: SearchSort;
-  readonly threads: boolean;
 }
 
 export const NO_FILTERS: SearchFilters = {
   date: null,
   from: null,
-  has: null,
   in: null,
   sort: "relevant",
-  threads: false,
 };
-
-export const isFiltered = (filters: SearchFilters) =>
-  filters.date !== null ||
-  filters.from !== null ||
-  filters.has !== null ||
-  filters.in !== null ||
-  filters.threads;
-
-export const clearFilters = (filters: SearchFilters): SearchFilters => ({
-  ...NO_FILTERS,
-  sort: filters.sort,
-});
-
-export const chipLabel = (name: string, value: string | null) =>
-  value === null ? name : `${name}: ${value}`;
 
 export interface DateRange {
   readonly after: Date;
@@ -154,10 +122,13 @@ export const searchInput = ({
     q,
     type,
     sort: filters.sort,
-    threads: filters.threads,
     ...(filters.in === null ? {} : { in: filters.in }),
     ...(filters.from === null ? {} : { from: filters.from }),
-    ...(filters.has === null ? {} : { has: filters.has }),
     ...(filters.date === null ? {} : dateRange(filters.date, now)),
   };
 };
+
+export const typeCount = (counts: SearchCounts, type: SearchType) =>
+  type === "all"
+    ? counts.messages + counts.files + counts.people + counts.channels
+    : counts[type];

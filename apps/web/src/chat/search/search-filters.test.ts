@@ -5,12 +5,10 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import {
-  chipLabel,
-  clearFilters,
   dateRange,
-  isFiltered,
   NO_FILTERS,
   searchInput,
+  typeCount,
 } from "@/chat/search/search-filters";
 
 const now = new Date(2026, 9, 25, 10, 15);
@@ -79,7 +77,6 @@ describe("searchInput", () => {
       q: "refund",
       type: "dms",
       sort: "relevant",
-      threads: false,
     });
   });
 
@@ -89,10 +86,8 @@ describe("searchInput", () => {
         filters: {
           date: "yesterday",
           from: priya,
-          has: "link",
           in: billing,
           sort: "newest",
-          threads: true,
         },
         now,
         query: "refund",
@@ -104,28 +99,29 @@ describe("searchInput", () => {
       q: "refund",
       type: "messages",
       sort: "newest",
-      threads: true,
       in: billing,
       from: priya,
-      has: "link",
       after: new Date(2026, 9, 24),
       before: new Date(2026, 9, 25),
     });
   });
 });
 
-describe("filter chips", () => {
-  test("label shows the value after the filter name", () => {
-    expect(chipLabel("From", null)).toBe("From");
-    expect(chipLabel("From", "Priya Raman")).toBe("From: Priya Raman");
+describe("typeCount", () => {
+  const counts = {
+    messages: 12,
+    dms: 3,
+    files: 4,
+    people: 1,
+    channels: 1,
+    canvases: 2,
+  };
+
+  test("All adds up messages, files, people and channels", () => {
+    expect(typeCount(counts, "all")).toBe(18);
   });
 
-  test("sort is not a filter and survives a reset", () => {
-    const sorted = { ...NO_FILTERS, sort: "newest" as const };
-    expect(isFiltered(sorted)).toBe(false);
-    expect(isFiltered({ ...sorted, threads: true })).toBe(true);
-    expect(clearFilters({ ...sorted, has: "pin", in: billing })).toEqual(
-      sorted
-    );
+  test("other tabs show their own count", () => {
+    expect(typeCount(counts, "files")).toBe(4);
   });
 });

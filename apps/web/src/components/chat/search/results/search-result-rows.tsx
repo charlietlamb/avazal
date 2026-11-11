@@ -2,7 +2,7 @@ import type { SearchPage, SearchType } from "@avazal/schema/chat/api/search";
 import type { SearchLookups } from "@/chat/search/search-lookups";
 import { SearchChannelRow } from "@/components/chat/search/results/search-channel-row";
 import { SearchFileRow } from "@/components/chat/search/results/search-file-row";
-import { SearchMessageRow } from "@/components/chat/search/results/search-message-row";
+import { SearchMessageDays } from "@/components/chat/search/results/search-message-days";
 import { SearchPersonRow } from "@/components/chat/search/results/search-person-row";
 
 export function Rows({
@@ -17,17 +17,16 @@ export function Rows({
   readonly type: SearchType;
 }) {
   switch (type) {
+    case "all":
     case "messages":
     case "dms":
-      return page.messages.map((hit) => (
-        <SearchMessageRow
-          conversation={lookups.conversations.get(hit.message.conversationId)}
-          key={`${hit.message.conversationId}:${hit.message.id}`}
-          members={lookups.members}
-          message={hit.message}
+      return (
+        <SearchMessageDays
+          hits={page.messages}
+          lookups={lookups}
           terms={terms}
         />
-      ));
+      );
     case "people":
       return page.people.map((member) => (
         <SearchPersonRow

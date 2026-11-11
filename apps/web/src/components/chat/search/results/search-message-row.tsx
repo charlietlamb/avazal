@@ -2,6 +2,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { List } from "@avazal/ui/components/list/list";
+import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { activityTime } from "@/chat/chat-time";
 import { type Members, speakerOf } from "@/chat/directory/chat-directory";
@@ -9,7 +10,12 @@ import { laterPreview } from "@/chat/later/later-view";
 import { isThreadReply, messageView } from "@/chat/messages/message-view";
 import { ActivityPlace } from "@/components/chat/activity/activity-place";
 import { ChatLink } from "@/components/chat/chat-link";
-import { META_LANE, NAME_LANE, PLACE_LANE } from "@/components/chat/list-lanes";
+import {
+  META_LANE,
+  NAME_LANE,
+  PLACE_LANE,
+  REPLIES_LANE,
+} from "@/components/chat/list-lanes";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { HighlightedInlines } from "@/components/chat/search/results/highlighted-inlines";
 import { HighlightedText } from "@/components/chat/search/results/highlighted-text";
@@ -30,6 +36,7 @@ export function SearchMessageRow({
   const speaker = speakerOf(message.author, members);
   const reply = isThreadReply(message);
   const preview = laterPreview(message);
+  const replies = reply ? 0 : (message.thread?.replyCount ?? 0);
   return (
     <List.Row>
       <List.RowLink
@@ -55,6 +62,9 @@ export function SearchMessageRow({
           <HighlightedText terms={terms} text={preview} />
         )}
       </List.Text>
+      <List.Lane className={REPLIES_LANE}>
+        {replies === 0 ? null : plural(replies, "reply", "replies")}
+      </List.Lane>
       <List.Meta className={META_LANE}>
         <time dateTime={message.sentAt.toISOString()}>
           {activityTime(message.sentAt, now)}
