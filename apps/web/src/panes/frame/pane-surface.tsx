@@ -1,13 +1,13 @@
 import { PaneScopeContext } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { Matches, RouterContextProvider } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   PANEL_ALONE,
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
 import { PaneHeader } from "@/panes/frame/pane-header";
-import { PaneIdContext } from "@/panes/pane-context";
+import { PaneHeaderClaimContext, PaneIdContext } from "@/panes/pane-context";
 import { paneRouterFor } from "@/panes/pane-routers";
 import { paneScope } from "@/panes/pane-scopes";
 import { isThreadHref, setPaneHref, useFocusedPane } from "@/panes/pane-store";
@@ -23,6 +23,11 @@ export function PaneSurface({
   const router = paneRouterFor(id, href);
   const scope = useMemo(() => paneScope(id), [id]);
   const focused = useFocusedPane() === id;
+  const [claims, setClaims] = useState(0);
+  const claim = useCallback(() => {
+    setClaims((count) => count + 1);
+    return () => setClaims((count) => count - 1);
+  }, []);
   useEffect(
     () =>
       router.subscribe("onResolved", () =>
@@ -43,13 +48,15 @@ export function PaneSurface({
     >
       <PaneScopeContext value={scope}>
         <PaneIdContext value={id}>
-          <RouterContextProvider router={router}>
-            {/* A thread pane's own header moves and closes it (Paper MP8). */}
-            {isThreadHref(href) ? null : <PaneHeader id={id} />}
-            <div className="flex min-h-0 min-w-0 flex-1">
-              <Matches />
-            </div>
-          </RouterContextProvider>
+          <PaneHeaderClaimContext value={claim}>
+            <RouterContextProvider router={router}>
+              {/* Thread and conversation headers carry the pane controls themselves. */}
+              {isThreadHref(href) || claims > 0 ? null : <PaneHeader id={id} />}
+              <div className="flex min-h-0 min-w-0 flex-1">
+                <Matches />
+              </div>
+            </RouterContextProvider>
+          </PaneHeaderClaimContext>
         </PaneIdContext>
       </PaneScopeContext>
     </section>

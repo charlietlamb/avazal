@@ -1,7 +1,15 @@
+import { openTabInPane } from "@/panes/open-tab-in-pane";
 import { opensAsPane } from "@/panes/pane-layout";
+import { openPane } from "@/panes/pane-store";
 
 export type DragSource =
-  | { readonly kind: "open"; readonly href: string; readonly label: string }
+  | {
+      readonly kind: "open";
+      readonly href: string;
+      readonly label: string;
+      /* Set when the link is a tab in the strip: dropping it moves the tab. */
+      readonly tab?: string;
+    }
   | { readonly kind: "move"; readonly pane: string; readonly label: string };
 
 /* Links here open a pane when dragged: the tab strip and the app sidebars. */
@@ -45,5 +53,11 @@ export const sourceAt = (target: EventTarget | null): DragSource | null => {
     kind: "open",
     href: `${url.pathname}${url.search}${url.hash}`,
     label: labelOf(link),
+    tab: link.closest<HTMLElement>("[data-tab-id]")?.dataset.tabId,
   };
 };
+
+export const openSource = (source: DragSource & { kind: "open" }) =>
+  source.tab === undefined
+    ? openPane(source.href)
+    : openTabInPane(source.tab, source.href);

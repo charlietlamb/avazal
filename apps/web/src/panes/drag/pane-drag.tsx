@@ -2,7 +2,11 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { createStore, useStore } from "@/lib/storage/external-store";
 import { DragOverlay } from "@/panes/drag/drag-overlay";
-import { type DragSource, sourceAt } from "@/panes/drag/drag-source";
+import {
+  type DragSource,
+  openSource,
+  sourceAt,
+} from "@/panes/drag/drag-source";
 import { measureGrid } from "@/panes/drag/grid-geometry";
 import { type DropHit, dropAt, edgeAt } from "@/panes/pane-drop";
 import {
@@ -11,7 +15,7 @@ import {
   sameShape,
 } from "@/panes/pane-layout";
 import { paneRoomOf } from "@/panes/pane-room";
-import { movePane, openPane, paneLayout } from "@/panes/pane-store";
+import { movePane, paneLayout } from "@/panes/pane-store";
 
 export interface PaneDragState {
   readonly hit: DropHit | null;
@@ -46,7 +50,7 @@ const commit = ({ hit, source }: PaneDragState) => {
     return;
   }
   if (source.kind === "open") {
-    openPane(source.href);
+    openSource(source);
   } else {
     movePane(source.pane, hit.drop);
   }
@@ -151,7 +155,7 @@ export function PaneDrag() {
       if (source?.kind === "open") {
         event.preventDefault();
         event.stopPropagation();
-        openPane(source.href);
+        openSource(source);
       }
     };
     const key = (event: KeyboardEvent) => {

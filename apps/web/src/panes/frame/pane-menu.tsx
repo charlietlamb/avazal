@@ -7,6 +7,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import type { ReactNode } from "react";
 import { MoreIcon } from "@/components/icons/app-icons";
 import { mainRouter } from "@/panes/pane-routers";
 import {
@@ -20,9 +21,11 @@ import {
 /* Paper MP6: layout actions for one pane. */
 export function PaneMenu({
   href,
+  icon = <MoreIcon />,
   id,
 }: {
   readonly href: string;
+  readonly icon?: ReactNode;
   readonly id: string;
 }) {
   const zoomed = useZoomedPane() === id;
@@ -37,7 +40,7 @@ export function PaneMenu({
       <DropdownMenuTrigger
         render={<IconButton aria-label="Pane actions" look="header" />}
       >
-        <MoreIcon />
+        {icon}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" data-design="pane-menu">
         <DropdownMenuItem onClick={() => toggleZoom(id)}>

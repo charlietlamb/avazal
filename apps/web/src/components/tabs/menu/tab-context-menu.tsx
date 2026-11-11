@@ -11,8 +11,9 @@ import {
 import type { ReactNode } from "react";
 import { copyWithNotice } from "@/components/chat/feedback/chat-toasts";
 import type { TabView } from "@/components/tabs/tab-views";
+import { openTabInPane } from "@/panes/open-tab-in-pane";
 import { usePaneRoom } from "@/panes/pane-room";
-import { openPane, usePaneLayout } from "@/panes/pane-store";
+import { usePaneLayout } from "@/panes/pane-store";
 import type { TabActions } from "@/tabs/navigation/use-tab-actions";
 import { useTabHref } from "@/tabs/navigation/use-tab-href";
 import type { OpenTab } from "@/tabs/store/tab-schema";
@@ -20,11 +21,13 @@ import { useOpenTabs } from "@/tabs/store/tab-store";
 
 export function TabContextMenu({
   actions,
+  active,
   children,
   tab,
   view,
 }: {
   readonly actions: TabActions;
+  readonly active: boolean;
   readonly children: ReactNode;
   readonly tab: OpenTab;
   readonly view: TabView;
@@ -63,9 +66,9 @@ export function TabContextMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={paneLimit}
-          onClick={() => openPane(href(tab))}
+          onClick={() => openTabInPane(tab.id, href(tab))}
         >
-          Open in a new pane
+          {active ? "Open in a new pane" : "Move to a new pane"}
           <DropdownMenuShortcut>⌥Click</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={copyLink}>Copy link</DropdownMenuItem>

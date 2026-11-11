@@ -47,14 +47,16 @@ Decisions the boards carry:
 | Thread in the Activity preview | Same thread pane; Activity keeps its list and preview. | MP9 |
 | Right-click a link | Open in new tab, Open in new pane. Text fields, the tab strip and rows with their own menus keep theirs. | MP10 |
 | ⌥Click a sidebar or tab-strip link | Opens a new pane at the far right. | MP10 |
-| Drag a tab, sidebar link or pane header into the grid | MP2·B insertion line: a vertical line for a new column, a horizontal one for a stack split. Esc cancels. | MP2·B |
+| Drag a tab, sidebar link or pane header into the grid | MP2·B insertion line: a vertical line for a new column, a horizontal one for a stack split. Esc cancels. A background tab **moves**: its tab closes. The tab on screen is copied, since the grid belongs to it. The tab menu reads "Move to a new pane" for background tabs. | MP2·B |
+| ⌘W | Closes the focused split pane; closes the tab only when the main view has focus. | MP6 |
 | Settings, Calendar | Never a pane: not draggable into the grid, Open in new pane disabled, ⌥Click navigates normally. | Rules |
 
 ## Surfaces in a pane
 
 | Surface | In a pane |
 |---|---|
-| Conversation | Full conversation with its own composer; threads go to the thread pane. |
+| Conversation | Full conversation with its own composer; threads go to the thread pane. Its 44px conversation bar is the pane header (back/forward, drag handle, pane menu, close), so there is one title row, not two. |
+| New tab | 44px header row (search mark, workspace › New tab). The body sizes by its card, not the window: one card column when narrow, two from `@md`, three from `@3xl`. |
 | Thread | The thread body under the pane header, no second header. |
 | Activity | List only. A row opens the conversation inside that pane. In the main view Activity keeps its list + preview. |
 | Inbox, files, objects | As in the main view, at the pane's width. |

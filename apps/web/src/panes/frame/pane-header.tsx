@@ -1,5 +1,6 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { useRouter, useRouterState } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { CloseIcon } from "@/components/icons/app-icons";
 import {
   BackGlyph,
@@ -16,12 +17,59 @@ import {
   usePaneTabs,
 } from "@/panes/pane-store";
 
+/* The pane's own back and forward, on its private history. */
+export function PaneNav() {
+  const { history } = useRouter();
+  useRouterState({ select: (state) => state.location.href });
+  const index = history.location.state.__TSR_index ?? 0;
+  return (
+    <div className="flex shrink-0 items-center">
+      <IconButton
+        aria-label="Back"
+        disabled={!history.canGoBack()}
+        look="bare-xs"
+        onClick={() => history.back()}
+      >
+        <BackGlyph />
+      </IconButton>
+      <IconButton
+        aria-label="Forward"
+        disabled={index >= history.length - 1}
+        look="bare-xs"
+        onClick={() => history.forward()}
+      >
+        <ForwardGlyph />
+      </IconButton>
+    </div>
+  );
+}
+
+/* Paper MP6 menu and close, at the trailing end of whichever header the pane shows. */
+export function PaneControls({
+  icon,
+  id,
+}: {
+  readonly icon?: ReactNode;
+  readonly id: string;
+}) {
+  const href = useRouterState({ select: (state) => state.location.href });
+  return (
+    <>
+      <PaneMenu href={href} icon={icon} id={id} />
+      <IconButton
+        aria-label="Close pane"
+        look="header"
+        onClick={() => closePane(id)}
+      >
+        <CloseIcon />
+      </IconButton>
+    </>
+  );
+}
+
 /* Paper MP1: 40px header; dragging it moves the pane (MP2·B). */
 export function PaneHeader({ id }: { readonly id: string }) {
-  const router = useRouter();
   const href = useRouterState({ select: (state) => state.location.href });
-  const { history } = router;
-  const index = history.location.state.__TSR_index ?? 0;
   const tab = usePaneTabs().get(id);
   const viewOf = useTabView();
   const view = tab === undefined ? null : viewOf(tab);
@@ -31,24 +79,7 @@ export function PaneHeader({ id }: { readonly id: string }) {
       className="flex h-10 shrink-0 cursor-grab select-none items-center gap-1.5 border-border border-b pr-1.5 pl-2 active:cursor-grabbing"
       data-pane-drag={id}
     >
-      <div className="flex shrink-0 items-center">
-        <IconButton
-          aria-label="Back"
-          disabled={!history.canGoBack()}
-          look="bare-xs"
-          onClick={() => history.back()}
-        >
-          <BackGlyph />
-        </IconButton>
-        <IconButton
-          aria-label="Forward"
-          disabled={index >= history.length - 1}
-          look="bare-xs"
-          onClick={() => history.forward()}
-        >
-          <ForwardGlyph />
-        </IconButton>
-      </div>
+      <PaneNav />
       <span className="flex size-4 shrink-0 items-center justify-center text-icon [&_svg]:size-3.5">
         {view?.mark}
       </span>
@@ -67,14 +98,7 @@ export function PaneHeader({ id }: { readonly id: string }) {
       >
         <PaneGlyph />
       </IconButton>
-      <PaneMenu href={href} id={id} />
-      <IconButton
-        aria-label="Close pane"
-        look="header"
-        onClick={() => closePane(id)}
-      >
-        <CloseIcon />
-      </IconButton>
+      <PaneControls id={id} />
     </header>
   );
 }

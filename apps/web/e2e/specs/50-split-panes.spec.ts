@@ -412,6 +412,37 @@ test("a thread from the Activity preview opens beside Activity", async ({
   await pause(page, 1500);
 });
 
+test("a background tab dragged into the grid moves there under one header", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await sidebarLink(page, "eng").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Open in new tab" }).click();
+  await expect(mainCard(page)).toContainText("Message #eng");
+  const tab = (name: string) =>
+    page
+      .locator("[data-tab-id]")
+      .filter({ has: page.getByText(name, { exact: true }) });
+  await tab("design").locator("[data-tab-link]").click();
+  await expect(mainCard(page)).toContainText("Message #design");
+  await pause(page);
+
+  await startDrag(page, await center(tab("eng")), await center(mainCard(page)));
+  await finishDrag(page);
+  expect(await titles(page)).toEqual(["eng"]);
+  await expect(tab("eng")).toHaveCount(0);
+  await expect(tab("design")).toHaveCount(1);
+
+  /* The conversation's own bar is the pane header: one title row, pane controls on it. */
+  const card = pane(page, "eng");
+  await expect(card.locator("[data-pane-title]")).toHaveCount(1);
+  await expect(card.locator("[data-pane-drag]")).toHaveCount(1);
+  await expect(
+    card.locator("[data-pane-drag]").getByRole("button", { name: "Close pane" })
+  ).toBeVisible();
+  await pause(page, 1500);
+});
+
 test("panes belong to their tab and right-click opens a tab or a pane", async ({
   page,
 }) => {

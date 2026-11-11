@@ -141,7 +141,7 @@ export const movePane = (id: string, drop: PaneDrop) => {
 export const closePane = (id: string) => {
   const layout = layoutStore.get();
   if (locatePane(layout, id) === null) {
-    return;
+    return false;
   }
   const order = focusOrder(layout);
   const before = order[order.indexOf(id) - 1] ?? MAIN_PANE;
@@ -156,6 +156,7 @@ export const closePane = (id: string) => {
   if (focusedStore.get() === id) {
     focusPane(before, true);
   }
+  return true;
 };
 
 export const closeOtherPanes = (keep: string) => {
