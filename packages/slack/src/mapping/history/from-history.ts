@@ -61,6 +61,21 @@ const incomingMessage = (
   };
 };
 
+export const reactionsReplaced = (
+  conversationId: ExternalId,
+  messageId: ExternalId,
+  message: SlackMessage
+): ChatChange => ({
+  _tag: "ReactionsReplaced",
+  conversationId,
+  messageId,
+  reactions: message.reactions.map((reaction) => ({
+    emoji: reaction.name,
+    memberIds: toIds(reaction.users),
+    ...(reaction.url === undefined ? {} : { url: reaction.url }),
+  })),
+});
+
 export const messageChanges = (
   conversationId: ExternalId,
   message: SlackMessage,
@@ -87,16 +102,7 @@ export const messageChanges = (
         pins
       ),
     },
-    {
-      _tag: "ReactionsReplaced",
-      conversationId,
-      messageId: id,
-      reactions: message.reactions.map((reaction) => ({
-        emoji: reaction.name,
-        memberIds: toIds(reaction.users),
-        ...(reaction.url === undefined ? {} : { url: reaction.url }),
-      })),
-    },
+    reactionsReplaced(conversationId, id, message),
   ];
 };
 

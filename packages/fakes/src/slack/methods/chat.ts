@@ -8,6 +8,7 @@ import {
 import { postComment } from "../lists/list-comments";
 import {
   type FakePostInput,
+  findMessage,
   postMessage,
   sentBefore,
 } from "../messages/messages";
@@ -128,4 +129,16 @@ export const chatMethods: MethodFamily = {
   "reactions.remove": userMethod((context, caller) =>
     reaction(context, caller, false)
   ),
+  "reactions.get": userMethod(({ state, params }, caller) => {
+    const conversation = joinedConversation(
+      state.workspace,
+      requiredParam(params, "channel"),
+      caller.userId
+    );
+    return {
+      type: "message",
+      channel: conversation.id,
+      message: findMessage(conversation, requiredParam(params, "timestamp")),
+    };
+  }),
 };
