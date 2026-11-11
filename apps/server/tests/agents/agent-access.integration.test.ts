@@ -1,0 +1,218 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { apikey, member } from "@avazal/db/schema";
+import { signUp } from "@avazal/testing/auth-session";
+import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
+import { Effect } from "effect";
+import { makeFetch } from "../../src/app";
+import { ApiHarness, apiClient } from "../api-client";
+import { API_ORIGIN, authSession } from "../worker/worker-harness";
+
+const READ = ["mail:read", "search:read", "documents:read"];
+
+const machine = Effect.map(
+  makeFetch,
+  (fetch) => (path: string, headers: Record<string, string>, body?: unknown) =>
+    Effect.promise(async () => {
+      const response = await fetch(
+        new Request(`${API_ORIGIN}${path}`, {
+          method: "POST",
+          headers: {
+            accept: "application/json, text/event-stream",
+            "content-type": "application/json",
+            ...headers,
+          },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        })
+      );
+      const text = await response.text();
+      return {
+        status: response.status,
+        headers: response.headers,
+        body: text === "" ? undefined : JSON.parse(text),
+      };
+    })
+);
+
+const owner = (email: string) =>
+  Effect.gen(function* () {
+    const session = yield* authSession;
+    yield* signUp(session, email);
+    const call = yield* apiClient(session);
+    expect((yield* call("/v1/org/settings")).status).toBe(200);
+    return call;
+  });
+
+const createKey = (
+  call: Effect.Effect.Success<ReturnType<typeof apiClient>>,
+  scopes: readonly string[] = READ
+) =>
+  Effect.map(
+    call("/v1/agents/keys", {
+      method: "POST",
+      body: JSON.stringify({ name: "Test agent", scopes }),
+    }),
+    (created) => {
+      expect(created.status).toBe(201);
+      const body = created.body as { key: { id: string }; secret: string };
+      return { id: body.key.id, secret: body.secret };
+    }
+  );
+
+const withDb = <A>(run: (db: Database["Type"]) => Promise<A>) =>
+  Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
+
+it.live(ApiHarness, 90_000)("agent access", (it) => {
+  it.effect("an api key authenticates as the member with its scopes", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-me@agents.test");
+      const key = yield* createKey(call);
+      const rpc = yield* machine;
+
+      const header = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+      const bearer = yield* rpc("/v1/me.get", {
+        authorization: `Bearer ${key.secret}`,
+      });
+
+      expect(key.secret.startsWith("avz_")).toBe(true);
+      expect(header.status).toBe(200);
+      expect(header.body.key.scopes).toEqual(READ);
+      expect(bearer.status).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("missing, wrong and cookie-only credentials are rejected", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-anon@agents.test");
+      const rpc = yield* machine;
+
+      expect((yield* rpc("/v1/me.get", {})).status).toBe(401);
+      expect(
+        (yield* rpc("/v1/me.get", { "x-api-key": "avz_not-a-real-key" })).status
+      ).toBe(401);
+      expect((yield* call("/v1/me.get", { method: "POST" })).status).toBe(401);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("an operation outside the key's scopes is forbidden", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-scope@agents.test");
+      const key = yield* createKey(call);
+      const rpc = yield* machine;
+
+      const denied = yield* rpc(
+        "/v1/drafts.create",
+        { "x-api-key": key.secret },
+        { to: ["a@b.test"], subject: "Hi" }
+      );
+      const allowed = yield* rpc(
+        "/v1/search.query",
+        { "x-api-key": key.secret },
+        { q: "hello" }
+      );
+
+      expect(denied.status).toBe(403);
+      expect(denied.body).toMatchObject({
+        _tag: "ScopeRequired",
+        scope: "mail:write",
+      });
+      expect(allowed.status).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("the key list never returns secrets", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-list@agents.test");
+      const key = yield* createKey(call);
+      const list = yield* call("/v1/agents/keys");
+
+      expect(list.status).toBe(200);
+      expect(list.body).toHaveLength(1);
+      expect(JSON.stringify(list.body)).not.toContain(key.secret);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("revoked and expired keys stop working", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-revoke@agents.test");
+      const revoked = yield* createKey(call);
+      const expired = yield* createKey(call);
+      const rpc = yield* machine;
+
+      const removal = yield* call(`/v1/agents/keys/${revoked.id}`, {
+        method: "DELETE",
+      });
+      yield* withDb((db) =>
+        db
+          .update(apikey)
+          .set({ expiresAt: new Date(Date.UTC(2020, 0, 1)) })
+          .where(eq(apikey.id, expired.id))
+      );
+
+      expect(removal.status).toBe(204);
+      expect(
+        (yield* rpc("/v1/me.get", { "x-api-key": revoked.secret })).status
+      ).toBe(401);
+      expect(
+        (yield* rpc("/v1/me.get", { "x-api-key": expired.secret })).status
+      ).toBe(401);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("a key stops working when its member leaves the workspace", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-leave@agents.test");
+      const key = yield* createKey(call);
+      const rpc = yield* machine;
+      const me = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+
+      yield* withDb((db) =>
+        db.delete(member).where(eq(member.userId, me.body.userId))
+      );
+
+      expect(
+        (yield* rpc("/v1/me.get", { "x-api-key": key.secret })).status
+      ).toBe(401);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("mcp lists only the tools the key's scopes allow", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-mcp@agents.test");
+      const key = yield* createKey(call);
+      const rpc = yield* machine;
+      const auth = { authorization: `Bearer ${key.secret}` };
+
+      const unauthenticated = yield* rpc(
+        "/mcp",
+        {},
+        { jsonrpc: "2.0", id: 1, method: "tools/list" }
+      );
+      const tools = yield* rpc("/mcp", auth, {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/list",
+      });
+      const names = (tools.body.result.tools as { name: string }[]).map(
+        (tool) => tool.name
+      );
+      const search = yield* rpc("/mcp", auth, {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "search_query", arguments: { q: "hello" } },
+      });
+
+      expect(unauthenticated.status).toBe(401);
+      expect(unauthenticated.headers.get("www-authenticate")).toContain(
+        "Bearer"
+      );
+      expect(names).toContain("threads_list");
+      expect(names).toContain("search_query");
+      expect(names).not.toContain("drafts_create");
+      expect(names).not.toContain("messages_send");
+      expect(search.body.result.isError).toBeFalsy();
+    }).pipe(Effect.scoped)
+  );
+});

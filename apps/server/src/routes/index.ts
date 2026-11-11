@@ -11,7 +11,9 @@ const isAuthPath = (pathname: string) =>
   pathname === "/api/auth" || pathname.startsWith("/api/auth/");
 
 const isApiPath = (pathname: string) =>
-  pathname.startsWith("/v1/") || pathname.startsWith("/webhooks/");
+  pathname === "/mcp" ||
+  pathname.startsWith("/v1/") ||
+  pathname.startsWith("/webhooks/");
 
 export type DevRoute = (request: Request) => Promise<Response>;
 

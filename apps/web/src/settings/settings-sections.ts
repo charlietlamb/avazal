@@ -97,6 +97,17 @@ const SETTINGS_GROUPS = [
     ],
   },
   {
+    label: "Agents",
+    items: [
+      {
+        id: "api-keys",
+        label: "API keys",
+        command: "Create API keys for agents and MCP",
+        to: "/settings/api-keys",
+      },
+    ],
+  },
+  {
     label: "Admin",
     admin: true,
     items: [

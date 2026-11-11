@@ -36,6 +36,19 @@ E2 and E3 can run in parallel after E1. E4 can start once E0 has proved the prov
   - Org admin (invites, roles, sessions) lives on Better Auth's `/api/auth/*`.
 - **The web client repeats paths.** It uses hand-written `fetch` helpers with path strings (`apps/web/src/contacts/contacts-api.ts`) instead of `HttpApiClient`. New clients in this plan derive from `AvazalApi`, so they never repeat a path.
 
+## First slice: what shipped
+
+The public agent API is RPC-style, like [Autumn's API](https://docs.useautumn.com): every operation is `POST /v1/<resource>.<action>` with a JSON body, e.g. `POST /v1/threads.list`, `POST /v1/messages.send`, `POST /v1/search.query`. The dashboard keeps its REST-shaped `/v1/*` routes; the public operations delegate to those same handlers in-process, so there is one implementation per action.
+
+- **Contract.** `PublicApi` in `packages/schema/src/public/*` declares each operation once with its payload, success and error schemas and its `RequiredScope`. `packages/schema/src/public/catalog.ts` reflects it into `REQUIRED_SCOPES` and `PUBLIC_OPERATIONS`, which the auth middleware, MCP and the CLI all read.
+- **Keys.** Better Auth `@better-auth/api-key` with the `avz_` prefix, hashed at rest, org and optional `identityId` in metadata. Keys are managed through `AgentCredentials` behind `/v1/agents/keys` and Settings → API keys.
+- **Auth.** `AgentAuthentication` accepts `x-api-key` or `Authorization: Bearer avz_…`, looks up the live membership for the key's org, runs `AgentRefinement`, checks billing, then checks the operation's scope. The live member (and its current role) flows into the dashboard handlers, so an agent never exceeds its member.
+- **Docs.** `/v1/openapi.json` and Scalar at `/v1/docs`.
+- **MCP.** Streamable HTTP at `/mcp`. Tools are generated from `PUBLIC_OPERATIONS` (`threads.list` becomes `threads_list`), filtered to the key's scopes, and call the same RPC handlers.
+- **CLI.** `apps/cli` (`@avazal/cli`, binary `avazal`): `avazal threads.list --limit 5`, `avazal describe threads.get`, `avazal ops`, `avazal mcp`.
+
+Still to do from this plan: OAuth 2.1 consent and connected apps (E4), cursors on every list, `IdentityRefinementLive` from the identities plan, and CIMD (E7).
+
 ## Principles this plan holds to
 
 1. **Better Auth owns every credential.** It owns users, orgs, roles, sessions, API keys, OAuth clients, consents, tokens and JWKS. Avazal writes no credential table, hash or token format of its own.

@@ -1,0 +1,68 @@
+import {
+  HttpApiError,
+  HttpApiMiddleware,
+  HttpApiSchema,
+} from "@effect/platform";
+import { Schema } from "effect";
+import { AgentScope } from "../agents/agent-scopes";
+import { AccessPending } from "../errors";
+import { CurrentMember } from "../principal";
+
+export const API_KEY_HEADER = "x-api-key";
+
+export class ScopeRequired extends Schema.TaggedError<ScopeRequired>()(
+  "ScopeRequired",
+  { scope: AgentScope, message: Schema.String },
+  HttpApiSchema.annotations({ status: 403 })
+) {}
+
+/* No `security` here: Effect retries every scheme on failure, which would turn a 403 into a 401. The schemes are added to the spec by `withAgentSecurity`. */
+export class AgentAuthentication extends HttpApiMiddleware.Tag<AgentAuthentication>()(
+  "AgentAuthentication",
+  {
+    failure: Schema.Union(
+      HttpApiError.Unauthorized,
+      AccessPending,
+      ScopeRequired
+    ),
+    provides: CurrentMember,
+  }
+) {}
+
+const AGENT_SECURITY = [{ apiKey: [] }, { bearer: [] }];
+
+const securePaths = (paths: Record<string, Record<string, object>>) =>
+  Object.fromEntries(
+    Object.entries(paths).map(([path, operations]) => [
+      path,
+      Object.fromEntries(
+        Object.entries(operations).map(([method, operation]) => [
+          method,
+          { ...operation, security: AGENT_SECURITY },
+        ])
+      ),
+    ])
+  );
+
+export const withAgentSecurity = (spec: Record<string, unknown>) => ({
+  ...spec,
+  paths: securePaths(spec.paths as Record<string, Record<string, object>>),
+  components: {
+    ...(spec.components as Record<string, unknown> | undefined),
+    securitySchemes: {
+      apiKey: {
+        type: "apiKey",
+        in: "header",
+        name: API_KEY_HEADER,
+        description:
+          "An Avazal API key (avz_…) created in Settings → API keys.",
+      },
+      bearer: {
+        type: "http",
+        scheme: "bearer",
+        description: "The same API key sent as `Authorization: Bearer avz_…`.",
+      },
+    },
+  },
+  security: AGENT_SECURITY,
+});

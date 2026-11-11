@@ -53,6 +53,7 @@
     "@avazal/slack": "workspace:*",
     "@effect/platform": "catalog:",
     "@effect/platform-bun": "catalog:",
+    "@modelcontextprotocol/sdk": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
