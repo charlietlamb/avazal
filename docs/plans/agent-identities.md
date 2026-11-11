@@ -1,6 +1,6 @@
 # Agent identities plan
 
-Anyone in an org can give an agent its own name, avatar, instructions and permissions. The agent can be a local Claude Code session, a Grok bot, or anything that speaks HTTP or MCP. It reads and posts in the Slack channels its owner can reach. Its messages go straight to Slack through the one Avazal app, so Slack and Avazal show the same thread. People prompt an agent by writing `@claude` or `@Avazal claude` in Slack or Avazal, and the agent answers in that thread. The rule the program enforces is that an identity never reaches further than the key it uses or the member who owns it. The PRs land in order as ID-1 to ID-6.
+Anyone in an org can give an agent its own name, avatar, instructions and permissions. The agent can be a local Claude Code session, a Grok bot, or anything that speaks HTTP or MCP. It reads and posts in the Slack channels its owner can reach. Its messages go straight to Slack through the one Avazal app, so Slack and Avazal show the same thread. People prompt an agent by writing `@claude` or `@Avazal claude` in Slack or Avazal, and the agent answers in that thread. The rule the program enforces is that an identity never reaches further than the key it uses or the member who owns it. With the desktop app signed in, a local Claude Code connects to `127.0.0.1` the way it connects to Paper, with no key to handle. The PRs land in order as ID-1 to ID-7.
 
 This plan builds on agent access. The plan is `docs/plans/agent-access.md` (PR #225) and the first slice is PR #229. They own API keys, `AgentAuthentication`, the RPC `PublicApi`, `/mcp` and `apps/cli`. Nothing here redefines them. This plan defines `AgentIdentityId` and provides the `AgentRefinement` layer that agent access leaves open.
 
@@ -62,9 +62,9 @@ Design choices this plan makes.
 - **Reach limits where an identity posts and who can wake it.** Reads stay capped by the owner and `chat:read`, as for any key. A post outside reach fails in `WriteContext.inConversation` with the same `WriteNotFound` as a conversation the member can't see.
 - **No new messaging operations.** An identity posts, replies, edits and reacts through the existing `messages.*` operations. `WriteContext.inConversation` picks the bot session when `member.agent.persona` is set. `ChatWrites` keeps its methods.
 - **The inbox is derived, not stored.** It reads the chat event log the way `Notices` does, with pure rules beside it. Each identity keeps one cursor per workspace. `inbox.ack` moves the cursor. There is no inbox table, nothing duplicates message content, and messages recovered later by reconcile still reach the agent. Delivery is at least once.
-- **Four new RPC operations and one widened one.** `inbox.next`, `inbox.ack`, `status.set` and, in ID-6, `identities.claim` join `PublicApi`, and `me.get` gains the identity. MCP tools and CLI commands appear for them from the catalog.
+- **Three new RPC operations and one widened one.** `inbox.next`, `inbox.ack` and `status.set` join `PublicApi`, and `me.get` gains the identity. MCP tools and CLI commands appear for them from the catalog.
 - **Identity management is a dashboard API.** `/v1/agents/identities` sits beside `/v1/agents/keys` on the cookie `Authentication`, because keys never hold the `agent` statement. The key dialog gains an optional "Acts as" field, so minting a key for an identity is the same flow as any other key.
-- **A key can claim one identity.** `identities.claim` lets a key with no identity create one for its member and bind itself to it. Its permissions are the key's scopes and its audience is the owner, so it never widens anything. This is how a Claude Code session sets itself up from the terminal. It lands last, in ID-6, so it can be dropped without touching the rest.
+- **The desktop app is the local door.** It already holds the member's session. In ID-7 it serves MCP on `127.0.0.1`, mints a key per exposed identity with that session, keeps it in the OS keychain through `safeStorage`, and proxies to the remote `/mcp`. Claude Code is pointed at `http://127.0.0.1:<port>/mcp/claude` and never sees a key. Hosted bots and machines without the desktop app use a key from Settings. This replaces the earlier `identities.claim` idea, so no key can create an identity.
 - **Waking agents.** `inbox.next` long-polls, which works over RPC, MCP and the CLI alike. Hosted bots get a signed webhook. Claude Code gets push through a local `avazal mcp --channel` server, because the remote `/mcp` is stateless and cannot push.
 
 ### Default permissions
@@ -87,7 +87,7 @@ Each row is a level in the existing `SCOPE_AREAS` picker, plus the two settings 
 ## Architecture
 
 ```
-Claude Code (avazal mcp --channel)   Grok bot (RPC + webhook)       People in Slack or Avazal
+Claude Code (desktop 127.0.0.1 proxy, or avazal mcp --channel)   Grok bot (RPC + webhook)   People in Slack or Avazal
           |  avz_ key with identityId    |                              |  "@claude ..." or "@Avazal claude ..."
           v                              v                              v
    AgentAuthentication -> IdentityRefinementLive                 ChatIngest, ChatWrites
@@ -112,13 +112,14 @@ No new package. Each piece goes beside the code it extends.
 | `AgentIdentityId`, `Persona`, `Instructions`, `Handle`, `Reach`, `Audience`, `AgentIdentity`, `InboxPacket`, tagged errors | `packages/schema/src/agents/identity.ts`, `identity-errors.ts` |
 | `narrowScopes` | `packages/schema/src/agents/agent-scopes.ts`, beside `grants` |
 | Dashboard `AgentIdentitiesApi` | `packages/schema/src/agents/identities-api.ts` |
-| Public `inbox.*`, `status.set`, `identities.claim` | `packages/schema/src/public/agents.ts` |
+| Public `inbox.*` and `status.set` | `packages/schema/src/public/agents.ts` |
 | Tables | `packages/db/src/schema/agents/` |
 | `AgentIdentities`, its rows file, `IdentityRefinementLive`, `AgentThreads` | `packages/auth/src/agents/`, beside `AgentCredentials` |
 | `promptOf`, `inboxRules`, `AgentInbox`, its repository | `packages/chat/src/domain/agents/`, `services/agent-inbox.ts`, `repositories/agents/` |
 | Persona writer, `setThreadStatus` port | `packages/chat-sync/src/services/writes/write-context.ts`, `packages/chat/src/ports/` |
 | `AgentDispatch`, `AgentDeliver` | `packages/chat-sync/src/services/agents/`, `packages/chat/src/domain/jobs.ts` |
 | Thin handlers | `apps/server/src/routes/agents/`, `apps/server/src/public/handlers/agents.ts` |
+| Local MCP proxy and its keys | `apps/desktop/src/main/mcp/` |
 
 `packages/chat` never imports `packages/auth`. Handlers load the identity from `CurrentMember` and pass it in.
 
@@ -128,7 +129,7 @@ No new package. Each piece goes beside the code it extends.
 - Service methods use `Effect.fn("Service.method")`, as `MemberLifecycle` does, so every exported method has one span. Logs carry `identityId`, `organizationId` and `conversationId` through `Effect.annotateLogs`, and never a key, secret or instructions.
 - Business logic sits in `Effect.gen`. Errors, spans, retries and timeouts go on with `.pipe`.
 - Every boundary type is an `effect/Schema` in `packages/schema`, and every TypeScript type is `typeof X.Type`. Rows decode into domain values in the repository, not in handlers.
-- Errors are `Schema.TaggedError` and new ones are few. `IdentityNotFound`, `HandleTaken` and `IdentityBound`. Everything else reuses `WriteNotFound`, `Rejected`, `KeyRequired` and `ScopeRequired`.
+- Errors are `Schema.TaggedError` and new ones are few. `IdentityNotFound` and `HandleTaken`. Everything else reuses `WriteNotFound`, `Rejected`, `KeyRequired` and `ScopeRequired`.
 - Time comes from `Clock`. Waits use `Effect.sleep` and `Effect.timeout`. Retries use `Schedule`. The webhook secret comes from `randomBytes` inside `Effect.sync`.
 - `inboxRules`, `promptOf` and `narrowScopes` are pure and table-tested. Effects only load and store.
 - Optional collaborators are read with `Effect.serviceOption`, so base packages work and test without identities.
@@ -187,7 +188,7 @@ export const InboxPage = Schema.Struct({
 ### Arm the program
 
 - [ ] State the protocol and this plan to Charlie, then stop. Start execution only on his explicit go.
-- [ ] On Charlie's go, arm a `/goal` with this exact text. "Run docs/plans/agent-identities.md under autopilot-stack. Build ID-1, ID-2, ID-3, ID-4, ID-5 and ID-6 in that order as one linear stack on feat/agent-identities. Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. No owner merges. Charlie reviews and lands the stack bottom-up. Done when every box in the plan is checked with its evidence and Charlie can prompt a Claude Code identity and a Grok identity from Slack and see their replies inline in Slack and Avazal."
+- [ ] On Charlie's go, arm a `/goal` with this exact text. "Run docs/plans/agent-identities.md under autopilot-stack. Build ID-1, ID-2, ID-3, ID-4, ID-5, ID-6 and ID-7 in that order as one linear stack on feat/agent-identities. Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. No owner merges. Charlie reviews and lands the stack bottom-up. Done when every box in the plan is checked with its evidence and Charlie can prompt a Claude Code identity and a Grok identity from Slack and see their replies inline in Slack and Avazal."
 - [ ] Read these from trunk at program start. Re-read them at every tick.
   - [ ] `cat ~/.agents/skills/poteto-mode/playbooks/autopilot-stack.md`
   - [ ] `cat ~/.agents/skills/swarm/SKILL.md`
@@ -210,8 +211,9 @@ export const InboxPage = Schema.Struct({
   - [ ] ID-4 after ID-3.
   - [ ] ID-5 after ID-4.
   - [ ] ID-6 after ID-5.
-- [ ] Hold the file boundaries in "Where the code lives". ID-1 touches only `packages/slack/**`, `packages/chat/**`, `packages/chat-sync/**`, `packages/fakes/**`, `infra/slack/**` and `apps/web/src/components/settings/**`. ID-2 touches only `packages/schema/src/agents/**`, `packages/schema/src/principal.ts`, `packages/schema/src/public/me.ts`, `packages/db/**`, `packages/auth/src/agents/**`, `packages/auth/src/membership/**`, `apps/server/src/routes/agents/**`, `apps/server/src/public/**`, the server layer wiring and `apps/web/src/components/settings/**`. No PR creates a new package.
-- [ ] Hold the review gate. ID-1, ID-2, ID-3, ID-4, ID-5 and ID-6 all change an interaction. Each waits for Charlie's review in chat with screenshots and a video before it lands.
+  - [ ] ID-7 after ID-6.
+- [ ] Hold the file boundaries in "Where the code lives". ID-1 touches only `packages/slack/**`, `packages/chat/**`, `packages/chat-sync/**`, `packages/fakes/**`, `infra/slack/**` and `apps/web/src/components/settings/**`. ID-2 touches only `packages/schema/src/agents/**`, `packages/schema/src/principal.ts`, `packages/schema/src/public/me.ts`, `packages/db/**`, `packages/auth/src/agents/**`, `packages/auth/src/membership/**`, `apps/server/src/routes/agents/**`, `apps/server/src/public/**`, the server layer wiring and `apps/web/src/components/settings/**`. ID-7 touches only `apps/desktop/**`, `packages/schema/src/desktop/**` and `apps/web/src/components/settings/agents/**`. No PR creates a new package.
+- [ ] Hold the review gate. ID-1 to ID-7 all change an interaction. Each waits for Charlie's review in chat with screenshots and a video before it lands.
 
 ### PR mechanics, for every PR
 
@@ -552,17 +554,14 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 
 **Files.**
 
-- [ ] Add `identities.claim` to `packages/schema/src/public/agents.ts` and its handler in `apps/server/src/public/handlers/agents.ts`.
-- [ ] Edit `packages/auth/src/agents/agent-credentials.ts` for `bindIdentity`.
 - [ ] Edit `apps/cli/src/main.ts` and `apps/cli/src/args.ts` for `listen` and `mcp --channel`, and create `apps/cli/src/channel.ts`.
 - [ ] Create `.agents/skills/avazal-agent/SKILL.md`.
 
 **Build.**
 
-- [ ] `identities.claim` takes a name and an optional handle and instructions. It works only for an API key with no identity. It creates the identity for the key's member with `permissions` equal to the key's scopes and audience owner, then calls `AgentCredentials.bindIdentity(agentId, identityId)`, which writes the key metadata through Better Auth. Scope `chat:write`. A second claim fails `IdentityBound`.
-- [ ] `avazal listen` loops `inbox.next` and prints packets as JSON lines. `avazal identities.claim`, `avazal messages.send` and `avazal inbox.ack` already come from the catalog.
+- [ ] `avazal listen` loops `inbox.next` and prints packets as JSON lines. `avazal me.get`, `avazal messages.send` and `avazal inbox.ack` already come from the catalog. A key with no identity gets `IdentityNotFound` with a pointer to Settings.
 - [ ] `avazal mcp --channel` runs a local stdio MCP server. It declares the `claude/channel` capability, emits `notifications/claude/channel` for each packet from `inbox.next`, and exposes a `reply` tool that calls `messages.send` on the packet's thread and then `inbox.ack`. The identity's instructions go in `instructions`. Plain `avazal mcp` still prints the remote `/mcp` config.
-- [ ] The skill shows both paths. Create a key in Settings, or claim an identity from the terminal, then run `avazal mcp --channel`, with `avazal listen` as the fallback when channels are off.
+- [ ] The skill shows both paths. Point Claude Code at the desktop app's local server from ID-7, or create a key in Settings and run `avazal mcp --channel`, with `avazal listen` as the fallback when channels are off.
 
 **You see.**
 
@@ -571,20 +570,19 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] The channel notification shape against the MCP SDK types, and the `reply` tool's ack. Run `bun test apps/cli`.
-- [ ] `identities.claim` never grants more than the key's scopes, and fails for a bound key or an OAuth agent. Run `bun test packages/auth`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head, per the boot recipe.
 
 - [ ] Lane 1. Regression lane against trunk. Run `avazal ops`, `avazal me.get` and `avazal mcp` at trunk and at head. Trunk lacks `listen` and the channel, so record that and gate the existing commands plus `avazal listen` at head. Save `id6-regression.png`. Pass when the existing commands print the same output and head prints a packet.
-- [ ] Lane 2. With a plain key, run `avazal identities.claim --name Claude`. Save `id6-claim.png`. Pass when the identity appears in Settings with the key's scopes, and `avazal me.get` shows it.
-- [ ] Lane 3. Run the claim again with the same key. Save `id6-claim-twice.png`. Pass when it returns `IdentityBound` and nothing changes.
+- [ ] Lane 2. With the identity key from ID-2, run `avazal me.get`. Save `id6-me.png`. Pass when it prints the identity and its scopes.
+- [ ] Lane 3. Run `avazal listen` with a plain key. Save `id6-no-identity.png`. Pass when it exits with `IdentityNotFound` and the Settings pointer.
 - [ ] Lane 4. Run `avazal listen` and prompt from Slack. Save `id6-listen.png`. Pass when one JSON line with the packet prints.
 - [ ] Lane 5. Start Claude Code with the channel and prompt from Slack. Save `id6-claude-channel.png`. Pass when the session shows the channel event with the thread.
 - [ ] Lane 6. Claude Code answers through the `reply` tool. Save `id6-claude-reply.png`. Pass when the reply is inline in the Slack thread and the cursor is acked.
 - [ ] Lane 7. Prompt from two threads into one Claude Code session. Save `id6-two-threads.png`. Pass when each reply lands in its own thread.
 - [ ] Lane 8. Start Claude Code without the development flag. Save `id6-no-flag.png`. Pass when the CLI prints the `avazal listen` fallback and does not crash.
 - [ ] Lane 9. Disable the identity while `avazal listen` runs. Save `id6-disabled.png`. Pass when listen exits with a clear auth message.
-- [ ] Lane 10. A fresh Claude Code follows `.agents/skills/avazal-agent/SKILL.md` from scratch. Save `id6-skill.png`. Pass when it claims its identity and answers a Slack prompt in the thread.
+- [ ] Lane 10. A fresh Claude Code follows `.agents/skills/avazal-agent/SKILL.md` from scratch. Save `id6-skill.png`. Pass when it connects with a Settings key and answers a Slack prompt in the thread.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -606,10 +604,71 @@ Each live lane runs on its own cloud VM at the PR head. Drive the web app and Sl
 - [ ] Rebased onto current trunk after the verdict, patch-id unchanged.
 - [ ] The root appends ID-6 to the `feat/agent-identities` stack, and Charlie lands it bottom-up.
 
+## Use Avazal from the desktop app with no key (ID-7)
+
+**Depends on.** ID-6.
+
+**Files.**
+
+- [ ] Create `apps/desktop/src/main/mcp/local-mcp.ts`, `local-mcp-guard.ts` and `local-mcp-keys.ts`, and start them from `apps/desktop/src/main/index.ts`.
+- [ ] Edit `packages/schema/src/desktop/bridge.ts` for `LOCAL_MCP_PORT`, and `packages/schema/src/desktop/desktop.ts` for the `localMcp` and `setLocalMcp` invokes.
+- [ ] Create `apps/web/src/components/settings/agents/local-mcp-section.tsx`, shown only when the desktop bridge is present.
+
+**Build.**
+
+- [ ] `local-mcp.ts` listens on `127.0.0.1:LOCAL_MCP_PORT` only, a fixed port like Paper's, so a saved Claude Code config keeps working. `/mcp/<handle>` acts as that identity. It is a plain proxy. It forwards the body to the remote `/mcp` with `net.fetch`, adds `x-api-key`, and streams the answer back. All MCP behaviour stays in `apps/server`, so tools, scopes and errors are the same as the hosted server.
+- [ ] Pure `local-mcp-guard.ts` rejects any request whose `Host` is not `127.0.0.1` or `localhost` on that port, or that carries an `Origin` header, so a web page can't reach it through DNS rebinding.
+- [ ] `local-mcp-keys.ts` mints one key per exposed identity the first time it is needed, through `/v1/agents/keys` with the desktop's session cookie from `apiHeaders`, named "Avazal desktop" with the identity set. Keys are stored with `safeStorage` in the user data directory. A 401 never mints a new key on its own. Settings shows "Reconnect" instead.
+- [ ] Settings, Agents, "Use from this computer". Off by default. A switch, the identities to expose, and a copy button per identity for `claude mcp add --transport http claude http://127.0.0.1:<port>/mcp/claude`. A busy port shows an inline error.
+- [ ] Signing out or leaving the org stops the server and revokes and deletes its stored keys.
+
+**You see.**
+
+- [ ] With the desktop app signed in and the switch on, `claude mcp add` with the copied command, then asking Claude Code to post in `#avazal-test`, posts as "Claude (Charlie)" without Charlie ever seeing a key.
+
+**Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+
+- [ ] Table tests for the guard, covering hosts, ports, an `Origin` header and an unknown handle. Run `bun test apps/desktop`.
+- [ ] Key storage round trip with a fake `safeStorage`, and no re-mint after a 401. Run `bun test apps/desktop`.
+
+**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head, per the boot recipe. Desktop lanes run in a separate desktop VM, never on Charlie's working desktop.
+
+- [ ] Lane 1. Regression lane against trunk. Sign in to the desktop app, open chat and Settings at trunk and at head. Trunk lacks the local server, so record that and gate sign-in, chat and Settings plus a local MCP call at head. Save `id7-regression.png`. Pass when sign-in, chat and Settings match and head answers `tools/list` on the local port.
+- [ ] Lane 2. Turn the switch on and copy the command for Claude. Save `id7-settings.png`. Pass when the section shows the port, the identity and the command, with no layout shift.
+- [ ] Lane 3. Run the copied `claude mcp add` and list tools in Claude Code. Save `id7-tools.png`. Pass when the tools match `/mcp` for that identity's scopes.
+- [ ] Lane 4. Ask Claude Code to post in `#avazal-test`. Save `id7-post.png`. Pass when Slack and Avazal show the persona message once.
+- [ ] Lane 5. Open API keys. Save `id7-key-row.png`. Pass when one "Avazal desktop" key acts as Claude, and no key was ever shown.
+- [ ] Lane 6. Send a request from a browser page to the local port. Save `id7-origin.png`. Pass when it gets 403 and nothing reaches the API.
+- [ ] Lane 7. Revoke the desktop key in Settings and call a tool. Save `id7-revoked.png`. Pass when Claude Code gets 401, Settings shows "Reconnect", and no new key appears until Charlie clicks it.
+- [ ] Lane 8. Sign out of the desktop app. Save `id7-signout.png`. Pass when the port stops answering and the desktop key is revoked.
+- [ ] Lane 9. Expose two identities and call each path. Save `id7-two.png`. Pass when each posts as its own persona.
+- [ ] Lane 10. Turn the switch off. Save `id7-off.png`. Pass when the port stops answering and the stored keys stay for the next time it turns on.
+
+**Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+
+- [ ] Metric. p95 time for a `tools/call` of `me.get` through the local port, and straight to the remote `/mcp` with the same key.
+- [ ] Probe. Send 100 calls each way, interleaved, at head.
+- [ ] Baseline. Record the direct p95 first.
+- [ ] Rule. Fail if the local p95 is more than 20 milliseconds above direct.
+
+**Review gate.** The operator reviews before merge.
+
+- [ ] Copy the lane 2, 4 and 6 screenshots into `docs/plans/media/agent-identities/id7-review-<slug>.png`.
+- [ ] Record a 30 to 60 second video of turning the switch on and Claude Code posting with no key on a desktop VM. Save it as `docs/plans/media/agent-identities/id7-review.mp4`.
+- [ ] Post the screenshots and the video in chat for Charlie, the operator. Stop at stack-ready. Wait for his click.
+
+**Merge.**
+
+- [ ] Root's clean verdict at the exact head SHA.
+- [ ] Bugbot triage done.
+- [ ] Rebased onto current trunk after the verdict, patch-id unchanged.
+- [ ] The root appends ID-7 to the `feat/agent-identities` stack, and Charlie lands it bottom-up.
+
 ## Close the program
 
 - [ ] Every box above is checked with its evidence.
 - [ ] Charlie can create an identity for Claude Code and one for his Grok bot, prompt both from Slack, and see their replies inline in both Slack and Avazal.
+- [ ] A local Claude Code posts as its identity through the desktop app with no key on Charlie's side.
 - [ ] Reply to Charlie with the report `autopilot-stack.md` names, the stack root and tip, and a verdict line per PR.
 
 ## Appendix A. Prototype evidence
@@ -621,6 +680,7 @@ No prototype has run yet. Each question below stays unproven, and the live lane 
 3. Does Slack's composer leave a plain `@claude` alone when no member has that name? ID-4.
 4. Can a non-admin install the bot? Our `identifyBot` requires an admin or owner because Slack Connect needs one. A bot-only install may not. ID-1.
 5. Do Slack's streaming methods (`chat.startStream`) accept persona overrides? This is for a later streaming reply, not v1.
+6. Does Claude Code accept `claude/channel` notifications from an HTTP MCP server, not only stdio? If it does, the desktop server could push prompts too, and `avazal mcp --channel` becomes the fallback. ID-7 records the answer, and v1 does not depend on it.
 
 ## Appendix B. Alternatives rejected
 
@@ -634,6 +694,9 @@ No prototype has run yet. Each question below stays unproven, and the live lane 
 - **A stored inbox table fed from ingest.** Writes reach the mirror through more than a dozen `ChatStore.apply` call sites, so a hook would miss some or touch all. Reading the event log, as `Notices` does, sees every path and copies nothing.
 - **Copying message content into the inbox.** That would duplicate sealed content and break crypto-shredding.
 - **A `packages/agents` package.** Every piece has a natural home beside the code it extends, and a new package adds wiring for no new boundary.
+- **A key that creates its own identity (`identities.claim`).** The desktop app covers local setup with no key at all, so this would only add a way for a leaked key to create an identity.
+- **Cookie auth on the public API for local use.** Every local process would act as the full member with no scopes. A minted key keeps scopes, audit and revoke.
+- **An MCP server inside the desktop app.** A second copy of the tools would drift from `apps/server`. A proxy keeps one.
 - **A second identity lookup in `ChatWrites`.** The refinement already loaded the identity, so it puts the persona on the principal.
 - **The Slack agent split view (`assistant:write`).** It allows one agent per app, so personas can't each have one. Later, the Avazal app itself could be the entry point and route to personas.
 - **Native Avazal channels.** None exist. `ChatProviderId` is `slack`, `teams` or `sandbox`, and Slack stays the source of truth.
@@ -645,7 +708,7 @@ No prototype has run yet. Each question below stays unproven, and the live lane 
 - **Rate limits.** `chat.postMessage` allows about one message per second per channel. The existing transport tiers handle it, and Better Auth's key rate limit caps each key. ID-3.
 - **Avatars must be public URLs.** v1 offers presets served from `apps/web/public` plus any https URL. Uploads come later. ID-2.
 - **Claude Code channels are a research preview.** Custom channels need a development flag, and Team and Enterprise orgs must enable them. `avazal listen` and inbox polling work without them. ID-6.
-- **Claiming from a key.** A leaked plain key could claim an identity. It gets only that key's scopes and an owner-only audience, and it shows in Settings. ID-6.
+- **Anything on the machine can reach the local port.** That is also true of Paper's. The server is off by default, binds to `127.0.0.1` only, refuses browser origins, and each path is capped by its identity's permissions and reach. ID-7.
 - **Agent access still moving.** Cursors and the fuller MCP server are unpushed on the #229 branch. ID-4's `inbox.next` takes the cursor shape that lands there, and ID-2 rebases onto whatever `me.get` and `mcp-handler.ts` look like when #229 merges. ID-2 and ID-4.
 - **At-least-once delivery.** Two consumers of one identity can see the same page before either acks. Packets name their thread, and the `reply` tool and the sample webhook verifier both ack, so a duplicate answer needs two live consumers on one identity. ID-4.
 
