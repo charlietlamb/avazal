@@ -53,6 +53,20 @@ Prefer the smallest spec set that covers the change; the full web suite takes 40
 - Typing in `test:real-slack` needs a second Slack client session: capture Jim Bob with `bun apps/desktop/e2e/real-slack/capture.ts jimbob` and store it as `SLACK_JIMBOB_STATE`. Without it the typing step records a skip.
 - `E2E_LOG_DIR=<dir>` keeps the stack's server, web and fake logs after a run.
 
+## Production AWS, read-only
+
+`.e2e/e2e.env` carries `AWS_READONLY_ACCESS_KEY_ID`, `AWS_READONLY_SECRET_ACCESS_KEY` and `AWS_READONLY_REGION` for the IAM user `avazal-agent-readonly`. The names differ from the standard AWS variables so the hermetic stack keeps talking to its local S3 and SQS. Use them per command:
+
+```bash
+set -a; . .e2e/e2e.env; set +a
+export AWS_ACCESS_KEY_ID=$AWS_READONLY_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY=$AWS_READONLY_SECRET_ACCESS_KEY AWS_DEFAULT_REGION=$AWS_READONLY_REGION
+aws logs filter-log-events --log-group-name /aws/apprunner/avazal-server/6bc328205ced486baf2b9dd8d7fdb11c/application --start-time $(( ($(date +%s) - 900) * 1000 )) --filter-pattern '"level=WARN"'
+```
+
+- It can describe and list everything: App Runner services and operations, CloudWatch logs and Logs Insights, metrics, X-Ray, ECR, SQS, S3 listings and IAM.
+- It cannot change anything, read S3 objects, secrets, SSM parameters or queue messages, or decrypt with KMS.
+- The API runs on App Runner `avazal-server` in `us-east-2`; the `service` log group holds deploy and health events, `application` the server logs.
+
 ## Landing on main
 
 Sessions Charlie started land their own work on `main` once confident, with no PR, then keep moving. Change request sessions never do this: they run teammates' text and always stop at a PR.
