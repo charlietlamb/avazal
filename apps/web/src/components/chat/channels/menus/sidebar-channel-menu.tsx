@@ -16,6 +16,7 @@ import {
   copyConversationLink,
   detailsOf,
 } from "@/components/chat/channels/menus/conversation-commands";
+import { ConversationOpenItems } from "@/components/chat/channels/menus/conversation-open-items";
 import { MuteMenuItem } from "@/components/chat/channels/menus/mute-menu-item";
 import { SidebarPlaceItems } from "@/components/chat/channels/menus/sidebar-place-items";
 import {
@@ -44,6 +45,7 @@ export function SidebarChannelMenu({
     <ContextMenu>
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
       <DropdownMenuContent className="w-65" data-design="sidebar-channel-menu">
+        <ConversationOpenItems conversationId={conversation.id} />
         <ChannelMenuItem
           icon={<InfoIcon />}
           label="Channel details"

@@ -40,11 +40,40 @@ const snapshot = () => {
   return cache;
 };
 
+type TabMove = (from: string, to: string | null) => void;
+const moveListeners = new Set<TabMove>();
+
+/* Tells state that belongs to a tab (its split panes) when the tab becomes
+   another place in the same slot, or closes (to is null). */
+export const watchTabMoves = (listener: TabMove) => {
+  moveListeners.add(listener);
+  return () => {
+    moveListeners.delete(listener);
+  };
+};
+
+const reportMoves = (before: readonly OpenTab[], after: readonly OpenTab[]) => {
+  const kept = new Set(after.map((tab) => tab.id));
+  const known = new Set(before.map((tab) => tab.id));
+  before.forEach((tab, index) => {
+    if (kept.has(tab.id)) {
+      return;
+    }
+    const next = after[index];
+    const to = next !== undefined && !known.has(next.id) ? next.id : null;
+    for (const listener of moveListeners) {
+      listener(tab.id, to);
+    }
+  });
+};
+
 const write = (tabs: readonly OpenTab[]) => {
   if (tabs === cache) {
     return;
   }
+  const before = cache ?? [];
   cache = tabs;
+  reportMoves(before, tabs);
   if (persisting) {
     stored.write(tabs);
   }

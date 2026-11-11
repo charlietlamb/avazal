@@ -11,7 +11,6 @@ import {
 } from "../chat";
 
 const CONVERSATION_URL = /conversation=chcv_/;
-const THREAD_URL = /thread=/;
 const STAMP = Date.now();
 const LATER_ROW = /^Later/;
 const REPLIES_URL = /\/replies(\?|$)/;
@@ -51,8 +50,8 @@ test("a thread opens beside the channel and takes a reply", async ({
   await message(page, "Northwind signed page is live")
     .getByRole("link", { name: "3 replies" })
     .click();
-  await expect(page).toHaveURL(THREAD_URL);
   const pane = threadPane(page);
+  await expect(pane).toBeVisible();
   await expect(message(pane, "Northwind signed page is live")).toBeVisible();
   await expect(
     message(pane, "Looks good. I'll wire the metrics into the dashboard today.")

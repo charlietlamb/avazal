@@ -3,6 +3,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
 import { useRef } from "react";
 import { rowKey } from "@/chat/composer/outbox/outbox";
@@ -35,6 +36,8 @@ import { ThreadFollowButton } from "@/components/chat/threads/thread-follow-butt
 import { ThreadSourceMark } from "@/components/chat/threads/thread-source-mark";
 import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/icons/app-icons";
+import { usePaneId } from "@/panes/pane-context";
+import { closePane } from "@/panes/pane-store";
 
 const threadTarget = (thread: ThreadPage, message: string | undefined) => {
   if (message === undefined) {
@@ -58,6 +61,7 @@ export function ThreadPane({
   readonly thread: ThreadPage;
 }) {
   const { members } = useChatDirectory();
+  const paneId = usePaneId();
   const pending = usePendingMessages(
     conversation.id,
     thread.root.id,
@@ -107,9 +111,19 @@ export function ThreadPane({
   useTypingClearsOnMessage(conversation.id, thread.root.id, thread.replies);
   return (
     <SidePane aria-label="Thread" className="relative" data-chat-dropzone="">
-      <SidePane.Header className="pl-2.5" size="pane">
+      {/* In a split pane this header is the pane's own: drag it to move the pane. */}
+      <SidePane.Header
+        className={cn(
+          "pl-2.5",
+          paneId !== null && "cursor-grab select-none active:cursor-grabbing"
+        )}
+        data-pane-drag={paneId ?? undefined}
+        size="pane"
+      >
         <ThreadSourceMark root={thread.root} />
-        <HeaderBar.Title>Thread</HeaderBar.Title>
+        <HeaderBar.Title data-pane-title={paneId === null ? undefined : ""}>
+          Thread
+        </HeaderBar.Title>
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-ink-subtle text-label">
           in
           <ConversationIcon
@@ -123,24 +137,36 @@ export function ThreadPane({
         {loading ? null : (
           <ThreadFollowButton conversation={conversation} root={thread.root} />
         )}
-        <IconButton
-          aria-label="Close thread"
-          className="[&_svg]:size-3.5"
-          nativeButton={false}
-          render={
-            <ChatLink
-              to={{
-                kind: "conversation",
-                conversationId: conversation.id,
-                threadId: null,
-              }}
-            />
-          }
-          size="lg"
-          variant="toolbar"
-        >
-          <CloseIcon />
-        </IconButton>
+        {paneId === null ? (
+          <IconButton
+            aria-label="Close thread"
+            className="[&_svg]:size-3.5"
+            nativeButton={false}
+            render={
+              <ChatLink
+                to={{
+                  kind: "conversation",
+                  conversationId: conversation.id,
+                  threadId: null,
+                }}
+              />
+            }
+            size="lg"
+            variant="toolbar"
+          >
+            <CloseIcon />
+          </IconButton>
+        ) : (
+          <IconButton
+            aria-label="Close thread"
+            className="[&_svg]:size-3.5"
+            onClick={() => closePane(paneId)}
+            size="lg"
+            variant="toolbar"
+          >
+            <CloseIcon />
+          </IconButton>
+        )}
       </SidePane.Header>
       {failure ? (
         <SidePane.Body className="p-5">

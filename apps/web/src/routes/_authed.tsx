@@ -19,6 +19,7 @@ import { usePrimaryInputKey } from "@/lib/input/use-primary-input-key";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
 import { PaneDrag } from "@/panes/drag/pane-drag";
+import { LinkMenu } from "@/panes/link-menu";
 import { PaneKeys } from "@/panes/pane-keys";
 import { MAIN_SCOPE } from "@/panes/pane-scopes";
 import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zone";
@@ -62,6 +63,7 @@ function WindowLayout() {
         <Outlet />
       </PaneScopeContext>
       <PaneKeys />
+      <LinkMenu />
       <PaneDrag />
       <AppCommandMenu />
     </>

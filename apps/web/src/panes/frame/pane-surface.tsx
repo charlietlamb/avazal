@@ -10,7 +10,7 @@ import { PaneHeader } from "@/panes/frame/pane-header";
 import { PaneIdContext } from "@/panes/pane-context";
 import { paneRouterFor } from "@/panes/pane-routers";
 import { paneScope } from "@/panes/pane-scopes";
-import { setPaneHref, useFocusedPane } from "@/panes/pane-store";
+import { isThreadHref, setPaneHref, useFocusedPane } from "@/panes/pane-store";
 
 /* One card: the pane header over the app's own routes on the pane's private history. */
 export function PaneSurface({
@@ -44,7 +44,8 @@ export function PaneSurface({
       <PaneScopeContext value={scope}>
         <PaneIdContext value={id}>
           <RouterContextProvider router={router}>
-            <PaneHeader id={id} />
+            {/* A thread pane's own header moves and closes it (Paper MP8). */}
+            {isThreadHref(href) ? null : <PaneHeader id={id} />}
             <div className="flex min-h-0 min-w-0 flex-1">
               <Matches />
             </div>

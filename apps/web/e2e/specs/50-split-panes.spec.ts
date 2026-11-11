@@ -1,5 +1,12 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { CHAT_STATE, openChat, prepareChat, sidebarLink } from "../chat";
+import {
+  CHAT_STATE,
+  message,
+  openChat,
+  prepareChat,
+  sidebarLink,
+  threadPane,
+} from "../chat";
 
 /* PANES_VIDEO=1 records each flow at real speed for review. */
 const RECORDING = Boolean(process.env.PANES_VIDEO);
@@ -346,4 +353,83 @@ test("narrow windows show one pane behind a switcher", async ({ page }) => {
   await expect(mainCard(page)).toBeVisible();
   await expect(pane(page, "eng")).toBeHidden();
   await pause(page);
+});
+
+const THREAD_URL = /thread=/;
+const LOOKS_GOOD =
+  "Looks good. I'll wire the metrics into the dashboard today.";
+
+const openThread = async (page: Page, scope: Locator) => {
+  await message(scope, "Northwind signed page is live")
+    .getByRole("link", { name: "3 replies" })
+    .click();
+  await expect(panes(page)).toHaveCount(1);
+  await expect(threadPane(page)).toContainText(LOOKS_GOOD);
+  await pause(page);
+};
+
+test("threads open in one pane on the right that the next thread reuses", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await openThread(page, mainCard(page));
+  await expect(page).not.toHaveURL(THREAD_URL);
+  await expect(mainCard(page)).toContainText("Message #design");
+  await expect(mainCard(page).getByRole("complementary")).toHaveCount(0);
+
+  const notes = message(mainCard(page), "Call notes attached");
+  await notes.hover();
+  await notes.getByRole("link", { name: "Reply to thread" }).click();
+  await expect(panes(page)).toHaveCount(1);
+  await expect(threadPane(page)).not.toContainText(LOOKS_GOOD);
+  await pause(page);
+
+  await threadPane(page).getByRole("button", { name: "Close thread" }).click();
+  await expect(panes(page)).toHaveCount(0);
+});
+
+test("a thread from the Activity preview opens beside Activity", async ({
+  page,
+}) => {
+  await openChat(page);
+  const main = mainCard(page);
+  await main
+    .getByRole("navigation", { name: "Activity", exact: true })
+    .getByRole("link", { name: "All" })
+    .click();
+  await main
+    .getByRole("navigation", { name: "Activity conversations" })
+    .getByRole("link", { name: "design" })
+    .click();
+  await expect(main).toContainText("Northwind signed page is live");
+  await pause(page);
+  await openThread(page, main);
+  await expect(
+    main.getByRole("navigation", { name: "Activity conversations" })
+  ).toBeVisible();
+  await expect(page).not.toHaveURL(THREAD_URL);
+});
+
+test("panes belong to their tab and right-click opens a tab or a pane", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await sidebarLink(page, "eng").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Open in new pane" }).click();
+  await expect(pane(page, "eng")).toBeVisible();
+  await pause(page);
+
+  await sidebarLink(page, "general").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Open in new tab" }).click();
+  await expect(mainCard(page)).toContainText("Message #general");
+  await expect(panes(page)).toHaveCount(0);
+  await pause(page);
+
+  await page
+    .locator("[data-tab-id]")
+    .filter({ hasText: "design" })
+    .locator("[data-tab-link]")
+    .click();
+  await expect(mainCard(page)).toContainText("Message #design");
+  expect(await titles(page)).toEqual(["eng"]);
 });

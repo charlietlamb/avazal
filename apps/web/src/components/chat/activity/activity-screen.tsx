@@ -2,6 +2,7 @@ import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { Kbd } from "@avazal/ui/components/kbd";
+import { cn } from "@avazal/ui/lib/utils";
 import { BellIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import {
@@ -26,6 +27,7 @@ import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { usePaneId } from "@/panes/pane-context";
 
 const EMPTY_COPY: Record<ShownActivityTab, string> = {
   unread: "Unread channels, DMs and apps show up here.",
@@ -69,6 +71,8 @@ export function ActivityScreen({
   });
   const open = rows.find((row) => row.conversation.id === openId) ?? null;
   const loading = data.sidebar.loading && rows.length === 0;
+  /* Paper MP8: in a split pane Activity is its list; rows open inside the pane. */
+  const inPane = usePaneId() !== null;
   return (
     <HomeScreen>
       <HomeHeader
@@ -77,15 +81,17 @@ export function ActivityScreen({
           <ActivityTabs
             active={tab}
             aside={
-              <Button
-                className="shrink-0 gap-1.5 px-2 text-ink-muted"
-                onClick={actions.markAllRead}
-                size="compact-md"
-                variant="ghost"
-              >
-                Mark all read
-                <Kbd>⇧E</Kbd>
-              </Button>
+              inPane ? null : (
+                <Button
+                  className="shrink-0 gap-1.5 px-2 text-ink-muted"
+                  onClick={actions.markAllRead}
+                  size="compact-md"
+                  variant="ghost"
+                >
+                  Mark all read
+                  <Kbd>⇧E</Kbd>
+                </Button>
+              )
             }
             countOf={(shown) => tabCount(shown, rows, scope)}
           />
@@ -104,7 +110,10 @@ export function ActivityScreen({
         <div className="flex min-h-0 flex-1">
           <nav
             aria-label="Activity conversations"
-            className="flex w-85 shrink-0 flex-col overflow-y-auto border-border border-r pt-2.5 pr-2 pb-4 pl-4 [scrollbar-gutter:stable]"
+            className={cn(
+              "flex shrink-0 flex-col overflow-y-auto pt-2.5 pr-2 pb-4 pl-4 [scrollbar-gutter:stable]",
+              inPane ? "flex-1" : "w-85 border-border border-r"
+            )}
           >
             {groups.map((group) => (
               <ActivityGroup
@@ -117,7 +126,7 @@ export function ActivityScreen({
               />
             ))}
           </nav>
-          {open === null ? null : (
+          {open === null || inPane ? null : (
             <ActivityPane
               content={conversationContent(data)}
               conversation={

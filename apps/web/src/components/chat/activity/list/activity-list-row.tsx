@@ -13,6 +13,7 @@ import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ChatLink } from "@/components/chat/chat-link";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
+import { usePaneId } from "@/panes/pane-context";
 
 export const ActivityListRow = memo(function ActivityListRow({
   active,
@@ -26,6 +27,7 @@ export const ActivityListRow = memo(function ActivityListRow({
   const { me, members, orgs } = useChatDirectory();
   const { dmAvatars } = useChatDisplay();
   const { conversation } = row;
+  const inPane = usePaneId() !== null;
   const unread = row.unread > 0 || row.mentions > 0;
   const companies = isDirect(conversation)
     ? rowExternalOrgs(row, members, orgsById(orgs))
@@ -41,11 +43,16 @@ export const ActivityListRow = memo(function ActivityListRow({
         )}
         render={
           <ChatLink
-            to={{
-              kind: "activity",
-              tab,
-              conversationId: conversation.id,
-            }}
+            to={
+              /* A pane has no room for the preview, so a row opens the conversation there. */
+              inPane
+                ? {
+                    kind: "conversation",
+                    conversationId: conversation.id,
+                    threadId: null,
+                  }
+                : { kind: "activity", tab, conversationId: conversation.id }
+            }
           />
         }
       >
