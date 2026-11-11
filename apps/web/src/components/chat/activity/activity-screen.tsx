@@ -61,9 +61,10 @@ export function ActivityScreen({
   const [folded, setFolded] = useState(FOLDED_BY_DEFAULT);
   const scope = { members, threaded: threadedConversations(data.threads.data) };
   const openId = openConversationId(tab, requested, rows, scope);
-  const groups = activityGroups(tab, rows, scope, openId);
+  const groups = activityGroups(tab, rows, scope);
   const actions = useActivityKeys({
     open: openId,
+    pinned: requested !== undefined,
     rows: shownRows(groups, folded),
     tab,
   });

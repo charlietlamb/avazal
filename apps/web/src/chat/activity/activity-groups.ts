@@ -100,15 +100,14 @@ const newestFirst = (left: SidebarRow, right: SidebarRow) =>
   (right.conversation.latestMessageAt?.getTime() ?? 0) -
   (left.conversation.latestMessageAt?.getTime() ?? 0);
 
-// The open conversation stays listed after it is read so the list doesn't jump.
+// A conversation leaves the list as soon as it is read; the pane keeps it open.
 export const activityGroups = (
   tab: ShownActivityTab,
   rows: readonly SidebarRow[],
-  scope: ActivityScope,
-  openId: ConversationId | null
+  scope: ActivityScope
 ): readonly ActivityGroup[] => {
   const listed = rows
-    .filter((row) => FILTERS[tab](row, scope) || row.conversation.id === openId)
+    .filter((row) => FILTERS[tab](row, scope))
     .toSorted(newestFirst);
   return ORDER.flatMap((kind) => {
     const grouped = listed.filter((row) => kindOf(row, scope.members) === kind);
@@ -134,7 +133,7 @@ export const openConversationId = (
   scope: ActivityScope
 ): ConversationId | null =>
   requested ??
-  shownRows(activityGroups(tab, rows, scope, null), FOLDED_BY_DEFAULT)[0]
+  shownRows(activityGroups(tab, rows, scope), FOLDED_BY_DEFAULT)[0]
     ?.conversation.id ??
   null;
 

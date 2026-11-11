@@ -71,7 +71,7 @@ const names = (list: readonly SidebarRow[]) =>
   list.map((entry) => entry.conversation.name);
 
 const grouped = (tab: Parameters<typeof activityGroups>[0]) =>
-  activityGroups(tab, rows, scope, null).map((group) => [
+  activityGroups(tab, rows, scope).map((group) => [
     group.kind,
     names(group.rows),
   ]);
@@ -93,16 +93,14 @@ describe("activityGroups", () => {
     expect(grouped("all")).toContainEqual(["channels", ["general", "quiet"]]);
   });
 
-  test("keeps the open conversation listed once it is read", () => {
-    const quiet = ConversationId.make("chcv_quiet");
-    expect(
-      names(
-        shownRows(
-          activityGroups("unread", rows, scope, quiet),
-          FOLDED_BY_DEFAULT
-        )
-      )
-    ).toContain("quiet");
+  test("drops a conversation once it is read, except on All", () => {
+    const read = rows.map((entry) =>
+      entry.conversation.name === "general" ? { ...entry, unread: 0 } : entry
+    );
+    const listed = (tab: Parameters<typeof activityGroups>[0]) =>
+      names(shownRows(activityGroups(tab, read, scope), FOLDED_BY_DEFAULT));
+    expect(listed("unread")).not.toContain("general");
+    expect(listed("all")).toContain("general");
   });
 
   test("counts conversations per tab, leaving muted out of unread", () => {
@@ -115,7 +113,7 @@ describe("activityGroups", () => {
     const open = openConversationId("unread", undefined, rows, scope);
     expect(open).toBe(ConversationId.make("chcv_ext-northwind"));
     const shown = shownRows(
-      activityGroups("unread", rows, scope, open),
+      activityGroups("unread", rows, scope),
       FOLDED_BY_DEFAULT
     );
     expect(neighbourOf(shown, open, 1)).toBe(ConversationId.make("chcv_maya"));

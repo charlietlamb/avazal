@@ -2,6 +2,7 @@ import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { isUnreadRow, neighbourOf } from "@/chat/activity/activity-groups";
 import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
@@ -16,10 +17,12 @@ export interface ActivityActions {
 
 export function useActivityKeys({
   open,
+  pinned,
   rows,
   tab,
 }: {
   readonly open: ConversationId | null;
+  readonly pinned: boolean;
   readonly rows: readonly SidebarRow[];
   readonly tab: ShownActivityTab;
 }): ActivityActions {
@@ -31,6 +34,20 @@ export function useActivityKeys({
       markConversationRead({ conversationId, workspaceId });
     }
   };
+  // Pin the auto-picked row in the URL so reading it (which unlists it) keeps the pane on it.
+  useEffect(() => {
+    if (!pinned && open !== null) {
+      navigate({
+        to: ".",
+        search: patchChatSearch({
+          kind: "activity",
+          tab,
+          conversationId: open,
+        }),
+        replace: true,
+      }).catch(() => undefined);
+    }
+  }, [pinned, open, tab, navigate]);
   const step = (by: 1 | -1) => {
     const next = neighbourOf(rows, open, by);
     if (next !== null) {
