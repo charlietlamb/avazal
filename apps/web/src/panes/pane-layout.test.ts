@@ -177,9 +177,18 @@ describe("pane layout", () => {
         movePane(above, "a", { kind: "stack", column: MAIN_COLUMN, index: 2 })
       )
     ).toEqual([["main", "a"], ["b"]]);
-    expect(movePane(layout, MAIN_PANE, { kind: "column", index: 3 })).toBe(
-      layout
-    );
+  });
+
+  test("the main card moves like any pane", () => {
+    const layout = build(["a"], ["b"]);
+    expect(
+      shape(movePane(layout, MAIN_PANE, { kind: "column", index: 3 }))
+    ).toEqual([["a"], ["b"], ["main"]]);
+    expect(
+      shape(
+        movePane(layout, MAIN_PANE, { kind: "stack", column: "col1", index: 1 })
+      )
+    ).toEqual([["a"], ["b", "main"]]);
   });
 
   test("moving within a column reorders it", () => {

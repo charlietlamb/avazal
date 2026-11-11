@@ -629,8 +629,19 @@ test("the main card wears the pane header and closing it hands main to the next 
       1
     );
   }
-  await expect(main.locator("[data-pane-drag]")).toHaveCount(0);
   await pause(page);
+
+  const eng = await pane(page, "eng").boundingBox();
+  await startDrag(page, await center(main.locator("[data-pane-drag]")), {
+    x: (eng?.x ?? 0) + (eng?.width ?? 0) - 30,
+    y: (eng?.y ?? 0) + (eng?.height ?? 0) / 2,
+  });
+  await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "column");
+  await finishDrag(page);
+  await expect
+    .poll(async () => (await mainCard(page).boundingBox())?.x ?? 0)
+    .toBeGreaterThanOrEqual(await right(pane(page, "eng")));
+  await expect(main).toContainText("Message #design");
 
   await main.getByRole("button", { name: "Close pane" }).click();
   await expect(panes(page)).toHaveCount(0);

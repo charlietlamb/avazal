@@ -2,12 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { LinkTarget } from "@/chat/connect/provider-links";
 import { ChatSourceMark } from "@/components/chat/sources/chat-source-mark";
-import {
-  dragHandleOf,
-  PANE_DRAG,
-  PaneControls,
-  PaneNav,
-} from "@/panes/frame/pane-header";
+import { PANE_DRAG, PaneControls, PaneNav } from "@/panes/frame/pane-header";
 import { usePaneHeaderClaim } from "@/panes/pane-context";
 
 export interface HeaderSource {
@@ -28,10 +23,9 @@ export function ConversationBarRoot({
     <header
       className={cn(
         "@container/conversation-bar flex h-11 shrink-0 items-center gap-2 pr-3 pl-4.5",
-        pane !== null &&
-          cn(dragHandleOf(pane) && PANE_DRAG, "h-10 gap-1.5 pr-1.5 pl-2")
+        pane !== null && cn(PANE_DRAG, "h-10 gap-1.5 pr-1.5 pl-2")
       )}
-      data-pane-drag={dragHandleOf(pane)}
+      data-pane-drag={pane ?? undefined}
     >
       {pane === null ? null : <PaneNav />}
       <ChatSourceMark

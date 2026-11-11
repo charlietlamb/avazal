@@ -12,6 +12,7 @@ import { tabLineAt } from "@/panes/drag/tab-target";
 import { movePaneToTab } from "@/panes/open-in-new-tab";
 import { type DropHit, dropAt } from "@/panes/pane-drop";
 import {
+  MAIN_PANE,
   movePane as moveIn,
   type PaneRoom,
   sameShape,
@@ -45,7 +46,7 @@ const track = (source: DragSource, x: number, y: number): PaneDragState => {
         : dropAt(geometry, x, y, { canColumn: room === "open" });
     return { source, x, y, hit, room: hit === null ? room : "open" };
   }
-  const tab = tabLineAt(x, y);
+  const tab = source.pane === MAIN_PANE ? null : tabLineAt(x, y);
   if (tab !== null) {
     return {
       source,

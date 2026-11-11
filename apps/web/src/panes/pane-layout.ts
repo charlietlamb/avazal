@@ -30,8 +30,7 @@ export const MAX_PANES = 3;
 
 export const MAIN_PANE = "main";
 
-/* The main card's column. Panes land left of, right of, above or below the
-   main card, but it never moves itself, so its content never remounts. */
+/* The main card's column until the card is moved into another. */
 export const MAIN_COLUMN = "main-column";
 
 /* The main surface starts wider than the panes beside it (Paper MP1: 460 vs 330). */
@@ -133,7 +132,7 @@ export const insertPane = (
   drop: PaneDrop,
   columnId = newId("col")
 ): PaneLayout => {
-  const layout = withMain(given);
+  const layout = pane.id === MAIN_PANE ? given : withMain(given);
   const target =
     drop.kind === "stack"
       ? layout.columns.find((column) => column.id === drop.column)
@@ -222,7 +221,7 @@ export const movePane = (
   columnId = newId("col")
 ): PaneLayout => {
   const layout = withMain(given);
-  const at = id === MAIN_PANE ? null : locatePane(layout, id);
+  const at = locatePane(layout, id);
   if (at === null) {
     return given;
   }
