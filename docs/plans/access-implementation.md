@@ -101,5 +101,7 @@ One poteto agent per step, run in order on `desktop`. Each must pass lint, typec
 
 ### A5
 
+Superseded by [agent-access.md](agent-access.md) E1 and E2.
+
 - Scope: API keys, `agentFromKey`, `agent: manage` endpoint
 - Done when: Agent capped by its member and scopes. Key stops working when its owner leaves.
