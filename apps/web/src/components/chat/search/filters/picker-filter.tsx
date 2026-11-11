@@ -18,12 +18,14 @@ export interface PickerOption<Id extends string> {
 }
 
 export function PickerFilter<Id extends string>({
+  empty,
   label,
   onChange,
   options,
   placeholder,
   value,
 }: {
+  readonly empty: string;
   readonly label: string;
   readonly onChange: (id: Id | null) => void;
   readonly options: readonly PickerOption<Id>[];
@@ -46,10 +48,11 @@ export function PickerFilter<Id extends string>({
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <FilterChip
+        empty={empty}
         label={label}
         onClear={() => onChange(null)}
         trigger={PopoverTrigger}
-        value={value === null ? null : (picked?.label ?? "…")}
+        value={value === null ? null : `${label} ${picked?.label ?? "…"}`}
       />
       <PopoverContent align="start" className="flex w-60 flex-col p-1">
         <input

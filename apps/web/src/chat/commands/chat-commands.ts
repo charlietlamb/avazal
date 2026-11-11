@@ -49,7 +49,7 @@ const CHAT_COMMANDS = {
   "chat.search": {
     label: "Search",
     group: "Navigate",
-    view: { kind: "search", query: "", type: "messages" },
+    view: { kind: "search", query: "", type: "all" },
   },
   "chat.newMessage": {
     desktopKeys: "mod+n",

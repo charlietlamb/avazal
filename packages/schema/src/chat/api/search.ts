@@ -6,6 +6,7 @@ import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
 import { ChatFile, ChatMessage } from "../messages/message";
 
 export const SearchType = Schema.Literal(
+  "all",
   "messages",
   "dms",
   "files",
@@ -26,7 +27,7 @@ const DateParam = Schema.Date;
 export const SearchParams = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   q: Schema.String,
-  type: Schema.optionalWith(SearchType, { default: () => "messages" }),
+  type: Schema.optionalWith(SearchType, { default: () => "all" }),
   in: Schema.optional(ConversationId),
   from: Schema.optional(ExternalId),
   after: Schema.optional(DateParam),

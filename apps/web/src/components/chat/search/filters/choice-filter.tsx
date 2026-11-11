@@ -7,12 +7,14 @@ import { ChoiceItem } from "@/components/chat/search/filters/choice-item";
 import { FilterChip } from "@/components/chat/search/filters/filter-chip";
 
 export function ChoiceFilter<Value extends string>({
+  empty,
   label,
   labels,
   onChange,
   options,
   value,
 }: {
+  readonly empty: string;
   readonly label: string;
   readonly labels: Readonly<Record<Value, string>>;
   readonly onChange: (value: Value | null) => void;
@@ -22,6 +24,7 @@ export function ChoiceFilter<Value extends string>({
   return (
     <DropdownMenu>
       <FilterChip
+        empty={empty}
         label={label}
         onClear={() => onChange(null)}
         trigger={DropdownMenuTrigger}

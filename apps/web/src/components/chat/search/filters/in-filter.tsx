@@ -49,6 +49,7 @@ export function InFilter({
     });
   return (
     <PickerFilter
+      empty="Anywhere"
       label="In"
       onChange={onChange}
       options={options}
