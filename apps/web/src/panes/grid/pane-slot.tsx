@@ -49,7 +49,7 @@ export function PaneSlot({
   return (
     <div
       className={cn(
-        "flex min-h-0 min-w-0 in-data-resizing:transition-none transition-[flex-grow,min-width,min-height] duration-200 ease-out motion-reduce:transition-none",
+        "flex min-h-0 min-w-0 outline-none in-data-resizing:transition-none transition-[flex-grow,min-width,min-height] duration-200 ease-out motion-reduce:transition-none",
         className
       )}
       data-pane-card={focusId ?? undefined}

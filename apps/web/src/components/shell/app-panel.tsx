@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
 import {
   PANEL_ALONE,
+  PANEL_FOCUSED,
   PANEL_JOINED,
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
@@ -58,7 +59,7 @@ export function AppPanel({
               PANEL_SURFACE,
               "min-w-0 flex-col transition-[border-color] duration-150",
               joined ? PANEL_JOINED : PANEL_ALONE,
-              split && focused && "border-line-strong"
+              split && focused && PANEL_FOCUSED
             )}
           >
             <div

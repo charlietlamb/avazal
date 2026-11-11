@@ -14,3 +14,6 @@ export const PANEL_JOINED =
   "-ml-(--radius-panel) border-l-transparent pl-[calc(var(--radius-panel)-0.5px)]";
 
 export const PANEL_ALONE = "shadow-panel";
+
+/* The focused card in a split: its own rounded hairline in the foreground tone. */
+export const PANEL_FOCUSED = "border-foreground/45";

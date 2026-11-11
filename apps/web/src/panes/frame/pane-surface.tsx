@@ -4,6 +4,7 @@ import { Matches, RouterContextProvider } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   PANEL_ALONE,
+  PANEL_FOCUSED,
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
 import { PaneHeader } from "@/panes/frame/pane-header";
@@ -42,7 +43,7 @@ export function PaneSurface({
         PANEL_SURFACE,
         PANEL_ALONE,
         "min-w-0 flex-col transition-[border-color] duration-150",
-        focused && "border-line-strong"
+        focused && PANEL_FOCUSED
       )}
       data-pane-surface={id}
     >
