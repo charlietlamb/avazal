@@ -9,6 +9,7 @@ import {
 } from "@avazal/schema/desktop/bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
+import { apiKey } from "@better-auth/api-key";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { electron } from "@better-auth/electron";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
@@ -30,6 +31,7 @@ import {
   Schema,
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
+import { AGENT_KEY_PATHS, agentKeyOptions } from "./agents/agent-key-options";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import {
   CHAT_PROVIDER_IDS,
@@ -154,6 +156,7 @@ const makeAuth = Effect.gen(function* () {
       `${DESKTOP_SCHEME}:/`,
       `${DEV_DESKTOP_SCHEME}:/`,
     ],
+    disabledPaths: [...AGENT_KEY_PATHS],
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
       cookiePrefix: "avazal",
@@ -272,6 +275,7 @@ const makeAuth = Effect.gen(function* () {
       }),
       membershipPlugin(memberLifecycle),
       multiSession(),
+      apiKey(agentKeyOptions),
       rememberDeviceSession(),
       electron({
         cookiePrefix: "avazal",

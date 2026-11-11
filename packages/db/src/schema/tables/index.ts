@@ -3,6 +3,7 @@ export * from "../ai/smart-label-assignments";
 export * from "../ai/smart-label-overrides";
 export * from "../ai/smart-labels";
 export * from "../auth/accounts";
+export * from "../auth/api-keys";
 export * from "../auth/invitations";
 export * from "../auth/member-departures";
 export * from "../auth/member-settings";

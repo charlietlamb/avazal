@@ -56,6 +56,12 @@ export const THREAD_DETAILS_LIMIT = 25;
 export const ThreadDetails = Schema.Array(ThreadDetail);
 export type ThreadDetails = typeof ThreadDetails.Type;
 
+export const ThreadKey = Schema.Struct({
+  lastMessageAt: Schema.Date,
+  id: Schema.String,
+});
+export type ThreadKey = typeof ThreadKey.Type;
+
 export class InboxApi extends HttpApiGroup.make("inbox")
   .add(
     HttpApiEndpoint.get("threads", "/v1/mail/threads")
@@ -68,6 +74,7 @@ export class InboxApi extends HttpApiGroup.make("inbox")
             Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
             { default: () => 100 }
           ),
+          after: Schema.optional(Schema.parseJson(ThreadKey)),
         })
       )
       .addSuccess(InboxPage)

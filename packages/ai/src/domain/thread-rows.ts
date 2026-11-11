@@ -9,6 +9,7 @@ import type {
   ThreadDraftSummary,
   ThreadRow,
 } from "@avazal/schema/mail/ai";
+import type { ThreadKey } from "@avazal/schema/mail/api/inbox";
 import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import { displayName } from "./address";
 import { threadTab } from "./labels/tabs";
@@ -79,6 +80,7 @@ export const shownThreadRow = (facts: ThreadFacts, now: Date) =>
   toThreadRow({ ...facts, override: SKIPPED_AS }, now);
 
 export interface InboxView {
+  readonly after?: ThreadKey;
   readonly folder: Folder | undefined;
   readonly label: SmartLabelId | undefined;
   readonly limit: number;
@@ -116,6 +118,22 @@ const inView = (view: InboxView) => (row: ThreadRow) => {
   return view.tab === "all" || row.tab === view.tab;
 };
 
+/* Rows arrive ordered by lastMessageAt descending, then id: the keyset `after` walks that order. */
+const isAfter = (key: ThreadKey) => (row: ThreadRow) => {
+  const at = row.lastMessageAt.getTime();
+  const keyAt = key.lastMessageAt.getTime();
+  return at < keyAt || (at === keyAt && row.id > key.id);
+};
+
+export const threadsInView = (
+  rows: readonly ThreadRow[],
+  view: InboxView
+): readonly ThreadRow[] =>
+  (view.after === undefined ? rows : rows.filter(isAfter(view.after))).slice(
+    0,
+    view.limit
+  );
+
 export const inboxRows = (
   threads: readonly ThreadFacts[],
   now: Date,
@@ -150,6 +168,6 @@ export const inboxRows = (
     draftedThreads: rows.filter(hasOpenDraft).length,
     labelCounts: all.labelCounts,
     labelUnreadCounts: unread.labelCounts,
-    threads: rows.filter(inView(view)).slice(0, view.limit),
+    threads: threadsInView(rows.filter(inView(view)), view),
   };
 };

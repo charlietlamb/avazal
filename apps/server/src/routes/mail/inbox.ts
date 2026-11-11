@@ -25,6 +25,7 @@ export const InboxApiLive = HttpApiBuilder.group(
               label: urlParams.label,
               folder: urlParams.folder,
               limit: Math.min(urlParams.limit, MAX_THREADS),
+              after: urlParams.after,
             })
           ).pipe(Effect.withSpan("InboxApi.threads"))
         )

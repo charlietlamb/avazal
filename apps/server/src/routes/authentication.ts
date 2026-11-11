@@ -9,6 +9,7 @@ import {
 } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
+import { DelegatedMember } from "../public/delegated-member";
 
 const decodeUserId = Schema.decodeUnknownOption(UserId);
 const decodeOrganizationId = Schema.decodeUnknownOption(OrganizationId);
@@ -20,6 +21,10 @@ export const AuthenticationLive = Layer.effect(
     const membership = yield* Membership;
     const billing = yield* Billing;
     return Effect.gen(function* () {
+      const delegated = yield* Effect.serviceOption(DelegatedMember);
+      if (Option.isSome(delegated)) {
+        return delegated.value;
+      }
       const request = yield* HttpServerRequest.HttpServerRequest;
       const headers = new Headers(request.headers);
       const session = yield* Effect.promise(() =>

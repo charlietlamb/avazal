@@ -12,12 +12,14 @@
     "packages/*"
   ],
   "catalog": {
+    "@modelcontextprotocol/sdk": "1.30.0",
     "@aws-sdk/client-kms": "3.1152.0",
     "@namespacelabs/sdk": "1.5.2",
     "@aws-sdk/client-s3": "3.1152.0",
     "@aws-sdk/client-sqs": "3.1152.0",
     "@aws-sdk/s3-request-presigner": "3.1152.0",
     "@base-ui/react": "1.5.0",
+    "@better-auth/api-key": "1.6.33",
     "@better-auth/core": "1.6.33",
     "@better-auth/drizzle-adapter": "1.6.33",
     "@better-auth/electron": "1.6.33",
