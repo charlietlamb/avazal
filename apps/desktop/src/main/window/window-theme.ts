@@ -5,7 +5,7 @@ import { Either } from "effect";
 import { app, BrowserWindow, nativeTheme } from "electron";
 import { readWindowTheme } from "./window-state";
 
-const BACKGROUND = { dark: "#0a0a0b", light: "#f8fafc" };
+const BACKGROUND = { dark: "#010409", light: "#f8fafc" };
 
 const themeFile = () => join(app.getPath("userData"), "window-theme.json");
 

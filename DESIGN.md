@@ -47,7 +47,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `fill-footer` | The reader's shortcut footer. |
 | `fill-fold` | The fold row in long threads. |
 | `rail` | The line between collapsed messages. |
-| `menu` | Every menu and the command menu surface (`#1c1c1f` in dark, Paper R02–R08). |
+| `menu` | Every menu and the command menu surface (`#1c2128` in dark, `#1c1c1f` in Midnight, Paper R02–R08). |
 | `menu-selected` | Highlighted menu item (6% in dark). |
 | `palette-band`, `palette-band-edge` | The command menu input and footer bands and their edges. |
 | `palette-selected` | The highlighted command menu row and active app tab. |

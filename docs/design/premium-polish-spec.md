@@ -56,7 +56,7 @@ This pass refines the identity Avazal already has; it is not a new look. Brand b
 `packages/ui/src/styles/theme.css`. Paper tokens `--pp-*` hold the proposed colour values.
 
 - **Light:** `ink #17171a`, `ink-body #2a2a2f`, `ink-secondary #3f3f46`, `ink-muted #6b6b73`, `ink-faint #8e8e96`, `ink-subtle #ababb2`, `ink-ghost #d4d4d8`, `icon #85858d`, `background #f7f7f8`. `selected` and `menu-selected` are `rgb(0 0 0 / 5.5%)`, `alpha-4` 3.5%, `chip` 4.5%, `border-line` 14% (0.5px), `border-subtle` 9% (0.5px), `ring-line` 11% (1px), and `tab` is transparent.
-- **Dark:** `ink #ededef`, `ink-secondary #bebec3`, `ink-faint #7c7c83`, `ink-subtle #63636a`, `icon #8f8f96`. `selected` is 7%, `border-line` 12% (0.5px), `border-subtle` 8% (0.5px), and `tab` is transparent. `fill-card` is removed. Grounds stay `0a0a0b`, `131314` and `1c1c1f`.
+- **Dark:** `ink #ededef`, `ink-secondary #bebec3`, `ink-faint #7c7c83`, `ink-subtle #63636a`, `icon #8f8f96`. `selected` is 7%, `border-line` 12% (0.5px), `border-subtle` 8% (0.5px), and `tab` is transparent. `fill-card` is removed. Grounds are GitHub dark: `010409`, `0d1117`, `151b23` and `1c2128`. The old `0a0a0b`, `131314` and `1c1c1f` grounds live on as the Midnight theme.
 - **Radius:** `2xs` and `xs` become 4, `item` 6 and `control` 8.
 - **Type:** `lead`, `subject` and `heading` collapse to 20. `tracking-control` becomes 0. A new `.tabular` utility is added.
 - **Motion:** the default goes 200ms → 120ms. New durations: hover-in 0, hover-out 120, popover 140 in and 90 out, palette 160, pane 220.
