@@ -20,7 +20,14 @@ export function SidebarRowLeading({
   readonly speaker: Speaker | null;
 }) {
   if (speaker === null) {
-    return <ChannelRowIcon conversation={conversation} />;
+    return org === null ? (
+      <ChannelRowIcon conversation={conversation} />
+    ) : (
+      <OrgIcon
+        className="size-3.5 shrink-0 rounded-xs text-4xs leading-2.5"
+        org={org}
+      />
+    );
   }
   if (!avatars) {
     return (

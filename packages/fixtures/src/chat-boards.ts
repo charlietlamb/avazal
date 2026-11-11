@@ -57,6 +57,35 @@ const LOGOS = {
   sazabi: "/dev/logos/sazabi.png",
 } as const;
 
+const PARTNERS = [
+  {
+    org: "E0STRIPE",
+    name: "Stripe",
+    domain: "stripe.com",
+    contact: ["U0LENA", "Lena Fischer", "Partner manager"],
+    line: "Billing migration plan is in the doc, have a look when you can.",
+    minutesAgo: 90,
+  },
+  {
+    org: "E0VERCEL",
+    name: "Vercel",
+    domain: "vercel.com",
+    contact: ["U0JAMES", "James Park", "Solutions engineer"],
+    line: "Edge config is rolled out to your preview projects.",
+    minutesAgo: 240,
+  },
+  {
+    org: "E0LINEAR",
+    name: "Linear",
+    domain: "linear.app",
+    contact: ["U0NOOR", "Noor Khalil", "Customer success"],
+    line: "Sync for the triage view ships next week.",
+    minutesAgo: 60 * 26,
+  },
+] as const;
+
+const partnerSlug = (name: string) => name.toLowerCase();
+
 export const AUTUMN_BILLING = app("A0AUTUMNBILL", "Autumn Billing", {
   iconEmoji: ":autumn:",
   memberId: id("U0AUTUMNBILL"),
@@ -498,6 +527,13 @@ export const chatBoard = (now: Date): ChatBoard => {
         iconUrl: null,
         isHome: false,
       },
+      ...PARTNERS.map((partner) => ({
+        externalId: id(partner.org),
+        name: partner.name,
+        domain: partner.domain,
+        iconUrl: `/dev/logos/${partnerSlug(partner.name)}.png`,
+        isHome: false,
+      })),
     ],
     members: [
       person(MEMBERS.charlie, "Charlie Lamb", "Founder", { admin: true }),
@@ -519,6 +555,12 @@ export const chatBoard = (now: Date): ChatBoard => {
         email: "ana@northwind.vc",
         timeZone: "Europe/Madrid",
       }),
+      ...PARTNERS.map(({ contact: [memberId, name, title], domain, org }) =>
+        person(memberId, name, title, {
+          orgExternalId: id(org),
+          email: `${name.split(" ")[0]?.toLowerCase()}@${domain}`,
+        })
+      ),
       {
         ...appMember("U0AUTUMNBILL", "Autumn Billing"),
         avatarUrl: LOGOS.autumn,
@@ -647,6 +689,29 @@ export const chatBoard = (now: Date): ChatBoard => {
           messages: [...northwind, ...northwindHuddle(clock)],
         }
       ),
+      ...PARTNERS.map((partner) => {
+        const messages = [
+          say(
+            clock.minutesAgo(partner.minutesAgo),
+            by(partner.contact[0]),
+            plain(partner.line)
+          ),
+        ];
+        return conversation(
+          {
+            externalId: id(`C0${partnerSlug(partner.name).toUpperCase()}`),
+            kind: "channel",
+            name: `ext-${partnerSlug(partner.name)}`,
+            shared: "external",
+            purpose: `Autumn and ${partner.name}`,
+          },
+          {
+            memberIds: [MEMBERS.charlie, partner.contact[0]].map(id),
+            lastReadId: readThrough(messages),
+            messages,
+          }
+        );
+      }),
       dm(MEMBERS.maya, [
         say(
           clock.daysAgo(5, 30),
