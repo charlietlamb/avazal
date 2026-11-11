@@ -165,6 +165,12 @@ export const ingestFollowUps = Effect.gen(function* () {
           conversationId: next.conversationId,
           rootId: next.rootId,
         });
+      case "FetchReactions":
+        return Effect.asVoid(
+          firstSeeing(workspace, accounts, (session) =>
+            session.reactions(next.conversationId, next.messageId)
+          )
+        );
       case "ReconcileAll":
         return reconcileAll(workspace);
       case "RevokeMembers":

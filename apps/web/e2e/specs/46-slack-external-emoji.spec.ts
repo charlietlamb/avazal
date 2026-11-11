@@ -1,5 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { CHAT_STATE, chatSidebar, message, prepareChat } from "../chat";
+import {
+  CHAT_STATE,
+  chatSidebar,
+  message,
+  prepareChat,
+  threadPane,
+} from "../chat";
 import {
   disconnectSlack,
   linkSlack,
@@ -17,7 +23,11 @@ const SHORTCODE = `:${NAME}:`;
 const DISPLAY_URL = `https://emoji.slack-edge.com/T0PARTNER/${NAME}/4f2a9c.png`;
 const LEAD = "Partner says hi";
 const REACTED = "Partner reacted to this";
+const THREAD_ROOT = "Partner thread root";
+const THREAD_REPLY = "Partner thread reply";
 const UNLISTED_REPLIES_WAIT_MS = 2 * SYNC_TIMEOUT_MS;
+// Well under the 60s unlisted conversations.replies budget the image used to wait on.
+const REACTION_IMAGE_WAIT_MS = 10_000;
 const BUFO = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="18" r="13" fill="#6ab04c"/><circle cx="10" cy="10" r="5" fill="#fff"/><circle cx="22" cy="10" r="5" fill="#fff"/><circle cx="10" cy="10" r="2.4" fill="#222"/><circle cx="22" cy="10" r="2.4" fill="#222"/><path d="M9 22 Q16 27 23 22" stroke="#222" stroke-width="1.6" fill="none"/></svg>`;
 
 let workspaceId = "";
@@ -130,7 +140,7 @@ test("Slack Connect custom emoji reactions render as their image", async ({
   await expect(pill.locator(`img[alt="${SHORTCODE}"]`)).toHaveAttribute(
     "src",
     DISPLAY_URL,
-    { timeout: UNLISTED_REPLIES_WAIT_MS }
+    { timeout: REACTION_IMAGE_WAIT_MS }
   );
   await expect(pill.locator(`img[alt="${SHORTCODE}"]`)).toHaveJSProperty(
     "naturalWidth",
@@ -139,5 +149,43 @@ test("Slack Connect custom emoji reactions render as their image", async ({
   await pill.hover();
   await page.screenshot({
     path: test.info().outputPath("external-emoji-reaction.png"),
+  });
+});
+
+test("Slack Connect custom emoji reactions on a thread reply render as their image", async ({
+  page,
+}) => {
+  await openPartner(page);
+  const root = await slackControl<{ ts: string }>("/post", {
+    channel: PARTNER_CHANNEL,
+    user: SLACK.bob,
+    text: THREAD_ROOT,
+  });
+  const { ts } = await slackControl<{ ts: string }>("/post", {
+    channel: PARTNER_CHANNEL,
+    user: SLACK.bob,
+    text: THREAD_REPLY,
+    threadTs: root.ts,
+  });
+  await message(page, THREAD_ROOT)
+    .getByRole("link", { name: "1 reply" })
+    .click({ timeout: UNLISTED_REPLIES_WAIT_MS });
+  const reply = message(threadPane(page), THREAD_REPLY);
+  await expect(reply).toBeVisible({ timeout: UNLISTED_REPLIES_WAIT_MS });
+  await slackControl("/react", {
+    channel: PARTNER_CHANNEL,
+    ts,
+    name: NAME,
+    user: SLACK.bob,
+    url: DISPLAY_URL,
+  });
+  const pill = reply.getByRole("button", { name: `${SHORTCODE} 1` });
+  await expect(pill.locator(`img[alt="${SHORTCODE}"]`)).toHaveAttribute(
+    "src",
+    DISPLAY_URL,
+    { timeout: REACTION_IMAGE_WAIT_MS }
+  );
+  await page.screenshot({
+    path: test.info().outputPath("external-emoji-thread-reaction.png"),
   });
 });

@@ -78,6 +78,7 @@ export const makeSandboxSession =
       conversationInfo: () => Effect.succeed(empty),
       history: () => Effect.succeed(empty),
       replies: () => Effect.succeed(empty),
+      reactions: () => Effect.succeed(empty),
       listMembers: () => Effect.succeed(empty),
       memberInfo: () => Effect.succeed(empty),
       listEmoji: () => Effect.succeed(empty),

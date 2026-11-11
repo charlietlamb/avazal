@@ -15,6 +15,7 @@ import {
   Permalink,
   PostedMessage,
   PresenceInfo,
+  ReactionsGet,
   ScheduledList,
   ScheduledPost,
   SearchMessages,
@@ -103,6 +104,11 @@ describe("Slack fake responses", () => {
           method: "conversations.replies",
           params: { channel: GENERAL, ts },
           schema: MessagePage,
+        },
+        {
+          method: "reactions.get",
+          params: { channel: GENERAL, timestamp: ts, full: "true" },
+          schema: ReactionsGet,
         },
         {
           method: "conversations.members",
