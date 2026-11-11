@@ -6,9 +6,7 @@ import {
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { type ComponentProps, useEffect, useEffectEvent } from "react";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
-import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
 import { desktop } from "@/lib/desktop/desktop";
-import { handledElsewhere } from "@/lib/input/owns-its-keys";
 import { shellCommandFor } from "@/mail/commands/keymap";
 import { useShownBlankTab } from "@/tabs/store/tab-store";
 
@@ -16,18 +14,15 @@ const SIDEBAR_TOGGLE = "sidebar.toggle";
 
 function SidebarShortcut(): null {
   const { toggleSidebar } = useSidebar();
-  const commandMenuOpen = useCommandMenuOpen();
 
-  const toggle = useEffectEvent((): boolean => {
-    if (commandMenuOpen) {
-      return false;
-    }
+  const toggle = useEffectEvent((): true => {
     toggleSidebar();
     return true;
   });
 
   useKeymap((event) => shellCommandFor(event) === SIDEBAR_TOGGLE && toggle(), {
-    ignore: handledElsewhere,
+    capture: true,
+    stop: true,
   });
 
   useEffect(

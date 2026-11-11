@@ -127,6 +127,24 @@ test("a message sent offline waits and sends once the connection is back", async
   );
 });
 
+test("⌘B toggles the sidebar from the composer and the command menu", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  const box = composer(page, "Message #design");
+  await expect(box).toBeFocused();
+  const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await expect(box).toBeFocused();
+  await expect(box.locator("b, strong")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+});
+
 test("jumping to a channel with ⌘K focuses its composer", async ({ page }) => {
   await openChat(page);
   await sidebarLink(page, "design").click();

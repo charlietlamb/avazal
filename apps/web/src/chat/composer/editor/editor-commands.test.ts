@@ -44,8 +44,8 @@ const select = (document: Document, node: Node, start: number, end: number) => {
 
 describe("formatShortcut", () => {
   test.each<[ReturnType<typeof key>, boolean, FormatCommand]>([
-    [key("KeyB", { metaKey: true }), true, "bold"],
-    [key("KeyB", { ctrlKey: true }), false, "bold"],
+    [key("KeyI", { metaKey: true }), true, "italic"],
+    [key("KeyI", { ctrlKey: true }), false, "italic"],
     [key("KeyX", { metaKey: true, shiftKey: true }), true, "strike"],
     [key("KeyC", { metaKey: true, shiftKey: true }), true, "code"],
     [
@@ -59,8 +59,12 @@ describe("formatShortcut", () => {
   });
 
   test("needs the platform's modifier", () => {
-    expect(formatShortcut(key("KeyB", { ctrlKey: true }), true)).toBeNull();
-    expect(formatShortcut(key("KeyB"), false)).toBeNull();
+    expect(formatShortcut(key("KeyI", { ctrlKey: true }), true)).toBeNull();
+    expect(formatShortcut(key("KeyI"), false)).toBeNull();
+  });
+
+  test("leaves ⌘B to the sidebar", () => {
+    expect(formatShortcut(key("KeyB", { metaKey: true }), true)).toBeNull();
   });
 });
 
