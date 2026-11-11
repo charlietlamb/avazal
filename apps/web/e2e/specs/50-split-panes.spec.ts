@@ -533,3 +533,39 @@ test("the Activity list and preview share a divider that remembers its width", a
   const restored = (await list.boundingBox())?.width ?? 0;
   expect(Math.abs(restored - after)).toBeLessThan(4);
 });
+
+test("split right and split down open the same place beside or under a pane", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await altOpen(page, "eng");
+  const split = async (side: string) => {
+    await pane(page, "eng")
+      .getByRole("button", { name: "Pane actions" })
+      .click();
+    await page.getByRole("menuitem", { name: side }).click();
+  };
+  await split("Split down");
+  await expect(panes(page)).toHaveCount(2);
+  const [top, bottom] = await panes(page).all();
+  const topBox = await top?.boundingBox();
+  const bottomBox = await bottom?.boundingBox();
+  expect(topBox?.y ?? 0).toBeLessThan(bottomBox?.y ?? 0);
+  expect(Math.abs((topBox?.x ?? 0) - (bottomBox?.x ?? 0))).toBeLessThan(2);
+  expect(await titles(page)).toEqual(["eng", "eng"]);
+  await pause(page);
+
+  await page
+    .getByRole("navigation", { name: "Open tabs" })
+    .locator("[data-tab-id]")
+    .filter({ hasText: "design" })
+    .click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Split right" }).click();
+  await expect(panes(page)).toHaveCount(3);
+  const main = await mainCard(page).boundingBox();
+  const copy = await pane(page, "design").boundingBox();
+  expect(
+    Math.abs((copy?.x ?? 0) - ((main?.x ?? 0) + (main?.width ?? 0)))
+  ).toBeLessThan(10);
+  await pause(page);
+});

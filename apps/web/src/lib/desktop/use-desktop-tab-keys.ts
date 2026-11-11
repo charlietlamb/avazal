@@ -8,7 +8,7 @@ import {
   type TabKeyAction,
 } from "@/lib/input/tab-keys";
 import { MAIN_PANE } from "@/panes/pane-layout";
-import { closePane, focusedPane } from "@/panes/pane-store";
+import { closePane, focusedPane, focusedRouter } from "@/panes/pane-store";
 import { useReopenTab } from "@/tabs/navigation/use-reopen-tab";
 import { useTabActions } from "@/tabs/navigation/use-tab-actions";
 
@@ -59,10 +59,11 @@ export function useDesktopTabKeys() {
 
   const run = (action: TabKeyAction): boolean => {
     if (action.kind === "history") {
+      const { history } = focusedRouter() ?? router;
       if (action.by === -1) {
-        router.history.back();
+        history.back();
       } else {
-        router.history.forward();
+        history.forward();
       }
       return true;
     }

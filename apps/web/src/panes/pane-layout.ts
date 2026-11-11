@@ -98,6 +98,32 @@ export const appendDrop = (layout: PaneLayout): PaneDrop => ({
   index: withMain(layout).columns.length,
 });
 
+export type SplitSide = "right" | "down";
+
+/* Paper MP6 Split right / Split down: a new column just right of the card, or
+   a new card just under it in its column. */
+export const splitDrop = (
+  given: PaneLayout,
+  id: string,
+  side: SplitSide
+): PaneDrop | null => {
+  const layout = withMain(given);
+  const index = layout.columns.findIndex((column) =>
+    column.panes.some((pane) => pane.id === id)
+  );
+  const column = layout.columns[index];
+  if (column === undefined) {
+    return null;
+  }
+  return side === "right"
+    ? { kind: "column", index: index + 1 }
+    : {
+        kind: "stack",
+        column: column.id,
+        index: column.panes.findIndex((pane) => pane.id === id) + 1,
+      };
+};
+
 const clamp = (index: number, length: number) =>
   Math.max(0, Math.min(index, length));
 

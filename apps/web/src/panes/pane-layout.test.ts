@@ -15,6 +15,7 @@ import {
   roomFor,
   sameShape,
   setPaneHref,
+  splitDrop,
   stepFocus,
   withMain,
 } from "@/panes/pane-layout";
@@ -98,6 +99,25 @@ describe("pane layout", () => {
       ["main"],
       ["b", "c"],
     ]);
+  });
+
+  test("split right and down land beside and under the card", () => {
+    const layout = build(["a", "b"], ["c"]);
+    const right = splitDrop(layout, "a", "right");
+    const down = splitDrop(layout, "a", "down");
+    expect(
+      shape(insertPane(layout, pane("x"), right ?? appendDrop(layout)))
+    ).toEqual([[MAIN_PANE], ["a", "b"], ["x"], ["c"]]);
+    expect(
+      shape(insertPane(layout, pane("x"), down ?? appendDrop(layout)))
+    ).toEqual([[MAIN_PANE], ["a", "x", "b"], ["c"]]);
+    const main = splitDrop(EMPTY_LAYOUT, MAIN_PANE, "down");
+    expect(
+      shape(
+        insertPane(EMPTY_LAYOUT, pane("x"), main ?? appendDrop(EMPTY_LAYOUT))
+      )
+    ).toEqual([[MAIN_PANE, "x"]]);
+    expect(splitDrop(layout, "missing", "right")).toBeNull();
   });
 
   test("the pane left after a close fills its column", () => {

@@ -11,9 +11,11 @@ import {
 import type { ReactNode } from "react";
 import { copyWithNotice } from "@/components/chat/feedback/chat-toasts";
 import type { TabView } from "@/components/tabs/tab-views";
+import { SplitItems } from "@/panes/frame/split-items";
 import { openTabInPane } from "@/panes/open-tab-in-pane";
+import { MAIN_PANE, splitDrop } from "@/panes/pane-layout";
 import { usePaneRoom } from "@/panes/pane-room";
-import { usePaneLayout } from "@/panes/pane-store";
+import { paneLayout, usePaneLayout } from "@/panes/pane-store";
 import type { TabActions } from "@/tabs/navigation/use-tab-actions";
 import { useTabHref } from "@/tabs/navigation/use-tab-href";
 import type { OpenTab } from "@/tabs/store/tab-schema";
@@ -71,6 +73,17 @@ export function TabContextMenu({
           {active ? "Open in a new pane" : "Move to a new pane"}
           <DropdownMenuShortcut>⌥Click</DropdownMenuShortcut>
         </DropdownMenuItem>
+        <SplitItems
+          href={href(tab)}
+          onSplit={(side) =>
+            openTabInPane(
+              tab.id,
+              href(tab),
+              splitDrop(paneLayout(), MAIN_PANE, side) ?? undefined
+            )
+          }
+        />
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={copyLink}>Copy link</DropdownMenuItem>
         {view.markRead === null ? null : (
           <DropdownMenuItem onClick={view.markRead}>

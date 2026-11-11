@@ -53,6 +53,7 @@ Decisions the boards carry:
 | Drag a tab, sidebar link or pane header into the grid | MP2·B insertion line: a vertical line for a new column, a horizontal one for a stack split. Every card, the main one included, has the same zones: top and bottom quarter stack above or below it, left and right half add a column on that side; 32px past the outer cards adds an edge column. With no width for another column, only stack splits are offered. Esc cancels. A background tab **moves**: its tab closes. The tab on screen is copied, since the grid belongs to it. The tab menu reads "Move to a new pane" for background tabs. | MP2·B |
 | Drag a pane header onto the tab strip | A brand insertion line after the last tab; letting go closes the pane and opens it as its own tab. The pane menu's **Move to new tab** does the same. | MP12 |
 | ⌘W | Closes the focused split pane; closes the tab only when the main view has focus. | MP6 |
+| ⌘[ / ⌘] | Back and forward in the focused pane's own history. | MP6 |
 | Settings, Calendar | Never a pane: not draggable into the grid, Open in new pane disabled, ⌥Click navigates normally. | Rules |
 
 ## Surfaces in a pane
@@ -74,7 +75,7 @@ Open question, not built: whether a pane showing an email should follow the sele
 
 ## Pane header menu (MP6)
 
-Built: Zoom pane / Restore layout (⌘⇧↵), Even out sizes, Open in main view, Move to new tab, Close pane, Close other panes. Every pane header shows the same pane glyph for this menu.
+Built: Split right (a new column just right of the card) and Split down (a new card under it), both opening the same place; the tab right-click menu has them too, splitting beside the main view. Zoom pane / Restore layout (⌘⇧↵), Even out sizes, Open in main view, Move to new tab, Close pane, Close other panes. Every pane header shows the same pane glyph for this menu.
 
 ## Data
 
@@ -85,7 +86,7 @@ Built: Zoom pane / Restore layout (⌘⇧↵), Even out sizes, Open in main view
 
 ## Gaps
 
-- MP6 draws Split right (⌘\\), Split down (⌘⇧\\) and Save layout…; none are built. Splitting is by drag only.
+- MP6 draws ⌘\\ and ⌘⇧\\ for Split right and Split down, but ⌘\\ already toggles the side pane, so the splits are menu-only. Save layout… is not built.
 - MP3 (⌘K open to the side) and MP5 (new empty pane) are not built; right-click and ⌥Click cover opening to the side.
 - The same conversation open in two panes shares its draft and read state.
 

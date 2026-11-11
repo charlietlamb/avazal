@@ -20,13 +20,19 @@ import {
   PaneLayout,
   panesOf,
   removePane,
+  type SplitSide,
   setPaneHref as setHrefIn,
   setWeights,
+  splitDrop,
   stepFocus,
   withMain,
 } from "@/panes/pane-layout";
 import { paneRoomOf } from "@/panes/pane-room";
-import { forgetPaneRouter, paneRouterFor } from "@/panes/pane-routers";
+import {
+  forgetPaneRouter,
+  mainRouter,
+  paneRouterFor,
+} from "@/panes/pane-routers";
 import type { OpenTab } from "@/tabs/store/tab-schema";
 import { watchTabMoves } from "@/tabs/store/tab-store";
 
@@ -147,6 +153,24 @@ export const openPane = (href: string, drop?: PaneDrop): string | null => {
   zoomedStore.set(null);
   focusPane(pane.id, true);
   return pane.id;
+};
+
+const hrefOf = (id: string) =>
+  id === MAIN_PANE
+    ? mainRouter()?.state.location.href
+    : locatePane(layoutStore.get(), id)?.pane.href;
+
+/* The same place again, beside or under the card it was split from. */
+export const splitPane = (id: string, side: SplitSide) => {
+  const href = hrefOf(id);
+  const drop = splitDrop(layoutStore.get(), id, side);
+  return href === undefined || drop === null ? null : openPane(href, drop);
+};
+
+/* The router behind the focused card, so ⌘[ and ⌘] go back where you are. */
+export const focusedRouter = () => {
+  const pane = locatePane(layoutStore.get(), focusedStore.get())?.pane;
+  return pane === undefined ? mainRouter() : paneRouterFor(pane.id, pane.href);
 };
 
 export const movePane = (id: string, drop: PaneDrop) => {

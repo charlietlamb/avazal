@@ -8,12 +8,14 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
+import { SplitItems } from "@/panes/frame/split-items";
 import { movePaneToTab } from "@/panes/open-in-new-tab";
 import { mainRouter } from "@/panes/pane-routers";
 import {
   closeOtherPanes,
   closePane,
   evenOutPanes,
+  splitPane,
   toggleZoom,
   useZoomedPane,
 } from "@/panes/pane-store";
@@ -41,6 +43,8 @@ export function PaneMenu({
         <PaneGlyph />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" data-design="pane-menu">
+        <SplitItems href={href} onSplit={(side) => splitPane(id, side)} />
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => toggleZoom(id)}>
           {zoomed ? "Restore layout" : "Zoom pane"}
           <DropdownMenuShortcut>⌘⇧↵</DropdownMenuShortcut>
