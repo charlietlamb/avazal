@@ -7,6 +7,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
+import { opensAsPane } from "@/panes/pane-layout";
 import { usePaneRoom } from "@/panes/pane-room";
 import { mainRouter } from "@/panes/pane-routers";
 import { openPane, usePaneLayout } from "@/panes/pane-store";
@@ -55,7 +56,7 @@ export function OpenElsewhereItems({ href }: { readonly href: string }) {
         Open in new tab
       </Item>
       <Item
-        disabled={room !== "open"}
+        disabled={room !== "open" || !opensAsPane(href)}
         icon={<PaneGlyph />}
         onClick={() => openPane(href)}
         shortcut="⌥Click"

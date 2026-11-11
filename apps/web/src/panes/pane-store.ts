@@ -15,6 +15,7 @@ import {
   MAIN_PANE,
   movePane as moveIn,
   newPane,
+  opensAsPane,
   type PaneDrop,
   PaneLayout,
   removePane,
@@ -120,7 +121,7 @@ const place = (id: string) => {
 /* New panes always open as a new column at the right edge; moving one is a drag. */
 export const openPane = (href: string): string | null => {
   const layout = layoutStore.get();
-  if (paneRoomOf(layout) !== "open") {
+  if (!opensAsPane(href) || paneRoomOf(layout) !== "open") {
     return null;
   }
   const pane = newPane(href);

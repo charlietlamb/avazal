@@ -6,6 +6,7 @@ import {
   insertPane,
   isFull,
   movePane,
+  opensAsPane,
   type Pane,
   type PaneLayout,
   removePane,
@@ -28,6 +29,14 @@ const build = (...columns: string[][]): PaneLayout => ({
 });
 
 describe("pane layout", () => {
+  test("settings and the calendar only open in the main view", () => {
+    expect(opensAsPane("/chat?c=design")).toBe(true);
+    expect(opensAsPane("/inbox/thread_1")).toBe(true);
+    expect(opensAsPane("/settings/profile")).toBe(false);
+    expect(opensAsPane("/calendar?week=2026-11-09")).toBe(false);
+    expect(opensAsPane("/calendarish")).toBe(true);
+  });
+
   test("new panes always open as a new column on the right", () => {
     let layout = EMPTY_LAYOUT;
     for (const id of ["a", "b", "c"]) {

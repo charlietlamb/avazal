@@ -1,3 +1,5 @@
+import { opensAsPane } from "@/panes/pane-layout";
+
 export type DragSource =
   | { readonly kind: "open"; readonly href: string; readonly label: string }
   | { readonly kind: "move"; readonly pane: string; readonly label: string };
@@ -36,7 +38,7 @@ export const sourceAt = (target: EventTarget | null): DragSource | null => {
     return null;
   }
   const url = new URL(link.href, window.location.href);
-  if (url.origin !== window.location.origin) {
+  if (url.origin !== window.location.origin || !opensAsPane(url.pathname)) {
     return null;
   }
   return {

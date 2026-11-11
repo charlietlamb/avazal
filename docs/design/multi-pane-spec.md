@@ -1,0 +1,81 @@
+# Multi-pane spec
+
+Source: Paper file "Charlie 2", page "Multi-pane" (`p-1A-2`). Chosen boards: **MP1 · 4 panes · nested grid · cards** (`87QD-2`) and **MP2·B · Drag to split · insertion line** (`8C1W-4`). Opening rules: **MP8** thread pane (`8IYE-1`), **MP9** Activity + thread pane (`8JDM-1`), **MP10** right-click (`8JSU-1`), and the **MP8–10 · Opening rules** board (`8NNN-1`). Supporting boards: MP3 ⌘K to the side, MP4 zoom, MP5 new empty pane, MP6 pane header menu, MP7 narrow switcher. Paper is the source of truth: board first, then this spec, then the code.
+
+This spec covers the split grid. The single side pane (thread, profile, file preview without a grid) stays in `side-panes-spec.md`.
+
+Decisions the boards carry:
+
+- Free tiling: the main surface plus up to three panes, laid out as columns that can each be split into a stack.
+- Every new pane opens as a new full-height column at the far right. Moving a pane anywhere else is a drag.
+- Floating cards 6px apart, 12px radius. With panes open, the sidebar sits on the ground rather than joining the main card.
+- Each pane holds one surface with its own back and forward history.
+- Panes belong to the tab. Switching tabs swaps the whole grid; a tab with panes shows `+N`.
+- A click navigates where you clicked. Threads are the exception: they open in a pane on the right.
+- Right-click on any in-app link offers **Open in new tab** and **Open in new pane** (⌥Click).
+- Settings and the calendar never open as panes. The new-tab page is a tab, not a link, so it can't be one either.
+
+## Composition
+
+| Piece | Path | Notes |
+|---|---|---|
+| Layout model | `apps/web/src/panes/pane-layout.ts` | `PaneLayout { columns[], main? }`, `PaneColumn { id, panes[], size? }`, `Pane { id, href, size? }`; sizes are flex weights. Pure functions: `insertPane`, `movePane`, `removePane`, `evenOut`, `roomFor`, `opensAsPane`. |
+| Store | `apps/web/src/panes/pane-store.ts` | One layout per tab, persisted; focus and zoom are per window. `openPane`, `openThreadPane`, `closePane`, `closeOtherPanes`, `toggleZoom`, `showTabPanes`. |
+| Grid | `apps/web/src/panes/grid/pane-grid.tsx`, `pane-slot.tsx`, `pane-resizer.tsx`, `pane-switcher.tsx` | Renders main + columns, resizers in the 6px gaps, the switcher when zoomed or narrow. |
+| Frame | `apps/web/src/panes/frame/pane-surface.tsx`, `pane-header.tsx`, `pane-menu.tsx` | Card, header (back, forward, title, menu, close), header drag handle. |
+| Drag | `apps/web/src/panes/drag/*` | MP2·B insertion line and chip. |
+| Opening | `use-open-thread.ts`, `open-elsewhere.tsx`, `link-menu.tsx` | Thread pane, right-click items, the global link menu. |
+
+## Grid (MP1)
+
+| Element | Value |
+|---|---|
+| Cards | `panel` fill `#131314`, 12px radius, 1px inner hairline (`#FFFFFF14`, main `#FFFFFF2E`), 1px outer `#0000004D`. 6px between cards. |
+| Main weight | 1.4 against 1 for each pane (MP1: 460 vs 330). |
+| Minimums | Main 360px, pane 280px wide, 160px tall in a stack. |
+| Cap | Main plus 3 panes (`MAX_PANES`). At the cap, or when another 280px column can't fit, Open in new pane is disabled and a drag shows "3 panes max" and drops nothing. |
+| Focus | The focused card takes `line-strong`. ⌥⌘← / ⌥⌘→ move focus. |
+| Zoom (MP4) | ⌘⇧↵ fills the grid with the focused pane; the switcher shows the others and "Restore layout ⌘⇧↵". |
+| Narrow (MP7) | Below 1180px, or whenever the open columns no longer fit side by side, one pane shows at a time behind the switcher. |
+
+## Opening
+
+| Action | Result | Board |
+|---|---|---|
+| Click a link (channel, DM, email, event, person) | Navigates the pane it was clicked in. | MP10 |
+| View thread, the reply count, `T` on a focused message | Opens the thread in a pane at the far right. If the tab already has a thread pane, that pane navigates instead. When the tab is full, the last pane takes it. | MP8 |
+| Thread in the Activity preview | Same thread pane; Activity keeps its list and preview. | MP9 |
+| Right-click a link | Open in new tab, Open in new pane. Text fields, the tab strip and rows with their own menus keep theirs. | MP10 |
+| ⌥Click a sidebar or tab-strip link | Opens a new pane at the far right. | MP10 |
+| Drag a tab, sidebar link or pane header into the grid | MP2·B insertion line: a vertical line for a new column, a horizontal one for a stack split. Esc cancels. | MP2·B |
+| Settings, Calendar | Never a pane: not draggable into the grid, Open in new pane disabled, ⌥Click navigates normally. | Rules |
+
+## Surfaces in a pane
+
+| Surface | In a pane |
+|---|---|
+| Conversation | Full conversation with its own composer; threads go to the thread pane. |
+| Thread | The thread body under the pane header, no second header. |
+| Activity | List only. A row opens the conversation inside that pane. In the main view Activity keeps its list + preview. |
+| Inbox, files, objects | As in the main view, at the pane's width. |
+
+## Pane header menu (MP6)
+
+Built: Zoom pane / Restore layout (⌘⇧↵), Even out sizes, Open in main view, Close pane, Close other panes.
+
+## Data
+
+| Piece | Reads | Writes |
+|---|---|---|
+| Layout | Local storage (per tab, keyed by tab id). | Local storage. No server state. |
+| Pane surfaces | The same routes as the surface in the main view; each pane has its own router and search params. | As the surface. |
+
+## Gaps
+
+- MP6 draws Split right (⌘\\), Split down (⌘⇧\\), Move to new tab and Save layout…; none are built. Splitting is by drag only.
+- MP3 (⌘K open to the side) and MP5 (new empty pane) are not built; right-click and ⌥Click cover opening to the side.
+- The same conversation open in two panes shares its draft and read state.
+
+## Verification
+
+`apps/web/e2e/specs/50-split-panes.spec.ts` covers new panes on the right, drag to split, the pane cap, resizing, narrow windows, the thread pane and its reuse, Activity with a thread pane, right-click opening and per-tab panes. Unit tests in `apps/web/src/panes/*.test.ts` cover the layout model and `opensAsPane`.
