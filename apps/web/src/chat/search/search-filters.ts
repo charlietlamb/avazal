@@ -129,6 +129,4 @@ export const searchInput = ({
 };
 
 export const typeCount = (counts: SearchCounts, type: SearchType) =>
-  type === "all"
-    ? counts.messages + counts.files + counts.people + counts.channels
-    : counts[type];
+  counts[type === "all" ? "messages" : type];

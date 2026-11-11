@@ -171,16 +171,16 @@ Owner: `chat/later/later-screen.tsx`, `later-row.tsx`, `later-more-menu.tsx`, `r
 
 ## 25 · Search
 
-Owner: `components/chat/search/*` (`search-screen.tsx`, `search-header.tsx`, `search-tabs.tsx`, `filters/search-filter-menus.tsx`, `filters/filter-chip.tsx`, `filters/{choice,picker,in,from}-filter.tsx`, `results/search-results.tsx`, `results/search-top-matches.tsx`, `results/search-message-days.tsx`, `results/search-{message,file,person,channel}-row.tsx`), `chat/search/*` (`search-filters.ts`, `search-days.ts`).
+Owner: `components/chat/search/*` (`search-screen.tsx`, `search-header.tsx`, `search-tabs.tsx`, `filters/search-filter-menus.tsx`, `filters/filter-chip.tsx`, `filters/{choice,picker,in,from}-filter.tsx`, `results/search-results.tsx`, `results/search-message-days.tsx`, `results/search-{message,file,person,channel}-row.tsx`), `chat/search/*` (`search-filters.ts`, `search-days.ts`).
 
 Source: Paper "Charlie 2", page "Search · directions", board `8O0H-1` ("1 · Activity lanes · Results"), chosen 11 November 2026. It replaces "Search results · full width" (side column, pill filter bar) and the narrow "Search" board.
 
 | Element | Value |
 |---|---|
 | Header | `HeaderBar size="pane"`: glyph, query input `text-title`; trailing "N results" (all kinds) 12 / 16 `ink-subtle`, "Esc to close" before the first search. Esc closes. |
-| Tabs | `HomeTabBar` like Activity: All (default; `type` left out of the URL), Messages, Files, People, Channels, Canvases when the workspace has them. All counts messages, files, people and channels. |
+| Tabs | `HomeTabBar` like Activity: All (default; `type` left out of the URL), Messages, Files, People, Channels, Canvases when the workspace has them. |
 | Filters | Trailing in the tab bar, text menus 12 / 16 medium `ink-faint` with a 10px chevron, 14px apart: "From anyone", "Anywhere", "Any time", a 1px × 12px `hairline` rule, sort "Best match" / "Newest". With a value the trigger reads `ink` ("From Priya Raman") plus a clear ×. No Has or Threads only. |
-| All | "Top matches" group (first channel, person and file) above the messages. |
+| All | Messages only, no "Top matches" or other kinds (removed 11 November 2026). The All count and the header's "N results" are the message count, so they match the rows. |
 | Messages | Groups Today, Yesterday, Earlier (`searchDays`; order inside a group follows the sort). 36px `List.Row`: 16px avatar, name lane 120px, place lane 130px (`# channel`, Direct message, ↳ thread), message with `search-hit` marks, replies lane 80px "2 replies" `ink-subtle`, time lane 64px. App messages keep the `APP` badge. |
 | Other tabs | Same lanes, flat list: files (kind icon, shared by, place, name, date), people (avatar, name, title, local time), channels (icon, name, kind, purpose). |
 | Footer | Provider note 11 / 16 `ink-subtle` under message lists. |
