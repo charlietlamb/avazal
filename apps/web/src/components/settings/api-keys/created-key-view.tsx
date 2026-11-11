@@ -24,7 +24,10 @@ export function CreatedKeyView({
         </DialogFrame.Heading>
       </DialogFrame.Header>
       <div className="flex items-center gap-2 rounded-lg border bg-raised px-3 py-2">
-        <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">
+        <code
+          className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink"
+          data-design="agent-key-secret"
+        >
           {created.secret}
         </code>
         <CopyButton label="Copy key" value={created.secret} />
