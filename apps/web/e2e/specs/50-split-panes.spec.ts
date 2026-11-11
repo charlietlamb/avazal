@@ -1,0 +1,349 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { CHAT_STATE, openChat, prepareChat, sidebarLink } from "../chat";
+
+/* PANES_VIDEO=1 records each flow at real speed for review. */
+const RECORDING = Boolean(process.env.PANES_VIDEO);
+const VIEWPORT = { width: 1440, height: 900 };
+const CONVERSATION_URL = /conversation=/;
+
+test.use({
+  storageState: CHAT_STATE,
+  colorScheme: (process.env.PANES_SCHEME as "dark" | "light") ?? "dark",
+  viewport: VIEWPORT,
+  ...(RECORDING
+    ? {
+        video: { mode: "on", size: VIEWPORT },
+        reducedMotion: "no-preference",
+        contextOptions: { reducedMotion: "no-preference" },
+      }
+    : {}),
+});
+
+test.beforeAll(async ({ browser }) => {
+  await prepareChat(browser);
+});
+
+/* Videos carry no system pointer, so recordings draw one that follows the mouse. */
+const showPointer = () => {
+  const dot = document.createElement("div");
+  dot.style.cssText =
+    "position:fixed;z-index:2147483647;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:none;transition:transform 80ms";
+  /* Attached outside <body> on first use so it never disturbs hydration. */
+  const move = (event: MouseEvent) => {
+    if (!dot.isConnected) {
+      document.documentElement.append(dot);
+    }
+    dot.style.left = `${event.clientX}px`;
+    dot.style.top = `${event.clientY}px`;
+  };
+  addEventListener("mousemove", move, true);
+  addEventListener(
+    "mousedown",
+    () => (dot.style.transform = "scale(.7)"),
+    true
+  );
+  addEventListener("mouseup", () => (dot.style.transform = ""), true);
+};
+
+test.beforeEach(async ({ page }) => {
+  if (RECORDING) {
+    await page.addInitScript(showPointer);
+  }
+});
+
+const pause = (page: Page, ms = 600) =>
+  RECORDING ? page.waitForTimeout(ms) : Promise.resolve();
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+const center = async (target: Locator): Promise<Point> => {
+  const box = await target.boundingBox();
+  expect(box).not.toBeNull();
+  return {
+    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+  };
+};
+
+const glide = async (page: Page, from: Point, to: Point) => {
+  const steps = RECORDING ? 40 : 12;
+  for (let step = 1; step <= steps; step++) {
+    await page.mouse.move(
+      from.x + ((to.x - from.x) * step) / steps,
+      from.y + ((to.y - from.y) * step) / steps
+    );
+    if (RECORDING) {
+      await page.waitForTimeout(12);
+    }
+  }
+};
+
+/* Presses at `from`, glides to `to` and leaves the drag in flight. */
+const startDrag = async (page: Page, from: Point, to: Point) => {
+  await page.mouse.move(from.x, from.y);
+  await pause(page, 300);
+  await page.mouse.down();
+  await glide(page, from, to);
+};
+
+const finishDrag = async (page: Page) => {
+  await pause(page, 500);
+  await page.mouse.up();
+  await pause(page, 700);
+};
+
+const panes = (page: Page) => page.locator("[data-pane-surface]");
+const pane = (page: Page, title: string) =>
+  panes(page).filter({
+    has: page.locator("[data-pane-title]", { hasText: title }),
+  });
+const titles = (page: Page) =>
+  page.locator("[data-pane-grid] [data-pane-title]").allTextContents();
+const dropLine = (page: Page) => page.locator("[data-pane-drop-line]");
+const lineBox = async (page: Page) => {
+  const box = await dropLine(page).boundingBox();
+  expect(box, "insertion line").not.toBeNull();
+  return box ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+const right = async (target: Locator) => {
+  const box = await target.boundingBox();
+  return (box?.x ?? 0) + (box?.width ?? 0);
+};
+const mainCard = (page: Page) => page.locator('[data-pane-card="main"]');
+const header = (page: Page, title: string) =>
+  pane(page, title).locator("[data-pane-drag]");
+
+const openDesign = async (page: Page) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  await expect(page).toHaveURL(CONVERSATION_URL);
+  await expect(mainCard(page)).toContainText("Message #design");
+  await pause(page);
+};
+
+const toggleSidebar = async (page: Page, state: "collapsed" | "expanded") => {
+  const sidebar = page.locator('[data-slot="sidebar"][data-state]').first();
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+b");
+    await expect(sidebar).toHaveAttribute("data-state", state, {
+      timeout: 1000,
+    });
+  }).toPass();
+  await pause(page, 500);
+};
+
+const altOpen = async (page: Page, name: string) => {
+  await sidebarLink(page, name).hover();
+  await pause(page, 300);
+  await sidebarLink(page, name).click({ modifiers: ["Alt"] });
+  await expect(pane(page, name)).toBeVisible();
+  await pause(page);
+};
+
+test("new panes always open as a new column on the right", async ({ page }) => {
+  await openDesign(page);
+  const mainUrl = page.url();
+
+  await altOpen(page, "eng");
+  expect(await titles(page)).toEqual(["eng"]);
+  expect(page.url()).toBe(mainUrl);
+
+  /* Dropped over the middle of the main view, it still lands on the far right. */
+  await startDrag(
+    page,
+    await center(sidebarLink(page, "general")),
+    await center(mainCard(page))
+  );
+  await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "column");
+  const line = await lineBox(page);
+  expect(line.x).toBeGreaterThan((await right(pane(page, "eng"))) - 4);
+  await finishDrag(page);
+  expect(await titles(page)).toEqual(["eng", "general"]);
+  expect(page.url()).toBe(mainUrl);
+
+  /* With the sidebar open at 1440px a third column would squeeze every card below its minimum. */
+  await startDrag(
+    page,
+    await center(sidebarLink(page, "leadership")),
+    await center(mainCard(page))
+  );
+  await expect(page.locator("[data-pane-drag-chip]")).toContainText("no room");
+  await expect(dropLine(page)).toHaveCount(0);
+  await finishDrag(page);
+  expect(await titles(page)).toEqual(["eng", "general"]);
+
+  /* Hiding the sidebar makes room, and the tab menu opens on the right too. */
+  await toggleSidebar(page, "collapsed");
+  await page
+    .getByRole("navigation", { name: "Open tabs" })
+    .locator("[data-tab-id]")
+    .filter({ hasText: "design" })
+    .click({ button: "right" });
+  await pause(page, 400);
+  await page.getByRole("menuitem", { name: "Open in a new pane" }).click();
+  await expect(panes(page)).toHaveCount(3);
+  expect(await titles(page)).toEqual(["eng", "general", "design"]);
+  const viewport = page.viewportSize()?.width ?? 0;
+  expect(await right(pane(page, "design"))).toBeLessThanOrEqual(viewport);
+  await pause(page);
+
+  /* The sidebar coming back shows one pane at a time instead of clipping.
+     The new pane's composer took focus and owns ⌘B for bold, so leave it first. */
+  await pane(page, "design").locator("[data-pane-title]").click();
+  await toggleSidebar(page, "expanded");
+  await expect(page.locator("[data-pane-switcher]")).toBeVisible();
+  for (const name of ["eng", "general", "design"]) {
+    expect(await right(pane(page, name))).toBeLessThanOrEqual(viewport);
+  }
+  await pause(page);
+
+  /* At the limit a drag explains itself and drops nothing. */
+  await startDrag(
+    page,
+    await center(sidebarLink(page, "leadership")),
+    await center(page.locator("[data-pane-grid]"))
+  );
+  await expect(page.locator("[data-pane-drag-chip]")).toContainText(
+    "3 panes max"
+  );
+  await expect(dropLine(page)).toHaveCount(0);
+  await finishDrag(page);
+  await expect(panes(page)).toHaveCount(3);
+  expect(page.url()).toBe(mainUrl);
+});
+
+test("dragging a pane header moves it with an insertion line", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await altOpen(page, "eng");
+  await altOpen(page, "general");
+
+  /* Left half of eng: general moves between main and eng. */
+  const eng = await pane(page, "eng").boundingBox();
+  await startDrag(page, await center(header(page, "general")), {
+    x: (eng?.x ?? 0) + 40,
+    y: (eng?.y ?? 0) + (eng?.height ?? 0) / 2,
+  });
+  const line = await lineBox(page);
+  expect(line.height).toBeGreaterThan(line.width);
+  expect(Math.abs(line.x + 2 - ((eng?.x ?? 0) - 3))).toBeLessThan(4);
+  await finishDrag(page);
+  expect(await titles(page)).toEqual(["general", "eng"]);
+
+  /* Escape mid-drag puts everything back. */
+  await startDrag(
+    page,
+    await center(header(page, "eng")),
+    await center(mainCard(page))
+  );
+  await expect(dropLine(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dropLine(page)).toHaveCount(0);
+  await page.mouse.up();
+  expect(await titles(page)).toEqual(["general", "eng"]);
+  await pause(page);
+
+  /* The top edge of a pane stacks into its column. */
+  const general = await pane(page, "general").boundingBox();
+  await startDrag(page, await center(header(page, "eng")), {
+    x: (general?.x ?? 0) + (general?.width ?? 0) / 2,
+    y: (general?.y ?? 0) + 60,
+  });
+  const stack = await lineBox(page);
+  expect(stack.width).toBeGreaterThan(stack.height);
+  await finishDrag(page);
+  const columns = await page
+    .locator("[data-pane-column]")
+    .evaluateAll((list) =>
+      list.map(
+        (column) => column.querySelectorAll("[data-pane-surface]").length
+      )
+    );
+  expect(columns).toEqual([2]);
+  const top = await pane(page, "eng").boundingBox();
+  const bottom = await pane(page, "general").boundingBox();
+  expect(top?.y ?? 0).toBeLessThan(bottom?.y ?? 0);
+});
+
+test("each pane navigates on its own history", async ({ page }) => {
+  await openDesign(page);
+  const mainUrl = page.url();
+  await altOpen(page, "eng");
+  const eng = pane(page, "eng");
+
+  await eng.getByRole("link", { name: "Files" }).first().click();
+  await expect(eng.getByRole("heading", { name: "All files" })).toBeVisible();
+  await pause(page);
+  expect(page.url()).toBe(mainUrl);
+
+  await eng.getByRole("button", { name: "Back" }).click();
+  await expect(eng.getByRole("heading", { name: "All files" })).toHaveCount(0);
+  await expect(eng.getByRole("button", { name: "Forward" })).toBeEnabled();
+  await pause(page);
+  expect(page.url()).toBe(mainUrl);
+  await expect(mainCard(page)).toContainText("Message #design");
+});
+
+test("panes zoom, resize, close and come back after a reload", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await altOpen(page, "eng");
+  await altOpen(page, "general");
+
+  await pane(page, "eng").locator("[data-pane-title]").click();
+  await page.keyboard.press("ControlOrMeta+Shift+Enter");
+  const switcher = page.locator("[data-pane-switcher]");
+  await expect(switcher).toBeVisible();
+  await expect(pane(page, "general")).toBeHidden();
+  await expect(mainCard(page)).toBeHidden();
+  await pause(page, 900);
+  await switcher.getByRole("button", { name: "Restore layout" }).click();
+  await expect(switcher).toBeHidden();
+  await expect(pane(page, "general")).toBeVisible();
+  await pause(page);
+
+  const before = (await pane(page, "general").boundingBox())?.width ?? 0;
+  const resizer = page.locator("[data-pane-resizer]").last();
+  await resizer.hover();
+  await pause(page, 300);
+  const handle = await center(resizer);
+  await startDrag(page, handle, { x: handle.x - 120, y: handle.y });
+  await finishDrag(page);
+  const after = (await pane(page, "general").boundingBox())?.width ?? 0;
+  /* eng gives up width until it reaches its 280px floor, then the drag stops. */
+  expect(after - before).toBeGreaterThan(40);
+  const floor = (await pane(page, "eng").boundingBox())?.width ?? 0;
+  expect(Math.abs(floor - 280)).toBeLessThan(2);
+
+  await page.reload();
+  await expect(pane(page, "general")).toBeVisible();
+  expect(await titles(page)).toEqual(["eng", "general"]);
+  const restored = (await pane(page, "general").boundingBox())?.width ?? 0;
+  expect(Math.abs(restored - after)).toBeLessThan(4);
+  await pause(page);
+
+  await pane(page, "eng").getByRole("button", { name: "Close pane" }).click();
+  await expect(panes(page)).toHaveCount(1);
+  expect(await titles(page)).toEqual(["general"]);
+  await pause(page);
+});
+
+test("narrow windows show one pane behind a switcher", async ({ page }) => {
+  await openDesign(page);
+  await altOpen(page, "eng");
+  await page.setViewportSize({ width: 1100, height: 900 });
+  const switcher = page.locator("[data-pane-switcher]");
+  await expect(switcher).toBeVisible();
+  await expect(pane(page, "eng")).toBeVisible();
+  await expect(mainCard(page)).toBeHidden();
+  await pause(page);
+  await switcher.getByRole("button", { name: "design" }).click();
+  await expect(mainCard(page)).toBeVisible();
+  await expect(pane(page, "eng")).toBeHidden();
+  await pause(page);
+});

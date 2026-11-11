@@ -7,25 +7,34 @@ import {
   isChatCommandId,
 } from "@/chat/commands/chat-commands";
 import { desktop } from "@/lib/desktop/desktop";
+import { usePaneCommandGate } from "@/panes/use-pane-command-gate";
 
 export function useChatDesktopCommands(
   runCommand: (id: ChatCommandId) => boolean
 ) {
-  const run = useEffectEvent(runCommand);
+  const gate = usePaneCommandGate();
+  const run = useEffectEvent((id: ChatCommandId) => {
+    if (!gate.claims(id)) {
+      runCommand(id);
+    }
+  });
+  const { ownsMenu } = gate;
 
   useEffect(() => {
     const bridge = desktop;
     if (bridge === null) {
       return;
     }
-    bridge.invoke("setMenu", chatMenuCommands()).catch(() => undefined);
+    if (ownsMenu) {
+      bridge.invoke("setMenu", chatMenuCommands()).catch(() => undefined);
+    }
     const stopMenu = bridge.on("command", (id) => {
       if (isChatCommandId(id)) {
         run(id);
       }
     });
     return stopMenu;
-  }, []);
+  }, [ownsMenu]);
 
   useKeymap(
     (event) => {

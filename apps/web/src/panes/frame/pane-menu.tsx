@@ -1,0 +1,63 @@
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { MoreIcon } from "@/components/icons/app-icons";
+import { mainRouter } from "@/panes/pane-routers";
+import {
+  closeOtherPanes,
+  closePane,
+  evenOutPanes,
+  toggleZoom,
+  useZoomedPane,
+} from "@/panes/pane-store";
+
+/* Paper MP6: layout actions for one pane. */
+export function PaneMenu({
+  href,
+  id,
+}: {
+  readonly href: string;
+  readonly id: string;
+}) {
+  const zoomed = useZoomedPane() === id;
+  const openInMain = () => {
+    mainRouter()
+      ?.navigate({ href })
+      .catch(() => undefined);
+    closePane(id);
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<IconButton aria-label="Pane actions" look="header" />}
+      >
+        <MoreIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60" data-design="pane-menu">
+        <DropdownMenuItem onClick={() => toggleZoom(id)}>
+          {zoomed ? "Restore layout" : "Zoom pane"}
+          <DropdownMenuShortcut>⌘⇧↵</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={evenOutPanes}>
+          Even out sizes
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={openInMain}>
+          Open in main view
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => closePane(id)}>
+          Close pane
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => closeOtherPanes(id)}>
+          Close other panes
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

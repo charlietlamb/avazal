@@ -11,6 +11,8 @@ import {
 import type { ReactNode } from "react";
 import { copyWithNotice } from "@/components/chat/feedback/chat-toasts";
 import type { TabView } from "@/components/tabs/tab-views";
+import { usePaneRoom } from "@/panes/pane-room";
+import { openPane, usePaneLayout } from "@/panes/pane-store";
 import type { TabActions } from "@/tabs/navigation/use-tab-actions";
 import { useTabHref } from "@/tabs/navigation/use-tab-href";
 import type { OpenTab } from "@/tabs/store/tab-schema";
@@ -30,6 +32,7 @@ export function TabContextMenu({
   const tabs = useOpenTabs();
   const href = useTabHref();
   const last = tabs.at(-1)?.id === tab.id;
+  const paneLimit = usePaneRoom(usePaneLayout()) !== "open";
   const copyLink = () =>
     copyWithNotice(
       `tab-link:${tab.id}`,
@@ -58,6 +61,13 @@ export function TabContextMenu({
           Close tabs to the right
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          disabled={paneLimit}
+          onClick={() => openPane(href(tab))}
+        >
+          Open in a new pane
+          <DropdownMenuShortcut>⌥Click</DropdownMenuShortcut>
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={copyLink}>Copy link</DropdownMenuItem>
         {view.markRead === null ? null : (
           <DropdownMenuItem onClick={view.markRead}>

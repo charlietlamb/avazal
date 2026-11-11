@@ -1,0 +1,122 @@
+import { describe, expect, test } from "bun:test";
+import {
+  appendDrop,
+  EMPTY_LAYOUT,
+  fitsSideBySide,
+  insertPane,
+  isFull,
+  movePane,
+  type Pane,
+  type PaneLayout,
+  removePane,
+  roomFor,
+  sameShape,
+  setPaneHref,
+  stepFocus,
+} from "@/panes/pane-layout";
+
+const pane = (id: string): Pane => ({ id, href: `/chat?c=${id}` });
+
+const shape = (layout: PaneLayout) =>
+  layout.columns.map((column) => column.panes.map(({ id }) => id));
+
+const build = (...columns: string[][]): PaneLayout => ({
+  columns: columns.map((ids, index) => ({
+    id: `col${index}`,
+    panes: ids.map(pane),
+  })),
+});
+
+describe("pane layout", () => {
+  test("new panes always open as a new column on the right", () => {
+    let layout = EMPTY_LAYOUT;
+    for (const id of ["a", "b", "c"]) {
+      layout = insertPane(layout, pane(id), appendDrop(layout));
+    }
+    expect(shape(layout)).toEqual([["a"], ["b"], ["c"]]);
+    expect(isFull(layout)).toBe(true);
+  });
+
+  test("another column needs room at every surface's minimum width", () => {
+    const two = build(["a"], ["b"]);
+    /* 360 main + 3 × (280 + 6) */
+    expect(roomFor(two, 1218, false)).toBe("open");
+    expect(roomFor(two, 1217, false)).toBe("tight");
+    expect(roomFor(two, 1217, true)).toBe("open");
+    expect(roomFor(two, null, false)).toBe("open");
+    expect(roomFor(build(["a"], ["b"], ["c"]), 4000, false)).toBe("full");
+    expect(fitsSideBySide(2, 932)).toBe(true);
+    expect(fitsSideBySide(2, 931)).toBe(false);
+  });
+
+  test("a column drop inserts between columns", () => {
+    const layout = insertPane(build(["a"], ["b"]), pane("c"), {
+      kind: "column",
+      index: 1,
+    });
+    expect(shape(layout)).toEqual([["a"], ["c"], ["b"]]);
+  });
+
+  test("a stack drop splits a column", () => {
+    const layout = insertPane(build(["a"], ["b"]), pane("c"), {
+      kind: "stack",
+      column: "col1",
+      index: 0,
+    });
+    expect(shape(layout)).toEqual([["a"], ["c", "b"]]);
+  });
+
+  test("removing the last pane of a column drops the column", () => {
+    expect(shape(removePane(build(["a"], ["b", "c"]), "a"))).toEqual([
+      ["b", "c"],
+    ]);
+  });
+
+  test("moving a lone pane right accounts for its own column", () => {
+    const layout = build(["a"], ["b"], ["c"]);
+    expect(shape(movePane(layout, "a", { kind: "column", index: 3 }))).toEqual([
+      ["b"],
+      ["c"],
+      ["a"],
+    ]);
+    expect(
+      sameShape(layout, movePane(layout, "a", { kind: "column", index: 1 }))
+    ).toBe(true);
+  });
+
+  test("moving within a column reorders it", () => {
+    const layout = build(["a", "b", "c"]);
+    expect(
+      shape(movePane(layout, "a", { kind: "stack", column: "col0", index: 3 }))
+    ).toEqual([["b", "c", "a"]]);
+  });
+
+  test("moving a stacked pane out makes its own column", () => {
+    expect(
+      shape(movePane(build(["a", "b"]), "b", { kind: "column", index: 1 }))
+    ).toEqual([["a"], ["b"]]);
+  });
+
+  test("a lone pane dropped onto its own column stays put", () => {
+    const layout = build(["a"], ["b"]);
+    expect(
+      movePane(layout, "a", { kind: "stack", column: "col0", index: 1 })
+    ).toBe(layout);
+  });
+
+  test("href updates keep the same layout when unchanged", () => {
+    const layout = build(["a"]);
+    expect(setPaneHref(layout, "a", "/chat?c=a")).toBe(layout);
+    expect(setPaneHref(layout, "a", "/files").columns[0]?.panes[0]?.href).toBe(
+      "/files"
+    );
+  });
+
+  test("focus steps through main then panes and wraps", () => {
+    const layout = build(["a", "b"], ["c"]);
+    expect(stepFocus(layout, "main", 1)).toBe("a");
+    expect(stepFocus(layout, "b", 1)).toBe("c");
+    expect(stepFocus(layout, "c", 1)).toBe("main");
+    expect(stepFocus(layout, "main", -1)).toBe("c");
+  });
+});

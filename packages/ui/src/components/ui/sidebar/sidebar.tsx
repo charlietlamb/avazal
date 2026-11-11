@@ -2,6 +2,7 @@ import * as React from "react"
 import "@avazal/ui/lib/theme/css-variables"
 
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider"
+import { usePaneScope } from "@avazal/ui/lib/state/pane-scope"
 import {
   Sheet,
   SheetContent,
@@ -20,6 +21,11 @@ function Sidebar({
   ...props
 }: React.ComponentProps<"div">) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { inPane } = usePaneScope()
+
+  if (inPane) {
+    return null
+  }
 
   if (isMobile) {
     return (

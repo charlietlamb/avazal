@@ -6,6 +6,7 @@ import {
   SIDEBAR_COOKIE_MAX_AGE,
   SIDEBAR_COOKIE_NAME,
 } from "@avazal/ui/lib/state/sidebar-cookie"
+import { usePaneScope } from "@avazal/ui/lib/state/pane-scope"
 import { cn } from "@avazal/ui/lib/utils"
 
 const SIDEBAR_WIDTH = "14rem"
@@ -42,6 +43,7 @@ function SidebarProvider({
   defaultOpen?: boolean
 }) {
   const isMobile = useIsMobile()
+  const { inPane } = usePaneScope()
   const [openMobile, setOpenMobile] = React.useState(false)
   const [open, setOpenState] = React.useState(defaultOpen)
 
@@ -84,7 +86,8 @@ function SidebarProvider({
         }}
         className={cn(
           "group/sidebar-wrapper flex h-svh w-full overflow-hidden has-data-[variant=inset]:bg-sidebar",
-          className
+          className,
+          inPane && "h-full bg-transparent"
         )}
         {...props}
       >

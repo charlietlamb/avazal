@@ -12,6 +12,7 @@ import {
   resolveKey,
   runsIn,
 } from "@/mail/commands/keymap";
+import { usePaneCommandGate } from "@/panes/use-pane-command-gate";
 
 const SEQUENCE_TIMEOUT_MS = 1000;
 
@@ -54,7 +55,12 @@ export function useMailKeymap({
     undoable: canUndo(),
   });
 
+  const gate = usePaneCommandGate();
+  const { ownsMenu } = gate;
   const onMenuCommand = useEffectEvent((id: string) => {
+    if (gate.claims(id)) {
+      return;
+    }
     if (isCommandId(id) && runsIn(id, contextAt(document.activeElement))) {
       run(id);
     }
@@ -90,9 +96,11 @@ export function useMailKeymap({
     if (!desktop) {
       return;
     }
-    desktop.invoke("setMenu", menuCommands());
+    if (ownsMenu) {
+      desktop.invoke("setMenu", menuCommands());
+    }
     return desktop.on("command", (id) => onMenuCommand(id));
-  }, []);
+  }, [ownsMenu]);
 
   useEffect(() => () => clearTimeout(timeout.current), []);
 }

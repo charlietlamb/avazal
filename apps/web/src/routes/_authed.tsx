@@ -1,3 +1,7 @@
+import {
+  PaneScopeContext,
+  usePaneScope,
+} from "@avazal/ui/lib/state/pane-scope";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
@@ -14,6 +18,9 @@ import { usePressNavigation } from "@/lib/input/use-press-navigation";
 import { usePrimaryInputKey } from "@/lib/input/use-primary-input-key";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
+import { PaneDrag } from "@/panes/drag/pane-drag";
+import { PaneKeys } from "@/panes/pane-keys";
+import { MAIN_SCOPE } from "@/panes/pane-scopes";
 import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zone";
 import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
 import { useTabNavigation } from "@/tabs/navigation/use-tab-navigation";
@@ -25,6 +32,11 @@ export const Route = createFileRoute("/_authed")({
 });
 
 function AuthedLayout() {
+  /* Window-wide hooks, the command menu and the auth gate already run in the main surface. */
+  return usePaneScope().inPane ? <Outlet /> : <WindowLayout />;
+}
+
+function WindowLayout() {
   const { session } = Route.useRouteContext();
   const live = authClient.useSession();
   useRememberTimeZone(live.data?.user.id);
@@ -46,7 +58,11 @@ function AuthedLayout() {
   }
   return (
     <>
-      <Outlet />
+      <PaneScopeContext value={MAIN_SCOPE}>
+        <Outlet />
+      </PaneScopeContext>
+      <PaneKeys />
+      <PaneDrag />
       <AppCommandMenu />
     </>
   );
