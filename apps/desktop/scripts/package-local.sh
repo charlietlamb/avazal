@@ -15,6 +15,7 @@ fi
 if [[ "${AVAZAL_SKIP_BUILD:-0}" != 1 ]]; then
   span renderer bun run build:renderer
 fi
+span cli bun run --cwd ../cli build:bin
 span "electron-vite:${1:-local}" bun x electron-vite build
 span "electron-builder:${1:-local}" bun x electron-builder --mac --config electron-builder.yml \
   -c.mac.identity="$CSC_NAME" -c.forceCodeSigning=true "${targets[@]}" "${options[@]}"

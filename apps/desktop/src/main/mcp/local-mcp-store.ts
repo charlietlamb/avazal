@@ -4,15 +4,20 @@ import { Option, Schema } from "effect";
 import type { Cipher } from "../auth/cookie-jar";
 import { missingFile } from "../media/missing-file";
 
+const StoredKey = Schema.Struct({ id: Schema.String, secret: Schema.String });
+export type StoredKey = typeof StoredKey.Type;
+
 const StoredMcp = Schema.Struct({
-  enabled: Schema.Boolean,
   remembered: Schema.Record({ key: Schema.String, value: AgentIdentityId }),
-  keys: Schema.Record({ key: Schema.String, value: Schema.String }),
+  credentials: Schema.optionalWith(
+    Schema.Record({ key: Schema.String, value: StoredKey }),
+    { default: () => ({}) }
+  ),
 });
 type StoredMcp = typeof StoredMcp.Type;
 
 const decodeStored = Schema.decodeUnknownOption(Schema.parseJson(StoredMcp));
-const EMPTY: StoredMcp = { enabled: false, remembered: {}, keys: {} };
+const EMPTY: StoredMcp = { remembered: {}, credentials: {} };
 
 const read = (file: string, cipher: Cipher) =>
   readFile(file)
@@ -34,20 +39,17 @@ export const openLocalMcpStore = async (file: string, cipher: Cipher) => {
     });
   };
   return {
-    enabled: () => stored.enabled,
     rememberedFor: (client: string) => stored.remembered[client],
-    keyFor: (identityId: string) => stored.keys[identityId],
-    setEnabled: (enabled: boolean) =>
-      update((current) => ({ ...current, enabled })),
+    keyFor: (identityId: string) => stored.credentials[identityId],
     remember: (client: string, identityId: AgentIdentityId) =>
       update((current) => ({
         ...current,
         remembered: { ...current.remembered, [client]: identityId },
       })),
-    saveKey: (identityId: string, secret: string) =>
+    saveKey: (identityId: string, key: StoredKey) =>
       update((current) => ({
         ...current,
-        keys: { ...current.keys, [identityId]: secret },
+        credentials: { ...current.credentials, [identityId]: key },
       })),
     clients: () =>
       Object.entries(stored.remembered).map(([client, identityId]) => ({
@@ -61,10 +63,10 @@ export const openLocalMcpStore = async (file: string, cipher: Cipher) => {
       }),
     forgetKey: (identityId: string) =>
       update((current) => {
-        const { [identityId]: _dropped, ...keys } = current.keys;
-        return { ...current, keys };
+        const { [identityId]: _dropped, ...credentials } = current.credentials;
+        return { ...current, credentials };
       }),
-    forgetKeys: () => update((current) => ({ ...current, keys: {} })),
+    forgetKeys: () => update((current) => ({ ...current, credentials: {} })),
   };
 };
 

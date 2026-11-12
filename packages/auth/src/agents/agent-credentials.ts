@@ -13,25 +13,20 @@ import {
   type Agent,
   AgentId,
   type Member,
-  OrganizationId,
+  type OrganizationId,
   UserId,
 } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { Auth } from "../auth";
 import {
   type AgentKeyRow,
+  decodeMetadata,
   deleteOwnedKey,
   keysOwnedBy,
 } from "./agent-key-rows";
 
 const DAY_SECONDS = 86_400;
 
-const KeyMetadata = Schema.Struct({
-  organizationId: OrganizationId,
-  identityId: Schema.optional(Schema.NonEmptyTrimmedString),
-});
-const StoredMetadata = Schema.Union(KeyMetadata, Schema.parseJson(KeyMetadata));
-const decodeMetadata = Schema.decodeUnknownOption(StoredMetadata);
 const StoredPermissions = Schema.parseJson(
   Schema.Record({ key: Schema.String, value: Schema.Array(Schema.String) })
 );
@@ -119,6 +114,10 @@ export const AgentCredentialsLive = Layer.effect(
                 ...(options?.identityId === undefined
                   ? {}
                   : { identityId: options.identityId }),
+                ...(request.endsWithSession === true &&
+                member.sessionId !== undefined
+                  ? { sessionId: member.sessionId }
+                  : {}),
               },
               ...(request.expiresInDays === undefined
                 ? {}

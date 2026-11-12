@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 import { Console, Effect, Either, Match } from "effect";
 import { type Command, parseArgs } from "./args";
-import { CliUrl } from "./cli-config";
 import { callOperation, RequestFailed } from "./client";
 import { listen } from "./listen";
+import { mcpBridge } from "./mcp-bridge";
 import { describeOperation, findOperation, operationTable } from "./operations";
 
 const USAGE = `avazal: work in Avazal from the terminal or an agent.
@@ -12,7 +12,7 @@ Usage:
   avazal <resource>.<action> [json] [--field value ...]
   avazal describe <resource>.<action>
   avazal ops
-  avazal mcp
+  avazal mcp [--client <name>] [--as <handle>]
   avazal listen [cursor]
 
 Set AVAZAL_API_KEY to a key from Settings → API keys. AVAZAL_URL defaults to https://api.avazal.com.
@@ -24,6 +24,8 @@ Examples:
   avazal threads.list --tab needs_reply --cursor <nextCursor>
 
 List operations return items and nextCursor; pass it back as --cursor for the next page.
+
+\`avazal mcp\` is a stdio MCP server that works through the Avazal desktop app, so it needs no key. --client names the agent (claude-code, codex, cursor) and --as picks an identity by handle.
 
 \`avazal listen\` waits for messages that call the key's identity by @handle and prints one JSON line per prompt. Reply with messages.send in the prompt's threadRootId.
 `;
@@ -40,20 +42,6 @@ const operationNamed = (name: string) =>
     )
   );
 
-const KEY_ENV = "AVAZAL_API_KEY";
-
-const mcpConfig = Effect.flatMap(CliUrl, (url) =>
-  print({
-    mcpServers: {
-      avazal: {
-        type: "http",
-        url: `${url}/mcp`,
-        headers: { Authorization: `Bearer \${${KEY_ENV}}` },
-      },
-    },
-  })
-);
-
 const run = (command: Command) =>
   Match.valueTags(command, {
     Help: () => Console.log(`${USAGE}\nOperations:\n${operationTable()}`),
@@ -62,7 +50,7 @@ const run = (command: Command) =>
       operationNamed(operation).pipe(
         Effect.flatMap((found) => print(describeOperation(found)))
       ),
-    McpConfig: () => mcpConfig,
+    Mcp: ({ client, handle }) => mcpBridge(client, handle),
     Listen: ({ cursor }) => listen(cursor),
     Call: ({ body, operation }) =>
       operationNamed(operation).pipe(

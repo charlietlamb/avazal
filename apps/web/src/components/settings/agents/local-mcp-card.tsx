@@ -1,9 +1,19 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { clientLabelOf } from "@avazal/schema/agents/pick-identity";
+import type {
+  LocalMcpChange,
+  LocalMcpStatus,
+} from "@avazal/schema/desktop/desktop";
+import {
+  type CliCommand,
+  LOCAL_AGENTS,
+  type LocalAgent,
+} from "@avazal/schema/desktop/local-mcp";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
-import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
+import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
@@ -11,10 +21,37 @@ import {
   useLocalMcp,
 } from "@/settings/agents/use-local-mcp";
 
-const SWITCH_ID = "local-mcp";
+const LOADING: LocalMcpStatus = {
+  running: true,
+  cli: { command: "/Applications/Avazal.app/bin/avazal", args: ["mcp"] },
+  agents: LOCAL_AGENTS.map((agent) => ({ agent, added: false })),
+  clients: [],
+};
 
-const addCommand = (url: string) =>
-  `claude mcp add --transport http avazal ${url}`;
+const SHELL_SAFE = /^[\w@%+=:,./-]+$/;
+
+const shellWord = (word: string) =>
+  SHELL_SAFE.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
+
+const commandLine = ({ command, args }: CliCommand) =>
+  [command, ...args].map(shellWord).join(" ");
+
+const isLocalAgent = (client: string): client is LocalAgent =>
+  LOCAL_AGENTS.some((agent) => agent === client);
+
+const noteOf = (
+  agent: LocalAgent,
+  added: boolean,
+  postsAs: string | undefined
+) => {
+  const label = clientLabelOf(agent);
+  if (postsAs !== undefined) {
+    return `Posts as ${postsAs}`;
+  }
+  return added
+    ? `Restart ${label} to connect.`
+    : `Adds Avazal to ${label}'s MCP servers.`;
+};
 
 export function LocalMcpCard({
   identities,
@@ -25,65 +62,91 @@ export function LocalMcpCard({
   if (!localMcpAvailable) {
     return null;
   }
-  const view = status.data;
+  const view = status.data ?? LOADING;
+  const loading = status.data === undefined;
   const nameOf = (identityId: string) =>
     identities.find((identity) => identity.id === identityId)?.name ??
     "a removed identity";
+  const postsAs = (client: string) =>
+    view.clients.find((remembered) => remembered.client === client);
+  const action = (label: string, next: LocalMcpChange) => (
+    <SettingsLane kind="action">
+      <Button
+        disabled={change.isPending}
+        onClick={() => change.mutate(next)}
+        size="mail"
+        variant="line"
+      >
+        {label}
+      </Button>
+    </SettingsLane>
+  );
   return (
     <SettingsCard title="This computer">
       <List.Row>
-        <List.Content>
-          <List.Title>
-            <label htmlFor={SWITCH_ID}>Use from this computer</label>
-          </List.Title>
-          <List.Description>
-            Local agents like Claude Code connect without a key. Only programs
-            on this computer can reach it.
-          </List.Description>
-        </List.Content>
-        <SettingsLane kind="control">
-          <Switch
-            checked={view?.enabled ?? false}
-            disabled={view === undefined || change.isPending}
-            id={SWITCH_ID}
-            onCheckedChange={(enabled) => change.mutate({ enabled })}
-          />
-        </SettingsLane>
-      </List.Row>
-      {view?.enabled ? (
-        <List.Row>
+        <SkeletonScope loading={loading}>
           <List.Content>
-            <List.Title>Add to Claude Code</List.Title>
+            <List.Title>Local agents</List.Title>
+            <List.Description>
+              Agents on this computer post through Avazal without a key.
+            </List.Description>
+          </List.Content>
+          <SettingsLane kind="status">
+            <Badge variant="status">
+              <Badge.Dot tone={view.running ? "ok" : "warning"} />
+              {view.running ? "Enabled" : "Unavailable"}
+            </Badge>
+          </SettingsLane>
+        </SkeletonScope>
+      </List.Row>
+      {view.agents.map(({ agent, added }) => {
+        const remembered = postsAs(agent);
+        return (
+          <List.Row key={agent}>
+            <SkeletonScope loading={loading}>
+              <List.Content>
+                <List.Title>{clientLabelOf(agent)}</List.Title>
+                <List.Description>
+                  {noteOf(
+                    agent,
+                    added,
+                    remembered && nameOf(remembered.identityId)
+                  )}
+                </List.Description>
+              </List.Content>
+              {remembered !== undefined && action("Change", { forget: agent })}
+              {action(added ? "Remove" : "Add", {
+                set: { agent, added: !added },
+              })}
+            </SkeletonScope>
+          </List.Row>
+        );
+      })}
+      {view.clients
+        .filter(({ client }) => !isLocalAgent(client))
+        .map(({ client, identityId }) => (
+          <List.Row key={client}>
+            <List.Content>
+              <List.Title>
+                {clientLabelOf(client)} posts as {nameOf(identityId)}
+              </List.Title>
+            </List.Content>
+            {action("Change", { forget: client })}
+          </List.Row>
+        ))}
+      <List.Row>
+        <SkeletonScope loading={loading}>
+          <List.Content>
+            <List.Title>Other agents</List.Title>
             <List.Description className="truncate font-mono">
-              {addCommand(view.url)}
+              {commandLine(view.cli)}
             </List.Description>
           </List.Content>
           <SettingsLane kind="control">
-            <CopyButton label="Copy command" value={addCommand(view.url)} />
+            <CopyButton label="Copy command" value={commandLine(view.cli)} />
           </SettingsLane>
-        </List.Row>
-      ) : null}
-      {view?.enabled
-        ? view.clients.map(({ client, identityId }) => (
-            <List.Row key={client}>
-              <List.Content>
-                <List.Title>
-                  {clientLabelOf(client)} posts as {nameOf(identityId)}
-                </List.Title>
-              </List.Content>
-              <SettingsLane kind="action">
-                <Button
-                  disabled={change.isPending}
-                  onClick={() => change.mutate({ forget: client })}
-                  size="mail"
-                  variant="line"
-                >
-                  Change
-                </Button>
-              </SettingsLane>
-            </List.Row>
-          ))
-        : null}
+        </SkeletonScope>
+      </List.Row>
     </SettingsCard>
   );
 }

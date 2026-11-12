@@ -64,6 +64,7 @@
     "./contacts/contacts": "./src/contacts/contacts.ts",
     "./desktop/bridge": "./src/desktop/bridge.ts",
     "./desktop/desktop": "./src/desktop/desktop.ts",
+    "./desktop/local-mcp": "./src/desktop/local-mcp.ts",
     "./desktop/slack/*": "./src/desktop/slack/*.ts",
     "./documents/api": "./src/documents/api.ts",
     "./documents/documents": "./src/documents/documents.ts",

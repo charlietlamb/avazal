@@ -1,8 +1,6 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
-import { Button } from "@avazal/ui/components/buttons/button";
-import { Kbd } from "@avazal/ui/components/kbd";
-import { BellIcon } from "@phosphor-icons/react";
+import { BellIcon, ChecksIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import {
   type ActivityGroupKind,
@@ -21,6 +19,7 @@ import { ActivityGroup } from "@/components/chat/activity/list/activity-group";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
 import { ActivitySplit } from "@/components/chat/activity/list/activity-split";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
+import { MarkReadButton } from "@/components/chat/activity/mark-read-button";
 import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
@@ -100,15 +99,12 @@ export function ActivityScreen({
             active={tab}
             aside={
               inPane ? null : (
-                <Button
-                  className="shrink-0 gap-1.5 px-2 text-ink-muted"
+                <MarkReadButton
+                  icon={ChecksIcon}
+                  label="Mark all read"
                   onClick={actions.markAllRead}
-                  size="compact-md"
-                  variant="ghost"
-                >
-                  Mark all read
-                  <Kbd>⇧E</Kbd>
-                </Button>
+                  shortcut="⇧E"
+                />
               )
             }
             countOf={(shown) => tabCount(shown, rows, scope)}

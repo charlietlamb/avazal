@@ -32,6 +32,7 @@ import {
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { AGENT_KEY_PATHS, agentKeyOptions } from "./agents/agent-key-options";
+import { deleteSessionKeys } from "./agents/agent-key-rows";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import {
   CHAT_PROVIDER_IDS,
@@ -194,6 +195,9 @@ const makeAuth = Effect.gen(function* () {
         delete: { before: (account) => accountHooks.onUnlinking(account) },
       },
       session: {
+        delete: {
+          after: (ended) => deleteSessionKeys(db, ended.userId, ended.id),
+        },
         create: {
           before: async (session) => ({
             data: {

@@ -321,6 +321,34 @@ test("dragging a pane header moves it with an insertion line", async ({
   await expect(mainCard(page)).toContainText("Message #general");
 });
 
+test("a sidebar link dropped on the tabs opens in a new focused tab", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await altOpen(page, "eng");
+  const strip = page.getByRole("navigation", { name: "Open tabs" });
+  const tabs = strip.locator("[data-tab-id]");
+  const before = await tabs.count();
+
+  await startDrag(
+    page,
+    await center(sidebarLink(page, "general")),
+    await center(strip)
+  );
+  await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "tab");
+  await expect(page.locator("[data-pane-drag-chip]")).not.toContainText(
+    "no room"
+  );
+  await finishDrag(page);
+
+  await expect(tabs).toHaveCount(before + 1);
+  await expect(tabs.last()).toContainText("general");
+  await expect(tabs.last().locator('[aria-current="page"]')).toBeVisible();
+  await expect(mainCard(page)).toContainText("Message #general");
+  await expect(panes(page)).toHaveCount(0);
+  await pause(page, 1200);
+});
+
 test("each pane navigates on its own history", async ({ page }) => {
   await openDesign(page);
   const mainUrl = page.url();

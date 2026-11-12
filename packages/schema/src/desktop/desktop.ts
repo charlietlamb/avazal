@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Notice } from "../chat/notices/notice";
+import { CliCommand, LocalAgentState } from "./local-mcp";
 import { SlackRequest } from "./slack/slack-request";
 
 export const SignInFlow = Schema.Literal("signIn", "addAccount");
@@ -91,16 +92,16 @@ export const LocalMcpClient = Schema.Struct({
 export type LocalMcpClient = typeof LocalMcpClient.Type;
 
 export const LocalMcpStatus = Schema.Struct({
-  enabled: Schema.Boolean,
   running: Schema.Boolean,
-  url: Schema.String,
+  cli: CliCommand,
+  agents: Schema.Array(LocalAgentState),
   clients: Schema.Array(LocalMcpClient),
 });
 export type LocalMcpStatus = typeof LocalMcpStatus.Type;
 
 export const LocalMcpChange = Schema.Struct({
-  enabled: Schema.optional(Schema.Boolean),
   forget: Schema.optional(Schema.String),
+  set: Schema.optional(LocalAgentState),
 });
 export type LocalMcpChange = typeof LocalMcpChange.Type;
 

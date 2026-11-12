@@ -29,7 +29,6 @@ const SHORTCUTS: readonly {
   readonly key: string;
   readonly shift?: boolean;
 }[] = [
-  { key: "KeyB", command: "bold" },
   { key: "KeyU", shift: true, command: "link" },
   { key: "KeyI", command: "italic" },
   { key: "KeyX", shift: true, command: "strike" },

@@ -29,7 +29,7 @@ export interface GridHit {
   readonly line: DropLine;
 }
 
-/* A pane dragged onto the tab strip leaves the grid as a tab of its own. */
+/* A pane or link dragged onto the tab strip opens as a tab of its own. */
 export type DropHit =
   | GridHit
   | { readonly drop: { readonly kind: "tab" }; readonly line: DropLine };

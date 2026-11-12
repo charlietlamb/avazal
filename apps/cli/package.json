@@ -9,10 +9,12 @@
   "scripts": {
     "start": "bun run src/main.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --pass-with-no-tests",
+    "build:bin": "bun build src/main.ts --compile --target=bun-darwin-arm64 --outfile dist/avazal-arm64 && bun build src/main.ts --compile --target=bun-darwin-x64 --outfile dist/avazal-x64"
   },
   "dependencies": {
     "@avazal/schema": "workspace:*",
+    "@modelcontextprotocol/sdk": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

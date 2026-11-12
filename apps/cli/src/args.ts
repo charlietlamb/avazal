@@ -3,7 +3,11 @@ import { Data, Either } from "effect";
 export type Command =
   | { readonly _tag: "Help" }
   | { readonly _tag: "Operations" }
-  | { readonly _tag: "McpConfig" }
+  | {
+      readonly _tag: "Mcp";
+      readonly client: string;
+      readonly handle: string | undefined;
+    }
   | { readonly _tag: "Listen"; readonly cursor: string | undefined }
   | { readonly _tag: "Describe"; readonly operation: string }
   | {
@@ -71,7 +75,11 @@ export const parseArgs = (
     case "ops":
       return Either.right({ _tag: "Operations" });
     case "mcp":
-      return Either.right({ _tag: "McpConfig" });
+      return Either.map(bodyOf(rest), (flags) => ({
+        _tag: "Mcp" as const,
+        client: typeof flags.client === "string" ? flags.client : "mcp",
+        handle: typeof flags.as === "string" ? flags.as : undefined,
+      }));
     case "listen":
       return Either.right({ _tag: "Listen", cursor: rest[0] });
     case "describe":

@@ -1,11 +1,10 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
-import { Button } from "@avazal/ui/components/buttons/button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
-import { Kbd } from "@avazal/ui/components/kbd";
 import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, CheckIcon } from "@phosphor-icons/react";
 import { externalOrgsOf, orgsById } from "@/chat/channels/channel-admin";
 import { conversationTitle } from "@/chat/directory/chat-directory";
+import { MarkReadButton } from "@/components/chat/activity/mark-read-button";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -47,15 +46,12 @@ export function ActivityPaneHeader({
         {noteOf(row, org?.name ?? null)}
       </HeaderBar.Note>
       <HeaderBar.Actions className="gap-1">
-        <Button
-          className="gap-1.5 px-2 text-ink-muted"
+        <MarkReadButton
+          icon={CheckIcon}
+          label="Mark read"
           onClick={onMarkRead}
-          size="compact-md"
-          variant="ghost"
-        >
-          Mark read
-          <Kbd>E</Kbd>
-        </Button>
+          shortcut="E"
+        />
         <ChatLink
           aria-label="Open conversation"
           className={iconButtonVariants({ size: "lg", variant: "toolbar" })}

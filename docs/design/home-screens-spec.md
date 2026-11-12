@@ -98,11 +98,11 @@ Source: Paper "Charlie 2", page "Avazal activity", board `87ET-1` ("E1.1 · Acti
 |---|---|
 | Route | `?tab` omitted = Unread; `?open=<conversationId>` picks the open row on any tab, else the first shown row. |
 | Tabs | Filters over the sidebar rows. Unread: unread or mentioned (muted unread listed, not counted). Mentions: any mention. DMs: DMs and group DMs with people that have unread. Threads: conversations with new replies in followed threads. All: every listed conversation (no count). Counts are conversation counts. |
-| Tab bar trailing | "Mark all read" `Button variant="ghost" size="compact-md"` `px-2 gap-1.5` `ink-muted` + `⇧E` `Kbd`; its right edge lines up with the pane's open icon. |
+| Tab bar trailing | Mark all read: `MarkReadButton` (28px `toolbar` icon button, double check), tooltip "Mark all read" + `⇧E` `Kbd`; its right edge lines up with the pane's open icon. (Paper page "Activity · mark read iterations", board "A · Icon buttons + tooltip".) |
 | List | 340px (`w-85`) left column, `pt-2.5 pr-2 pb-4 pl-4`, right `border`: row icons and carets sit 24px in, on the tab bar's left edge. Groups in order Mentions & DMs (any mention, DMs and group DMs with people), Channels, Apps (DMs with bots/apps), Muted (folded by default). Rows newest first. A row leaves the list as soon as it is read (by scrolling, `E` or `⇧E`), except on All; the pane stays on it (the auto-picked row is pinned as `?open`) and `J` goes to the next unread. |
 | Group header | 28px, caret 10px centred in a 14px slot (the channel icon slot), 8px gap, so labels line up with row names; label 12 / 16 medium `ink-faint`; folded groups show their row count. Click folds. |
 | Row | 28px `SidebarItem.Button` (sidebar row geometry): leading icon/avatar, name (`font-semibold ink` when unread), count slot (mentions, else unread). Muted rows `opacity-60`. |
-| Pane header | `HeaderBar size="pane"`: glyph, name (`text-title`), note "{Org} · N new" / "Caught up" `ink-faint`, "Mark read" in the same ghost style as "Mark all read" + `E` `Kbd`, open-in-full toolbar icon button → conversation view. |
+| Pane header | `HeaderBar size="pane"`: glyph, name (`text-title`), note "{Org} · N new" / "Caught up" `ink-faint`, Mark read: `MarkReadButton` (check icon) with tooltip "Mark read" + `E` `Kbd`, open-in-full toolbar icon button → conversation view. |
 | Pane body | `ConversationStream` with auto-read on: scrolling to the newest message marks the conversation read (sidebar and counts update) without leaving Activity. |
 | Keys | `J` / `K` next / previous shown row; `E` mark open read and move on; `⇧E` mark all read. |
 | Empty | list `EmptyState` "You're all caught up" + per-tab copy. |
