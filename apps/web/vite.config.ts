@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
+import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import viteReact from "@vitejs/plugin-react";
-import reactCompiler from "babel-plugin-react-compiler";
+import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
@@ -11,9 +11,6 @@ const port = Number(process.env.PORT ?? 3005);
 const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 
 const WORKSPACE_PACKAGE = /^@avazal\//;
-
-const compiles = (command: string, id: string, ssr = false) =>
-  command === "build" && !ssr && id.endsWith(".tsx");
 
 /* On Vercel, absolute proxy rules compile to CDN rewrites, so API traffic and
    long-lived event streams skip the function. Local http stacks keep the
@@ -65,15 +62,14 @@ export default defineConfig(({ command }) => ({
           handler: "./src/server/image-proxy.ts",
         },
         {
-          route: "/v1/chat/workspaces/*/files/**",
+          route: "/v1/chat/workspaces/:workspace/files/**",
           handler: "./src/server/image-proxy.ts",
         },
       ],
     }),
-    viteReact({
-      babel: (id, { ssr }) => ({
-        plugins: compiles(command, id, ssr) ? [reactCompiler] : [],
-      }),
-    }),
+    viteReact(),
+    ...(command === "build"
+      ? [babel({ parallel: true, presets: [reactCompilerPreset()] })]
+      : []),
   ],
 }));

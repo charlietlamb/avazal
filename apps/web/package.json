@@ -76,6 +76,8 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
+    "@rolldown/plugin-babel": "catalog:",
+    "@babel/core": "catalog:",
     "drizzle-orm": "catalog:",
     "emoji-datasource": "16.0.0",
     "happy-dom": "catalog:",
