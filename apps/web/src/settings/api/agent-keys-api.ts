@@ -1,4 +1,5 @@
 import {
+  AGENT_KEYS_PATH,
   AgentKey,
   type AgentKeyId,
   type CreateAgentKey,
@@ -7,7 +8,7 @@ import {
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 
-const ROOT = "/v1/agents/keys";
+const ROOT = AGENT_KEYS_PATH;
 
 export const fetchAgentKeys = (signal?: AbortSignal) =>
   requestJson(Schema.Array(AgentKey), ROOT, { signal });

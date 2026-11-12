@@ -1,6 +1,7 @@
 import { join, resolve } from "node:path";
 import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop/bridge";
 import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop/desktop";
+import { LOCAL_MCP_PORT } from "@avazal/schema/desktop/local-mcp";
 import {
   app,
   type BrowserWindow,
@@ -16,11 +17,11 @@ import { deviceCacheKey } from "./auth/device-cache-key";
 import { config } from "./config";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
+import { makeAgentConfigs } from "./mcp/agent-configs";
 import { askIdentity } from "./mcp/ask-identity";
 import { makeIdentityClient } from "./mcp/identity-client";
 import { makeLocalMcp } from "./mcp/local-mcp";
 import { makeLocalMcpControl } from "./mcp/local-mcp-control";
-import { LOCAL_MCP_PORT } from "./mcp/local-mcp-guard";
 import { openLocalMcpStore } from "./mcp/local-mcp-store";
 import { makeMediaCache } from "./media/media-cache";
 import { startNotices } from "./notices";
@@ -152,7 +153,12 @@ const openLocalMcp = async (jar: CookieJar) => {
     port: LOCAL_MCP_PORT,
     store,
   });
-  const control = makeLocalMcpControl(mcp, store, LOCAL_MCP_PORT);
+  const control = makeLocalMcpControl(
+    mcp,
+    store,
+    makeAgentConfigs(config.cli, app.getPath("home")),
+    config.cli
+  );
   await control({});
   return { control, mcp };
 };

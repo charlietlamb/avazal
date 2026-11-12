@@ -42,6 +42,12 @@ export const config = {
   rendererDir: fromSource
     ? join(import.meta.dirname, "../../../web/.output-desktop/public")
     : join(process.resourcesPath, "renderer"),
+  cli: fromSource
+    ? {
+        command: "bun",
+        args: [join(import.meta.dirname, "../../../cli/src/main.ts")],
+      }
+    : { command: join(process.resourcesPath, "bin", "avazal"), args: [] },
   userData: env("AVAZAL_USER_DATA"),
   background: env("AVAZAL_BACKGROUND") === "1",
   hidden: env("AVAZAL_HIDDEN") === "1",

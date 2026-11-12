@@ -1,8 +1,18 @@
 import type { Database } from "@avazal/db/client";
 import { apikey } from "@avazal/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { OrganizationId } from "@avazal/schema/principal";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { Option, Schema } from "effect";
 
 type Db = typeof Database.Service;
+
+const KeyMetadata = Schema.Struct({
+  organizationId: OrganizationId,
+  identityId: Schema.optional(Schema.NonEmptyTrimmedString),
+  sessionId: Schema.optional(Schema.NonEmptyTrimmedString),
+});
+const StoredMetadata = Schema.Union(KeyMetadata, Schema.parseJson(KeyMetadata));
+export const decodeMetadata = Schema.decodeUnknownOption(StoredMetadata);
 
 const columns = {
   id: apikey.id,
@@ -32,3 +42,23 @@ export const deleteOwnedKey = (db: Db, userId: string, keyId: string) =>
     .where(and(eq(apikey.id, keyId), eq(apikey.referenceId, userId)))
     .returning({ id: apikey.id, metadata: apikey.metadata })
     .then(([row]) => row);
+
+export const deleteSessionKeys = async (
+  db: Db,
+  userId: string,
+  sessionId: string
+) => {
+  const ids = (await keysOwnedBy(db, userId))
+    .filter((row) =>
+      Option.exists(
+        decodeMetadata(row.metadata),
+        (found) => found.sessionId === sessionId
+      )
+    )
+    .flatMap((row) => (row.id === null ? [] : [row.id]));
+  if (ids.length > 0) {
+    await db
+      .delete(apikey)
+      .where(and(eq(apikey.referenceId, userId), inArray(apikey.id, ids)));
+  }
+};

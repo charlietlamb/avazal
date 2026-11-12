@@ -2,15 +2,27 @@ import type {
   LocalMcpChange,
   LocalMcpStatus,
 } from "@avazal/schema/desktop/desktop";
+import { type CliCommand, mcpArgs } from "@avazal/schema/desktop/local-mcp";
+import type { AgentConfigs } from "./agent-configs";
 import type { LocalMcp } from "./local-mcp";
 import type { LocalMcpStore } from "./local-mcp-store";
 
 export const makeLocalMcpControl =
-  (mcp: LocalMcp, store: LocalMcpStore, port: number) =>
+  (
+    mcp: LocalMcp,
+    store: LocalMcpStore,
+    agents: AgentConfigs,
+    cli: CliCommand
+  ) =>
   async (change: LocalMcpChange): Promise<LocalMcpStatus> => {
     if (change.forget !== undefined) {
-      await store.forget(change.forget);
-      await mcp.stop();
+      await mcp.forget(change.forget);
+    }
+    if (change.set !== undefined) {
+      await agents.set(change.set);
+      if (!change.set.added) {
+        await mcp.disconnect(change.set.agent);
+      }
     }
     await mcp
       .start()
@@ -19,7 +31,8 @@ export const makeLocalMcpControl =
       );
     return {
       running: mcp.running(),
-      url: `http://127.0.0.1:${port}/mcp`,
+      cli: { command: cli.command, args: [...cli.args, ...mcpArgs()] },
+      agents: await agents.status(),
       clients: store.clients(),
     };
   };

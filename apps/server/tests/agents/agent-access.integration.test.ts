@@ -163,6 +163,38 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
     }).pipe(Effect.scoped)
   );
 
+  it.effect("a session-bound key is revoked when that session signs out", () =>
+    Effect.gen(function* () {
+      const session = yield* authSession;
+      yield* signUp(session, "agent-session@agents.test");
+      const call = yield* apiClient(session);
+      const rpc = yield* machine;
+      const mint = (endsWithSession: boolean) =>
+        Effect.map(
+          call("/v1/agents/keys", {
+            method: "POST",
+            body: JSON.stringify({
+              name: "Desktop",
+              scopes: READ,
+              endsWithSession,
+            }),
+          }),
+          (created) => (created.body as { secret: string }).secret
+        );
+      const bound = yield* mint(true);
+      const kept = yield* mint(false);
+
+      yield* Effect.promise(() => session.post("/api/auth/sign-out", {}));
+
+      expect((yield* rpc("/v1/me.get", { "x-api-key": bound })).status).toBe(
+        401
+      );
+      expect((yield* rpc("/v1/me.get", { "x-api-key": kept })).status).toBe(
+        200
+      );
+    }).pipe(Effect.scoped)
+  );
+
   it.effect("a key stops working when its member leaves the workspace", () =>
     Effect.gen(function* () {
       const call = yield* owner("agent-leave@agents.test");

@@ -1,4 +1,5 @@
 import {
+  AGENT_KEYS_PATH,
   CreateAgentKey,
   CreatedAgentKey,
 } from "@avazal/schema/agents/agent-keys";
@@ -10,6 +11,7 @@ import type { CookieJar } from "../auth/cookie-jar";
 
 const KEY_NAME = "Avazal desktop";
 const KEY_DAYS = 30;
+const NO_CONTENT = 204;
 
 const decodeIdentities = Schema.decodeUnknownPromise(
   Schema.Array(AgentIdentity)
@@ -42,7 +44,9 @@ export const makeIdentityClient = (apiUrl: string, jar: CookieJar) => {
     if (!response.ok) {
       throw new IdentityRequestFailed(response.status, path);
     }
-    return response.json() as Promise<unknown>;
+    return response.status === NO_CONTENT
+      ? undefined
+      : (response.json() as Promise<unknown>);
   };
   return {
     list: () => call(IDENTITIES_PATH).then(decodeIdentities),
@@ -59,11 +63,16 @@ export const makeIdentityClient = (apiUrl: string, jar: CookieJar) => {
             name: KEY_NAME,
             scopes: identity.permissions,
             expiresInDays: KEY_DAYS,
+            endsWithSession: true,
           })
         ),
       })
         .then(decodeKey)
-        .then((created) => created.secret),
+        .then(({ key, secret }) => ({ id: key.id, secret })),
+    revokeKey: (keyId: string) =>
+      call(`${AGENT_KEYS_PATH}/${encodeURIComponent(keyId)}`, {
+        method: "DELETE",
+      }),
   };
 };
 
