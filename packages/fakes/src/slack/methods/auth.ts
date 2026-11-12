@@ -5,6 +5,8 @@ import { tokensRevoked } from "../workspace/lifecycle";
 import { issueToken, nextSequence } from "../workspace/workspace-state";
 import { type MethodFamily, userMethod } from "./method";
 
+const FAKE_BOT_USER = "U0AVAZALBOT";
+
 export const authMethods: MethodFamily = {
   "auth.test": userMethod(({ state }, caller) => {
     const { team, users } = state.workspace;
@@ -40,7 +42,22 @@ export const authMethods: MethodFamily = {
     run: ({ state, request, params }) => {
       const grant = exchangeCode(state.consent, state.config, request, params);
       const { team } = state.workspace;
+      const bot =
+        grant.botScopes.length === 0
+          ? {}
+          : {
+              access_token: issueToken(
+                state.workspace,
+                FAKE_BOT_USER,
+                grant.botScopes,
+                state.config.apiAppId
+              ),
+              token_type: "bot",
+              scope: grant.botScopes.join(","),
+              bot_user_id: FAKE_BOT_USER,
+            };
       return {
+        ...bot,
         app_id: state.config.apiAppId,
         authed_user: {
           id: grant.userId,
