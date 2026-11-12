@@ -23,9 +23,9 @@ export const PublicMeLive = HttpApiBuilder.group(PublicApi, "me", (handlers) =>
       },
       identity:
         member.agent?.identityId === undefined ||
-        member.agent.persona === undefined
+        member.agent.identity === undefined
           ? null
-          : { id: member.agent.identityId, ...member.agent.persona },
+          : { id: member.agent.identityId, ...member.agent.identity.persona },
     }))
   )
 );

@@ -1,4 +1,4 @@
-import { reaches } from "@avazal/schema/agents/identity";
+import { type ActingIdentity, reaches } from "@avazal/schema/agents/identity";
 import type { AgentPrompt, InboxPage } from "@avazal/schema/agents/inbox";
 import { toExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
@@ -17,11 +17,7 @@ import {
   type InboxCursor,
   remember,
 } from "../domain/agents/inbox-cursor";
-import {
-  heardFrom,
-  type InboxTarget,
-  promptOf,
-} from "../domain/agents/prompt-of";
+import { heardFrom, promptOf } from "../domain/agents/prompt-of";
 import { ChatEvents } from "../repositories/chat-events";
 import type { Viewer } from "../repositories/db/viewer";
 import type { NoticeMessage } from "../repositories/notices/notice-messages";
@@ -32,7 +28,7 @@ import { eventsAfter, isUpsert } from "./notice-steps";
 export interface AgentInboxShape {
   readonly next: (
     session: Session,
-    target: InboxTarget,
+    target: ActingIdentity,
     cursor: string | undefined,
     wait: Duration.Duration
   ) => Effect.Effect<InboxPage, never, Scope.Scope>;
@@ -74,7 +70,7 @@ export const AgentInboxLive = Layer.effect(
 
     const promptsIn = (
       session: Session,
-      target: InboxTarget,
+      target: ActingIdentity,
       viewer: Viewer,
       after: number,
       seen: ReadonlySet<string>
@@ -94,7 +90,7 @@ export const AgentInboxLive = Layer.effect(
             reaches(target.reach, item.message.conversationId) &&
             heardFrom(item.message, target.audience, viewer.memberId);
           const text = heard
-            ? promptOf(item.message, item.facts.text, target)
+            ? promptOf(item.message, item.facts.text, target.persona)
             : null;
           const prompt =
             text === null ? null : toPrompt(viewer.workspace.id, item, text);
@@ -105,7 +101,7 @@ export const AgentInboxLive = Layer.effect(
 
     const scan = (
       session: Session,
-      target: InboxTarget,
+      target: ActingIdentity,
       cursor: Option.Option<InboxCursor>
     ) =>
       Effect.gen(function* () {
@@ -136,7 +132,7 @@ export const AgentInboxLive = Layer.effect(
 
     const next = Effect.fn("AgentInbox.next")(function* (
       session: Session,
-      target: InboxTarget,
+      target: ActingIdentity,
       cursor: string | undefined,
       wait: Duration.Duration
     ) {

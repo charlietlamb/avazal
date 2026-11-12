@@ -7,7 +7,7 @@ import { OrganizationId, UserId } from "../principal";
 import { AgentAuthentication } from "./agent-authentication";
 import { rpc } from "./rpc";
 
-const Identity = Schema.Struct({
+export const Me = Schema.Struct({
   userId: UserId,
   organizationId: OrganizationId,
   role: OrganizationRole,
@@ -20,6 +20,7 @@ const Identity = Schema.Struct({
     Schema.Struct({ id: Schema.String, ...Persona.fields })
   ),
 });
+export type Me = typeof Me.Type;
 
 export class PublicMeApi extends HttpApiGroup.make("me")
   .add(
@@ -28,6 +29,6 @@ export class PublicMeApi extends HttpApiGroup.make("me")
       summary: "Who am I",
       description:
         "The member and organization this key acts for, the scopes it carries and the identity it posts as. Call it first to check what you can do.",
-    }).addSuccess(Identity)
+    }).addSuccess(Me)
   )
   .middleware(AgentAuthentication) {}

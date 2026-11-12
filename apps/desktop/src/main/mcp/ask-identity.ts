@@ -1,12 +1,7 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
+import { clientLabelOf } from "@avazal/schema/agents/pick-identity";
 import { type BrowserWindow, dialog } from "electron";
 import type { Choice } from "./local-mcp";
-
-const CLIENT_LABELS: Record<string, string> = {
-  "claude-code": "Claude Code",
-  codex: "Codex",
-  cursor: "Cursor",
-};
 
 export const askIdentity =
   (parent: () => BrowserWindow | null) =>
@@ -14,7 +9,7 @@ export const askIdentity =
     client: string,
     identities: readonly AgentIdentity[]
   ): Promise<Choice | null> => {
-    const label = CLIENT_LABELS[client] ?? client;
+    const label = clientLabelOf(client);
     const options = {
       type: "question" as const,
       message: `${label} wants to post in Avazal`,

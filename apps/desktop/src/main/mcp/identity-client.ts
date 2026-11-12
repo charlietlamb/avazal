@@ -1,13 +1,13 @@
-import { CreatedAgentKey } from "@avazal/schema/agents/agent-keys";
 import {
-  AgentIdentity,
-  type IdentityDraft,
-} from "@avazal/schema/agents/identity";
+  CreateAgentKey,
+  CreatedAgentKey,
+} from "@avazal/schema/agents/agent-keys";
+import { AgentIdentity, IdentityDraft } from "@avazal/schema/agents/identity";
+import { IDENTITIES_PATH } from "@avazal/schema/agents/identity-api";
 import { Schema } from "effect";
 import { absorbCookies, apiHeaders } from "../auth/api-session";
 import type { CookieJar } from "../auth/cookie-jar";
 
-const ROOT = "/v1/agents/identities";
 const KEY_NAME = "Avazal desktop";
 const KEY_DAYS = 30;
 
@@ -16,6 +16,8 @@ const decodeIdentities = Schema.decodeUnknownPromise(
 );
 const decodeIdentity = Schema.decodeUnknownPromise(AgentIdentity);
 const decodeKey = Schema.decodeUnknownPromise(CreatedAgentKey);
+const encodeDraft = Schema.encodeSync(IdentityDraft);
+const encodeKey = Schema.encodeSync(CreateAgentKey);
 
 class IdentityRequestFailed extends Error {
   readonly status: number;
@@ -43,19 +45,22 @@ export const makeIdentityClient = (apiUrl: string, jar: CookieJar) => {
     return response.json() as Promise<unknown>;
   };
   return {
-    list: () => call(ROOT).then(decodeIdentities),
+    list: () => call(IDENTITIES_PATH).then(decodeIdentities),
     create: (draft: IdentityDraft) =>
-      call(ROOT, { method: "POST", body: JSON.stringify(draft) }).then(
-        decodeIdentity
-      ),
-    mintKey: (identity: AgentIdentity) =>
-      call(`${ROOT}/${identity.id}/keys`, {
+      call(IDENTITIES_PATH, {
         method: "POST",
-        body: JSON.stringify({
-          name: KEY_NAME,
-          scopes: identity.permissions,
-          expiresInDays: KEY_DAYS,
-        }),
+        body: JSON.stringify(encodeDraft(draft)),
+      }).then(decodeIdentity),
+    mintKey: (identity: AgentIdentity) =>
+      call(`${IDENTITIES_PATH}/${identity.id}/keys`, {
+        method: "POST",
+        body: JSON.stringify(
+          encodeKey({
+            name: KEY_NAME,
+            scopes: identity.permissions,
+            expiresInDays: KEY_DAYS,
+          })
+        ),
       })
         .then(decodeKey)
         .then((created) => created.secret),

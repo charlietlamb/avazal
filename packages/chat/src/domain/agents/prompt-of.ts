@@ -1,19 +1,8 @@
-import type {
-  IdentityAudience,
-  IdentityReach,
-} from "@avazal/schema/agents/identity";
+import type { IdentityAudience, Persona } from "@avazal/schema/agents/identity";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 
-export interface PromptTarget {
-  readonly handle: string;
-  readonly name: string;
-}
-
-export interface InboxTarget extends PromptTarget {
-  readonly audience: IdentityAudience;
-  readonly reach: IdentityReach;
-}
+type PromptTarget = Pick<Persona, "handle" | "name">;
 
 const escapeRegex = (value: string) =>
   value.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
