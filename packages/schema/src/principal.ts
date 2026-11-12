@@ -1,6 +1,8 @@
 import { HttpApiError, HttpApiMiddleware } from "@effect/platform";
 import { Context, Schema } from "effect";
 import { OrganizationRole } from "./access/org-permissions";
+import { AgentScopes } from "./agents/agent-scopes";
+import { IdentityAudience, IdentityReach, Persona } from "./agents/identity";
 import { AccessPending, NoOrganization } from "./errors";
 
 const AuthId = <B extends string>(brand: B) =>
@@ -21,11 +23,30 @@ export const Session = Schema.Struct({
 });
 export type Session = typeof Session.Type;
 
+export const AgentId = AuthId("AgentId");
+export type AgentId = typeof AgentId.Type;
+
+export const AgentCredential = Schema.Literal("api_key", "oauth");
+export type AgentCredential = typeof AgentCredential.Type;
+
+export const Agent = Schema.Struct({
+  agentId: AgentId,
+  credential: AgentCredential,
+  name: Schema.String,
+  scopes: AgentScopes,
+  identityId: Schema.optional(Schema.NonEmptyTrimmedString),
+  persona: Schema.optional(Persona),
+  reach: Schema.optional(IdentityReach),
+  audience: Schema.optional(IdentityAudience),
+});
+export type Agent = typeof Agent.Type;
+
 export const Member = Schema.TaggedStruct("Member", {
   userId: UserId,
   organizationId: OrganizationId,
   memberId: MemberId,
   role: OrganizationRole,
+  agent: Schema.optional(Agent),
 });
 export type Member = typeof Member.Type;
 

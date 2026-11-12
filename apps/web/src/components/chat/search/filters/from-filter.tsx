@@ -36,6 +36,7 @@ export function FromFilter({
     );
   return (
     <PickerFilter
+      empty="From anyone"
       label="From"
       onChange={onChange}
       options={options}

@@ -1,3 +1,4 @@
+import type { Persona } from "@avazal/schema/agents/identity";
 import type {
   ConnectCommand,
   ConnectInvites,
@@ -271,7 +272,8 @@ export interface ChatProviderShape {
   readonly revoke: (token: Redacted.Redacted) => Read<void>;
   readonly session: (
     token: Redacted.Redacted,
-    self?: ExternalId
+    self?: ExternalId,
+    persona?: Persona
   ) => ChatSession;
   readonly tokenless: boolean;
   readonly verify: (

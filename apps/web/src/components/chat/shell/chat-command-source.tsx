@@ -14,7 +14,7 @@ export function ChatCommandSource({
     app: "chat",
     scope: "space",
     build: () => chatMenuGroups(run),
-    search: (query) => show({ kind: "search", query, type: "messages" }),
+    search: (query) => show({ kind: "search", query, type: "all" }),
   });
   return null;
 }

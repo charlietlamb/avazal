@@ -45,6 +45,7 @@ export const isEmptyPlan = (plan: SearchPlan) =>
   plan.has === null;
 
 const PROVIDER_TYPES: ReadonlySet<SearchParams["type"]> = new Set([
+  "all",
   "messages",
   "dms",
 ]);

@@ -7,6 +7,7 @@ export interface ScopeRequest {
 }
 
 interface PendingCode {
+  readonly botScopes: readonly string[];
   readonly codeChallenge: string | undefined;
   readonly redirectUri: string;
   readonly scopes: readonly string[];
@@ -58,6 +59,7 @@ export const authorize = (
   } else {
     const code = `fake-code-${consent.requests.length}`;
     consent.codes.set(code, {
+      botScopes: scopesOf(url, "scope"),
       codeChallenge: url.searchParams.get("code_challenge") ?? undefined,
       redirectUri,
       scopes: [...userScope, ...scopesOf(url, "user_optional")],

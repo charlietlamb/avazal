@@ -7,6 +7,11 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { makeMcpHandler } from "../public/mcp/mcp-handler";
+import { makePublicApp } from "../public/public-api";
+import { AgentIdentitiesApiLive } from "./agents/identities";
+import { AgentKeysApiLive } from "./agents/keys";
+import { AgentPicturesApiLive } from "./agents/pictures";
 import { AuthenticationLive } from "./authentication";
 import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
@@ -41,6 +46,9 @@ import { SendingHealthApiLive } from "./settings/sending-health";
 import { WebhooksApiLive } from "./webhooks/google";
 import { ChatWebhooksApiLive } from "./webhooks/slack";
 
+const MCP_PATH = "/mcp";
+const PUBLIC_PATH = /^\/v1\/(?:[a-z_]+\.[a-z_]+|openapi\.json|docs)$/;
+
 const GroupsLive = Layer.mergeAll(
   DocumentsApiLive,
   InboxApiLive,
@@ -54,6 +62,9 @@ const GroupsLive = Layer.mergeAll(
   MailSettingsApiLive,
   SendingHealthApiLive,
   OrganizationApiLive,
+  AgentKeysApiLive,
+  AgentIdentitiesApiLive,
+  AgentPicturesApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   SchedulingApiLive,
@@ -86,14 +97,30 @@ const ApiLive = Layer.mergeAll(
   HttpApiBuilder.Middleware.layer
 );
 
+const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
+
 export const makeApiHandler = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
-  return yield* Effect.gen(function* () {
-    const app = yield* HttpApiBuilder.httpApp;
+  const dashboard = yield* Effect.gen(function* () {
+    const app = errorEnvelope(yield* HttpApiBuilder.httpApp);
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
-    return HttpApp.toWebHandlerRuntime(runtime)(errorEnvelope(app));
+    return {
+      app: Effect.provide(app, context),
+      handler: HttpApp.toWebHandlerRuntime(runtime)(app),
+    };
   }).pipe(Effect.provide(context));
+  const publicApi = yield* makePublicApp(dashboard.app);
+  const mcp = makeMcpHandler(publicApi);
+  return (request: Request) => {
+    const { pathname } = new URL(request.url);
+    if (pathname === MCP_PATH) {
+      return mcp(request);
+    }
+    return isPublicPath(pathname)
+      ? publicApi(request)
+      : dashboard.handler(request);
+  };
 });
 
 export type ApiHandler = Effect.Effect.Success<typeof makeApiHandler>;

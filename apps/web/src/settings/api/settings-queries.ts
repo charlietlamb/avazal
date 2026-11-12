@@ -3,6 +3,8 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
 import { fetchAiSettings } from "@/mail/api/drafts-api";
+import { fetchAgentIdentities } from "@/settings/api/agent-identities-api";
+import { fetchAgentKeys } from "@/settings/api/agent-keys-api";
 import { fetchBillingAccount } from "@/settings/api/billing-api";
 import { fetchSchedulingPreferences } from "@/settings/api/scheduling-api";
 import { fetchSendingHealth } from "@/settings/api/sending-health-api";
@@ -73,5 +75,17 @@ export const schedulingPreferencesQuery = queryOptions({
 export const aiSettingsQuery = queryOptions({
   queryKey: ["settings", "ai"],
   queryFn: ({ signal }) => fetchAiSettings(signal),
+  meta: INLINE_ERRORS,
+});
+
+export const agentIdentitiesQuery = queryOptions({
+  queryKey: ["settings", "agent-identities"],
+  queryFn: ({ signal }) => fetchAgentIdentities(signal),
+  meta: INLINE_ERRORS,
+});
+
+export const agentKeysQuery = queryOptions({
+  queryKey: ["settings", "agent-keys"],
+  queryFn: ({ signal }) => fetchAgentKeys(signal),
   meta: INLINE_ERRORS,
 });

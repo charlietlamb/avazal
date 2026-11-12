@@ -23,7 +23,6 @@ import { ChatLink } from "@/components/chat/chat-link";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { SidebarRowCompany } from "@/components/chat/sidebar/sidebar-row-company";
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
-import { OrgIcon } from "@/components/chat/workspace/org-badge";
 
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
@@ -69,7 +68,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       <SidebarRowLeading
         avatars={dmAvatars}
         conversation={conversation}
-        org={direct ? (companies[0] ?? null) : null}
+        org={companies[0] ?? null}
         speaker={speaker}
       />
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
@@ -84,15 +83,6 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {conversation.kind === "self" ? (
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
-        {direct
-          ? null
-          : companies.map((org) => (
-              <OrgIcon
-                className="size-3 shrink-0 self-center rounded-xs text-badge leading-2"
-                key={org.externalId}
-                org={org}
-              />
-            ))}
       </span>
       {direct ? (
         <SidebarItem.Slot className="w-auto" variant="time">

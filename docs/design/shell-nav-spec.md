@@ -39,7 +39,7 @@ Decisions the boards carry:
 | `tab-hover` (new) | 6% slate | 7% white | `#FFFFFF12` hovered tab |
 | `tab-active` | `panel` | 9% white (was 7.5%) | `#FFFFFF17` active tab, rail active tile (`#FFFFFF13`) |
 | `tab-edge` | 12% slate | 12% white (was 8%) | `#FFFFFF1F` active ring (rail `#FFFFFF14`) |
-| `menu` (new) | `#ffffff` | `#1c1c1f` | menu and ⌘K fill `#1C1C1F` (no prior token) |
+| `menu` (new) | `#ffffff` | `#1c2128` | menu and ⌘K fill (`#1C1C1F` in Midnight) |
 | `menu-selected` | `#f1f5f9` | 6% white (was `#1f1f23`) | `#FFFFFF0F` highlighted row |
 | `ink-menu` (new) | `ink-body` | `#e4e4e6` | menu label `#E4E4E6` (no prior token) |
 | `presence` (new) | `#22c55e` | `#4ade80` | active dot `#4ADE80` |
@@ -64,10 +64,10 @@ Decisions the boards carry:
 | `#797979` | `ink-faint` |
 | `#6A6A6C` | `ink-subtle` |
 | `#3F3F46` | `ink-ghost` |
-| `#0A0A0B` | `background` |
-| `#131314` | `panel` |
-| `#18181B` | `raised` |
-| `#1C1C1F` | `menu` |
+| `#010409` | `background` |
+| `#0D1117` | `panel` |
+| `#151B23` | `raised` |
+| `#1C2128` | `menu` |
 | `#FFFFFF08` (3%) | `fill-fold` (menu fields) |
 | `#FFFFFF0A` (4%) | `alpha-4` (hovered rail tile) |
 | `#FFFFFF0B` | `tab` |

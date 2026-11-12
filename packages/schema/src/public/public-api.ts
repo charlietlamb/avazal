@@ -1,0 +1,39 @@
+import { HttpApi, OpenApi } from "@effect/platform";
+import { withAgentSecurity } from "./agent-authentication";
+import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
+import {
+  PublicConversationsApi,
+  PublicMessagesApi,
+  PublicWorkspacesApi,
+} from "./chat";
+import { PublicContactsApi } from "./contacts";
+import { PublicDocumentsApi } from "./documents";
+import { PublicInboxApi } from "./inbox";
+import { PublicDraftsApi, PublicLabelsApi, PublicThreadsApi } from "./mail";
+import { PublicMeApi } from "./me";
+import { PublicSearchApi } from "./search";
+
+export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST /v1/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
+
+Authenticate with an API key from Settings → API keys, sent as \`x-api-key: avz_…\` or \`Authorization: Bearer avz_…\`. A key acts as the member who created it, in one organization, and only with the scopes it was given.
+
+The MCP server at \`/mcp\` exposes the same operations as tools.`;
+
+export class PublicApi extends HttpApi.make("avazal")
+  .add(PublicMeApi)
+  .add(PublicInboxApi)
+  .add(PublicSearchApi)
+  .add(PublicThreadsApi)
+  .add(PublicDraftsApi)
+  .add(PublicLabelsApi)
+  .add(PublicWorkspacesApi)
+  .add(PublicConversationsApi)
+  .add(PublicMessagesApi)
+  .add(PublicEventsApi)
+  .add(PublicCalendarsApi)
+  .add(PublicContactsApi)
+  .add(PublicDocumentsApi)
+  .annotate(OpenApi.Title, "Avazal API")
+  .annotate(OpenApi.Version, "1")
+  .annotate(OpenApi.Description, PUBLIC_API_DESCRIPTION)
+  .annotate(OpenApi.Transform, withAgentSecurity) {}

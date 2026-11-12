@@ -64,7 +64,7 @@ export const searchFor = (view: ChatView): ChatSearch => {
         ...CLEARED,
         view: "search",
         q: view.query === "" ? undefined : view.query,
-        type: view.type === "messages" ? undefined : view.type,
+        type: view.type === "all" ? undefined : view.type,
       };
     default:
       return {

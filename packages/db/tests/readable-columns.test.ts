@@ -5,6 +5,8 @@ import { schema } from "../src/schema";
 
 const AUTH_TABLES: Readonly<Record<string, string>> = {
   account: "better-auth; OAuth tokens are sealed by better-auth itself",
+  apikey:
+    "better-auth agent keys; the key column holds a hash, never the secret",
   invitation: "better-auth queries invitations by email",
   member: "better-auth membership: ids and roles",
   organization: "better-auth queries organizations by slug",
@@ -18,6 +20,15 @@ const ENUM = "enum or status tag";
 const CURSOR = "provider sync cursor";
 
 const READABLE: Readonly<Record<string, string>> = {
+  "agent_identities.id": ID,
+  "agent_identities.organization_id": ID,
+  "agent_identities.owner_user_id": ID,
+  "agent_identities.name": "persona name, posted publicly to Slack",
+  "agent_identities.handle": "persona handle, typed publicly in Slack",
+  "agent_identities.picture": "public generated picture code",
+  "agent_identities.permissions": "scope names",
+  "agent_identities.reach": "conversation ids",
+  "agent_identities.audience": ENUM,
   "member_departures.organization_id": ID,
   "member_departures.user_id": ID,
   "member_settings.organization_id": ID,

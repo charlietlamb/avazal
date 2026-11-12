@@ -1,3 +1,4 @@
+import { AgentAccessLive } from "@avazal/auth/agents/agent-access";
 import { OrganizationSettingsLive } from "@avazal/auth/organizations/organization-settings";
 import { AutumnBillingLive } from "@avazal/billing/services/autumn-billing";
 import { AutumnConfigLive } from "@avazal/billing/services/autumn-config";
@@ -34,6 +35,7 @@ export const AppLive = Layer.mergeAll(
     Layer.provideMerge(
       GooglePostmasterLive.pipe(Layer.provide(PostmasterConfigLive))
     ),
+    Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive)))
   )

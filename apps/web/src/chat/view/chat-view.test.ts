@@ -116,13 +116,13 @@ describe("directory, search and panes", () => {
       query: "refund northwind",
       type: "files",
     });
-    expect(
-      searchFor({ kind: "search", query: "", type: "messages" })
-    ).toMatchObject({
-      view: "search",
-      q: undefined,
-      type: undefined,
-    });
+    expect(searchFor({ kind: "search", query: "", type: "all" })).toMatchObject(
+      {
+        view: "search",
+        q: undefined,
+        type: undefined,
+      }
+    );
   });
 
   test("details only stick to a conversation; a profile sticks to any view", () => {

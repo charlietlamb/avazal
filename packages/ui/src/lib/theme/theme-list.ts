@@ -24,7 +24,7 @@ export const BASE_THEMES = [
     id: "dark",
     label: "Dark",
     mode: "dark",
-    swatch: { accent: "#1200ff", ground: "#0a0a0b" },
+    swatch: { accent: "#1200ff", ground: "#010409" },
   },
 ] as const satisfies readonly ThemeEntry[];
 
@@ -63,6 +63,13 @@ export const CUSTOM_THEMES = [
     label: "Kanagawa",
     mode: "dark",
     swatch: { accent: "#7e9cd8", ground: "#16161d" },
+  },
+  {
+    credit: "Original Avazal dark.",
+    id: "midnight",
+    label: "Midnight",
+    mode: "dark",
+    swatch: { accent: "#1200ff", ground: "#0a0a0b" },
   },
   {
     credit: "Based on Monokai in VS Code, MIT licence.",

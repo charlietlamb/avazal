@@ -4,6 +4,7 @@ import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
 import { ReadyMessagesLive } from "@avazal/ai/services/outbox/ready-messages-live";
 import { TestAiQueue } from "@avazal/ai/services/queue/test-ai-queue";
 import { Auth } from "@avazal/auth";
+import { AgentAccessLive } from "@avazal/auth/agents/agent-access";
 import { AuthConfig } from "@avazal/auth/config";
 import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
 import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
@@ -254,6 +255,7 @@ export const servicesHarness = (
   TestFeaturesLive.pipe(
     Layer.provideMerge(aiHarness(outbox)),
     Layer.provideMerge(SendChecks),
+    Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
@@ -269,6 +271,7 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
       )
     ),
     Layer.provideMerge(SendChecks),
+    Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, { enabled: false }))
