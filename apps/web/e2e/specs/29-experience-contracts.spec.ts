@@ -196,7 +196,7 @@ for (const width of [960, 800]) {
     await expect(
       page.getByRole("textbox", { name: "Message #design" })
     ).toBeHidden();
-    await thread.getByRole("button", { name: "Close thread" }).click();
+    await thread.getByRole("button", { name: "Close pane" }).click();
     await expect(
       page.getByRole("textbox", { name: "Message #design" })
     ).toBeVisible();

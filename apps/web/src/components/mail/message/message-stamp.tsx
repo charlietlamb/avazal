@@ -19,7 +19,7 @@ export function MessageStamp({
   }
   return (
     <time
-      className="shrink-0 text-ink-faint text-xs leading-4"
+      className="min-w-0 truncate text-ink-faint text-xs leading-4"
       dateTime={message.sentAt.toISOString()}
     >
       {expandedTime(message.sentAt, now)}

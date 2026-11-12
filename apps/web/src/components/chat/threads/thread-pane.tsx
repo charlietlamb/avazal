@@ -1,20 +1,15 @@
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
-import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useSearch } from "@tanstack/react-router";
 import { useRef } from "react";
 import { rowKey } from "@/chat/composer/outbox/outbox";
 import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
 import type { LoadFailure } from "@/chat/data/chat-data";
-import { conversationTitle } from "@/chat/directory/chat-directory";
 import { useTypingClearsOnMessage } from "@/chat/realtime/use-realtime";
 import { ThreadAgentStatus } from "@/components/chat/agent-status/thread-agent-status";
-import { ChatLink } from "@/components/chat/chat-link";
 import { ThreadComposer } from "@/components/chat/composer/variants/thread-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
-import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
 import { DeletedMessage } from "@/components/chat/message/deleted-message";
 import {
   THREAD_REPLY_INSET,
@@ -23,7 +18,6 @@ import {
 import { MessageLoading } from "@/components/chat/message/message-loading";
 import { ThreadReplyMessage } from "@/components/chat/message/threads/thread-reply-message";
 import { ThreadRootMessage } from "@/components/chat/message/threads/thread-root-message";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { RepliesImporting } from "@/components/chat/stream/lines/replies-importing";
 import { RepliesRule } from "@/components/chat/stream/lines/replies-rule";
 import { OutboxMessage } from "@/components/chat/stream/outbox/outbox-message";
@@ -32,10 +26,8 @@ import { StreamFooter } from "@/components/chat/stream/stream-footer";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
-import { ThreadFollowButton } from "@/components/chat/threads/thread-follow-button";
-import { ThreadSourceMark } from "@/components/chat/threads/thread-source-mark";
+import { ThreadPaneHeader } from "@/components/chat/threads/thread-pane-header";
 import { InlineError } from "@/components/errors/inline-error";
-import { CloseIcon } from "@/components/icons/app-icons";
 
 const threadTarget = (thread: ThreadPage, message: string | undefined) => {
   if (message === undefined) {
@@ -58,7 +50,6 @@ export function ThreadPane({
   readonly failure?: LoadFailure | null;
   readonly thread: ThreadPage;
 }) {
-  const { members } = useChatDirectory();
   const pending = usePendingMessages(
     conversation.id,
     thread.root.id,
@@ -117,41 +108,11 @@ export function ThreadPane({
   );
   return (
     <SidePane aria-label="Thread" className="relative" data-chat-dropzone="">
-      <SidePane.Header className="pl-2.5" size="pane">
-        <ThreadSourceMark root={thread.root} />
-        <HeaderBar.Title>Thread</HeaderBar.Title>
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-ink-subtle text-label">
-          in
-          <ConversationIcon
-            className="size-3 shrink-0 text-ink-faint"
-            conversation={conversation}
-          />
-          <span className="truncate font-medium text-ink-faint">
-            {conversationTitle(conversation, members)}
-          </span>
-        </span>
-        {loading ? null : (
-          <ThreadFollowButton conversation={conversation} root={thread.root} />
-        )}
-        <IconButton
-          aria-label="Close thread"
-          className="[&_svg]:size-3.5"
-          nativeButton={false}
-          render={
-            <ChatLink
-              to={{
-                kind: "conversation",
-                conversationId: conversation.id,
-                threadId: null,
-              }}
-            />
-          }
-          size="lg"
-          variant="toolbar"
-        >
-          <CloseIcon />
-        </IconButton>
-      </SidePane.Header>
+      <ThreadPaneHeader
+        conversation={conversation}
+        loading={loading}
+        root={thread.root}
+      />
       {failure ? (
         <>
           <SidePane.Body className="p-5">

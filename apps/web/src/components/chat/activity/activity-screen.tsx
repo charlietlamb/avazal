@@ -19,6 +19,7 @@ import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { ActivityGroup } from "@/components/chat/activity/list/activity-group";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
+import { ActivitySplit } from "@/components/chat/activity/list/activity-split";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
 import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
@@ -26,6 +27,7 @@ import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { usePaneId } from "@/panes/pane-context";
 
 const EMPTY_COPY: Record<ShownActivityTab, string> = {
   unread: "Unread channels, DMs and apps show up here.",
@@ -70,6 +72,25 @@ export function ActivityScreen({
   });
   const open = rows.find((row) => row.conversation.id === openId) ?? null;
   const loading = data.sidebar.loading && rows.length === 0;
+  /* Paper MP8: in a split pane Activity is its list; rows open inside the pane. */
+  const inPane = usePaneId() !== null;
+  const list = (
+    <nav
+      aria-label="Activity conversations"
+      className="flex min-w-0 flex-1 flex-col overflow-y-auto pt-2.5 pr-2 pb-4 pl-4 [scrollbar-gutter:stable]"
+    >
+      {groups.map((group) => (
+        <ActivityGroup
+          folded={folded.has(group.kind)}
+          group={group}
+          key={group.kind}
+          onToggle={() => setFolded(toggled(folded, group.kind))}
+          openId={openId}
+          tab={tab}
+        />
+      ))}
+    </nav>
+  );
   return (
     <HomeScreen>
       <HomeHeader
@@ -78,15 +99,17 @@ export function ActivityScreen({
           <ActivityTabs
             active={tab}
             aside={
-              <Button
-                className="shrink-0 gap-1.5 px-2 text-ink-muted"
-                onClick={actions.markAllRead}
-                size="compact-md"
-                variant="ghost"
-              >
-                Mark all read
-                <Kbd>⇧E</Kbd>
-              </Button>
+              inPane ? null : (
+                <Button
+                  className="shrink-0 gap-1.5 px-2 text-ink-muted"
+                  onClick={actions.markAllRead}
+                  size="compact-md"
+                  variant="ghost"
+                >
+                  Mark all read
+                  <Kbd>⇧E</Kbd>
+                </Button>
+              )
             }
             countOf={(shown) => tabCount(shown, rows, scope)}
           />
@@ -103,30 +126,24 @@ export function ActivityScreen({
         </HomeBody>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <nav
-            aria-label="Activity conversations"
-            className="flex w-85 shrink-0 flex-col overflow-y-auto border-border border-r pt-2.5 pr-2 pb-4 pl-4 [scrollbar-gutter:stable]"
-          >
-            {groups.map((group) => (
-              <ActivityGroup
-                folded={folded.has(group.kind)}
-                group={group}
-                key={group.kind}
-                onToggle={() => setFolded(toggled(folded, group.kind))}
-                openId={openId}
-                tab={tab}
-              />
-            ))}
-          </nav>
-          {open === null ? null : (
-            <ActivityPane
-              content={conversationContent(data)}
-              conversation={
-                data.messages.data?.conversation ?? open.conversation
+          {inPane ? (
+            list
+          ) : (
+            <ActivitySplit
+              list={list}
+              preview={
+                open === null ? null : (
+                  <ActivityPane
+                    content={conversationContent(data)}
+                    conversation={
+                      data.messages.data?.conversation ?? open.conversation
+                    }
+                    key={open.conversation.id}
+                    onMarkRead={actions.markRead}
+                    row={open}
+                  />
+                )
               }
-              key={open.conversation.id}
-              onMarkRead={actions.markRead}
-              row={open}
             />
           )}
         </div>

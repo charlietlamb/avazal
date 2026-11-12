@@ -1,5 +1,6 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useLayoutEffect } from "react";
+import { usePaneId } from "@/panes/pane-context";
 import { useEnsureTab } from "@/tabs/navigation/use-ensure-tab";
 import {
   type TabActions,
@@ -17,11 +18,12 @@ export function useChatTabs({
   readonly current: ChatTab | null;
   readonly preview: readonly ChatTab[] | null;
 }): TabActions {
+  const pane = usePaneId();
   useLayoutEffect(() => {
-    if (preview !== null) {
+    if (preview !== null && pane === null) {
       previewTabs(preview);
     }
-  }, [preview]);
+  }, [preview, pane]);
   useEnsureTab(activeId === null ? CHAT_HOME_TAB : null, openInNewTab);
   useEnsureTab(current);
   return useTabActions({

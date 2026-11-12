@@ -7,6 +7,8 @@ import {
   SelectValue,
 } from "@avazal/ui/components/ui/select/select";
 import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
+import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
+import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import {
   SETTINGS_ENTRIES,
@@ -26,6 +28,7 @@ export function SettingsSectionSelect({
 }) {
   const navigate = useNavigate();
   const groups = useSettingsGroups();
+  const { inPane } = usePaneScope();
   return (
     <Select
       items={LABELS}
@@ -34,7 +37,7 @@ export function SettingsSectionSelect({
     >
       <SelectTrigger
         aria-label="Settings section"
-        className="mb-6 w-full md:hidden"
+        className={cn("mb-6 w-full", !inPane && "md:hidden")}
       >
         <SelectValue />
       </SelectTrigger>

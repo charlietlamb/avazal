@@ -129,6 +129,7 @@ export function TabStrip({
             return (
               <TabContextMenu
                 actions={actions}
+                active={tab.id === activeId}
                 key={tab.id}
                 tab={tab}
                 view={view}

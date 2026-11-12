@@ -2,21 +2,26 @@ import { useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SettingsSectionSelect } from "@/components/settings/layout/settings-section-select";
 import { sectionAtPath } from "@/settings/settings-sections";
+import { useEnsureTab } from "@/tabs/navigation/use-ensure-tab";
+import { settingsTab } from "@/tabs/store/tab-schema";
 
 export function SettingsContent({
   children,
 }: {
   readonly children: ReactNode;
 }) {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
+  const section = useRouterState({
+    select: (state) => sectionAtPath(state.location.pathname),
   });
+  useEnsureTab(section === null ? null : settingsTab(section.id));
   return (
-    <div className="min-w-0 flex-1 overflow-y-auto px-4 py-8 sm:px-18 sm:py-14">
-      <div className="mx-auto max-w-170">
-        <div className="max-w-150">
-          <SettingsSectionSelect current={sectionAtPath(pathname)} />
-          {children}
+    <div className="@container min-w-0 flex-1 overflow-y-auto">
+      <div className="@xl:px-18 px-4 @xl:py-14 py-8">
+        <div className="mx-auto max-w-170">
+          <div className="max-w-150">
+            <SettingsSectionSelect current={section} />
+            {children}
+          </div>
         </div>
       </div>
     </div>

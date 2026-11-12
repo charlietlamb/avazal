@@ -3,20 +3,32 @@ import {
   type KeyListenerOptions,
   keyListener,
 } from "@avazal/ui/lib/keyboard/key-chord";
+import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { useEffect, useEffectEvent } from "react";
 
 export interface KeymapOptions extends KeyListenerOptions {
+  /* Fire whichever split pane has focus, for window-wide shortcuts. */
+  readonly anyPane?: boolean;
   readonly capture?: boolean;
   readonly enabled?: boolean;
 }
 
 export function useKeymap(
   keymap: Keymap,
-  { capture = false, enabled = true, ignore, stop }: KeymapOptions = {}
+  {
+    anyPane = false,
+    capture = false,
+    enabled = true,
+    ignore,
+    stop,
+  }: KeymapOptions = {}
 ) {
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) =>
-    keyListener(keymap, { ignore, stop })(event)
-  );
+  const scope = usePaneScope();
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (anyPane || scope.focused()) {
+      keyListener(keymap, { ignore, stop })(event);
+    }
+  });
 
   useEffect(() => {
     if (!enabled) {

@@ -40,11 +40,40 @@ const snapshot = () => {
   return cache;
 };
 
+type TabMove = (from: string, to: string | null) => void;
+const moveListeners = new Set<TabMove>();
+
+/* Tells state that belongs to a tab (its split panes) when the tab becomes
+   another place in the same slot, or closes (to is null). */
+export const watchTabMoves = (listener: TabMove) => {
+  moveListeners.add(listener);
+  return () => {
+    moveListeners.delete(listener);
+  };
+};
+
+const reportMoves = (before: readonly OpenTab[], after: readonly OpenTab[]) => {
+  const kept = new Set(after.map((tab) => tab.id));
+  const known = new Set(before.map((tab) => tab.id));
+  before.forEach((tab, index) => {
+    if (kept.has(tab.id)) {
+      return;
+    }
+    const next = after[index];
+    const to = next !== undefined && !known.has(next.id) ? next.id : null;
+    for (const listener of moveListeners) {
+      listener(tab.id, to);
+    }
+  });
+};
+
 const write = (tabs: readonly OpenTab[]) => {
   if (tabs === cache) {
     return;
   }
+  const before = cache ?? [];
   cache = tabs;
+  reportMoves(before, tabs);
   if (persisting) {
     stored.write(tabs);
   }
@@ -142,6 +171,8 @@ export const setCurrentTab = (id: string) => {
   current = id;
 };
 
+export const shownTab = () => shownBlank.get() ?? current;
+
 export const openInNewTab = (tab: OpenTab) => place(tab, false);
 
 export const rememberOpenTab = (tab: OpenTab) => place(tab, true);
@@ -181,6 +212,20 @@ export const forgetTab = (id: string) => {
   const { tabs, next } = closeTab(snapshot(), id);
   dismissCurrent(tabs);
   return next;
+};
+
+/* Going back from a tab (an email to its list) turns it into the place it
+   came from, in the same slot, so its split panes stay with it. */
+export const returnTab = (from: string, to: OpenTab) => {
+  const tabs = snapshot();
+  if (!tabs.some((tab) => tab.id === from)) {
+    return;
+  }
+  write(
+    tabs.some((tab) => tab.id === to.id)
+      ? tabs.filter((tab) => tab.id !== from)
+      : replaceTab(tabs, from, to)
+  );
 };
 
 export const keepOnlyTab = (id: string | null) =>

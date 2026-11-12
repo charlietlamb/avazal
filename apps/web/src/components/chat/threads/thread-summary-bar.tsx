@@ -13,7 +13,8 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const MAX_FACES = 3;
 
-const SLOT = "col-start-1 row-start-1 flex min-w-0 items-center gap-1";
+const SLOT =
+  "col-start-1 row-start-1 flex min-w-0 items-center gap-1 whitespace-nowrap";
 
 export function ThreadSummaryBar({
   agents,
@@ -63,7 +64,7 @@ export function ThreadSummaryBar({
           )}
         >
           {agents.length === 0 ? (
-            lastReply
+            <span className="truncate">{lastReply}</span>
           ) : (
             <ThreadSummaryAgents agents={agents} />
           )}

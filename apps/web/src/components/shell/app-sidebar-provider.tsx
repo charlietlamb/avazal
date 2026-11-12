@@ -4,6 +4,7 @@ import {
   useSidebar,
 } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
+import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { type ComponentProps, useEffect, useEffectEvent } from "react";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
@@ -26,18 +27,23 @@ function SidebarShortcut(): null {
     return true;
   });
 
+  const { inPane } = usePaneScope();
   useKeymap((event) => shellCommandFor(event) === SIDEBAR_TOGGLE && toggle(), {
+    anyPane: true,
+    enabled: !inPane,
     ignore: handledElsewhere,
   });
 
   useEffect(
     () =>
-      desktop?.on("command", (id) => {
-        if (id === SIDEBAR_TOGGLE) {
-          toggle();
-        }
-      }),
-    []
+      inPane
+        ? undefined
+        : desktop?.on("command", (id) => {
+            if (id === SIDEBAR_TOGGLE) {
+              toggle();
+            }
+          }),
+    [inPane]
   );
 
   return null;

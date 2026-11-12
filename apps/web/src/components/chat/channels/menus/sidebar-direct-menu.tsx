@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { ChannelMenuItem } from "@/components/chat/channels/menus/channel-menu-item";
 import { copyConversationLink } from "@/components/chat/channels/menus/conversation-commands";
+import { ConversationOpenItems } from "@/components/chat/channels/menus/conversation-open-items";
 import { SidebarPlaceItems } from "@/components/chat/channels/menus/sidebar-place-items";
 import { LinkIcon } from "@/components/chat/chat-icons";
 
@@ -24,6 +25,7 @@ export function SidebarDirectMenu({
     <ContextMenu>
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
       <DropdownMenuContent className="w-65" data-design="sidebar-direct-menu">
+        <ConversationOpenItems conversationId={conversation.id} />
         <ChannelMenuItem
           icon={<LinkIcon />}
           label="Copy link"

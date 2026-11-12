@@ -3,34 +3,14 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 source scripts/trace.sh
-if [[ -z "${CSC_NAME:-}" ]]; then
-  identities=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:.*\)".*/\1/p')
-  if [[ -n "$identities" && "$identities" != *$'\n'* ]]; then
-    export CSC_NAME="$identities"
-  else
-    export CSC_NAME="Avazal Local Development"
-  fi
-fi
-if [[ "$CSC_NAME" == "Avazal Local Development" ]]; then
-  echo "Self-signed build: session data is kept out of the macOS Keychain so updates don't ask for approval. Use CSC_NAME with an Apple-issued identity to keep it in the Keychain." >&2
-fi
-if ! security find-identity -v -p codesigning | grep -Fq "\"$CSC_NAME\""; then
-  echo "Run bash apps/desktop/scripts/setup-local-signing.sh once from the repository root." >&2
-  exit 1
-fi
+# shellcheck source=apps/desktop/scripts/local-install.sh
+source scripts/local-install.sh
+select_identity
 dev_api_url="${AVAZAL_API_URL:-http://127.0.0.1:3008}"
 dev_web_url="${AVAZAL_WEB_URL:-http://localhost:3005}"
 prod_api_url="${AVAZAL_PROD_API_URL:-https://api.avazal.com}"
 prod_web_url="${AVAZAL_PROD_WEB_URL:-https://www.avazal.com}"
-applications="${AVAZAL_APPLICATIONS_DIR:-/Applications}"
-cache="${AVAZAL_CACHE_DIR:-$HOME/Library/Caches/Avazal}"
-lock="$cache/local-update.lock"
-mkdir -p "$(dirname "$lock")"
-if ! mkdir "$lock" 2>/dev/null; then
-  echo "Another local update is running. If it was interrupted, remove $lock." >&2
-  exit 1
-fi
-trap 'rmdir "$lock"' EXIT
+take_lock
 trace_begin "$cache/traces"
 source scripts/inputs.sh
 started=$SECONDS
@@ -98,7 +78,7 @@ update_app() {
   fi
   rm -f "$build/$kind/installed.key"
   AVAZAL_TRACE_LANE=$2 span "repack:$app" bash scripts/repack-app.sh "$shell" "$build/$kind/$app" "$build/$kind/app" "$renderer" || return 1
-  AVAZAL_TRACE_LANE=$2 span "install:$app" bash scripts/install-app.sh "$build/$kind/$app" "$applications" "$cache/local-update-backup" || return 1
+  AVAZAL_TRACE_LANE=$2 span "install:$app" bash scripts/install-app.sh "$build/$kind/$app" "$applications" "$backup" || return 1
   printf '%s' "$key" >"$build/$kind/installed.key"
 }
 
@@ -113,8 +93,9 @@ for pid in "${pids[@]}"; do wait "$pid"; done
 span shell:local shell_build local
 span shell:dev shell_build dev
 update_app local 1 & pids=($!)
+rm -f "$branch_state/built"
 update_app dev 2 & pids+=($!)
 for pid in "${pids[@]}"; do wait "$pid"; done
 trace_end
 echo "Updated Avazal and Avazal Dev in $((SECONDS - started))s. Session files retained."
-echo "Quit and reopen any running app to load the new build. Previous bundles: $cache/local-update-backup"
+echo "Quit and reopen any running app to load the new build. Previous bundles: $backup"

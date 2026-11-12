@@ -1,0 +1,335 @@
+import { Schema } from "effect";
+import {
+  createStore,
+  type ExternalStore,
+  useStore,
+} from "@/lib/storage/external-store";
+import { storedStore } from "@/lib/storage/stored-schema";
+import {
+  appendDrop,
+  EMPTY_LAYOUT,
+  evenOut,
+  focusOrder,
+  insertPane,
+  locatePane,
+  MAIN_PANE,
+  movePane as moveIn,
+  newPane,
+  type PaneDrop,
+  PaneLayout,
+  panesOf,
+  removePane,
+  type SplitSide,
+  setPaneHref as setHrefIn,
+  setWeights,
+  splitDrop,
+  stepFocus,
+  withMain,
+} from "@/panes/pane-layout";
+import { paneRoomOf } from "@/panes/pane-room";
+import {
+  forgetPaneRouter,
+  mainRouter,
+  paneRouterFor,
+} from "@/panes/pane-routers";
+import type { OpenTab } from "@/tabs/store/tab-schema";
+import { watchTabMoves } from "@/tabs/store/tab-store";
+
+/* Each tab keeps its own split: switching tabs swaps the grid, coming back restores it. */
+const PaneState = Schema.Struct({
+  tab: Schema.String,
+  layouts: Schema.Record({ key: Schema.String, value: PaneLayout }),
+});
+type PaneState = typeof PaneState.Type;
+
+/* Before any tab reports itself, panes belong to the window. */
+const NO_TAB = "window";
+const EMPTY_STATE: PaneState = { tab: NO_TAB, layouts: {} };
+
+const stateStore = storedStore("avazal:panes:v2", PaneState, EMPTY_STATE);
+
+/* Cached so a layout saved before the main card had a column reads back as
+   the same object each time. */
+const placedMain = new WeakMap<PaneLayout, PaneLayout>();
+
+const layoutOf = (state: PaneState) => {
+  const layout = state.layouts[state.tab];
+  if (layout === undefined) {
+    return EMPTY_LAYOUT;
+  }
+  const placed = placedMain.get(layout) ?? withMain(layout);
+  placedMain.set(layout, placed);
+  return placed;
+};
+
+const withLayout = (
+  layouts: PaneState["layouts"],
+  tab: string,
+  layout: PaneLayout | undefined
+) => {
+  const { [tab]: _old, ...rest } = layouts;
+  return layout === undefined || layout.columns.length === 0
+    ? rest
+    : { ...rest, [tab]: layout };
+};
+
+const layoutStore: ExternalStore<PaneLayout> = {
+  get: () => layoutOf(stateStore.get()),
+  serverValue: EMPTY_LAYOUT,
+  set: (layout) => {
+    const state = stateStore.get();
+    if (layout !== layoutOf(state)) {
+      stateStore.set({
+        ...state,
+        layouts: withLayout(state.layouts, state.tab, layout),
+      });
+    }
+  },
+  subscribe: stateStore.subscribe,
+};
+
+const focusedStore = createStore<string>(MAIN_PANE);
+const zoomedStore = createStore<string | null>(null);
+const tabsStore = createStore<ReadonlyMap<string, OpenTab>>(new Map());
+
+export const paneLayout = () => layoutStore.get();
+export const focusedPane = () => focusedStore.get();
+
+export const usePaneLayout = () => useStore(stateStore, layoutOf);
+export const useFocusedPane = () => useStore(focusedStore);
+export const useZoomedPane = () => useStore(zoomedStore);
+export const usePaneTabs = () => useStore(tabsStore);
+
+const cardOf = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-pane-card="${id}"]`);
+
+export const focusPane = (id: string, moveFocus = false) => {
+  focusedStore.set(id);
+  if (moveFocus) {
+    requestAnimationFrame(() => {
+      const card = cardOf(id);
+      if (card !== null && !card.contains(document.activeElement)) {
+        card.focus({ preventScroll: true });
+      }
+    });
+  }
+};
+
+/* A surface inside a pane reports the tab it shows; the pane header draws it. */
+export const reportPaneTab = (id: string, tab: OpenTab) => {
+  const known = tabsStore.get();
+  if (JSON.stringify(known.get(id)) !== JSON.stringify(tab)) {
+    tabsStore.set(new Map(known).set(id, tab));
+  }
+};
+
+let placed: string | null = null;
+
+/* True for a pane placed a moment ago, so its slot can grow in rather than pop. */
+export const justPlaced = (id: string) => placed === id;
+
+const place = (id: string) => {
+  placed = id;
+  setTimeout(() => {
+    if (placed === id) {
+      placed = null;
+    }
+  }, 500);
+};
+
+/* New panes open as a new column at the right edge unless a drag drops them
+   elsewhere; splitting a column needs no extra width. */
+export const openPane = (href: string, drop?: PaneDrop): string | null => {
+  const layout = layoutStore.get();
+  const room = paneRoomOf(layout);
+  const fits = drop?.kind === "stack" ? room !== "full" : room === "open";
+  if (!fits) {
+    return null;
+  }
+  const pane = newPane(href);
+  place(pane.id);
+  layoutStore.set(insertPane(layout, pane, drop ?? appendDrop(layout)));
+  zoomedStore.set(null);
+  focusPane(pane.id, true);
+  return pane.id;
+};
+
+const hrefOf = (id: string) =>
+  id === MAIN_PANE
+    ? mainRouter()?.state.location.href
+    : locatePane(layoutStore.get(), id)?.pane.href;
+
+/* The same place again, beside or under the card it was split from. */
+export const splitPane = (id: string, side: SplitSide) => {
+  const href = hrefOf(id);
+  const drop = splitDrop(layoutStore.get(), id, side);
+  return href === undefined || drop === null ? null : openPane(href, drop);
+};
+
+/* The router behind the focused card, so ⌘[ and ⌘] go back where you are. */
+export const focusedRouter = () => {
+  const pane = locatePane(layoutStore.get(), focusedStore.get())?.pane;
+  return pane === undefined ? mainRouter() : paneRouterFor(pane.id, pane.href);
+};
+
+export const movePane = (id: string, drop: PaneDrop) => {
+  place(id);
+  layoutStore.set(moveIn(layoutStore.get(), id, drop));
+  focusPane(id, true);
+};
+
+const closeMain = () => {
+  const next = panesOf(layoutStore.get())[0];
+  if (next === undefined || !closePane(next.id)) {
+    return false;
+  }
+  mainRouter()
+    ?.navigate({ href: next.href })
+    .catch(() => undefined);
+  focusPane(MAIN_PANE, true);
+  return true;
+};
+
+export const closePane = (id: string): boolean => {
+  if (id === MAIN_PANE) {
+    return closeMain();
+  }
+  const layout = layoutStore.get();
+  if (locatePane(layout, id) === null) {
+    return false;
+  }
+  const order = focusOrder(layout);
+  const before = order[order.indexOf(id) - 1] ?? MAIN_PANE;
+  layoutStore.set(removePane(layout, id));
+  forgetPaneRouter(id);
+  const tabs = new Map(tabsStore.get());
+  tabs.delete(id);
+  tabsStore.set(tabs);
+  if (zoomedStore.get() === id) {
+    zoomedStore.set(null);
+  }
+  if (focusedStore.get() === id) {
+    focusPane(before, true);
+  }
+  return true;
+};
+
+export const closeOtherPanes = (keep: string) => {
+  for (const id of focusOrder(layoutStore.get())) {
+    if (id !== keep && id !== MAIN_PANE) {
+      closePane(id);
+    }
+  }
+  focusPane(keep, true);
+};
+
+export const setPaneHref = (id: string, href: string) =>
+  layoutStore.set(setHrefIn(layoutStore.get(), id, href));
+
+export const resizePanes = (weights: Readonly<Record<string, number>>) =>
+  layoutStore.set(setWeights(layoutStore.get(), weights));
+
+export const evenOutPanes = () => layoutStore.set(evenOut(layoutStore.get()));
+
+export const toggleZoom = (id: string) => {
+  const zoomed = zoomedStore.get() === id;
+  zoomedStore.set(zoomed || layoutStore.get().columns.length === 0 ? null : id);
+  focusPane(id, true);
+};
+
+/* The narrow switcher and the zoomed strip show one pane; this picks which. */
+export const showPane = (id: string) => {
+  if (zoomedStore.get() !== null) {
+    zoomedStore.set(id);
+  }
+  focusPane(id, true);
+};
+
+export const restoreLayout = () => zoomedStore.set(null);
+
+export const stepPaneFocus = (by: 1 | -1) => {
+  const layout = layoutStore.get();
+  if (layout.columns.length === 0) {
+    return false;
+  }
+  const next = stepFocus(layout, focusedStore.get(), by);
+  if (zoomedStore.get() !== null) {
+    zoomedStore.set(next);
+  }
+  focusPane(next, true);
+  return true;
+};
+
+const forgetPanes = (layout: PaneLayout | undefined) => {
+  for (const column of layout?.columns ?? []) {
+    for (const pane of column.panes) {
+      forgetPaneRouter(pane.id);
+    }
+  }
+};
+
+/* The tab strip calls this with the tab on screen; its split comes back with it. */
+export const showTabPanes = (tab: string) => {
+  const state = stateStore.get();
+  if (state.tab === tab) {
+    return;
+  }
+  stateStore.set({ ...state, tab });
+  zoomedStore.set(null);
+  focusedStore.set(MAIN_PANE);
+};
+
+/* A tab that navigates in place keeps its split; a closed tab drops it. */
+watchTabMoves((from, to) => {
+  const state = stateStore.get();
+  const layout = state.layouts[from];
+  if (layout === undefined && state.tab !== from) {
+    return;
+  }
+  if (to === null) {
+    forgetPanes(layout);
+    stateStore.set({
+      ...state,
+      layouts: withLayout(state.layouts, from, undefined),
+    });
+    return;
+  }
+  stateStore.set({
+    tab: state.tab === from ? to : state.tab,
+    layouts: withLayout(
+      withLayout(state.layouts, from, undefined),
+      to,
+      state.layouts[to] ?? layout
+    ),
+  });
+});
+
+/* A chat thread; mail links carry `thread` too, but those are emails. */
+const isThreadHref = (href: string) => {
+  const url = new URL(href, "http://pane");
+  return (
+    (url.pathname === "/chat" || url.pathname.startsWith("/chat/")) &&
+    url.searchParams.has("thread")
+  );
+};
+
+/* Paper MP8: one thread pane per tab. A thread opens there, else in a new
+   column on the right, else in the right-most pane when no column fits. */
+export const openThreadPane = (href: string) => {
+  const layout = layoutStore.get();
+  const panes = panesOf(layout);
+  const thread = panes.find((pane) => isThreadHref(pane.href));
+  const target =
+    thread ?? (paneRoomOf(layout) === "open" ? undefined : panes.at(-1));
+  if (target === undefined) {
+    return openPane(href);
+  }
+  if (target.href !== href) {
+    paneRouterFor(target.id, target.href)
+      .navigate({ href })
+      .catch(() => undefined);
+  }
+  zoomedStore.set(null);
+  focusPane(target.id, true);
+  return target.id;
+};
