@@ -12,16 +12,12 @@ export const makeLocalMcpControl =
       await store.forget(change.forget);
       await mcp.stop();
     }
-    if (change.enabled !== undefined) {
-      await store.setEnabled(change.enabled);
-    }
-    if (store.enabled()) {
-      await mcp.start();
-    } else {
-      await mcp.signedOut();
-    }
+    await mcp
+      .start()
+      .catch((error: unknown) =>
+        console.error(`local mcp did not start: ${String(error)}`)
+      );
     return {
-      enabled: store.enabled(),
       running: mcp.running(),
       url: `http://127.0.0.1:${port}/mcp`,
       clients: store.clients(),

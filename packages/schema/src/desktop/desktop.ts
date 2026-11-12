@@ -97,7 +97,6 @@ export const LocalMcpClient = Schema.Struct({
 export type LocalMcpClient = typeof LocalMcpClient.Type;
 
 export const LocalMcpStatus = Schema.Struct({
-  enabled: Schema.Boolean,
   running: Schema.Boolean,
   url: Schema.String,
   clients: Schema.Array(LocalMcpClient),
@@ -105,7 +104,6 @@ export const LocalMcpStatus = Schema.Struct({
 export type LocalMcpStatus = typeof LocalMcpStatus.Type;
 
 export const LocalMcpChange = Schema.Struct({
-  enabled: Schema.optional(Schema.Boolean),
   forget: Schema.optional(Schema.String),
 });
 export type LocalMcpChange = typeof LocalMcpChange.Type;

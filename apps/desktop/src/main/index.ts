@@ -153,9 +153,7 @@ const openLocalMcp = async (jar: CookieJar) => {
     store,
   });
   const control = makeLocalMcpControl(mcp, store, LOCAL_MCP_PORT);
-  await control({}).catch((error: unknown) =>
-    console.error(`local mcp did not start: ${String(error)}`)
-  );
+  await control({});
   return { control, mcp };
 };
 

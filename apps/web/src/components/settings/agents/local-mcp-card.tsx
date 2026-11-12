@@ -1,8 +1,8 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { clientLabelOf } from "@avazal/schema/agents/pick-identity";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
-import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
@@ -10,8 +10,6 @@ import {
   localMcpAvailable,
   useLocalMcp,
 } from "@/settings/agents/use-local-mcp";
-
-const SWITCH_ID = "local-mcp";
 
 const addCommand = (url: string) =>
   `claude mcp add --transport http avazal ${url}`;
@@ -33,24 +31,22 @@ export function LocalMcpCard({
     <SettingsCard title="This computer">
       <List.Row>
         <List.Content>
-          <List.Title>
-            <label htmlFor={SWITCH_ID}>Use from this computer</label>
-          </List.Title>
+          <List.Title>Local agents</List.Title>
           <List.Description>
             Local agents like Claude Code connect without a key. Only programs
             on this computer can reach it.
           </List.Description>
         </List.Content>
-        <SettingsLane kind="control">
-          <Switch
-            checked={view?.enabled ?? false}
-            disabled={view === undefined || change.isPending}
-            id={SWITCH_ID}
-            onCheckedChange={(enabled) => change.mutate({ enabled })}
-          />
+        <SettingsLane kind="status">
+          {view === undefined ? null : (
+            <Badge variant="status">
+              <Badge.Dot tone={view.running ? "ok" : "warning"} />
+              {view.running ? "Enabled" : "Unavailable"}
+            </Badge>
+          )}
         </SettingsLane>
       </List.Row>
-      {view?.enabled ? (
+      {view === undefined ? null : (
         <List.Row>
           <List.Content>
             <List.Title>Add to Claude Code</List.Title>
@@ -62,9 +58,10 @@ export function LocalMcpCard({
             <CopyButton label="Copy command" value={addCommand(view.url)} />
           </SettingsLane>
         </List.Row>
-      ) : null}
-      {view?.enabled
-        ? view.clients.map(({ client, identityId }) => (
+      )}
+      {view === undefined
+        ? null
+        : view.clients.map(({ client, identityId }) => (
             <List.Row key={client}>
               <List.Content>
                 <List.Title>
@@ -82,8 +79,7 @@ export function LocalMcpCard({
                 </Button>
               </SettingsLane>
             </List.Row>
-          ))
-        : null}
+          ))}
     </SettingsCard>
   );
 }
