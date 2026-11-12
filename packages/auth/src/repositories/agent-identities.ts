@@ -7,6 +7,7 @@ import {
   AgentIdentityId,
   type IdentityDraft,
   type IdentityPatch,
+  type IdentityPicture,
   makePicture,
 } from "@avazal/schema/agents/identity";
 import {
@@ -15,7 +16,7 @@ import {
 } from "@avazal/schema/agents/identity-api";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { and, asc, eq, type SQL } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, type SQL } from "drizzle-orm";
 import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import {
   SealedIdentities,
@@ -37,6 +38,9 @@ export interface AgentIdentitiesShape {
     identityId: AgentIdentityId
   ) => Effect.Effect<AgentIdentity, IdentityNotFound>;
   readonly list: (member: Member) => Effect.Effect<readonly AgentIdentity[]>;
+  readonly photo: (
+    picture: IdentityPicture
+  ) => Effect.Effect<Option.Option<Uint8Array>>;
   readonly remove: (
     member: Member,
     identityId: AgentIdentityId
@@ -70,6 +74,21 @@ const owned = (member: Member, identityId: AgentIdentityId) =>
     eq(agentIdentity.id, identityId)
   );
 
+const { photo: _photo, ...listed } = getTableColumns(agentIdentity);
+
+const pictureOf = Effect.fn("AgentIdentities.pictureOf")(function* (
+  picture: IdentityPicture | undefined,
+  photo: Uint8Array | undefined,
+  current?: IdentityPicture
+) {
+  if (photo !== undefined) {
+    return { picture: yield* makePicture, photo };
+  }
+  return picture === undefined || picture === current
+    ? {}
+    : { picture, photo: null };
+});
+
 export const AgentIdentitiesLive = Layer.effect(
   AgentIdentities,
   Effect.gen(function* () {
@@ -80,7 +99,7 @@ export const AgentIdentitiesLive = Layer.effect(
     const select = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
-          .select()
+          .select(listed)
           .from(agentIdentity)
           .where(where)
           .orderBy(asc(agentIdentity.createdAt))
@@ -148,7 +167,11 @@ export const AgentIdentitiesLive = Layer.effect(
     ) {
       const id = yield* makeBrandedId(AgentIdentityId, "agid");
       const at = yield* now;
-      const picture = draft.picture ?? (yield* makePicture);
+      const { picture, photo, ...fields } = draft;
+      const art = {
+        picture: yield* makePicture,
+        ...(yield* pictureOf(picture, photo)),
+      };
       const instructions = yield* sealInstructions(
         member.organizationId,
         id,
@@ -156,9 +179,9 @@ export const AgentIdentitiesLive = Layer.effect(
       );
       yield* write(() =>
         db.insert(agentIdentity).values({
-          ...draft,
+          ...fields,
           id,
-          picture,
+          ...art,
           instructions,
           organizationId: member.organizationId,
           ownerUserId: member.userId,
@@ -174,8 +197,9 @@ export const AgentIdentitiesLive = Layer.effect(
       identityId: AgentIdentityId,
       patch: IdentityPatch
     ) {
-      yield* get(member, identityId);
-      const { instructions, ...rest } = patch;
+      const current = yield* get(member, identityId);
+      const { instructions, picture, photo, ...rest } = patch;
+      const art = yield* pictureOf(picture, photo, current.picture);
       const sealedInstructions =
         instructions === undefined
           ? {}
@@ -190,7 +214,7 @@ export const AgentIdentitiesLive = Layer.effect(
       yield* write(() =>
         db
           .update(agentIdentity)
-          .set({ ...rest, ...sealedInstructions, updatedAt })
+          .set({ ...rest, ...art, ...sealedInstructions, updatedAt })
           .where(owned(member, identityId))
       );
       return yield* get(member, identityId);
@@ -211,7 +235,27 @@ export const AgentIdentitiesLive = Layer.effect(
       }
     });
 
-    return AgentIdentities.of({ list, get, find, create, update, remove });
+    const photo = Effect.fn("AgentIdentities.photo")(function* (
+      picture: IdentityPicture
+    ) {
+      const [row] = yield* Effect.promise(() =>
+        db
+          .select({ photo: agentIdentity.photo })
+          .from(agentIdentity)
+          .where(eq(agentIdentity.picture, picture))
+      );
+      return Option.fromNullable(row?.photo);
+    });
+
+    return AgentIdentities.of({
+      list,
+      get,
+      find,
+      create,
+      update,
+      remove,
+      photo,
+    });
   })
 );
 

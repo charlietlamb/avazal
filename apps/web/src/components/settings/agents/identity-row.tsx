@@ -24,7 +24,6 @@ export function IdentityRow({
         render={<button onClick={onEdit} type="button" />}
       />
       <IdentityAvatar
-        avatarUrl={identity.avatarUrl}
         handle={identity.handle}
         name={identity.name}
         picture={identity.picture}

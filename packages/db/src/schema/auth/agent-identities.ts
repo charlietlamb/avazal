@@ -8,7 +8,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
-import { sealed } from "../crypto/columns";
+import { bytea, sealed } from "../crypto/columns";
 import { member } from "./members";
 
 export const agentIdentity = pgTable(
@@ -19,8 +19,8 @@ export const agentIdentity = pgTable(
     ownerUserId: text("owner_user_id").notNull(),
     name: text("name").notNull(),
     handle: text("handle").notNull(),
-    avatarUrl: text("avatar_url"),
     picture: text("picture").notNull(),
+    photo: bytea("photo"),
     instructions: sealed("instructions"),
     permissions: jsonb("permissions").$type<readonly string[]>().notNull(),
     reach: jsonb("reach").$type<unknown>().notNull(),
@@ -34,6 +34,7 @@ export const agentIdentity = pgTable(
       table.organizationId,
       table.handle
     ),
+    uniqueIndex("agent_identities_picture_key").on(table.picture),
     uniqueIndex("agent_identities_name_key").on(
       table.organizationId,
       sql`lower(${table.name})`

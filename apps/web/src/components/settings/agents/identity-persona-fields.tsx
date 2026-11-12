@@ -10,11 +10,6 @@ const required =
   ({ value }: { value: string }) =>
     value.trim() === "" ? message : undefined;
 
-const httpsOrEmpty = ({ value }: { value: string }) =>
-  value.trim() === "" || value.trim().startsWith("https://")
-    ? undefined
-    : "Use an https:// image link.";
-
 export function IdentityPersonaFields({
   form,
 }: {
@@ -59,17 +54,6 @@ export function IdentityPersonaFields({
         </form.AppField>
       </div>
       <IdentityPictureField form={form} />
-      <form.AppField name="avatarUrl" validators={{ onSubmit: httpsOrEmpty }}>
-        {(field) => (
-          <field.TextField
-            autoComplete="off"
-            description="Optional. Replaces the picture."
-            label="Image link"
-            placeholder="https://…"
-            size="default"
-          />
-        )}
-      </form.AppField>
       <form.Field name="instructions">
         {(field) => (
           <FieldShell

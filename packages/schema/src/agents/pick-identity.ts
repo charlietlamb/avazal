@@ -54,7 +54,6 @@ export const pickIdentity = (
 export const clientDraft = (name: string, handle: string): IdentityDraft => ({
   name,
   handle,
-  avatarUrl: null,
   instructions: "",
   permissions: [...DEFAULT_IDENTITY_SCOPES],
   reach: { _tag: "Owner" },

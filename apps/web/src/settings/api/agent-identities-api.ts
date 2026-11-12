@@ -5,8 +5,8 @@ import {
 import {
   AgentIdentity,
   type AgentIdentityId,
-  type IdentityDraft,
-  type IdentityPatch,
+  IdentityDraft,
+  IdentityPatch,
 } from "@avazal/schema/agents/identity";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
@@ -19,7 +19,11 @@ export const fetchAgentIdentities = (signal?: AbortSignal) =>
   requestJson(Schema.Array(AgentIdentity), ROOT, { signal });
 
 export const createAgentIdentity = (body: IdentityDraft) =>
-  requestJson(AgentIdentity, ROOT, jsonBody("POST", body));
+  requestJson(
+    AgentIdentity,
+    ROOT,
+    jsonBody("POST", Schema.encodeSync(IdentityDraft)(body))
+  );
 
 export const updateAgentIdentity = ({
   identityId,
@@ -27,7 +31,12 @@ export const updateAgentIdentity = ({
 }: {
   readonly identityId: AgentIdentityId;
   readonly patch: IdentityPatch;
-}) => requestJson(AgentIdentity, one(identityId), jsonBody("PATCH", patch));
+}) =>
+  requestJson(
+    AgentIdentity,
+    one(identityId),
+    jsonBody("PATCH", Schema.encodeSync(IdentityPatch)(patch))
+  );
 
 export const removeAgentIdentity = async (identityId: AgentIdentityId) => {
   await request(one(identityId), { method: "DELETE" });

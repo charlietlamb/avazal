@@ -1,5 +1,5 @@
 {
-  "id": "b6701388-a834-4cfe-94e6-ac79191f0dcb",
+  "id": "81a24692-e7ac-4839-9581-65fbe48a4184",
   "prevId": "894ef144-0512-4797-ac0c-d409a8802d65",
   "version": "7",
   "dialect": "postgresql",
@@ -558,17 +558,17 @@
           "primaryKey": false,
           "notNull": true
         },
-        "avatar_url": {
-          "name": "avatar_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "picture": {
           "name": "picture",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "photo": {
+          "name": "photo",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
         },
         "instructions": {
           "name": "instructions",
@@ -626,6 +626,21 @@
             },
             {
               "expression": "handle",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agent_identities_picture_key": {
+          "name": "agent_identities_picture_key",
+          "columns": [
+            {
+              "expression": "picture",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

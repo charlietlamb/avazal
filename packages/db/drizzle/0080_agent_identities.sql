@@ -4,8 +4,8 @@ CREATE TABLE "agent_identities" (
 	"owner_user_id" text NOT NULL,
 	"name" text NOT NULL,
 	"handle" text NOT NULL,
-	"avatar_url" text,
 	"picture" text NOT NULL,
+	"photo" "bytea",
 	"instructions" "bytea",
 	"permissions" jsonb NOT NULL,
 	"reach" jsonb NOT NULL,
@@ -18,5 +18,6 @@ CREATE TABLE "agent_identities" (
 --> statement-breakpoint
 ALTER TABLE "agent_identities" ADD CONSTRAINT "agent_identities_member_fk" FOREIGN KEY ("organization_id","owner_user_id") REFERENCES "public"."member"("organization_id","user_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "agent_identities_handle_key" ON "agent_identities" USING btree ("organization_id","handle");--> statement-breakpoint
+CREATE UNIQUE INDEX "agent_identities_picture_key" ON "agent_identities" USING btree ("picture");--> statement-breakpoint
 CREATE UNIQUE INDEX "agent_identities_name_key" ON "agent_identities" USING btree ("organization_id",lower("name"));--> statement-breakpoint
 CREATE INDEX "agent_identities_owner_idx" ON "agent_identities" USING btree ("organization_id","owner_user_id");

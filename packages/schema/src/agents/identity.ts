@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { ConversationId } from "../chat/ids";
+import { profilePhotoDimensions } from "../chat/profile-photo";
 import { randomCrockford } from "../ids/make-id";
 import { AgentScopes } from "./agent-scopes";
 
@@ -37,6 +38,24 @@ export const PICTURES_PATH = "/v1/agents/pictures";
 export const picturePath = (picture: IdentityPicture) =>
   `${PICTURES_PATH}/${picture}`;
 
+export const IDENTITY_PHOTO_SIZE = 512;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+
+export const IdentityPhoto = Schema.String.pipe(
+  Schema.maxLength(4 * Math.ceil(MAX_PHOTO_BYTES / 3)),
+  Schema.compose(Schema.Uint8ArrayFromBase64),
+  Schema.filter(
+    (bytes) => {
+      const size = profilePhotoDimensions(bytes, "image/png");
+      return (
+        size?.width === IDENTITY_PHOTO_SIZE &&
+        size.height === IDENTITY_PHOTO_SIZE
+      );
+    },
+    { message: () => `Upload a ${IDENTITY_PHOTO_SIZE}px square PNG.` }
+  )
+).annotations({ identifier: "IdentityPhoto" });
+
 export const Persona = Schema.Struct({
   name: Schema.String,
   handle: Schema.String,
@@ -56,23 +75,27 @@ export const IdentityReach = Schema.Union(
 );
 export type IdentityReach = typeof IdentityReach.Type;
 
-export const IdentityDraft = Schema.Struct({
+const IdentityFields = {
   name: IdentityName,
   handle: IdentityHandle,
-  avatarUrl: Schema.NullOr(Schema.String.pipe(Schema.startsWith("https://"))),
-  picture: Schema.optional(IdentityPicture),
   instructions: Schema.String.pipe(Schema.maxLength(MAX_INSTRUCTIONS)),
   permissions: AgentScopes,
   reach: IdentityReach,
   audience: IdentityAudience,
+};
+
+export const IdentityDraft = Schema.Struct({
+  ...IdentityFields,
+  picture: Schema.optional(IdentityPicture),
+  photo: Schema.optional(IdentityPhoto),
 });
 export type IdentityDraft = typeof IdentityDraft.Type;
 
 export const IdentityPatch = Schema.Struct({
   name: Schema.optional(IdentityDraft.fields.name),
   handle: Schema.optional(IdentityDraft.fields.handle),
-  avatarUrl: Schema.optional(IdentityDraft.fields.avatarUrl),
   picture: IdentityDraft.fields.picture,
+  photo: IdentityDraft.fields.photo,
   instructions: Schema.optional(IdentityDraft.fields.instructions),
   permissions: Schema.optional(IdentityDraft.fields.permissions),
   reach: Schema.optional(IdentityDraft.fields.reach),
@@ -82,7 +105,7 @@ export const IdentityPatch = Schema.Struct({
 export type IdentityPatch = typeof IdentityPatch.Type;
 
 export const AgentIdentity = Schema.Struct({
-  ...IdentityDraft.fields,
+  ...IdentityFields,
   picture: IdentityPicture,
   id: AgentIdentityId,
   ownerUserId: Schema.String,
@@ -98,8 +121,7 @@ export const personaOf = (
 ): Persona => ({
   name: identity.name,
   handle: identity.handle,
-  avatarUrl:
-    identity.avatarUrl ?? new URL(picturePath(identity.picture), origin).href,
+  avatarUrl: new URL(picturePath(identity.picture), origin).href,
   instructions: identity.instructions,
 });
 

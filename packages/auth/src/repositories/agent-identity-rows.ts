@@ -16,7 +16,7 @@ export const SealedIdentities = sealedTable(agentIdentity, {
   cells: { instructions: Schema.NullOr(Schema.String) },
 });
 
-type Row = Omit<typeof agentIdentity.$inferSelect, "instructions"> & {
+type Row = Omit<typeof agentIdentity.$inferSelect, "instructions" | "photo"> & {
   readonly instructions: string | null;
 };
 
@@ -29,7 +29,6 @@ export const toIdentity = (row: Row): AgentIdentity => ({
   ownerUserId: row.ownerUserId,
   name: row.name,
   handle: row.handle,
-  avatarUrl: row.avatarUrl,
   picture: row.picture,
   instructions: row.instructions ?? "",
   permissions: row.permissions.filter(isScope) as AgentIdentity["permissions"],

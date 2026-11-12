@@ -16,7 +16,7 @@ import {
 const SECTIONS = { persona: "Persona", access: "Access" } as const;
 type Section = keyof typeof SECTIONS;
 
-const PERSONA_FIELDS = ["name", "handle", "avatarUrl", "instructions"] as const;
+const PERSONA_FIELDS = ["name", "handle", "instructions"] as const;
 
 const failingSection = (form: IdentityForm): Section | undefined => {
   const failing = (name: string) =>
