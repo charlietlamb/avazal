@@ -32,13 +32,14 @@ export function LocalMcpCard({
     return null;
   }
   const view = status.data ?? LOADING;
+  const loading = status.data === undefined;
   const nameOf = (identityId: string) =>
     identities.find((identity) => identity.id === identityId)?.name ??
     "a removed identity";
   return (
     <SettingsCard title="This computer">
-      <SkeletonScope loading={status.data === undefined}>
-        <List.Row>
+      <List.Row>
+        <SkeletonScope loading={loading}>
           <List.Content>
             <List.Title>Local agents</List.Title>
             <List.Description>
@@ -52,8 +53,10 @@ export function LocalMcpCard({
               {view.running ? "Enabled" : "Unavailable"}
             </Badge>
           </SettingsLane>
-        </List.Row>
-        <List.Row>
+        </SkeletonScope>
+      </List.Row>
+      <List.Row>
+        <SkeletonScope loading={loading}>
           <List.Content>
             <List.Title>Add to Claude Code</List.Title>
             <List.Description className="truncate font-mono">
@@ -63,27 +66,27 @@ export function LocalMcpCard({
           <SettingsLane kind="control">
             <CopyButton label="Copy command" value={addCommand(view.url)} />
           </SettingsLane>
+        </SkeletonScope>
+      </List.Row>
+      {view.clients.map(({ client, identityId }) => (
+        <List.Row key={client}>
+          <List.Content>
+            <List.Title>
+              {clientLabelOf(client)} posts as {nameOf(identityId)}
+            </List.Title>
+          </List.Content>
+          <SettingsLane kind="action">
+            <Button
+              disabled={change.isPending}
+              onClick={() => change.mutate({ forget: client })}
+              size="mail"
+              variant="line"
+            >
+              Change
+            </Button>
+          </SettingsLane>
         </List.Row>
-        {view.clients.map(({ client, identityId }) => (
-          <List.Row key={client}>
-            <List.Content>
-              <List.Title>
-                {clientLabelOf(client)} posts as {nameOf(identityId)}
-              </List.Title>
-            </List.Content>
-            <SettingsLane kind="action">
-              <Button
-                disabled={change.isPending}
-                onClick={() => change.mutate({ forget: client })}
-                size="mail"
-                variant="line"
-              >
-                Change
-              </Button>
-            </SettingsLane>
-          </List.Row>
-        ))}
-      </SkeletonScope>
+      ))}
     </SettingsCard>
   );
 }
