@@ -27,7 +27,7 @@ export function ChannelHeader({
     <ConversationBar
       source={{ name: `#${conversation.name}`, to: conversation.id }}
     >
-      <ConversationBar.Title className="mr-auto">
+      <ConversationBar.Title>
         {pending ? (
           <PendingIcon className="text-ink-muted!" />
         ) : (
