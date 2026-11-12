@@ -4,18 +4,18 @@ import {
   type CliCommand,
   LOCAL_AGENTS,
   type LocalAgent,
+  type LocalAgentState,
   mcpArgs,
 } from "@avazal/schema/desktop/local-mcp";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { missingFile } from "../media/missing-file";
 
 const SERVER = "avazal";
 const TOML_SECTION = `[mcp_servers.${SERVER}]`;
 
-const JsonObject = Schema.parseJson(
-  Schema.Record({ key: Schema.String, value: Schema.Unknown })
-);
-const decodeJson = Schema.decodeUnknownSync(JsonObject);
+const JsonRecord = Schema.Record({ key: Schema.String, value: Schema.Unknown });
+const decodeJson = Schema.decodeUnknownSync(Schema.parseJson(JsonRecord));
+const decodeRecord = Schema.decodeUnknownOption(JsonRecord);
 
 const readText = (file: string) =>
   readFile(file, "utf8").catch((error: unknown) => {
@@ -36,23 +36,26 @@ const writeText = async (file: string, text: string) => {
   await rename(temp, file);
 };
 
-const serversOf = (config: Record<string, unknown>) => {
-  const servers = config.mcpServers;
-  return typeof servers === "object" && servers !== null ? servers : {};
-};
+const serversOf = (config: Record<string, unknown>) =>
+  Option.getOrElse(
+    decodeRecord(config.mcpServers),
+    (): Readonly<Record<string, unknown>> => ({})
+  );
 
 interface AgentConfig {
-  readonly add: (text: string, command: CliCommand) => string;
   readonly added: (text: string) => boolean;
+  readonly write: (text: string, command: CliCommand | undefined) => string;
 }
 
 const jsonConfig = (
   entry: (command: CliCommand) => Record<string, unknown>
 ): AgentConfig => ({
   added: (text) => text !== "" && SERVER in serversOf(decodeJson(text)),
-  add: (text, command) => {
+  write: (text, command) => {
     const config = text === "" ? {} : decodeJson(text);
-    const mcpServers = { ...serversOf(config), [SERVER]: entry(command) };
+    const { [SERVER]: _replaced, ...others } = serversOf(config);
+    const mcpServers =
+      command === undefined ? others : { ...others, [SERVER]: entry(command) };
     return `${JSON.stringify({ ...config, mcpServers }, null, 2)}\n`;
   },
 });
@@ -78,12 +81,15 @@ const withoutSection = (text: string) => {
 const tomlConfig: AgentConfig = {
   added: (text) =>
     text.split("\n").some((line) => line.trim() === TOML_SECTION),
-  add: (text, { command, args }) => {
+  write: (text, command) => {
     const kept = withoutSection(text);
+    if (command === undefined) {
+      return kept === "" ? "" : `${kept}\n`;
+    }
     const section = [
       TOML_SECTION,
-      `command = ${JSON.stringify(command)}`,
-      `args = [${args.map((arg) => JSON.stringify(arg)).join(", ")}]`,
+      `command = ${JSON.stringify(command.command)}`,
+      `args = [${command.args.map((arg) => JSON.stringify(arg)).join(", ")}]`,
     ].join("\n");
     return `${kept === "" ? "" : `${kept}\n\n`}${section}\n`;
   },
@@ -108,33 +114,37 @@ const CONFIGS: Record<
   },
 };
 
+const addedIn = (agent: LocalAgent, text: string) => {
+  try {
+    return CONFIGS[agent].config.added(text);
+  } catch {
+    return false;
+  }
+};
+
 export const makeAgentConfigs = (cli: CliCommand, home: string) => {
   const commandFor = (agent: LocalAgent): CliCommand => ({
     command: cli.command,
     args: [...cli.args, ...mcpArgs(agent)],
   });
-  const added = (agent: LocalAgent) =>
-    readText(CONFIGS[agent].file(home)).then((text) => {
-      try {
-        return CONFIGS[agent].config.added(text);
-      } catch {
-        return false;
-      }
-    });
+  const pathOf = (agent: LocalAgent) => CONFIGS[agent].file(home);
   return {
     status: () =>
       Promise.all(
         LOCAL_AGENTS.map(async (agent) => ({
           agent,
-          added: await added(agent),
+          added: addedIn(agent, await readText(pathOf(agent))),
         }))
       ),
-    add: async (agent: LocalAgent) => {
-      const { file, config } = CONFIGS[agent];
-      const path = file(home);
+    set: async ({ agent, added }: LocalAgentState) => {
+      const path = pathOf(agent);
+      const text = await readText(path);
+      if (!(added || addedIn(agent, text))) {
+        return;
+      }
       await writeText(
         path,
-        config.add(await readText(path), commandFor(agent))
+        CONFIGS[agent].config.write(text, added ? commandFor(agent) : undefined)
       );
     },
   };

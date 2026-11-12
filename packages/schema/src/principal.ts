@@ -45,6 +45,7 @@ export const Member = Schema.TaggedStruct("Member", {
   memberId: MemberId,
   role: OrganizationRole,
   agent: Schema.optional(Agent),
+  sessionId: Schema.optional(Schema.NonEmptyTrimmedString),
 });
 export type Member = typeof Member.Type;
 

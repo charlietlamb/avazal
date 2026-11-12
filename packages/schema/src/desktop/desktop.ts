@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Notice } from "../chat/notices/notice";
-import { CliCommand, LocalAgent } from "./local-mcp";
+import { CliCommand, LocalAgentState } from "./local-mcp";
 import { SlackActionOutcome, SlackActionRequest } from "./slack-actions";
 import {
   SlackListCommentsOutcome,
@@ -100,16 +100,14 @@ export type LocalMcpClient = typeof LocalMcpClient.Type;
 export const LocalMcpStatus = Schema.Struct({
   running: Schema.Boolean,
   cli: CliCommand,
-  agents: Schema.Array(
-    Schema.Struct({ agent: LocalAgent, added: Schema.Boolean })
-  ),
+  agents: Schema.Array(LocalAgentState),
   clients: Schema.Array(LocalMcpClient),
 });
 export type LocalMcpStatus = typeof LocalMcpStatus.Type;
 
 export const LocalMcpChange = Schema.Struct({
   forget: Schema.optional(Schema.String),
-  add: Schema.optional(LocalAgent),
+  set: Schema.optional(LocalAgentState),
 });
 export type LocalMcpChange = typeof LocalMcpChange.Type;
 

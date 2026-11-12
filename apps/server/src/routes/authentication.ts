@@ -62,7 +62,9 @@ export const AuthenticationLive = Layer.effect(
       if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
         return yield* new AccessPending();
       }
-      return member;
+      return session === null
+        ? member
+        : { ...member, sessionId: session.session.id };
     });
   })
 );

@@ -16,11 +16,13 @@ export const makeLocalMcpControl =
   ) =>
   async (change: LocalMcpChange): Promise<LocalMcpStatus> => {
     if (change.forget !== undefined) {
-      await store.forget(change.forget);
-      await mcp.stop();
+      await mcp.forget(change.forget);
     }
-    if (change.add !== undefined) {
-      await agents.add(change.add);
+    if (change.set !== undefined) {
+      await agents.set(change.set);
+      if (!change.set.added) {
+        await mcp.disconnect(change.set.agent);
+      }
     }
     await mcp
       .start()

@@ -27,12 +27,15 @@ export type AgentKey = typeof AgentKey.Type;
 
 export const MAX_KEY_DAYS = 365;
 
+export const AGENT_KEYS_PATH = "/v1/agents/keys";
+
 export const CreateAgentKey = Schema.Struct({
   name: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(64)),
   scopes: AgentScopes,
   expiresInDays: Schema.optional(
     Schema.Int.pipe(Schema.between(1, MAX_KEY_DAYS))
   ),
+  endsWithSession: Schema.optional(Schema.Boolean),
 });
 export type CreateAgentKey = typeof CreateAgentKey.Type;
 
@@ -44,17 +47,17 @@ export type CreatedAgentKey = typeof CreatedAgentKey.Type;
 
 export class AgentKeysApi extends HttpApiGroup.make("agentKeys")
   .add(
-    HttpApiEndpoint.get("list", "/v1/agents/keys").addSuccess(
+    HttpApiEndpoint.get("list", AGENT_KEYS_PATH).addSuccess(
       Schema.Array(AgentKey)
     )
   )
   .add(
-    HttpApiEndpoint.post("create", "/v1/agents/keys")
+    HttpApiEndpoint.post("create", AGENT_KEYS_PATH)
       .setPayload(CreateAgentKey)
       .addSuccess(CreatedAgentKey, { status: 201 })
   )
   .add(
-    HttpApiEndpoint.del("revoke", "/v1/agents/keys/:keyId")
+    HttpApiEndpoint.del("revoke", `${AGENT_KEYS_PATH}/:keyId`)
       .setPath(Schema.Struct({ keyId: AgentKeyId }))
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)

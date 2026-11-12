@@ -10,6 +10,12 @@ export type LocalAgent = typeof LocalAgent.Type;
 
 export const LOCAL_AGENTS = LocalAgent.literals;
 
+export const LocalAgentState = Schema.Struct({
+  agent: LocalAgent,
+  added: Schema.Boolean,
+});
+export type LocalAgentState = typeof LocalAgentState.Type;
+
 export const CliCommand = Schema.Struct({
   command: Schema.String,
   args: Schema.Array(Schema.String),

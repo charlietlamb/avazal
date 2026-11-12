@@ -26,7 +26,7 @@ describe("makeAgentConfigs", () => {
       JSON.stringify({ theme: "dark", mcpServers: { paper: { type: "http" } } })
     );
     const configs = makeAgentConfigs(CLI, dir);
-    await configs.add("claude-code");
+    await configs.set({ agent: "claude-code", added: true });
     expect(JSON.parse(await readFile(file, "utf8"))).toEqual({
       theme: "dark",
       mcpServers: {
@@ -47,7 +47,7 @@ describe("makeAgentConfigs", () => {
 
   test("Cursor's file is created when missing", async () => {
     const dir = await home();
-    await makeAgentConfigs(CLI, dir).add("cursor");
+    await makeAgentConfigs(CLI, dir).set({ agent: "cursor", added: true });
     expect(
       JSON.parse(await readFile(join(dir, ".cursor", "mcp.json"), "utf8"))
     ).toEqual({
@@ -78,7 +78,7 @@ describe("makeAgentConfigs", () => {
         "",
       ].join("\n")
     );
-    await makeAgentConfigs(CLI, dir).add("codex");
+    await makeAgentConfigs(CLI, dir).set({ agent: "codex", added: true });
     expect(await readFile(file, "utf8")).toBe(
       [
         'model = "o3"',
@@ -93,5 +93,28 @@ describe("makeAgentConfigs", () => {
       ].join("\n")
     );
     delete process.env.CODEX_HOME;
+  });
+
+  test("Remove takes out only Avazal and leaves missing files alone", async () => {
+    const dir = await home();
+    const file = join(dir, ".claude.json");
+    await writeFile(
+      file,
+      JSON.stringify({ mcpServers: { paper: { type: "http" } } })
+    );
+    const configs = makeAgentConfigs(CLI, dir);
+    await configs.set({ agent: "claude-code", added: true });
+    await configs.set({ agent: "claude-code", added: false });
+    await configs.set({ agent: "cursor", added: false });
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual({
+      mcpServers: { paper: { type: "http" } },
+    });
+    expect((await configs.status())[0]).toEqual({
+      agent: "claude-code",
+      added: false,
+    });
+    expect(
+      readFile(join(dir, ".cursor", "mcp.json"), "utf8")
+    ).rejects.toThrow();
   });
 });

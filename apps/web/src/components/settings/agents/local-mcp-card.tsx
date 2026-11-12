@@ -1,6 +1,9 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { clientLabelOf } from "@avazal/schema/agents/pick-identity";
-import type { LocalMcpStatus } from "@avazal/schema/desktop/desktop";
+import type {
+  LocalMcpChange,
+  LocalMcpStatus,
+} from "@avazal/schema/desktop/desktop";
 import {
   type CliCommand,
   LOCAL_AGENTS,
@@ -11,7 +14,6 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { List } from "@avazal/ui/components/list/list";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import type { ReactNode } from "react";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
@@ -51,33 +53,6 @@ const noteOf = (
     : `Adds Avazal to ${label}'s MCP servers.`;
 };
 
-const agentLane = ({
-  added,
-  remembered,
-  add,
-  change,
-}: {
-  readonly added: boolean;
-  readonly remembered: boolean;
-  readonly add: ReactNode;
-  readonly change: ReactNode;
-}) => {
-  if (!added) {
-    return <SettingsLane kind="action">{add}</SettingsLane>;
-  }
-  if (remembered) {
-    return <SettingsLane kind="action">{change}</SettingsLane>;
-  }
-  return (
-    <SettingsLane kind="status">
-      <Badge variant="status">
-        <Badge.Dot tone="ok" />
-        Added
-      </Badge>
-    </SettingsLane>
-  );
-};
-
 export function LocalMcpCard({
   identities,
 }: {
@@ -94,15 +69,17 @@ export function LocalMcpCard({
     "a removed identity";
   const postsAs = (client: string) =>
     view.clients.find((remembered) => remembered.client === client);
-  const forget = (client: string) => (
-    <Button
-      disabled={change.isPending}
-      onClick={() => change.mutate({ forget: client })}
-      size="mail"
-      variant="line"
-    >
-      Change
-    </Button>
+  const action = (label: string, next: LocalMcpChange) => (
+    <SettingsLane kind="action">
+      <Button
+        disabled={change.isPending}
+        onClick={() => change.mutate(next)}
+        size="mail"
+        variant="line"
+      >
+        {label}
+      </Button>
+    </SettingsLane>
   );
   return (
     <SettingsCard title="This computer">
@@ -137,20 +114,9 @@ export function LocalMcpCard({
                   )}
                 </List.Description>
               </List.Content>
-              {agentLane({
-                added,
-                remembered: remembered !== undefined,
-                add: (
-                  <Button
-                    disabled={change.isPending}
-                    onClick={() => change.mutate({ add: agent })}
-                    size="mail"
-                    variant="line"
-                  >
-                    Add
-                  </Button>
-                ),
-                change: forget(agent),
+              {remembered !== undefined && action("Change", { forget: agent })}
+              {action(added ? "Remove" : "Add", {
+                set: { agent, added: !added },
               })}
             </SkeletonScope>
           </List.Row>
@@ -165,7 +131,7 @@ export function LocalMcpCard({
                 {clientLabelOf(client)} posts as {nameOf(identityId)}
               </List.Title>
             </List.Content>
-            <SettingsLane kind="action">{forget(client)}</SettingsLane>
+            {action("Change", { forget: client })}
           </List.Row>
         ))}
       <List.Row>

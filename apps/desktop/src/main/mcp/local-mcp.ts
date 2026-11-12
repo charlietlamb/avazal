@@ -106,11 +106,36 @@ export const makeLocalMcp = (options: LocalMcpOptions) => {
   const keyFor = async (identity: AgentIdentity) => {
     const stored = options.store.keyFor(identity.id);
     if (stored !== undefined) {
-      return stored;
+      return stored.secret;
     }
-    const secret = await options.identities.mintKey(identity);
-    await options.store.saveKey(identity.id, secret);
-    return secret;
+    const minted = await options.identities.mintKey(identity);
+    await options.store.saveKey(identity.id, minted);
+    return minted.secret;
+  };
+
+  const forget = async (client: string) => {
+    for (const slot of chosen.keys()) {
+      if (slot.startsWith(`${client}:`)) {
+        chosen.delete(slot);
+      }
+    }
+    await options.store.forget(client);
+  };
+
+  const disconnect = async (client: string) => {
+    const identityId = options.store.rememberedFor(client);
+    await forget(client);
+    const key =
+      identityId === undefined ? undefined : options.store.keyFor(identityId);
+    if (identityId === undefined || key === undefined) {
+      return;
+    }
+    await options.identities
+      .revokeKey(key.id)
+      .catch((error: unknown) =>
+        console.error(`local mcp key not revoked: ${String(error)}`)
+      );
+    await options.store.forgetKey(identityId);
   };
 
   const forward = (request: IncomingMessage, body: Buffer, secret: string) =>
@@ -217,7 +242,14 @@ export const makeLocalMcp = (options: LocalMcpOptions) => {
     await options.store.forgetKeys();
   };
 
-  return { start, stop, signedOut, running: () => server !== null };
+  return {
+    start,
+    stop,
+    forget,
+    disconnect,
+    signedOut,
+    running: () => server !== null,
+  };
 };
 
 export type LocalMcp = ReturnType<typeof makeLocalMcp>;
