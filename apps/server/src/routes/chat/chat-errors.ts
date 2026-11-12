@@ -22,7 +22,11 @@ export const answered =
     effect.pipe(
       Effect.catchTags({
         WriteNotFound: notFound,
-        Rejected: (error) => Effect.fail(chatRejected(error)),
+        Rejected: (error) =>
+          Effect.logWarning("chat request rejected").pipe(
+            Effect.annotateLogs({ span, reason: error.reason }),
+            Effect.zipRight(Effect.fail(chatRejected(error)))
+          ),
       }),
       Effect.withSpan(span)
     );
