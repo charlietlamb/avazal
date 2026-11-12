@@ -31,7 +31,7 @@ export function HomeHeader({
           className="size-4.5 shrink-0 text-icon"
           weight="bold"
         />
-        <HeaderBar.Title className="text-title" data-pane-title="">
+        <HeaderBar.Title className="mr-auto text-title" data-pane-title="">
           {title}
         </HeaderBar.Title>
         {children}
