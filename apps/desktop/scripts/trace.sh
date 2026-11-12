@@ -16,7 +16,7 @@ span() {
   "$@" || status=$?
   if [[ -n "${AVAZAL_TRACE_EVENTS:-}" ]]; then
     printf '{"name":"%s","ph":"X","pid":1,"tid":%s,"ts":%s,"dur":%s,"args":{"exit":%s}}\n' \
-      "$name" "${AVAZAL_TRACE_LANE:-1}" "$start" "$(($(trace_now) - start))" "$status" >>"$AVAZAL_TRACE_EVENTS"
+      "${name//\"/\\\"}" "${AVAZAL_TRACE_LANE:-1}" "$start" "$(($(trace_now) - start))" "$status" >>"$AVAZAL_TRACE_EVENTS"
   fi
   return "$status"
 }
