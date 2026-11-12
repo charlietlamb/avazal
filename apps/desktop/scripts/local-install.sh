@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
 
+applications="${AVAZAL_APPLICATIONS_DIR:-/Applications}"
+cache="${AVAZAL_CACHE_DIR:-$HOME/Library/Caches/Avazal}"
+backup="$cache/local-update-backup"
+branch_state="$cache/branch-app"
+dev_installed="$cache/build/dev/installed.key"
+
 select_identity() {
   if [[ -z "${CSC_NAME:-}" ]]; then
     local identities
@@ -20,34 +26,12 @@ select_identity() {
   fi
 }
 
-backup="$HOME/Library/Caches/Avazal/local-update-backup"
-branch_state="$HOME/Library/Caches/Avazal/branch-app"
-
 take_lock() {
-  lock="$HOME/Library/Caches/Avazal/local-update.lock"
-  mkdir -p "$(dirname "$lock")"
+  lock="$cache/local-update.lock"
+  mkdir -p "$cache"
   if ! mkdir "$lock" 2>/dev/null; then
     echo "Another local update is running. If it was interrupted, remove $lock." >&2
     exit 1
   fi
   trap 'rmdir "$lock"' EXIT
-}
-
-install_app() {
-  local source="$1" name stage
-  name=$(basename "$source")
-  codesign --verify --deep --strict "$source"
-  mkdir -p "$backup"
-  stage=$(mktemp -d /Applications/.avazal-update.XXXXXX)
-  ditto "$source" "$stage/$name"
-  codesign --verify --deep --strict "$stage/$name"
-  if [[ -d "/Applications/$name" ]]; then
-    rm -rf "${backup:?}/$name"
-    mv "/Applications/$name" "$backup/$name"
-  fi
-  if ! mv "$stage/$name" "/Applications/$name"; then
-    mv "$backup/$name" "/Applications/$name"
-    exit 1
-  fi
-  rmdir "$stage"
 }

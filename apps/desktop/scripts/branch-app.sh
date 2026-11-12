@@ -7,7 +7,7 @@ root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 checkout="${AVAZAL_BRANCH_DIR:-$branch_state/checkout}"
 api_url="${AVAZAL_API_URL:-https://api.avazal.com}"
 web_url="${AVAZAL_WEB_URL:-https://www.avazal.com}"
-app="/Applications/Avazal Dev.app"
+app="$applications/Avazal Dev.app"
 mkdir -p "$branch_state"
 
 branch="${1:-$(cat "$branch_state/branch" 2>/dev/null || true)}"
@@ -60,7 +60,8 @@ if renderer_only; then
 else
   select_identity
   AVAZAL_API_URL="$api_url" AVAZAL_WEB_URL="$web_url" bash scripts/package-local.sh dev
-  restart install_app "release/dev/mac-arm64/Avazal Dev.app"
+  restart bash scripts/install-app.sh "release/dev/mac-arm64/Avazal Dev.app" "$applications" "$backup"
 fi
+rm -f "$dev_installed"
 echo "$head $api_url" >"$branch_state/built"
 echo "Avazal Dev now runs $branch against $api_url ($((SECONDS - started))s)."
