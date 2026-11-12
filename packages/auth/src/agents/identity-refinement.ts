@@ -1,0 +1,40 @@
+import { narrowScopes } from "@avazal/schema/agents/agent-scopes";
+import { AgentIdentityId, personaOf } from "@avazal/schema/agents/identity";
+import type { Agent, Member } from "@avazal/schema/principal";
+import { Effect, Layer, Option, Schema } from "effect";
+import { AgentIdentities, findOwned } from "../repositories/agent-identities";
+import { AgentRefinement } from "./agent-refinement";
+
+const decodeIdentityId = Schema.decodeUnknownOption(AgentIdentityId);
+
+export const IdentityRefinementLive = Layer.effect(
+  AgentRefinement,
+  Effect.gen(function* () {
+    const identities = yield* AgentIdentities;
+    const refine = Effect.fn("IdentityRefinement.refine")(function* (
+      member: Member,
+      agent: Agent
+    ) {
+      if (agent.identityId === undefined) {
+        return Option.some(agent);
+      }
+      const identityId = decodeIdentityId(agent.identityId);
+      if (Option.isNone(identityId)) {
+        return Option.none<Agent>();
+      }
+      const found = yield* findOwned(identities, member, identityId.value);
+      return Option.flatMap(found, (identity) =>
+        Option.map(
+          narrowScopes(agent.scopes, identity.permissions),
+          (scopes): Agent => ({
+            ...agent,
+            scopes,
+            persona: personaOf(identity),
+            reach: identity.reach,
+          })
+        )
+      );
+    });
+    return AgentRefinement.of({ refine });
+  })
+);

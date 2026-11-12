@@ -25,6 +25,8 @@ import { blocksParam } from "./writes";
 
 const appAuthor = (appId: string, userId: string, params: Params) => {
   const username = textParam(params, "username");
+  const iconUrl = textParam(params, "icon_url");
+  const icons = iconUrl === undefined ? {} : { image_48: iconUrl };
   return {
     bot_id: `B${appId.slice(1)}`,
     app_id: appId,
@@ -32,10 +34,11 @@ const appAuthor = (appId: string, userId: string, params: Params) => {
       id: `B${appId.slice(1)}`,
       app_id: appId,
       name: username ?? "Fake App",
-      icons: {},
+      icons,
       deleted: false,
     },
     ...(username === undefined ? {} : { username }),
+    ...(iconUrl === undefined ? {} : { icons }),
     user: userId,
   };
 };

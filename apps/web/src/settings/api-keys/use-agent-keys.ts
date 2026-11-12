@@ -3,9 +3,11 @@ import type {
   CreatedAgentKey,
 } from "@avazal/schema/agents/agent-keys";
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
+import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { createIdentityKey } from "@/settings/api/agent-identities-api";
 import { createAgentKey, revokeAgentKey } from "@/settings/api/agent-keys-api";
 import { agentKeysQuery } from "@/settings/api/settings-queries";
 import { DEFAULT_SCOPES } from "@/settings/api-keys/agent-scope-options";
@@ -40,18 +42,25 @@ export function useAgentKeys() {
   };
 }
 
-export function useCreateAgentKey() {
+const createFor =
+  (identity: AgentIdentity | undefined) =>
+  (body: Parameters<typeof createAgentKey>[0]) =>
+    identity === undefined
+      ? createAgentKey(body)
+      : createIdentityKey({ identityId: identity.id, body });
+
+export function useCreateAgentKey(identity?: AgentIdentity) {
   const refresh = useRefreshKeys();
   const create = useMutation({
-    mutationFn: createAgentKey,
+    mutationFn: createFor(identity),
     meta: INLINE_ERRORS,
     onSettled: refresh,
   });
   const form = useAppForm({
     defaultValues: {
-      name: "",
+      name: identity === undefined ? "" : `${identity.name} key`,
       expiry: "90",
-      scopes: [...DEFAULT_SCOPES] as AgentScope[],
+      scopes: [...(identity?.permissions ?? DEFAULT_SCOPES)] as AgentScope[],
     },
     onSubmit: ({ value }) =>
       create

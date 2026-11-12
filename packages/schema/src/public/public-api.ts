@@ -8,6 +8,7 @@ import {
 } from "./chat";
 import { PublicContactsApi } from "./contacts";
 import { PublicDocumentsApi } from "./documents";
+import { PublicInboxApi } from "./inbox";
 import { PublicDraftsApi, PublicLabelsApi, PublicThreadsApi } from "./mail";
 import { PublicMeApi } from "./me";
 import { PublicSearchApi } from "./search";
@@ -20,6 +21,7 @@ The MCP server at \`/mcp\` exposes the same operations as tools.`;
 
 export class PublicApi extends HttpApi.make("avazal")
   .add(PublicMeApi)
+  .add(PublicInboxApi)
   .add(PublicSearchApi)
   .add(PublicThreadsApi)
   .add(PublicDraftsApi)

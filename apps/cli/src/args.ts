@@ -4,6 +4,7 @@ export type Command =
   | { readonly _tag: "Help" }
   | { readonly _tag: "Operations" }
   | { readonly _tag: "McpConfig" }
+  | { readonly _tag: "Listen"; readonly cursor: string | undefined }
   | { readonly _tag: "Describe"; readonly operation: string }
   | {
       readonly _tag: "Call";
@@ -71,6 +72,8 @@ export const parseArgs = (
       return Either.right({ _tag: "Operations" });
     case "mcp":
       return Either.right({ _tag: "McpConfig" });
+    case "listen":
+      return Either.right({ _tag: "Listen", cursor: rest[0] });
     case "describe":
       return rest[0] === undefined
         ? Either.left(

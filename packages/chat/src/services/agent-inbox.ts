@@ -1,0 +1,131 @@
+import type { AgentPrompt, InboxPage } from "@avazal/schema/agents/inbox";
+import { toExternalId } from "@avazal/schema/chat/ids";
+import type { Session } from "@avazal/schema/principal";
+import {
+  Context,
+  type Duration,
+  Effect,
+  Layer,
+  Option,
+  type Scope,
+  Stream,
+} from "effect";
+import { type PromptTarget, promptOf } from "../domain/agents/prompt-of";
+import {
+  decodeNoticeCursor,
+  encodeNoticeCursor,
+  type NoticeCursor,
+} from "../domain/notices/notice-cursor";
+import { ChatEvents } from "../repositories/chat-events";
+import type { Viewer } from "../repositories/db/viewer";
+import type { NoticeMessage } from "../repositories/notices/notice-messages";
+import { NoticeReads } from "../repositories/notices/notice-reads";
+import { ChatHints } from "./chat-hints";
+import { eventsAfter, isUpsert } from "./notice-steps";
+
+export interface AgentInboxShape {
+  readonly next: (
+    session: Session,
+    target: PromptTarget,
+    cursor: string | undefined,
+    wait: Duration.Duration
+  ) => Effect.Effect<InboxPage, never, Scope.Scope>;
+}
+
+export class AgentInbox extends Context.Tag("@avazal/chat/AgentInbox")<
+  AgentInbox,
+  AgentInboxShape
+>() {}
+
+const seqOf = (cursor: Option.Option<NoticeCursor>, viewer: Viewer) =>
+  Option.match(cursor, {
+    onNone: () => viewer.workspace.eventSeq,
+    onSome: (at) => at.seqs[viewer.workspace.id] ?? viewer.workspace.eventSeq,
+  });
+
+const toPrompt = (
+  workspaceId: string,
+  found: NoticeMessage,
+  text: string
+): AgentPrompt => ({
+  id: `${found.message.conversationId}:${found.message.id}`,
+  workspaceId,
+  conversationId: found.message.conversationId,
+  messageId: found.message.id,
+  threadRootId: toExternalId(found.message.thread?.rootId ?? found.message.id),
+  author: found.author,
+  place: found.place,
+  text,
+  at: found.message.sentAt,
+});
+
+export const AgentInboxLive = Layer.effect(
+  AgentInbox,
+  Effect.gen(function* () {
+    const reads = yield* NoticeReads;
+    const events = yield* ChatEvents;
+    const hints = yield* ChatHints;
+
+    const promptsIn = (
+      session: Session,
+      target: PromptTarget,
+      viewer: Viewer,
+      after: number
+    ) =>
+      Effect.gen(function* () {
+        const { found, last } = yield* eventsAfter(
+          events,
+          session,
+          viewer,
+          after
+        );
+        const upserts = found.filter(isUpsert).map((stored) => stored.event);
+        const loaded =
+          upserts.length === 0 ? [] : yield* reads.messages(viewer, upserts);
+        const prompts = loaded.flatMap((item) => {
+          const text = promptOf(item.message, item.facts.text, target);
+          return text === null
+            ? []
+            : [toPrompt(viewer.workspace.id, item, text)];
+        });
+        return { workspaceId: viewer.workspace.id, prompts, last };
+      });
+
+    const scan = (
+      session: Session,
+      target: PromptTarget,
+      cursor: Option.Option<NoticeCursor>
+    ) =>
+      Effect.gen(function* () {
+        const viewers = yield* reads.viewers(session);
+        const pages = yield* Effect.forEach(viewers, (viewer) =>
+          promptsIn(session, target, viewer, seqOf(cursor, viewer))
+        );
+        const seqs = Object.fromEntries(
+          pages.map((page) => [page.workspaceId, page.last])
+        );
+        return {
+          prompts: pages.flatMap((page) => page.prompts),
+          cursor: { since: 0, remindersAt: 0, seqs },
+        };
+      });
+
+    const next = Effect.fn("AgentInbox.next")(function* (
+      session: Session,
+      target: PromptTarget,
+      cursor: string | undefined,
+      wait: Duration.Duration
+    ) {
+      const signals = yield* hints.subscribe(session.organizationId);
+      const first = yield* scan(session, target, decodeNoticeCursor(cursor));
+      if (first.prompts.length > 0) {
+        return { ...first, cursor: encodeNoticeCursor(first.cursor) };
+      }
+      yield* Stream.runHead(signals).pipe(Effect.timeoutOption(wait));
+      const later = yield* scan(session, target, Option.some(first.cursor));
+      return { ...later, cursor: encodeNoticeCursor(later.cursor) };
+    });
+
+    return AgentInbox.of({ next });
+  })
+);

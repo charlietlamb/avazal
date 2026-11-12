@@ -67,6 +67,9 @@ const fixture = async (wrongTeam = false) => {
       throw new Error("Missing fixture provider");
     }
     expect(provider.scopes).toEqual([
+      "chat:write",
+      "chat:write.customize",
+      "chat:write.public",
       "users:read",
       "users:read.email",
       "conversations.connect:write",

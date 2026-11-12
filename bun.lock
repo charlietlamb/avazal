@@ -200,6 +200,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/billing": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/schema": "workspace:*",

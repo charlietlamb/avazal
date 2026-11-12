@@ -78,6 +78,12 @@ const toAgentKey = (row: AgentKeyRow): AgentKey => ({
   scopes: scopesFromPermissions(
     Option.getOrUndefined(decodePermissions(row.permissions))
   ) as AgentKey["scopes"],
+  identityId: Option.getOrNull(
+    Option.flatMapNullable(
+      decodeMetadata(row.metadata),
+      (found) => found.identityId
+    )
+  ),
   createdAt: row.createdAt ?? new Date(0),
   expiresAt: row.expiresAt,
   lastUsedAt: row.lastRequest,

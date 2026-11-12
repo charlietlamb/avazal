@@ -18,6 +18,7 @@ export const AgentKey = Schema.Struct({
   name: Schema.String,
   start: Schema.NullOr(Schema.String),
   scopes: AgentScopes,
+  identityId: Schema.NullOr(Schema.String),
   createdAt: Schema.Date,
   expiresAt: Schema.NullOr(Schema.Date),
   lastUsedAt: Schema.NullOr(Schema.Date),

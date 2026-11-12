@@ -1,3 +1,4 @@
+import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useStore } from "@tanstack/react-form";
@@ -16,8 +17,10 @@ const scopesValidator = ({ value }: { value: readonly string[] }) =>
 export function CreateKeyForm({
   failure,
   form,
+  identity,
   onClose,
 }: Pick<ReturnType<typeof useCreateAgentKey>, "failure" | "form"> & {
+  readonly identity?: AgentIdentity;
   readonly onClose: () => void;
 }) {
   const submitting = useStore(form.store, (state) => state.isSubmitting);
@@ -32,10 +35,15 @@ export function CreateKeyForm({
     <>
       <DialogFrame.Header>
         <DialogFrame.Heading>
-          <DialogFrame.Title>Create an API key</DialogFrame.Title>
+          <DialogFrame.Title>
+            {identity === undefined
+              ? "Create an API key"
+              : `Create a key for ${identity.name}`}
+          </DialogFrame.Title>
           <DialogFrame.Description>
-            Agents use it to act as you in this workspace, limited to the
-            permissions you pick.
+            {identity === undefined
+              ? "Agents use it to act as you in this workspace, limited to the permissions you pick."
+              : `Agents using it post as ${identity.name}, limited to its permissions and the ones you pick.`}
           </DialogFrame.Description>
         </DialogFrame.Heading>
         <DialogFrame.Close disabled={submitting} />

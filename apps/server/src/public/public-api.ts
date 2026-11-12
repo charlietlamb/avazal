@@ -14,6 +14,7 @@ import {
   PublicMessagesLive,
   PublicWorkspacesLive,
 } from "./handlers/chat";
+import { PublicInboxLive } from "./handlers/inbox";
 import {
   PublicDraftsLive,
   PublicLabelsLive,
@@ -31,6 +32,7 @@ import { internalApiLayer } from "./internal-api";
 
 const GroupsLive = Layer.mergeAll(
   PublicMeLive,
+  PublicInboxLive,
   PublicSearchLive,
   PublicThreadsLive,
   PublicDraftsLive,
