@@ -1,33 +1,30 @@
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { type CSSProperties, Suspense } from "react";
 import { isVideoFile } from "@/chat/media/file-kinds";
-import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";
+import { FileImage } from "@/components/chat/surfaces/file-image";
 import { stageFit } from "@/components/chat/video/stage/stage-fit";
 import { StageVideo } from "@/components/chat/video/stage/stage-video";
 
-/* The thumbnail is already cached from the message, so it fills the stage while the original loads; the inline preview sits under it in case it isn't. */
-const thumbBehind = (layers: readonly (string | null | undefined)[]) => {
-  const urls = layers.filter((layer) => typeof layer === "string");
-  return urls.length === 0
-    ? {}
-    : ({
-        backgroundImage: urls.map((url) => `url("${url}")`).join(", "),
+/* The inline preview fills the stage in case the original isn't cached from the message yet. */
+const previewBehind = (preview: string | null | undefined) =>
+  typeof preview === "string"
+    ? ({
+        backgroundImage: `url("${preview}")`,
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
         backgroundSize: "contain",
-      } satisfies CSSProperties);
-};
+      } satisfies CSSProperties)
+    : {};
 
 export function LightboxItem({ file }: { readonly file: ChatFile }) {
-  const thumb = useFileHref()(file, "thumb");
   if (!isVideoFile(file)) {
     return (
       <div className="flex size-full items-center justify-center [container-type:size]">
         <div
           data-lightbox-media=""
-          style={{ ...stageFit(file), ...thumbBehind([thumb, file.preview]) }}
+          style={{ ...stageFit(file), ...previewBehind(file.preview) }}
         >
-          <FileImage file={file} fit="contain" variant="full" />
+          <FileImage file={file} fit="contain" />
         </div>
       </div>
     );

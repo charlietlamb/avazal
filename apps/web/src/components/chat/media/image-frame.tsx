@@ -42,7 +42,6 @@ export function ImageFrame({
         }
         preview
         retry
-        variant="thumb"
       />
       {children}
     </div>

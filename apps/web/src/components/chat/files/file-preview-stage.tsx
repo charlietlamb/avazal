@@ -17,12 +17,7 @@ export function Stage({ entry }: { readonly entry: FileEntry }) {
   if (isImageFile(entry.file)) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center px-10 pt-8 pb-10">
-        <FileImage
-          className="rounded-sm"
-          file={entry.file}
-          fit="contain"
-          variant="full"
-        />
+        <FileImage className="rounded-sm" file={entry.file} fit="contain" />
       </div>
     );
   }
