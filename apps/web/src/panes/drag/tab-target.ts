@@ -3,7 +3,7 @@ import type { DropLine } from "@/panes/pane-drop";
 const LINE = 4;
 const INSET = 8;
 
-/* Over the tab strip a dragged pane becomes a tab of its own, after the last tab. */
+/* Over the tab strip a dragged pane or link becomes a tab of its own, after the last tab. */
 export const tabLineAt = (x: number, y: number): DropLine | null => {
   const strip = document.querySelector("[data-tab-strip]");
   if (strip === null) {
