@@ -253,7 +253,7 @@ const KEYMAP = {
     label: "Toggle sidebar",
     group: "App",
     shell: true,
-    when: (context) => !context.menuOpen,
+    when: always,
   },
   "pane.toggle": {
     keys: "mod+\\",
