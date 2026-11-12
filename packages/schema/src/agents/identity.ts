@@ -59,7 +59,7 @@ export const IdentityPhoto = Schema.String.pipe(
 export const Persona = Schema.Struct({
   name: Schema.String,
   handle: Schema.String,
-  avatarUrl: Schema.NullOr(Schema.String),
+  avatarUrl: Schema.String,
   instructions: Schema.String,
 });
 export type Persona = typeof Persona.Type;
@@ -74,6 +74,13 @@ export const IdentityReach = Schema.Union(
   })
 );
 export type IdentityReach = typeof IdentityReach.Type;
+
+export const ActingIdentity = Schema.Struct({
+  persona: Persona,
+  reach: IdentityReach,
+  audience: IdentityAudience,
+});
+export type ActingIdentity = typeof ActingIdentity.Type;
 
 const IdentityFields = {
   name: IdentityName,

@@ -14,12 +14,16 @@ const nextPage = (cursor: string | undefined) =>
   }).pipe(Effect.flatMap(decodePage));
 
 /* One JSON line per prompt, so an agent harness can read stdout line by line. */
-export const listen = (cursor?: string): Effect.Effect<never, unknown, never> =>
-  nextPage(cursor).pipe(
-    Effect.tap((page) =>
-      Effect.forEach(page.prompts, (prompt) =>
-        Console.log(JSON.stringify(encodePrompt(prompt)))
-      )
-    ),
-    Effect.flatMap((page) => listen(page.cursor))
-  );
+export const listen = (cursor?: string) =>
+  Effect.iterate(cursor, {
+    while: () => true,
+    body: (at) =>
+      nextPage(at).pipe(
+        Effect.tap((page) =>
+          Effect.forEach(page.prompts, (prompt) =>
+            Console.log(JSON.stringify(encodePrompt(prompt)))
+          )
+        ),
+        Effect.map((page): string | undefined => page.cursor)
+      ),
+  });

@@ -24,20 +24,22 @@ export class HandleTaken extends Schema.TaggedError<HandleTaken>()(
 ) {}
 
 const IdentityPath = Schema.Struct({ identityId: AgentIdentityId });
-const ROOT = "/v1/agents/identities";
+export const IDENTITIES_PATH = "/v1/agents/identities";
 
 export class AgentIdentitiesApi extends HttpApiGroup.make("agentIdentities")
   .add(
-    HttpApiEndpoint.get("list", ROOT).addSuccess(Schema.Array(AgentIdentity))
+    HttpApiEndpoint.get("list", IDENTITIES_PATH).addSuccess(
+      Schema.Array(AgentIdentity)
+    )
   )
   .add(
-    HttpApiEndpoint.post("create", ROOT)
+    HttpApiEndpoint.post("create", IDENTITIES_PATH)
       .setPayload(IdentityDraft)
       .addSuccess(AgentIdentity, { status: 201 })
       .addError(HandleTaken)
   )
   .add(
-    HttpApiEndpoint.patch("update", `${ROOT}/:identityId`)
+    HttpApiEndpoint.patch("update", `${IDENTITIES_PATH}/:identityId`)
       .setPath(IdentityPath)
       .setPayload(IdentityPatch)
       .addSuccess(AgentIdentity)
@@ -45,13 +47,13 @@ export class AgentIdentitiesApi extends HttpApiGroup.make("agentIdentities")
       .addError(HandleTaken)
   )
   .add(
-    HttpApiEndpoint.del("remove", `${ROOT}/:identityId`)
+    HttpApiEndpoint.del("remove", `${IDENTITIES_PATH}/:identityId`)
       .setPath(IdentityPath)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(IdentityNotFound)
   )
   .add(
-    HttpApiEndpoint.post("createKey", `${ROOT}/:identityId/keys`)
+    HttpApiEndpoint.post("createKey", `${IDENTITIES_PATH}/:identityId/keys`)
       .setPath(IdentityPath)
       .setPayload(CreateAgentKey)
       .addSuccess(CreatedAgentKey, { status: 201 })

@@ -1,4 +1,5 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
+import { clientLabelOf } from "@avazal/schema/agents/pick-identity";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { Switch } from "@avazal/ui/components/inputs/switch";
@@ -11,12 +12,6 @@ import {
 } from "@/settings/agents/use-local-mcp";
 
 const SWITCH_ID = "local-mcp";
-
-const CLIENT_LABELS: Record<string, string> = {
-  "claude-code": "Claude Code",
-  codex: "Codex",
-  cursor: "Cursor",
-};
 
 const addCommand = (url: string) =>
   `claude mcp add --transport http avazal ${url}`;
@@ -73,8 +68,7 @@ export function LocalMcpCard({
             <List.Row key={client}>
               <List.Content>
                 <List.Title>
-                  {CLIENT_LABELS[client] ?? client} posts as{" "}
-                  {nameOf(identityId)}
+                  {clientLabelOf(client)} posts as {nameOf(identityId)}
                 </List.Title>
               </List.Content>
               <SettingsLane kind="action">

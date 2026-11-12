@@ -3,6 +3,7 @@ import {
   PUBLIC_OPERATIONS,
   type PublicOperation,
 } from "@avazal/schema/public/catalog";
+import type { Me } from "@avazal/schema/public/me";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
@@ -25,11 +26,7 @@ import {
 
 export type Rpc = (path: string, body: unknown) => Promise<Response>;
 
-export interface McpIdentity {
-  readonly handle: string;
-  readonly instructions: string;
-  readonly name: string;
-}
+type McpIdentity = Me["identity"];
 
 const SERVER_INFO = { name: "avazal", title: "Avazal", version: "1.0.0" };
 const JSON_MIME = "application/json";
@@ -42,7 +39,7 @@ const INSTRUCTIONS = [
   "Writes that reach other people (threads_reply, drafts_send, messages_send) send immediately; confirm with the user first.",
 ].join("\n");
 
-const instructionsFor = (identity: McpIdentity | null) =>
+const instructionsFor = (identity: McpIdentity) =>
   identity === null
     ? INSTRUCTIONS
     : [
@@ -109,7 +106,7 @@ interface DocumentPage {
 export const makeMcpServer = (
   rpc: Rpc,
   scopes: readonly AgentScope[],
-  identity: McpIdentity | null
+  identity: McpIdentity
 ) => {
   const allowed = <A extends { readonly scope: AgentScope | null }>(
     entries: readonly A[]
