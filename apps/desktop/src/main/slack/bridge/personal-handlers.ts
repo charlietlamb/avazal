@@ -58,7 +58,7 @@ const setSaved = (teamId: string, request: SetSaved) =>
   });
 
 export const personalHandlers: SlackHandlers<
-  "SetMuted" | "SetFollowing" | "SetSaved" | "SetDraft"
+  "SetMuted" | "SetFollowing" | "MarkThreadRead" | "SetSaved" | "SetDraft"
 > = {
   SetMuted: {
     resync: true,
@@ -116,6 +116,23 @@ export const personalHandlers: SlackHandlers<
         }
         return yield* confirmed(subscribed === request.following);
       }),
+  },
+  MarkThreadRead: {
+    resync: false,
+    run: (teamId, request) =>
+      Effect.flatMap(SlackWeb, (web) =>
+        web.call(
+          teamId,
+          "subscriptions.thread.mark",
+          {
+            channel: request.conversationId,
+            thread_ts: request.rootId,
+            ts: request.messageId,
+            read: "1",
+          },
+          Acknowledged
+        )
+      ).pipe(Effect.asVoid),
   },
   SetSaved: { resync: true, run: setSaved },
   /* Draft writes land in Avazal from the composer; resyncing on every keystroke burst is waste. */

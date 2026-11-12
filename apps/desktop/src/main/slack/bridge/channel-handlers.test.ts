@@ -117,4 +117,22 @@ describe("channel details through the session", () => {
       await setup({}, true).ask({ _tag: "ReadChannelApps", ...target })
     ).toEqual({ _tag: "NotDone", reason: "no Slack session" });
   });
+
+  test("marks a thread read up to a reply through Slack's thread cursor", async () => {
+    const { ask, called } = setup({});
+    expect(
+      await ask({
+        _tag: "MarkThreadRead",
+        ...target,
+        rootId: "1700000000.000100",
+        messageId: "1700000000.000300",
+      })
+    ).toEqual({ _tag: "Done", value: undefined });
+    expect(called("subscriptions.thread.mark")[0]).toMatchObject({
+      channel: "C0LAB",
+      thread_ts: "1700000000.000100",
+      ts: "1700000000.000300",
+      read: "1",
+    });
+  });
 });

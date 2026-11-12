@@ -11,12 +11,14 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { MarkThreadRead } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import {
   type QueryKey,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
 import { markRead } from "@/chat/api/chat-write-api";
+import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { chatKeys } from "@/chat/data/chat-keys";
 import {
   cursorAt,
@@ -26,6 +28,7 @@ import {
   withSidebarUnread,
 } from "@/chat/messages/message-cache";
 import { optimisticMutation } from "@/data/mutate";
+import { askSlack } from "@/lib/desktop/ask-slack";
 
 export interface ReadTarget {
   readonly conversationId: ConversationId;
@@ -47,6 +50,31 @@ export function useReadMutation(
   me: ExternalId | null
 ) {
   const queryClient = useQueryClient();
+  const session = useSlackSession();
+  /* OAuth can't move Slack's thread read cursor, so the desktop session mirrors it; a miss only leaves Slack's own badge. */
+  const mirrorThreadRead = ({ body }: ReadVars) => {
+    const rootId = body.threadRootId;
+    const channel = queryClient.getQueryData<MessagePage>(
+      chatKeys.messages(workspaceId, body.conversationId)
+    )?.conversation.externalId;
+    if (
+      session === null ||
+      body.unread ||
+      rootId === undefined ||
+      channel === undefined
+    ) {
+      return;
+    }
+    askSlack(
+      session.call,
+      new MarkThreadRead({
+        workspaceId: session.workspaceId,
+        conversationId: channel,
+        rootId,
+        messageId: body.messageId,
+      })
+    ).catch(() => undefined);
+  };
   const messagesKey = (conversationId: ConversationId) =>
     chatKeys.messages(workspaceId, conversationId);
   const sidebarKey = chatKeys.sidebar(workspaceId);
@@ -56,7 +84,11 @@ export function useReadMutation(
   ];
   const read = useMutation(
     optimisticMutation<ReadVars>(queryClient, {
-      run: ({ body }) => markRead(body),
+      run: (vars) =>
+        markRead(vars.body).then((result) => {
+          mirrorThreadRead(vars);
+          return result;
+        }),
       scope: readScope,
       patch: ({ body, cursor, unread }) => {
         if (cursor === null) {

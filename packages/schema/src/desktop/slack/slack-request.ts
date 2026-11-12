@@ -9,6 +9,7 @@ import type { SlackFailure } from "./slack-failure";
 import { ReadListComments, WriteListView } from "./slack-list-requests";
 import { SendMessage } from "./slack-message-requests";
 import {
+  MarkThreadRead,
   SetDraft,
   SetFollowing,
   SetMuted,
@@ -18,6 +19,7 @@ import {
 export const SlackRequest = Schema.Union(
   SetMuted,
   SetFollowing,
+  MarkThreadRead,
   SetSaved,
   SetDraft,
   WriteListView,

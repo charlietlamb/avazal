@@ -30,6 +30,10 @@ export const workspaceMethods = (
   "aiApps.list": () => ok({ apps: workspace.apps ?? [] }),
   "workflows.triggers.list": () => ok({ triggers: workspace.triggers ?? [] }),
   "conversations.listPrefs": () => ok({ prefs: workspace.channelPrefs ?? {} }),
+  "subscriptions.thread.mark": (params) =>
+    params.thread_ts === undefined || params.ts === undefined
+      ? slackError("invalid_arguments")
+      : ok({}),
   "conversations.convertToPrivate": (params) => {
     if (workspace.canConvert === false) {
       return slackError("restricted_action");

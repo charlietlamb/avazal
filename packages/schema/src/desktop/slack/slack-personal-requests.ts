@@ -24,6 +24,19 @@ export class SetFollowing extends Schema.TaggedRequest<SetFollowing>()(
   }
 ) {}
 
+export class MarkThreadRead extends Schema.TaggedRequest<MarkThreadRead>()(
+  "MarkThreadRead",
+  {
+    failure: SlackFailure,
+    success: Schema.Void,
+    payload: {
+      ...ConversationTarget,
+      rootId: ExternalId,
+      messageId: ExternalId,
+    },
+  }
+) {}
+
 export const SlackSavedChange = Schema.Union(
   Schema.TaggedStruct("Add", {}),
   Schema.TaggedStruct("Remove", {}),
