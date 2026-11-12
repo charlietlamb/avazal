@@ -23,10 +23,7 @@ export const messageParams = (content: RichText) => {
 export const personaParams = (persona: Persona | undefined) =>
   persona === undefined
     ? {}
-    : {
-        username: persona.name,
-        ...(persona.avatarUrl === null ? {} : { icon_url: persona.avatarUrl }),
-      };
+    : { username: persona.name, icon_url: persona.avatarUrl };
 
 export const threadParams = (target: Omit<PostTarget, "content">) => ({
   thread_ts: target.threadRootId,

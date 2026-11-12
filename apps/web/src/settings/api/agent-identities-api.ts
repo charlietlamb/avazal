@@ -8,20 +8,20 @@ import {
   IdentityDraft,
   IdentityPatch,
 } from "@avazal/schema/agents/identity";
+import { IDENTITIES_PATH } from "@avazal/schema/agents/identity-api";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 
-const ROOT = "/v1/agents/identities";
 const one = (identityId: AgentIdentityId) =>
-  `${ROOT}/${encodeURIComponent(identityId)}`;
+  `${IDENTITIES_PATH}/${encodeURIComponent(identityId)}`;
 
 export const fetchAgentIdentities = (signal?: AbortSignal) =>
-  requestJson(Schema.Array(AgentIdentity), ROOT, { signal });
+  requestJson(Schema.Array(AgentIdentity), IDENTITIES_PATH, { signal });
 
 export const createAgentIdentity = (body: IdentityDraft) =>
   requestJson(
     AgentIdentity,
-    ROOT,
+    IDENTITIES_PATH,
     jsonBody("POST", Schema.encodeSync(IdentityDraft)(body))
   );
 

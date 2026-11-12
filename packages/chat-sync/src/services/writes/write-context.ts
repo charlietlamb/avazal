@@ -151,18 +151,21 @@ export const WriteContextLive = Layer.effect(
     const inWorkspace = (session: Actor, workspaceId: ChatWorkspaceId) =>
       Effect.flatMap(
         found(lookups.workspaceViewer(session, workspaceId)),
-        (viewer) => writerFor(viewer, session.agent?.persona)
+        (viewer) => writerFor(viewer, session.agent?.identity?.persona)
       );
 
     const inConversation = (session: Actor, conversationId: ConversationId) =>
       Effect.gen(function* () {
-        if (!reaches(session.agent?.reach, conversationId)) {
+        if (!reaches(session.agent?.identity?.reach, conversationId)) {
           return yield* new WriteNotFound();
         }
         const viewer = yield* found(
           lookups.conversationViewer(session, conversationId)
         );
-        const writer = yield* writerFor(viewer, session.agent?.persona);
+        const writer = yield* writerFor(
+          viewer,
+          session.agent?.identity?.persona
+        );
         const run: Writer["run"] = viewer.preview
           ? () =>
               Effect.fail(

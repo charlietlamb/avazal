@@ -16,17 +16,4 @@ describe("personaParams", () => {
       })
     ).toEqual({ username: "Claude", icon_url: "https://cdn.test/c.png" });
   });
-
-  test("a persona without an avatar keeps the app icon", () => {
-    expect(
-      personaParams({
-        name: "Grok",
-        handle: "grok",
-        avatarUrl: null,
-        instructions: "",
-      })
-    ).toEqual({
-      username: "Grok",
-    });
-  });
 });

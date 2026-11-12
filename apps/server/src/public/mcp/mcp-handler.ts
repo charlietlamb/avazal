@@ -1,6 +1,6 @@
-import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
+import { Me } from "@avazal/schema/public/me";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import type { McpIdentity } from "./mcp-server";
+import { Schema } from "effect";
 import { makeMcpServer } from "./mcp-server";
 
 type WebHandler = (request: Request) => Promise<Response>;
@@ -34,13 +34,10 @@ const isForeignOrigin = (request: Request) => {
   return origin !== null && origin !== new URL(request.url).origin;
 };
 
-interface MeBody {
-  readonly identity: McpIdentity | null;
-  readonly key: { readonly scopes: readonly AgentScope[] };
-}
+const decodeMe = Schema.decodeUnknownPromise(Me);
 
 const agentOf = async (me: Response) => {
-  const body = (await me.json()) as MeBody;
+  const body = await decodeMe(await me.json());
   return { scopes: body.key.scopes, identity: body.identity };
 };
 

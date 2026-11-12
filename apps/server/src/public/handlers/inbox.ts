@@ -13,12 +13,8 @@ export const PublicInboxLive = HttpApiBuilder.group(
       Effect.gen(function* () {
         const member = yield* CurrentMember;
         const inbox = yield* AgentInbox;
-        const agent = member.agent;
-        if (
-          agent?.persona === undefined ||
-          agent.reach === undefined ||
-          agent.audience === undefined
-        ) {
+        const acting = member.agent?.identity;
+        if (acting === undefined) {
           return yield* new IdentityNotFound({
             message:
               "This key acts for no identity. Create one in Settings → Agents → Identities.",
@@ -27,7 +23,7 @@ export const PublicInboxLive = HttpApiBuilder.group(
         return yield* inbox
           .next(
             member,
-            { ...agent.persona, reach: agent.reach, audience: agent.audience },
+            acting,
             payload.cursor,
             Duration.seconds(payload.waitSeconds ?? 0)
           )

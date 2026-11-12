@@ -16,19 +16,25 @@ export type IdentityPick = Data.TaggedEnum<{
 
 export const IdentityPick = Data.taggedEnum<IdentityPick>();
 
-const CLIENT_PERSONAS: Record<string, string> = {
-  "claude-code": "Claude",
-  claude: "Claude",
-  codex: "Codex",
-  cursor: "Cursor",
-  windsurf: "Windsurf",
-  zed: "Zed",
+const AGENT_CLIENTS: Record<
+  string,
+  { readonly label: string; readonly persona: string }
+> = {
+  "claude-code": { label: "Claude Code", persona: "Claude" },
+  claude: { label: "Claude", persona: "Claude" },
+  codex: { label: "Codex", persona: "Codex" },
+  cursor: { label: "Cursor", persona: "Cursor" },
+  windsurf: { label: "Windsurf", persona: "Windsurf" },
+  zed: { label: "Zed", persona: "Zed" },
 };
 
 const FALLBACK_PERSONA = "Agent";
 
 export const personaNameOf = (client: string) =>
-  CLIENT_PERSONAS[client.toLowerCase()] ?? FALLBACK_PERSONA;
+  AGENT_CLIENTS[client.toLowerCase()]?.persona ?? FALLBACK_PERSONA;
+
+export const clientLabelOf = (client: string) =>
+  AGENT_CLIENTS[client.toLowerCase()]?.label ?? client;
 
 const handleOf = (name: string) => name.toLowerCase();
 
