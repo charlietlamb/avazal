@@ -275,6 +275,62 @@ describe("fromRichTextBlocks", () => {
     );
   });
 
+  test("blank lines at section edges drop, as Slack draws markdown conversions", () => {
+    expect(
+      fromRichTextBlocks([
+        {
+          type: "rich_text",
+          elements: [
+            {
+              type: "rich_text_section",
+              elements: [
+                { type: "text", text: "Cluster", style: { bold: true } },
+                { type: "text", text: "\n\n" },
+              ],
+            },
+            {
+              type: "rich_text_list",
+              style: "bullet",
+              elements: [
+                {
+                  type: "rich_text_section",
+                  elements: [{ type: "text", text: "one" }],
+                },
+              ],
+            },
+            {
+              type: "rich_text_section",
+              elements: [{ type: "text", text: "\nThroughput\n" }],
+            },
+            {
+              type: "rich_text_section",
+              elements: [{ type: "text", text: "\n" }],
+            },
+          ],
+        },
+      ])
+    ).toEqual(
+      Option.some({
+        blocks: [
+          {
+            _tag: "Section",
+            inlines: [{ _tag: "Text", text: "Cluster", style: { bold: true } }],
+          },
+          {
+            _tag: "List",
+            style: "bullet",
+            indent: 0,
+            items: [[{ _tag: "Text", text: "one" }]],
+          },
+          {
+            _tag: "Section",
+            inlines: [{ _tag: "Text", text: "Throughput" }],
+          },
+        ],
+      })
+    );
+  });
+
   test("anything that is not a rich_text block is none", () => {
     expect(fromRichTextBlocks([])).toEqual(Option.none());
     expect(

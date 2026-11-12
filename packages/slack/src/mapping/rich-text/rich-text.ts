@@ -102,12 +102,47 @@ const elements = (raw: readonly unknown[]): readonly RichTextBlock[] =>
     return blocks;
   }, []);
 
+const EDGE_NEWLINES = { start: /^\n+/, end: /\n+$/ } as const;
+
+const trimEdge = (
+  items: readonly Inline[],
+  edge: keyof typeof EDGE_NEWLINES
+): readonly Inline[] => {
+  const item = edge === "start" ? items.at(0) : items.at(-1);
+  if (item?._tag !== "Text") {
+    return items;
+  }
+  const trimmed = item.text.replace(EDGE_NEWLINES[edge], "");
+  if (trimmed === item.text) {
+    return items;
+  }
+  const rest = edge === "start" ? items.slice(1) : items.slice(0, -1);
+  if (trimmed === "") {
+    return trimEdge(rest, edge);
+  }
+  const kept = { ...item, text: trimmed };
+  return edge === "start" ? [kept, ...rest] : [...rest, kept];
+};
+
+const trimSections = (
+  blocks: readonly RichTextBlock[]
+): readonly RichTextBlock[] =>
+  blocks.flatMap((block): readonly RichTextBlock[] => {
+    if (block._tag !== "Section") {
+      return [block];
+    }
+    const inlines = trimEdge(trimEdge(block.inlines, "start"), "end");
+    return inlines.length === 0 ? [] : [{ ...block, inlines }];
+  });
+
 export const fromRichTextBlocks = (
   blocks: readonly unknown[]
 ): Option.Option<RichText> =>
   Option.all(blocks.map((block) => decodeBlock(block))).pipe(
     Option.filter((decoded) => decoded.length > 0),
     Option.map((decoded) => ({
-      blocks: elements(decoded.flatMap((block) => block.elements)),
+      blocks: trimSections(
+        elements(decoded.flatMap((block) => block.elements))
+      ),
     }))
   );
