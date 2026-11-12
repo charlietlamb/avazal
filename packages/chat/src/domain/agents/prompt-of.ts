@@ -1,8 +1,18 @@
+import type {
+  IdentityAudience,
+  IdentityReach,
+} from "@avazal/schema/agents/identity";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 
 export interface PromptTarget {
   readonly handle: string;
   readonly name: string;
+}
+
+export interface InboxTarget extends PromptTarget {
+  readonly audience: IdentityAudience;
+  readonly reach: IdentityReach;
 }
 
 const escapeRegex = (value: string) =>
@@ -35,3 +45,11 @@ export const promptOf = (
   const prompt = text.replace(call, " ").trim();
   return prompt === "" ? null : prompt;
 };
+
+export const heardFrom = (
+  message: ChatMessage,
+  audience: IdentityAudience,
+  ownerId: ExternalId
+) =>
+  audience === "org" ||
+  (message.author._tag === "Member" && message.author.memberId === ownerId);

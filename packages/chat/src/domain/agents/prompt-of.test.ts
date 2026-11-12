@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { promptOf } from "./prompt-of";
+import { heardFrom, promptOf } from "./prompt-of";
 
 const target = { handle: "claude", name: "Claude" };
 
@@ -39,5 +39,19 @@ describe("promptOf", () => {
       true
     );
     expect(promptOf(gone, "@claude hi", target)).toBeNull();
+  });
+});
+
+describe("heardFrom", () => {
+  const owner = "U0ALICE" as never;
+  const stranger = message({ _tag: "Member", memberId: "U0BOB" } as never);
+
+  test("an owner-only identity hears only its owner", () => {
+    expect(heardFrom(member, "owner", owner)).toBe(true);
+    expect(heardFrom(stranger, "owner", owner)).toBe(false);
+  });
+
+  test("an org identity hears every member", () => {
+    expect(heardFrom(stranger, "org", owner)).toBe(true);
   });
 });

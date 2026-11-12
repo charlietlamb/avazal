@@ -31,6 +31,7 @@ export const IdentityRefinementLive = Layer.effect(
             scopes,
             persona: personaOf(identity),
             reach: identity.reach,
+            audience: identity.audience,
           })
         )
       );

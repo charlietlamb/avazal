@@ -5,13 +5,8 @@ import type {
   IdentityDraft,
   IdentityReach,
 } from "@avazal/schema/agents/identity";
+import { DEFAULT_IDENTITY_SCOPES } from "@avazal/schema/agents/pick-identity";
 import type { ConversationId } from "@avazal/schema/chat/ids";
-
-const DEFAULT_IDENTITY_SCOPES: readonly AgentScope[] = [
-  "chat:read",
-  "chat:write",
-  "search:read",
-];
 
 export interface IdentityFormValues {
   readonly audience: IdentityAudience;

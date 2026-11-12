@@ -16,6 +16,12 @@ import { deviceCacheKey } from "./auth/device-cache-key";
 import { config } from "./config";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
+import { askIdentity } from "./mcp/ask-identity";
+import { makeIdentityClient } from "./mcp/identity-client";
+import { makeLocalMcp } from "./mcp/local-mcp";
+import { makeLocalMcpControl } from "./mcp/local-mcp-control";
+import { LOCAL_MCP_PORT } from "./mcp/local-mcp-guard";
+import { openLocalMcpStore } from "./mcp/local-mcp-store";
 import { makeMediaCache } from "./media/media-cache";
 import { startNotices } from "./notices";
 import { registerAppScheme, serveApp } from "./protocol";
@@ -24,6 +30,7 @@ import { harden } from "./security";
 import { makeDesktopSlack } from "./slack/desktop-slack";
 import { importApiLayer } from "./slack/import/import-api";
 import { makeFullSyncSwitch } from "./slack/import/sync/full-sync-switch";
+import { slackResetFor } from "./slack/session/session-reset";
 import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
 import { currentUpdate, installUpdate, startUpdates } from "./updates/updater";
@@ -123,13 +130,34 @@ const waitForRenderer = async (url: string) => {
   }
 };
 
+const sealedStorage = {
+  available: () => safeStorage.isAsyncEncryptionAvailable(),
+  decrypt: (data: Buffer) =>
+    safeStorage.decryptStringAsync(data).then(({ result }) => result),
+  encrypt: (text: string) => safeStorage.encryptStringAsync(text),
+};
+
 const openJar = () =>
-  openCookieJar(join(app.getPath("userData"), "session.bin"), {
-    available: () => safeStorage.isAsyncEncryptionAvailable(),
-    decrypt: (data) =>
-      safeStorage.decryptStringAsync(data).then(({ result }) => result),
-    encrypt: (text) => safeStorage.encryptStringAsync(text),
+  openCookieJar(join(app.getPath("userData"), "session.bin"), sealedStorage);
+
+const openLocalMcp = async (jar: CookieJar) => {
+  const store = await openLocalMcpStore(
+    join(app.getPath("userData"), "local-mcp.bin"),
+    sealedStorage
+  );
+  const mcp = makeLocalMcp({
+    apiUrl: config.apiUrl,
+    ask: askIdentity(() => window),
+    identities: makeIdentityClient(config.apiUrl, jar),
+    port: LOCAL_MCP_PORT,
+    store,
   });
+  const control = makeLocalMcpControl(mcp, store, LOCAL_MCP_PORT);
+  await control({}).catch((error: unknown) =>
+    console.error(`local mcp did not start: ${String(error)}`)
+  );
+  return { control, mcp };
+};
 
 const SLACK_SYNC_START_MS = 8000;
 const MEDIA_CACHE_BYTES = 1024 * 1024 * 1024;
@@ -170,6 +198,7 @@ const start = async () => {
   powerMonitor.on("resume", notices.wake);
   powerMonitor.on("unlock-screen", notices.wake);
   wakeNotices = notices.wake;
+  const localMcp = jar.then(openLocalMcp);
   let cookieJar: CookieJar | null = null;
   jar.then(
     (ready) => {
@@ -185,6 +214,10 @@ const start = async () => {
     }
     slack.dispose();
     notices.stop();
+    localMcp.then(
+      ({ mcp }) => mcp.stop(),
+      () => undefined
+    );
   });
   serveApp({
     apiUrl: config.apiUrl,
@@ -196,7 +229,15 @@ const start = async () => {
       maxFileBytes: MEDIA_FILE_BYTES,
     }),
     root: config.rendererDir,
-    onApiResult: slack.onApiResult,
+    onApiResult: (result) => {
+      slack.onApiResult(result);
+      if (slackResetFor(result) === "signed_out") {
+        localMcp.then(
+          ({ mcp }) => mcp.signedOut(),
+          () => undefined
+        );
+      }
+    },
   });
   const desktopAuth = jar.then((ready) =>
     makeDesktopAuth({
@@ -211,6 +252,7 @@ const start = async () => {
     sendSlackMessage: slack.send,
     slackAction: slack.action,
     writeSlackListView: slack.writeListView,
+    localMcp: async (change) => (await localMcp).control(change),
   });
   handleInvokes({
     openSlack,

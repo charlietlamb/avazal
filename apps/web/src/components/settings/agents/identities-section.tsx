@@ -7,6 +7,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { IdentityDialog } from "@/components/settings/agents/identity-dialog";
 import { IdentityRow } from "@/components/settings/agents/identity-row";
+import { LocalMcpCard } from "@/components/settings/agents/local-mcp-card";
 import { CreateKeyDialog } from "@/components/settings/api-keys/create-key-dialog";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
@@ -44,29 +45,32 @@ export function IdentitiesSection() {
     >
       <SettingsQueryState noun="identities" query={identities}>
         {(list) => (
-          <SettingsCard
-            title="Identities"
-            trailing={list.length === 0 ? undefined : `${list.length}`}
-          >
-            {list.length === 0 ? (
-              <List.Empty variant="inline">
-                <EmptyState.Title>No identities yet</EmptyState.Title>
-                <EmptyState.Description>
-                  Create one for Claude Code, a Grok bot or your own scripts.
-                </EmptyState.Description>
-              </List.Empty>
-            ) : (
-              list.map((identity) => (
-                <IdentityRow
-                  identity={identity}
-                  key={identity.id}
-                  keys={keyCount(identity.id)}
-                  onCreateKey={() => setOpen({ _tag: "Key", identity })}
-                  onEdit={() => setOpen({ _tag: "Edit", identity })}
-                />
-              ))
-            )}
-          </SettingsCard>
+          <>
+            <SettingsCard
+              title="Identities"
+              trailing={list.length === 0 ? undefined : `${list.length}`}
+            >
+              {list.length === 0 ? (
+                <List.Empty variant="inline">
+                  <EmptyState.Title>No identities yet</EmptyState.Title>
+                  <EmptyState.Description>
+                    Create one for Claude Code, a Grok bot or your own scripts.
+                  </EmptyState.Description>
+                </List.Empty>
+              ) : (
+                list.map((identity) => (
+                  <IdentityRow
+                    identity={identity}
+                    key={identity.id}
+                    keys={keyCount(identity.id)}
+                    onCreateKey={() => setOpen({ _tag: "Key", identity })}
+                    onEdit={() => setOpen({ _tag: "Edit", identity })}
+                  />
+                ))
+              )}
+            </SettingsCard>
+            <LocalMcpCard identities={list} />
+          </>
         )}
       </SettingsQueryState>
       <IdentityDialog

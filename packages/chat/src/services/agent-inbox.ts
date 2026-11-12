@@ -1,3 +1,4 @@
+import { reaches } from "@avazal/schema/agents/identity";
 import type { AgentPrompt, InboxPage } from "@avazal/schema/agents/inbox";
 import { toExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
@@ -10,7 +11,11 @@ import {
   type Scope,
   Stream,
 } from "effect";
-import { type PromptTarget, promptOf } from "../domain/agents/prompt-of";
+import {
+  heardFrom,
+  type InboxTarget,
+  promptOf,
+} from "../domain/agents/prompt-of";
 import {
   decodeNoticeCursor,
   encodeNoticeCursor,
@@ -26,7 +31,7 @@ import { eventsAfter, isUpsert } from "./notice-steps";
 export interface AgentInboxShape {
   readonly next: (
     session: Session,
-    target: PromptTarget,
+    target: InboxTarget,
     cursor: string | undefined,
     wait: Duration.Duration
   ) => Effect.Effect<InboxPage, never, Scope.Scope>;
@@ -68,7 +73,7 @@ export const AgentInboxLive = Layer.effect(
 
     const promptsIn = (
       session: Session,
-      target: PromptTarget,
+      target: InboxTarget,
       viewer: Viewer,
       after: number
     ) =>
@@ -83,7 +88,12 @@ export const AgentInboxLive = Layer.effect(
         const loaded =
           upserts.length === 0 ? [] : yield* reads.messages(viewer, upserts);
         const prompts = loaded.flatMap((item) => {
-          const text = promptOf(item.message, item.facts.text, target);
+          const heard =
+            reaches(target.reach, item.message.conversationId) &&
+            heardFrom(item.message, target.audience, viewer.memberId);
+          const text = heard
+            ? promptOf(item.message, item.facts.text, target)
+            : null;
           return text === null
             ? []
             : [toPrompt(viewer.workspace.id, item, text)];
@@ -93,7 +103,7 @@ export const AgentInboxLive = Layer.effect(
 
     const scan = (
       session: Session,
-      target: PromptTarget,
+      target: InboxTarget,
       cursor: Option.Option<NoticeCursor>
     ) =>
       Effect.gen(function* () {
@@ -112,7 +122,7 @@ export const AgentInboxLive = Layer.effect(
 
     const next = Effect.fn("AgentInbox.next")(function* (
       session: Session,
-      target: PromptTarget,
+      target: InboxTarget,
       cursor: string | undefined,
       wait: Duration.Duration
     ) {
