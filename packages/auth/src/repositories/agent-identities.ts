@@ -183,10 +183,11 @@ export const AgentIdentitiesLive = Layer.effect(
                 instructions
               ),
             };
+      const updatedAt = yield* now;
       yield* write(() =>
         db
           .update(agentIdentity)
-          .set({ ...rest, ...sealedInstructions, updatedAt: new Date() })
+          .set({ ...rest, ...sealedInstructions, updatedAt })
           .where(owned(member, identityId))
       );
       return yield* get(member, identityId);

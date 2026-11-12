@@ -30,7 +30,9 @@ export function IdentityRow({
       />
       <List.Content>
         <List.Title>{identity.name}</List.Title>
-        <List.Description>{identitySummary(identity)}</List.Description>
+        <List.Description className="truncate">
+          {identitySummary(identity)}
+        </List.Description>
       </List.Content>
       <SettingsLane kind="action">
         <Button
