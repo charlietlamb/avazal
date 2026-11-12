@@ -16,6 +16,7 @@ export const authMethods: MethodFamily = {
       user: users.get(caller.userId)?.name ?? caller.userId,
       team_id: team.id,
       user_id: caller.userId,
+      ...(caller.appId === undefined ? {} : { bot_id: `B${caller.appId}` }),
       is_enterprise_install: false,
     };
   }),
