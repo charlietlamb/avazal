@@ -5,14 +5,13 @@ import type { Cipher } from "../auth/cookie-jar";
 import { missingFile } from "../media/missing-file";
 
 const StoredMcp = Schema.Struct({
-  enabled: Schema.Boolean,
   remembered: Schema.Record({ key: Schema.String, value: AgentIdentityId }),
   keys: Schema.Record({ key: Schema.String, value: Schema.String }),
 });
 type StoredMcp = typeof StoredMcp.Type;
 
 const decodeStored = Schema.decodeUnknownOption(Schema.parseJson(StoredMcp));
-const EMPTY: StoredMcp = { enabled: false, remembered: {}, keys: {} };
+const EMPTY: StoredMcp = { remembered: {}, keys: {} };
 
 const read = (file: string, cipher: Cipher) =>
   readFile(file)
@@ -34,11 +33,8 @@ export const openLocalMcpStore = async (file: string, cipher: Cipher) => {
     });
   };
   return {
-    enabled: () => stored.enabled,
     rememberedFor: (client: string) => stored.remembered[client],
     keyFor: (identityId: string) => stored.keys[identityId],
-    setEnabled: (enabled: boolean) =>
-      update((current) => ({ ...current, enabled })),
     remember: (client: string, identityId: AgentIdentityId) =>
       update((current) => ({
         ...current,
