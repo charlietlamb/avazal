@@ -1,12 +1,6 @@
 import { Schema } from "effect";
 import { Notice } from "../chat/notices/notice";
-import { SlackActionOutcome, SlackActionRequest } from "./slack-actions";
-import {
-  SlackListCommentsOutcome,
-  SlackListCommentsRequest,
-} from "./slack-list-comments";
-import { SlackListViewOutcome, SlackListViewWrite } from "./slack-list-views";
-import { SlackSendOutcome, SlackSendRequest } from "./slack-send";
+import { SlackRequest } from "./slack/slack-request";
 
 export const SignInFlow = Schema.Literal("signIn", "addAccount");
 export type SignInFlow = typeof SignInFlow.Type;
@@ -142,16 +136,7 @@ export type DesktopRead = {
 };
 
 export const DesktopCall = {
-  sendSlackMessage: { input: SlackSendRequest, output: SlackSendOutcome },
-  readSlackListComments: {
-    input: SlackListCommentsRequest,
-    output: SlackListCommentsOutcome,
-  },
-  slackAction: { input: SlackActionRequest, output: SlackActionOutcome },
-  writeSlackListView: {
-    input: SlackListViewWrite,
-    output: SlackListViewOutcome,
-  },
+  slackRequest: { input: SlackRequest, output: Schema.Unknown },
   localMcp: { input: LocalMcpChange, output: LocalMcpStatus },
 } as const;
 export type DesktopCallInput = {

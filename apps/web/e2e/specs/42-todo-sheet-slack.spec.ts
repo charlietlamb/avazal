@@ -1,4 +1,4 @@
-import type { SlackListViewWrite } from "@avazal/schema/desktop/slack-list-views";
+import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
@@ -400,14 +400,20 @@ const plainOf = (content: unknown) =>
     ?.map((part) => part.slice(8, -1))
     .join("") ?? "";
 
+const succeeded = (value: unknown) => ({ _tag: "Success", value });
+const refused = (reason: string) => ({
+  _tag: "Failure",
+  cause: { _tag: "Fail", error: { _tag: "SlackNotDone", reason } },
+});
+
 /* Stands in for the desktop app's bridge: its Slack session is the fake, reached from the test process. */
 const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
   const token = await slackControl<string>("/token", { user: SLACK.alice });
   await page.exposeFunction(
     "e2eDesktopCall",
-    async (channel: string, input: Readonly<Record<string, unknown>>) => {
-      asked.push({ channel, input });
-      if (channel === "writeSlackListView") {
+    async (_channel: string, input: Readonly<Record<string, unknown>>) => {
+      asked.push({ channel: String(input._tag), input });
+      if (input._tag === "WriteListView") {
         const write = input as unknown as SlackListViewWrite;
         const params = {
           list_id: write.fileId,
@@ -429,18 +435,18 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
             ? String(saved.id)
             : write.target.viewId;
         return saved.ok === true
-          ? { _tag: "Saved", viewId }
-          : { _tag: "NotSaved", reason: String(saved.error) };
+          ? succeeded(viewId)
+          : refused(String(saved.error));
       }
-      if (channel === "readSlackListComments") {
+      if (input._tag === "ReadListComments") {
         const fileId = String(input.fileId);
         const read = await slackApi(token, "conversations.replies", {
           channel: `C${fileId.slice(1)}`,
           ts: `${fileId}-${String(input.itemId)}`,
         });
         return read.ok === true
-          ? { _tag: "Read", messages: read.messages, more: false }
-          : { _tag: "NotRead", reason: String(read.error) };
+          ? succeeded({ messages: read.messages, more: false })
+          : refused(String(read.error));
       }
       const posted = await slackApi(token, "chat.postMessage", {
         channel: String(input.conversationId),
@@ -450,8 +456,8 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
           : { thread_ts: String(input.threadRootId) }),
       });
       return posted.ok === true
-        ? { _tag: "Sent", messageId: posted.ts, message: posted.message }
-        : { _tag: "NotSent", reason: String(posted.error) };
+        ? succeeded({ messageId: posted.ts, message: posted.message })
+        : refused(String(posted.error));
     }
   );
   await page.addInitScript(() => {
@@ -484,15 +490,13 @@ test("inside the desktop app the pane reads and posts comments through its Slack
   });
   const [, itemId = ""] = list.itemIds;
   expect(asked[0]).toEqual({
-    channel: "readSlackListComments",
+    channel: "ReadListComments",
     input: expect.objectContaining({ fileId: list.id, itemId }),
   });
   await pane.getByRole("textbox", { name: "Add a comment…" }).fill(REPLY);
   await page.keyboard.press("Enter");
   await expect(pane.getByText(REPLY)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
-  expect(
-    asked.find((entry) => entry.channel === "sendSlackMessage")?.input
-  ).toEqual(
+  expect(asked.find((entry) => entry.channel === "SendMessage")?.input).toEqual(
     expect.objectContaining({
       conversationId: `C${list.id.slice(1)}`,
       threadRootId: expect.any(String),

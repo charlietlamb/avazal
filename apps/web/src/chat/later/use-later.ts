@@ -6,8 +6,8 @@ import type {
   LaterPage,
   LaterState,
 } from "@avazal/schema/chat/messages/saved";
+import { SetSaved } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { runSlackAction } from "@/chat/channels/slack-action";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { conversationWithId } from "@/chat/directory/chat-directory";
@@ -26,6 +26,7 @@ import { laterQuery } from "@/chat/saved/saved-queries";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
+import { askSlack } from "@/lib/desktop/ask-slack";
 
 const SLACK_ONLY_ON_DESKTOP =
   "Open the Avazal desktop app to change items saved in Slack";
@@ -88,13 +89,15 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
       throw new Error("This conversation isn't synced from Slack");
     }
     for (const change of changes) {
-      await runSlackAction(session.call, {
-        _tag: "SetSaved",
-        workspaceId: session.workspaceId,
-        conversationId: conversation.externalId,
-        messageId: key.messageId,
-        change,
-      });
+      await askSlack(
+        session.call,
+        new SetSaved({
+          workspaceId: session.workspaceId,
+          conversationId: conversation.externalId,
+          messageId: key.messageId,
+          change,
+        })
+      );
     }
     return true;
   };

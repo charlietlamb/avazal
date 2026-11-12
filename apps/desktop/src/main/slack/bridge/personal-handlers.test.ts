@@ -1,14 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackActionRequest } from "@avazal/schema/desktop/slack-actions";
-import {
-  Duration,
-  Effect,
-  Layer,
-  Logger,
-  LogLevel,
-  TestClock,
-  TestContext,
-} from "effect";
+import type { SlackSavedChange } from "@avazal/schema/desktop/slack/slack-personal-requests";
+import { Effect, Layer } from "effect";
 import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import {
   type FakeSaved,
@@ -16,9 +8,12 @@ import {
   makeFakeSlack,
   ts,
 } from "../slack-fake";
-import { slackPacerLayer } from "../transport/pacer";
-import { SlackWebLive } from "../transport/web-api";
-import { SlackActions, SlackActionsLive } from "./slack-actions";
+import {
+  askBridge,
+  bridgeLayer,
+  runWithTestClock,
+  type SlackRequestInput,
+} from "./bridge-testing";
 
 const ROOT = ts(1);
 const QUIET = ts(2);
@@ -59,31 +54,13 @@ const setup = (
       }),
     })
   );
-  const web = SlackWebLive.pipe(
-    Layer.provide(slack.transport),
-    Layer.provide(
-      slackPacerLayer({ interval: Duration.zero, jitter: Duration.zero })
-    )
-  );
-  const layer = SlackActionsLive.pipe(
-    Layer.provide(web),
-    Layer.provide(server.layer),
-    Layer.provide(snapshots)
-  );
-  const run = (request: SlackActionRequest) =>
-    Effect.runPromise(
-      Effect.flatMap(SlackActions, (actions) =>
-        Effect.fork(actions.run(request)).pipe(
-          Effect.tap(() => TestClock.adjust(Duration.minutes(1))),
-          Effect.flatMap((fiber) => fiber.await),
-          Effect.flatten
-        )
-      ).pipe(
-        Effect.provide(layer),
-        Effect.provide(TestContext.TestContext),
-        Logger.withMinimumLogLevel(LogLevel.Error)
-      )
-    );
+  const layer = bridgeLayer({
+    transport: slack.transport,
+    server: server.layer,
+    snapshots,
+  });
+  const run = (request: SlackRequestInput) =>
+    runWithTestClock(askBridge(request), layer);
   const writes = () =>
     slack.calls.filter(
       (call) =>
@@ -94,14 +71,14 @@ const setup = (
   return { slack, run, writes, syncs: () => syncs, taskSyncs };
 };
 
-const mute = (muted: boolean): SlackActionRequest => ({
+const mute = (muted: boolean): SlackRequestInput => ({
   _tag: "SetMuted",
   workspaceId: "chws_1",
   conversationId: "C1" as never,
   muted,
 });
 
-const follow = (rootId: string, following: boolean): SlackActionRequest => ({
+const follow = (rootId: string, following: boolean): SlackRequestInput => ({
   _tag: "SetFollowing",
   workspaceId: "chws_1",
   conversationId: "C1" as never,
@@ -110,9 +87,9 @@ const follow = (rootId: string, following: boolean): SlackActionRequest => ({
 });
 
 const savedChange = (
-  change: Extract<SlackActionRequest, { _tag: "SetSaved" }>["change"],
+  change: typeof SlackSavedChange.Encoded,
   messageId = ROOT
-): SlackActionRequest => ({
+): SlackRequestInput => ({
   _tag: "SetSaved",
   workspaceId: "chws_1",
   conversationId: "C1" as never,
@@ -131,7 +108,7 @@ const savedOf = (slack: ReturnType<typeof setup>["slack"]) => {
   );
 };
 
-describe("SlackActions", () => {
+describe("SlackBridge personal requests", () => {
   test("mutes and unmutes a channel, confirmed by Slack's answer, then refreshes snapshots", async () => {
     const { slack, run, syncs } = setup();
     expect(await run(mute(true))).toEqual({ _tag: "Done" });
@@ -219,7 +196,9 @@ describe("SlackActions", () => {
     const { slack, run } = setup();
     await run(savedChange({ _tag: "Add" }));
     const at = new Date(1_900_000_000_500);
-    expect(await run(savedChange({ _tag: "Remind", at }))).toEqual({
+    expect(
+      await run(savedChange({ _tag: "Remind", at: at.toISOString() }))
+    ).toEqual({
       _tag: "Done",
     });
     expect(savedOf(slack)?.due).toBe(1_900_000_000);
