@@ -60,20 +60,34 @@ run() {
   printf '%-10s %4ss\n' "$scenario" "$((SECONDS - started))" | tee -a "$out/summary.txt"
 }
 launch() {
-  local app=$1 executable profile pid
+  local app=$1 executable profile pid marks attempt started
   executable=$(echo "$work/Applications/$app.app/Contents/MacOS/"*)
   profile=$(mktemp -d)
-  "$executable" --user-data-dir="$profile" --use-mock-keychain >"$out/launch-$app.log" 2>&1 &
-  pid=$!
-  sleep 10
-  if ! kill -0 "$pid" 2>/dev/null; then
-    echo "$app exited during launch" | tee -a "$out/summary.txt"
-    return 1
-  fi
-  kill "$pid"
-  wait "$pid" 2>/dev/null || true
+  for attempt in first second; do
+    marks="$out/marks-$app-$attempt.json"
+    rm -f "$marks"
+    started=$(perl -MTime::HiRes=time -e 'printf "%.3f", time')
+    AVAZAL_MARKS_FILE="$marks" "$executable" --user-data-dir="$profile" --use-mock-keychain >>"$out/launch-$app.log" 2>&1 &
+    pid=$!
+    for _ in $(seq 1 300); do
+      if grep -q '"shown"' "$marks" 2>/dev/null || ! kill -0 "$pid" 2>/dev/null; then break; fi
+      sleep 0.1
+    done
+    if ! grep -q '"shown"' "$marks" 2>/dev/null; then
+      echo "$app never showed a window on its $attempt launch" | tee -a "$out/summary.txt"
+      kill "$pid" 2>/dev/null || true
+      return 1
+    fi
+    perl -MTime::HiRes=time -e "printf \"%s %s launch: window shown after %.2fs, marks %s\n\", \$ARGV[0], \$ARGV[1], time - $started, \$ARGV[2]" "$app" "$attempt" "$(cat "$marks")" | tee -a "$out/summary.txt"
+    sleep 3
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "$app exited after launch" | tee -a "$out/summary.txt"
+      return 1
+    fi
+    kill "$pid"
+    wait "$pid" 2>/dev/null || true
+  done
   rm -rf "$profile"
-  echo "$app launched" | tee -a "$out/summary.txt"
 }
 tamper() {
   local copy="$work/tampered/$1.app"
