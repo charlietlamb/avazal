@@ -3,18 +3,23 @@ import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { postingLines } from "@/chat/channels/channel-admin";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
+import type { SlackSession } from "@/chat/channels/use-slack-mutation";
 import { isChannel } from "@/chat/directory/chat-directory";
-import { ArchiveIcon, LockIcon, TrashIcon } from "@/components/chat/chat-icons";
+import { ArchiveIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { ACTION_ROW } from "@/components/chat/details/action-row-class";
+import { HuddlesRow } from "@/components/chat/details/huddles-row";
 import { LinkOutRow } from "@/components/chat/details/link-out-row";
+import { MakePrivateRow } from "@/components/chat/details/make-private-row";
 import { NameRow } from "@/components/chat/details/name-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function SettingsTab({
   conversation,
+  session,
 }: {
   readonly conversation: Conversation;
+  readonly session: SlackSession | null;
 }) {
   const { capabilities } = useChatDirectory();
   const channel = isChannel(conversation);
@@ -39,23 +44,17 @@ export function SettingsTab({
           {change}
         </List.Row>
         {channel && capabilities?.huddles ? (
-          <List.Row>
-            <List.Content>
-              <List.Title>Huddles</List.Title>
-              <List.Description>
-                Members can start and join huddles in this channel
-              </List.Description>
-            </List.Content>
-            {change}
-          </List.Row>
+          <HuddlesRow
+            change={change}
+            conversation={conversation}
+            session={session}
+          />
         ) : null}
       </List>
       {channel ? (
         <div className="flex flex-col pt-3 pb-4">
           {conversation.kind === "channel" ? (
-            <LinkOutRow conversationId={conversation.id} icon={<LockIcon />}>
-              Change to a private channel
-            </LinkOutRow>
+            <MakePrivateRow conversation={conversation} session={session} />
           ) : null}
           {conversation.archived ? (
             <button

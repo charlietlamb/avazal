@@ -1,4 +1,10 @@
 import { Schema } from "effect";
+import {
+  ConvertToPrivate,
+  ReadChannelApps,
+  ReadChannelAutomations,
+  ReadChannelPrefs,
+} from "./slack-channel-requests";
 import type { SlackFailure } from "./slack-failure";
 import { ReadListComments, WriteListView } from "./slack-list-requests";
 import { SendMessage } from "./slack-message-requests";
@@ -16,7 +22,11 @@ export const SlackRequest = Schema.Union(
   SetDraft,
   WriteListView,
   ReadListComments,
-  SendMessage
+  SendMessage,
+  ReadChannelApps,
+  ReadChannelAutomations,
+  ReadChannelPrefs,
+  ConvertToPrivate
 );
 export type SlackRequest = typeof SlackRequest.Type;
 export type SlackRequestTag = SlackRequest["_tag"];

@@ -17,23 +17,15 @@ import { Effect, Layer, Option } from "effect";
 import { ImportApi } from "./import/import-api";
 import { ImportRejected } from "./import/import-api-errors";
 import {
+  type FakeWorkspace,
+  ok,
+  slackError,
+  workspaceMethods,
+} from "./slack-fake-workspace";
+import {
   type SlackResponse,
   SlackTransport,
 } from "./transport/slack-transport";
-
-const ok = (json: unknown): SlackResponse => ({
-  ok: true,
-  status: 200,
-  json: { ok: true, ...(json as object) },
-  retryAfterMs: null,
-});
-
-const slackError = (error: string): SlackResponse => ({
-  ok: true,
-  status: 200,
-  json: { ok: false, error },
-  retryAfterMs: null,
-});
 
 export const ts = (n: number) => `${1_800_000_000 + n}.000100`;
 
@@ -86,6 +78,7 @@ export interface FakeSlackOptions {
   readonly stars?: readonly string[];
   readonly teamId?: string;
   readonly users?: readonly Readonly<Record<string, unknown>>[];
+  readonly workspace?: FakeWorkspace;
 }
 
 const asMessages = (tsList: readonly string[], user: string, thread?: string) =>
@@ -118,6 +111,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     ])
   );
   const calls: { method: string; params: Record<string, string> }[] = [];
+  const workspace = workspaceMethods(options.workspace ?? {});
   const token = "xoxc-1";
   let rateLimited = options.rateLimitFirst ?? 0;
   const outcomes = [...(options.postOutcomes ?? [])];
@@ -511,7 +505,11 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         Effect.sync(() => {
           const params = Object.fromEntries(body);
           calls.push({ method, params });
-          return respond(method, params);
+          const signedIn = params.token === token;
+          return (
+            (signedIn ? workspace[method]?.(params) : undefined) ??
+            respond(method, params)
+          );
         }),
       token: () =>
         Effect.succeed(options.signedOut ? Option.none() : Option.some(token)),
