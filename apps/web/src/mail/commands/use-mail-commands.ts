@@ -22,13 +22,18 @@ import { useReaderCommands } from "@/mail/reader/use-reader-commands";
 import { type MailTarget, useMailNavigate } from "@/mail/state/mail-navigation";
 import { useMailRoute } from "@/mail/state/mail-route";
 import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
+import { returnToList } from "@/mail/state/use-mail-tabs";
 import { useDraftEditor, useMailUiStore } from "@/mail/state/use-mail-ui";
 import { useMailActions } from "@/mail/threads/mail-actions";
 import { focused, step, successor } from "@/mail/threads/thread-navigation";
 import { useDoneToast } from "@/mail/toasts/use-done-toast";
+import { usePaneId } from "@/panes/pane-context";
 import { stepTab } from "@/tabs/bar/tab-list";
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 import { forgetTab, openTabs, replaceTabOnOpen } from "@/tabs/store/tab-store";
+
+/* "menu" when a desktop menu item (⌘W) sent the command rather than a key. */
+export type CommandVia = "menu";
 
 export function useMailCommands({
   detail,
@@ -36,7 +41,7 @@ export function useMailCommands({
 }: {
   readonly detail: ThreadDetail | null;
   readonly entries: readonly ListEntry[];
-}): (id: CommandId) => void {
+}): (id: CommandId, via?: CommandVia) => void {
   const route = useMailRoute();
   const navigate = useMailNavigate();
   const navigateTo = useNavigate();
@@ -52,6 +57,13 @@ export function useMailCommands({
   const doneWithUndo = useDoneToast();
   const openTab = useOpenTab();
   const { compose, threadId } = route;
+  /* Mail inside a split pane keeps to its pane and leaves the tab bar alone. */
+  const pane = usePaneId();
+  const swapTab = (from: string, to: string | null) => {
+    if (pane === null) {
+      replaceTabOnOpen(from, to);
+    }
+  };
 
   const point = (id: string | null) => {
     dispatch({ type: "cursor", id });
@@ -76,7 +88,7 @@ export function useMailCommands({
   const move = (delta: 1 | -1) => {
     const next = step(entries, threadId ?? cursor(), delta);
     if (threadId) {
-      replaceTabOnOpen(threadId, next);
+      swapTab(threadId, next);
       open(next, "skim");
       return;
     }
@@ -119,7 +131,7 @@ export function useMailCommands({
     if (threadId === null) {
       return;
     }
-    replaceTabOnOpen(threadId, next);
+    swapTab(threadId, next);
     dispatch({ type: "opening", id: next, intent: "skim" });
     const entry = entries.find((candidate) => candidate.id === next);
     navigate(entry?.target ?? { thread: undefined });
@@ -157,15 +169,20 @@ export function useMailCommands({
     }
   };
 
-  const commands: Record<SpaceCommandId, () => void> = {
+  const commands: Record<SpaceCommandId, (via?: CommandVia) => void> = {
     ...readerCommands,
     "menu.close": closeCommandMenu,
     "help.close": () => dispatch({ type: "overlay", overlay: "none" }),
     "menu.toggle": toggleCommandMenu,
     "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
-    "thread.close": () => {
-      if (threadId !== null) {
-        forgetTab(threadId);
+    /* Esc goes back to the list in the same tab; ⌘W from the menu closes it. */
+    "thread.close": (via) => {
+      if (threadId !== null && pane === null) {
+        if (via === "menu") {
+          forgetTab(threadId);
+        } else {
+          returnToList(threadId, route.view);
+        }
       }
       point(threadId);
       dispatch({ type: "opening", id: null, intent: "skim" });
@@ -207,9 +224,9 @@ export function useMailCommands({
     "theme.toggle": toggleTheme,
   };
 
-  return (id) => {
+  return (id, via) => {
     if (isSpaceCommandId(id)) {
-      commands[id]();
+      commands[id](via);
     }
   };
 }

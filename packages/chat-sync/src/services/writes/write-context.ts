@@ -13,6 +13,7 @@ import type {
   ConversationViewer,
   Viewer,
 } from "@avazal/chat/repositories/db/viewer";
+import { type Persona, reaches } from "@avazal/schema/agents/identity";
 import type {
   ChatCapabilities,
   ConversationKind,
@@ -25,9 +26,10 @@ import {
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
 import type { ChatOperation } from "@avazal/schema/chat/operations/operations";
-import type { Session } from "@avazal/schema/principal";
+import type { Agent, Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { writeRejection } from "../../domain/write-rejection";
+import { makeBotCredentials } from "../connections/bot-token";
 import { ChatTokens, providerToken } from "../connections/chat-tokens";
 
 export class WriteNotFound extends Schema.TaggedError<WriteNotFound>()(
@@ -57,14 +59,16 @@ export interface ConversationWriter extends Writer {
   readonly viewer: ConversationViewer;
 }
 
+export type Actor = Session & { readonly agent?: Agent | undefined };
+
 export interface WriteContextShape {
   readonly forViewer: (viewer: Viewer) => Effect.Effect<Writer, WriteNotFound>;
   readonly inConversation: (
-    session: Session,
+    session: Actor,
     conversationId: ConversationId
   ) => Effect.Effect<ConversationWriter, WriteNotFound>;
   readonly inWorkspace: (
-    session: Session,
+    session: Actor,
     workspaceId: ChatWorkspaceId
   ) => Effect.Effect<Writer, WriteNotFound>;
 }
@@ -90,8 +94,23 @@ export const WriteContextLive = Layer.effect(
     const providers = yield* ChatProviders;
     const tokens = yield* ChatTokens;
     const accounts = yield* ChatAccounts;
+    const botCredentials = yield* makeBotCredentials;
 
-    const writerFor = <V extends Viewer>(viewer: V) =>
+    const sessionFor = (
+      provider: ChatProviderShape,
+      viewer: Viewer,
+      persona: Persona | undefined
+    ): Effect.Effect<ChatSession, ChatWriteError> =>
+      persona === undefined
+        ? Effect.map(
+            providerToken(tokens, provider, viewer.accountId),
+            (token) => provider.session(token, viewer.memberId)
+          )
+        : Effect.map(botCredentials(viewer), ({ token }) =>
+            provider.session(token, undefined, persona)
+          );
+
+    const writerFor = <V extends Viewer>(viewer: V, persona?: Persona) =>
       Effect.gen(function* () {
         const providerId = viewer.workspace.provider;
         const capabilities = CAPABILITIES[providerId];
@@ -99,10 +118,7 @@ export const WriteContextLive = Layer.effect(
         const provider = yield* providers
           .forProvider(providerId)
           .pipe(Effect.orElseFail(() => new WriteNotFound()));
-        const sessionOf = Effect.map(
-          providerToken(tokens, provider, viewer.accountId),
-          (token) => provider.session(token, viewer.memberId)
-        );
+        const sessionOf = sessionFor(provider, viewer, persona);
         const guard = <A>(
           effect: Effect.Effect<A, ChatWriteError>
         ): Effect.Effect<A, Rejected> =>
@@ -132,18 +148,24 @@ export const WriteContextLive = Layer.effect(
         };
       });
 
-    const inWorkspace = (session: Session, workspaceId: ChatWorkspaceId) =>
+    const inWorkspace = (session: Actor, workspaceId: ChatWorkspaceId) =>
       Effect.flatMap(
         found(lookups.workspaceViewer(session, workspaceId)),
-        writerFor
+        (viewer) => writerFor(viewer, session.agent?.identity?.persona)
       );
 
-    const inConversation = (session: Session, conversationId: ConversationId) =>
+    const inConversation = (session: Actor, conversationId: ConversationId) =>
       Effect.gen(function* () {
+        if (!reaches(session.agent?.identity?.reach, conversationId)) {
+          return yield* new WriteNotFound();
+        }
         const viewer = yield* found(
           lookups.conversationViewer(session, conversationId)
         );
-        const writer = yield* writerFor(viewer);
+        const writer = yield* writerFor(
+          viewer,
+          session.agent?.identity?.persona
+        );
         const run: Writer["run"] = viewer.preview
           ? () =>
               Effect.fail(
@@ -160,7 +182,7 @@ export const WriteContextLive = Layer.effect(
       });
 
     return WriteContext.of({
-      forViewer: writerFor,
+      forViewer: (viewer) => writerFor(viewer),
       inConversation,
       inWorkspace,
     });

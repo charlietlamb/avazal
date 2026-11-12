@@ -1,5 +1,6 @@
-import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
+import { Me } from "@avazal/schema/public/me";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { Schema } from "effect";
 import { makeMcpServer } from "./mcp-server";
 
 type WebHandler = (request: Request) => Promise<Response>;
@@ -33,9 +34,11 @@ const isForeignOrigin = (request: Request) => {
   return origin !== null && origin !== new URL(request.url).origin;
 };
 
-const scopesOf = async (me: Response): Promise<readonly AgentScope[]> => {
-  const body = (await me.json()) as { key: { scopes: AgentScope[] } };
-  return body.key.scopes;
+const decodeMe = Schema.decodeUnknownPromise(Me);
+
+const agentOf = async (me: Response) => {
+  const body = await decodeMe(await me.json());
+  return { scopes: body.key.scopes, identity: body.identity };
 };
 
 /* Stateless streamable HTTP: every POST carries the key, so there is no session to resume and no server-initiated stream to open with GET. */
@@ -67,7 +70,8 @@ export const makeMcpHandler =
     const transport = new WebStandardStreamableHTTPServerTransport({
       enableJsonResponse: true,
     });
-    const server = makeMcpServer(rpc, await scopesOf(me));
+    const { identity, scopes } = await agentOf(me);
+    const server = makeMcpServer(rpc, scopes, identity);
     await server.connect(transport);
     try {
       return await transport.handleRequest(request);

@@ -180,7 +180,7 @@ export type SearchInput = Partial<SearchParams> &
 
 const searchParams = (input: SearchInput) => {
   const encoded = encodeSearch({
-    type: "messages",
+    type: "all",
     threads: false,
     sort: "relevant",
     ...input,

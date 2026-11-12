@@ -24,6 +24,7 @@ import { ConversationTabsBar } from "@/components/chat/tabs/conversation/convers
 import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
 import { TaskItemPane } from "@/components/tasks/pane/task-item-pane";
+import { usePaneId } from "@/panes/pane-context";
 
 export interface ConversationContent {
   readonly backfilling: boolean;
@@ -67,6 +68,7 @@ export function ConversationScreen({
   const itemPane = sidePaneItem(taskItemOf(search), panel);
   const messageId = search.message;
   const Header = CONVERSATION_HEADER[conversation.kind];
+  const inPane = usePaneId() !== null;
   useChatKeymap({
     conversation,
     messages: content.messages,
@@ -82,6 +84,10 @@ export function ConversationScreen({
         thread={thread.page}
       />
     );
+  /* Paper MP8: a split pane opened on a thread shows the thread alone. */
+  if (inPane && threadPane !== null) {
+    return threadPane;
+  }
   return (
     <SidePane.Layout
       pane={

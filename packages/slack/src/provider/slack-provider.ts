@@ -209,7 +209,7 @@ export const makeSlackProvider = Effect.gen(function* () {
         Effect.mapError(readError),
         Effect.withSpan("SlackProvider.revoke")
       ),
-    session: (token) =>
+    session: (token, _self, persona) =>
       makeSession(
         {
           wire,
@@ -219,7 +219,8 @@ export const makeSlackProvider = Effect.gen(function* () {
           apiUrl: config.apiUrl,
           appListed: config.appListed,
         },
-        token
+        token,
+        persona
       ),
     historyThrottled: !config.appListed,
     importedHistory,

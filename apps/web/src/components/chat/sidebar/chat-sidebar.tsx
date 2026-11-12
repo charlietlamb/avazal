@@ -71,7 +71,7 @@ export function ChatSidebar({
                       to={
                         view.kind === "search"
                           ? view
-                          : { kind: "search", query: "", type: "messages" }
+                          : { kind: "search", query: "", type: "all" }
                       }
                     />
                   }

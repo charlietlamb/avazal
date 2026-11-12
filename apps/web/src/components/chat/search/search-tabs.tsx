@@ -5,15 +5,22 @@ import {
   FileIcon,
   HashIcon,
   type Icon,
+  MagnifyingGlassIcon,
   NoteIcon,
   UserIcon,
 } from "@phosphor-icons/react";
-import { SEARCH_TYPES, TYPE_LABEL } from "@/chat/search/search-filters";
+import type { ReactNode } from "react";
+import {
+  SEARCH_TYPES,
+  TYPE_LABEL,
+  typeCount,
+} from "@/chat/search/search-filters";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const ICONS: Readonly<Record<SearchType, Icon>> = {
+  all: MagnifyingGlassIcon,
   messages: ChatTextIcon,
   dms: ChatCircleIcon,
   files: FileIcon,
@@ -23,10 +30,12 @@ const ICONS: Readonly<Record<SearchType, Icon>> = {
 };
 
 export function SearchTabs({
+  aside,
   counts,
   query,
   type,
 }: {
+  readonly aside: ReactNode;
   readonly counts: SearchCounts;
   readonly query: string;
   readonly type: SearchType;
@@ -36,11 +45,11 @@ export function SearchTabs({
     (candidate) => candidate !== "canvases" || capabilities?.canvases === true
   );
   return (
-    <HomeTabBar label="Result types">
+    <HomeTabBar aside={aside} label="Result types">
       {types.map((candidate) => (
         <HomeTab
           active={candidate === type}
-          count={counts[candidate]}
+          count={typeCount(counts, candidate)}
           icon={ICONS[candidate]}
           key={candidate}
           to={{ kind: "search", query, type: candidate }}

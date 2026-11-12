@@ -21,6 +21,9 @@ import {
 } from "@/components/chat/message/message-actions-context";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { chatKeyBlocked } from "@/components/chat/shell/chat-key-blocked";
+import { usePaneId } from "@/panes/pane-context";
+import { closePane } from "@/panes/pane-store";
+import { useOpenThread } from "@/panes/use-open-thread";
 
 export function useChatKeymap({
   conversation,
@@ -34,6 +37,8 @@ export function useChatKeymap({
   const value = useMessageActions();
   const navigate = useNavigate();
   const later = useLater(useChatDirectory().workspaceId);
+  const openThread = useOpenThread();
+  const paneId = usePaneId();
 
   const go = (
     threadId: ChatMessage["id"] | null,
@@ -77,7 +82,15 @@ export function useChatKeymap({
       return true;
     },
     thread: ({ message }) => {
-      go(message.thread?.rootId ?? message.id, message.conversationId);
+      const threadId = message.thread?.rootId ?? message.id;
+      const view = {
+        kind: "conversation",
+        conversationId: message.conversationId,
+        threadId,
+      } as const;
+      if (!openThread(view)) {
+        go(threadId, message.conversationId);
+      }
       return true;
     },
   };
@@ -89,7 +102,9 @@ export function useChatKeymap({
         store.set({ active: null, editing: null });
         return true;
       }
-      if (threadOpen) {
+      if (threadOpen && paneId !== null) {
+        closePane(paneId);
+      } else if (threadOpen) {
         go(null);
       }
       return threadOpen;

@@ -171,19 +171,20 @@ Owner: `chat/later/later-screen.tsx`, `later-row.tsx`, `later-more-menu.tsx`, `r
 
 ## 25 · Search
 
-Owner: `chat/search/*` (`search-screen.tsx`, `search-header.tsx`, `search-filter-bar.tsx`, `search-type-menu.tsx`, `filter-chip.tsx`, `choice-filter.tsx`, `in-filter.tsx`, `from-filter.tsx`, `picker-filter.tsx`, `search-results.tsx`, `search-message-row.tsx`, `search-side-section.tsx`, `search-person-row.tsx`, `search-file-row.tsx`, `search-channel-row.tsx`), `chat/search-*.ts`. Primitives: `SearchField variant="header"` (done), `Toolbar` + `ToolbarDivider` + `ToolbarSpacer` (done), `Pill` (done), `TogglePill` (done), `SortMenu` (done), list `EmptyState`.
+Owner: `components/chat/search/*` (`search-screen.tsx`, `search-header.tsx`, `search-tabs.tsx`, `filters/search-filter-menus.tsx`, `filters/filter-chip.tsx`, `filters/{choice,picker,in,from}-filter.tsx`, `results/search-results.tsx`, `results/search-message-days.tsx`, `results/search-{message,file,person,channel}-row.tsx`), `chat/search/*` (`search-filters.ts`, `search-days.ts`).
 
-Board "Search results · full width" is the target; board "Search" (narrow, 44px header with type segments, 24px pills) is the older iteration.
+Source: Paper "Charlie 2", page "Search · directions", board `8O0H-1` ("1 · Activity lanes · Results"), chosen 11 November 2026. It replaces "Search results · full width" (side column, pill filter bar) and the narrow "Search" board.
 
 | Element | Value |
 |---|---|
-| Header | `SearchField variant="header"`: 48px, `px-6`, 15px glyph `icon`, query 15 / 20 `ink`, trailing "Esc to close" 12 / 16 `ink-subtle`. The rail collapses to 48px on this board (full width): leave the sidebar behaviour to the shell. |
-| Filter bar | `Toolbar className="py-3"`: type pill (`pillClass({ variant: "filter" })` + `tab-active` fill: "Messages 12 ⌄", count `ink-muted`), `ToolbarDivider`, In, From, Date, Has (pills; with a value: `on` "From: Priya Raman ×", clear button `ink-faint`), Threads only (`TogglePill`), More, Reset (12 / 16 medium `ink-muted`, `invisible` when nothing is set), spacer, `SortMenu label="12 results · Sorted by"` "Most relevant". |
-| Type menu | 200px (`w-50`) `DropdownMenuContent`, rows `MENU_ITEM` (32px): 14px check slot, label, count `MENU_HINT`; zero counts `ink-faint`. |
-| Results | messages column 910px (`w-227.5`), 24px gap to the side column. Message: `py-3.5`, 12px gap, bottom 1px `border-subtle`; 20px avatar `rounded-item`; line 1 8px gap: name 13 / 20 medium `ink`, "# billing-approvals" 12 / 20 `ink-faint`, time 12 / 20 `ink-subtle`; body 13 / 20 `ink-body` with `search-hit` marks (`highlighted-text.tsx`, 2px sides, 3px radius, `ink`); "2 replies" 12 / 16 medium `ink-muted` (`pt-0.5`). Note under the list 11 / 16 `ink-subtle` "Recent messages come from Avazal first. Older ones are fetched from your workspace as you scroll." |
-| Side column | sections 20px apart: heading row "People · 1" 12 / 16 medium `ink-faint` + "See all" 12 / 16 medium `ink-muted`; then a ringed list (8px radius, 1px inset `border`): person row `py-2.5 px-3` 10px gap, 32px avatar (7px radius), name 13 / 20 medium `ink`, "Billing operations · 10:32 local time" 12 / 16 `ink-faint`; file rows the same with a 32px `chip` tile "PDF" 9px semibold `ink-secondary`, rows split by a 1px `border` rule. |
-| App results | (board "Search") app messages show the `APP` badge, the block title 13 / 20 semibold, fields (12 / 20 semibold `ink-muted` label, 13 / 20 `ink` value, 28px column gap) and 26px `BlockButton`s; "Actions open in Slack ↗" in the meta line. Existing `search-message-row.tsx` + `app-blocks.tsx`. |
-| States | not searched, failed, no results: list `EmptyState`. |
+| Header | `HeaderBar size="pane"`: glyph, query input `text-title`; trailing "N results" (all kinds) 12 / 16 `ink-subtle`, "Esc to close" before the first search. Esc closes. |
+| Tabs | `HomeTabBar` like Activity: All (default; `type` left out of the URL), Messages, Files, People, Channels, Canvases when the workspace has them. |
+| Filters | Trailing in the tab bar, text menus 12 / 16 medium `ink-faint` with a 10px chevron, 14px apart: "From anyone", "Anywhere", "Any time", a 1px × 12px `hairline` rule, sort "Best match" / "Newest". With a value the trigger reads `ink` ("From Priya Raman") plus a clear ×. No Has or Threads only. |
+| All | Messages only, no "Top matches" or other kinds (removed 11 November 2026). The All count and the header's "N results" are the message count, so they match the rows. |
+| Messages | Groups Today, Yesterday, Earlier (`searchDays`; order inside a group follows the sort). 36px `List.Row`: 16px avatar, name lane 120px, place lane 130px (`# channel`, Direct message, ↳ thread), message with `search-hit` marks, replies lane 80px "2 replies" `ink-subtle`, time lane 64px. App messages keep the `APP` badge. |
+| Other tabs | Same lanes, flat list: files (kind icon, shared by, place, name, date), people (avatar, name, title, local time), channels (icon, name, kind, purpose). |
+| Footer | Provider note 11 / 16 `ink-subtle` under message lists. |
+| States | not searched and no results: list `EmptyState`; failed: `Notice`. Loading shows placeholder rows under `SkeletonScope`. |
 
 ## 26–29 · Directory
 

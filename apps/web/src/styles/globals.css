@@ -48,6 +48,11 @@
     ) {
     -webkit-app-region: no-drag;
   }
+
+  /* A pane dragged up to the tabs needs the pointer over the whole strip. */
+  &:where([data-desktop][data-pane-dragging] *) {
+    -webkit-app-region: no-drag;
+  }
 }
 
 [data-desktop] {
@@ -301,4 +306,11 @@
 [data-linked-message] {
   background-image: linear-gradient(var(--color-alpha-4), var(--color-alpha-4));
   box-shadow: inset 2px 0 var(--color-ink-muted);
+}
+
+/* A pane drag owns the pointer: no text selection, one cursor everywhere. */
+html[data-pane-dragging],
+html[data-pane-dragging] * {
+  cursor: grabbing !important;
+  user-select: none !important;
 }

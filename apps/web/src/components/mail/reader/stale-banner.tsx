@@ -28,15 +28,20 @@ export function StaleBanner({
         aria-hidden
         className="size-1.5 shrink-0 rounded-full bg-category-needs-reply"
       />
-      <p className="min-w-0 flex-1 text-label text-warning-ink leading-4">
+      <p className="min-w-0 flex-1 truncate text-label text-warning-ink leading-4">
         {keep.isError ? "Couldn't keep this draft. " : null}
         {staleNote(before, now)}
       </p>
-      <Button onClick={onRegenerate} size="mail-sm" variant="brand">
+      <Button
+        className="shrink-0"
+        onClick={onRegenerate}
+        size="mail-sm"
+        variant="brand"
+      >
         Update draft
       </Button>
       <Button
-        className="px-2 font-normal text-warning-action hover:bg-transparent hover:text-warning-ink"
+        className="shrink-0 px-2 font-normal text-warning-action hover:bg-transparent hover:text-warning-ink"
         disabled={keep.isPending || !draftId}
         onClick={() => draftId && keep.mutate(draftId)}
         size="mail-sm"

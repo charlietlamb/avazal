@@ -26,7 +26,7 @@ export function FilterPills({
     <Tabs
       aria-label="Filters"
       className={cn(
-        "mx-1.5 h-10 shrink-0 px-1.5",
+        "no-scrollbar mx-1.5 h-10 shrink-0 overflow-x-auto overflow-y-hidden px-1.5",
         counts === undefined && "invisible"
       )}
       data-design="pills"

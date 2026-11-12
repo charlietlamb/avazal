@@ -24,6 +24,22 @@ describe("toAppError", () => {
     });
   });
 
+  test("decodes a chat rejection and keeps its reason", () => {
+    expect(
+      toAppError(
+        failed(
+          422,
+          { _tag: "ChatRejected", reason: "Join this channel to do that" },
+          "trace-2"
+        )
+      )
+    ).toEqual({
+      _tag: "ChatRejected",
+      message: "Join this channel to do that",
+      traceId: "trace-2",
+    });
+  });
+
   test("decodes attachment rejections from a send", () => {
     expect(
       toAppError(

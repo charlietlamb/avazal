@@ -1,9 +1,22 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
+import { createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import { RouteError } from "@/components/errors/route-error";
+import { registerPaneRouters } from "@/panes/pane-routers";
 import { queryClient } from "@/query-client";
 import { routeTree } from "./routeTree.gen";
+
+/* Each split pane runs the app's own routes on a private in-memory history. */
+const createPaneRouter = (href: string) =>
+  createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [href] }),
+    parseSearch: parseChatSearch,
+    context: { isInitialLoad: () => false },
+    defaultErrorComponent: RouteError,
+    defaultPreload: "intent",
+    defaultPreloadStaleTime: 0,
+  });
 
 export function getRouter() {
   let initialLoad = true;
@@ -21,5 +34,6 @@ export function getRouter() {
   router.subscribe("onResolved", () => {
     initialLoad = false;
   });
+  registerPaneRouters(router, createPaneRouter);
   return router;
 }

@@ -122,7 +122,7 @@ export const chatView = (search: ChatSearch): ChatView => {
       return {
         kind: "search",
         query: search.q ?? "",
-        type: search.type ?? "messages",
+        type: search.type ?? "all",
       };
     default:
       return {

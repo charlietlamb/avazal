@@ -3,6 +3,7 @@ import {
   PUBLIC_OPERATIONS,
   type PublicOperation,
 } from "@avazal/schema/public/catalog";
+import type { Me } from "@avazal/schema/public/me";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
@@ -25,6 +26,8 @@ import {
 
 export type Rpc = (path: string, body: unknown) => Promise<Response>;
 
+type McpIdentity = Me["identity"];
+
 const SERVER_INFO = { name: "avazal", title: "Avazal", version: "1.0.0" };
 const JSON_MIME = "application/json";
 const INSTRUCTIONS = [
@@ -35,6 +38,17 @@ const INSTRUCTIONS = [
   "Records are also readable as resources, for example avazal://threads/{threadId} or avazal://documents/{id}.",
   "Writes that reach other people (threads_reply, drafts_send, messages_send) send immediately; confirm with the user first.",
 ].join("\n");
+
+const instructionsFor = (identity: McpIdentity) =>
+  identity === null
+    ? INSTRUCTIONS
+    : [
+        INSTRUCTIONS,
+        `You post as ${identity.name} (@${identity.handle}). People prompt you by writing @${identity.handle} in Slack; call inbox_next to wait for prompts and reply with messages_send in the prompt's threadRootId.`,
+        identity.instructions,
+      ]
+        .filter((line) => line !== "")
+        .join("\n");
 
 const readJson = async (response: Response) => {
   const text = await response.text();
@@ -89,7 +103,11 @@ interface DocumentPage {
 }
 
 /* One server per request: the key's scopes decide which tools, resources and prompts exist, and nothing outlives the call. */
-export const makeMcpServer = (rpc: Rpc, scopes: readonly AgentScope[]) => {
+export const makeMcpServer = (
+  rpc: Rpc,
+  scopes: readonly AgentScope[],
+  identity: McpIdentity
+) => {
   const allowed = <A extends { readonly scope: AgentScope | null }>(
     entries: readonly A[]
   ) =>
@@ -109,7 +127,7 @@ export const makeMcpServer = (rpc: Rpc, scopes: readonly AgentScope[]) => {
       resources: { subscribe: false, listChanged: false },
       prompts: { listChanged: false },
     },
-    instructions: INSTRUCTIONS,
+    instructions: instructionsFor(identity),
   });
 
   server.setRequestHandler(ListToolsRequestSchema, () => ({

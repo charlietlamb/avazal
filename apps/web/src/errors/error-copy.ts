@@ -147,6 +147,7 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     title: "Check this before it goes",
     description: "Something in this email could stop it arriving.",
   },
+  ChatRejected: { title: "That didn't go through" },
   Unknown: { title: "Something went wrong", action: "retry" },
 };
 
@@ -155,9 +156,12 @@ export interface InlineErrorCopy {
   readonly title: string;
 }
 
+const titleOf = (error: AppError, copy: ErrorCopy) =>
+  error._tag === "ChatRejected" ? (error.message ?? copy.title) : copy.title;
+
 export const inlineErrorCopy = (error: AppError): InlineErrorCopy => {
   const copy = ERROR_COPY[error._tag];
-  return { title: copy.title, action: copy.action ?? "retry" };
+  return { title: titleOf(error, copy), action: copy.action ?? "retry" };
 };
 
 export interface ErrorToast {
@@ -185,9 +189,10 @@ const detailsOf = (error: AppError) => {
 
 export const errorToast = (error: AppError): ErrorToast => {
   const copy = ERROR_COPY[error._tag];
+  const title = titleOf(error, copy);
   return {
-    id: `${error._tag}:${copy.title}`,
-    title: copy.title,
+    id: `${error._tag}:${title}`,
+    title,
     description: describe(error, copy),
     details: detailsOf(error),
     action: copy.action ?? null,

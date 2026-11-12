@@ -1,6 +1,6 @@
 ---
 name: update-local
-description: Pull main and rebuild the installed Avazal and Avazal Dev apps for local testing. Use for /update-local, "pull main and rebuild", "update my local app", "get the latest build so I can test", or after a ship when the installed apps need the new code.
+description: Pull main and rebuild the installed Avazal and Avazal Dev apps for local testing, or build a remote branch into Avazal Dev against production. Use for /update-local, "pull main and rebuild", "update my local app", "get the latest build so I can test", "/update-local from <branch>", "rebuild that branch again", or after a ship when the installed apps need the new code.
 ---
 
 # Update the local apps
@@ -18,11 +18,11 @@ git status --porcelain --untracked-files=no
 docker ps --filter name=avazal-postgres --format '{{.Status}}'
 ```
 
-Stop and report if the branch is not `main` or tracked files have changes. Don't stash, switch branches or discard anything. If Postgres is down, run `bun run db:up` here.
+Stop and report if the branch is not `main`. Tracked changes are fine when `git pull --ff-only` still succeeds; stop and report only if they block it. Don't stash, switch branches or discard anything. If Postgres is down, run `bun run db:up` here.
 
 ## Update
 
-Run in order and stop at the first failure. Use the background for `desktop:update`, which takes several minutes.
+Run in order and stop at the first failure. Use the background for `desktop:update`; a cold build takes about a minute and an incremental one a few seconds.
 
 ```bash
 git pull --ff-only origin main
@@ -33,9 +33,32 @@ bun desktop:update
 
 `db:migrate` is not optional: the dev server does not migrate on boot, so skipping it 500s on new columns.
 
+## Testing a branch
+
+When Charlie names a branch ("update local from `<branch>`", "rebuild that branch again"), skip the Update steps and run, from the main checkout:
+
+```bash
+bun desktop:branch <branch>
+bun desktop:branch
+```
+
+The first form switches to a branch; the bare form pulls the last branch picked and rebuilds. It builds in `~/Library/Caches/Avazal/branch-app/checkout`, installs only **Avazal Dev** pointed at production (`api.avazal.com`), and restarts it in the background with its session kept. Avazal itself stays on its last `desktop:update` build. Renderer-only changes (`apps/web`, `packages/ui`, `docs`) take a fast path; anything else repackages. If macOS rejects the fast swap, delete `~/Library/Caches/Avazal/branch-app/built` and rerun.
+
+The branch runs against the deployed API. Before building, check whether it changes the server beyond production:
+
+```bash
+curl -s https://api.avazal.com/healthz/deep
+git fetch -q origin
+git diff --name-only <production revision>...origin/<branch> -- apps/server packages ':!packages/ui'
+```
+
+If it does, say so, and deploy main first when main carries those changes. Branch-only server changes need the branch merged or a local server, not a production deploy from the branch.
+
+`bun desktop:update` puts Avazal Dev back on the local API. Report the branch commit installed and whether production needed a deploy.
+
 ## Relaunch
 
-`desktop:update` leaves running apps on the old build. Restart whichever installed apps are running, in the background so focus stays put. Matching the full path leaves `apps/desktop/.dev-app` alone.
+`desktop:update` leaves running apps on the old build; `desktop:branch` restarts Avazal Dev itself. Restart whichever installed apps are running, in the background so focus stays put. Matching the full path leaves `apps/desktop/.dev-app` alone.
 
 ```bash
 restart() {

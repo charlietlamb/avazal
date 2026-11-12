@@ -56,6 +56,7 @@ describe("wantsProvider", () => {
   const plan = searchPlan(params());
 
   test("asks the provider when local results run short", () => {
+    expect(wantsProvider("all", plan, 3)).toBe(true);
     expect(wantsProvider("messages", plan, 3)).toBe(true);
     expect(wantsProvider("dms", plan, 0)).toBe(true);
   });

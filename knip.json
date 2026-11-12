@@ -30,6 +30,7 @@
         "e2e/specs/**/*.spec.ts",
         "bench/playwright.config.ts",
         "bench/*.bench.ts",
+        "scripts/*.mjs",
         "e2e/real-slack/capture.ts",
         "e2e/real-slack/check.ts"
       ],

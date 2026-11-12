@@ -1,3 +1,4 @@
+import type { Persona } from "@avazal/schema/agents/identity";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { fallbackText } from "../mrkdwn/fallback-text";
 import { toRichTextBlock } from "../rich-text/to-rich-text-block";
@@ -18,6 +19,11 @@ export const messageParams = (content: RichText) => {
     blocks: blocks.length === 0 ? undefined : JSON.stringify(blocks),
   };
 };
+
+export const personaParams = (persona: Persona | undefined) =>
+  persona === undefined
+    ? {}
+    : { username: persona.name, icon_url: persona.avatarUrl };
 
 export const threadParams = (target: Omit<PostTarget, "content">) => ({
   thread_ts: target.threadRootId,

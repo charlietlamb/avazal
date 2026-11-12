@@ -1148,14 +1148,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
                 "text": "link",
                 "url": "https://useautumn.com",
               },
-              {
-                "_tag": "Text",
-                "text": 
-"
-
-"
-,
-              },
             ],
           },
           {
@@ -1176,18 +1168,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
               ],
             ],
             "style": "bullet",
-          },
-          {
-            "_tag": "Section",
-            "inlines": [
-              {
-                "_tag": "Text",
-                "text": 
-"
-"
-,
-              },
-            ],
           },
         ],
       },

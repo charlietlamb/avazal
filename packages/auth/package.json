@@ -6,7 +6,11 @@
   "exports": {
     ".": "./src/auth.ts",
     "./account-hooks": "./src/account-hooks.ts",
+    "./agents/agent-access": "./src/agents/agent-access.ts",
     "./agents/agent-credentials": "./src/agents/agent-credentials.ts",
+    "./agents/agent-refinement": "./src/agents/agent-refinement.ts",
+    "./agents/identity-refinement": "./src/agents/identity-refinement.ts",
+    "./agents/pictures/render-picture": "./src/agents/pictures/render-picture.ts",
     "./config": "./src/config.ts",
     "./connections/chat-providers": "./src/connections/chat-providers.ts",
     "./connections/connections": "./src/connections/connections.ts",
@@ -17,7 +21,8 @@
     "./organizations/organization-brand": "./src/organizations/organization-brand.ts",
     "./organizations/organization-deletion": "./src/organizations/organization-deletion.ts",
     "./organizations/organization-settings": "./src/organizations/organization-settings.ts",
-    "./agents/agent-refinement": "./src/agents/agent-refinement.ts"
+    "./repositories/agent-identities": "./src/repositories/agent-identities.ts",
+    "./repositories/sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
@@ -25,6 +30,7 @@
   },
   "dependencies": {
     "@avazal/billing": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/schema": "workspace:*",
@@ -37,9 +43,12 @@
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
+    "pngjs": "7.0.0",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/pngjs": "6.0.5",
     "typescript": "catalog:"
   }
 }

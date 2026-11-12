@@ -1,3 +1,4 @@
+import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import {
   AccessPending,
   NoOrganization,
@@ -77,6 +78,7 @@ export const AppError = Schema.Union(
   plain("SendLimitReached"),
   plain("AttachmentBlocked"),
   plain("PermissionRequired"),
+  plain("ChatRejected"),
   Schema.TaggedStruct("SendNeedsConfirmation", {
     ...Context,
     blocks: Schema.Array(SendBlock),
@@ -118,6 +120,7 @@ const decodeKnown = Schema.decodeUnknownOption(
     AttachmentBlocked,
     PermissionRequired,
     SendNeedsConfirmation,
+    ChatRejected,
     HttpApiDecodeError
   )
 );
@@ -144,6 +147,8 @@ const fromKnown = (body: KnownBody, received: Received): AppError => {
       };
     case "InvalidRecipients":
       return { _tag: "InvalidRecipients", ...received, invalid: body.invalid };
+    case "ChatRejected":
+      return { _tag: "ChatRejected", ...received, message: body.reason };
     case "SendNeedsConfirmation":
       return {
         _tag: "SendNeedsConfirmation",

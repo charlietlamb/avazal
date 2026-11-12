@@ -69,7 +69,7 @@ const viewParams = (search: ChatSearchInput): ChatSearch => {
       return {
         view,
         ...(q === "" ? {} : { q }),
-        ...(type && type !== "messages" ? { type } : {}),
+        ...(type && type !== "all" ? { type } : {}),
       };
     }
     default: {

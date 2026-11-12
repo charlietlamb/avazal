@@ -66,6 +66,22 @@ describe("errorToast", () => {
     ).toMatchObject({ description: null, details: "x is not a function" });
   });
 
+  test("titles a chat rejection with the server's reason", () => {
+    expect(
+      errorToast({
+        _tag: "ChatRejected",
+        message: "Join this channel to do that",
+        traceId: "trace-2",
+      })
+    ).toEqual({
+      id: "ChatRejected:Join this channel to do that",
+      title: "Join this channel to do that",
+      description: null,
+      details: "ChatRejected · trace-2",
+      action: null,
+    });
+  });
+
   test("gives identical errors the same id", () => {
     const network = { _tag: "Network", message: null, traceId: null } as const;
     expect(errorToast(network).id).toBe(

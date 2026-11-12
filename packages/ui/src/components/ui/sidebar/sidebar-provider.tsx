@@ -6,6 +6,7 @@ import {
   SIDEBAR_COOKIE_MAX_AGE,
   SIDEBAR_COOKIE_NAME,
 } from "@avazal/ui/lib/state/sidebar-cookie"
+import { usePaneScope } from "@avazal/ui/lib/state/pane-scope"
 import { cn } from "@avazal/ui/lib/utils"
 
 const SIDEBAR_WIDTH = "14rem"
@@ -22,6 +23,31 @@ type SidebarContextProps = {
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
+
+const openListeners = new Set<() => void>()
+let sharedOpen: boolean | null = null
+
+const readOpen = () => {
+  sharedOpen ??= !document.cookie
+    .split("; ")
+    .includes(`${SIDEBAR_COOKIE_NAME}=false`)
+  return sharedOpen
+}
+
+const subscribeOpen = (listener: () => void) => {
+  openListeners.add(listener)
+  return () => {
+    openListeners.delete(listener)
+  }
+}
+
+const writeOpen = (value: boolean) => {
+  sharedOpen = value
+  document.cookie = `${SIDEBAR_COOKIE_NAME}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+  for (const listener of openListeners) {
+    listener()
+  }
+}
 
 function useSidebar() {
   const context = React.use(SidebarContext)
@@ -42,13 +68,14 @@ function SidebarProvider({
   defaultOpen?: boolean
 }) {
   const isMobile = useIsMobile()
+  const { inPane } = usePaneScope()
   const [openMobile, setOpenMobile] = React.useState(false)
-  const [open, setOpenState] = React.useState(defaultOpen)
-
-  const setOpen = React.useCallback((value: boolean) => {
-    setOpenState(value)
-    document.cookie = `${SIDEBAR_COOKIE_NAME}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
-  }, [])
+  const open = React.useSyncExternalStore(
+    subscribeOpen,
+    readOpen,
+    () => defaultOpen
+  )
+  const setOpen = writeOpen
 
   const toggleSidebar = React.useCallback(() => {
     if (isMobile) {
@@ -84,7 +111,8 @@ function SidebarProvider({
         }}
         className={cn(
           "group/sidebar-wrapper flex h-svh w-full overflow-hidden has-data-[variant=inset]:bg-sidebar",
-          className
+          className,
+          inPane && "h-full bg-transparent"
         )}
         {...props}
       >

@@ -11,10 +11,12 @@ const ownsEscape = (event: KeyboardEvent) =>
     event.target.closest(OWNS_ESCAPE) !== null);
 
 export function SearchHeader({
+  note,
   onClose,
   onQuery,
   query,
 }: {
+  readonly note: string;
   readonly onClose: () => void;
   readonly onQuery: (query: string) => void;
   readonly query: string;
@@ -53,7 +55,9 @@ export function SearchHeader({
         type="text"
         value={search.draft}
       />
-      <span className="shrink-0 text-ink-subtle text-xs">Esc to close</span>
+      <span className="shrink-0 text-ink-subtle text-xs tabular-nums">
+        {note}
+      </span>
     </HeaderBar>
   );
 }

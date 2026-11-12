@@ -3,7 +3,10 @@ import { schema } from "@avazal/db/schema";
 import { getTableColumns, getTableName, is, Table } from "drizzle-orm";
 import { SealedTablesRegistry } from "../../src/keys/repositories/sealed-registry";
 
-const UNSEALED_BYTES = new Set(["data_keys.wrappedKey"]);
+const UNSEALED_BYTES = new Set([
+  "data_keys.wrappedKey",
+  "agent_identities.photo",
+]);
 
 const registered = new Set(
   SealedTablesRegistry.tables.flatMap((spec) =>

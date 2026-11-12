@@ -1,4 +1,7 @@
 import { useEffectEvent, useLayoutEffect } from "react";
+import { usePaneId } from "@/panes/pane-context";
+import { MAIN_PANE } from "@/panes/pane-layout";
+import { reportPaneTab } from "@/panes/pane-store";
 import type { OpenTab } from "@/tabs/store/tab-schema";
 import {
   ensureTab,
@@ -12,6 +15,7 @@ export function useEnsureTab(
   tab: OpenTab | null,
   remember: (tab: OpenTab) => void = rememberOpenTab
 ) {
+  const pane = usePaneId();
   const tabs = useOpenTabs();
   const blank = useShownBlankTab();
   const dismissed = useDismissedTab();
@@ -19,13 +23,18 @@ export function useEnsureTab(
   const closed = !present && tab !== null && dismissed === tab.id;
   const key = tab === null ? null : JSON.stringify(tab);
   const keep = useEffectEvent(() => {
-    if (tab !== null) {
+    if (tab === null) {
+      return;
+    }
+    /* Panes never touch the tab bar; the pane header shows the tab instead. */
+    if (pane === null) {
       ensureTab(tab, remember);
     }
+    reportPaneTab(pane ?? MAIN_PANE, tab);
   });
   useLayoutEffect(() => {
-    if (key !== null && blank === null && !closed) {
+    if (key !== null && (pane !== null || (blank === null && !closed))) {
       keep();
     }
-  }, [key, present, blank, closed]);
+  }, [key, pane, present, blank, closed]);
 }
