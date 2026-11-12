@@ -59,6 +59,29 @@ run() {
   AVAZAL_TRACE="$out/$scenario.json" bash apps/desktop/scripts/update-local.sh >"$out/$scenario.log" 2>&1
   printf '%-10s %4ss\n' "$scenario" "$((SECONDS - started))" | tee -a "$out/summary.txt"
 }
+launch() {
+  local app=$1 executable profile pid
+  executable=$(echo "$work/Applications/$app.app/Contents/MacOS/"*)
+  profile=$(mktemp -d)
+  "$executable" --user-data-dir="$profile" --use-mock-keychain >"$out/launch-$app.log" 2>&1 &
+  pid=$!
+  sleep 10
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo "$app exited during launch" | tee -a "$out/summary.txt"
+    return 1
+  fi
+  kill "$pid"
+  wait "$pid" 2>/dev/null || true
+  rm -rf "$profile"
+  echo "$app launched" | tee -a "$out/summary.txt"
+}
+signatures() {
+  for app in "Avazal" "Avazal Dev"; do
+    codesign -dvvv --entitlements - --xml "$work/Applications/$app.app" 2>&1 | grep -v '^CDHash\|^Timestamp\|^Signed Time\|^Sealed Resources' >"$out/$1-$app.signature"
+    codesign --verify --deep --strict "$work/Applications/$app.app"
+    launch "$app"
+  done
+}
 edit() {
   local file=$1 scenario=$2
   cp "$file" "$work/edit.bak"
@@ -68,9 +91,11 @@ edit() {
 }
 
 run cold
+signatures cold
 run noop
 edit apps/web/src/lib/run-once.ts web-edit
 edit apps/desktop/src/main/marks.ts main-edit
+signatures main-edit
 run noop-2
 for scenario in cold noop web-edit main-edit noop-2; do
   {

@@ -16,6 +16,7 @@
     "bench": "bash bench/run.sh"
   },
   "devDependencies": {
+    "@electron/asar": "catalog:",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
     "@playwright/test": "catalog:",
