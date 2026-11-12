@@ -2,6 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+source scripts/trace.sh
 if [[ -z "${CSC_NAME:-}" ]]; then
   identities=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:.*\)".*/\1/p')
   if [[ -n "$identities" && "$identities" != *$'\n'* ]]; then
@@ -21,41 +22,33 @@ dev_api_url="${AVAZAL_API_URL:-http://127.0.0.1:3008}"
 dev_web_url="${AVAZAL_WEB_URL:-http://localhost:3005}"
 prod_api_url="${AVAZAL_PROD_API_URL:-https://api.avazal.com}"
 prod_web_url="${AVAZAL_PROD_WEB_URL:-https://www.avazal.com}"
-lock="$HOME/Library/Caches/Avazal/local-update.lock"
+applications="${AVAZAL_APPLICATIONS_DIR:-/Applications}"
+cache="${AVAZAL_CACHE_DIR:-$HOME/Library/Caches/Avazal}"
+lock="$cache/local-update.lock"
 mkdir -p "$(dirname "$lock")"
 if ! mkdir "$lock" 2>/dev/null; then
   echo "Another local update is running. If it was interrupted, remove $lock." >&2
   exit 1
 fi
 trap 'rmdir "$lock"' EXIT
+trace_begin "$cache/traces"
 started=$SECONDS
 if [[ "$dev_api_url" == "http://127.0.0.1:3008" ]]; then
-  bash scripts/local-api.sh
+  span local-api bash scripts/local-api.sh
 fi
-bun run build
-AVAZAL_SKIP_BUILD=1 AVAZAL_API_URL="$prod_api_url" AVAZAL_WEB_URL="$prod_web_url" bash scripts/package-local.sh local
-AVAZAL_SKIP_BUILD=1 AVAZAL_API_URL="$dev_api_url" AVAZAL_WEB_URL="$dev_web_url" bash scripts/package-local.sh dev
+span renderer bun run build:renderer
+span main bun x electron-vite build
+AVAZAL_SKIP_BUILD=1 AVAZAL_API_URL="$prod_api_url" AVAZAL_WEB_URL="$prod_web_url" span package:local bash scripts/package-local.sh local
+AVAZAL_SKIP_BUILD=1 AVAZAL_API_URL="$dev_api_url" AVAZAL_WEB_URL="$dev_web_url" span package:dev bash scripts/package-local.sh dev
 
 sources=("release/mac-arm64/Avazal.app" "release/dev/mac-arm64/Avazal Dev.app")
 for source in "${sources[@]}"; do
-  codesign --verify --deep --strict "$source"
+  span "verify:$(basename "$source")" codesign --verify --deep --strict "$source"
 done
-backup="$HOME/Library/Caches/Avazal/local-update-backup"
-mkdir -p "$backup"
+backup="$cache/local-update-backup"
 for source in "${sources[@]}"; do
-  name=$(basename "$source")
-  stage=$(mktemp -d /Applications/.avazal-update.XXXXXX)
-  ditto "$source" "$stage/$name"
-  codesign --verify --deep --strict "$stage/$name"
-  if [[ -d "/Applications/$name" ]]; then
-    rm -rf "$backup/$name"
-    mv "/Applications/$name" "$backup/$name"
-  fi
-  if ! mv "$stage/$name" "/Applications/$name"; then
-    mv "$backup/$name" "/Applications/$name"
-    exit 1
-  fi
-  rmdir "$stage"
+  span "install:$(basename "$source")" bash scripts/install-app.sh "$source" "$applications" "$backup"
 done
+trace_end
 echo "Updated Avazal and Avazal Dev in $((SECONDS - started))s. Session files retained."
 echo "Quit and reopen any running app to load the new build. Previous bundles: $backup"

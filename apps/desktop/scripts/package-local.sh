@@ -2,6 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+source scripts/trace.sh
 export MAIN_VITE_AVAZAL_API_URL="${AVAZAL_API_URL:-http://127.0.0.1:3008}"
 export MAIN_VITE_AVAZAL_WEB_URL="${AVAZAL_WEB_URL:-http://localhost:3005}"
 name=Avazal
@@ -36,9 +37,9 @@ if [[ "$CSC_NAME" != "Developer ID Application:"* ]]; then
   options+=('-c.mac.signIgnore=\.(pak|woff2?|ttf|otf|png|jpe?g|webp|icns|car)$' -c.mac.timestamp=none -c.mac.entitlements=scripts/entitlements-local.plist -c.mac.entitlementsInherit=scripts/entitlements-local.plist)
 fi
 if [[ "${AVAZAL_SKIP_BUILD:-0}" != 1 ]]; then
-  bun run build:renderer
+  span renderer bun run build:renderer
 fi
-bun x electron-vite build
-bun x electron-builder --mac --config electron-builder.yml \
+span "electron-vite:${1:-local}" bun x electron-vite build
+span "electron-builder:${1:-local}" bun x electron-builder --mac --config electron-builder.yml \
   -c.mac.identity="$CSC_NAME" -c.forceCodeSigning=true "${targets[@]}" "${options[@]}"
 echo "Built $name.app"

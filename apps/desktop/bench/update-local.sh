@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/../../.."
+root=$PWD
+out="${AVAZAL_BENCH_OUT:-$root/apps/desktop/bench/results}"
+work="$out/sandbox"
+if [[ "$(uname -s)" != Darwin ]]; then
+  echo "The update-local benchmark packages signed macOS apps; run it on a Mac (node scripts/e2e/mac.ts --command ...)." >&2
+  exit 1
+fi
+rm -rf "$out"
+mkdir -p "$work/Applications" "$work/cache"
+
+identity="Avazal Bench $$"
+keychain="$work/bench.keychain-db"
+password=$(openssl rand -hex 16)
+saved_keychains=()
+while IFS= read -r line; do
+  line="${line#"${line%%[![:space:]]*}"}"
+  saved_keychains+=("${line//\"/}")
+done < <(security list-keychains -d user)
+cleanup() {
+  security list-keychains -d user -s "${saved_keychains[@]}" || true
+  if [[ -f "$work/cert.pem" ]]; then
+    sudo -n security remove-trusted-cert -d "$work/cert.pem" 2>/dev/null || true
+  fi
+  security delete-keychain "$keychain" 2>/dev/null || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+security create-keychain -p "$password" "$keychain"
+security set-keychain-settings "$keychain"
+security unlock-keychain -p "$password" "$keychain"
+security list-keychains -d user -s "$keychain" "${saved_keychains[@]}"
+openssl req -x509 -newkey rsa:3072 -nodes -days 1 -subj "/CN=$identity/" \
+  -addext 'basicConstraints=critical,CA:TRUE' \
+  -addext 'keyUsage=critical,digitalSignature,keyCertSign' \
+  -addext 'extendedKeyUsage=codeSigning' \
+  -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+openssl pkcs12 -export -legacy -inkey "$work/key.pem" -in "$work/cert.pem" \
+  -out "$work/identity.p12" -passout "pass:$password"
+security import "$work/identity.p12" -k "$keychain" -P "$password" -T /usr/bin/codesign >/dev/null
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+sudo -n security add-trusted-cert -d -r trustRoot -p codeSign -k "$keychain" "$work/cert.pem"
+security find-identity -v -p codesigning "$keychain" | grep -Fq "\"$identity\""
+
+export CSC_NAME="$identity"
+export AVAZAL_APPLICATIONS_DIR="$work/Applications"
+export AVAZAL_CACHE_DIR="$work/cache"
+export AVAZAL_API_URL="${AVAZAL_BENCH_API_URL:-http://127.0.0.1:3999}"
+export AVAZAL_WEB_URL="${AVAZAL_BENCH_WEB_URL:-http://localhost:3998}"
+
+run() {
+  local scenario=$1 started=$SECONDS
+  AVAZAL_TRACE="$out/$scenario.json" bash apps/desktop/scripts/update-local.sh >"$out/$scenario.log" 2>&1
+  printf '%-10s %4ss\n' "$scenario" "$((SECONDS - started))" | tee -a "$out/summary.txt"
+}
+edit() {
+  local file=$1 scenario=$2
+  cp "$file" "$work/edit.bak"
+  printf '\nexport const benchEdit%s = %s;\n' "$RANDOM" "$RANDOM" >>"$file"
+  run "$scenario" || { cp "$work/edit.bak" "$file"; return 1; }
+  cp "$work/edit.bak" "$file"
+}
+
+run cold
+run noop
+edit apps/web/src/lib/run-once.ts web-edit
+edit apps/desktop/src/main/marks.ts main-edit
+run noop-2
+for scenario in cold noop web-edit main-edit noop-2; do
+  {
+    echo "== $scenario"
+    sed -n '/^ *[0-9.]*s  /p' "$out/$scenario.log"
+  } >>"$out/summary.txt"
+done
+cat "$out/summary.txt"
