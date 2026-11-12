@@ -12,6 +12,14 @@ The previous installed bundles are kept in `~/Library/Caches/Avazal/local-update
 
 For immediate UI iteration, use the desktop development process with Vite HMR instead of rebuilding installed bundles after every CSS change. Use `bun desktop:update` for testing the packaged build.
 
+## Testing a branch with production data
+
+`bun desktop:branch <branch>` fetches the branch into a dedicated checkout under `~/Library/Caches/Avazal/branch-app/checkout`, builds it, and installs it as Avazal Dev pointed at production. Run `bun desktop:branch` without an argument to pull the same branch and rebuild. Run it from the main checkout; your own working tree is never touched.
+
+When every change since the last branch build is in `apps/web`, `packages/ui` or `docs`, it rebuilds only the renderer, swaps it into the installed app and re-signs the bundle, skipping electron-builder. Anything else repackages the whole app. Either way Avazal Dev restarts in the background with its session kept. Set `AVAZAL_API_URL` and `AVAZAL_WEB_URL` to target another server. `bun desktop:update` puts Avazal Dev back on the local API.
+
+The branch runs against the API that is currently deployed, so a branch with server changes needs those deployed, or a local server, first.
+
 ## Stable local API
 
 `bun desktop:update` builds a self-contained API snapshot and runs it through the `com.avazal.local-api` LaunchAgent on loopback port 3008. Source edits cannot restart this process. The watched development API stays on port 3003. Avazal Dev uses 3008; source development continues to use 3003.
