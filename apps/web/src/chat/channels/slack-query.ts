@@ -21,4 +21,5 @@ export const slackQuery = <R extends SlackRequest>(
     queryFn: () => askSlack(session.call, request),
     staleTime: SLACK_READ_STALE_MS,
     retry: false,
+    meta: { inlineErrors: true },
   });

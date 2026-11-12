@@ -26,8 +26,12 @@ export function SlackDetailsList<Item>({
     return (
       <List aria-label={label}>
         <List.Empty>
-          <EmptyState.Title>{failed}</EmptyState.Title>
-          <EmptyState.Description>{query.error.message}</EmptyState.Description>
+          <EmptyState.Content>
+            <EmptyState.Title>{failed}</EmptyState.Title>
+            <EmptyState.Description>
+              Slack didn't answer. Reopen this tab to try again.
+            </EmptyState.Description>
+          </EmptyState.Content>
         </List.Empty>
       </List>
     );
