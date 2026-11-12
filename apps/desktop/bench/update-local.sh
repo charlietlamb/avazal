@@ -78,7 +78,11 @@ launch() {
 signatures() {
   for app in "Avazal" "Avazal Dev"; do
     codesign -dvvv --entitlements - --xml "$work/Applications/$app.app" 2>&1 | grep -v '^CDHash\|^Timestamp\|^Signed Time\|^Sealed Resources' >"$out/$1-$app.signature"
-    codesign --verify --deep --strict "$work/Applications/$app.app"
+    for bundle in "$work/cache/build/"*"/shell/$app.app" "$work/Applications/$app.app"; do
+      verify_started=$(perl -MTime::HiRes=time -e 'printf "%.2f", time')
+      codesign --verify --deep --strict "$bundle"
+      perl -MTime::HiRes=time -e "printf \"verify %.2fs %s\n\", time - $verify_started, \$ARGV[0]" "${bundle#"$work/"}" | tee -a "$out/summary.txt"
+    done
     codesign -dvvv --entitlements - --xml "$work/cache/build/"*"/shell/$app.app" 2>&1 | grep -v '^CDHash\|^Timestamp\|^Signed Time\|^Sealed Resources' >"$out/$1-$app.shell.signature"
     diff "$out/$1-$app.shell.signature" "$out/$1-$app.signature" | grep -v 'CDHash\|CMSDigest\|^---\|^[0-9]' >>"$out/summary.txt" || true
     launch "$app"
