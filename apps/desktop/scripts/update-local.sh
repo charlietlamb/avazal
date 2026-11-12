@@ -18,10 +18,10 @@ if ! security find-identity -v -p codesigning | grep -Fq "\"$CSC_NAME\""; then
   echo "Run bash apps/desktop/scripts/setup-local-signing.sh once from the repository root." >&2
   exit 1
 fi
-dev_api_url="${AVAZAL_API_URL:-http/127.0.0.1:3008}"
-dev_web_url="${AVAZAL_WEB_URL:-http/localhost:3005}"
-prod_api_url="${AVAZAL_PROD_API_URL:-https/api.avazal.com}"
-prod_web_url="${AVAZAL_PROD_WEB_URL:-https/www.avazal.com}"
+dev_api_url="${AVAZAL_API_URL:-http://127.0.0.1:3008}"
+dev_web_url="${AVAZAL_WEB_URL:-http://localhost:3005}"
+prod_api_url="${AVAZAL_PROD_API_URL:-https://api.avazal.com}"
+prod_web_url="${AVAZAL_PROD_WEB_URL:-https://www.avazal.com}"
 applications="${AVAZAL_APPLICATIONS_DIR:-/Applications}"
 cache="${AVAZAL_CACHE_DIR:-$HOME/Library/Caches/Avazal}"
 lock="$cache/local-update.lock"
@@ -38,7 +38,7 @@ build="$cache/build"
 renderer=../web/.output-desktop/public
 mkdir -p "$build"
 
-renderer_key=$(env | grep -E '^(VITE_|AUTH_SERVER_URL=|AVAZAL_READABLE_BUILD=)' | sort | inputs_key apps/web packages package.json bun.lock)
+renderer_key=$({ env | grep -E '^(VITE_|AUTH_SERVER_URL=|AVAZAL_READABLE_BUILD=)' || true; } | sort | inputs_key apps/web packages package.json bun.lock)
 main_paths=(apps/desktop/src apps/desktop/electron.vite.config.ts apps/desktop/package.json apps/desktop/tsconfig.json packages package.json bun.lock)
 shell_paths=(apps/desktop/electron-builder.yml apps/desktop/package.json apps/desktop/icons apps/desktop/scripts/after-pack.mjs apps/desktop/scripts/entitlements-local.plist apps/desktop/scripts/package-local.sh apps/desktop/scripts/variant.sh bun.lock)
 main_key=$(inputs_key "${main_paths[@]}" </dev/null)
@@ -102,7 +102,7 @@ update_app() {
 }
 
 pids=()
-if [[ "$dev_api_url" == "http/127.0.0.1:3008" ]]; then
+if [[ "$dev_api_url" == "http://127.0.0.1:3008" ]]; then
   AVAZAL_TRACE_LANE=4 span local-api bash scripts/local-api.sh & pids+=($!)
 fi
 AVAZAL_TRACE_LANE=2 span main:local main_build local & pids+=($!)
