@@ -75,14 +75,22 @@ launch() {
   rm -rf "$profile"
   echo "$app launched" | tee -a "$out/summary.txt"
 }
+tamper() {
+  local copy="$work/tampered/$1.app"
+  rm -rf "$work/tampered" && mkdir -p "$work/tampered"
+  ditto "$work/Applications/$1.app" "$copy"
+  printf ' ' >>"$copy/$2"
+  if codesign --verify --strict "$copy" 2>/dev/null; then
+    echo "FAIL: $1 verified with a modified $2" | tee -a "$out/summary.txt"
+    exit 1
+  fi
+  echo "$1: modified $2 rejected" | tee -a "$out/summary.txt"
+}
 signatures() {
   for app in "Avazal" "Avazal Dev"; do
     codesign -dvvv --entitlements - --xml "$work/Applications/$app.app" 2>&1 | grep -v '^CDHash\|^Timestamp\|^Signed Time\|^Sealed Resources' >"$out/$1-$app.signature"
-    for bundle in "$work/cache/build/"*"/shell/$app.app" "$work/Applications/$app.app"; do
-      verify_started=$(perl -MTime::HiRes=time -e 'printf "%.2f", time')
-      codesign --verify --deep --strict "$bundle"
-      perl -MTime::HiRes=time -e "printf \"verify %.2fs %s\n\", time - $verify_started, \$ARGV[0]" "${bundle#"$work/"}" | tee -a "$out/summary.txt"
-    done
+    tamper "$app" Contents/Resources/app.asar
+    tamper "$app" Contents/Resources/renderer/_shell.html
     codesign -dvvv --entitlements - --xml "$work/cache/build/"*"/shell/$app.app" 2>&1 | grep -v '^CDHash\|^Timestamp\|^Signed Time\|^Sealed Resources' >"$out/$1-$app.shell.signature"
     diff "$out/$1-$app.shell.signature" "$out/$1-$app.signature" | grep -v 'CDHash\|CMSDigest\|^---\|^[0-9]' >>"$out/summary.txt" || true
     launch "$app"

@@ -83,6 +83,7 @@ shell_build() {
   if [[ $kind == dev ]]; then source="release/dev/mac-arm64/Avazal Dev.app"; fi
   mkdir -p "$build/$kind/shell"
   cp -cR "$source" "$build/$kind/shell/" 2>/dev/null || ditto "$source" "$build/$kind/shell/$(basename "$source")" || return 1
+  codesign --verify --deep --strict "$build/$kind/shell/$(basename "$source")" || return 1
   printf '%s' "$key" >"$build/$kind/shell.key"
 }
 

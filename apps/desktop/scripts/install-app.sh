@@ -11,7 +11,9 @@ mkdir -p "$backup" "$applications"
 stage=$(mktemp -d "$applications/.avazal-update.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 span "stage:$name" mv "$source" "$stage/$name" 2>/dev/null || span "stage:$name" ditto "$source" "$stage/$name"
-span "verify:$name" codesign --verify --deep --strict "$stage/$name"
+# Nested code is cloned unchanged from a shell that passed --deep when it was cached;
+# the outer seal covers what repacking replaced.
+span "verify:$name" codesign --verify --strict "$stage/$name"
 if [[ -d "$applications/$name" ]]; then
   rm -rf "${backup:?}/$name"
   mv "$applications/$name" "$backup/$name"
