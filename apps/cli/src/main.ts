@@ -3,6 +3,7 @@ import { Console, Effect, Either, Match } from "effect";
 import { type Command, parseArgs } from "./args";
 import { CliUrl } from "./cli-config";
 import { callOperation, RequestFailed } from "./client";
+import { listen } from "./listen";
 import { describeOperation, findOperation, operationTable } from "./operations";
 
 const USAGE = `avazal: work in Avazal from the terminal or an agent.
@@ -12,6 +13,7 @@ Usage:
   avazal describe <resource>.<action>
   avazal ops
   avazal mcp
+  avazal listen [cursor]
 
 Set AVAZAL_API_KEY to a key from Settings → API keys. AVAZAL_URL defaults to https://api.avazal.com.
 
@@ -22,6 +24,8 @@ Examples:
   avazal threads.list --tab needs_reply --cursor <nextCursor>
 
 List operations return items and nextCursor; pass it back as --cursor for the next page.
+
+\`avazal listen\` waits for messages that call the key's identity by @handle and prints one JSON line per prompt. Reply with messages.send in the prompt's threadRootId.
 `;
 
 const print = (value: unknown) =>
@@ -59,6 +63,7 @@ const run = (command: Command) =>
         Effect.flatMap((found) => print(describeOperation(found)))
       ),
     McpConfig: () => mcpConfig,
+    Listen: ({ cursor }) => listen(cursor),
     Call: ({ body, operation }) =>
       operationNamed(operation).pipe(
         Effect.flatMap((found) => callOperation(found.path, body)),

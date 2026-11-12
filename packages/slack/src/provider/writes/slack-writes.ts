@@ -8,6 +8,7 @@ import type {
   SendRequest,
   SentMessage,
 } from "@avazal/chat/ports/chat-provider-types";
+import type { Persona } from "@avazal/schema/agents/identity";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { Transient } from "@avazal/schema/providers/errors";
@@ -17,6 +18,7 @@ import { messageChanges } from "../../mapping/history/from-history";
 import {
   messageBlocks,
   messageParams,
+  personaParams,
   threadParams,
 } from "../../mapping/messages/post-params";
 import { fallbackText } from "../../mapping/mrkdwn/fallback-text";
@@ -40,6 +42,7 @@ const SHARE_DELAY = "100 millis";
 export interface WriteDeps {
   readonly call: SessionCall<ChatWriteError>;
   readonly http: HttpClient.HttpClient;
+  readonly persona?: Persona | undefined;
   readonly titles: Ref.Ref<ReadonlyMap<string, string>>;
 }
 
@@ -194,6 +197,7 @@ export const makeWrites = (
               channel: conversationId,
               ...messageParams(request.content),
               ...threadParams(request),
+              ...personaParams(deps.persona),
             },
             PostedMessage
           ),

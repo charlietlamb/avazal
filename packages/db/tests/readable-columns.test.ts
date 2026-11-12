@@ -20,6 +20,15 @@ const ENUM = "enum or status tag";
 const CURSOR = "provider sync cursor";
 
 const READABLE: Readonly<Record<string, string>> = {
+  "agent_identities.id": ID,
+  "agent_identities.organization_id": ID,
+  "agent_identities.owner_user_id": ID,
+  "agent_identities.name": "persona name, posted publicly to Slack",
+  "agent_identities.handle": "persona handle, typed publicly in Slack",
+  "agent_identities.picture": "public generated picture code",
+  "agent_identities.permissions": "scope names",
+  "agent_identities.reach": "conversation ids",
+  "agent_identities.audience": ENUM,
   "member_departures.organization_id": ID,
   "member_departures.user_id": ID,
   "member_settings.organization_id": ID,

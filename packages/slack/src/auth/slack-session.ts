@@ -1,6 +1,7 @@
 import type { ChatChange } from "@avazal/chat/domain/changes";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
+import type { Persona } from "@avazal/schema/agents/identity";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { HttpClient } from "@effect/platform";
 import {
@@ -84,7 +85,8 @@ export interface SessionDeps {
 
 export const makeSession = (
   deps: SessionDeps,
-  token: Redacted.Redacted
+  token: Redacted.Redacted,
+  persona?: Persona
 ): ChatSession => {
   const caller = Effect.map(
     deps.identify(token),
@@ -138,6 +140,7 @@ export const makeSession = (
     http: deps.http,
     titles: deps.titles,
     call: writeCall,
+    persona,
   });
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 

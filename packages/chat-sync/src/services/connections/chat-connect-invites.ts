@@ -1,7 +1,5 @@
-import { Connections } from "@avazal/auth/connections/connections";
 import { Rejected } from "@avazal/chat/domain/errors";
 import type { ConnectCredentials } from "@avazal/chat/ports/chat-provider-types";
-import { ChatBotGrants } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import type {
   ConnectCommand,
   ConnectInvites,
@@ -10,12 +8,13 @@ import type {
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { scopeList } from "@avazal/schema/providers/oauth-scope";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 import {
   WriteContext,
   type WriteError,
   type Writer,
 } from "../writes/write-context";
+import { makeBotCredentials } from "./bot-token";
 import { ChatTokens } from "./chat-tokens";
 
 const unavailable = () =>
@@ -43,41 +42,14 @@ export const ChatConnectInvitesLive = Layer.effect(
   ChatConnectInvites,
   Effect.gen(function* () {
     const context = yield* WriteContext;
-    const grants = yield* ChatBotGrants;
-    const connections = yield* Connections;
+    const botCredentials = yield* makeBotCredentials;
     const tokens = yield* ChatTokens;
     const credentials = (writer: Writer) =>
       Effect.gen(function* () {
         if (writer.viewer.workspace.provider !== "slack") {
           return yield* unavailable();
         }
-        const stored = yield* grants.find(writer.viewer);
-        if (Option.isNone(stored)) {
-          return yield* new Rejected({
-            reason: "Install Slack Connect for this workspace to continue",
-            recovery: "installSlackConnect",
-          });
-        }
-        const grant = stored.value;
-        const botToken = yield* connections
-          .accessToken({
-            userId: grant.userId,
-            providerId: grant.providerId,
-            accountId: grant.providerAccountId,
-          })
-          .pipe(
-            Effect.mapError((error) =>
-              error._tag === "ConnectionNotFound"
-                ? new Rejected({
-                    reason: "Reconnect Slack Connect for this workspace",
-                    recovery: "reconnectSlackConnect",
-                  })
-                : new Rejected({
-                    reason:
-                      "Could not retrieve Slack Connect access. Refresh to try again.",
-                  })
-            )
-          );
+        const { grant, token: botToken } = yield* botCredentials(writer.viewer);
         const actorToken = yield* tokens
           .accessToken(writer.viewer.accountId)
           .pipe(

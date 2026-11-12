@@ -61,6 +61,10 @@ export default defineConfig(({ command }) => ({
         { route: "/v1/links/icon", handler: "./src/server/image-proxy.ts" },
         { route: "/v1/links/image", handler: "./src/server/image-proxy.ts" },
         {
+          route: "/v1/agents/pictures/*",
+          handler: "./src/server/image-proxy.ts",
+        },
+        {
           route: "/v1/chat/workspaces/*/files/**",
           handler: "./src/server/image-proxy.ts",
         },

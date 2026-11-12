@@ -34,20 +34,21 @@ type StoredUpsert = StoredChatEvent & { readonly event: Upserted };
 const EVENT_PAGE = 500;
 const MAX_PAGES = 10;
 
-const isUpsert = (stored: StoredChatEvent): stored is StoredUpsert =>
+export const isUpsert = (stored: StoredChatEvent): stored is StoredUpsert =>
   stored.event._tag === "message.upserted";
 
-const eventsAfter = (deps: NoticeStepDeps, viewer: Viewer, after: number) =>
+export const eventsAfter = (
+  events: ChatEventsShape,
+  session: Session,
+  viewer: Viewer,
+  after: number
+) =>
   Effect.gen(function* () {
     const found: StoredChatEvent[] = [];
     let last = after;
     for (let page = 0; page < MAX_PAGES; page += 1) {
       const batch = Option.getOrElse(
-        yield* deps.events.list(
-          deps.session,
-          toWorkspaceId(viewer.workspace.id),
-          last
-        ),
+        yield* events.list(session, toWorkspaceId(viewer.workspace.id), last),
         () => []
       );
       found.push(...batch);
@@ -73,7 +74,8 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
     const workspaceId = viewer.workspace.id;
     const at = yield* Ref.get(deps.cursor);
     const { found, last } = yield* eventsAfter(
-      deps,
+      deps.events,
+      deps.session,
       viewer,
       at.seqs[workspaceId] ?? viewer.workspace.eventSeq
     );

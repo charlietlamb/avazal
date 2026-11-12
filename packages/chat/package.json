@@ -42,6 +42,7 @@
     "./repositories/sidebar/sidebar-unread": "./src/repositories/sidebar/sidebar-unread.ts",
     "./repositories/surfaces/surfaces": "./src/repositories/surfaces/surfaces.ts",
     "./repositories/surfaces/task-views": "./src/repositories/surfaces/task-views.ts",
+    "./services/agent-inbox": "./src/services/agent-inbox.ts",
     "./services/chat-hints": "./src/services/chat-hints.ts",
     "./services/chat-links": "./src/services/chat-links.ts",
     "./services/notices": "./src/services/notices.ts",

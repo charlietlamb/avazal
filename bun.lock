@@ -200,6 +200,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/billing": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -212,9 +213,11 @@
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
+        "pngjs": "7.0.0",
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@types/pngjs": "6.0.5",
         "typescript": "catalog:",
       },
     },

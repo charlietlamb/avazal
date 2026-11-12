@@ -1,4 +1,4 @@
-import { Array as Arr, Schema } from "effect";
+import { Array as Arr, Option, Schema } from "effect";
 
 export const AGENT_SCOPES = [
   "mail:read",
@@ -53,3 +53,11 @@ export const scopesFromPermissions = (
 
 export const grants = (scopes: readonly AgentScope[], wanted: AgentScope) =>
   scopes.includes(wanted);
+
+export const narrowScopes = (
+  scopes: readonly AgentScope[],
+  allowed: readonly AgentScope[]
+): Option.Option<AgentScopes> => {
+  const kept = scopes.filter((scope) => allowed.includes(scope));
+  return Arr.isNonEmptyReadonlyArray(kept) ? Option.some(kept) : Option.none();
+};
