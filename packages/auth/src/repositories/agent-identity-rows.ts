@@ -30,6 +30,7 @@ export const toIdentity = (row: Row): AgentIdentity => ({
   name: row.name,
   handle: row.handle,
   avatarUrl: row.avatarUrl,
+  picture: row.picture,
   instructions: row.instructions ?? "",
   permissions: row.permissions.filter(isScope) as AgentIdentity["permissions"],
   reach: Option.getOrElse(

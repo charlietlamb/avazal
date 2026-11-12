@@ -7,6 +7,8 @@ import {
   AgentIdentityId,
   IdentityDraft,
   IdentityPatch,
+  IdentityPicture,
+  PICTURES_PATH,
 } from "./identity";
 
 export class IdentityNotFound extends Schema.TaggedError<IdentityNotFound>()(
@@ -56,3 +58,9 @@ export class AgentIdentitiesApi extends HttpApiGroup.make("agentIdentities")
       .addError(IdentityNotFound)
   )
   .middleware(Authentication) {}
+
+export class AgentPicturesApi extends HttpApiGroup.make("agentPictures").add(
+  HttpApiEndpoint.get("render", `${PICTURES_PATH}/:picture`).setPath(
+    Schema.Struct({ picture: IdentityPicture })
+  )
+) {}

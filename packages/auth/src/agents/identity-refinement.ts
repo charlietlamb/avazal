@@ -2,6 +2,7 @@ import { narrowScopes } from "@avazal/schema/agents/agent-scopes";
 import { AgentIdentityId, personaOf } from "@avazal/schema/agents/identity";
 import type { Agent, Member } from "@avazal/schema/principal";
 import { Effect, Layer, Option, Schema } from "effect";
+import { AuthConfig } from "../config";
 import { AgentIdentities, findOwned } from "../repositories/agent-identities";
 import { AgentRefinement } from "./agent-refinement";
 
@@ -11,6 +12,7 @@ export const IdentityRefinementLive = Layer.effect(
   AgentRefinement,
   Effect.gen(function* () {
     const identities = yield* AgentIdentities;
+    const { url } = yield* AuthConfig;
     const refine = Effect.fn("IdentityRefinement.refine")(function* (
       member: Member,
       agent: Agent
@@ -29,7 +31,7 @@ export const IdentityRefinementLive = Layer.effect(
           (scopes): Agent => ({
             ...agent,
             scopes,
-            persona: personaOf(identity),
+            persona: personaOf(identity, url),
             reach: identity.reach,
             audience: identity.audience,
           })

@@ -564,6 +564,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "picture": {
+          "name": "picture",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "instructions": {
           "name": "instructions",
           "type": "bytea",

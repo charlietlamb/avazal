@@ -1,6 +1,7 @@
 import { MAX_INSTRUCTIONS } from "@avazal/schema/agents/identity";
 import { FieldShell } from "@avazal/ui/components/form/field-shell";
 import { Textarea } from "@avazal/ui/components/inputs/textarea";
+import { IdentityPictureField } from "@/components/settings/agents/identity-picture-field";
 import { handleFrom } from "@/settings/agents/identity-view";
 import type { IdentityForm } from "@/settings/agents/use-agent-identities";
 
@@ -57,12 +58,13 @@ export function IdentityPersonaFields({
           )}
         </form.AppField>
       </div>
+      <IdentityPictureField form={form} />
       <form.AppField name="avatarUrl" validators={{ onSubmit: httpsOrEmpty }}>
         {(field) => (
           <field.TextField
             autoComplete="off"
-            description="Shown next to its messages in Slack and Avazal."
-            label="Avatar image"
+            description="Optional. Replaces the picture."
+            label="Image link"
             placeholder="https://…"
             size="default"
           />

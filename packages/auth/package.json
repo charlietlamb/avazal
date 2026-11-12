@@ -10,6 +10,7 @@
     "./agents/agent-credentials": "./src/agents/agent-credentials.ts",
     "./agents/agent-refinement": "./src/agents/agent-refinement.ts",
     "./agents/identity-refinement": "./src/agents/identity-refinement.ts",
+    "./agents/pictures/render-picture": "./src/agents/pictures/render-picture.ts",
     "./config": "./src/config.ts",
     "./connections/chat-providers": "./src/connections/chat-providers.ts",
     "./connections/connections": "./src/connections/connections.ts",
@@ -42,9 +43,11 @@
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
+    "pngjs": "7.0.0",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/pngjs": "6.0.5",
     "typescript": "catalog:"
   }
 }

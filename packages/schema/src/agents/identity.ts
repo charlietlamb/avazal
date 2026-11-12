@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { ConversationId } from "../chat/ids";
+import { randomCrockford } from "../ids/make-id";
 import { AgentScopes } from "./agent-scopes";
 
 export const AgentIdentityId = Schema.TemplateLiteral("agid_", Schema.String)
@@ -21,6 +22,20 @@ export const IdentityName = Schema.Trim.pipe(
   Schema.minLength(1),
   Schema.maxLength(40)
 );
+
+const PICTURE_LENGTH = 12;
+
+export const IdentityPicture = Schema.String.pipe(
+  Schema.pattern(/^[0-9a-hjkmnp-tv-z]{12}$/)
+).annotations({ identifier: "IdentityPicture" });
+export type IdentityPicture = typeof IdentityPicture.Type;
+
+export const makePicture = randomCrockford(PICTURE_LENGTH);
+
+export const PICTURES_PATH = "/v1/agents/pictures";
+
+export const picturePath = (picture: IdentityPicture) =>
+  `${PICTURES_PATH}/${picture}`;
 
 export const Persona = Schema.Struct({
   name: Schema.String,
@@ -45,6 +60,7 @@ export const IdentityDraft = Schema.Struct({
   name: IdentityName,
   handle: IdentityHandle,
   avatarUrl: Schema.NullOr(Schema.String.pipe(Schema.startsWith("https://"))),
+  picture: Schema.optional(IdentityPicture),
   instructions: Schema.String.pipe(Schema.maxLength(MAX_INSTRUCTIONS)),
   permissions: AgentScopes,
   reach: IdentityReach,
@@ -56,6 +72,7 @@ export const IdentityPatch = Schema.Struct({
   name: Schema.optional(IdentityDraft.fields.name),
   handle: Schema.optional(IdentityDraft.fields.handle),
   avatarUrl: Schema.optional(IdentityDraft.fields.avatarUrl),
+  picture: IdentityDraft.fields.picture,
   instructions: Schema.optional(IdentityDraft.fields.instructions),
   permissions: Schema.optional(IdentityDraft.fields.permissions),
   reach: Schema.optional(IdentityDraft.fields.reach),
@@ -66,6 +83,7 @@ export type IdentityPatch = typeof IdentityPatch.Type;
 
 export const AgentIdentity = Schema.Struct({
   ...IdentityDraft.fields,
+  picture: IdentityPicture,
   id: AgentIdentityId,
   ownerUserId: Schema.String,
   enabled: Schema.Boolean,
@@ -74,10 +92,14 @@ export const AgentIdentity = Schema.Struct({
 });
 export type AgentIdentity = typeof AgentIdentity.Type;
 
-export const personaOf = (identity: AgentIdentity): Persona => ({
+export const personaOf = (
+  identity: AgentIdentity,
+  origin: string
+): Persona => ({
   name: identity.name,
   handle: identity.handle,
-  avatarUrl: identity.avatarUrl,
+  avatarUrl:
+    identity.avatarUrl ?? new URL(picturePath(identity.picture), origin).href,
   instructions: identity.instructions,
 });
 

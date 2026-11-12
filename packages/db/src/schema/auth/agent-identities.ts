@@ -20,6 +20,7 @@ export const agentIdentity = pgTable(
     name: text("name").notNull(),
     handle: text("handle").notNull(),
     avatarUrl: text("avatar_url"),
+    picture: text("picture").notNull(),
     instructions: sealed("instructions"),
     permissions: jsonb("permissions").$type<readonly string[]>().notNull(),
     reach: jsonb("reach").$type<unknown>().notNull(),

@@ -5,6 +5,7 @@ CREATE TABLE "agent_identities" (
 	"name" text NOT NULL,
 	"handle" text NOT NULL,
 	"avatar_url" text,
+	"picture" text NOT NULL,
 	"instructions" "bytea",
 	"permissions" jsonb NOT NULL,
 	"reach" jsonb NOT NULL,

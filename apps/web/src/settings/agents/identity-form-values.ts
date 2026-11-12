@@ -1,12 +1,14 @@
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
-import type {
-  AgentIdentity,
-  IdentityAudience,
-  IdentityDraft,
-  IdentityReach,
+import {
+  type AgentIdentity,
+  type IdentityAudience,
+  type IdentityDraft,
+  type IdentityReach,
+  makePicture,
 } from "@avazal/schema/agents/identity";
 import { DEFAULT_IDENTITY_SCOPES } from "@avazal/schema/agents/pick-identity";
 import type { ConversationId } from "@avazal/schema/chat/ids";
+import { Effect } from "effect";
 
 export interface IdentityFormValues {
   readonly audience: IdentityAudience;
@@ -17,6 +19,7 @@ export interface IdentityFormValues {
   readonly instructions: string;
   readonly name: string;
   readonly permissions: AgentScope[];
+  readonly picture: string;
   readonly reach: IdentityReach["_tag"];
 }
 
@@ -32,6 +35,7 @@ export const formValues = (
   instructions: identity?.instructions ?? "",
   name: identity?.name ?? "",
   permissions: [...(identity?.permissions ?? DEFAULT_IDENTITY_SCOPES)],
+  picture: identity?.picture ?? Effect.runSync(makePicture),
   reach: identity?.reach._tag ?? "Owner",
 });
 
@@ -54,6 +58,7 @@ export const toDraft = (
     instructions: values.instructions.trim(),
     name: values.name.trim(),
     permissions: values.permissions as IdentityDraft["permissions"],
+    picture: values.picture,
     reach: reachOf(values),
   };
 };

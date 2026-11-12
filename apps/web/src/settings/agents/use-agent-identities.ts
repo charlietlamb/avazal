@@ -5,6 +5,7 @@ import type {
 import { HandleTaken } from "@avazal/schema/agents/identity-api";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { apiErrorBody } from "@/lib/network/api";
 import {
@@ -76,8 +77,9 @@ export function useIdentityForm(
     onSettled: refresh,
     onSuccess: onSaved,
   });
+  const [defaultValues] = useState(() => formValues(identity));
   const form = useAppForm({
-    defaultValues: formValues(identity),
+    defaultValues,
     onSubmit: ({ value }) =>
       mutation.mutateAsync(value).then(
         () => undefined,

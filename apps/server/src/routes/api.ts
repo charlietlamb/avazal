@@ -11,6 +11,7 @@ import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
+import { AgentPicturesApiLive } from "./agents/pictures";
 import { AuthenticationLive } from "./authentication";
 import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
@@ -63,6 +64,7 @@ const GroupsLive = Layer.mergeAll(
   OrganizationApiLive,
   AgentKeysApiLive,
   AgentIdentitiesApiLive,
+  AgentPicturesApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   SchedulingApiLive,

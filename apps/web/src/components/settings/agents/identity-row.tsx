@@ -27,6 +27,7 @@ export function IdentityRow({
         avatarUrl={identity.avatarUrl}
         handle={identity.handle}
         name={identity.name}
+        picture={identity.picture}
       />
       <List.Content>
         <List.Title>{identity.name}</List.Title>

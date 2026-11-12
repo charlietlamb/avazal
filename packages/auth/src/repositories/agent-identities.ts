@@ -7,6 +7,7 @@ import {
   AgentIdentityId,
   type IdentityDraft,
   type IdentityPatch,
+  makePicture,
 } from "@avazal/schema/agents/identity";
 import {
   HandleTaken,
@@ -147,6 +148,7 @@ export const AgentIdentitiesLive = Layer.effect(
     ) {
       const id = yield* makeBrandedId(AgentIdentityId, "agid");
       const at = yield* now;
+      const picture = draft.picture ?? (yield* makePicture);
       const instructions = yield* sealInstructions(
         member.organizationId,
         id,
@@ -156,6 +158,7 @@ export const AgentIdentitiesLive = Layer.effect(
         db.insert(agentIdentity).values({
           ...draft,
           id,
+          picture,
           instructions,
           organizationId: member.organizationId,
           ownerUserId: member.userId,

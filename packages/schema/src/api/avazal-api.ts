@@ -1,6 +1,6 @@
 import { HttpApi } from "@effect/platform";
 import { AgentKeysApi } from "../agents/agent-keys";
-import { AgentIdentitiesApi } from "../agents/identity-api";
+import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
 import { BillingApi } from "../billing";
 import { CalendarApi } from "../calendar/api";
 import { SchedulingApi } from "../calendar/scheduling";
@@ -49,6 +49,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(OrganizationApi)
   .add(AgentKeysApi)
   .add(AgentIdentitiesApi)
+  .add(AgentPicturesApi)
   .add(BillingApi)
   .add(ChangeRequestsApi)
   .add(SchedulingApi)

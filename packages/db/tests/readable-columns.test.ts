@@ -26,6 +26,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_identities.name": "persona name, posted publicly to Slack",
   "agent_identities.handle": "persona handle, typed publicly in Slack",
   "agent_identities.avatar_url": "public persona avatar link",
+  "agent_identities.picture": "public generated picture code",
   "agent_identities.permissions": "scope names",
   "agent_identities.reach": "conversation ids",
   "agent_identities.audience": ENUM,
