@@ -21,7 +21,7 @@ export const mediaWorthWarming = (
     .slice(-limit)
     .toReversed();
 
-/* Loads the thumbnails a conversation opens on into the browser cache, newest first, so they paint with the messages. */
+/* Loads the images and video posters a conversation opens on into the browser cache, newest first, so they paint with the messages. */
 export const warmMedia = (
   workspaceId: ChatWorkspaceId,
   page: MessagePage,
@@ -31,7 +31,11 @@ export const warmMedia = (
     return;
   }
   for (const file of mediaWorthWarming(page, limit)) {
-    const source = fileUrl(workspaceId, file.id, "thumb");
+    const source = fileUrl(
+      workspaceId,
+      file.id,
+      isVideoFile(file) ? "thumb" : "full"
+    );
     if (warmed.has(source)) {
       continue;
     }

@@ -28,7 +28,6 @@ export function FileImage({
   overlay = null,
   preview = false,
   retry = false,
-  variant,
 }: {
   readonly className?: string;
   readonly file: ChatFile;
@@ -36,14 +35,9 @@ export function FileImage({
   readonly overlay?: ReactNode;
   readonly preview?: boolean;
   readonly retry?: boolean;
-  readonly variant: FileVariant;
 }) {
-  const href = useFileHref();
-  const sources = [
-    href(file, variant),
-    variant === "thumb" ? href(file, "full") : null,
-  ].filter((source) => source !== null);
-  const load = useImageLoad(sources);
+  const href = useFileHref()(file, "full");
+  const load = useImageLoad(href === null ? [] : [href]);
   const loading = useMediaLoading();
   const blurred =
     preview && file.preview !== undefined && file.preview !== null;
