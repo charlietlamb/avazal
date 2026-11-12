@@ -67,7 +67,7 @@ test("a thread opens beside the channel and takes a reply", async ({
   await expect(message(pane, reply)).toBeVisible();
   await page.reload();
   await expect(message(pane, reply)).toBeVisible();
-  await pane.getByRole("button", { name: "Close thread" }).click();
+  await pane.getByRole("button", { name: "Close pane" }).click();
   await expect(pane).toBeHidden();
   await expect(message(page, "Northwind signed page is live")).toBeVisible();
 });

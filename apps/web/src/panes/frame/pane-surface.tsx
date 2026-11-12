@@ -15,7 +15,7 @@ import {
 } from "@/panes/pane-context";
 import { paneRouterFor } from "@/panes/pane-routers";
 import { paneScope } from "@/panes/pane-scopes";
-import { isThreadHref, setPaneHref, useFocusedPane } from "@/panes/pane-store";
+import { setPaneHref, useFocusedPane } from "@/panes/pane-store";
 
 /* One card: the pane header over the app's own routes on the pane's private history. */
 export function PaneSurface({
@@ -51,8 +51,7 @@ export function PaneSurface({
         <PaneIdContext value={id}>
           <PaneHeaderContext value={header}>
             <RouterContextProvider router={router}>
-              {/* Thread and conversation headers carry the pane controls themselves. */}
-              {isThreadHref(href) || claimed ? null : <PaneHeader id={id} />}
+              {claimed ? null : <PaneHeader id={id} />}
               <div className="flex min-h-0 min-w-0 flex-1">
                 <Matches />
               </div>

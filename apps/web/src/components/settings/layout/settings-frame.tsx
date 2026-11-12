@@ -1,5 +1,4 @@
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
-import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { MailHomeContext } from "@/components/mail/shell/mail-link";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
@@ -8,34 +7,9 @@ import { SettingsContent } from "@/components/settings/layout/settings-content";
 import { SettingsSidebar } from "@/components/settings/layout/settings-sidebar";
 import { SettingsTabBar } from "@/components/settings/layout/settings-tab-bar";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
+import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
-import {
-  APP_SIDEBAR_STYLE,
-  PANEL_ALONE,
-  PANEL_SURFACE,
-} from "@/components/shell/app-sidebar-style";
-import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
-
-function SettingsPanel({ children }: { readonly children: ReactNode }) {
-  return <main className={cn(PANEL_SURFACE, PANEL_ALONE)}>{children}</main>;
-}
-
-function SettingsColumn({ children }: { readonly children: ReactNode }) {
-  const barHidden = useTabBarHidden();
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-1 flex-col pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2",
-        barHidden ? "pt-2" : "desktop:pt-(--titlebar-height) pt-1"
-      )}
-    >
-      <SettingsTabBar />
-      <SettingsPanel>
-        <SettingsContent>{children}</SettingsContent>
-      </SettingsPanel>
-    </div>
-  );
-}
+import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 
 export function SettingsFrame({
   children,
@@ -56,7 +30,9 @@ export function SettingsFrame({
         >
           <SettingsCommands>
             <SettingsSidebar now={now} page={page} user={user} />
-            <SettingsColumn>{children}</SettingsColumn>
+            <AppPanel bar={<SettingsTabBar />}>
+              <SettingsContent>{children}</SettingsContent>
+            </AppPanel>
           </SettingsCommands>
         </AppSidebarProvider>
       </MailUiProvider>

@@ -7,8 +7,9 @@ import { useTabView } from "@/components/tabs/tab-view";
 import { PaneMenu } from "@/panes/frame/pane-menu";
 import { closePane, usePaneTabs } from "@/panes/pane-store";
 
-/* Any header that is a pane's header is its drag handle (MP2·B). */
-export const PANE_DRAG = "cursor-grab select-none active:cursor-grabbing";
+/* Paper MP1 + MP2·B: whichever header a card shows is its 40px pane bar and drag handle. */
+export const PANE_BAR =
+  "h-10 cursor-grab select-none gap-1.5 pr-1.5 pl-2 active:cursor-grabbing";
 
 /* The pane's own back and forward, on its private history. */
 export function PaneNav() {
@@ -41,7 +42,7 @@ export function PaneNav() {
 export function PaneControls({ id }: { readonly id: string }) {
   const href = useRouterState({ select: (state) => state.location.href });
   return (
-    <>
+    <span className="ml-auto flex shrink-0 items-center">
       <PaneMenu href={href} id={id} />
       <IconButton
         aria-label="Close pane"
@@ -50,7 +51,7 @@ export function PaneControls({ id }: { readonly id: string }) {
       >
         <CloseIcon />
       </IconButton>
-    </>
+    </span>
   );
 }
 
@@ -62,8 +63,8 @@ export function PaneHeader({ id }: { readonly id: string }) {
   return (
     <header
       className={cn(
-        "flex h-10 shrink-0 items-center gap-1.5 border-border-subtle border-b pr-1.5 pl-2",
-        PANE_DRAG
+        "flex shrink-0 items-center border-border-subtle border-b",
+        PANE_BAR
       )}
       data-pane-drag={id}
     >

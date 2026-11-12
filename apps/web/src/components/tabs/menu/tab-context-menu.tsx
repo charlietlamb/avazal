@@ -74,7 +74,6 @@ export function TabContextMenu({
           <DropdownMenuShortcut>⌥Click</DropdownMenuShortcut>
         </DropdownMenuItem>
         <SplitItems
-          href={href(tab)}
           onSplit={(side) =>
             openTabInPane(
               tab.id,

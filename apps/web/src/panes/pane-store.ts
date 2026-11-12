@@ -15,7 +15,6 @@ import {
   MAIN_PANE,
   movePane as moveIn,
   newPane,
-  opensAsPane,
   type PaneDrop,
   PaneLayout,
   panesOf,
@@ -144,7 +143,7 @@ export const openPane = (href: string, drop?: PaneDrop): string | null => {
   const layout = layoutStore.get();
   const room = paneRoomOf(layout);
   const fits = drop?.kind === "stack" ? room !== "full" : room === "open";
-  if (!(opensAsPane(href) && fits)) {
+  if (!fits) {
     return null;
   }
   const pane = newPane(href);
@@ -306,7 +305,7 @@ watchTabMoves((from, to) => {
 });
 
 /* A chat thread; mail links carry `thread` too, but those are emails. */
-export const isThreadHref = (href: string) => {
+const isThreadHref = (href: string) => {
   const url = new URL(href, "http://pane");
   return (
     (url.pathname === "/chat" || url.pathname.startsWith("/chat/")) &&

@@ -1,5 +1,5 @@
 import { openTabInPane } from "@/panes/open-tab-in-pane";
-import { opensAsPane, type PaneDrop } from "@/panes/pane-layout";
+import type { PaneDrop } from "@/panes/pane-layout";
 import { openPane } from "@/panes/pane-store";
 
 export type DragSource =
@@ -50,7 +50,7 @@ export const sourceAt = (
     return null;
   }
   const url = new URL(link.href, window.location.href);
-  if (url.origin !== window.location.origin || !opensAsPane(url.pathname)) {
+  if (url.origin !== window.location.origin) {
     return null;
   }
   return {

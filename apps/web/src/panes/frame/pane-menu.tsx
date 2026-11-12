@@ -44,7 +44,7 @@ export function PaneMenu({
         <PaneGlyph />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" data-design="pane-menu">
-        <SplitItems href={href} onSplit={(side) => splitPane(id, side)} />
+        <SplitItems onSplit={(side) => splitPane(id, side)} />
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => toggleZoom(id)}>
           {zoomed ? "Restore layout" : "Zoom pane"}

@@ -2,7 +2,7 @@ import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { cn } from "@avazal/ui/lib/utils";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { PANE_DRAG, PaneControls, PaneNav } from "@/panes/frame/pane-header";
+import { PANE_BAR, PaneControls, PaneNav } from "@/panes/frame/pane-header";
 import { usePaneHeaderClaim } from "@/panes/pane-context";
 
 /* In a split pane this bar is the pane's header: one title row, not two. */
@@ -21,11 +21,7 @@ export function HomeHeader({
   return (
     <>
       <HeaderBar
-        className={cn(
-          "gap-2",
-          tabs && "border-b-0",
-          pane !== null && cn(PANE_DRAG, "gap-1.5 pr-1.5 pl-2")
-        )}
+        className={cn("gap-2", tabs && "border-b-0", pane !== null && PANE_BAR)}
         data-pane-drag={pane ?? undefined}
         size="pane"
       >

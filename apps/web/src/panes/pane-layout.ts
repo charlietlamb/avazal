@@ -46,18 +46,6 @@ const newId = (prefix: string) => `${prefix}_${crypto.randomUUID()}`;
 
 export const newPane = (href: string): Pane => ({ id: newId("pane"), href });
 
-/* Settings is window-level and the calendar week can't work at 280px, so they
-   only ever open in the main view. */
-const MAIN_ONLY = ["/settings", "/calendar"];
-const QUERY_OR_HASH = /[?#]/;
-
-export const opensAsPane = (href: string) => {
-  const path = href.split(QUERY_OR_HASH)[0] ?? "";
-  return !MAIN_ONLY.some(
-    (root) => path === root || path.startsWith(`${root}/`)
-  );
-};
-
 const MAIN_CARD: Pane = { id: MAIN_PANE, href: "" };
 
 export const holdsMain = (column: PaneColumn) =>

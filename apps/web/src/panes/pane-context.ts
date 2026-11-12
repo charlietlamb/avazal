@@ -32,8 +32,9 @@ export function usePaneHeaderSlot(id: string) {
 /* A surface whose own header carries the pane controls claims the card's
    header slot, so the card doesn't draw a second title row above it.
    Returns the card id when the caller draws the pane controls itself. */
-export function usePaneHeaderClaim() {
-  const header = use(PaneHeaderContext);
+export function usePaneHeaderClaim(enabled = true) {
+  const context = use(PaneHeaderContext);
+  const header = enabled ? context : null;
   /* Layout effect: the pane header goes before the first paint, not after. */
   useLayoutEffect(() => header?.claim(), [header]);
   return header?.id ?? null;

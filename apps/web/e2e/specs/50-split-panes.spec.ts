@@ -429,7 +429,7 @@ test("threads open in one pane on the right that the next thread reuses", async 
   await expect(threadPane(page)).not.toContainText(LOOKS_GOOD);
   await pause(page);
 
-  await threadPane(page).getByRole("button", { name: "Close thread" }).click();
+  await threadPane(page).getByRole("button", { name: "Close pane" }).click();
   await expect(panes(page)).toHaveCount(0);
   await pause(page, 1500);
 });
@@ -668,6 +668,35 @@ test("⌥-click on any in-app link opens a pane instead of downloading", async (
   ).toBeVisible();
   expect(page.url()).toBe(mainUrl);
   expect(downloads).toBe(0);
+});
+
+test("the calendar and settings open as panes like any other screen", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await page
+    .getByRole("navigation", { name: "Apps" })
+    .getByRole("link", { name: "Calendar" })
+    .click({ modifiers: ["Alt"] });
+  const calendar = pane(page, "Calendar");
+  await expect(calendar).toBeVisible();
+  await expect(calendar.getByRole("button", { name: "Today" })).toBeVisible();
+  await expect(calendar.locator("[data-pane-title]")).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath("calendar-pane.png") });
+
+  await page.goto("/settings/profile");
+  await expect(mainCard(page)).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Settings" })
+    .getByRole("link", { name: "Appearance" })
+    .click({ modifiers: ["Alt"] });
+  const settings = pane(page, "Settings");
+  await expect(settings).toBeVisible();
+  await expect(
+    settings.getByRole("combobox", { name: "Settings section" })
+  ).toBeVisible();
+  await expect(settings.locator('[data-slot="sidebar"]')).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("settings-pane.png") });
 });
 
 test("the sidebar stays collapsed across sections and reloads", async ({
