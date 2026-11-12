@@ -83,7 +83,6 @@ export function ConversationDetails({
       <DetailsHeader conversation={conversation} onClose={close} />
       <DetailsTabs
         memberCount={shown?.memberCount ?? members.data?.members.length ?? null}
-        session={session}
         tab={tab}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-1 [scrollbar-gutter:stable]">

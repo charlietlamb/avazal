@@ -5,6 +5,7 @@ import type {
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import {
   ChatOperations,
+  type ChatRole,
   type OperationAvailability,
 } from "@avazal/schema/chat/operations/operations";
 import { scopeSet } from "@avazal/schema/providers/oauth-scope";
@@ -14,6 +15,9 @@ const decodeOperations = Schema.decodeUnknownSync(ChatOperations);
 
 const unavailable: OperationAvailability = { _tag: "Unsupported" };
 const sessionRequired: OperationAvailability = { _tag: "SessionRequired" };
+
+const adminOnly = (role: ChatRole, reason: string): OperationAvailability =>
+  role === "admin" ? unavailable : { _tag: "Forbidden", reason };
 
 const oauth = (
   scopes: ReadonlySet<string>,
@@ -30,7 +34,9 @@ export const operationsOf = (account: {
   readonly status: ChatAccountStatus;
   readonly scope: string | null;
   readonly inviteKind?: ConversationKind;
+  readonly role?: ChatRole;
 }): ChatOperations => {
+  const role = account.role ?? "member";
   const scopes = scopeSet(account.scope);
   const base: ChatOperations = {
     profilePhoto: unavailable,
@@ -44,6 +50,11 @@ export const operationsOf = (account: {
     savedItems: unavailable,
     drafts: unavailable,
     appAction: unavailable,
+    makePrivate: unavailable,
+    channelApps: unavailable,
+    channelAutomations: unavailable,
+    postingPermissions: unavailable,
+    deleteChannel: unavailable,
   };
   if (account.provider === "sandbox") {
     return {
@@ -76,6 +87,14 @@ export const operationsOf = (account: {
     threads: sessionRequired,
     savedItems: sessionRequired,
     drafts: sessionRequired,
+    channelApps: sessionRequired,
+    channelAutomations: sessionRequired,
+    makePrivate:
+      role === "guest"
+        ? { _tag: "Forbidden", reason: "Guests can't make channels private" }
+        : sessionRequired,
+    postingPermissions: adminOnly(role, "Only admins can change this"),
+    deleteChannel: adminOnly(role, "Only admins can delete channels"),
   };
 };
 

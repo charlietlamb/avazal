@@ -25,7 +25,10 @@ import {
   toExternalId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
-import type { ChatOperation } from "@avazal/schema/chat/operations/operations";
+import type {
+  ChatOperation,
+  OperationAvailability,
+} from "@avazal/schema/chat/operations/operations";
 import type { Agent, Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { writeRejection } from "../../domain/write-rejection";
@@ -189,6 +192,18 @@ export const WriteContextLive = Layer.effect(
   })
 );
 
+const rejectionOf = (availability: OperationAvailability) => {
+  switch (availability._tag) {
+    case "MissingScope":
+      return `Reconnect Slack to grant ${availability.scopes.join(", ")}`;
+    case "Forbidden":
+    case "Unavailable":
+      return availability.reason;
+    default:
+      return "This action is not available for this account";
+  }
+};
+
 export const requireOperation = (
   writer: Writer,
   operation: ChatOperation,
@@ -204,10 +219,7 @@ export const requireOperation = (
     ? Effect.void
     : Effect.fail(
         new Rejected({
-          reason:
-            availability._tag === "MissingScope"
-              ? `Reconnect Slack to grant ${availability.scopes.join(", ")}`
-              : "This action is not available for this account",
+          reason: rejectionOf(availability),
         })
       );
 };

@@ -11,9 +11,17 @@ export const ChatOperation = Schema.Literal(
   "threads",
   "savedItems",
   "drafts",
-  "appAction"
+  "appAction",
+  "makePrivate",
+  "channelApps",
+  "channelAutomations",
+  "postingPermissions",
+  "deleteChannel"
 );
 export type ChatOperation = typeof ChatOperation.Type;
+
+export const ChatRole = Schema.Literal("admin", "member", "guest");
+export type ChatRole = typeof ChatRole.Type;
 
 export const OperationAvailability = Schema.Union(
   Schema.TaggedStruct("Available", {

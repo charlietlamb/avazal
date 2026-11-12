@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { cn } from "@avazal/ui/lib/utils";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
-import type { SlackSession } from "@/chat/channels/use-slack-mutation";
+import { forbiddenReason, useOperation } from "@/chat/data/use-operation";
 import { LockIcon } from "@/components/chat/chat-icons";
 import { ACTION_ROW } from "@/components/chat/details/action-row-class";
 import { LinkOutRow } from "@/components/chat/details/link-out-row";
@@ -10,14 +10,17 @@ const LABEL = "Change to a private channel";
 
 export function MakePrivateRow({
   conversation,
-  session,
 }: {
   readonly conversation: Conversation;
-  readonly session: SlackSession | null;
 }) {
-  if (session === null) {
+  const availability = useOperation("makePrivate");
+  if (availability._tag !== "Available") {
     return (
-      <LinkOutRow conversationId={conversation.id} icon={<LockIcon />}>
+      <LinkOutRow
+        blocked={forbiddenReason(availability)}
+        conversationId={conversation.id}
+        icon={<LockIcon />}
+      >
         {LABEL}
       </LinkOutRow>
     );

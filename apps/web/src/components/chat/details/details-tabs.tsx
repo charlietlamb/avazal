@@ -1,6 +1,6 @@
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { LightningIcon, RobotIcon } from "@phosphor-icons/react";
-import type { SlackSession } from "@/chat/channels/use-slack-mutation";
+import { useOperation } from "@/chat/data/use-operation";
 import type { DetailsTab } from "@/chat/view/chat-view";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { DetailsTabLink } from "@/components/chat/details/details-tab-link";
@@ -39,13 +39,12 @@ function SlackLinkOuts() {
 
 export function DetailsTabs({
   memberCount,
-  session,
   tab,
 }: {
   readonly memberCount: number | null;
-  readonly session: SlackSession | null;
   readonly tab: DetailsTab;
 }) {
+  const native = useOperation("channelApps")._tag === "Available";
   return (
     <Tabs
       aria-label="Conversation details"
@@ -65,7 +64,7 @@ export function DetailsTabs({
         label="Settings"
         tab="settings"
       />
-      {session === null ? <SlackLinkOuts /> : <SlackTabs tab={tab} />}
+      {native ? <SlackTabs tab={tab} /> : <SlackLinkOuts />}
     </Tabs>
   );
 }

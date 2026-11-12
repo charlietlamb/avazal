@@ -4,6 +4,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { postingLines } from "@/chat/channels/channel-admin";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
+import { forbiddenReason, useOperation } from "@/chat/data/use-operation";
 import { isChannel } from "@/chat/directory/chat-directory";
 import { ArchiveIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { ACTION_ROW } from "@/components/chat/details/action-row-class";
@@ -23,6 +24,8 @@ export function SettingsTab({
 }) {
   const { capabilities } = useChatDirectory();
   const channel = isChannel(conversation);
+  const postingBlocked = forbiddenReason(useOperation("postingPermissions"));
+  const deleteBlocked = forbiddenReason(useOperation("deleteChannel"));
   const change = (
     <LinkOutLabel
       className="shrink-0 font-medium text-ink-muted text-xs [&_svg]:size-2.5 [&_svg]:text-ink-faint"
@@ -41,7 +44,13 @@ export function SettingsTab({
               <List.Description key={line}>{line}</List.Description>
             ))}
           </List.Content>
-          {change}
+          {postingBlocked === null ? (
+            change
+          ) : (
+            <span className="shrink-0 text-ink-faint text-xs">
+              {postingBlocked}
+            </span>
+          )}
         </List.Row>
         {channel && capabilities?.huddles ? (
           <HuddlesRow
@@ -54,7 +63,7 @@ export function SettingsTab({
       {channel ? (
         <div className="flex flex-col pt-3 pb-4">
           {conversation.kind === "channel" ? (
-            <MakePrivateRow conversation={conversation} session={session} />
+            <MakePrivateRow conversation={conversation} />
           ) : null}
           {conversation.archived ? (
             <button
@@ -80,6 +89,7 @@ export function SettingsTab({
             </button>
           )}
           <LinkOutRow
+            blocked={deleteBlocked}
             conversationId={conversation.id}
             danger
             icon={<TrashIcon />}
