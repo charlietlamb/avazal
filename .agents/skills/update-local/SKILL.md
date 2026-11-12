@@ -22,7 +22,7 @@ Stop and report if the branch is not `main` or tracked files have changes. Don't
 
 ## Update
 
-Run in order and stop at the first failure. Use the background for `desktop:update`, which takes several minutes.
+Run in order and stop at the first failure. Use the background for `desktop:update`; a cold build takes about a minute and an incremental one a few seconds.
 
 ```bash
 git pull --ff-only origin main
