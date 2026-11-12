@@ -46,6 +46,9 @@ sudo -n security add-trusted-cert -d -r trustRoot -p codeSign -k "$keychain" "$w
 security find-identity -v -p codesigning "$keychain" | grep -Fq "\"$identity\""
 
 export CSC_NAME="$identity"
+if [[ "${NODE_OPTIONS:-}" != *max-old-space-size* ]]; then
+  export NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=8192"
+fi
 export AVAZAL_APPLICATIONS_DIR="$work/Applications"
 export AVAZAL_CACHE_DIR="$work/cache"
 export AVAZAL_API_URL="${AVAZAL_BENCH_API_URL:-http://127.0.0.1:3999}"
