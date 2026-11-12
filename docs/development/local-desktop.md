@@ -28,9 +28,10 @@ Check `curl -f http://127.0.0.1:3008/healthz/deep` for database and encryption h
 
 The updater keeps its build cache in `~/Library/Caches/Avazal/build`, keyed by content hashes of each step's tracked and untracked inputs:
 
-- The renderer rebuilds only when `apps/web`, `packages`, the root `package.json` or `bun.lock` change.
+- The renderer rebuilds only when `apps/web`, `packages`, the root `package.json` or `bun.lock` change. The React Compiler pass caches its output per file in `apps/web/node_modules/.cache/react-compiler`, so a rebuild after a small edit recompiles only the changed files.
 - Avazal and Avazal Dev each get their own Electron main/preload build, in parallel, because their API and web URLs are embedded at build time. They rebuild only when desktop sources or the variant's URLs change.
 - electron-builder runs only when packaging inputs change (`electron-builder.yml`, icons, entitlements, `after-pack.mjs`, `bun.lock`, the signing identity or Xcode). Its signed output is kept as a shell. Every update copies that shell, swaps in a new `app.asar` and renderer, rewrites the asar integrity hash and re-signs the outer bundle. The Electron frameworks and helpers keep electron-builder's signatures.
+- The cached shell passes `codesign --verify --deep --strict` once when it is built. Each install then checks the outer seal with `codesign --verify --strict`, which covers the swapped `app.asar` and renderer; the nested code is an unchanged clone of the verified shell.
 - Both apps are repacked, verified and installed concurrently.
 
 Delete `~/Library/Caches/Avazal/build` to force a full rebuild. `bash apps/desktop/scripts/package-local.sh` still runs the full electron-builder package for one variant.
@@ -39,4 +40,4 @@ Delete `~/Library/Caches/Avazal/build` to force a full rebuild. `bash apps/deskt
 
 Every run writes a Chrome trace to `~/Library/Caches/Avazal/traces` and prints each step's start and duration. Open the JSON in `https://ui.perfetto.dev`. Set `AVAZAL_TRACE` to choose the file.
 
-`bash apps/desktop/bench/update-local.sh` benchmarks the updater on a Mac against a throwaway signing identity, `Applications` folder and cache: a cold build, a no-op, a web edit, a main-process edit and another no-op, then launches each installed app. Run it on the Devbox with `node scripts/e2e/mac.ts --command "bash apps/desktop/bench/update-local.sh" --results apps/desktop/bench/results`.
+`bash apps/desktop/bench/update-local.sh` benchmarks the updater on a Mac against a throwaway signing identity, `Applications` folder and cache: a cold build, a no-op, a web edit, a main-process edit, reverting both edits and another no-op. After the cold build and the main-process edit it checks that a modified `app.asar` or renderer file fails verification and times two launches of each installed app to its first window. Run it on the Devbox with `node scripts/e2e/mac.ts --command "bash apps/desktop/bench/update-local.sh" --results apps/desktop/bench/results`.
