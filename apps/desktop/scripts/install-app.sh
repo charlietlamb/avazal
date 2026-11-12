@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+cd "$(dirname "$0")/.."
+source scripts/trace.sh
 source="$1"
 applications="$2"
 backup="$3"
 name=$(basename "$source")
-mkdir -p "$backup"
+mkdir -p "$backup" "$applications"
 stage=$(mktemp -d "$applications/.avazal-update.XXXXXX")
-cp -cR "$source" "$stage/$name" 2>/dev/null || ditto "$source" "$stage/$name"
-codesign --verify --deep --strict "$stage/$name"
+trap 'rm -rf "$stage"' EXIT
+span "stage:$name" mv "$source" "$stage/$name" 2>/dev/null || span "stage:$name" ditto "$source" "$stage/$name"
+span "verify:$name" codesign --verify --deep --strict "$stage/$name"
 if [[ -d "$applications/$name" ]]; then
   rm -rf "${backup:?}/$name"
   mv "$applications/$name" "$backup/$name"
@@ -17,4 +20,3 @@ if ! mv "$stage/$name" "$applications/$name"; then
   mv "$backup/$name" "$applications/$name"
   exit 1
 fi
-rmdir "$stage"

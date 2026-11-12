@@ -79,15 +79,20 @@ signatures() {
   for app in "Avazal" "Avazal Dev"; do
     codesign -dvvv --entitlements - --xml "$work/Applications/$app.app" 2>&1 | grep -v '^CDHash\|^Timestamp\|^Signed Time\|^Sealed Resources' >"$out/$1-$app.signature"
     codesign --verify --deep --strict "$work/Applications/$app.app"
+    codesign -dvvv --entitlements - --xml "$work/cache/build/"*"/shell/$app.app" 2>&1 | grep -v '^CDHash\|^Timestamp\|^Signed Time\|^Sealed Resources' >"$out/$1-$app.shell.signature"
+    diff "$out/$1-$app.shell.signature" "$out/$1-$app.signature" | grep -v 'CDHash\|CMSDigest\|^---\|^[0-9]' >>"$out/summary.txt" || true
     launch "$app"
   done
 }
+edited=(apps/web/src/lib/run-once.ts apps/desktop/src/main/marks.ts)
+for file in "${edited[@]}"; do cp "$file" "$work/$(basename "$file").bak"; done
+restore() {
+  for file in "${edited[@]}"; do cp "$work/$(basename "$file").bak" "$file"; done
+}
+trap 'restore; cleanup' EXIT
 edit() {
-  local file=$1 scenario=$2
-  cp "$file" "$work/edit.bak"
-  printf '\nexport const benchEdit%s = %s;\n' "$RANDOM" "$RANDOM" >>"$file"
-  run "$scenario" || { cp "$work/edit.bak" "$file"; return 1; }
-  cp "$work/edit.bak" "$file"
+  printf '\nexport const benchEdit%s = %s;\n' "$RANDOM" "$RANDOM" >>"$1"
+  run "$2"
 }
 
 run cold
@@ -96,8 +101,10 @@ run noop
 edit apps/web/src/lib/run-once.ts web-edit
 edit apps/desktop/src/main/marks.ts main-edit
 signatures main-edit
+restore
+run revert
 run noop-2
-for scenario in cold noop web-edit main-edit noop-2; do
+for scenario in cold noop web-edit main-edit revert noop-2; do
   {
     echo "== $scenario"
     sed -n '/^ *[0-9.]*s  /p' "$out/$scenario.log"
