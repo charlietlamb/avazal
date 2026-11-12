@@ -6,7 +6,6 @@ import {
 } from "@avazal/ui/components/overlays/popover";
 import {
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
@@ -18,6 +17,7 @@ import {
   EmojiPicker,
   PICKER_SURFACE,
 } from "@/components/chat/emoji/emoji-picker";
+import { EmojiTooltipContent } from "@/components/chat/emoji/emoji-tooltip-content";
 import { addReaction } from "@/components/chat/message/hover-bar/add-reaction";
 import { MessageContext } from "@/components/chat/message/message-context";
 import { reactionPill } from "@/components/chat/reactions/reaction-pill";
@@ -63,12 +63,11 @@ export function ReactionPills({
             <EmojiGlyph name={reaction.emoji} url={reaction.url} />
             <span className="tabular-nums">{reaction.count}</span>
           </TooltipTrigger>
-          <TooltipContent className="max-w-60 flex-col items-start gap-0.5 px-2.5 py-1.5">
-            <span>:{reaction.emoji}:</span>
-            <span className="font-semibold text-ink-muted">
+          <EmojiTooltipContent name={reaction.emoji} url={reaction.url}>
+            <span className="text-ink-muted">
               <Reactors me={me} reaction={reaction} />
             </span>
-          </TooltipContent>
+          </EmojiTooltipContent>
         </Tooltip>
       ))}
       {live ? (
