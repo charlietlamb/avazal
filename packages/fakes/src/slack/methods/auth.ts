@@ -2,6 +2,7 @@ import { exchangeCode } from "../consent";
 import { bearerOf, flagParam, SlackError } from "../http/params";
 import { teamJson } from "../messages/render";
 import { tokensRevoked } from "../workspace/lifecycle";
+import { addUser } from "../workspace/setup";
 import { issueToken, nextSequence } from "../workspace/workspace-state";
 import { type MethodFamily, userMethod } from "./method";
 
@@ -43,6 +44,17 @@ export const authMethods: MethodFamily = {
     run: ({ state, request, params }) => {
       const grant = exchangeCode(state.consent, state.config, request, params);
       const { team } = state.workspace;
+      if (
+        grant.botScopes.length > 0 &&
+        !state.workspace.users.has(FAKE_BOT_USER)
+      ) {
+        addUser(state.workspace, {
+          id: FAKE_BOT_USER,
+          name: "avazal",
+          realName: "Avazal",
+          isBot: true,
+        });
+      }
       const bot =
         grant.botScopes.length === 0
           ? {}

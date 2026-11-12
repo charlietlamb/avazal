@@ -12,15 +12,16 @@ import {
   Stream,
 } from "effect";
 import {
+  decodeInboxCursor,
+  encodeInboxCursor,
+  type InboxCursor,
+  remember,
+} from "../domain/agents/inbox-cursor";
+import {
   heardFrom,
   type InboxTarget,
   promptOf,
 } from "../domain/agents/prompt-of";
-import {
-  decodeNoticeCursor,
-  encodeNoticeCursor,
-  type NoticeCursor,
-} from "../domain/notices/notice-cursor";
 import { ChatEvents } from "../repositories/chat-events";
 import type { Viewer } from "../repositories/db/viewer";
 import type { NoticeMessage } from "../repositories/notices/notice-messages";
@@ -42,7 +43,7 @@ export class AgentInbox extends Context.Tag("@avazal/chat/AgentInbox")<
   AgentInboxShape
 >() {}
 
-const seqOf = (cursor: Option.Option<NoticeCursor>, viewer: Viewer) =>
+const seqOf = (cursor: Option.Option<InboxCursor>, viewer: Viewer) =>
   Option.match(cursor, {
     onNone: () => viewer.workspace.eventSeq,
     onSome: (at) => at.seqs[viewer.workspace.id] ?? viewer.workspace.eventSeq,
@@ -75,7 +76,8 @@ export const AgentInboxLive = Layer.effect(
       session: Session,
       target: InboxTarget,
       viewer: Viewer,
-      after: number
+      after: number,
+      seen: ReadonlySet<string>
     ) =>
       Effect.gen(function* () {
         const { found, last } = yield* eventsAfter(
@@ -94,9 +96,9 @@ export const AgentInboxLive = Layer.effect(
           const text = heard
             ? promptOf(item.message, item.facts.text, target)
             : null;
-          return text === null
-            ? []
-            : [toPrompt(viewer.workspace.id, item, text)];
+          const prompt =
+            text === null ? null : toPrompt(viewer.workspace.id, item, text);
+          return prompt === null || seen.has(prompt.id) ? [] : [prompt];
         });
         return { workspaceId: viewer.workspace.id, prompts, last };
       });
@@ -104,19 +106,31 @@ export const AgentInboxLive = Layer.effect(
     const scan = (
       session: Session,
       target: InboxTarget,
-      cursor: Option.Option<NoticeCursor>
+      cursor: Option.Option<InboxCursor>
     ) =>
       Effect.gen(function* () {
         const viewers = yield* reads.viewers(session);
+        const seen = Option.match(cursor, {
+          onNone: () => [],
+          onSome: (at) => at.seen,
+        });
+        const known = new Set(seen);
         const pages = yield* Effect.forEach(viewers, (viewer) =>
-          promptsIn(session, target, viewer, seqOf(cursor, viewer))
+          promptsIn(session, target, viewer, seqOf(cursor, viewer), known)
         );
         const seqs = Object.fromEntries(
           pages.map((page) => [page.workspaceId, page.last])
         );
+        const prompts = pages.flatMap((page) => page.prompts);
         return {
-          prompts: pages.flatMap((page) => page.prompts),
-          cursor: { since: 0, remindersAt: 0, seqs },
+          prompts,
+          cursor: {
+            seqs,
+            seen: remember(
+              seen,
+              prompts.map((prompt) => prompt.id)
+            ),
+          },
         };
       });
 
@@ -127,13 +141,13 @@ export const AgentInboxLive = Layer.effect(
       wait: Duration.Duration
     ) {
       const signals = yield* hints.subscribe(session.organizationId);
-      const first = yield* scan(session, target, decodeNoticeCursor(cursor));
+      const first = yield* scan(session, target, decodeInboxCursor(cursor));
       if (first.prompts.length > 0) {
-        return { ...first, cursor: encodeNoticeCursor(first.cursor) };
+        return { ...first, cursor: encodeInboxCursor(first.cursor) };
       }
       yield* Stream.runHead(signals).pipe(Effect.timeoutOption(wait));
       const later = yield* scan(session, target, Option.some(first.cursor));
-      return { ...later, cursor: encodeNoticeCursor(later.cursor) };
+      return { ...later, cursor: encodeInboxCursor(later.cursor) };
     });
 
     return AgentInbox.of({ next });

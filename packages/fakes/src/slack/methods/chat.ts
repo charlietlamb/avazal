@@ -14,7 +14,11 @@ import {
 } from "../messages/messages";
 import { changeReaction } from "../messages/reactions";
 import { answerMentions } from "../workspace/agents";
-import { joinedConversation } from "../workspace/workspace-state";
+import {
+  joinedConversation,
+  visibleConversation,
+  type WorkspaceState,
+} from "../workspace/workspace-state";
 import {
   type Caller,
   type MethodContext,
@@ -22,6 +26,11 @@ import {
   userMethod,
 } from "./method";
 import { blocksParam } from "./writes";
+
+const postsPublicly = (workspace: WorkspaceState, caller: Caller) =>
+  caller.appId !== undefined &&
+  (workspace.tokens.get(caller.token)?.scopes.includes("chat:write.public") ??
+    false);
 
 const appAuthor = (appId: string, userId: string, params: Params) => {
   const username = textParam(params, "username");
@@ -84,11 +93,17 @@ export const chatMethods: MethodFamily = {
         message: comment,
       };
     }
-    const conversation = joinedConversation(
-      state.workspace,
-      requiredParam(params, "channel"),
-      caller.userId
-    );
+    const conversation = postsPublicly(state.workspace, caller)
+      ? visibleConversation(
+          state.workspace,
+          requiredParam(params, "channel"),
+          caller.userId
+        )
+      : joinedConversation(
+          state.workspace,
+          requiredParam(params, "channel"),
+          caller.userId
+        );
     const text = textParam(params, "text") ?? "";
     const blocks = blocksParam(params);
     if (text === "" && blocks === undefined) {
