@@ -217,6 +217,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@types/node": "catalog:",
         "@types/pngjs": "6.0.5",
         "typescript": "catalog:",
       },
