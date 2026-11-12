@@ -597,6 +597,18 @@ test("split right and split down open the same place beside or under a pane", as
   expect(topBox?.y ?? 0).toBeLessThan(bottomBox?.y ?? 0);
   expect(Math.abs((topBox?.x ?? 0) - (bottomBox?.x ?? 0))).toBeLessThan(2);
   expect(await titles(page)).toEqual(["eng", "eng"]);
+  const actionsGap = await top
+    ?.getByRole("button", { name: "Pane actions" })
+    .evaluate((button) => {
+      const controls = button.parentElement;
+      const before = controls?.previousElementSibling;
+      return (
+        (controls?.getBoundingClientRect().left ?? 0) -
+        (before?.getBoundingClientRect().right ?? 0)
+      );
+    });
+  expect(actionsGap ?? 0).toBeLessThan(16);
+  await page.screenshot({ path: test.info().outputPath("split-down.png") });
   await pause(page);
 
   await page

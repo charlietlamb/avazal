@@ -42,7 +42,7 @@ export function PaneNav() {
 export function PaneControls({ id }: { readonly id: string }) {
   const href = useRouterState({ select: (state) => state.location.href });
   return (
-    <span className="ml-auto flex shrink-0 items-center">
+    <span className="flex shrink-0 items-center">
       <PaneMenu href={href} id={id} />
       <IconButton
         aria-label="Close pane"
