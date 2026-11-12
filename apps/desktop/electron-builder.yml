@@ -13,6 +13,8 @@ extraResources:
       - "**/*"
       - "!dev/**"
       - "!**/*.map"
+  - from: ../cli/dist/avazal-${arch}
+    to: bin/avazal
 asar: true
 npmRebuild: false
 protocols:

@@ -1,6 +1,6 @@
 import { Config } from "effect";
 
-export const CliUrl = Config.string("AVAZAL_URL").pipe(
+const CliUrl = Config.string("AVAZAL_URL").pipe(
   Config.withDefault("https://api.avazal.com")
 );
 

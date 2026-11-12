@@ -1,4 +1,3 @@
-export const LOCAL_MCP_PORT = 29_981;
 const LOOPBACK_HOSTS = ["127.0.0.1", "localhost"];
 const FALLBACK_CLIENT = "mcp";
 

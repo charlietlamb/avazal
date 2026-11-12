@@ -23,6 +23,7 @@
       },
       "dependencies": {
         "@avazal/schema": "workspace:*",
+        "@modelcontextprotocol/sdk": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {

@@ -1,0 +1,97 @@
+import { describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { makeAgentConfigs } from "./agent-configs";
+
+const CLI = { command: "/Apps/Avazal.app/bin/avazal", args: [] };
+
+const home = () => mkdtemp(join(tmpdir(), "agent-configs-"));
+
+describe("makeAgentConfigs", () => {
+  test("nothing is added in an empty home", async () => {
+    const configs = makeAgentConfigs(CLI, await home());
+    expect(await configs.status()).toEqual([
+      { agent: "claude-code", added: false },
+      { agent: "codex", added: false },
+      { agent: "cursor", added: false },
+    ]);
+  });
+
+  test("Claude Code keeps its other settings", async () => {
+    const dir = await home();
+    const file = join(dir, ".claude.json");
+    await writeFile(
+      file,
+      JSON.stringify({ theme: "dark", mcpServers: { paper: { type: "http" } } })
+    );
+    const configs = makeAgentConfigs(CLI, dir);
+    await configs.add("claude-code");
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual({
+      theme: "dark",
+      mcpServers: {
+        paper: { type: "http" },
+        avazal: {
+          type: "stdio",
+          command: CLI.command,
+          args: ["mcp", "--client", "claude-code"],
+          env: {},
+        },
+      },
+    });
+    expect((await configs.status())[0]).toEqual({
+      agent: "claude-code",
+      added: true,
+    });
+  });
+
+  test("Cursor's file is created when missing", async () => {
+    const dir = await home();
+    await makeAgentConfigs(CLI, dir).add("cursor");
+    expect(
+      JSON.parse(await readFile(join(dir, ".cursor", "mcp.json"), "utf8"))
+    ).toEqual({
+      mcpServers: {
+        avazal: { command: CLI.command, args: ["mcp", "--client", "cursor"] },
+      },
+    });
+  });
+
+  test("Codex replaces only its own section", async () => {
+    const dir = await home();
+    process.env.CODEX_HOME = join(dir, ".codex");
+    await mkdir(process.env.CODEX_HOME);
+    const file = join(process.env.CODEX_HOME, "config.toml");
+    await writeFile(
+      file,
+      [
+        'model = "o3"',
+        "",
+        "[mcp_servers.avazal]",
+        'command = "old"',
+        "",
+        "[mcp_servers.avazal.env]",
+        'A = "1"',
+        "",
+        "[mcp_servers.paper]",
+        'command = "paper"',
+        "",
+      ].join("\n")
+    );
+    await makeAgentConfigs(CLI, dir).add("codex");
+    expect(await readFile(file, "utf8")).toBe(
+      [
+        'model = "o3"',
+        "",
+        "[mcp_servers.paper]",
+        'command = "paper"',
+        "",
+        "[mcp_servers.avazal]",
+        `command = "${CLI.command}"`,
+        'args = ["mcp", "--client", "codex"]',
+        "",
+      ].join("\n")
+    );
+    delete process.env.CODEX_HOME;
+  });
+});
