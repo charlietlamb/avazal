@@ -25,7 +25,7 @@ export function ThreadPart({
     case "Steps":
       return <StepsPart part={part} />;
     case "Question":
-      return <QuestionPart part={part} runId={run.id} />;
+      return <QuestionPart part={part} run={run} />;
     case "PullRequest":
       return <PullRequestPart part={part} />;
     default:

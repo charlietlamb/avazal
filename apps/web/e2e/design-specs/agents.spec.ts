@@ -62,7 +62,39 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("button", { name: STEPS }).first()
     ).toContainText("Worked for");
-    await expect(page.getByPlaceholder("This run has ended")).toBeVisible();
+    await expect(page.getByPlaceholder("This run has finished")).toBeVisible();
     await page.screenshot({ path: info.outputPath(`done-${theme}.png`) });
+  });
+
+  test(`cancelled: cancelling locks the composer · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "needs-you", theme);
+    await page.getByRole("button", { name: "Run actions" }).click();
+    await page.getByRole("menuitem", { name: "Cancel run" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cancel run" })
+      .click();
+    await expect(page.getByPlaceholder("This run was cancelled")).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Message the agent" })
+    ).toBeDisabled();
+    await page.getByRole("button", { name: "Run actions" }).click();
+    await expect(
+      page.getByRole("menuitem", { name: "Cancel run" })
+    ).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    const card = page.getByRole("region", { name: "Question" });
+    await expect(card).toContainText("Not answered");
+    await page.keyboard.press("1");
+    await expect(card.getByRole("button", { pressed: true })).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("list", { name: "Needs you" })
+        .getByText("Fix invite email matching")
+    ).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`cancelled-${theme}.png`) });
   });
 }
