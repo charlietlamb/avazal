@@ -35,8 +35,20 @@ export const OperationAvailability = Schema.Union(
 );
 export type OperationAvailability = typeof OperationAvailability.Type;
 
-export const ChatOperations = Schema.Record({
-  key: ChatOperation,
-  value: OperationAvailability,
-});
+const unsupported = (): OperationAvailability => ({ _tag: "Unsupported" });
+
+/* Operations an older API doesn't list yet decode as Unsupported, so a newer web build keeps working. */
+export const ChatOperations = Schema.Struct(
+  Object.fromEntries(
+    ChatOperation.literals.map((operation) => [
+      operation,
+      Schema.optionalWith(OperationAvailability, { default: unsupported }),
+    ])
+  ) as {
+    readonly [K in ChatOperation]: Schema.optionalWith<
+      typeof OperationAvailability,
+      { default: typeof unsupported }
+    >;
+  }
+);
 export type ChatOperations = typeof ChatOperations.Type;
