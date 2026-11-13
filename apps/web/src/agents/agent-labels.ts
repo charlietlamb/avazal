@@ -23,3 +23,6 @@ export const keyOwner = (credential: CredentialView | undefined) => {
   }
   return credential.mine ? "your key" : "team key";
 };
+
+export const isUsable = (credential: CredentialView) =>
+  credential.status === "ok";

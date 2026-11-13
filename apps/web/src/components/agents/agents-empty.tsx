@@ -32,7 +32,7 @@ export function AgentsEmpty({
         ) : (
           <Link
             className={buttonVariants({ size: "sm", variant: "soft" })}
-            to="/settings/agents"
+            to="/settings/coding-agents"
           >
             Connect an agent
           </Link>

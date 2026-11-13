@@ -100,6 +100,12 @@ const SETTINGS_GROUPS = [
     label: "Agents",
     items: [
       {
+        id: "coding-agents",
+        label: "Coding agents",
+        command: "Connect Devin, Capy or Claude",
+        to: "/settings/coding-agents",
+      },
+      {
         id: "agents",
         label: "Identities",
         command: "Manage agent identities and personas",

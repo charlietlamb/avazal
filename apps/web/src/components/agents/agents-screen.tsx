@@ -4,6 +4,7 @@ import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { isUsable } from "@/agents/agent-labels";
 import { credentialsQuery, runsQuery } from "@/agents/agents-queries";
 import { CONNECTABLE } from "@/chat/connect/provider-display";
 import { AgentsEmpty } from "@/components/agents/agents-empty";
@@ -44,9 +45,10 @@ export function AgentsScreen({
     () => !inPane && matchMedia(WIDE).matches
   );
   const [newRun, setNewRun] = useState(false);
+  const ready = credentials.some(isUsable);
   const openNewRun = () => setNewRun(true);
   useEnsureTab(AGENTS_HOME_TAB, openInNewTab);
-  useShortcut("n", { onTrigger: openNewRun });
+  useShortcut("n", { disabled: !ready, onTrigger: openNewRun });
   return (
     <MailUiProvider>
       <SettingsCommands>
@@ -64,6 +66,7 @@ export function AgentsScreen({
                 provider={CONNECTABLE}
               />
               <AgentsSidebar
+                canStart={ready}
                 onNewRun={openNewRun}
                 onSelect={onSelect}
                 runs={runs}
@@ -86,10 +89,7 @@ export function AgentsScreen({
             overlay={<PanelToaster />}
           >
             {selectedId === null ? (
-              <AgentsEmpty
-                connected={credentials.length > 0}
-                onNewRun={openNewRun}
-              />
+              <AgentsEmpty connected={ready} onNewRun={openNewRun} />
             ) : (
               <RunPanel
                 credentials={credentials}

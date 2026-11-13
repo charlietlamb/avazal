@@ -3,6 +3,7 @@ import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
+import { isUsable } from "@/agents/agent-labels";
 import { startRun } from "@/agents/agents-api";
 import { runKeys } from "@/agents/agents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -45,7 +46,7 @@ export function useNewRunForm({
   readonly source: RunSource;
 }) {
   const queryClient = useQueryClient();
-  const usable = credentials.filter((credential) => credential.status === "ok");
+  const usable = credentials.filter(isUsable);
   const mutation = useMutation({
     mutationFn: startRun,
     meta: INLINE_ERRORS,

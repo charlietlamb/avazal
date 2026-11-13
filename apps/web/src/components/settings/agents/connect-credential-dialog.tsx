@@ -5,7 +5,7 @@ import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
 import { useConnectForm } from "@/agents/use-credential-actions";
-import { AgentLabel } from "@/components/agents/agent-mark";
+import { AgentLabel, AgentMark } from "@/components/agents/agent-mark";
 
 const LISTED: readonly HarnessId[] = ["capy", "devin", "claude"];
 
@@ -62,6 +62,19 @@ function ConnectForm({ onClose }: { readonly onClose: () => void }) {
         submit();
       }}
     >
+      <DialogFrame.Header>
+        <AgentMark harness={harness} size={32} />
+        <DialogFrame.Heading>
+          <DialogFrame.Title>
+            Connect {HARNESS_INFO[harness].name}
+          </DialogFrame.Title>
+          <DialogFrame.Description>
+            Avazal checks the key with {HARNESS_INFO[harness].name}, then stores
+            it encrypted.
+          </DialogFrame.Description>
+        </DialogFrame.Heading>
+        <DialogFrame.Close />
+      </DialogFrame.Header>
       <form.AppField name="harness">
         {(field) => (
           <field.SelectField label="Agent" options={options} size="default" />
@@ -130,16 +143,6 @@ export function ConnectCredentialDialog({
       open={open}
       width="form"
     >
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>Connect a coding agent</DialogFrame.Title>
-          <DialogFrame.Description>
-            Pick the agent, then paste its API key. Avazal checks it before
-            starting runs for you.
-          </DialogFrame.Description>
-        </DialogFrame.Heading>
-        <DialogFrame.Close />
-      </DialogFrame.Header>
       {open ? <ConnectForm onClose={onClose} /> : null}
     </DialogFrame>
   );
