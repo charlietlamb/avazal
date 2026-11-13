@@ -1,5 +1,5 @@
 import type { AgentFailure } from "@avazal/schema/agents/runs/errors";
-import { Data, Duration, Effect, Option } from "effect";
+import { Data, Duration, Effect, Option, Schedule } from "effect";
 
 export class HarnessError extends Data.TaggedError("HarnessError")<{
   readonly reason: AgentFailure;
@@ -13,8 +13,17 @@ export const harnessError = (
   retryAfter: Option.Option<Duration.Duration> = Option.none()
 ) => new HarnessError({ reason, message, retryAfter });
 
-const retryAfterOf = (header: string | undefined) => {
+const LONGEST_WAIT = Duration.minutes(2);
+
+const secondsOf = (header: string) => {
   const seconds = Number(header);
+  return Number.isNaN(seconds)
+    ? (Date.parse(header) - Date.now()) / 1000
+    : seconds;
+};
+
+const retryAfterOf = (header: string | undefined) => {
+  const seconds = header === undefined ? Number.NaN : secondsOf(header);
   return Number.isFinite(seconds) && seconds > 0
     ? Option.some(Duration.seconds(Math.ceil(seconds)))
     : Option.none();
@@ -43,6 +52,15 @@ export const statusError = (
 
 export const isRetryable = (error: HarnessError) =>
   error.reason === "unavailable" || error.reason === "rate_limited";
+
+export const vendorWait = Schedule.identity<HarnessError>().pipe(
+  Schedule.modifyDelay((error) =>
+    Option.match(error.retryAfter, {
+      onNone: () => Duration.zero,
+      onSome: (wait) => Duration.min(wait, LONGEST_WAIT),
+    })
+  )
+);
 
 export const unlessHidden = <A>(
   effect: Effect.Effect<A, HarnessError>

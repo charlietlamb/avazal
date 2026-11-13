@@ -2,12 +2,18 @@ import { parseSse, type SseFrame, sseBlocks } from "@avazal/schema/http/sse";
 import type { HttpClientRequest } from "@effect/platform";
 import { type Duration, Effect, Option, Ref, Schedule, Stream } from "effect";
 import type { Framed } from "./harness";
-import { HarnessError, harnessError, isRetryable } from "./harness-error";
+import {
+  HarnessError,
+  harnessError,
+  isRetryable,
+  vendorWait,
+} from "./harness-error";
 import type { VendorHttp } from "./vendor-http";
 
 const RECONNECT = Schedule.exponential("1 second").pipe(
   Schedule.union(Schedule.spaced("30 seconds")),
   Schedule.jittered,
+  Schedule.intersect(vendorWait),
   Schedule.whileInput(isRetryable)
 );
 

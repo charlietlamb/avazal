@@ -185,6 +185,7 @@ export const RunStoreLive = Layer.effect(
           if (locked === undefined) {
             return [];
           }
+          let state = stateOf(locked);
           const keys = candidates.flatMap(({ key }) =>
             key === null ? [] : [key]
           );
@@ -215,6 +216,15 @@ export const RunStoreLive = Layer.effect(
               const duplicate = seen.has(candidate.key);
               seen.add(candidate.key);
               return !duplicate;
+            })
+            .filter(({ candidate: { event, key } }) => {
+              if (event._tag !== "StateChanged") {
+                return true;
+              }
+              const next = nextState(state, [event]);
+              const changed = next !== state;
+              state = next;
+              return changed || key !== null;
             });
           const envelopes: Envelope[] = fresh.map(({ candidate }, index) => ({
             runId: row.id as AgentRunId,
