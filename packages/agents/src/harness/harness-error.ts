@@ -30,7 +30,7 @@ const retryAfterOf = (header: string | undefined) => {
 };
 
 const reasonOf = (status: number): AgentFailure => {
-  if (status === 401 || status === 403) {
+  if (status === 401) {
     return "unauthorized";
   }
   if (status === 429) {

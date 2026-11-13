@@ -24,7 +24,7 @@ const STATES: ReadonlyMap<string, RunState> = new Map([
 
 const FAILURES: ReadonlyMap<string, AgentFailure> = new Map([
   ["unauthorized", "unauthorized"],
-  ["forbidden", "unauthorized"],
+  ["forbidden", "rejected"],
   ["rate_limited", "rate_limited"],
   ["not_found", "rejected"],
   ["invalid_request", "rejected"],

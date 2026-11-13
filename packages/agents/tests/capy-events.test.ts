@@ -98,7 +98,7 @@ describe("capy decoder, on the documented stream", () => {
       'event: error\ndata: {"code":"forbidden","message":"no access"}\n\nevent: future\ndata: {}'
     );
     expect(error).toBeInstanceOf(HarnessError);
-    expect(error instanceof HarnessError && error.reason).toBe("unauthorized");
+    expect(error instanceof HarnessError && error.reason).toBe("rejected");
     expect(unknown).toEqual([]);
   });
 });

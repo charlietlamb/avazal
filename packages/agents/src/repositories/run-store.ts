@@ -1,7 +1,11 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentRun, agentRunEvent } from "@avazal/db/schema";
-import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
+import {
+  type Envelope,
+  FINAL_STATES,
+  type RunEvent,
+} from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { makeId } from "@avazal/schema/ids/make-id";
@@ -15,6 +19,7 @@ import {
   inArray,
   isNull,
   lt,
+  notInArray,
   or,
   type SQL,
   sql,
@@ -393,7 +398,12 @@ export const RunStoreLive = Layer.effect(
           db
             .update(agentRun)
             .set({ watch: true, leaseUntil: null, leaseOwner: null })
-            .where(eq(agentRun.id, runId))
+            .where(
+              and(
+                eq(agentRun.id, runId),
+                notInArray(agentRun.state, [...FINAL_STATES])
+              )
+            )
         ).pipe(Effect.asVoid, Effect.withSpan("RunStore.wake")),
       claim,
       renew: (runId, owner, lease) =>
