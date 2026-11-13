@@ -12,7 +12,11 @@ const MARK: Readonly<
   fake: { initial: "S" },
 };
 
-const RADIUS = { 16: "rounded-xs", 20: "rounded-sm" } as const;
+const RADIUS = {
+  16: "rounded-xs",
+  20: "rounded-sm",
+  32: "rounded-md",
+} as const;
 
 export function AgentMark({
   className,
