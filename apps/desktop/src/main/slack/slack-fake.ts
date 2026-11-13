@@ -18,6 +18,7 @@ import { ImportApi } from "./import/import-api";
 import { ImportRejected } from "./import/import-api-errors";
 import {
   type FakeWorkspace,
+  type Method,
   ok,
   slackError,
   workspaceMethods,
@@ -397,6 +398,79 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     });
   };
 
+  const methods: Readonly<Record<string, Method>> = {
+    "auth.test": () =>
+      ok({
+        user_id: memberId,
+        team_id: teamId,
+        ...(options.enterpriseId === undefined
+          ? {}
+          : { enterprise_id: options.enterpriseId }),
+      }),
+    "rtm.connect": () =>
+      ok({ url: "wss://slack.test/live", self: { id: memberId } }),
+    "client.counts": () =>
+      ok({
+        channels: [...channels.values()].map((channel) => ({
+          id: channel.id,
+          latest: channel.messages[0] ?? "0000000000.000000",
+          has_unreads: channel.unread === true,
+        })),
+      }),
+    "chat.postMessage": (params) => postMessage(params),
+    "conversations.history": (params) => history(params),
+    "conversations.replies": (params) => replies(params),
+    "lists.views.create": () => ok({ id: "View0NEW" }),
+    "lists.views.update": (params) =>
+      params.id?.startsWith("View") === true
+        ? ok({})
+        : slackError("invalid_view"),
+    "users.prefs.get": () =>
+      options.prefs === undefined
+        ? slackError("unknown_method")
+        : ok({ prefs: options.prefs }),
+    "users.list": () => ok({ members: options.users ?? [] }),
+    "stars.list": () =>
+      ok({
+        items: (options.stars ?? []).map((channel) => ({
+          type: "channel",
+          channel,
+        })),
+      }),
+    "users.channelSections.list": () =>
+      ok({
+        channel_sections: options.sections ?? [],
+        last_updated: 1_800_000_000,
+      }),
+    "users.prefs.setNotifications": (params) => setNotifications(params),
+    "subscriptions.thread.add": (params) => subscribe(params, true),
+    "subscriptions.thread.remove": (params) => subscribe(params, false),
+    "saved.add": (params) => savedAdd(params),
+    "saved.update": (params) => savedUpdate(params),
+    "saved.delete": (params) => {
+      saved.delete(savedKey(params));
+      return ok({});
+    },
+    "saved.list": (params) => savedList(params),
+    "drafts.list": () =>
+      ok({
+        drafts: [...drafts.values()].map(draftWire),
+        files: [],
+        has_more: false,
+      }),
+    "drafts.create": (params) => draftCreate(params),
+    "drafts.update": (params) => draftUpdate(params),
+    "drafts.delete": (params) => draftDelete(params),
+    "subscriptions.thread.getTimestamps": () =>
+      ok({
+        subscriptions: (options.followed ?? []).map((thread) => ({
+          channel_id: thread.channel,
+          timestamp: thread.root,
+        })),
+      }),
+    ...workspace,
+  };
+
   const respond = (method: string, params: Record<string, string>) => {
     if (rateLimited > 0 && method === "conversations.history") {
       rateLimited -= 1;
@@ -410,92 +484,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     if (params.token !== token) {
       return slackError("invalid_auth");
     }
-    switch (method) {
-      case "auth.test":
-        return ok({
-          user_id: memberId,
-          team_id: teamId,
-          ...(options.enterpriseId === undefined
-            ? {}
-            : { enterprise_id: options.enterpriseId }),
-        });
-      case "rtm.connect":
-        return ok({ url: "wss://slack.test/live", self: { id: memberId } });
-      case "client.counts":
-        return ok({
-          channels: [...channels.values()].map((channel) => ({
-            id: channel.id,
-            latest: channel.messages[0] ?? "0000000000.000000",
-            has_unreads: channel.unread === true,
-          })),
-        });
-      case "chat.postMessage":
-        return postMessage(params);
-      case "conversations.history":
-        return history(params);
-      case "conversations.replies":
-        return replies(params);
-      case "lists.views.create":
-        return ok({ id: "View0NEW" });
-      case "lists.views.update":
-        return params.id?.startsWith("View") === true
-          ? ok({})
-          : slackError("invalid_view");
-      case "users.prefs.get":
-        return options.prefs === undefined
-          ? slackError("unknown_method")
-          : ok({ prefs: options.prefs });
-      case "users.list":
-        return ok({ members: options.users ?? [] });
-      case "stars.list":
-        return ok({
-          items: (options.stars ?? []).map((channel) => ({
-            type: "channel",
-            channel,
-          })),
-        });
-      case "users.channelSections.list":
-        return ok({
-          channel_sections: options.sections ?? [],
-          last_updated: 1_800_000_000,
-        });
-      case "users.prefs.setNotifications":
-        return setNotifications(params);
-      case "subscriptions.thread.add":
-        return subscribe(params, true);
-      case "subscriptions.thread.remove":
-        return subscribe(params, false);
-      case "saved.add":
-        return savedAdd(params);
-      case "saved.update":
-        return savedUpdate(params);
-      case "saved.delete":
-        saved.delete(savedKey(params));
-        return ok({});
-      case "saved.list":
-        return savedList(params);
-      case "drafts.list":
-        return ok({
-          drafts: [...drafts.values()].map(draftWire),
-          files: [],
-          has_more: false,
-        });
-      case "drafts.create":
-        return draftCreate(params);
-      case "drafts.update":
-        return draftUpdate(params);
-      case "drafts.delete":
-        return draftDelete(params);
-      case "subscriptions.thread.getTimestamps":
-        return ok({
-          subscriptions: (options.followed ?? []).map((thread) => ({
-            channel_id: thread.channel,
-            timestamp: thread.root,
-          })),
-        });
-      default:
-        return slackError("unknown_method");
-    }
+    return methods[method]?.(params) ?? slackError("unknown_method");
   };
 
   const transport = Layer.succeed(
@@ -505,11 +494,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         Effect.sync(() => {
           const params = Object.fromEntries(body);
           calls.push({ method, params });
-          const signedIn = params.token === token;
-          return (
-            (signedIn ? workspace[method]?.(params) : undefined) ??
-            respond(method, params)
-          );
+          return respond(method, params);
         }),
       token: () =>
         Effect.succeed(options.signedOut ? Option.none() : Option.some(token)),
