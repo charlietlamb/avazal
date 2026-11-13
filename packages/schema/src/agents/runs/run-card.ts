@@ -4,7 +4,7 @@ import type {
   RichTextBlock,
 } from "../../chat/messages/rich-text";
 import { HARNESS_INFO } from "./catalog";
-import { describeSteps, elapsed, STATE_LABEL, STEP_VERB } from "./describe";
+import { describeSteps, elapsed, STATE_LABEL, stepVerb } from "./describe";
 import { isFinal } from "./events";
 import type { HarnessId, Target } from "./harness";
 import type { Step, Transcript, TranscriptPart } from "./transcript";
@@ -63,11 +63,7 @@ const oneLine = (text: string, max: number) => {
 };
 
 const stepLine = (step: Step) =>
-  [
-    OUTCOME_MARK[step.outcome],
-    STEP_VERB[step.kind],
-    oneLine(step.title, STEP_LENGTH),
-  ]
+  [OUTCOME_MARK[step.outcome], stepVerb(step), oneLine(step.title, STEP_LENGTH)]
     .filter((part) => part !== "")
     .join(" ");
 

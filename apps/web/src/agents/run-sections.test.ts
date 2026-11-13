@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { elapsed, STEP_VERB } from "@avazal/schema/agents/runs/describe";
+import { elapsed, stepVerb } from "@avazal/schema/agents/runs/describe";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { groupRuns } from "@/agents/run-sections";
 
@@ -35,6 +35,15 @@ test("formats elapsed time", () => {
   expect(elapsed(start, new Date(2026, 10, 12, 10, 5, 0))).toBe("1h 5m");
 });
 
-test("maps step kinds to verbs", () => {
-  expect(STEP_VERB.run).toBe("Ran");
+test("a step reads in the present while it runs and in the past after", () => {
+  const step = {
+    detail: null,
+    id: "s1",
+    kind: "run",
+    output: "",
+    summary: null,
+    title: "ls",
+  } as const;
+  expect(stepVerb({ ...step, outcome: "running" })).toBe("Running");
+  expect(stepVerb({ ...step, outcome: "ok" })).toBe("Ran");
 });

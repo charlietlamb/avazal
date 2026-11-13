@@ -1,4 +1,4 @@
-import { STEP_VERB } from "@avazal/schema/agents/runs/describe";
+import { stepVerb } from "@avazal/schema/agents/runs/describe";
 import type { Step } from "@avazal/schema/agents/runs/transcript";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 
@@ -11,9 +11,7 @@ export function LiveStep({ step }: { readonly step: Step }) {
     >
       <div className="flex h-8 items-center gap-2 px-3 text-xs">
         <RingSpinner className="text-ink-muted" size={12} strokeWidth={1.6} />
-        <span className="shrink-0 text-ink-muted">
-          Running {STEP_VERB[step.kind].toLowerCase()}
-        </span>
+        <span className="shrink-0 text-ink-muted">{stepVerb(step)}</span>
         <span className="min-w-0 truncate font-mono text-ink-body">
           {step.title}
         </span>

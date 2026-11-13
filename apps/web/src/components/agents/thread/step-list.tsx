@@ -1,4 +1,4 @@
-import { STEP_VERB } from "@avazal/schema/agents/runs/describe";
+import { stepVerb } from "@avazal/schema/agents/runs/describe";
 import type { Step } from "@avazal/schema/agents/runs/transcript";
 import { cn } from "@avazal/ui/lib/utils";
 
@@ -10,9 +10,7 @@ export function StepList({ steps }: { readonly steps: readonly Step[] }) {
           className="flex min-w-0 items-baseline gap-2 text-xs leading-5"
           key={step.id}
         >
-          <span className="shrink-0 text-ink-muted">
-            {STEP_VERB[step.kind]}
-          </span>
+          <span className="shrink-0 text-ink-muted">{stepVerb(step)}</span>
           <span className="min-w-0 truncate font-mono text-ink-body">
             {step.title}
           </span>

@@ -29,7 +29,7 @@ export const elapsed = (from: Date, to: Date) => {
   return `${Math.floor(minutes / HOUR)}h ${minutes % HOUR}m`;
 };
 
-export const STEP_VERB: Readonly<Record<StepKind, string>> = {
+const STEP_VERB: Readonly<Record<StepKind, string>> = {
   read: "Read",
   search: "Searched",
   run: "Ran",
@@ -37,6 +37,18 @@ export const STEP_VERB: Readonly<Record<StepKind, string>> = {
   web: "Opened",
   tool: "Used",
 };
+
+const ACTIVE_VERB: Readonly<Record<StepKind, string>> = {
+  read: "Reading",
+  search: "Searching",
+  run: "Running",
+  edit: "Editing",
+  web: "Opening",
+  tool: "Using",
+};
+
+export const stepVerb = (step: Step) =>
+  (step.outcome === "running" ? ACTIVE_VERB : STEP_VERB)[step.kind];
 
 export const describeSteps = (steps: readonly Step[]) =>
   COUNTED.flatMap(([kind, phrase]) => {

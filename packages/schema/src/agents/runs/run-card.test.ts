@@ -46,7 +46,7 @@ describe("runCard", () => {
     expect(text).toContain("Running · acme/web");
     expect(text).not.toContain("a.ts");
     expect(text).toContain("✓ Read b.ts");
-    expect(text).toContain("• Edited d.ts");
+    expect(text).toContain("• Editing d.ts");
     expect(text).toContain("Open in Avazal");
     expect(text).toContain("Open in Devin");
     expect(text).toContain("Started by Charlie from Avazal");
@@ -111,8 +111,8 @@ describe("runCard", () => {
         title: `ls ${"x".repeat(80)}\nsecond line`,
       },
     ]);
-    expect(text).toContain("• Ran\n");
-    expect(text).toContain(`• Ran ls ${"x".repeat(56)}…`);
+    expect(text).toContain("• Running\n");
+    expect(text).toContain(`• Running ls ${"x".repeat(56)}…`);
     expect(text).not.toContain("second line");
   });
 

@@ -3,6 +3,7 @@ import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { useNavigate } from "@tanstack/react-router";
 import {
   conversationTitle,
+  conversationWithId,
   isChannel,
   speakerOf,
 } from "@/chat/directory/chat-directory";
@@ -19,7 +20,9 @@ export function SendToAgentDialog({
   const { conversations, members } = useChatDirectory();
   const navigate = useNavigate();
   const conversation =
-    message === null ? undefined : conversations.get(message.conversationId);
+    message === null
+      ? undefined
+      : conversationWithId(conversations, message.conversationId);
   if (message === null) {
     return null;
   }
