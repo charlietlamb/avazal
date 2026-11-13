@@ -7,6 +7,7 @@ import { Database } from "@avazal/db/client";
 import { user } from "@avazal/db/schema";
 import { picturePath } from "@avazal/schema/agents/identity";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import { AgentRejected } from "@avazal/schema/agents/runs/errors";
 import { isFinal } from "@avazal/schema/agents/runs/events";
 import { foldAll } from "@avazal/schema/agents/runs/fold";
 import type { RunView } from "@avazal/schema/agents/runs/run";
@@ -145,6 +146,50 @@ export const RunSlackLive = Layer.effect(
         Effect.annotateLogs({ runId })
       );
 
-    return RunReplies.of({ refresh });
+    const ask = (row: RunRow, text: string) => {
+      const source = row.source;
+      if (source._tag !== "ChatThread" || source.agentMemberId === undefined) {
+        return Effect.fail(
+          new AgentRejected({
+            reason: "rejected",
+            message: "This run has no Slack thread to reply in.",
+          })
+        );
+      }
+      return writes
+        .send(
+          { organizationId: row.organizationId, userId: row.requesterUserId },
+          source.conversationId,
+          {
+            content: {
+              blocks: [
+                {
+                  _tag: "Section",
+                  inlines: [
+                    { _tag: "MemberMention", memberId: source.agentMemberId },
+                    { _tag: "Text", text: ` ${text}` },
+                  ],
+                },
+              ],
+            },
+            threadRootId: source.threadRootId,
+            broadcast: false,
+            fileIds: [],
+          }
+        )
+        .pipe(
+          Effect.asVoid,
+          Effect.mapError(
+            () =>
+              new AgentRejected({
+                reason: "unavailable",
+                message: "Slack did not take the message. Try again.",
+              })
+          ),
+          Effect.withSpan("RunSlack.ask")
+        );
+    };
+
+    return RunReplies.of({ ask, refresh });
   })
 );

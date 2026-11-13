@@ -13,7 +13,7 @@ import { member } from "../auth/members";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 
-const HARNESSES = ["capy", "devin", "claude", "fake"];
+const HARNESSES = ["capy", "cursor", "devin", "claude", "codex", "fake"];
 
 const RUN_STATES = [
   "queued",

@@ -1,3 +1,4 @@
+import { isMirrored } from "@avazal/schema/agents/runs/catalog";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import {
   Chunk,
@@ -15,7 +16,7 @@ import type { Framed } from "../harness/harness";
 import type { HarnessError } from "../harness/harness-error";
 import { RunReplies } from "../ports/run-replies";
 import { HarnessKeys } from "../repositories/harness-keys";
-import type { RunRow } from "../repositories/run-rows";
+import { harnessOf, type RunRow } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
 
 const LEASE = Duration.seconds(60);
@@ -116,13 +117,19 @@ export const makeRunWatcher = Effect.gen(function* () {
       );
     });
 
-  const watch = (row: RunRow) =>
-    (row.externalId === null
+  const begin = (row: RunRow) => {
+    if (isMirrored(harnessOf(row), row.credentialId)) {
+      return store.release(row.id, owner, false);
+    }
+    return row.externalId === null
       ? fail(row, "The agent never accepted this run.").pipe(
           Effect.zipRight(store.release(row.id, owner, false))
         )
-      : follow(row, row.externalId)
-    ).pipe(
+      : follow(row, row.externalId);
+  };
+
+  const watch = (row: RunRow) =>
+    begin(row).pipe(
       Effect.catchAllCause((cause) =>
         Effect.logError("agent run watch crashed", cause)
       ),

@@ -11,6 +11,7 @@ export const RunSource = Schema.Union(
     conversationId: ConversationId,
     threadRootId: ExternalId,
     messageId: Schema.optional(ExternalId),
+    agentMemberId: Schema.optional(ExternalId),
     label: Schema.String,
   }),
   Schema.TaggedStruct("Object", { id: ObjectId, label: Schema.String })

@@ -7,7 +7,7 @@ import { useStore } from "@tanstack/react-form";
 import { useConnectForm } from "@/agents/use-credential-actions";
 import { AgentLabel, AgentMark } from "@/components/agents/agent-mark";
 
-const LISTED: readonly HarnessId[] = ["capy", "devin", "claude"];
+const LISTED: readonly HarnessId[] = ["capy", "cursor", "devin", "claude"];
 
 const MIN_KEY = 8;
 
@@ -18,18 +18,21 @@ function KeyHint({
   readonly harness: HarnessId;
   readonly value: string;
 }) {
-  const { keyHelp, keyPrefix, name } = HARNESS_INFO[harness];
+  const { key, name } = HARNESS_INFO[harness];
+  if (key === null) {
+    return null;
+  }
   if (value !== "" && recogniseKey(value) !== harness) {
     return (
       <span className="text-destructive">
-        {name} keys start with {keyPrefix}
+        {name} keys start with {key.prefixes.join(" or ")}
       </span>
     );
   }
   return (
     <a
       className="inline-flex items-center gap-1 hover:text-ink"
-      href={keyHelp}
+      href={key.help}
       rel="noopener noreferrer"
       target="_blank"
     >
@@ -96,7 +99,7 @@ function ConnectForm({ onClose }: { readonly onClose: () => void }) {
             autoComplete="off"
             description={<KeyHint harness={harness} value={key} />}
             label="API key"
-            placeholder={`${HARNESS_INFO[harness].keyPrefix}…`}
+            placeholder={`${HARNESS_INFO[harness].key?.prefixes[0] ?? ""}…`}
             size="default"
             type="password"
           />
