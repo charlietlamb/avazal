@@ -11,17 +11,13 @@ export const opensThread = (view: ChatView) =>
 export function useOpenThread() {
   const router = useRouter();
   return (view: ChatView) => {
-    if (
-      !opensThread(view) ||
-      document.querySelector("[data-pane-grid]") === null
-    ) {
+    if (!opensThread(view)) {
       return false;
     }
     const { href } = router.buildLocation({
       to: ".",
       search: patchChatSearch(view),
     } as Parameters<typeof router.buildLocation>[0]);
-    openThreadPane(href);
-    return true;
+    return openThreadPane(href) !== null;
   };
 }

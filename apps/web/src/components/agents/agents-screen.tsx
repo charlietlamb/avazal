@@ -19,6 +19,7 @@ import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
+import { usePaneId } from "@/panes/pane-context";
 import { useEnsureTab } from "@/tabs/navigation/use-ensure-tab";
 import { AGENTS_HOME_TAB } from "@/tabs/store/tab-schema";
 import { openInNewTab } from "@/tabs/store/tab-store";
@@ -38,7 +39,10 @@ export function AgentsScreen({
 }) {
   const runs = useQuery(runsQuery()).data ?? [];
   const credentials = useQuery(credentialsQuery()).data ?? [];
-  const [paneOpen, setPaneOpen] = useState(() => matchMedia(WIDE).matches);
+  const inPane = usePaneId() !== null;
+  const [paneOpen, setPaneOpen] = useState(
+    () => !inPane && matchMedia(WIDE).matches
+  );
   const [newRun, setNewRun] = useState(false);
   const openNewRun = () => setNewRun(true);
   useEnsureTab(AGENTS_HOME_TAB, openInNewTab);

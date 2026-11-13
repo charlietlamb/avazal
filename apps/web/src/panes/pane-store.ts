@@ -305,22 +305,25 @@ watchTabMoves((from, to) => {
 });
 
 /* A chat thread; mail links carry `thread` too, but those are emails. */
-const isThreadHref = (href: string) => {
-  const url = new URL(href, "http://pane");
-  return (
-    (url.pathname === "/chat" || url.pathname.startsWith("/chat/")) &&
-    url.searchParams.has("thread")
-  );
-};
+const isThread = (url: URL) =>
+  (url.pathname === "/chat" || url.pathname.startsWith("/chat/")) &&
+  url.searchParams.has("thread");
 
-/* Paper MP8: one thread pane per tab. A thread opens there, else in a new
-   column on the right, else in the right-most pane when no column fits. */
-export const openThreadPane = (href: string) => {
+const isAgentRun = (url: URL) =>
+  url.pathname === "/agents" && url.searchParams.has("run");
+
+/* Paper MP8: one pane of a kind per tab. It opens there, else in a new
+   column on the right, else in the right-most pane when no column fits.
+   Null outside the pane grid, so the caller navigates instead. */
+const openPaneOfKind = (href: string, kind: (url: URL) => boolean) => {
+  if (document.querySelector("[data-pane-grid]") === null) {
+    return null;
+  }
   const layout = layoutStore.get();
   const panes = panesOf(layout);
-  const thread = panes.find((pane) => isThreadHref(pane.href));
+  const same = panes.find((pane) => kind(new URL(pane.href, "http://pane")));
   const target =
-    thread ?? (paneRoomOf(layout) === "open" ? undefined : panes.at(-1));
+    same ?? (paneRoomOf(layout) === "open" ? undefined : panes.at(-1));
   if (target === undefined) {
     return openPane(href);
   }
@@ -333,3 +336,7 @@ export const openThreadPane = (href: string) => {
   focusPane(target.id, true);
   return target.id;
 };
+
+export const openThreadPane = (href: string) => openPaneOfKind(href, isThread);
+
+export const openRunPane = (href: string) => openPaneOfKind(href, isAgentRun);
