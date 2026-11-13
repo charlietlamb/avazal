@@ -1,7 +1,7 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Schema } from "effect";
 import type { Harness, HarnessClient } from "../harness";
-import type { HarnessError } from "../harness-error";
+import { type HarnessError, unlessHidden } from "../harness-error";
 import { polled } from "../polled";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
 import {
@@ -106,6 +106,17 @@ const devinClient = (
       );
       return { id: devinSessionId(session.session_id), url: session.url };
     }),
+    find: (sessionId) =>
+      Effect.flatMap(sessionPath(sessionId), (path) =>
+        unlessHidden(api.json(HttpClientRequest.get(path), DevinSession))
+      ).pipe(
+        Effect.map(
+          Option.map((session) => ({
+            id: devinSessionId(session.session_id),
+            url: session.url,
+          }))
+        )
+      ),
     events: (sessionId, cursor) => polled(cursor, poll(sessionId), POLL),
     send: (sessionId, message) =>
       Effect.flatMap(sessionPath(sessionId), (path) =>

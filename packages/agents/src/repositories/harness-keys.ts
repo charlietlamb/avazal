@@ -17,7 +17,7 @@ import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { HttpClient } from "@effect/platform";
-import { and, asc, eq, getTableColumns, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, or, type SQL, sql } from "drizzle-orm";
 import {
   Array as Arr,
   Clock,
@@ -49,6 +49,10 @@ export interface HarnessKeysShape {
     organizationId: string,
     id: string
   ) => Effect.Effect<Option.Option<OpenedKey>>;
+  readonly openAll: (
+    holder: Holder,
+    harness: HarnessId
+  ) => Effect.Effect<readonly OpenedKey[]>;
   readonly remove: (
     member: Member,
     id: AgentCredentialId
@@ -89,7 +93,12 @@ const viewOf = (row: Listed, userId: string): CredentialView => ({
   createdAt: row.createdAt,
 });
 
-const visibleTo = (member: Member) =>
+interface Holder {
+  readonly organizationId: string;
+  readonly userId: string;
+}
+
+const visibleTo = (member: Holder) =>
   and(
     eq(agentCredential.organizationId, member.organizationId),
     or(
@@ -99,6 +108,7 @@ const visibleTo = (member: Member) =>
   );
 
 const HINT_LENGTH = 4;
+const MAX_OPEN = 20;
 
 export const HarnessKeysLive = Layer.effect(
   HarnessKeys,
@@ -127,25 +137,36 @@ export const HarnessKeysLive = Layer.effect(
             .pipe(Effect.provideService(HttpClient.HttpClient, http)),
       });
 
-    const openRow = (organizationId: string, where: SQL | undefined) =>
+    const openRows = (
+      organizationId: string,
+      where: SQL | undefined,
+      limit: number,
+      first: readonly SQL[] = []
+    ) =>
       Effect.promise(() =>
         db
           .select()
           .from(agentCredential)
           .where(and(eq(agentCredential.organizationId, organizationId), where))
-          .limit(1)
+          .orderBy(...first, asc(agentCredential.createdAt))
+          .limit(limit)
       ).pipe(
         Effect.flatMap((rows) => sealed.open(SealedCredentials, rows)),
-        Effect.map(Arr.head),
-        Effect.flatMap(
-          Effect.transposeMapOption((row) =>
+        Effect.flatMap((rows) =>
+          Effect.forEach(rows, (row) =>
             Effect.map(
               clientFor(decodeHarness(row.harness), row.secret),
-              (client) => ({ view: viewOf(row, row.ownerUserId), client })
+              (client): OpenedKey => ({
+                view: viewOf(row, row.ownerUserId),
+                client,
+              })
             )
           )
         )
       );
+
+    const openRow = (organizationId: string, where: SQL | undefined) =>
+      Effect.map(openRows(organizationId, where, 1), Arr.head);
 
     const connect = Effect.fn("HarnessKeys.connect")(function* (
       member: Member,
@@ -226,6 +247,17 @@ export const HarnessKeysLive = Layer.effect(
           ),
           Effect.withSpan("HarnessKeys.usable")
         ),
+      openAll: (holder, harness) =>
+        openRows(
+          holder.organizationId,
+          and(
+            visibleTo(holder),
+            eq(agentCredential.harness, harness),
+            eq(agentCredential.status, "ok")
+          ),
+          MAX_OPEN,
+          [sql`${agentCredential.ownerUserId} = ${holder.userId} desc`]
+        ).pipe(Effect.withSpan("HarnessKeys.openAll")),
       open: (organizationId, id) =>
         openRow(organizationId, eq(agentCredential.id, id)).pipe(
           Effect.withSpan("HarnessKeys.open")

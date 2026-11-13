@@ -39,7 +39,7 @@ const createUnstarted = (member: Member) =>
   Effect.gen(function* () {
     const store = yield* RunStore;
     const { id: credentialId } = yield* connectFake(member);
-    return yield* store.create({
+    const created = yield* store.create({
       id: yield* makeBrandedId(AgentRunId, "arun"),
       organizationId: member.organizationId,
       requesterUserId: member.userId,
@@ -54,6 +54,7 @@ const createUnstarted = (member: Member) =>
       bound: false,
       cursor: null,
     });
+    return Option.getOrThrow(created);
   });
 
 it.live(AgentsTestLive)("run watcher", (it) => {

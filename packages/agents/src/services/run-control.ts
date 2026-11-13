@@ -159,7 +159,7 @@ export const RunControlLive = Layer.effect(
       const target =
         view.targets.find((candidate) => candidate.id === draft.targetId) ??
         null;
-      const row = yield* store.create({
+      const created = yield* store.create({
         id,
         organizationId: member.organizationId,
         requesterUserId: member.userId,
@@ -174,6 +174,10 @@ export const RunControlLive = Layer.effect(
         bound: draft.bound,
         cursor: null,
       });
+      if (Option.isNone(created)) {
+        return yield* Effect.die(new Error("run id collided"));
+      }
+      const row = created.value;
       yield* store.append(row, [
         {
           event: {

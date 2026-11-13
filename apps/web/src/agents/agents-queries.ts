@@ -5,6 +5,7 @@ import { detailOf } from "@/agents/run-detail";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const ALL = ["agent-runs"] as const;
+const RUNS_REFRESH = 15_000;
 
 export const runKeys = {
   all: ALL,
@@ -17,6 +18,7 @@ export const runsQuery = () =>
   queryOptions({
     queryKey: runKeys.list(),
     queryFn: ({ signal }) => fetchRuns(signal),
+    refetchInterval: RUNS_REFRESH,
     meta: INLINE_ERRORS,
   });
 

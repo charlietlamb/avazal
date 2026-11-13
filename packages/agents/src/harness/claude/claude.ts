@@ -1,7 +1,11 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Redacted, Schema, Stream } from "effect";
 import type { Harness, HarnessClient } from "../harness";
-import { type HarnessError, harnessError } from "../harness-error";
+import {
+  type HarnessError,
+  harnessError,
+  unlessHidden,
+} from "../harness-error";
 import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
 import {
@@ -150,6 +154,10 @@ const claudeClient = (
     yield* postEvents(api, session.id, [userMessage(input.prompt)]);
     return { id: session.id, url: null };
   }),
+  find: (sessionId) =>
+    unlessHidden(
+      api.json(HttpClientRequest.get(sessionPath(sessionId)), Created)
+    ).pipe(Effect.map(Option.map(({ id }) => ({ id, url: null })))),
   events: (sessionId, cursor) =>
     sseFrames(api, {
       cursor,

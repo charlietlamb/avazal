@@ -1,5 +1,5 @@
 import type { AgentFailure } from "@avazal/schema/agents/runs/errors";
-import { Data, Duration, Option } from "effect";
+import { Data, Duration, Effect, Option } from "effect";
 
 export class HarnessError extends Data.TaggedError("HarnessError")<{
   readonly reason: AgentFailure;
@@ -43,3 +43,14 @@ export const statusError = (
 
 export const isRetryable = (error: HarnessError) =>
   error.reason === "unavailable" || error.reason === "rate_limited";
+
+export const unlessHidden = <A>(
+  effect: Effect.Effect<A, HarnessError>
+): Effect.Effect<Option.Option<A>, HarnessError> =>
+  effect.pipe(
+    Effect.map(Option.some),
+    Effect.catchIf(
+      (error) => !isRetryable(error),
+      () => Effect.succeedNone
+    )
+  );

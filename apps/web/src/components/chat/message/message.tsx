@@ -11,6 +11,7 @@ import { MessageTime } from "@/components/chat/message/layout/message-time";
 import { MessageBroadcast } from "@/components/chat/message/message-broadcast";
 import { MessageEdited } from "@/components/chat/message/message-edited";
 import { MessageProvider } from "@/components/chat/message/message-provider";
+import { MessageRuns } from "@/components/chat/message/message-runs";
 import { MessageThread } from "@/components/chat/message/threads/message-thread";
 
 export const Message = Object.assign(MessageProvider, {
@@ -25,6 +26,7 @@ export const Message = Object.assign(MessageProvider, {
   Header: MessageHeader,
   HoverBar: MessageHoverBar,
   Row: MessageRow,
+  Runs: MessageRuns,
   Thread: MessageThread,
   Time: MessageTime,
 });

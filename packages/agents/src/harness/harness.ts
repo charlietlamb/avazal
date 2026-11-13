@@ -42,6 +42,9 @@ export interface HarnessClient {
     externalId: string,
     cursor: Option.Option<string>
   ) => Stream.Stream<Framed, HarnessError>;
+  readonly find: (
+    sessionId: string
+  ) => Effect.Effect<Option.Option<ExternalRun>, HarnessError>;
   readonly probe: Effect.Effect<Probe, HarnessError>;
   readonly send: (
     externalId: string,

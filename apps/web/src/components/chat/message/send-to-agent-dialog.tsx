@@ -45,6 +45,7 @@ export function SendToAgentDialog({
         _tag: "ChatThread",
         conversationId: message.conversationId,
         threadRootId: message.thread?.rootId ?? message.id,
+        messageId: message.id,
         label: `${isChannel(conversation) ? "# " : ""}${place} · ${author}'s thread`,
       }}
     />

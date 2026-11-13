@@ -65,7 +65,7 @@ export interface RunStoreShape {
     limit: number,
     lease: Duration.Duration
   ) => Effect.Effect<readonly RunRow[]>;
-  readonly create: (run: NewRun) => Effect.Effect<RunRow>;
+  readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
   readonly events: (
     organizationId: string,
     runId: string,
@@ -75,6 +75,11 @@ export interface RunStoreShape {
     member: Member,
     runId: AgentRunId
   ) => Effect.Effect<Option.Option<RunRow>>;
+  readonly linked: (
+    organizationId: string,
+    harness: string,
+    externalId: string
+  ) => Effect.Effect<boolean>;
   readonly list: (member: Member) => Effect.Effect<readonly RunView[]>;
   readonly release: (
     runId: string,
@@ -141,8 +146,16 @@ export const RunStoreLive = Layer.effect(
       if (sealedRow === undefined) {
         return yield* Effect.die(new Error("sealing returned no row"));
       }
-      yield* Effect.promise(() => db.insert(agentRun).values(sealedRow));
-      return { ...full, leaseOwner: null, leaseUntil: null };
+      const inserted = yield* Effect.promise(() =>
+        db
+          .insert(agentRun)
+          .values(sealedRow)
+          .onConflictDoNothing()
+          .returning({ id: agentRun.id })
+      );
+      return Arr.isNonEmptyReadonlyArray(inserted)
+        ? Option.some({ ...full, leaseOwner: null, leaseUntil: null })
+        : Option.none();
     });
 
     const append = Effect.fn("RunStore.append")(function* (
@@ -328,6 +341,23 @@ export const RunStoreLive = Layer.effect(
         ).pipe(Effect.withSpan("RunStore.find")),
       row: (runId) =>
         one(eq(agentRun.id, runId)).pipe(Effect.withSpan("RunStore.row")),
+      linked: (organizationId, harness, externalId) =>
+        Effect.promise(() =>
+          db
+            .select({ id: agentRun.id })
+            .from(agentRun)
+            .where(
+              and(
+                eq(agentRun.organizationId, organizationId),
+                eq(agentRun.harness, harness),
+                eq(agentRun.externalId, externalId)
+              )
+            )
+            .limit(1)
+        ).pipe(
+          Effect.map(Arr.isNonEmptyReadonlyArray),
+          Effect.withSpan("RunStore.linked")
+        ),
       events,
       append,
       attach: (runId, external) =>

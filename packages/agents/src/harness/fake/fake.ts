@@ -12,6 +12,9 @@ const END: Framed = {
 };
 
 const FAKE_TARGETS = [{ id: "demo", label: "acme/demo" }];
+const ADOPTED_PROMPT = "the request from Slack";
+const ADOPTED_URL = "https://agents.avazal.test/runs";
+export const HIDDEN = "hidden";
 
 const scriptFor = (turn: number, text: string): readonly RunEvent[] => {
   const step = `s${turn}`;
@@ -77,6 +80,16 @@ export const fakeHarness = (): Harness => {
         const id = `fake_${input.requestId}`;
         turns.set(id, [input.prompt]);
         return { id, url: null };
+      }),
+    find: (id) =>
+      Effect.sync(() => {
+        if (id.startsWith(HIDDEN)) {
+          return Option.none();
+        }
+        if (!turns.has(id)) {
+          turns.set(id, [ADOPTED_PROMPT]);
+        }
+        return Option.some({ id, url: `${ADOPTED_URL}/${id}` });
       }),
     events: (id, cursor) => {
       const texts = turns.get(id) ?? [];

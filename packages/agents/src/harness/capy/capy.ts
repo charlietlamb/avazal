@@ -1,7 +1,7 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Stream } from "effect";
 import type { Harness, HarnessClient, Requester } from "../harness";
-import { harnessError } from "../harness-error";
+import { harnessError, unlessHidden } from "../harness-error";
 import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
 import { capyDecoder } from "./capy-events";
@@ -111,6 +111,12 @@ const capyClient = (api: VendorHttp): HarnessClient => {
       }))
     ),
     start,
+    find: (threadId) =>
+      unlessHidden(
+        api.json(HttpClientRequest.get(threadPath(threadId)), CapyThread)
+      ).pipe(
+        Effect.map(Option.map((thread) => ({ id: thread.id, url: null })))
+      ),
     events: (threadId, cursor) =>
       sseFrames(api, {
         cursor,
