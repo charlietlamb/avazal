@@ -71,6 +71,49 @@ for (const theme of ["light", "dark"] as const) {
     await expect(newRun).toBeEnabled();
     await newRun.click();
     await expect(page.locator("#prompt")).toBeFocused();
-    await removeAllKeys(page);
+
+    await page.goto("/settings/coding-agents");
+    await page.getByRole("button", { name: "Scripted actions" }).click();
+    await page.screenshot({
+      path: info.outputPath(`credential-menu-${theme}.png`),
+    });
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await expect(page.locator("[data-credential]")).toHaveCount(0);
+  });
+
+  test(`identity actions live in the row menu · ${theme}`, async ({
+    page,
+  }, info) => {
+    const name = `Menu ${theme} ${Date.now()}`;
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/settings/agents");
+    await page.getByRole("button", { name: "New identity" }).click();
+    await page.locator("#name").fill(name);
+    await page.getByRole("button", { name: "Create identity" }).click();
+    const row = page.getByRole("listitem").filter({ hasText: name });
+    await expect(row).toBeVisible();
+    await expect(row.getByRole("button", { name: "Create key" })).toHaveCount(
+      0
+    );
+
+    await row.getByRole("button", { name: `${name} actions` }).click();
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Edit",
+      "Create key",
+      "Delete",
+    ]);
+    await page.screenshot({
+      path: info.outputPath(`identity-menu-${theme}.png`),
+    });
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect(row).toHaveCount(0);
   });
 }

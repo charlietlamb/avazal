@@ -1,20 +1,22 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
-import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
 import { IdentityAvatar } from "@/components/settings/agents/identity-avatar";
 import { IdentityStatus } from "@/components/settings/agents/identity-status";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { SettingsRowMenu } from "@/components/settings/layout/settings-row-menu";
 import { identitySummary } from "@/settings/agents/identity-view";
 
 export function IdentityRow({
   identity,
   keys,
   onCreateKey,
+  onDelete,
   onEdit,
 }: {
   readonly identity: AgentIdentity;
   readonly keys: number;
   readonly onCreateKey: () => void;
+  readonly onDelete: () => void;
   readonly onEdit: () => void;
 }) {
   return (
@@ -34,19 +36,17 @@ export function IdentityRow({
           {identitySummary(identity)}
         </List.Description>
       </List.Content>
-      <SettingsLane kind="action">
-        <Button
-          className="relative z-10"
-          onClick={onCreateKey}
-          size="mail"
-          variant="line"
-        >
-          Create key
-        </Button>
-      </SettingsLane>
       <SettingsLane kind="status">
         <IdentityStatus enabled={identity.enabled} keys={keys} />
       </SettingsLane>
+      <SettingsRowMenu
+        actions={[
+          { label: "Edit", onSelect: onEdit },
+          { label: "Create key", onSelect: onCreateKey },
+          { label: "Delete", onSelect: onDelete, danger: true },
+        ]}
+        label={identity.name}
+      />
     </List.Row>
   );
 }
