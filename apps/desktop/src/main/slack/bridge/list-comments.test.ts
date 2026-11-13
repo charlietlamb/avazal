@@ -1,27 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackListCommentsRequest } from "@avazal/schema/desktop/slack-list-comments";
-import {
-  Duration,
-  Effect,
-  Layer,
-  Logger,
-  LogLevel,
-  TestClock,
-  TestContext,
-} from "effect";
 import { makeFakeServer, makeFakeSlack, ts } from "../slack-fake";
-import { slackPacerLayer } from "../transport/pacer";
-import { SlackWebLive } from "../transport/web-api";
 import {
-  SlackListComments,
-  SlackListCommentsLive,
-} from "./slack-list-comments";
+  askBridge,
+  bridgeLayer,
+  runWithTestClock,
+  type SlackRequestInput,
+} from "./bridge-testing";
 
-const request: SlackListCommentsRequest = {
+const request = {
+  _tag: "ReadListComments",
   workspaceId: "chws_1",
   fileId: "F0LIST",
   itemId: "Rec1",
-};
+} satisfies SlackRequestInput;
 
 const setup = (options: { readonly signedOut?: boolean } = {}) => {
   const slack = makeFakeSlack({
@@ -35,30 +26,12 @@ const setup = (options: { readonly signedOut?: boolean } = {}) => {
     signedOut: options.signedOut ?? false,
   });
   const server = makeFakeServer({ channels: [] });
-  const web = SlackWebLive.pipe(
-    Layer.provide(slack.transport),
-    Layer.provide(
-      slackPacerLayer({ interval: Duration.zero, jitter: Duration.zero })
-    )
-  );
-  const layer = SlackListCommentsLive.pipe(
-    Layer.provide(web),
-    Layer.provide(server.layer)
-  );
-  const read = (input: SlackListCommentsRequest) =>
-    Effect.runPromise(
-      Effect.flatMap(SlackListComments, (comments) =>
-        Effect.fork(comments.read(input)).pipe(
-          Effect.tap(() => TestClock.adjust(Duration.minutes(1))),
-          Effect.flatMap((fiber) => fiber.await),
-          Effect.flatten
-        )
-      ).pipe(
-        Effect.provide(layer),
-        Effect.provide(TestContext.TestContext),
-        Logger.withMinimumLogLevel(LogLevel.Error)
-      )
-    );
+  const layer = bridgeLayer({
+    transport: slack.transport,
+    server: server.layer,
+  });
+  const read = (input: SlackRequestInput) =>
+    runWithTestClock(askBridge(input), layer);
   const asked = () =>
     slack.calls
       .filter((call) => call.method === "conversations.replies")
@@ -70,15 +43,19 @@ describe("SlackListComments", () => {
   test("reads the record's thread from the list's comment channel through the session", async () => {
     const { asked, read } = setup();
     const outcome = await read(request);
-    expect(outcome._tag).toBe("Read");
-    expect(outcome._tag === "Read" ? outcome.messages.length : 0).toBe(3);
+    expect(outcome).toMatchObject({ _tag: "Done", value: { more: false } });
+    expect(
+      outcome._tag === "Done"
+        ? (outcome.value as { messages: unknown[] }).messages.length
+        : 0
+    ).toBe(3);
     expect(asked()).toEqual([{ channel: "C0LIST", ts: "F0LIST-Rec1" }]);
   });
 
   test("says why when this device has no Slack session", async () => {
     const { asked, read } = setup({ signedOut: true });
     expect(await read(request)).toEqual({
-      _tag: "NotRead",
+      _tag: "NotDone",
       reason: "no Slack session",
     });
     expect(asked()).toEqual([]);
@@ -87,7 +64,7 @@ describe("SlackListComments", () => {
   test("a workspace this device isn't connected to isn't read", async () => {
     const { read } = setup();
     expect(await read({ ...request, workspaceId: "chws_other" })).toEqual({
-      _tag: "NotRead",
+      _tag: "NotDone",
       reason: "no Slack connection on this device",
     });
   });

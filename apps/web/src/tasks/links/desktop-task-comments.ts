@@ -1,17 +1,12 @@
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import { DesktopCall } from "@avazal/schema/desktop/desktop";
+import { ReadListComments } from "@avazal/schema/desktop/slack/slack-list-requests";
+import { SendMessage } from "@avazal/schema/desktop/slack/slack-message-requests";
 import type { TaskCommentThread } from "@avazal/schema/tasks/comments";
-import { Option, Schema } from "effect";
+import { Schema } from "effect";
+import { askSlack, isRefused } from "@/lib/desktop/ask-slack";
 import { desktop } from "@/lib/desktop/desktop";
 
-const decodeOutcome = Schema.decodeUnknownOption(
-  DesktopCall.readSlackListComments.output
-);
-const decodeSent = Schema.decodeUnknownOption(
-  DesktopCall.sendSlackMessage.output
-);
-const encodeSend = Schema.encodeSync(DesktopCall.sendSlackMessage.input);
 const CommentRoot = Schema.Struct({
   ts: Schema.String,
   subtype: Schema.Literal("list_record_comment"),
@@ -19,27 +14,19 @@ const CommentRoot = Schema.Struct({
 const isCommentRoot = Schema.is(CommentRoot);
 
 /* Inside the desktop app the thread is read through its Slack session; elsewhere this answers null and the server reads it. */
-export const readTaskCommentThread = async (
+export const readTaskCommentThread = (
   workspaceId: ChatWorkspaceId,
   fileId: ExternalId,
   itemId: ExternalId
 ): Promise<TaskCommentThread | null> => {
   const call = desktop?.call;
   if (call === undefined) {
-    return null;
+    return Promise.resolve(null);
   }
-  const answer = await call("readSlackListComments", {
-    workspaceId,
-    fileId,
-    itemId,
-  }).catch(() => null);
-  return Option.match(decodeOutcome(answer), {
-    onNone: () => null,
-    onSome: (outcome) =>
-      outcome._tag === "Read"
-        ? { messages: outcome.messages, more: outcome.more }
-        : null,
-  });
+  return askSlack(
+    call,
+    new ReadListComments({ workspaceId, fileId, itemId })
+  ).catch(() => null);
 };
 
 /* Posts into the record's thread through the desktop's Slack session; false means the server should post instead. */
@@ -58,9 +45,9 @@ export const commentThroughDesktop = async (
   if (call === undefined || root === undefined) {
     return false;
   }
-  const answer = await call(
-    "sendSlackMessage",
-    encodeSend({
+  return askSlack(
+    call,
+    new SendMessage({
       workspaceId,
       conversationId: `C${fileId.slice(1)}`,
       content,
@@ -68,10 +55,13 @@ export const commentThroughDesktop = async (
       broadcast: false,
       clientMessageId: crypto.randomUUID(),
     })
-  ).catch(() => null);
-  const outcome = Option.getOrNull(decodeSent(answer));
-  if (outcome?._tag === "Unknown") {
-    throw new Error(outcome.reason);
-  }
-  return outcome?._tag === "Sent";
+  ).then(
+    () => true,
+    (error: unknown) => {
+      if (isRefused(error)) {
+        return false;
+      }
+      throw error;
+    }
+  );
 };

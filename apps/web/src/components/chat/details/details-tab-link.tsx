@@ -5,6 +5,8 @@ import {
   GearIcon,
   type Icon,
   InfoIcon,
+  LightningIcon,
+  RobotIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
@@ -15,6 +17,8 @@ const TAB_ICONS: Record<DetailsTab, Icon> = {
   about: InfoIcon,
   members: UsersIcon,
   settings: GearIcon,
+  apps: RobotIcon,
+  automations: LightningIcon,
 };
 
 export function DetailsTabLink({

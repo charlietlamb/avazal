@@ -1,20 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackSendRequest } from "@avazal/schema/desktop/slack-send";
-import {
-  Duration,
-  Effect,
-  Layer,
-  Logger,
-  LogLevel,
-  TestClock,
-  TestContext,
-} from "effect";
 import { makeFakeServer, makeFakeSlack, type PostOutcome } from "../slack-fake";
-import { slackPacerLayer } from "../transport/pacer";
-import { SlackWebLive } from "../transport/web-api";
-import { SlackSend, SlackSendLive } from "./slack-send";
+import {
+  askBridge,
+  bridgeLayer,
+  runWithTestClock,
+  type SlackRequestInput,
+} from "./bridge-testing";
 
-const request: SlackSendRequest = {
+const request = {
+  _tag: "SendMessage",
   workspaceId: "chws_1",
   conversationId: "C1",
   content: {
@@ -31,7 +25,7 @@ const request: SlackSendRequest = {
   threadRootId: null,
   broadcast: false,
   clientMessageId: "pending-1",
-};
+} satisfies SlackRequestInput;
 
 const setup = (
   options: {
@@ -49,45 +43,29 @@ const setup = (
       : { postOutcomes: options.postOutcomes }),
   });
   const server = makeFakeServer({ channels: [] });
-  const web = SlackWebLive.pipe(
-    Layer.provide(slack.transport),
-    Layer.provide(
-      slackPacerLayer({ interval: Duration.zero, jitter: Duration.zero })
-    )
-  );
-  const layer = SlackSendLive.pipe(
-    Layer.provide(web),
-    Layer.provide(server.layer)
-  );
-  const send = (input: SlackSendRequest) =>
-    Effect.runPromise(
-      Effect.flatMap(SlackSend, (sender) =>
-        Effect.fork(sender.send(input)).pipe(
-          Effect.tap(() => TestClock.adjust(Duration.minutes(1))),
-          Effect.flatMap((fiber) => fiber.await),
-          Effect.flatten
-        )
-      ).pipe(
-        Effect.provide(layer),
-        Effect.provide(TestContext.TestContext),
-        Logger.withMinimumLogLevel(LogLevel.Error)
-      )
-    );
+  const layer = bridgeLayer({
+    transport: slack.transport,
+    server: server.layer,
+  });
+  const send = (input: SlackRequestInput) =>
+    runWithTestClock(askBridge(input), layer);
   const posted = () =>
     slack.calls.filter((call) => call.method === "chat.postMessage");
   return { slack, send, posted };
 };
 
-describe("SlackSend", () => {
+describe("SlackBridge SendMessage", () => {
   test("posts through the person's session with the shared payload, keyed by the outbox id", async () => {
     const { send, posted } = setup();
     expect(await send(request)).toEqual({
-      _tag: "Sent",
-      messageId: "1800000900.000100",
-      message: {
-        type: "message",
-        ts: "1800000900.000100",
-        user: "U1",
+      _tag: "Done",
+      value: {
+        messageId: "1800000900.000100",
+        message: {
+          type: "message",
+          ts: "1800000900.000100",
+          user: "U1",
+        },
       },
     });
     expect(posted().map((call) => call.params)).toEqual([
@@ -132,12 +110,14 @@ describe("SlackSend", () => {
       postOutcomes: ["response_lost", "posted"],
     });
     expect(await send(request)).toEqual({
-      _tag: "Sent",
-      messageId: "1800000900.000100",
-      message: {
-        type: "message",
-        ts: "1800000900.000100",
-        user: "U1",
+      _tag: "Done",
+      value: {
+        messageId: "1800000900.000100",
+        message: {
+          type: "message",
+          ts: "1800000900.000100",
+          user: "U1",
+        },
       },
     });
     expect(posted().length).toBe(2);
@@ -155,7 +135,7 @@ describe("SlackSend", () => {
   test("Slack refusing the post means nothing was sent", async () => {
     const { slack, send } = setup({ postOutcomes: ["refused"] });
     expect(await send(request)).toEqual({
-      _tag: "NotSent",
+      _tag: "NotDone",
       reason: "not_in_channel",
     });
     expect(slack.posts.length).toBe(0);
@@ -163,14 +143,14 @@ describe("SlackSend", () => {
 
   test("without a Slack session nothing is posted", async () => {
     const { send, posted } = setup({ signedOut: true });
-    expect((await send(request))._tag).toBe("NotSent");
+    expect((await send(request))._tag).toBe("NotDone");
     expect(posted()).toEqual([]);
   });
 
   test("a session signed in as someone else never posts", async () => {
     const { send, posted } = setup({ memberId: "U0SOMEONE_ELSE" });
     expect(await send(request)).toEqual({
-      _tag: "NotSent",
+      _tag: "NotDone",
       reason: "signed in to Slack as someone else",
     });
     expect(posted()).toEqual([]);
@@ -179,7 +159,7 @@ describe("SlackSend", () => {
   test("a workspace this device isn't connected to never posts", async () => {
     const { send, posted } = setup();
     expect((await send({ ...request, workspaceId: "chws_other" }))._tag).toBe(
-      "NotSent"
+      "NotDone"
     );
     expect(posted()).toEqual([]);
   });

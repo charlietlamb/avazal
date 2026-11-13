@@ -1,6 +1,7 @@
 import type { ChatRejected } from "@avazal/schema/chat/api/chat";
 import type { OutboxStatus } from "@/chat/composer/outbox/outbox";
 import { reasonOf, rejectionOf } from "@/chat/surfaces/surface-errors";
+import { slackFailureLine } from "@/lib/desktop/ask-slack";
 import { ApiError } from "@/lib/network/api";
 
 const SERVER_ERROR = 500;
@@ -20,6 +21,10 @@ const UNSYNCED: SendFailureStatus = { _tag: "Unsynced" };
 export const failureReason = (error: unknown, service: string) => {
   if (error instanceof TypeError && NETWORK_FAILURE.test(error.message)) {
     return UNREACHABLE;
+  }
+  const slack = slackFailureLine(error);
+  if (slack !== null) {
+    return slack;
   }
   if (!(error instanceof ApiError)) {
     return "Something went wrong";

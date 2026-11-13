@@ -5,7 +5,7 @@ import {
   SLACK_DRAFTS_MAX,
   type SlackDraftItem,
 } from "@avazal/schema/chat/messages/slack-drafts";
-import type { SlackActionRequest } from "@avazal/schema/desktop/slack-actions";
+import type { SetDraft } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import { messageBlocks } from "@avazal/slack/mapping/messages/post-params";
 import { fromRichTextBlocks } from "@avazal/slack/mapping/rich-text/rich-text";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
@@ -13,8 +13,6 @@ import { ImportApi } from "../import/import-api";
 import { snapshotTask } from "../import/sync/snapshot-sync";
 import { SlackCallFailed, type SlackWebError } from "../transport/slack-errors";
 import { SlackWeb } from "../transport/web-api";
-
-type SetDraft = Extract<SlackActionRequest, { _tag: "SetDraft" }>;
 
 const Destination = Schema.Struct({
   channel_id: Schema.optional(Schema.String),

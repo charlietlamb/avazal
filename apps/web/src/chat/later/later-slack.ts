@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { LaterKey, SavedSource } from "@avazal/schema/chat/messages/saved";
-import type { SlackSavedChange } from "@avazal/schema/desktop/slack-actions";
+import type { SlackSavedChange } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import type { LaterPatch } from "@/chat/later/later-cache";
 
 export type LaterRequest =

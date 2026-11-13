@@ -4,6 +4,7 @@ import {
   archiveCopy,
   kickCopy,
   leaveCopy,
+  makePrivateCopy,
   unarchiveCopy,
 } from "@/chat/channels/channel-copy";
 import {
@@ -12,6 +13,7 @@ import {
   useChannelDialog,
 } from "@/chat/channels/channel-dialogs";
 import { useChannelActions } from "@/chat/channels/use-channel-actions";
+import { useMakePrivate } from "@/chat/channels/use-make-private";
 import { detailsSearch } from "@/chat/search/chat-search-patches";
 import { BrowseChannelsDialog } from "@/components/chat/channels/browse/browse-channels-dialog";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
@@ -30,6 +32,7 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
   const navigate = useNavigate();
   const { act, kick } = useChannelActions(workspaceId);
   const provider = useServiceLabel();
+  const makePrivate = useMakePrivate();
   if (dialog === null) {
     return null;
   }
@@ -97,6 +100,19 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
               action: "leave",
             }).then(() => navigate({ to: ".", search: detailsSearch(null) }))
           }
+        />
+      );
+    case "make-private":
+      return (
+        <ChannelConfirmDialog
+          {...makePrivateCopy(dialog.conversation)}
+          note={
+            provider === null
+              ? undefined
+              : `If your workspace only lets admins do this, ${provider}'s error shows here.`
+          }
+          onClose={closeChannelDialog}
+          onConfirm={() => makePrivate(dialog.conversation)}
         />
       );
     case "unarchive":

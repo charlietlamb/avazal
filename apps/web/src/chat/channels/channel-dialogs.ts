@@ -35,6 +35,7 @@ export type ChannelDialog =
     }
   | { readonly kind: "leave"; readonly conversation: Conversation }
   | { readonly kind: "archive"; readonly conversation: Conversation }
+  | { readonly kind: "make-private"; readonly conversation: Conversation }
   | { readonly kind: "unarchive"; readonly conversation: Conversation };
 
 const current = createStore<ChannelDialog | null>(null);

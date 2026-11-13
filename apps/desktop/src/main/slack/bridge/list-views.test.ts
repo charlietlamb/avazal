@@ -1,13 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackListViewWrite } from "@avazal/schema/desktop/slack-list-views";
 import { VIEWER } from "@avazal/schema/tasks/tasks";
-import { Duration, Effect, Layer, Logger, LogLevel } from "effect";
 import { makeFakeServer, makeFakeSlack } from "../slack-fake";
-import { slackPacerLayer } from "../transport/pacer";
-import { SlackWebLive } from "../transport/web-api";
-import { SlackListViews, SlackListViewsLive } from "./slack-list-views";
+import {
+  askBridge,
+  bridgeLayer,
+  runWithTestClock,
+  type SlackRequestInput,
+} from "./bridge-testing";
 
-const write: SlackListViewWrite = {
+const write = {
+  _tag: "WriteListView",
   workspaceId: "chws_1",
   fileId: "F0LIST",
   target: { _tag: "Update", viewId: "View0MINE" },
@@ -19,7 +21,7 @@ const write: SlackListViewWrite = {
   sorts: [{ fieldId: "Col3", direction: "asc" }],
   groupBy: null,
   hidden: ["Col2"],
-};
+} satisfies SlackRequestInput;
 
 const setup = (options: { readonly signedOut?: boolean } = {}) => {
   const slack = makeFakeSlack({
@@ -27,32 +29,21 @@ const setup = (options: { readonly signedOut?: boolean } = {}) => {
     signedOut: options.signedOut ?? false,
   });
   const server = makeFakeServer({ channels: [] });
-  const web = SlackWebLive.pipe(
-    Layer.provide(slack.transport),
-    Layer.provide(
-      slackPacerLayer({ interval: Duration.zero, jitter: Duration.zero })
-    )
-  );
-  const layer = SlackListViewsLive.pipe(
-    Layer.provide(web),
-    Layer.provide(server.layer)
-  );
-  const save = (input: SlackListViewWrite) =>
-    Effect.runPromise(
-      Effect.flatMap(SlackListViews, (views) => views.write(input)).pipe(
-        Effect.provide(layer),
-        Logger.withMinimumLogLevel(LogLevel.Error)
-      )
-    );
+  const layer = bridgeLayer({
+    transport: slack.transport,
+    server: server.layer,
+  });
+  const save = (input: SlackRequestInput) =>
+    runWithTestClock(askBridge(input), layer);
   const sent = () =>
     slack.calls.filter((call) => call.method.startsWith("lists.views."));
   return { save, sent };
 };
 
-describe("SlackListViews", () => {
+describe("SlackBridge WriteListView", () => {
   test("updates a view with Slack's own filter, sort, grouping and column shapes", async () => {
     const { save, sent } = setup();
-    expect(await save(write)).toEqual({ _tag: "Saved", viewId: "View0MINE" });
+    expect(await save(write)).toEqual({ _tag: "Done", value: "View0MINE" });
     const [call] = sent();
     expect(call?.method).toBe("lists.views.update");
     expect(call?.params).toMatchObject({ list_id: "F0LIST", id: "View0MINE" });
@@ -74,7 +65,7 @@ describe("SlackListViews", () => {
       ...write,
       target: { _tag: "Create", name: "Mine by due date" },
     });
-    expect(outcome).toEqual({ _tag: "Saved", viewId: "View0NEW" });
+    expect(outcome).toEqual({ _tag: "Done", value: "View0NEW" });
     expect(sent()[0]?.params).toMatchObject({
       list_id: "F0LIST",
       type: "table",
@@ -88,10 +79,10 @@ describe("SlackListViews", () => {
         ...write,
         target: { _tag: "Update", viewId: "nope" },
       })
-    ).toEqual({ _tag: "NotSaved", reason: "invalid_view" });
+    ).toEqual({ _tag: "NotDone", reason: "invalid_view" });
     const signedOut = setup({ signedOut: true });
     expect(await signedOut.save(write)).toEqual({
-      _tag: "NotSaved",
+      _tag: "NotDone",
       reason: "no Slack session",
     });
     expect(signedOut.sent()).toEqual([]);

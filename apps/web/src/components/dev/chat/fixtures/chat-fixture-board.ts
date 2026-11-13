@@ -22,6 +22,11 @@ import {
   mentionTargets,
   previewText,
 } from "@avazal/schema/chat/messages/rich-text";
+import {
+  ChatOperation,
+  ChatOperations,
+} from "@avazal/schema/chat/operations/operations";
+import { Schema } from "effect";
 import { FIXTURE_TABS } from "@/components/dev/chat/chat-surface-tabs";
 
 export const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");
@@ -59,6 +64,25 @@ export const boardEntry = (board: ChatBoard, id: string) =>
       conversationIdOf(entry.fields.externalId) === id
   );
 
+const ADMIN_ONLY: Partial<Record<ChatOperation, string>> = {
+  postingPermissions: "Only admins can change this",
+  deleteChannel: "Only admins can delete channels",
+};
+
+const FIXTURE_OPERATIONS = Schema.decodeUnknownSync(ChatOperations)(
+  Object.fromEntries(
+    ChatOperation.literals.map((operation) => {
+      const reason = ADMIN_ONLY[operation];
+      return [
+        operation,
+        reason === undefined
+          ? { _tag: "SessionRequired" }
+          : { _tag: "Forbidden", reason },
+      ];
+    })
+  )
+);
+
 export const fixtureConnection = (
   board: ChatBoard,
   status: WorkspaceConnection["workspace"]["status"]
@@ -82,6 +106,7 @@ export const fixtureConnection = (
     workspaceId: FIXTURE_WORKSPACE_ID,
     memberId: board.me,
     status: status === "disconnected" ? "revoked" : "active",
+    operations: FIXTURE_OPERATIONS,
   },
   sync:
     status === "connecting"

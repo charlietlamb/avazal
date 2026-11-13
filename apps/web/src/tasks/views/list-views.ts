@@ -1,4 +1,4 @@
-import type { SlackListViewWrite } from "@avazal/schema/desktop/slack-list-views";
+import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import {
   DEFAULT_TASK_VIEW,
   fieldWithRole,

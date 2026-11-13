@@ -6,7 +6,6 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import type { DesktopCallRequest } from "@avazal/schema/desktop/desktop";
 import type { OutboxEntry } from "@/chat/composer/outbox/outbox";
 import { pendingId } from "@/chat/composer/outbox/outbox";
 import { SentNotStored } from "@/chat/composer/sending/send-failure";
@@ -39,16 +38,24 @@ const entry = (overrides: Partial<OutboxEntry> = {}): OutboxEntry => ({
 });
 
 const SLACK_COPY = { type: "message", ts: "1800000900.000100", user: "U1" };
+const sentAnswer = (messageId: string) => ({
+  _tag: "Success",
+  value: { messageId, message: SLACK_COPY },
+});
+const failedAnswer = (tag: string, reason: string) => ({
+  _tag: "Failure",
+  cause: { _tag: "Fail", error: { _tag: tag, reason } },
+});
 const stored = { id: "1800000900.000100" } as unknown as ChatMessage;
 const fromServer = { id: "server" } as unknown as ChatMessage;
 
 const harness = (answer: (input: unknown) => Promise<unknown>) => {
-  const asked: DesktopCallRequest["sendSlackMessage"][] = [];
+  const asked: unknown[] = [];
   const recorded: RecordSentRequest[] = [];
   const serverSends: OutboxEntry[] = [];
   const send = sendThroughSession({
     call: (_channel, input) => {
-      asked.push(input as DesktopCallRequest["sendSlackMessage"]);
+      asked.push(input);
       return answer(input);
     },
     target: () => ({ externalId: ExternalId.make("C1") }),
@@ -67,24 +74,21 @@ const harness = (answer: (input: unknown) => Promise<unknown>) => {
 describe("sendThroughSession", () => {
   test("posts through the desktop's Slack session, then has the server read it back", async () => {
     const { send, asked, recorded, serverSends } = harness(() =>
-      Promise.resolve({
-        _tag: "Sent",
-        messageId: "1800000900.000100",
-        message: SLACK_COPY,
-      })
+      Promise.resolve(sentAnswer("1800000900.000100"))
     );
     expect(await send(entry({ threadRootId: ExternalId.make("1.1") }))).toBe(
       stored
     );
     expect(asked).toEqual([
       {
+        _tag: "SendMessage",
         workspaceId: "chws_1",
         conversationId: "C1",
         content: entry().content,
         threadRootId: "1.1",
         broadcast: false,
         clientMessageId: UUID,
-      } as unknown as DesktopCallRequest["sendSlackMessage"],
+      },
     ]);
     expect(recorded).toEqual([{ message: SLACK_COPY }]);
     expect(serverSends).toEqual([]);
@@ -93,8 +97,7 @@ describe("sendThroughSession", () => {
   test("when Slack accepted the post but Avazal couldn't store it, it is delivered, not resent", async () => {
     const serverSends: OutboxEntry[] = [];
     const send = sendThroughSession({
-      call: () =>
-        Promise.resolve({ _tag: "Sent", messageId: "1", message: SLACK_COPY }),
+      call: () => Promise.resolve(sentAnswer("1")),
       target: () => ({ externalId: ExternalId.make("C1") }),
       record: () => Promise.reject(new Error("Not Found")),
       send: (sent) => {
@@ -108,7 +111,7 @@ describe("sendThroughSession", () => {
 
   test("when the session didn't post, the server sends instead", async () => {
     const { send, recorded, serverSends } = harness(() =>
-      Promise.resolve({ _tag: "NotSent", reason: "no Slack session" })
+      Promise.resolve(failedAnswer("SlackNotDone", "no Slack session"))
     );
     expect(await send(entry())).toBe(fromServer);
     expect(recorded).toEqual([]);
@@ -117,7 +120,7 @@ describe("sendThroughSession", () => {
 
   test("when Slack may have posted, nothing else is tried so it can't post twice", async () => {
     const { send, recorded, serverSends } = harness(() =>
-      Promise.resolve({ _tag: "Unknown", reason: "http_0" })
+      Promise.resolve(failedAnswer("SlackUnconfirmed", "http_0"))
     );
     await expect(send(entry())).rejects.toThrow();
     expect(recorded).toEqual([]);
@@ -139,9 +142,7 @@ describe("sendThroughSession", () => {
   });
 
   test("messages with files, unknown conversations and the browser use the server", async () => {
-    const withFiles = harness(() =>
-      Promise.resolve({ _tag: "Sent", messageId: "1", message: SLACK_COPY })
-    );
+    const withFiles = harness(() => Promise.resolve(sentAnswer("1")));
     await withFiles.send(entry({ files: [{ fileId: "F1" } as never] }));
     expect([withFiles.asked.length, withFiles.serverSends.length]).toEqual([
       0, 1,
@@ -160,8 +161,7 @@ describe("sendThroughSession", () => {
     );
     await sendThroughSession({
       ...ports,
-      call: () =>
-        Promise.resolve({ _tag: "Sent", messageId: "1", message: SLACK_COPY }),
+      call: () => Promise.resolve(sentAnswer("1")),
       target: () => null,
     })(entry());
     expect(serverSends.length).toBe(2);

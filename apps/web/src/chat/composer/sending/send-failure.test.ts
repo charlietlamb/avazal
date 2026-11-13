@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ConvertToPrivate } from "@avazal/schema/desktop/slack/slack-channel-requests";
 import {
   failureReason,
   notSentLine,
@@ -7,6 +8,7 @@ import {
   sendFailureStatus,
   unconfirmedWrite,
 } from "@/chat/composer/sending/send-failure";
+import { askSlack } from "@/lib/desktop/ask-slack";
 import { ApiError } from "@/lib/network/api";
 
 const PATH = "/v1/chat/conversations/chcv_a/messages";
@@ -128,5 +130,32 @@ describe("unconfirmedWrite", () => {
       null,
       null,
     ]);
+  });
+});
+
+describe("failureReason for desktop Slack refusals", () => {
+  const refusal = (reason: string) =>
+    askSlack(
+      () =>
+        Promise.resolve({
+          _tag: "Failure",
+          cause: { _tag: "Fail", error: { _tag: "SlackNotDone", reason } },
+        }),
+      new ConvertToPrivate({
+        workspaceId: "chws_a" as never,
+        conversationId: "C0A" as never,
+      })
+    ).catch((error: unknown) => error);
+
+  test("says a workspace restriction in plain language", async () => {
+    expect(failureReason(await refusal("restricted_action"), "Slack")).toBe(
+      "Your workspace only lets admins do this"
+    );
+  });
+
+  test("names an unfamiliar Slack code instead of hiding it", async () => {
+    expect(failureReason(await refusal("team_frozen"), "Slack")).toBe(
+      "Slack said team_frozen"
+    );
   });
 });

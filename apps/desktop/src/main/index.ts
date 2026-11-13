@@ -252,10 +252,7 @@ const start = async () => {
   );
   handleReads({ deviceCacheKey });
   handleCalls({
-    readSlackListComments: slack.readListComments,
-    sendSlackMessage: slack.send,
-    slackAction: slack.action,
-    writeSlackListView: slack.writeListView,
+    slackRequest: slack.request,
     localMcp: async (change) => (await localMcp).control(change),
   });
   handleInvokes({

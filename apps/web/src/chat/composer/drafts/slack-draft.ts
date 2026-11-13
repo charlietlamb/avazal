@@ -4,15 +4,9 @@ import {
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
 import type { DraftKey, SavedSource } from "@avazal/schema/chat/messages/saved";
-import {
-  type DesktopCaller,
-  runSlackAction,
-} from "@/chat/channels/slack-action";
-
-export interface SlackDraftSession {
-  readonly call: DesktopCaller;
-  readonly workspaceId: string;
-}
+import { SetDraft } from "@avazal/schema/desktop/slack/slack-personal-requests";
+import type { SlackSession } from "@/chat/channels/use-slack-mutation";
+import { askSlack } from "@/lib/desktop/ask-slack";
 
 /*
  * Mirrors a draft's text into Slack through the desktop session. The draft only becomes
@@ -21,7 +15,7 @@ export interface SlackDraftSession {
  * stays Avazal-owned.
  */
 export const writeSlackDraft = async (
-  session: SlackDraftSession | null,
+  session: SlackSession | null,
   conversation: Conversation | undefined,
   key: DraftKey,
   content: RichText | null
@@ -31,13 +25,15 @@ export const writeSlackDraft = async (
   }
   const text = content === null || isBlankRichText(content) ? null : content;
   try {
-    await runSlackAction(session.call, {
-      _tag: "SetDraft",
-      workspaceId: session.workspaceId,
-      conversationId: conversation.externalId,
-      threadRootId: key.threadRootId,
-      content: text,
-    });
+    await askSlack(
+      session.call,
+      new SetDraft({
+        workspaceId: session.workspaceId,
+        conversationId: conversation.externalId,
+        threadRootId: key.threadRootId,
+        content: text,
+      })
+    );
     return text === null ? "avazal" : "slack";
   } catch {
     return "avazal";

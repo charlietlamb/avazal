@@ -31,6 +31,15 @@ export const archiveCopy = (
   confirmLabel: "Archive channel",
 });
 
+export const makePrivateCopy = (
+  conversation: Pick<Conversation, "name">
+): ConfirmCopy => ({
+  title: `Make #${conversation.name ?? "channel"} private?`,
+  description:
+    "Only members can find and read it, and its history stays with them. Only an admin can make it public again.",
+  confirmLabel: "Make private",
+});
+
 export const unarchiveCopy = (
   conversation: Pick<Conversation, "name">,
   provider: string | null

@@ -91,4 +91,22 @@ describe("account operation availability", () => {
         .appAction
     ).toEqual({ _tag: "Unsupported" });
   });
+
+  test("tells members why admin-only channel settings stay in Slack", () => {
+    const member = operationsOf({ ...connected, scope: "chat:write" });
+    expect(member.deleteChannel).toEqual({
+      _tag: "Forbidden",
+      reason: "Only admins can delete channels",
+    });
+    expect(member.postingPermissions._tag).toBe("Forbidden");
+    expect(member.makePrivate).toEqual({ _tag: "SessionRequired" });
+    expect(member.channelApps).toEqual({ _tag: "SessionRequired" });
+  });
+
+  test("lets admins reach admin settings and stops guests making channels private", () => {
+    const admin = operationsOf({ ...connected, scope: "", role: "admin" });
+    expect(admin.deleteChannel).toEqual({ _tag: "Unsupported" });
+    const guest = operationsOf({ ...connected, scope: "", role: "guest" });
+    expect(guest.makePrivate._tag).toBe("Forbidden");
+  });
 });

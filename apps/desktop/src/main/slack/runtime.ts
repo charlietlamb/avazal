@@ -1,4 +1,5 @@
 import { Effect, Layer, ManagedRuntime, Option } from "effect";
+import { SlackBridgeLive } from "./bridge/slack-bridge";
 import { SlackImportLive } from "./import/import";
 import type { ImportApi } from "./import/import-api";
 import { slackSnapshotSyncLayer } from "./import/sync/snapshot-sync";
@@ -9,14 +10,10 @@ import { FAILED_RESPONSE } from "./transport/slack-http";
 import { SlackTransport } from "./transport/slack-transport";
 import { SlackWebLive } from "./transport/web-api";
 import type { SlackView } from "./view";
-import { SlackActionsLive } from "./views/slack-actions";
 import { channelSectionsTask } from "./views/slack-channel-sections";
 import { slackDraftsTask } from "./views/slack-drafts";
 import { followedThreadsTask } from "./views/slack-followed-threads";
-import { SlackListCommentsLive } from "./views/slack-list-comments";
-import { SlackListViewsLive } from "./views/slack-list-views";
 import { slackSavedTask } from "./views/slack-saved";
-import { SlackSendLive } from "./views/slack-send";
 
 const lookup = (run: () => Promise<string | null>) =>
   Effect.tryPromise(run).pipe(
@@ -57,11 +54,8 @@ export const makeSlackRuntime = (
   return ManagedRuntime.make(
     Layer.mergeAll(
       SlackImportLive,
-      SlackSendLive,
-      SlackListCommentsLive,
-      SlackListViewsLive,
       snapshots,
-      SlackActionsLive.pipe(Layer.provide(snapshots)),
+      SlackBridgeLive.pipe(Layer.provide(snapshots)),
       SlackLiveLayer.pipe(
         Layer.provide(slackSocketLayer((url) => view.socketHeaders(url))),
         Layer.provide(snapshots)

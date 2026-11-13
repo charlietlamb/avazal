@@ -1,6 +1,11 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { chatAccount, chatEmoji, chatWorkspace } from "@avazal/db/schema";
+import {
+  chatAccount,
+  chatEmoji,
+  chatMember,
+  chatWorkspace,
+} from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type {
   ActivityPage,
@@ -24,6 +29,7 @@ import {
   toExternalId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
+import type { ChatRole } from "@avazal/schema/chat/operations/operations";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option } from "effect";
@@ -123,6 +129,16 @@ export class ChatReads extends Context.Tag("@avazal/chat/ChatReads")<
 
 const traced = tracedQuery("ChatReads");
 
+const roleOf = (member: {
+  readonly isAdmin: boolean | null;
+  readonly isGuest: boolean | null;
+}): ChatRole => {
+  if (member.isAdmin === true) {
+    return "admin";
+  }
+  return member.isGuest === true ? "guest" : "member";
+};
+
 export const ChatReadsLive = Layer.effect(
   ChatReads,
   Effect.gen(function* () {
@@ -136,11 +152,23 @@ export const ChatReadsLive = Layer.effect(
       Effect.gen(function* () {
         const rows = yield* Effect.promise(() =>
           db
-            .select({ account: chatAccount, workspace: chatWorkspace })
+            .select({
+              account: chatAccount,
+              workspace: chatWorkspace,
+              isAdmin: chatMember.isAdmin,
+              isGuest: chatMember.isGuest,
+            })
             .from(chatAccount)
             .innerJoin(
               chatWorkspace,
               eq(chatWorkspace.id, chatAccount.workspaceId)
+            )
+            .leftJoin(
+              chatMember,
+              and(
+                eq(chatMember.workspaceId, chatAccount.workspaceId),
+                eq(chatMember.externalId, chatAccount.memberExternalId)
+              )
             )
             .where(
               and(
@@ -154,7 +182,11 @@ export const ChatReadsLive = Layer.effect(
         }
         const opened = yield* sealed.open(
           ChatWorkspaces,
-          rows.map((row) => ({ ...row.workspace, account: row.account }))
+          rows.map((row) => ({
+            ...row.workspace,
+            account: row.account,
+            role: roleOf(row),
+          }))
         );
         const progress = yield* Effect.promise(() =>
           syncProgress(
@@ -163,8 +195,9 @@ export const ChatReadsLive = Layer.effect(
           )
         );
         return opened
-          .map(({ account, ...workspace }) => ({
+          .map(({ account, role, ...workspace }) => ({
             account,
+            role,
             workspace: workspaceFromRow(workspace),
           }))
           .toSorted((left, right) =>
@@ -182,6 +215,7 @@ export const ChatReadsLive = Layer.effect(
                   provider: row.workspace.provider,
                   status: row.account.status,
                   scope: row.account.scope,
+                  role: row.role,
                 }),
               },
               sync: progress.get(row.account.id) ?? null,

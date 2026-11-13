@@ -24,7 +24,13 @@ export const DIRECTORY_TABS = [
 ] as const;
 export type DirectoryTab = (typeof DIRECTORY_TABS)[number];
 
-export const DETAILS_TABS = ["about", "members", "settings"] as const;
+export const DETAILS_TABS = [
+  "about",
+  "members",
+  "settings",
+  "apps",
+  "automations",
+] as const;
 export type DetailsTab = (typeof DETAILS_TABS)[number];
 
 export const DRAFTS_TABS = ["drafts", "scheduled", "sent"] as const;

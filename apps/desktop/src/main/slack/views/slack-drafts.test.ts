@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import type { SlackActionRequest } from "@avazal/schema/desktop/slack-actions";
+import { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { messageBlocks } from "@avazal/slack/mapping/messages/post-params";
 import {
   Duration,
@@ -8,9 +7,12 @@ import {
   Layer,
   Logger,
   LogLevel,
+  Schema,
   TestClock,
   TestContext,
 } from "effect";
+import { askBridge, type SlackRequestInput } from "../bridge/bridge-testing";
+import { type SlackBridge, SlackBridgeLive } from "../bridge/slack-bridge";
 import {
   SlackSnapshotSync,
   slackSnapshotSyncLayer,
@@ -23,10 +25,10 @@ import {
 } from "../slack-fake";
 import { slackPacerLayer } from "../transport/pacer";
 import { SlackWebLive } from "../transport/web-api";
-import { SlackActions, SlackActionsLive } from "./slack-actions";
 import { slackDraftsTask } from "./slack-drafts";
 
 const ROOT = ts(1);
+const encodeRichText = Schema.encodeSync(RichText);
 const FIRST_TEXT = /"text":"([^"]*)"/;
 
 const text = (value: string): RichText => ({
@@ -72,14 +74,14 @@ const setup = (
   );
   const layer = Layer.mergeAll(
     snapshots,
-    SlackActionsLive.pipe(
+    SlackBridgeLive.pipe(
       Layer.provide(web),
       Layer.provide(server.layer),
       Layer.provide(snapshots)
     )
   );
   const run = <A, E>(
-    program: Effect.Effect<A, E, SlackActions | SlackSnapshotSync>
+    program: Effect.Effect<A, E, SlackBridge | SlackSnapshotSync>
   ) =>
     Effect.runPromise(
       Effect.fork(program).pipe(
@@ -99,15 +101,13 @@ const setup = (
     conversationId = "C1"
   ) =>
     run(
-      Effect.flatMap(SlackActions, (actions) =>
-        actions.run({
-          _tag: "SetDraft",
-          workspaceId,
-          conversationId: conversationId as never,
-          threadRootId: threadRootId as never,
-          content,
-        } satisfies SlackActionRequest)
-      )
+      askBridge({
+        _tag: "SetDraft",
+        workspaceId,
+        conversationId,
+        threadRootId,
+        content: content === null ? null : encodeRichText(content),
+      } satisfies SlackRequestInput)
     );
   const live = () =>
     [...slack.drafts.values()]
