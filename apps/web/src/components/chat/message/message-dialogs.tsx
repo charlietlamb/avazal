@@ -4,6 +4,7 @@ import {
   useMessageActions,
   useMessageUi,
 } from "@/components/chat/message/message-actions-context";
+import { SendToAgentDialog } from "@/components/chat/message/send-to-agent-dialog";
 
 export function MessageDialogs() {
   const value = useMessageActions();
@@ -24,6 +25,10 @@ export function MessageDialogs() {
         message={active?.overlay === "forward" ? active.message : null}
         onClose={close}
         onForward={actions.forward}
+      />
+      <SendToAgentDialog
+        message={active?.overlay === "agent" ? active.message : null}
+        onClose={close}
       />
     </>
   );

@@ -4,6 +4,7 @@ import { validateChatSearch } from "@/chat/search/chat-search";
 import { chatView as parseChatView } from "@/chat/view/chat-view";
 import { homeTab } from "@/components/chat/shell/chat-home-tab";
 import {
+  agentsHomeView,
   blankView,
   chatView,
   documentView,
@@ -19,6 +20,7 @@ import { useThreadActions } from "@/mail/threads/use-thread-actions";
 import { chatIndicator, unreadIndicator } from "@/tabs/bar/tab-indicator";
 import { isChatPath } from "@/tabs/store/tab-location";
 import {
+  isAgentsHomeTab,
   isBlankTab,
   isChatHomeTab,
   isChatTab,
@@ -58,6 +60,9 @@ export function useTabView() {
     }
     if (isFilesHomeTab(tab)) {
       return filesHomeView;
+    }
+    if (isAgentsHomeTab(tab)) {
+      return agentsHomeView;
     }
     if (isMailHomeTab(tab)) {
       return mailHomeView(location.pathname === "/");

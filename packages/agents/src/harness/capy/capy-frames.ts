@@ -1,0 +1,63 @@
+import { Schema } from "effect";
+
+export const StatusFrame = Schema.Struct({ status: Schema.String });
+
+export const TranscriptFrame = Schema.Struct({
+  id: Schema.String,
+  source: Schema.String,
+  tool: Schema.optional(Schema.String),
+  text: Schema.optional(Schema.String),
+  callId: Schema.optional(Schema.String),
+});
+export type TranscriptFrame = typeof TranscriptFrame.Type;
+
+export const AssistantFrame = Schema.Struct({
+  callId: Schema.String,
+  text: Schema.String,
+});
+
+export const ToolCallFrame = Schema.Struct({
+  callId: Schema.String,
+  name: Schema.String,
+  text: Schema.String,
+});
+
+export const ErrorFrame = Schema.Struct({
+  code: Schema.String,
+  message: Schema.String,
+});
+
+export const CapyThread = Schema.Struct({
+  id: Schema.String,
+  projectId: Schema.NullOr(Schema.String),
+  authorId: Schema.NullOr(Schema.String),
+  status: Schema.String,
+  visibility: Schema.optional(Schema.String),
+  ask: Schema.optional(
+    Schema.NullOr(
+      Schema.Struct({
+        key: Schema.String,
+        kind: Schema.String,
+        text: Schema.NullOr(Schema.String),
+      })
+    )
+  ),
+});
+export type CapyThread = typeof CapyThread.Type;
+
+export const CapyProjects = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({ id: Schema.String, name: Schema.String })
+  ),
+});
+
+export const CapyUsers = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      email: Schema.String,
+      firstName: Schema.NullishOr(Schema.String),
+      lastName: Schema.NullishOr(Schema.String),
+    })
+  ),
+});

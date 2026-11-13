@@ -32,6 +32,7 @@ test.each<[string, RecentPlace, RailSpace | undefined]>([
     "files",
   ],
   ["files home", { id: "home:files", kind: "home" }, "files"],
+  ["agents home", { id: "home:agents", kind: "home" }, "agents"],
   ["settings", settingsTab("labels"), undefined],
 ])("%s files under %p", (_, place, space) => {
   expect(recentPlaceSpace(place)).toBe(space);

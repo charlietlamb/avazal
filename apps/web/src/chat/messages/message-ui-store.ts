@@ -9,7 +9,8 @@ export type MessageOverlay =
   | "picker"
   | "pills-picker"
   | "delete"
-  | "forward";
+  | "forward"
+  | "agent";
 
 export interface MessageTarget {
   readonly message: ChatMessage;

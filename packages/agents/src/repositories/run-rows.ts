@@ -1,0 +1,52 @@
+import type { agentRun } from "@avazal/db/schema";
+import {
+  isFinal,
+  type RunEvent,
+  RunState,
+} from "@avazal/schema/agents/runs/events";
+import { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
+import type {
+  AgentCredentialId,
+  AgentRunId,
+} from "@avazal/schema/agents/runs/ids";
+import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
+import { Option, Schema } from "effect";
+
+export type RunRow = Omit<typeof agentRun.$inferSelect, "title" | "source"> & {
+  readonly title: string;
+  readonly source: RunSource;
+};
+
+const decodeHarness = Schema.decodeUnknownSync(HarnessId);
+const decodeState = Schema.decodeUnknownSync(RunState);
+const decodeTarget = Schema.decodeUnknownOption(Target);
+
+export const harnessOf = (row: RunRow) => decodeHarness(row.harness);
+
+export const stateOf = (row: Pick<RunRow, "state">) => decodeState(row.state);
+
+export const viewOf = (row: RunRow): RunView => ({
+  id: row.id as AgentRunId,
+  harness: harnessOf(row),
+  credentialId: row.credentialId as AgentCredentialId | null,
+  title: row.title,
+  target: Option.getOrNull(decodeTarget(row.target)),
+  state: stateOf(row),
+  externalUrl: row.externalUrl,
+  source: row.source,
+  bound: row.bound,
+  requesterId: row.requesterUserId,
+  lastSeq: row.lastSeq,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+});
+
+export const nextState = (
+  current: RunState,
+  events: readonly RunEvent[]
+): RunState =>
+  events.reduce<RunState>(
+    (state, event) =>
+      event._tag === "StateChanged" && !isFinal(state) ? event.state : state,
+    current
+  );

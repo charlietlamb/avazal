@@ -1,0 +1,165 @@
+import { HttpClient, HttpClientRequest } from "@effect/platform";
+import { Effect, Option, Redacted, Stream } from "effect";
+import type { Harness, HarnessClient, Requester } from "../harness";
+import { harnessError } from "../harness-error";
+import { sseFrames } from "../sse-frames";
+import { type VendorHttp, vendorHttp } from "../vendor-http";
+import { capyDecoder } from "./capy-events";
+import { CapyProjects, CapyThread, CapyUsers } from "./capy-frames";
+
+const BASE_URL = "https://api.capy.ai/api/v1";
+const SILENCE = "45 seconds";
+
+const memberOf = (api: VendorHttp, requester: Requester) =>
+  api.json(HttpClientRequest.get("/users"), CapyUsers).pipe(
+    Effect.flatMap(({ items }) =>
+      Option.match(
+        Option.fromNullable(
+          items.find(
+            (user) => user.email.toLowerCase() === requester.email.toLowerCase()
+          )
+        ),
+        {
+          onNone: () =>
+            Effect.fail(
+              harnessError(
+                "rejected",
+                `No Capy member uses ${requester.email}, so the thread cannot be private to you.`
+              )
+            ),
+          onSome: (user) => Effect.succeed(user.id),
+        }
+      )
+    )
+  );
+
+const threadPath = (threadId: string) =>
+  `/threads/${encodeURIComponent(threadId)}`;
+
+const askOf = (api: VendorHttp, threadId: string) =>
+  api.json(HttpClientRequest.get(threadPath(threadId)), CapyThread).pipe(
+    Effect.map((thread) =>
+      Option.fromNullable(thread.ask).pipe(
+        Option.filter(
+          (ask) => ask.kind === "conversation" && ask.text !== null
+        ),
+        Option.match({
+          onNone: () => [],
+          onSome: (ask) => [
+            {
+              event: {
+                _tag: "Asked" as const,
+                questionId: ask.key,
+                text: ask.text ?? "",
+                options: [],
+              },
+              key: `q:${ask.key}`,
+              cursor: Option.none(),
+            },
+          ],
+        })
+      )
+    ),
+    Effect.orElseSucceed(() => [])
+  );
+
+const capyClient = (api: VendorHttp): HarnessClient => {
+  const start: HarnessClient["start"] = Effect.fn("Capy.start")(
+    function* (input) {
+      if (input.targetId === null) {
+        return yield* harnessError("rejected", "Pick a Capy project.");
+      }
+      const authorId = yield* memberOf(api, input.requester);
+      const created = yield* api.json(
+        HttpClientRequest.post("/threads").pipe(
+          HttpClientRequest.bodyUnsafeJson({
+            requestId: input.requestId,
+            projectId: input.targetId,
+            title: input.title,
+            message: input.prompt,
+            authorId,
+            visibility: "private",
+            environmentVariables: Object.entries(input.secrets).map(
+              ([name, value]) => ({ name, value })
+            ),
+          })
+        ),
+        CapyThread
+      );
+      const thread = yield* api.json(
+        HttpClientRequest.get(threadPath(created.id)),
+        CapyThread
+      );
+      if (thread.visibility !== "private" || thread.authorId !== authorId) {
+        yield* api.send(
+          HttpClientRequest.post(`${threadPath(thread.id)}/archive`)
+        );
+        return yield* harnessError(
+          "rejected",
+          "Capy did not keep the thread private, so it was archived."
+        );
+      }
+      return { id: thread.id, url: null };
+    }
+  );
+
+  return {
+    probe: api.json(HttpClientRequest.get("/projects"), CapyProjects).pipe(
+      Effect.map(({ items }) => ({
+        principal: "Capy API key",
+        targets: items.map(({ id, name }) => ({ id, label: name })),
+      }))
+    ),
+    start,
+    events: (threadId, cursor) =>
+      sseFrames(api, {
+        cursor,
+        silence: SILENCE,
+        decode: capyDecoder,
+        request: (after) =>
+          HttpClientRequest.get(`${threadPath(threadId)}/stream`).pipe(
+            HttpClientRequest.setHeader("accept", "text/event-stream"),
+            HttpClientRequest.setUrlParam("until", "run"),
+            Option.match(after, {
+              onNone: () => (request) => request,
+              onSome: (id) => HttpClientRequest.setHeader("last-event-id", id),
+            })
+          ),
+      }).pipe(
+        Stream.flatMap((framed) =>
+          framed.event?._tag === "StateChanged" &&
+          framed.event.state === "needs_input"
+            ? Stream.concat(
+                Stream.make(framed),
+                Stream.fromIterableEffect(askOf(api, threadId))
+              )
+            : Stream.make(framed)
+        )
+      ),
+    send: (threadId, message) =>
+      api.send(
+        HttpClientRequest.post(`${threadPath(threadId)}/message`).pipe(
+          HttpClientRequest.bodyUnsafeJson({
+            text: message.text,
+            delivery: message.delivery,
+          })
+        )
+      ),
+    cancel: (threadId) =>
+      api.send(HttpClientRequest.post(`${threadPath(threadId)}/interrupt`)),
+  };
+};
+
+export const capy: Harness = {
+  id: "capy",
+  connect: (key) =>
+    Effect.map(HttpClient.HttpClient, (http) =>
+      capyClient(
+        vendorHttp(http, {
+          vendor: "Capy",
+          baseUrl: BASE_URL,
+          headers: { authorization: `Bearer ${Redacted.value(key)}` },
+        })
+      )
+    ),
+};

@@ -1,0 +1,159 @@
+import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+
+export type Beat = readonly [seconds: number, event: RunEvent];
+
+export const envelopes = (
+  runId: AgentRunId,
+  startedAt: Date,
+  beats: readonly Beat[],
+  firstSeq = 1
+): readonly Envelope[] =>
+  beats.map(([seconds, event], index) => ({
+    runId,
+    seq: firstSeq + index,
+    at: new Date(startedAt.getTime() + seconds * 1000),
+    event,
+  }));
+
+const prompt = (text: string, by = "Charlie"): Beat => [
+  0,
+  { _tag: "UserMessage", messageId: "m1", text, by, via: "avazal" },
+];
+
+const step = (
+  at: number,
+  stepId: string,
+  kind: "read" | "run" | "edit" | "search",
+  title: string,
+  summary: string
+): readonly Beat[] => [
+  [at, { _tag: "StepStarted", stepId, kind, title }],
+  [at + 2, { _tag: "StepFinished", stepId, outcome: "ok", summary }],
+];
+
+export const INVITE_BEATS: readonly Beat[] = [
+  [
+    0,
+    {
+      _tag: "UserMessage",
+      messageId: "m1",
+      text: "Invites to Maya@Acme.com bounce even though she is already a member. Can you fix the matching?",
+      by: "Maya",
+      via: "slack",
+    },
+  ],
+  [2, { _tag: "StateChanged", state: "working" }],
+  [
+    40,
+    {
+      _tag: "TextDone",
+      partId: "t1",
+      text: "I traced the bounce to `inviteMember`, which compares the stored email with the typed one exactly.",
+    },
+  ],
+  [
+    44,
+    {
+      _tag: "Asked",
+      questionId: "q1",
+      text: "Should invite emails match case-insensitively?",
+      options: [
+        { label: "No, match the exact address", recommended: false },
+        { label: "Yes, lowercase both sides", recommended: true },
+        { label: "Only the domain part", recommended: false },
+      ],
+    },
+  ],
+  [45, { _tag: "StateChanged", state: "needs_input" }],
+];
+
+export const STREAM_BEATS: readonly Beat[] = [
+  prompt("Make invite matching case-insensitive and add a test."),
+  [1, { _tag: "StateChanged", state: "working" }],
+  ...step(5, "s1", "read", "apps/server/src/invites.ts", "212 lines"),
+  ...step(10, "s2", "read", "apps/server/src/members.ts", "88 lines"),
+  ...step(15, "s3", "search", "inviteMember", "4 matches"),
+  [
+    20,
+    {
+      _tag: "UserMessage",
+      messageId: "m2",
+      text: "Also check the resend path",
+      by: "Maya",
+      via: "slack",
+      delivery: "queue",
+    },
+  ],
+  [
+    22,
+    {
+      _tag: "StepStarted",
+      stepId: "s4",
+      kind: "run",
+      title: "bun test invite",
+    },
+  ],
+  [23, { _tag: "StepOutput", stepId: "s4", chunk: "bun test v1.3\n" }],
+];
+
+export const STREAM_LIVE_BEATS: readonly Beat[] = [
+  [1, { _tag: "StepOutput", stepId: "s4", chunk: "invite.test.ts:\n" }],
+  [2, { _tag: "StepOutput", stepId: "s4", chunk: "(pass) matches exact\n" }],
+  [3, { _tag: "StepOutput", stepId: "s4", chunk: "(pass) lowercases\n" }],
+  [
+    4,
+    { _tag: "StepFinished", stepId: "s4", outcome: "ok", summary: "2 passed" },
+  ],
+  [5, { _tag: "TextDelta", partId: "t2", delta: "Both tests pass. " }],
+  [6, { _tag: "TextDelta", partId: "t2", delta: "I lowercased the email " }],
+  [7, { _tag: "TextDelta", partId: "t2", delta: "in `inviteMember` and the " }],
+  [8, { _tag: "TextDelta", partId: "t2", delta: "resend path, " }],
+];
+
+export const REVIEW_BEATS: readonly Beat[] = [
+  prompt("Rename the billing webhook handler and update its callers."),
+  [1, { _tag: "StateChanged", state: "working" }],
+  ...step(8, "s1", "edit", "apps/server/src/billing/webhook.ts", "+14 −9"),
+  [
+    90,
+    {
+      _tag: "TextDone",
+      partId: "t1",
+      text: "Renamed the handler and updated its 3 callers. Tests pass.",
+    },
+  ],
+  [
+    95,
+    {
+      _tag: "PullRequest",
+      url: "https://github.com/acme/web/pull/412",
+      title: "Rename billing webhook handler",
+      number: 412,
+      state: "open",
+    },
+  ],
+  [96, { _tag: "StateChanged", state: "review" }],
+];
+
+export const DONE_BEATS: readonly Beat[] = [
+  prompt("Why is the nightly sync slow?"),
+  [1, { _tag: "StateChanged", state: "working" }],
+  ...step(6, "s1", "read", "apps/server/src/sync.ts", "140 lines"),
+  ...step(12, "s2", "run", "bun run bench:sync", "3.2s"),
+  [
+    120,
+    {
+      _tag: "TextDone",
+      partId: "t1",
+      text: "The sync fetches each row on its own. Batching with `fetchMany` cuts it from 3.2s to 0.4s.",
+    },
+  ],
+  [121, { _tag: "StateChanged", state: "done" }],
+];
+
+export const FAILED_BEATS: readonly Beat[] = [
+  prompt("Upgrade the date library."),
+  [1, { _tag: "StateChanged", state: "working" }],
+  [30, { _tag: "StateChanged", state: "failed", detail: "Build failed" }],
+];

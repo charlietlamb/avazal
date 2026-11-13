@@ -1,0 +1,60 @@
+import type { RunEvent } from "@avazal/schema/agents/runs/events";
+import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
+import type { FollowUp } from "@avazal/schema/agents/runs/run";
+import type { HttpClient } from "@effect/platform";
+import type { Effect, Option, Redacted, Stream } from "effect";
+import type { HarnessError } from "./harness-error";
+
+export interface Probe {
+  readonly principal: string;
+  readonly targets: readonly Target[];
+}
+
+export interface Requester {
+  readonly email: string;
+  readonly name: string;
+}
+
+export interface StartInput {
+  readonly prompt: string;
+  readonly requester: Requester;
+  readonly requestId: string;
+  readonly secrets: Readonly<Record<string, string>>;
+  readonly targetId: string | null;
+  readonly title: string;
+}
+
+export interface ExternalRun {
+  readonly id: string;
+  readonly url: string | null;
+}
+
+export interface Framed {
+  readonly cursor: Option.Option<string>;
+  readonly end?: true;
+  readonly event: RunEvent | null;
+  readonly key: string | null;
+}
+
+export interface HarnessClient {
+  readonly cancel: (externalId: string) => Effect.Effect<void, HarnessError>;
+  readonly events: (
+    externalId: string,
+    cursor: Option.Option<string>
+  ) => Stream.Stream<Framed, HarnessError>;
+  readonly probe: Effect.Effect<Probe, HarnessError>;
+  readonly send: (
+    externalId: string,
+    message: FollowUp
+  ) => Effect.Effect<void, HarnessError>;
+  readonly start: (
+    input: StartInput
+  ) => Effect.Effect<ExternalRun, HarnessError>;
+}
+
+export interface Harness {
+  readonly connect: (
+    key: Redacted.Redacted<string>
+  ) => Effect.Effect<HarnessClient, never, HttpClient.HttpClient>;
+  readonly id: HarnessId;
+}

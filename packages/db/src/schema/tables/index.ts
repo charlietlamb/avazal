@@ -1,3 +1,4 @@
+export * from "../agents/coding-agents";
 export * from "../ai/sender-overrides";
 export * from "../ai/smart-label-assignments";
 export * from "../ai/smart-label-overrides";

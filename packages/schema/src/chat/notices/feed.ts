@@ -1,4 +1,5 @@
 import { Data, Duration, Effect, Option, Ref, Schedule, Stream } from "effect";
+import { parseSse, sseBlocks } from "../../http/sse";
 import { decodeNoticeFrame, NOTICE_EVENT, type Notice } from "./notice";
 
 export class NoticeFeedLost extends Data.TaggedError("NoticeFeedLost")<{
@@ -13,12 +14,6 @@ export interface NoticeFeedOptions {
   readonly wake: Stream.Stream<unknown>;
 }
 
-interface SseFrame {
-  readonly data: string;
-  readonly event: string;
-  readonly id: string | null;
-}
-
 type FeedItem =
   | { readonly _tag: "Beat" }
   | {
@@ -28,33 +23,12 @@ type FeedItem =
     };
 
 const SILENCE = Duration.seconds(15);
-const LEADING_SPACE = /^ /;
 const BEAT: FeedItem = { _tag: "Beat" };
 
 export const RECONNECT = Schedule.exponential("100 millis").pipe(
   Schedule.union(Schedule.spaced("30 seconds")),
   Schedule.jittered
 );
-
-export const parseSse = (block: string): SseFrame | null => {
-  let event = "message";
-  let id: string | null = null;
-  const data: string[] = [];
-  for (const line of block.split("\n")) {
-    const colon = line.indexOf(":");
-    const field = colon === -1 ? line : line.slice(0, colon);
-    const value =
-      colon === -1 ? "" : line.slice(colon + 1).replace(LEADING_SPACE, "");
-    if (field === "event") {
-      event = value;
-    } else if (field === "id") {
-      id = value;
-    } else if (field === "data") {
-      data.push(value);
-    }
-  }
-  return data.length === 0 ? null : { event, id, data: data.join("\n") };
-};
 
 const itemsOf = (block: string): readonly FeedItem[] => {
   const frame = parseSse(block);
@@ -66,19 +40,6 @@ const itemsOf = (block: string): readonly FeedItem[] => {
     onSome: (notice) => [BEAT, { _tag: "Notice", id: frame.id, notice }],
   });
 };
-
-const blocks = (body: ReadableStream<Uint8Array>) =>
-  Stream.fromReadableStream({
-    evaluate: () => body,
-    onError: (cause) => new NoticeFeedLost({ reason: String(cause) }),
-  }).pipe(
-    Stream.decodeText(),
-    Stream.mapAccum("", (pending, chunk) => {
-      const parts = (pending + chunk).replaceAll("\r\n", "\n").split("\n\n");
-      return [parts.pop() ?? "", parts];
-    }),
-    Stream.flattenIterables
-  );
 
 const connection = (
   options: NoticeFeedOptions,
@@ -100,7 +61,13 @@ const connection = (
           reason: `status ${response.status}`,
         });
       }
-      return blocks(response.body).pipe(Stream.mapConcat(itemsOf));
+      const body = response.body;
+      return sseBlocks(
+        Stream.fromReadableStream({
+          evaluate: () => body,
+          onError: (cause) => new NoticeFeedLost({ reason: String(cause) }),
+        })
+      ).pipe(Stream.mapConcat(itemsOf));
     })
   );
 

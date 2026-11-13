@@ -1,0 +1,36 @@
+{
+  "name": "@avazal/agents",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./harness/harness": "./src/harness/harness.ts",
+    "./ports/run-replies": "./src/ports/run-replies.ts",
+    "./repositories/harness-keys": "./src/repositories/harness-keys.ts",
+    "./repositories/run-rows": "./src/repositories/run-rows.ts",
+    "./repositories/run-store": "./src/repositories/run-store.ts",
+    "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
+    "./services/harnesses": "./src/services/harnesses.ts",
+    "./services/run-control": "./src/services/run-control.ts",
+    "./services/run-feed": "./src/services/run-feed.ts",
+    "./services/run-watcher": "./src/services/run-watcher.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "@effect/platform": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

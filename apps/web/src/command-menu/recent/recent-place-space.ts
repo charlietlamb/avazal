@@ -7,6 +7,7 @@ const SPACE_OF: Readonly<Record<TabGroup, RailSpace | undefined>> = {
   Mail: "mail",
   Calendar: "calendar",
   Files: "files",
+  Agents: "agents",
   Settings: undefined,
 };
 

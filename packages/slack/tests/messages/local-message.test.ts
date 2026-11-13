@@ -54,3 +54,24 @@ describe("edit without Slack's copy of the message", () => {
     expect(message?.editedAt).not.toBeNull();
   });
 });
+
+describe("edit with Slack's copy of the message", () => {
+  test("takes the id from the response because Slack's copy has no ts", async () => {
+    const [message] = upserted(
+      await editWithout({
+        channel: "C1",
+        ts: "1.000001",
+        message: {
+          type: "message",
+          user: "U0SELF",
+          text: "fixed",
+          edited: { user: "U0SELF", ts: "2.000000" },
+          blocks: [],
+        },
+      })
+    );
+    expect(message?.id).toBe(ExternalId.make("1.000001"));
+    expect(message && plainText(message.content)).toBe("fixed");
+    expect(message?.editedAt).not.toBeNull();
+  });
+});

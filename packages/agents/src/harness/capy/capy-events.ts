@@ -1,0 +1,142 @@
+import type { RunState } from "@avazal/schema/agents/runs/events";
+import type { SseFrame } from "@avazal/schema/http/sse";
+import { Option, Schema } from "effect";
+import type { Framed } from "../harness";
+import { harnessError } from "../harness-error";
+import type { Decoded } from "../sse-frames";
+import { stepKind } from "../step-kind";
+import {
+  AssistantFrame,
+  ErrorFrame,
+  StatusFrame,
+  ToolCallFrame,
+  TranscriptFrame,
+} from "./capy-frames";
+
+const STATES: Readonly<Record<string, RunState>> = {
+  working: "working",
+  waiting: "needs_input",
+  idle: "review",
+  failed: "failed",
+  archived: "done",
+};
+
+const json = <A, I>(schema: Schema.Schema<A, I>) =>
+  Schema.decodeUnknownOption(Schema.parseJson(schema));
+
+const decodeStatus = json(StatusFrame);
+const decodeTranscript = json(TranscriptFrame);
+const decodeAssistant = json(AssistantFrame);
+const decodeToolCall = json(ToolCallFrame);
+const decodeError = json(ErrorFrame);
+
+const framed = (
+  event: Framed["event"],
+  key: string | null,
+  cursor: Option.Option<string> = Option.none()
+): Framed => ({ event, key, cursor });
+
+const fromTranscript = (
+  entry: TranscriptFrame,
+  cursor: Option.Option<string>
+): readonly Framed[] => {
+  if (entry.source === "assistant") {
+    return [
+      framed(
+        {
+          _tag: "TextDone",
+          partId: entry.callId ?? entry.id,
+          text: entry.text ?? "",
+        },
+        `t:${entry.id}`,
+        cursor
+      ),
+    ];
+  }
+  if (entry.source === "tool") {
+    const tool = entry.tool ?? "tool";
+    return [
+      framed(
+        {
+          _tag: "StepStarted",
+          stepId: entry.id,
+          kind: stepKind(tool),
+          title: entry.text ?? tool,
+        },
+        `s:${entry.id}`
+      ),
+      framed(
+        { _tag: "StepFinished", stepId: entry.id, outcome: "ok" },
+        `f:${entry.id}`,
+        cursor
+      ),
+    ];
+  }
+  return Option.isSome(cursor) ? [framed(null, null, cursor)] : [];
+};
+
+export const capyDecoder = () => {
+  const offsets = new Map<string, number>();
+  return (frame: SseFrame): Decoded => {
+    const cursor = Option.fromNullable(frame.id);
+    switch (frame.event) {
+      case "status":
+        return Option.match(
+          Option.flatMap(decodeStatus(frame.data), ({ status }) =>
+            Option.fromNullable(STATES[status])
+          ),
+          {
+            onNone: () => [],
+            onSome: (state) => [framed({ _tag: "StateChanged", state }, null)],
+          }
+        );
+      case "assistant":
+        return Option.match(decodeAssistant(frame.data), {
+          onNone: () => [],
+          onSome: ({ callId, text }) => {
+            const offset = offsets.get(callId) ?? 0;
+            offsets.set(callId, offset + text.length);
+            return [
+              framed(
+                { _tag: "TextDelta", partId: callId, delta: text },
+                `d:${callId}:${offset}`
+              ),
+            ];
+          },
+        });
+      case "tool_call":
+        return Option.match(decodeToolCall(frame.data), {
+          onNone: () => [],
+          onSome: ({ callId, name, text }) => [
+            framed(
+              {
+                _tag: "StepStarted",
+                stepId: callId,
+                kind: stepKind(name),
+                title: text,
+              },
+              `s:${callId}`
+            ),
+          ],
+        });
+      case "transcript":
+        return Option.match(decodeTranscript(frame.data), {
+          onNone: () => [],
+          onSome: (entry) => fromTranscript(entry, cursor),
+        });
+      case "done":
+        return [{ event: null, key: null, cursor: Option.none(), end: true }];
+      case "error":
+        return Option.match(decodeError(frame.data), {
+          onNone: () => harnessError("unavailable", "Capy stream failed"),
+          onSome: ({ code, message }) =>
+            harnessError(
+              code === "internal" ? "unavailable" : "unauthorized",
+              message
+            ),
+        });
+      default:
+        return [];
+    }
+  };
+};
