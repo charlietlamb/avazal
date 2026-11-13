@@ -1,3 +1,8 @@
+import {
+  type SlackFailure,
+  SlackNotDone,
+  SlackUnconfirmed,
+} from "@avazal/schema/desktop/slack/slack-failure";
 import { Envelope } from "@avazal/slack/schemas/responses";
 import {
   SLACK_AUTH_ERRORS,
@@ -97,19 +102,33 @@ export const backoff = Schedule.identity<SlackWebError>().pipe(
 
 const RESPONSE_UNREADABLE = "decode";
 
-/* Definite failures never reached Slack; the rest may have taken effect. */
-export const failureOf = (error: SlackWebError) => {
+const definitelyNotDone = (error: SlackWebError) => {
   switch (error._tag) {
     case "SlackSignedOut":
-      return { definite: true, reason: "no Slack session" };
     case "SlackAuthExpired":
-      return { definite: true, reason: error.error };
+      return true;
     case "SlackRateLimited":
-      return { definite: false, reason: "Slack is rate limiting" };
+      return false;
     default:
-      return {
-        definite: !(error.transient || error.error === RESPONSE_UNREADABLE),
-        reason: error.error,
-      };
+      return !(error.transient || error.error === RESPONSE_UNREADABLE);
   }
+};
+
+const reasonOf = (error: SlackWebError) => {
+  switch (error._tag) {
+    case "SlackSignedOut":
+      return "no Slack session";
+    case "SlackRateLimited":
+      return "Slack is rate limiting";
+    default:
+      return error.error;
+  }
+};
+
+/* Definite failures never reached Slack; the rest may have taken effect. */
+export const toSlackFailure = (error: SlackWebError): SlackFailure => {
+  const reason = reasonOf(error);
+  return definitelyNotDone(error)
+    ? new SlackNotDone({ reason })
+    : new SlackUnconfirmed({ reason });
 };

@@ -4,7 +4,7 @@ import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { List } from "@avazal/ui/components/list/list";
 import { RobotIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { slackQuery } from "@/chat/channels/slack-query";
+import { channelSlackQuery } from "@/chat/channels/slack-query";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
 import { ChannelAppRow } from "@/components/chat/details/channel-app-row";
 import { SlackDetailsList } from "@/components/chat/details/slack-details-list";
@@ -17,13 +17,7 @@ export function AppsTab({
   readonly session: SlackSession;
 }) {
   const apps = useQuery(
-    slackQuery(
-      session,
-      new ReadChannelApps({
-        workspaceId: session.workspaceId,
-        conversationId: conversation.externalId,
-      })
-    )
+    channelSlackQuery(session, conversation, ReadChannelApps)
   );
   return (
     <SlackDetailsList
