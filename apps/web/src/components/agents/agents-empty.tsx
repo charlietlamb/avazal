@@ -2,7 +2,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
-import { AnvilIcon } from "@/components/icons/anvil-icon";
+import { AgentsIcon } from "@/components/icons/agents-icon";
 
 export function AgentsEmpty({
   connected,
@@ -14,7 +14,7 @@ export function AgentsEmpty({
   return (
     <EmptyState variant="surface">
       <EmptyState.Icon>
-        <AnvilIcon className="size-5" />
+        <AgentsIcon className="size-5" />
       </EmptyState.Icon>
       <EmptyState.Title>
         {connected ? "Start a run" : "Connect a coding agent"}

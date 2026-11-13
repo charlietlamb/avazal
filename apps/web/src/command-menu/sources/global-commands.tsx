@@ -11,7 +11,7 @@ import {
 import type { ComponentType } from "react";
 import { commandItem } from "@/command-menu/command-item";
 import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
-import { AnvilIcon } from "@/components/icons/anvil-icon";
+import { AgentsIcon } from "@/components/icons/agents-icon";
 import { CommandMenuIcon } from "@/components/shell/command-menu/command-menu-icon";
 import {
   RAIL_SPACES,
@@ -39,7 +39,7 @@ const SPACE_COMMANDS: Readonly<
   calendar: { icon: CalendarBlankIcon, label: "Go to Calendar" },
   mail: { icon: EnvelopeSimpleIcon, label: "Go to Email" },
   files: { icon: FileTextIcon, label: "Go to Files" },
-  agents: { icon: AnvilIcon, label: "Go to Agents" },
+  agents: { icon: AgentsIcon, label: "Go to Agents" },
 };
 
 const glyphs = (keys: string, mod: ModKey) => keyGlyphs(keys, mod).join(" ");

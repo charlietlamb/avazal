@@ -16,7 +16,7 @@ export function CredentialRow({
   const broken = credential.status === "broken";
   return (
     <List.Row data-credential={credential.id}>
-      <AgentMark className="size-5" harness={credential.harness} />
+      <AgentMark harness={credential.harness} size={20} />
       <List.Content>
         <List.Title>{credentialLabel(credential)}</List.Title>
         <List.Description className="truncate">
