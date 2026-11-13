@@ -51,7 +51,6 @@ export const operationsOf = (account: {
     drafts: unavailable,
     appAction: unavailable,
     makePrivate: unavailable,
-    channelApps: unavailable,
     channelAutomations: unavailable,
     postingPermissions: unavailable,
     deleteChannel: unavailable,
@@ -87,7 +86,6 @@ export const operationsOf = (account: {
     threads: sessionRequired,
     savedItems: sessionRequired,
     drafts: sessionRequired,
-    channelApps: sessionRequired,
     channelAutomations: sessionRequired,
     makePrivate:
       role === "guest"

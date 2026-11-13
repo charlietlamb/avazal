@@ -38,11 +38,7 @@ function TabBody({
     case "settings":
       return <SettingsTab conversation={conversation} session={session} />;
     case "apps":
-      return session === null ? (
-        <DesktopOnlyTab subject="Agents and apps" />
-      ) : (
-        <AppsTab conversation={conversation} session={session} />
-      );
+      return <AppsTab conversation={conversation} session={session} />;
     case "automations":
       return session === null ? (
         <DesktopOnlyTab subject="Automations" />

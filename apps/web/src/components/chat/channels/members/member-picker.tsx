@@ -4,6 +4,7 @@ import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
 import { cn } from "@avazal/ui/lib/utils";
 import type { KeyboardEvent } from "react";
 import { orgsById } from "@/chat/channels/channel-admin";
+import { AUDIENCE, type InviteAudience } from "@/chat/channels/invite-audience";
 import { useListCursor } from "@/chat/commands/use-list-cursor";
 import {
   isPickable,
@@ -17,6 +18,7 @@ import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function MemberPicker({
+  audience = "people",
   disabled = false,
   existing,
   eligible,
@@ -24,6 +26,7 @@ export function MemberPicker({
   picked,
   workspaceId,
 }: {
+  readonly audience?: InviteAudience;
   readonly disabled?: boolean;
   readonly existing: ReadonlySet<string>;
   readonly eligible?: (member: Member) => boolean;
@@ -35,9 +38,13 @@ export function MemberPicker({
   const { active, onKey, query, setQuery } = useListCursor();
   const people = usePeople(query, workspaceId);
   const groups = useUsergroups(workspaceId);
+  const copy = AUDIENCE[audience];
   const options = pickerOptions({
     existing,
-    groups: (groups.data?.usergroups ?? []).filter((group) => !group.disabled),
+    groups: copy.groups
+      ? (groups.data?.usergroups ?? []).filter((group) => !group.disabled)
+      : [],
+    invitable: copy.invitable,
     orgs: orgsById(orgs),
     people: eligible
       ? (people.data ?? []).filter(eligible)
@@ -89,12 +96,12 @@ export function MemberPicker({
           aria-autocomplete="list"
           aria-controls="member-results"
           aria-expanded={options.length > 0}
-          aria-label="Find people"
+          aria-label={copy.search}
           autoFocus
           className={cn(FIELD_INPUT, "h-6 px-1.5")}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={picked.length === 0 ? "Search by name or email" : ""}
+          placeholder={picked.length === 0 ? copy.placeholder : ""}
           role="combobox"
           value={query}
         />

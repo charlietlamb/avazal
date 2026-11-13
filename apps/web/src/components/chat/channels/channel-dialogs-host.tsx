@@ -72,6 +72,7 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
     case "invite":
       return (
         <AddPeopleDialog
+          audience={dialog.audience}
           conversation={dialog.conversation}
           onClose={closeChannelDialog}
         />

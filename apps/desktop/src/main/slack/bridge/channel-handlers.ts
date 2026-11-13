@@ -1,7 +1,4 @@
-import type {
-  ChannelApp,
-  ChannelAppKind,
-} from "@avazal/schema/desktop/slack/slack-channel-requests";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { Effect, Schema } from "effect";
 import { callSlack } from "../transport/web-api";
 import { Acknowledged } from "./confirm";
@@ -21,15 +18,12 @@ const types = Schema.optionalWith(
 );
 
 const WireApp = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  desc: text,
-  is_agent_app: flag,
-  is_ai_app: flag,
-  is_workflow_app: flag,
-  icons: Schema.optionalWith(
-    Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-    { default: () => ({}) }
+  is_shown_as_agent: flag,
+  bot_user: Schema.optionalWith(
+    Schema.NullOr(Schema.Struct({ id: ExternalId })),
+    {
+      default: () => null,
+    }
   ),
 });
 const AppsListed = Schema.Struct({
@@ -61,47 +55,24 @@ const PrefsListed = Schema.Struct({
   }),
 });
 
-const kindOf = (app: typeof WireApp.Type): ChannelAppKind => {
-  if (app.is_agent_app) {
-    return "agent";
-  }
-  if (app.is_ai_app) {
-    return "ai";
-  }
-  return app.is_workflow_app ? "workflow" : "app";
-};
-
-const ICON_SIZES = ["image_72", "image_48", "image_96", "image_36"] as const;
-const iconOf = (icons: Readonly<Record<string, unknown>>) => {
-  const found = ICON_SIZES.map((size) => icons[size]).find(
-    (url) => typeof url === "string" && url !== ""
-  );
-  return typeof found === "string" ? found : null;
-};
-
-const toApp = (app: typeof WireApp.Type): ChannelApp => ({
-  id: app.id,
-  name: app.name,
-  description: app.desc ?? "",
-  kind: kindOf(app),
-  iconUrl: iconOf(app.icons),
-});
-
 export const channelHandlers: SlackHandlers<
-  | "ReadChannelApps"
+  | "ReadAgentMembers"
   | "ReadChannelAutomations"
   | "ReadChannelPrefs"
   | "ConvertToPrivate"
 > = {
-  ReadChannelApps: {
+  ReadAgentMembers: {
     resync: false,
-    run: (teamId, { conversationId }) =>
-      callSlack(
-        teamId,
-        "aiApps.list",
-        { channel: conversationId },
-        AppsListed
-      ).pipe(Effect.map(({ apps }) => apps.map(toApp))),
+    run: (teamId) =>
+      callSlack(teamId, "aiApps.list", {}, AppsListed).pipe(
+        Effect.map(({ apps }) =>
+          apps.flatMap((app) =>
+            app.is_shown_as_agent && app.bot_user !== null
+              ? [app.bot_user.id]
+              : []
+          )
+        )
+      ),
   },
   ReadChannelAutomations: {
     resync: false,

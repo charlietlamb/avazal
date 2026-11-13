@@ -13,6 +13,9 @@ import type { Members } from "@/chat/directory/chat-directory";
 export const isAppMember = (member: Member) =>
   member.kind === "bot" || member.kind === "app";
 
+export const isAddableApp = (member: Member) =>
+  isAppMember(member) && !member.deleted;
+
 export const authorProfileId = (
   author: MessageAuthor,
   members: Members

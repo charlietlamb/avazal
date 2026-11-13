@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import {
   ConvertToPrivate,
-  ReadChannelApps,
+  ReadAgentMembers,
   ReadChannelAutomations,
   ReadChannelPrefs,
 } from "./slack-channel-requests";
@@ -25,7 +25,7 @@ export const SlackRequest = Schema.Union(
   WriteListView,
   ReadListComments,
   SendMessage,
-  ReadChannelApps,
+  ReadAgentMembers,
   ReadChannelAutomations,
   ReadChannelPrefs,
   ConvertToPrivate
