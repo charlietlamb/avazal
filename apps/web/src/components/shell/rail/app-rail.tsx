@@ -10,7 +10,7 @@ import {
   RailMoonIcon,
 } from "@/components/chat/rail/rail-icons";
 import { ProviderMark } from "@/components/chat/sources/provider-mark";
-import { AnvilIcon } from "@/components/icons/anvil-icon";
+import { AgentsIcon } from "@/components/icons/agents-icon";
 import { RailLink } from "@/components/shell/rail/rail-link";
 import {
   RAIL_SPACES,
@@ -43,7 +43,7 @@ export function AppRail({
     calendar: <RailCalendarIcon day={now.getDate()} />,
     mail: <RailMailIcon />,
     files: <FileTextIcon className="size-4.5" />,
-    agents: <AnvilIcon />,
+    agents: <AgentsIcon />,
   };
   return (
     <nav

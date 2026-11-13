@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { searchFor } from "@/chat/search/chat-search-patches";
 import { LockIcon } from "@/components/chat/chat-icons";
 import type { homeTab } from "@/components/chat/shell/chat-home-tab";
-import { AnvilIcon } from "@/components/icons/anvil-icon";
+import { AgentsIcon } from "@/components/icons/agents-icon";
 import {
   CalendarIcon,
   DraftsIcon,
@@ -188,7 +188,7 @@ export const agentsHomeView: TabView = {
   indicator: null,
   markRead: null,
   title: "Agents",
-  mark: <AnvilIcon />,
+  mark: <AgentsIcon />,
   link: (props) => <Link {...props} {...AGENTS_HOME_LOCATION} />,
 };
 
