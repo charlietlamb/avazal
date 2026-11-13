@@ -7,6 +7,7 @@ export const COMMAND_MENU_APPS: readonly CommandMenuApp[] = [
   "mail",
   "calendar",
   "files",
+  "agents",
 ];
 
 const APP_LABEL: Readonly<Record<CommandMenuApp, string>> = {
@@ -15,6 +16,7 @@ const APP_LABEL: Readonly<Record<CommandMenuApp, string>> = {
   mail: "Email",
   calendar: "Calendar",
   files: "Files",
+  agents: "Agents",
 };
 
 const APP_NAMES: readonly (readonly [RailSpace, readonly string[]])[] = [
@@ -22,6 +24,7 @@ const APP_NAMES: readonly (readonly [RailSpace, readonly string[]])[] = [
   ["mail", ["email", "mail", "inbox"]],
   ["calendar", ["calendar"]],
   ["files", ["files"]],
+  ["agents", ["agents", "devin", "capy"]],
 ];
 
 const MIN_APP_QUERY = 3;

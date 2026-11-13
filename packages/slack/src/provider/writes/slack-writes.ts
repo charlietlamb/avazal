@@ -239,7 +239,9 @@ export const makeWrites = (
         UpdatedMessage
       );
       const returned =
-        result.message ?? localMessage({ ts: messageId, user: self, content });
+        result.message === undefined
+          ? localMessage({ ts: messageId, user: self, content })
+          : { ...result.message, ts: messageId };
       const message =
         returned.edited === undefined
           ? { ...returned, edited: { user: self, ts: yield* nowTs } }

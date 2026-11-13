@@ -27,6 +27,7 @@ export const StreamMessage = memo(function StreamMessage({
           </Message.Header>
           <Message.Broadcast />
           <Message.Body />
+          <Message.Runs />
           <Message.Thread />
         </Message.Content>
         <Message.HoverBar />

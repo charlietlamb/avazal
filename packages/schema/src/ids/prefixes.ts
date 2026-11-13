@@ -25,6 +25,10 @@ const ID_PREFIXES = [
   "sandbox_msg",
   "sandbox_thr",
   "agid",
+  "arun",
+  "acred",
+  "arev",
+  "awfl",
 ] as const;
 
 export type IdPrefix = (typeof ID_PREFIXES)[number];

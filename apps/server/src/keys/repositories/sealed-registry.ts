@@ -1,3 +1,4 @@
+import { AgentsSealedTables } from "@avazal/agents/repositories/sealed-rows";
 import { AiSealedTables } from "@avazal/ai/repositories/sealing/sealed-registry";
 import { AuthSealedTables } from "@avazal/auth/repositories/sealed-registry";
 import { CalendarSealedTables } from "@avazal/calendar/repositories/sealed-registry";
@@ -24,6 +25,7 @@ export const SealedTablesRegistry = sealedRegistry(
     ...ContactsSealedTables,
     ...CalendarSealedTables,
     ...AuthSealedTables,
+    ...AgentsSealedTables,
   ],
   [...MailSealedBlobs, ...DocumentSealedBlobs]
 );

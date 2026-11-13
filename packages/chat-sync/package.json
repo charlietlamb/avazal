@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./repositories/agent-requests": "./src/repositories/agent-requests.ts",
     "./repositories/ingest-payload": "./src/repositories/ingest-payload.ts",
     "./repositories/member-chat-accounts": "./src/repositories/member-chat-accounts.ts",
     "./services/backfill/history-nudge": "./src/services/backfill/history-nudge.ts",
@@ -29,6 +30,7 @@
     "./services/imports/import-settings-store": "./src/services/imports/import-settings-store.ts",
     "./services/ingest/ingest": "./src/services/ingest/ingest.ts",
     "./services/reconcile/read-refresh": "./src/services/reconcile/read-refresh.ts",
+    "./services/surfaces/app-replies": "./src/services/surfaces/app-replies.ts",
     "./services/surfaces/canvas-changes": "./src/services/surfaces/canvas-changes.ts",
     "./services/surfaces/chat-featured-workflows": "./src/services/surfaces/chat-featured-workflows.ts",
     "./services/surfaces/chat-followed-threads": "./src/services/surfaces/chat-followed-threads.ts",

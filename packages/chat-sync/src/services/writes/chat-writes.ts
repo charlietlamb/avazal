@@ -115,8 +115,11 @@ export class ChatWrites extends Context.Tag("@avazal/chat-sync/ChatWrites")<
 >() {}
 
 const ownedBy = (message: ChatMessage, writer: ConversationWriter) =>
-  message.author._tag === "Member" &&
-  message.author.memberId === writer.viewer.memberId;
+  writer.persona === undefined
+    ? message.author._tag === "Member" &&
+      message.author.memberId === writer.viewer.memberId
+    : message.author._tag === "App" &&
+      message.author.name === writer.persona.name;
 
 const forwardContent = (note: RichText | null, url: string): RichText => ({
   blocks: [

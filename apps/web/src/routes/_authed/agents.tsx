@@ -1,0 +1,31 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { credentialsQuery, runsQuery } from "@/agents/agents-queries";
+import { validateAgentsSearch } from "@/agents/agents-search";
+import { AgentsScreen } from "@/components/agents/agents-screen";
+import { useSessionUser } from "@/lib/auth/auth-session-actions";
+import { queryClient } from "@/query-client";
+
+export const Route = createFileRoute("/_authed/agents")({
+  ssr: false,
+  validateSearch: validateAgentsSearch,
+  loader: ({ cause, context }) => {
+    if (context.session === "signedIn" && cause !== "stay") {
+      queryClient.prefetchQuery(runsQuery()).catch(() => undefined);
+      queryClient.prefetchQuery(credentialsQuery()).catch(() => undefined);
+    }
+  },
+  component: AgentsRoute,
+});
+
+function AgentsRoute() {
+  const { run } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const user = useSessionUser();
+  return (
+    <AgentsScreen
+      onSelect={(id) => navigate({ search: { run: id ?? undefined } })}
+      selectedId={run ?? null}
+      user={user}
+    />
+  );
+}

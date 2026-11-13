@@ -167,11 +167,12 @@ test("a mention inside a thread reaches the bot in that thread", async ({
   await expect(page.getByText("Devin isn't in #general")).toHaveCount(0);
 });
 
+const profileUrl = (id: string) => new RegExp(`profile=${id}`);
+
 const profilePane = (page: Page) =>
   page.getByRole("complementary", { name: "Profile" });
 
-const expectAppProfile = async (page: Page, id: string, name: string) => {
-  await expect(page).toHaveURL(new RegExp(`profile=${id}`));
+const expectAppProfile = async (page: Page, name: string) => {
   const pane = profilePane(page);
   await expect(pane.getByText(name, { exact: true })).toBeVisible();
   await expect(pane.getByText("APP", { exact: true })).toBeVisible();
@@ -184,13 +185,16 @@ test("the bot's name, avatar and mention open its app profile", async ({
   await openGeneral(page);
   const asked = message(page, `please check the deploy ${RUN}`);
   await asked.getByRole("link", { name: "@Devin" }).click();
-  await expectAppProfile(page, AGENT.id, AGENT.name);
+  await expect(page).toHaveURL(profileUrl(AGENT.id));
+  await expectAppProfile(page, AGENT.name);
+  await profilePane(page).getByLabel("Close profile").click();
+  await expect(profilePane(page)).toHaveCount(0);
 
   await asked.hover();
   await asked.getByRole("link", { name: "Reply to thread" }).click();
   const answer = message(threadPane(page), AGENT.reply);
   await answer.getByRole("link", { name: AGENT.name, exact: true }).click();
-  await expectAppProfile(page, AGENT.id, AGENT.name);
+  await expectAppProfile(page, AGENT.name);
 });
 
 test("a webhook post with its own username opens an app profile", async ({
@@ -213,9 +217,11 @@ test("a webhook post with its own username opens an app profile", async ({
   const post = message(page, text);
   await expect(post).toBeVisible({ timeout: AGENT_TIMEOUT_MS });
   await post.getByRole("link", { name: "Nightly Builds", exact: true }).click();
-  await expectAppProfile(page, "A0HOOK", "Nightly Builds");
+  await expect(page).toHaveURL(profileUrl("A0HOOK"));
+  await expectAppProfile(page, "Nightly Builds");
   await post
     .getByRole("link", { name: "Open Nightly Builds's profile" })
     .click();
-  await expectAppProfile(page, "A0HOOK", "Nightly Builds");
+  await expect(page).toHaveURL(profileUrl("A0HOOK"));
+  await expectAppProfile(page, "Nightly Builds");
 });

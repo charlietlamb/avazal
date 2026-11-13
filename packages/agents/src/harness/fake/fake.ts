@@ -1,0 +1,116 @@
+import type { RunEvent } from "@avazal/schema/agents/runs/events";
+import { Effect, Option, Schedule, Stream } from "effect";
+import type { Framed, Harness, HarnessClient } from "../harness";
+
+const TICK = "120 millis";
+
+const END: Framed = {
+  event: null,
+  key: null,
+  cursor: Option.none(),
+  end: true,
+};
+
+const FAKE_TARGETS = [{ id: "demo", label: "acme/demo" }];
+const ADOPTED_PROMPT = "the request from Slack";
+const ADOPTED_URL = "https://agents.avazal.test/runs";
+export const HIDDEN = "hidden";
+
+const scriptFor = (turn: number, text: string): readonly RunEvent[] => {
+  const step = `s${turn}`;
+  const part = `t${turn}`;
+  const reply = `Looked into "${text}". Everything checks out.`;
+  const asking = text.includes("?");
+  return [
+    { _tag: "StateChanged", state: "working" },
+    { _tag: "StepStarted", stepId: step, kind: "read", title: "README.md" },
+    { _tag: "StepOutput", stepId: step, chunk: "# Demo" },
+    { _tag: "StepFinished", stepId: step, outcome: "ok" },
+    ...reply.split(" ").map(
+      (word, index): RunEvent => ({
+        _tag: "TextDelta",
+        partId: part,
+        delta: index === 0 ? word : ` ${word}`,
+      })
+    ),
+    { _tag: "TextDone", partId: part, text: reply },
+    ...(asking
+      ? ([
+          {
+            _tag: "Asked",
+            questionId: `q${turn}`,
+            text: "Should I open a pull request?",
+            options: [
+              { label: "Yes", recommended: true },
+              { label: "No", recommended: false },
+            ],
+          },
+          { _tag: "StateChanged", state: "needs_input" },
+        ] as const)
+      : ([{ _tag: "StateChanged", state: "review" }] as const)),
+  ];
+};
+
+const framesOf = (turn: number, text: string): readonly Framed[] =>
+  scriptFor(turn, text).map((event, index) => ({
+    event,
+    key: `${turn}:${index}`,
+    cursor: Option.some(`${turn}:${index}`),
+  }));
+
+const turnOf = (cursor: Option.Option<string>) =>
+  Option.match(cursor, {
+    onNone: () => ({ turn: 0, index: -1 }),
+    onSome: (value) => {
+      const [turn, index] = value.split(":").map(Number);
+      return { turn: turn ?? 0, index: index ?? -1 };
+    },
+  });
+
+export const fakeHarness = (): Harness => {
+  const turns = new Map<string, string[]>();
+
+  const client: HarnessClient = {
+    probe: Effect.succeed({
+      principal: "Scripted agent",
+      targets: FAKE_TARGETS,
+    }),
+    start: (input) =>
+      Effect.sync(() => {
+        const id = `fake_${input.requestId}`;
+        turns.set(id, [input.prompt]);
+        return { id, url: null };
+      }),
+    find: (id) =>
+      Effect.sync(() => {
+        if (id.startsWith(HIDDEN)) {
+          return Option.none();
+        }
+        if (!turns.has(id)) {
+          turns.set(id, [ADOPTED_PROMPT]);
+        }
+        return Option.some({ id, url: `${ADOPTED_URL}/${id}` });
+      }),
+    events: (id, cursor) => {
+      const texts = turns.get(id) ?? [];
+      const from = turnOf(cursor);
+      const frames = texts.flatMap((text, turn) =>
+        framesOf(turn, text).filter(
+          (_, index) =>
+            turn > from.turn || (turn === from.turn && index > from.index)
+        )
+      );
+      return Stream.fromIterable(frames).pipe(
+        Stream.schedule(Schedule.spaced(TICK)),
+        Stream.concat(Stream.make(END))
+      );
+    },
+    send: (id, message) =>
+      Effect.sync(() => {
+        turns.set(id, [...(turns.get(id) ?? []), message.text]);
+      }),
+    cancel: () => Effect.void,
+  };
+
+  return { id: "fake", connect: () => Effect.succeed(client) };
+};

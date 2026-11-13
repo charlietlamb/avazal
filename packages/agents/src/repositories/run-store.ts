@@ -1,0 +1,413 @@
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import { Database } from "@avazal/db/client";
+import { agentRun, agentRunEvent } from "@avazal/db/schema";
+import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { RunView } from "@avazal/schema/agents/runs/run";
+import { makeId } from "@avazal/schema/ids/make-id";
+import type { Member } from "@avazal/schema/principal";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import {
+  Array as Arr,
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+} from "effect";
+import type { ThreadReply } from "../ports/run-replies";
+import { nextState, type RunRow, stateOf, viewOf } from "./run-rows";
+import { SealedRunEvents, SealedRuns } from "./sealed-rows";
+
+export const AGENT_RUNS_CHANNEL = "agent_runs";
+
+export interface Appended {
+  readonly event: RunEvent;
+  readonly key: string | null;
+}
+
+export type NewRun = Omit<
+  RunRow,
+  | "lastSeq"
+  | "watch"
+  | "leaseOwner"
+  | "leaseUntil"
+  | "createdAt"
+  | "updatedAt"
+  | "reply"
+>;
+
+export interface RunStoreShape {
+  readonly append: (
+    row: Pick<RunRow, "id" | "organizationId">,
+    events: readonly Appended[],
+    cursor?: Option.Option<string>
+  ) => Effect.Effect<readonly Envelope[]>;
+  readonly attach: (
+    runId: string,
+    external: { readonly id: string; readonly url: string | null }
+  ) => Effect.Effect<void>;
+  readonly claim: (
+    owner: string,
+    limit: number,
+    lease: Duration.Duration
+  ) => Effect.Effect<readonly RunRow[]>;
+  readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
+  readonly events: (
+    organizationId: string,
+    runId: string,
+    after: number
+  ) => Effect.Effect<readonly Envelope[]>;
+  readonly find: (
+    member: Member,
+    runId: AgentRunId
+  ) => Effect.Effect<Option.Option<RunRow>>;
+  readonly linked: (
+    organizationId: string,
+    harness: string,
+    externalId: string
+  ) => Effect.Effect<boolean>;
+  readonly list: (member: Member) => Effect.Effect<readonly RunView[]>;
+  readonly release: (
+    runId: string,
+    owner: string,
+    watch: boolean
+  ) => Effect.Effect<void>;
+  readonly renew: (
+    runId: string,
+    owner: string,
+    lease: Duration.Duration
+  ) => Effect.Effect<boolean>;
+  readonly reply: (runId: string, reply: ThreadReply) => Effect.Effect<void>;
+  readonly row: (runId: string) => Effect.Effect<Option.Option<RunRow>>;
+  readonly stop: (runId: string) => Effect.Effect<void>;
+  readonly wake: (runId: string) => Effect.Effect<void>;
+}
+
+export class RunStore extends Context.Tag("@avazal/agents/RunStore")<
+  RunStore,
+  RunStoreShape
+>() {}
+
+const MAX_LIST = 200;
+const START_GRACE = Duration.minutes(2);
+
+export const RunStoreLive = Layer.effect(
+  RunStore,
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const sealed = yield* SealedTables;
+    const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
+    const later = (lease: Duration.Duration) =>
+      Effect.map(
+        now,
+        (at) => new Date(at.getTime() + Duration.toMillis(lease))
+      );
+
+    const rows = (where: SQL | undefined, limit = MAX_LIST) =>
+      Effect.promise(() =>
+        db
+          .select()
+          .from(agentRun)
+          .where(where)
+          .orderBy(desc(agentRun.updatedAt))
+          .limit(limit)
+      ).pipe(Effect.flatMap((found) => sealed.open(SealedRuns, found)));
+
+    const one = (where: SQL | undefined) =>
+      Effect.map(rows(where, 1), Arr.head);
+
+    const create = Effect.fn("RunStore.create")(function* (run: NewRun) {
+      const at = yield* now;
+      const full = {
+        ...run,
+        lastSeq: 0,
+        watch: true,
+        leaseOwner: "starting",
+        leaseUntil: yield* later(START_GRACE),
+        reply: null,
+        createdAt: at,
+        updatedAt: at,
+      };
+      const [sealedRow] = yield* sealed.seal(SealedRuns, [full]);
+      if (sealedRow === undefined) {
+        return yield* Effect.die(new Error("sealing returned no row"));
+      }
+      const inserted = yield* Effect.promise(() =>
+        db
+          .insert(agentRun)
+          .values(sealedRow)
+          .onConflictDoNothing()
+          .returning({ id: agentRun.id })
+      );
+      return Arr.isNonEmptyReadonlyArray(inserted)
+        ? Option.some({ ...full, leaseOwner: null, leaseUntil: null })
+        : Option.none();
+    });
+
+    const append = Effect.fn("RunStore.append")(function* (
+      row: Pick<RunRow, "id" | "organizationId">,
+      events: readonly Appended[],
+      cursor: Option.Option<string> = Option.none()
+    ) {
+      const at = yield* now;
+      const candidates = yield* Effect.forEach(events, (appended) =>
+        Effect.map(makeId("arev"), (id) => ({ id, ...appended }))
+      );
+      const sealedRows = yield* sealed.seal(
+        SealedRunEvents,
+        candidates.map(({ id, event }) => ({
+          id,
+          organizationId: row.organizationId,
+          event,
+        }))
+      );
+      return yield* Effect.promise(() =>
+        db.transaction(async (tx) => {
+          const [locked] = await tx
+            .select({ lastSeq: agentRun.lastSeq, state: agentRun.state })
+            .from(agentRun)
+            .where(eq(agentRun.id, row.id))
+            .for("update");
+          if (locked === undefined) {
+            return [];
+          }
+          const keys = candidates.flatMap(({ key }) =>
+            key === null ? [] : [key]
+          );
+          const seen = new Set(
+            keys.length === 0
+              ? []
+              : (
+                  await tx
+                    .select({ key: agentRunEvent.key })
+                    .from(agentRunEvent)
+                    .where(
+                      and(
+                        eq(agentRunEvent.runId, row.id),
+                        inArray(agentRunEvent.key, keys)
+                      )
+                    )
+                ).map(({ key }) => key)
+          );
+          const fresh = candidates
+            .map((candidate, index) => ({
+              candidate,
+              sealedEvent: sealedRows[index]?.event,
+            }))
+            .filter(({ candidate }) => {
+              if (candidate.key === null) {
+                return true;
+              }
+              const duplicate = seen.has(candidate.key);
+              seen.add(candidate.key);
+              return !duplicate;
+            });
+          const envelopes: Envelope[] = fresh.map(({ candidate }, index) => ({
+            runId: row.id as AgentRunId,
+            seq: locked.lastSeq + index + 1,
+            at,
+            event: candidate.event,
+          }));
+          if (fresh.length > 0) {
+            await tx.insert(agentRunEvent).values(
+              fresh.map(({ candidate, sealedEvent }, index) => ({
+                id: candidate.id,
+                organizationId: row.organizationId,
+                runId: row.id,
+                seq: locked.lastSeq + index + 1,
+                key: candidate.key,
+                at,
+                event: sealedEvent as Uint8Array,
+              }))
+            );
+          }
+          const lastSeq = locked.lastSeq + fresh.length;
+          await tx
+            .update(agentRun)
+            .set({
+              lastSeq,
+              state: nextState(
+                stateOf(locked),
+                envelopes.map(({ event }) => event)
+              ),
+              ...Option.match(cursor, {
+                onNone: () => ({}),
+                onSome: (value) => ({ cursor: value }),
+              }),
+              ...(fresh.length > 0 ? { updatedAt: at } : {}),
+            })
+            .where(eq(agentRun.id, row.id));
+          if (fresh.length > 0) {
+            await tx.execute(
+              sql`SELECT pg_notify(${AGENT_RUNS_CHANNEL}, ${JSON.stringify({
+                organizationId: row.organizationId,
+                runId: row.id,
+                seq: lastSeq,
+              })})`
+            );
+          }
+          return envelopes;
+        })
+      );
+    });
+
+    const events = (organizationId: string, runId: string, after: number) =>
+      Effect.promise(() =>
+        db
+          .select()
+          .from(agentRunEvent)
+          .where(
+            and(
+              eq(agentRunEvent.organizationId, organizationId),
+              eq(agentRunEvent.runId, runId),
+              gt(agentRunEvent.seq, after)
+            )
+          )
+          .orderBy(asc(agentRunEvent.seq))
+      ).pipe(
+        Effect.flatMap((found) => sealed.open(SealedRunEvents, found)),
+        Effect.map(
+          Arr.map(
+            (event): Envelope => ({
+              runId: event.runId as AgentRunId,
+              seq: event.seq,
+              at: event.at,
+              event: event.event,
+            })
+          )
+        ),
+        Effect.withSpan("RunStore.events")
+      );
+
+    const claim = Effect.fn("RunStore.claim")(function* (
+      owner: string,
+      limit: number,
+      lease: Duration.Duration
+    ) {
+      const at = yield* now;
+      const until = yield* later(lease);
+      const claimable = db
+        .select({ id: agentRun.id })
+        .from(agentRun)
+        .where(
+          and(
+            eq(agentRun.watch, true),
+            or(isNull(agentRun.leaseUntil), lt(agentRun.leaseUntil, at))
+          )
+        )
+        .orderBy(asc(agentRun.updatedAt))
+        .limit(limit)
+        .for("update", { skipLocked: true });
+      const claimed = yield* Effect.promise(() =>
+        db
+          .update(agentRun)
+          .set({ leaseOwner: owner, leaseUntil: until })
+          .where(inArray(agentRun.id, claimable))
+          .returning()
+      );
+      return yield* sealed.open(SealedRuns, claimed);
+    });
+
+    return RunStore.of({
+      create,
+      list: (member) =>
+        rows(
+          and(
+            eq(agentRun.organizationId, member.organizationId),
+            eq(agentRun.requesterUserId, member.userId)
+          )
+        ).pipe(Effect.map(Arr.map(viewOf)), Effect.withSpan("RunStore.list")),
+      find: (member, runId) =>
+        one(
+          and(
+            eq(agentRun.organizationId, member.organizationId),
+            eq(agentRun.requesterUserId, member.userId),
+            eq(agentRun.id, runId)
+          )
+        ).pipe(Effect.withSpan("RunStore.find")),
+      row: (runId) =>
+        one(eq(agentRun.id, runId)).pipe(Effect.withSpan("RunStore.row")),
+      linked: (organizationId, harness, externalId) =>
+        Effect.promise(() =>
+          db
+            .select({ id: agentRun.id })
+            .from(agentRun)
+            .where(
+              and(
+                eq(agentRun.organizationId, organizationId),
+                eq(agentRun.harness, harness),
+                eq(agentRun.externalId, externalId)
+              )
+            )
+            .limit(1)
+        ).pipe(
+          Effect.map(Arr.isNonEmptyReadonlyArray),
+          Effect.withSpan("RunStore.linked")
+        ),
+      events,
+      append,
+      attach: (runId, external) =>
+        Effect.promise(() =>
+          db
+            .update(agentRun)
+            .set({ externalId: external.id, externalUrl: external.url })
+            .where(eq(agentRun.id, runId))
+        ).pipe(Effect.asVoid, Effect.withSpan("RunStore.attach")),
+      reply: (runId, reply) =>
+        Effect.promise(() =>
+          db.update(agentRun).set({ reply }).where(eq(agentRun.id, runId))
+        ).pipe(Effect.asVoid, Effect.withSpan("RunStore.reply")),
+      stop: (runId) =>
+        Effect.promise(() =>
+          db
+            .update(agentRun)
+            .set({ watch: false, leaseUntil: null, leaseOwner: null })
+            .where(eq(agentRun.id, runId))
+        ).pipe(Effect.asVoid, Effect.withSpan("RunStore.stop")),
+      wake: (runId) =>
+        Effect.promise(() =>
+          db
+            .update(agentRun)
+            .set({ watch: true, leaseUntil: null, leaseOwner: null })
+            .where(eq(agentRun.id, runId))
+        ).pipe(Effect.asVoid, Effect.withSpan("RunStore.wake")),
+      claim,
+      renew: (runId, owner, lease) =>
+        Effect.flatMap(later(lease), (until) =>
+          Effect.promise(() =>
+            db
+              .update(agentRun)
+              .set({ leaseUntil: until })
+              .where(
+                and(eq(agentRun.id, runId), eq(agentRun.leaseOwner, owner))
+              )
+              .returning({ id: agentRun.id })
+          )
+        ).pipe(
+          Effect.map(Arr.isNonEmptyReadonlyArray),
+          Effect.withSpan("RunStore.renew")
+        ),
+      release: (runId, owner, watch) =>
+        Effect.promise(() =>
+          db
+            .update(agentRun)
+            .set({ watch, leaseOwner: null, leaseUntil: null })
+            .where(and(eq(agentRun.id, runId), eq(agentRun.leaseOwner, owner)))
+        ).pipe(Effect.asVoid, Effect.withSpan("RunStore.release")),
+    });
+  })
+);

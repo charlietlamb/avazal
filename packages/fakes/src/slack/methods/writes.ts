@@ -112,11 +112,12 @@ export const writeMethods: MethodFamily = {
       ...(blocks === undefined ? {} : { blocks }),
     });
     context.emit(edited.emitted);
+    const { ts: _, ...message } = edited.message;
     return {
       channel: conversation.id,
       ts,
       text: edited.message.text,
-      message: edited.message,
+      message,
     };
   }),
   "chat.delete": userMethod((context, caller) => {

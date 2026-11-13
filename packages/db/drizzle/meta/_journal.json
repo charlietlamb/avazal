@@ -568,6 +568,13 @@
       "when": 1794450390019,
       "tag": "0080_agent_identities",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794526439162,
+      "tag": "0081_coding_agents",
+      "breakpoints": true
     }
   ]
 }

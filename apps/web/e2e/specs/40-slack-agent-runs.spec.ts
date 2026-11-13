@@ -1,0 +1,233 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  CHAT_STATE,
+  composer,
+  message,
+  prepareChat,
+  sidebarLink,
+  threadPane,
+} from "../chat";
+import {
+  disconnectSlack,
+  linkSlack,
+  SLACK,
+  SLACK_CONTROL,
+  SYNC_TIMEOUT_MS,
+  slackControl,
+  slackWorkspaceId,
+} from "../slack";
+
+const RUN = Date.now().toString(36);
+const AGENT_ID = "U0SCRIPTED";
+const AGENT_NAME = "Scripted";
+const SESSION_URL = "https://agents.avazal.test/runs";
+const OPEN_ATTEMPT_MS = 10_000;
+const LINK_TIMEOUT_MS = 60_000;
+const SHOTS = process.env.E2E_SHOTS_DIR;
+const EARLY_STATE = /Running|Queued|Ready for review/;
+const AGENTS_RUN_URL = /\/agents\?run=arun_/;
+const CHAT_URL = /\/chat\?.*conversation=/;
+
+let workspaceId = "";
+
+const agentReplies = (session: string) =>
+  slackControl("/agent", {
+    id: AGENT_ID,
+    name: AGENT_NAME,
+    reply: `On it ${SESSION_URL}/${session}`,
+  });
+
+const shot = async (page: Page, name: string) => {
+  if (SHOTS !== undefined) {
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  }
+};
+
+const openGeneral = async (page: Page) => {
+  await expect(async () => {
+    await page.goto(`/chat?workspace=${workspaceId}`);
+    await expect(sidebarLink(page, "general")).toBeVisible({
+      timeout: OPEN_ATTEMPT_MS,
+    });
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await sidebarLink(page, "general").click();
+  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
+  return composer(page, "Message #general");
+};
+
+const mentionAgent = async (page: Page, box: Locator, text: string) => {
+  await box.click();
+  await box.pressSequentially("@Scrip");
+  await expect(page.getByRole("option", { name: AGENT_NAME })).toBeVisible();
+  await box.press("Enter");
+  await box.pressSequentially(` ${text}`);
+  await box.press("Enter");
+};
+
+const runLine = (row: Locator) => row.locator("[data-run-line]");
+
+const runsTitled = (page: Page, text: string) =>
+  page.evaluate(async (wanted) => {
+    const runs: { title: string }[] = await (
+      await fetch("/v1/agents/runs")
+    ).json();
+    return runs.filter((run) => run.title.includes(wanted)).length;
+  }, text);
+
+test.use({ storageState: CHAT_STATE });
+test.describe.configure({ mode: "serial", timeout: 240_000 });
+
+test.beforeAll(async ({ browser }) => {
+  test.skip(
+    SLACK_CONTROL === undefined,
+    "needs the Slack fake: run with E2E_SLACK_PORT set"
+  );
+  await agentReplies(`s-${RUN}`);
+  await slackControl("/join", { channel: SLACK.general, user: AGENT_ID });
+  await disconnectSlack(browser);
+  await prepareChat(browser);
+  const context = await browser.newContext({ storageState: CHAT_STATE });
+  const page = await context.newPage();
+  await linkSlack(page);
+  workspaceId = await slackWorkspaceId(page);
+  const imported = await page.evaluate(
+    async (id) =>
+      (
+        await fetch(`/v1/chat/workspaces/${id}/import`, {
+          method: "PUT",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ mode: "all" }),
+        })
+      ).status,
+    workspaceId
+  );
+  expect(imported).toBe(204);
+  const connected = await page.evaluate(
+    async () =>
+      (
+        await fetch("/v1/agents/credentials", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ key: "fake_e2e_key_1234", shared: false }),
+        })
+      ).status
+  );
+  expect(connected).toBe(201);
+  await context.close();
+});
+
+test.afterAll(async ({ browser }) => {
+  if (SLACK_CONTROL !== undefined) {
+    await disconnectSlack(browser);
+  }
+});
+
+test("an @mention the agent answers in Slack shows its run under the message and opens it in Agents", async ({
+  page,
+}) => {
+  const box = await openGeneral(page);
+  const asked = `fix the flaky login test ${RUN}`;
+  await mentionAgent(page, box, asked);
+  const row = message(page, asked);
+  await expect(row).toBeVisible();
+
+  const line = runLine(row);
+  await expect(line).toHaveCount(1, { timeout: LINK_TIMEOUT_MS });
+  await expect(line).toContainText(AGENT_NAME);
+  await expect(line).toContainText(EARLY_STATE);
+  await shot(page, "1-run-line");
+  await expect(line).toContainText("Ready for review", {
+    timeout: LINK_TIMEOUT_MS,
+  });
+
+  await line.hover();
+  await expect(line.getByText("Open in Agents")).toBeVisible();
+  await shot(page, "2-run-line-hover");
+  await line.click();
+  await expect(page).toHaveURL(AGENTS_RUN_URL);
+  await expect(page.getByText(asked).first()).toBeVisible();
+  await expect(page.getByText("from Slack").first()).toBeVisible();
+  await expect(
+    page.getByText("Started from this thread. Scripted replies there itself.")
+  ).toBeVisible();
+  await shot(page, "3-agents-run");
+
+  await page.locator("[data-source-link]").click();
+  await expect(page).toHaveURL(CHAT_URL);
+  await expect(message(page, asked)).toBeVisible();
+  await expect(runLine(message(page, asked))).toHaveCount(1);
+  await shot(page, "4-back-to-message");
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  const back = runLine(message(page, asked));
+  await page.keyboard.press("Shift");
+  await back.focus();
+  await expect(back.getByText("Open in Agents")).toBeVisible();
+  await shot(page, "4b-dark-focused");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(AGENTS_RUN_URL);
+});
+
+test("asking again in the same session does not start a second run", async ({
+  page,
+}) => {
+  const box = await openGeneral(page);
+  const again = `and the signup test too ${RUN}`;
+  await mentionAgent(page, box, again);
+  await expect(message(page, again)).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (
+          await slackControl<readonly { readonly user: string }[]>(
+            "/app-mentions"
+          )
+        ).length,
+      { timeout: LINK_TIMEOUT_MS }
+    )
+    .toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(8000);
+  await page.reload();
+  await expect(runLine(message(page, again))).toHaveCount(0);
+  expect(await runsTitled(page, RUN)).toBe(1);
+});
+
+test("a mention inside a thread links the run under that reply", async ({
+  page,
+}) => {
+  await agentReplies(`thread-${RUN}`);
+  const box = await openGeneral(page);
+  const root = `release checklist ${RUN}`;
+  await box.click();
+  await box.pressSequentially(root);
+  await box.press("Enter");
+  const row = message(page, root);
+  await expect(row).toBeVisible();
+  await row.hover();
+  await row.getByRole("link", { name: "Reply to thread" }).click();
+  const reply = `check staging before we ship ${RUN}`;
+  await mentionAgent(page, composer(page, "Reply…"), reply);
+  const pane = threadPane(page);
+  await expect(runLine(message(pane, reply))).toHaveCount(1, {
+    timeout: LINK_TIMEOUT_MS,
+  });
+  await expect(runLine(message(pane, root))).toHaveCount(0);
+  await shot(page, "5-thread-run-line");
+});
+
+test("a session the user's key cannot see is never linked", async ({
+  page,
+}) => {
+  await agentReplies(`hidden-${RUN}`);
+  const box = await openGeneral(page);
+  const asked = `look at the billing bug ${RUN}`;
+  await mentionAgent(page, box, asked);
+  await expect(message(page, asked)).toBeVisible();
+  await page.waitForTimeout(10_000);
+  await page.reload();
+  await expect(message(page, asked)).toBeVisible();
+  await expect(runLine(message(page, asked))).toHaveCount(0);
+  expect(await runsTitled(page, "billing bug")).toBe(0);
+});

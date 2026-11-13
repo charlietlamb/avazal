@@ -64,7 +64,7 @@ export const PostedMessage = Schema.Struct({
 export const UpdatedMessage = Schema.Struct({
   channel: Schema.String,
   ts: Schema.String,
-  message: Schema.optional(SlackMessage),
+  message: Schema.optional(SlackMessage.omit("ts")),
 });
 
 export const ScheduledPost = Schema.Struct({

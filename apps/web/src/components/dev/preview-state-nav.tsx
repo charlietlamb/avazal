@@ -5,6 +5,7 @@ export const PREVIEW_STATE_OPTION =
   "shrink-0 rounded-md px-2 py-1 text-ink-muted text-xs hover:text-ink aria-[current=page]:bg-selected aria-[current=page]:text-ink";
 
 type PreviewStateRoute =
+  | "/dev/agents"
   | "/dev/drafts"
   | "/dev/labels"
   | "/dev/mail"

@@ -1,0 +1,61 @@
+import { Schema } from "effect";
+import { ConversationId, ExternalId } from "../../chat/ids";
+import { ObjectId } from "../../refs/object-id";
+import { RunState } from "./events";
+import { Delivery, HarnessId, Target } from "./harness";
+import { AgentCredentialId, AgentRunId } from "./ids";
+
+export const RunSource = Schema.Union(
+  Schema.TaggedStruct("Direct", {}),
+  Schema.TaggedStruct("ChatThread", {
+    conversationId: ConversationId,
+    threadRootId: ExternalId,
+    messageId: Schema.optional(ExternalId),
+    label: Schema.String,
+  }),
+  Schema.TaggedStruct("Object", { id: ObjectId, label: Schema.String })
+);
+export type RunSource = typeof RunSource.Type;
+
+export const RunView = Schema.Struct({
+  id: AgentRunId,
+  harness: HarnessId,
+  credentialId: Schema.NullOr(AgentCredentialId),
+  title: Schema.String,
+  target: Schema.NullOr(Target),
+  state: RunState,
+  externalUrl: Schema.NullOr(Schema.String),
+  source: RunSource,
+  bound: Schema.Boolean,
+  requesterId: Schema.String,
+  lastSeq: Schema.Int,
+  createdAt: Schema.Date,
+  updatedAt: Schema.Date,
+});
+export type RunView = typeof RunView.Type;
+
+export const MAX_PROMPT = 20_000;
+
+const Text = Schema.Trim.pipe(
+  Schema.minLength(1),
+  Schema.maxLength(MAX_PROMPT)
+);
+
+export const RunDraft = Schema.Struct({
+  credentialId: AgentCredentialId,
+  targetId: Schema.NullOr(Schema.String),
+  prompt: Text,
+  title: Schema.optional(Schema.Trim.pipe(Schema.maxLength(120))),
+  source: RunSource,
+  bound: Schema.Boolean,
+});
+export type RunDraft = typeof RunDraft.Type;
+
+export const FollowUp = Schema.Struct({ text: Text, delivery: Delivery });
+export type FollowUp = typeof FollowUp.Type;
+
+export const RunAnswer = Schema.Struct({
+  questionId: Schema.String,
+  answer: Text,
+});
+export type RunAnswer = typeof RunAnswer.Type;

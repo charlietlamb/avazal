@@ -16,6 +16,8 @@ export function MessageMoreMenu({
       {children}
       <MessageMenu.MarkUnread />
       <MessageMenu.Remind />
+      <MessageMenu.SendToAgent />
+
       <MessageMenu.CopyLink />
       <MessageMenu.CopyText />
       <MessageMenu.Pin />

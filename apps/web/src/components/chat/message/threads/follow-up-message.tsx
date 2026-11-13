@@ -21,6 +21,7 @@ export const FollowUpMessage = memo(function FollowUpMessage({
         <Message.Content>
           <Message.Broadcast />
           <Message.Body />
+          <Message.Runs />
           <Message.Thread />
         </Message.Content>
         <Message.HoverBar />
