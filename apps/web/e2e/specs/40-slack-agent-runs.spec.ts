@@ -25,8 +25,8 @@ const OPEN_ATTEMPT_MS = 10_000;
 const LINK_TIMEOUT_MS = 60_000;
 const SHOTS = process.env.E2E_SHOTS_DIR;
 const EARLY_STATE = /Running|Queued|Ready for review/;
-const AGENTS_RUN_URL = /\/agents\?run=arun_/;
 const CHAT_URL = /\/chat\?.*conversation=/;
+const SCRIPTED_ANSWER = "Everything checks out.";
 
 let workspaceId = "";
 
@@ -66,6 +66,9 @@ const mentionAgent = async (page: Page, box: Locator, text: string) => {
 
 const runLine = (row: Locator) => row.locator("[data-run-line]");
 
+const runPane = (page: Page) =>
+  page.locator("[data-pane-surface]").filter({ hasText: "from Slack" });
+
 const runsTitled = (page: Page, text: string) =>
   page.evaluate(async (wanted) => {
     const runs: { title: string }[] = await (
@@ -74,7 +77,13 @@ const runsTitled = (page: Page, text: string) =>
     return runs.filter((run) => run.title.includes(wanted)).length;
   }, text);
 
-test.use({ storageState: CHAT_STATE });
+test.use({
+  storageState: CHAT_STATE,
+  video:
+    SHOTS === undefined
+      ? "off"
+      : { mode: "on", size: { width: 1440, height: 1000 } },
+});
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
 test.beforeAll(async ({ browser }) => {
@@ -138,36 +147,44 @@ test("an @mention the agent answers in Slack shows its run under the message and
   await expect(line).toContainText(AGENT_NAME);
   await expect(line).toContainText(EARLY_STATE);
   await shot(page, "1-run-line");
-  await expect(line).toContainText("Ready for review", {
-    timeout: LINK_TIMEOUT_MS,
-  });
 
   await line.hover();
   await expect(line.getByText("Open in Agents")).toBeVisible();
   await shot(page, "2-run-line-hover");
   await line.click();
-  await expect(page).toHaveURL(AGENTS_RUN_URL);
-  await expect(page.getByText(asked).first()).toBeVisible();
-  await expect(page.getByText("from Slack").first()).toBeVisible();
+  const pane = runPane(page);
+  await expect(pane).toHaveCount(1);
+  await expect(page).toHaveURL(CHAT_URL);
+  await expect(row).toBeVisible();
+  await expect(pane.getByText(asked).first()).toBeVisible();
+  await expect(pane.getByText("from Slack").first()).toBeVisible();
+  await expect(pane.getByText(SCRIPTED_ANSWER).first()).toBeVisible({
+    timeout: LINK_TIMEOUT_MS,
+  });
+  await expect(line).toContainText("Ready for review", {
+    timeout: LINK_TIMEOUT_MS,
+  });
+  await shot(page, "3-run-beside-chat");
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.keyboard.press("Shift");
+  await line.focus();
+  await expect(line.getByText("Open in Agents")).toBeVisible();
+  await shot(page, "4-dark-focused");
+  await page.keyboard.press("Enter");
+  await expect(pane).toHaveCount(1);
+  await page.emulateMedia({ colorScheme: "light" });
+
+  const runId = await line.getAttribute("data-run-line");
+  await page.goto(`/agents?run=${runId}`);
   await expect(
     page.getByText("Started from this thread. Scripted replies there itself.")
   ).toBeVisible();
-  await shot(page, "3-agents-run");
-
   await page.locator("[data-source-link]").click();
   await expect(page).toHaveURL(CHAT_URL);
   await expect(message(page, asked)).toBeVisible();
   await expect(runLine(message(page, asked))).toHaveCount(1);
-  await shot(page, "4-back-to-message");
-
-  await page.emulateMedia({ colorScheme: "dark" });
-  const back = runLine(message(page, asked));
-  await page.keyboard.press("Shift");
-  await back.focus();
-  await expect(back.getByText("Open in Agents")).toBeVisible();
-  await shot(page, "4b-dark-focused");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(AGENTS_RUN_URL);
+  await shot(page, "5-back-to-message");
 });
 
 test("asking again in the same session does not start a second run", async ({
@@ -214,7 +231,7 @@ test("a mention inside a thread links the run under that reply", async ({
     timeout: LINK_TIMEOUT_MS,
   });
   await expect(runLine(message(pane, root))).toHaveCount(0);
-  await shot(page, "5-thread-run-line");
+  await shot(page, "6-thread-run-line");
 });
 
 test("a session the user's key cannot see is never linked", async ({
