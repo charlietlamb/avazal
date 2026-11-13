@@ -13,7 +13,9 @@ FROM oven/bun:1.3.14-alpine AS install
 WORKDIR /app
 
 COPY --from=manifests /app ./
-RUN bun install --frozen-lockfile --ignore-scripts
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --ignore-scripts --backend=copyfile \
+    || bun install --frozen-lockfile --ignore-scripts --backend=copyfile
 
 FROM oven/bun:1.3.14-alpine AS release
 
