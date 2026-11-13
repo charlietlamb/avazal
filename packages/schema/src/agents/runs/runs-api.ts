@@ -4,6 +4,7 @@ import { Authentication } from "../../principal";
 import {
   AgentRejected,
   CredentialNotFound,
+  QuestionClosed,
   RunFinished,
   RunNotFound,
 } from "./errors";
@@ -55,6 +56,7 @@ export class AgentRunsApi extends HttpApiGroup.make("agentRuns")
       .addSuccess(HttpApiSchema.NoContent)
       .addError(RunNotFound)
       .addError(RunFinished)
+      .addError(QuestionClosed)
       .addError(AgentRejected)
   )
   .add(

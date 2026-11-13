@@ -13,7 +13,13 @@ export const RunState = Schema.Literal(
 );
 export type RunState = typeof RunState.Type;
 
-const FINAL: ReadonlySet<RunState> = new Set(["done", "failed", "cancelled"]);
+export const FINAL_STATES = [
+  "done",
+  "failed",
+  "cancelled",
+] as const satisfies readonly RunState[];
+
+const FINAL: ReadonlySet<RunState> = new Set(FINAL_STATES);
 
 export const isFinal = (state: RunState) => FINAL.has(state);
 

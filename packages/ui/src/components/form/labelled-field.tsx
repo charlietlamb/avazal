@@ -12,7 +12,7 @@ export function LabelledField({
 }: {
   readonly children: ReactNode;
   readonly className?: string;
-  readonly description?: string;
+  readonly description?: ReactNode;
   readonly htmlFor: string;
   readonly label: string;
 }) {

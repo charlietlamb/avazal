@@ -3,6 +3,7 @@ import { isFinal, type RunState } from "@avazal/schema/agents/runs/events";
 import type { Delivery } from "@avazal/schema/agents/runs/harness";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowUpIcon, PlusIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
@@ -93,7 +94,8 @@ export function RunComposer({
                 aria-keyshortcuts="Meta+Enter"
                 aria-label="Send"
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40",
+                  "flex size-6 items-center justify-center rounded-full outline-none transition-colors",
+                  FOCUS_RING,
                   ready
                     ? "bg-brand text-primary-foreground"
                     : "bg-disabled text-disabled-foreground"

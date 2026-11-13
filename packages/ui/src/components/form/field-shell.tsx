@@ -22,7 +22,7 @@ export function FieldShell({
 }: {
   readonly children: (control: FieldControlProps) => ReactNode;
   readonly className?: string;
-  readonly description?: string;
+  readonly description?: ReactNode;
   readonly field: AnyFieldApi;
   readonly label: string;
 }) {

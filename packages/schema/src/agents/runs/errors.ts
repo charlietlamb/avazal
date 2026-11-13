@@ -13,6 +13,12 @@ export class RunFinished extends Schema.TaggedError<RunFinished>()(
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
+export class QuestionClosed extends Schema.TaggedError<QuestionClosed>()(
+  "QuestionClosed",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
 export class CredentialNotFound extends Schema.TaggedError<CredentialNotFound>()(
   "CredentialNotFound",
   { message: Schema.String },

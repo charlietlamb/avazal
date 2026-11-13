@@ -31,26 +31,22 @@ export const DevinMessages = Schema.Struct({
 
 const WAITING = new Set(["waiting_for_user", "waiting_for_approval"]);
 const RESUMABLE = new Set(["inactivity", "user_request"]);
-const RUNNING = new Set(["new", "claimed", "resuming", "running"]);
-
 export const devinState = (session: DevinSession): RunState => {
-  if (session.status === "exit") {
+  const status = session.status.toLowerCase();
+  const detail = (session.status_detail ?? "").toLowerCase();
+  if (status === "exit") {
     return "done";
   }
-  if (session.status === "error") {
+  if (status === "error") {
     return "failed";
   }
-  const detail = session.status_detail ?? "";
   if (WAITING.has(detail)) {
     return "needs_input";
   }
-  if (session.status === "suspended") {
+  if (status === "suspended") {
     return RESUMABLE.has(detail) ? "review" : "failed";
   }
-  if (detail === "finished") {
-    return "review";
-  }
-  return RUNNING.has(session.status) ? "working" : "review";
+  return detail === "finished" ? "review" : "working";
 };
 
 const BUSY = new Set(["queued", "working"]);
@@ -73,10 +69,10 @@ export const sessionEvents = (session: DevinSession): readonly Framed[] => [
     cursor: Option.none(),
   },
   ...session.pull_requests.map(({ pr_url, pr_state }) => {
-    const state =
-      pr_state !== null && PR_STATES.has(pr_state)
-        ? (pr_state as "open" | "merged" | "closed")
-        : "open";
+    const known = pr_state?.toLowerCase() ?? "open";
+    const state = PR_STATES.has(known)
+      ? (known as "open" | "merged" | "closed")
+      : "open";
     return {
       event: { _tag: "PullRequest" as const, url: pr_url, state },
       key: `pr:${pr_url}:${state}`,
@@ -91,7 +87,7 @@ const REPO_ROOT = /^\/home\/ubuntu\/repos\/[^/]+\//;
 
 const readableText = (text: string) =>
   text.replace(REF, (_, file: string, lines: string | undefined) => {
-    const path = file.replace(REPO_ROOT, "");
+    const path = file.replace(REPO_ROOT, "").replaceAll("`", "");
     return `\`${lines === undefined ? path : `${path}:${lines}`}\``;
   });
 
