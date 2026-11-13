@@ -64,6 +64,7 @@ export function IdentitiesSection() {
                     key={identity.id}
                     keys={keyCount(identity.id)}
                     onCreateKey={() => setOpen({ _tag: "Key", identity })}
+                    onDelete={() => setOpen({ _tag: "Delete", identity })}
                     onEdit={() => setOpen({ _tag: "Edit", identity })}
                   />
                 ))
