@@ -1,10 +1,11 @@
 import { FieldShell } from "@avazal/ui/components/form/field-shell";
 import { Input } from "@avazal/ui/components/inputs/input";
 import { useFieldContext } from "@avazal/ui/hooks/form/form-context";
+import type { ReactNode } from "react";
 
 interface TextFieldProps {
   autoComplete?: string;
-  description?: string;
+  description?: ReactNode;
   label: string;
   maxLength?: number;
   onValueChange?: (value: string) => void;

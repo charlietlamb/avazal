@@ -75,7 +75,12 @@ export function NewRunDialog({
   const credentials = useQuery(credentialsQuery()).data ?? [];
   const first = credentials.find((credential) => credential.status === "ok");
   return (
-    <DialogFrame onClose={onClose} open={open} width="form">
+    <DialogFrame
+      initialFocus={() => document.getElementById("prompt")}
+      onClose={onClose}
+      open={open}
+      width="form"
+    >
       <DialogFrame.Header>
         <DialogFrame.Heading>
           <DialogFrame.Title>New run</DialogFrame.Title>

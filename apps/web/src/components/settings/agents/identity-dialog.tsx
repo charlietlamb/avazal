@@ -6,7 +6,6 @@ import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { useStore } from "@tanstack/react-form";
 import { useState } from "react";
 import { IdentityAccessFields } from "@/components/settings/agents/identity-access-fields";
-import { IdentityEnabledField } from "@/components/settings/agents/identity-enabled-field";
 import { IdentityPersonaFields } from "@/components/settings/agents/identity-persona-fields";
 import {
   type IdentityForm,
@@ -94,7 +93,14 @@ export function IdentityDialog({
           <div className={section === "persona" ? "contents" : "hidden"}>
             <IdentityPersonaFields form={form} />
             {identity === undefined ? null : (
-              <IdentityEnabledField form={form} />
+              <form.AppField name="enabled">
+                {(field) => (
+                  <field.SwitchField
+                    description="Paused identities can't sign in, post or be prompted."
+                    label="Active"
+                  />
+                )}
+              </form.AppField>
             )}
           </div>
           <div className={section === "access" ? "contents" : "hidden"}>

@@ -1,17 +1,55 @@
 import { HARNESS_INFO, recogniseKey } from "@avazal/schema/agents/runs/catalog";
+import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
-import { Switch } from "@avazal/ui/components/inputs/switch";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
 import { useConnectForm } from "@/agents/use-credential-actions";
+import { AgentLabel } from "@/components/agents/agent-mark";
 
-const KNOWN = "Paste a Capy, Devin or Claude key.";
+const LISTED: readonly HarnessId[] = ["capy", "devin", "claude"];
+
+const MIN_KEY = 8;
+
+function KeyHint({
+  harness,
+  value,
+}: {
+  readonly harness: HarnessId;
+  readonly value: string;
+}) {
+  const { keyHelp, keyPrefix, name } = HARNESS_INFO[harness];
+  if (value !== "" && recogniseKey(value) !== harness) {
+    return (
+      <span className="text-destructive">
+        {name} keys start with {keyPrefix}
+      </span>
+    );
+  }
+  return (
+    <a
+      className="inline-flex items-center gap-1 hover:text-ink"
+      href={keyHelp}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      Where to find a {name} key
+      <ArrowSquareOutIcon aria-hidden="true" className="size-3" />
+    </a>
+  );
+}
 
 function ConnectForm({ onClose }: { readonly onClose: () => void }) {
   const { failure, form } = useConnectForm(onClose);
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const key = useStore(form.store, (state) => state.values.key.trim());
-  const harness = recogniseKey(key);
+  const harness = useStore(form.store, (state) => state.values.harness);
+  const options = (
+    LISTED.includes(harness) ? LISTED : [...LISTED, harness]
+  ).map((id) => ({
+    label: <AgentLabel harness={id}>{HARNESS_INFO[id].name}</AgentLabel>,
+    value: id,
+  }));
   const submit = () => {
     form.handleSubmit().catch(() => undefined);
   };
@@ -24,43 +62,41 @@ function ConnectForm({ onClose }: { readonly onClose: () => void }) {
         submit();
       }}
     >
-      <form.AppField name="key">
+      <form.AppField name="harness">
+        {(field) => (
+          <field.SelectField label="Agent" options={options} size="default" />
+        )}
+      </form.AppField>
+      <form.AppField
+        listeners={{
+          onChange: ({ value }) => {
+            const found = recogniseKey(value.trim());
+            if (found !== null && found !== harness) {
+              form.setFieldValue("harness", found);
+            }
+          },
+        }}
+        name="key"
+      >
         {(field) => (
           <field.TextField
             autoComplete="off"
-            description={
-              harness === null
-                ? KNOWN
-                : `Looks like a ${HARNESS_INFO[harness].name} key.`
-            }
+            description={<KeyHint harness={harness} value={key} />}
             label="API key"
+            placeholder={`${HARNESS_INFO[harness].keyPrefix}…`}
             size="default"
             type="password"
           />
         )}
       </form.AppField>
-      <form.Field name="shared">
+      <form.AppField name="shared">
         {(field) => (
-          <label
-            className="flex items-center justify-between gap-4 rounded-lg border border-border-subtle px-3 py-2.5"
-            htmlFor="credential-shared"
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="font-medium text-ink text-label">
-                Share with the team
-              </span>
-              <span className="text-ink-muted text-xs">
-                Teammates can start runs with this key. It stays hidden.
-              </span>
-            </span>
-            <Switch
-              checked={field.state.value}
-              id="credential-shared"
-              onCheckedChange={field.handleChange}
-            />
-          </label>
+          <field.SwitchField
+            description="Teammates can start runs with this key. It stays hidden."
+            label="Share with the team"
+          />
         )}
-      </form.Field>
+      </form.AppField>
       {failure === null ? null : (
         <DialogFrame.Failure
           reason={failure}
@@ -69,7 +105,7 @@ function ConnectForm({ onClose }: { readonly onClose: () => void }) {
       )}
       <button className="hidden" type="submit" />
       <DialogFooter
-        disabled={key.length < 8}
+        disabled={key.length < MIN_KEY || recogniseKey(key) !== harness}
         label="Connect"
         onCancel={onClose}
         onConfirm={submit}
@@ -88,13 +124,18 @@ export function ConnectCredentialDialog({
   readonly open: boolean;
 }) {
   return (
-    <DialogFrame onClose={onClose} open={open} width="form">
+    <DialogFrame
+      initialFocus={() => document.getElementById("key")}
+      onClose={onClose}
+      open={open}
+      width="form"
+    >
       <DialogFrame.Header>
         <DialogFrame.Heading>
           <DialogFrame.Title>Connect a coding agent</DialogFrame.Title>
           <DialogFrame.Description>
-            Avazal checks the key with the agent, then uses it to start runs for
-            you.
+            Pick the agent, then paste its API key. Avazal checks it before
+            starting runs for you.
           </DialogFrame.Description>
         </DialogFrame.Heading>
         <DialogFrame.Close />

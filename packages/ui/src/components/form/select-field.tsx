@@ -5,9 +5,10 @@ import {
 } from "@avazal/ui/components/form/field-info";
 import { LabelledSelect } from "@avazal/ui/components/form/labelled-select";
 import { useFieldContext } from "@avazal/ui/hooks/form/form-context";
+import type { ReactNode } from "react";
 
 interface SelectOption {
-  label: string;
+  label: ReactNode;
   value: string;
 }
 

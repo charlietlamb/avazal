@@ -6,7 +6,7 @@ import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { useStore } from "@tanstack/react-form";
 import { credentialDetail, sourceLabel } from "@/agents/agent-labels";
 import { type NewRunForm, NO_TARGET } from "@/agents/use-new-run-form";
-import { BoundSwitch } from "@/components/agents/new-run/bound-switch";
+import { AgentLabel } from "@/components/agents/agent-mark";
 
 const required =
   (message: string) =>
@@ -51,7 +51,11 @@ export function NewRunFields({
             <field.SelectField
               label="Agent"
               options={usable.map((candidate) => ({
-                label: credentialDetail(candidate),
+                label: (
+                  <AgentLabel harness={candidate.harness}>
+                    {credentialDetail(candidate)}
+                  </AgentLabel>
+                ),
                 value: candidate.id,
               }))}
               placeholder="Connect an agent first"
@@ -112,7 +116,16 @@ export function NewRunFields({
           </span>
         </p>
       )}
-      {source._tag === "ChatThread" ? <BoundSwitch form={form} /> : null}
+      {source._tag === "ChatThread" ? (
+        <form.AppField name="bound">
+          {(field) => (
+            <field.SwitchField
+              description="The agent posts updates and questions there, and replies reach it."
+              label="Keep in this Slack thread"
+            />
+          )}
+        </form.AppField>
+      ) : null}
     </div>
   );
 }
