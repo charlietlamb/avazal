@@ -20,6 +20,7 @@ const CHAT_MESSAGE_SCENES = [
   "reminder",
   "agent",
   "agents",
+  "typing",
 ] as const;
 export type ChatMessageScene = (typeof CHAT_MESSAGE_SCENES)[number];
 
