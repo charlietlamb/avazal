@@ -137,6 +137,27 @@ const code: RichText = {
   ],
 };
 
+const quoteAndParagraphs: RichText = {
+  blocks: [
+    {
+      _tag: "Quote",
+      inlines: [
+        t("The real async win is available today: send "),
+        t("async: true", { code: true }),
+        t(" on their refund tracks."),
+      ],
+    },
+    {
+      _tag: "Section",
+      inlines: [
+        t(
+          "Even if you do nothing and just make your refund track called use async, that would be a pretty decent win today\n\nLock and finalize will be the same, so you can also move to that\n\nYou don’t need to optimize anything more beyond that! We already have safe rate limits set on sync tracks per customer"
+        ),
+      ],
+    },
+  ],
+};
+
 const quoteAndLists: RichText = {
   blocks: [
     {
@@ -477,6 +498,7 @@ export const messageTypesConversation = (
     say(at(111), by("U0SARAH"), jumbo),
     say(at(100), by("U0DANIEL"), code),
     say(at(96), by("U0MAYA"), quoteAndLists),
+    say(at(95), by("U0PRIYA"), quoteAndParagraphs),
     say(at(90), by("U0CHARLIE"), dateAndColour(clock.daysAgo(-1, -45))),
     say(at(88), by("U0CHARLIE"), crossLinks),
     say(at(87), by("U0PRIYA"), slackSurfaces),
