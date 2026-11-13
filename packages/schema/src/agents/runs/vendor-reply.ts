@@ -1,32 +1,58 @@
 import type { MessageAuthor } from "../../chat/messages/message";
 import type { RichText } from "../../chat/messages/rich-text";
 import { richTextUrls } from "../../refs/link-urls";
-import { HARNESS_INFO } from "./catalog";
+import { HARNESS_IDS, HARNESS_INFO } from "./catalog";
 import type { HarnessId } from "./harness";
 
 export interface VendorSession {
   readonly harness: HarnessId;
+  readonly mirror: boolean;
   readonly sessionId: string;
+  readonly url: string;
 }
 
-const HARNESS_IDS = Object.keys(HARNESS_INFO) as readonly HarnessId[];
+export interface VendorReply {
+  readonly attachments: readonly unknown[];
+  readonly author: MessageAuthor;
+  readonly content: RichText;
+}
 
-export const vendorSessionIn = (
-  author: MessageAuthor,
-  content: RichText
-): VendorSession | null => {
+const WEB_URL = /^https?:\/\//i;
+
+const stringsIn = (value: unknown): readonly string[] => {
+  if (typeof value === "string") {
+    return [value];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(stringsIn);
+  }
+  return value !== null && typeof value === "object"
+    ? Object.values(value).flatMap(stringsIn)
+    : [];
+};
+
+const replyUrls = (reply: VendorReply) => [
+  ...richTextUrls(reply.content),
+  ...stringsIn(reply.attachments).filter((text) => WEB_URL.test(text)),
+];
+
+export const vendorSessionIn = (reply: VendorReply): VendorSession | null => {
+  const { author } = reply;
   if (author._tag !== "App") {
     return null;
   }
-  const harness = HARNESS_IDS.find(
-    (id) => HARNESS_INFO[id].slackApp?.appId === author.appId
-  );
-  const link = harness === undefined ? null : HARNESS_INFO[harness].slackApp;
-  if (harness === undefined || link === null) {
-    return null;
-  }
-  const sessionId = richTextUrls(content)
-    .map((url) => link.sessionLink.exec(url)?.[1])
-    .find((id) => id !== undefined);
-  return sessionId === undefined ? null : { harness, sessionId };
+  const urls = replyUrls(reply);
+  const sessions = HARNESS_IDS.flatMap((harness) => {
+    const app = HARNESS_INFO[harness].slackApp;
+    if (app === null || (app.appId !== null && app.appId !== author.appId)) {
+      return [];
+    }
+    return urls.flatMap((url) => {
+      const sessionId = app.sessionLink.exec(url)?.[1];
+      return sessionId === undefined
+        ? []
+        : [{ harness, mirror: app.mirror, sessionId, url }];
+    });
+  });
+  return sessions[0] ?? null;
 };

@@ -64,7 +64,7 @@ import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
-import { AgentsLive } from "../../src/layers/agents";
+import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
 import { SendChecksLive } from "../../src/layers/deliverability";
 import { FeaturesLive } from "../../src/layers/features";
@@ -259,6 +259,7 @@ export const servicesHarness = (
     Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
+    withRunControl,
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
   );
@@ -276,6 +277,7 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
     Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
+    withRunControl,
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, { enabled: false }))
   );

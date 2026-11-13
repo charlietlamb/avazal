@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { user } from "@avazal/db/schema";
-import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import { deliveriesOf, isMirrored } from "@avazal/schema/agents/runs/catalog";
 import {
   AgentRejected,
   type CredentialNotFound,
@@ -26,6 +26,7 @@ import { eq } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import type { Requester } from "../harness/harness";
 import { isRetryable } from "../harness/harness-error";
+import { RunReplies } from "../ports/run-replies";
 import { HarnessKeys, rejected } from "../repositories/harness-keys";
 import {
   harnessOf,
@@ -104,6 +105,7 @@ export const RunControlLive = Layer.effect(
     const db = yield* Database;
     const store = yield* RunStore;
     const keys = yield* HarnessKeys;
+    const replies = yield* RunReplies;
 
     const requesterOf = (member: Member) =>
       Effect.promise(() =>
@@ -132,8 +134,24 @@ export const RunControlLive = Layer.effect(
     const live = (member: Member, runId: AgentRunId) =>
       Effect.gen(function* () {
         const row = yield* owned(member, runId);
-        if (isFinal(stateOf(row)) || row.externalId === null) {
+        const externalId = row.externalId;
+        if (isFinal(stateOf(row)) || externalId === null) {
           return yield* finished();
+        }
+        if (isMirrored(harnessOf(row), row.credentialId)) {
+          return {
+            row,
+            deliver: (message: FollowUp) =>
+              Effect.zipRight(
+                replies.ask(row, message.text),
+                store.append(row, [
+                  {
+                    event: { _tag: "StateChanged", state: "working" },
+                    key: null,
+                  },
+                ])
+              ),
+          };
         }
         const opened = yield* keys.open(
           row.organizationId,
@@ -144,8 +162,10 @@ export const RunControlLive = Layer.effect(
           onSome: ({ client }) =>
             Effect.succeed({
               row,
-              client,
-              externalId: row.externalId as string,
+              deliver: (message: FollowUp) =>
+                client
+                  .send(externalId, message)
+                  .pipe(Effect.mapError(rejected)),
             }),
         });
       });
@@ -242,15 +262,12 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       message: FollowUp
     ) {
-      const { row, client, externalId } = yield* live(member, runId);
-      const delivery = HARNESS_INFO[
-        harnessOf(row)
-      ].capabilities.delivery.includes(message.delivery)
+      const { row, deliver } = yield* live(member, runId);
+      const deliveries = deliveriesOf(harnessOf(row), row.credentialId);
+      const delivery = deliveries.includes(message.delivery)
         ? message.delivery
-        : HARNESS_INFO[harnessOf(row)].capabilities.delivery[0];
-      yield* client
-        .send(externalId, { ...message, delivery })
-        .pipe(Effect.mapError(rejected));
+        : deliveries[0];
+      yield* deliver({ ...message, delivery });
       const requester = yield* requesterOf(member);
       yield* record(row, {
         _tag: "UserMessage",
@@ -267,7 +284,7 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       reply: RunAnswer
     ) {
-      const { row, client, externalId } = yield* live(member, runId);
+      const { row, deliver } = yield* live(member, runId);
       const events = yield* store.events(row.organizationId, row.id, 0);
       const has = (tag: "Asked" | "Answered") =>
         events.some(
@@ -277,10 +294,10 @@ export const RunControlLive = Layer.effect(
       if (!has("Asked") || has("Answered")) {
         return yield* questionClosed();
       }
-      const delivery = HARNESS_INFO[harnessOf(row)].capabilities.delivery[0];
-      yield* client
-        .send(externalId, { text: reply.answer, delivery })
-        .pipe(Effect.mapError(rejected));
+      yield* deliver({
+        text: reply.answer,
+        delivery: deliveriesOf(harnessOf(row), row.credentialId)[0],
+      });
       const requester = yield* requesterOf(member);
       yield* record(row, {
         _tag: "Answered",

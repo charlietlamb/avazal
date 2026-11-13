@@ -575,6 +575,13 @@
       "when": 1794526439162,
       "tag": "0081_coding_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1794610422293,
+      "tag": "0082_agent_harnesses",
+      "breakpoints": true
     }
   ]
 }

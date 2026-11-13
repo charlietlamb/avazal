@@ -7,8 +7,10 @@ const MARK: Readonly<
   Record<HarnessId, { readonly initial: string; readonly logo?: string }>
 > = {
   capy: { initial: "C", logo: "/agents/capy.png" },
+  cursor: { initial: "C", logo: "/agents/cursor.png" },
   devin: { initial: "D", logo: "/agents/devin.png" },
   claude: { initial: "C", logo: "/agents/claude.png" },
+  codex: { initial: "C", logo: "/agents/codex.png" },
   fake: { initial: "S" },
 };
 

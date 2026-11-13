@@ -1,4 +1,4 @@
-import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import { deliveriesOf, HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { isFinal, type RunState } from "@avazal/schema/agents/runs/events";
 import type { Delivery } from "@avazal/schema/agents/runs/harness";
 import type { RunView } from "@avazal/schema/agents/runs/run";
@@ -18,8 +18,8 @@ export function RunComposer({
   readonly run: RunView;
   readonly state: RunState;
 }) {
-  const info = HARNESS_INFO[run.harness];
-  const options = info.capabilities.delivery;
+  const { name } = HARNESS_INFO[run.harness];
+  const options = deliveriesOf(run.harness, run.credentialId);
   const actions = useRunActions(run.id);
   const ended = isFinal(state);
   const form = useForm({
@@ -57,11 +57,7 @@ export function RunComposer({
                   form.handleSubmit().catch(() => undefined);
                 }
               }}
-              placeholder={composerPlaceholder(
-                info.name,
-                state,
-                info.capabilities.delivery
-              )}
+              placeholder={composerPlaceholder(name, state, options)}
               rows={1}
               value={field.state.value}
             />

@@ -25,8 +25,9 @@ test("Devin's real Slack reply maps to its session, threaded under the mention",
     memberId: "U0CC0KUFW3C",
   });
   expect(message.thread?.rootId).toBe(ExternalId.make("1794581316.041549"));
-  expect(vendorSessionIn(message.author, message.content)).toEqual({
+  expect(vendorSessionIn(message)).toMatchObject({
     harness: "devin",
+    mirror: false,
     sessionId: "12d32a4bffef408092f178dae82f3a1f",
   });
 });
@@ -37,5 +38,36 @@ test("the same reply edited to drop its link maps to no session", () => {
     blocks: [],
     text: "Hello from Devin!",
   });
-  expect(vendorSessionIn(message.author, message.content)).toBeNull();
+  expect(vendorSessionIn(message)).toBeNull();
+});
+
+test("a link only in a Slack button maps to its session", () => {
+  const url =
+    "https://cursor.com/agents/bc-0f2c3a1e-1234-4abc-9def-0123456789ab";
+  const message = upsertOf({
+    ...devinReply,
+    bot_id: "B0CURSOR",
+    app_id: "A0CURSOR",
+    text: "Cursor is on it",
+    blocks: [
+      {
+        type: "section",
+        block_id: "s",
+        text: { type: "mrkdwn", text: "Cursor is on it" },
+      },
+      {
+        type: "actions",
+        block_id: "a",
+        elements: [
+          {
+            type: "button",
+            action_id: "open",
+            text: { type: "plain_text", text: "Open in Cursor" },
+            url,
+          },
+        ],
+      },
+    ],
+  });
+  expect(vendorSessionIn(message)).toMatchObject({ harness: "cursor", url });
 });
