@@ -1,11 +1,12 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { cn } from "@avazal/ui/lib/utils";
+import type { CSSProperties } from "react";
 import { memberSpeaker } from "@/chat/directory/chat-directory";
 import { typingLabel } from "@/chat/realtime/realtime-model";
 import { useTypingMembers } from "@/chat/realtime/use-realtime";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-const DOTS = ["bg-ink-muted", "bg-ink-faint", "bg-ink-subtle"] as const;
+const DOTS = [0, 1, 2] as const;
 
 export function TypingIndicator({
   conversationId,
@@ -30,7 +31,11 @@ export function TypingIndicator({
     >
       <span className="flex size-5 shrink-0 items-center justify-center gap-0.75">
         {DOTS.map((dot) => (
-          <span className={cn("size-1 rounded-2xs", dot)} key={dot} />
+          <span
+            className="size-1 animate-typing-dot rounded-2xs bg-ink-muted"
+            key={dot}
+            style={{ "--dot": dot } as CSSProperties}
+          />
         ))}
       </span>
       <span className="truncate text-ink-faint text-xs">{label}</span>
