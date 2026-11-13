@@ -50,7 +50,7 @@ export const DocumentTab = Schema.Struct({
 export type DocumentTab = typeof DocumentTab.Type;
 
 export const HomeTab = Schema.Struct({
-  id: Schema.Literal("home:chat", "home:mail", "home:files"),
+  id: Schema.Literal("home:chat", "home:mail", "home:files", "home:agents"),
   kind: Schema.Literal("home"),
 });
 export type HomeTab = typeof HomeTab.Type;
@@ -84,6 +84,7 @@ export const OpenTabs = Schema.Array(OpenTab);
 export const CHAT_HOME_TAB: HomeTab = { id: "home:chat", kind: "home" };
 export const MAIL_HOME_TAB: HomeTab = { id: "home:mail", kind: "home" };
 export const FILES_HOME_TAB: HomeTab = { id: "home:files", kind: "home" };
+export const AGENTS_HOME_TAB: HomeTab = { id: "home:agents", kind: "home" };
 
 export const sectionTab = (id: Section): SectionTab => ({
   id,
@@ -107,6 +108,9 @@ export const isMailHomeTab = (tab: OpenTab): tab is HomeTab =>
 
 export const isFilesHomeTab = (tab: OpenTab): tab is HomeTab =>
   isHomeTab(tab) && tab.id === FILES_HOME_TAB.id;
+
+export const isAgentsHomeTab = (tab: OpenTab): tab is HomeTab =>
+  isHomeTab(tab) && tab.id === AGENTS_HOME_TAB.id;
 
 export const isDocumentTab = (tab: OpenTab): tab is DocumentTab =>
   "kind" in tab && tab.kind === "document";

@@ -28,6 +28,7 @@ const PLACE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   calendar: "Your schedule and upcoming events",
   "home:mail": "Everything in your inbox",
   "home:files": "Your workspace documents",
+  "home:agents": "Coding agents working for you",
   "home:chat": "Mentions, replies and threads",
 };
 

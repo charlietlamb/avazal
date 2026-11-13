@@ -14,24 +14,25 @@ const rows = (desktop: boolean) => {
     toggleTheme: () => undefined,
   });
   const items = groups.flatMap((entry) => entry.items);
-  for (const item of items.slice(0, 5)) {
+  for (const item of items.slice(0, 6)) {
     item.onSelect();
   }
   return {
     visited,
-    rows: items.slice(0, 6).map((item) => [item.label, item.hint]),
+    rows: items.slice(0, 7).map((item) => [item.label, item.hint]),
   };
 };
 
 describe("globalCommandGroups", () => {
-  test("follows the rail and shows command 1 to 4 on desktop", () => {
+  test("follows the rail and shows command 1 to 5 on desktop", () => {
     expect(rows(true)).toEqual({
-      visited: ["/chat", "/calendar", "/", "/files", "/settings"],
+      visited: ["/chat", "/calendar", "/", "/files", "/agents", "/settings"],
       rows: [
         ["Go to Slack", "⌘1"],
         ["Go to Calendar", "⌘2"],
         ["Go to Email", "⌘3"],
         ["Go to Files", "⌘4"],
+        ["Go to Agents", "⌘5"],
         ["Settings", "⌘,"],
         ["Toggle theme", "T"],
       ],

@@ -1,6 +1,6 @@
-export type RailSpace = "chat" | "calendar" | "mail" | "files";
+export type RailSpace = "chat" | "calendar" | "mail" | "files" | "agents";
 
-export type RailPath = "/chat" | "/calendar" | "/" | "/files";
+export type RailPath = "/chat" | "/calendar" | "/" | "/files" | "/agents";
 
 export interface RailSpaceLink {
   readonly id: RailSpace;
@@ -13,6 +13,7 @@ export const RAIL_SPACES: readonly RailSpaceLink[] = [
   { id: "calendar", label: "Calendar", to: "/calendar" },
   { id: "mail", label: "Email", to: "/" },
   { id: "files", label: "Files", to: "/files" },
+  { id: "agents", label: "Agents", to: "/agents" },
 ];
 
 export type RailUnread = Partial<Readonly<Record<RailSpace, number>>>;

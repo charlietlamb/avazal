@@ -1,0 +1,39 @@
+{
+  "type": "message",
+  "user": "U0CC0KUFW3C",
+  "bot_id": "B0CC2N9E5ED",
+  "app_id": "A06A3TU8H39",
+  "text": "Hello from Devin! [[↗︎]](<https://app.devin.ai/sessions/12d32a4bffef408092f178dae82f3a1f?ts=1794581321365&amp;event=AaHVYdaVcjC6AqUT>)",
+  "ts": "1794581323.043719",
+  "thread_ts": "1794581316.041549",
+  "parent_user_id": "U0CBM391DGD",
+  "blocks": [
+    {
+      "type": "rich_text",
+      "block_id": "+wNxc5",
+      "elements": [
+        {
+          "type": "rich_text_section",
+          "elements": [
+            {
+              "type": "text",
+              "text": "Hello from Devin! "
+            },
+            {
+              "type": "link",
+              "url": "https://app.devin.ai/sessions/12d32a4bffef408092f178dae82f3a1f?ts=1794581321365&event=AaHVYdaVcjC6AqUT",
+              "text": "[↗︎]"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bot_profile": {
+    "id": "B0CC2N9E5ED",
+    "app_id": "A06A3TU8H39",
+    "name": "Devin",
+    "deleted": false,
+    "team_id": "T0CB9435L4X"
+  }
+}

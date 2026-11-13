@@ -1,0 +1,122 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { member } from "../auth/members";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { sealed } from "../crypto/columns";
+
+const HARNESSES = ["capy", "devin", "claude", "fake"];
+
+const RUN_STATES = [
+  "queued",
+  "working",
+  "needs_input",
+  "review",
+  "done",
+  "failed",
+  "cancelled",
+];
+
+export const agentCredential = pgTable(
+  "agent_credentials",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    ownerUserId: text("owner_user_id").notNull(),
+    harness: text("harness").notNull(),
+    label: text("label").notNull(),
+    principal: text("principal").notNull(),
+    hint: text("hint").notNull(),
+    shared: boolean("shared").notNull(),
+    status: text("status").notNull(),
+    secret: sealed("secret").notNull(),
+    targets: jsonb("targets").$type<unknown>().notNull(),
+    createdAt: instant("created_at").notNull(),
+    updatedAt: instant("updated_at").notNull(),
+  },
+  (table) => [
+    index("agent_credentials_org_idx").on(table.organizationId),
+    oneOf("agent_credentials_harness_check", table.harness, HARNESSES),
+    oneOf("agent_credentials_status_check", table.status, ["ok", "broken"]),
+    sameTenant(
+      "agent_credentials_member_fk",
+      [table.organizationId, table.ownerUserId],
+      [member.organizationId, member.userId]
+    ),
+  ]
+);
+
+export const agentRun = pgTable(
+  "agent_runs",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    requesterUserId: text("requester_user_id").notNull(),
+    credentialId: text("credential_id"),
+    harness: text("harness").notNull(),
+    title: sealed("title").notNull(),
+    target: jsonb("target").$type<unknown>(),
+    state: text("state").notNull(),
+    externalId: text("external_id"),
+    externalUrl: text("external_url"),
+    source: sealed("source").notNull(),
+    bound: boolean("bound").notNull(),
+    reply: jsonb("reply").$type<unknown>(),
+    cursor: text("cursor"),
+    lastSeq: integer("last_seq").notNull().default(0),
+    watch: boolean("watch").notNull().default(true),
+    leaseOwner: text("lease_owner"),
+    leaseUntil: instant("lease_until"),
+    createdAt: instant("created_at").notNull(),
+    updatedAt: instant("updated_at").notNull(),
+  },
+  (table) => [
+    index("agent_runs_requester_idx").on(
+      table.organizationId,
+      table.requesterUserId,
+      table.updatedAt
+    ),
+    index("agent_runs_watch_idx")
+      .on(table.leaseUntil)
+      .where(sql`${table.watch}`),
+    oneOf("agent_runs_harness_check", table.harness, HARNESSES),
+    oneOf("agent_runs_state_check", table.state, RUN_STATES),
+    sameTenant(
+      "agent_runs_member_fk",
+      [table.organizationId, table.requesterUserId],
+      [member.organizationId, member.userId]
+    ),
+    foreignKey({
+      name: "agent_runs_credential_fk",
+      columns: [table.credentialId],
+      foreignColumns: [agentCredential.id],
+    }).onDelete("set null"),
+  ]
+);
+
+export const agentRunEvent = pgTable(
+  "agent_run_events",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => agentRun.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    key: text("key"),
+    at: instant("at").notNull(),
+    event: sealed("event").notNull(),
+  },
+  (table) => [
+    uniqueIndex("agent_run_events_seq_key").on(table.runId, table.seq),
+    uniqueIndex("agent_run_events_dedupe_key").on(table.runId, table.key),
+  ]
+);

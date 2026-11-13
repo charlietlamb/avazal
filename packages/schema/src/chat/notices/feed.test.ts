@@ -8,8 +8,9 @@ import {
   TestClock,
   TestContext,
 } from "effect";
+import { parseSse } from "../../http/sse";
 import { ConversationId } from "../ids";
-import { noticeFeed, parseSse } from "./feed";
+import { noticeFeed } from "./feed";
 import { encodeNoticeFrame, NOTICE_EVENT, type Notice } from "./notice";
 
 const notice = (id: string): Notice => ({

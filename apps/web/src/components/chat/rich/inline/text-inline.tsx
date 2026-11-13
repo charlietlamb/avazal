@@ -1,6 +1,9 @@
 import type { TextStyle } from "@avazal/schema/chat/messages/rich-text";
 import { cn } from "@avazal/ui/lib/utils";
+import { Fragment } from "react";
 import type { InlineProps } from "@/components/chat/rich/inline/inline-props";
+
+const PARAGRAPH_BREAK = "\n\n";
 
 const styleClass = (style: TextStyle | undefined) =>
   cn(
@@ -12,5 +15,16 @@ const styleClass = (style: TextStyle | undefined) =>
   );
 
 export function TextInline({ inline }: InlineProps<"Text">) {
-  return <span className={styleClass(inline.style)}>{inline.text}</span>;
+  const [first, ...rest] = inline.text.split(PARAGRAPH_BREAK);
+  return (
+    <span className={styleClass(inline.style)}>
+      {first}
+      {rest.map((paragraph, at) => (
+        <Fragment key={`paragraph:${at}`}>
+          <span className="block h-1.25" data-paragraph-break="" />
+          {paragraph}
+        </Fragment>
+      ))}
+    </span>
+  );
 }

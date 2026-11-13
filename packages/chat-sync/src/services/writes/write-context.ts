@@ -47,6 +47,7 @@ export interface Writer {
   readonly guard: <A>(
     effect: Effect.Effect<A, ChatWriteError>
   ) => Effect.Effect<A, Rejected>;
+  readonly persona: Persona | undefined;
   readonly provider: ChatProviderShape;
   readonly run: <A>(
     effect: (session: ChatSession) => Effect.Effect<A, ChatWriteError>
@@ -138,6 +139,7 @@ export const WriteContextLive = Layer.effect(
         const workspaceId = toWorkspaceId(viewer.workspace.id);
         return {
           viewer,
+          persona,
           provider,
           capabilities,
           guard,

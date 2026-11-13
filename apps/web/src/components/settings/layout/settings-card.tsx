@@ -11,7 +11,7 @@ export function SettingsCard({
   readonly children: ReactNode;
   readonly density?: Extract<ListDensity, "divided" | "relaxed">;
   readonly title?: string;
-  readonly trailing?: string;
+  readonly trailing?: ReactNode;
 }) {
   return (
     <section aria-label={title}>

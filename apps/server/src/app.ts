@@ -1,3 +1,4 @@
+import { RunWatcherLive } from "@avazal/agents/services/run-watcher";
 import { Auth } from "@avazal/auth";
 import { probeKeyProvider } from "@avazal/crypto/keys/key-probe";
 import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
@@ -75,7 +76,8 @@ export const main = Layer.launch(
     HttpServerLive,
     WorkerLive,
     GrantFollowUpsLive,
-    DocumentWorkerLive
+    DocumentWorkerLive,
+    RunWatcherLive
   )
 ).pipe(
   Effect.provide(AppLive),

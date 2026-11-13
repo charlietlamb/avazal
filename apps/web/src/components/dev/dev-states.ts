@@ -43,6 +43,14 @@ export const LABEL_SETTINGS_STATES = [
 ] as const;
 export type LabelSettingsState = (typeof LABEL_SETTINGS_STATES)[number];
 
+export const AGENTS_STATES = [
+  "needs-you",
+  "streaming",
+  "empty",
+  "done",
+] as const;
+export type AgentsState = (typeof AGENTS_STATES)[number];
+
 export const SENDING_HEALTH_STATES = [
   "design",
   "verifying",

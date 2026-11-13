@@ -6,6 +6,7 @@ import { tabGroup } from "@/tabs/bar/tab-group";
 import {
   type ChatTab,
   type DocumentTab,
+  isAgentsHomeTab,
   isChatTab,
   isDocumentTab,
   isFilesHomeTab,
@@ -45,6 +46,11 @@ export const settingsLocation = (tab: SettingsTab) =>
 export const documentLocation = (tab: DocumentTab) =>
   linkOptions({ to: "/files", search: { document: tab.id } });
 
+export const AGENTS_HOME_LOCATION = linkOptions({
+  to: "/agents",
+  search: { run: undefined },
+});
+
 export const FILES_HOME_LOCATION = linkOptions({
   to: "/files",
   search: { document: undefined },
@@ -67,6 +73,9 @@ export const tabLocation = (tab: OpenTab) => {
   }
   if (isFilesHomeTab(tab)) {
     return FILES_HOME_LOCATION;
+  }
+  if (isAgentsHomeTab(tab)) {
+    return AGENTS_HOME_LOCATION;
   }
   if (isChatTab(tab)) {
     return chatLocation(tab);

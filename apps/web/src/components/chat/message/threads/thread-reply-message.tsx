@@ -20,6 +20,7 @@ export function ThreadReplyMessage({
           </Message.Header>
           <Message.Broadcast />
           <Message.Body tone="quiet" />
+          <Message.Runs />
         </Message.Content>
         <Message.HoverBar />
       </Message.Row>

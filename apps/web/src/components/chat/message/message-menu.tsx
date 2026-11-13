@@ -13,6 +13,7 @@ import { OpenInProviderItem } from "@/components/chat/message-menu/open-in-provi
 import { PinItem } from "@/components/chat/message-menu/pin-item";
 import { RemindItem } from "@/components/chat/message-menu/remind-item";
 import { SaveItem } from "@/components/chat/message-menu/save-item";
+import { SendToAgentItem } from "@/components/chat/message-menu/send-to-agent-item";
 
 export const MessageMenu = Object.assign(MessageMenuRoot, {
   CopyLink: CopyLinkItem,
@@ -29,4 +30,5 @@ export const MessageMenu = Object.assign(MessageMenuRoot, {
   Pin: PinItem,
   Remind: RemindItem,
   Save: SaveItem,
+  SendToAgent: SendToAgentItem,
 });

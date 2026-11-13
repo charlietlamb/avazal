@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { searchFor } from "@/chat/search/chat-search-patches";
 import { LockIcon } from "@/components/chat/chat-icons";
 import type { homeTab } from "@/components/chat/shell/chat-home-tab";
+import { AgentsIcon } from "@/components/icons/agents-icon";
 import {
   CalendarIcon,
   DraftsIcon,
@@ -23,6 +24,7 @@ import { sectionTarget } from "@/mail/inbox/section-tabs";
 import { displaySubject } from "@/mail/threads/thread-row-text";
 import type { TabIndicator } from "@/tabs/bar/tab-indicator";
 import {
+  AGENTS_HOME_LOCATION,
   CALENDAR_LOCATION,
   chatLocation,
   documentLocation,
@@ -179,6 +181,15 @@ export const filesHomeView: TabView = {
   title: "Files",
   mark: <FileTextIcon />,
   link: (props) => <Link {...props} {...FILES_HOME_LOCATION} />,
+};
+
+export const agentsHomeView: TabView = {
+  design: "home-tab",
+  indicator: null,
+  markRead: null,
+  title: "Agents",
+  mark: <AgentsIcon />,
+  link: (props) => <Link {...props} {...AGENTS_HOME_LOCATION} />,
 };
 
 export const mailHomeView = (mailHere: boolean): TabView => ({
