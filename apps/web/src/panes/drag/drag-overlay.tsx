@@ -2,19 +2,19 @@ import { PaneGlyph } from "@/components/tabs/tab-icons";
 import type { PaneDragState } from "@/panes/drag/pane-drag";
 import { MAX_PANES } from "@/panes/pane-layout";
 
-/* Paper MP2·B: a 4px primary line where the pane lands and a chip at the pointer. */
+/* Paper v3a2 · 13: a soft zone over the half of the card the pane will take, and a chip at the pointer. */
 export function DragOverlay({ drag }: { readonly drag: PaneDragState }) {
   const { hit, source } = drag;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-50">
       {hit === null ? null : (
         <div
-          className="absolute top-0 left-0 rounded-xs bg-primary transition-[transform,width,height] duration-100 ease-out motion-reduce:transition-none"
-          data-pane-drop-line={hit.drop.kind}
+          className="absolute top-0 left-0 rounded-pane bg-panel/75 ring-1 ring-line-strong ring-inset backdrop-blur-sm transition-[transform,width,height] duration-150 ease-out motion-reduce:transition-none"
+          data-pane-drop-zone={hit.drop.kind}
           style={{
-            transform: `translate(${hit.line.x}px, ${hit.line.y}px)`,
-            width: hit.line.width,
-            height: hit.line.height,
+            transform: `translate(${hit.zone.x}px, ${hit.zone.y}px)`,
+            width: hit.zone.width,
+            height: hit.zone.height,
           }}
         />
       )}

@@ -109,10 +109,10 @@ const pane = (page: Page, title: string) =>
   });
 const titles = (page: Page) =>
   page.locator("[data-pane-grid] [data-pane-title]").allTextContents();
-const dropLine = (page: Page) => page.locator("[data-pane-drop-line]");
-const lineBox = async (page: Page) => {
-  const box = await dropLine(page).boundingBox();
-  expect(box, "insertion line").not.toBeNull();
+const dropZone = (page: Page) => page.locator("[data-pane-drop-zone]");
+const zoneBox = async (page: Page) => {
+  const box = await dropZone(page).boundingBox();
+  expect(box, "landing zone").not.toBeNull();
   return box ?? { x: 0, y: 0, width: 0, height: 0 };
 };
 const right = async (target: Locator) => {
@@ -164,9 +164,12 @@ test("new panes always open as a new column on the right", async ({ page }) => {
     x: (eng?.x ?? 0) + (eng?.width ?? 0) - 30,
     y: (eng?.y ?? 0) + (eng?.height ?? 0) / 2,
   });
-  await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "column");
-  const line = await lineBox(page);
-  expect(line.x).toBeGreaterThan((await right(pane(page, "eng"))) - 4);
+  await expect(dropZone(page)).toHaveAttribute("data-pane-drop-zone", "column");
+  const zone = await zoneBox(page);
+  expect(zone.x).toBeGreaterThan((eng?.x ?? 0) + (eng?.width ?? 0) / 2);
+  expect(zone.x + zone.width).toBeLessThanOrEqual(
+    await right(pane(page, "eng"))
+  );
   await finishDrag(page);
   expect(await titles(page)).toEqual(["eng", "general"]);
   expect(page.url()).toBe(mainUrl);
@@ -178,7 +181,7 @@ test("new panes always open as a new column on the right", async ({ page }) => {
     await center(mainCard(page))
   );
   await expect(page.locator("[data-pane-drag-chip]")).toContainText("no room");
-  await expect(dropLine(page)).toHaveCount(0);
+  await expect(dropZone(page)).toHaveCount(0);
   await finishDrag(page);
   expect(await titles(page)).toEqual(["eng", "general"]);
 
@@ -216,13 +219,13 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   await expect(page.locator("[data-pane-drag-chip]")).toContainText(
     "3 panes max"
   );
-  await expect(dropLine(page)).toHaveCount(0);
+  await expect(dropZone(page)).toHaveCount(0);
   await finishDrag(page);
   await expect(panes(page)).toHaveCount(3);
   expect(page.url()).toBe(mainUrl);
 });
 
-test("dragging a pane header moves it with an insertion line", async ({
+test("dragging a pane header moves it over a landing zone", async ({
   page,
 }) => {
   await openDesign(page);
@@ -235,9 +238,11 @@ test("dragging a pane header moves it with an insertion line", async ({
     x: (eng?.x ?? 0) + 40,
     y: (eng?.y ?? 0) + (eng?.height ?? 0) / 2,
   });
-  const line = await lineBox(page);
-  expect(line.height).toBeGreaterThan(line.width);
-  expect(Math.abs(line.x + 2 - ((eng?.x ?? 0) - 3))).toBeLessThan(4);
+  const zone = await zoneBox(page);
+  expect(zone.x).toBeGreaterThanOrEqual(eng?.x ?? 0);
+  expect(zone.x + zone.width).toBeLessThanOrEqual(
+    (eng?.x ?? 0) + (eng?.width ?? 0) / 2
+  );
   await finishDrag(page);
   expect(await titles(page)).toEqual(["general", "eng"]);
 
@@ -247,9 +252,9 @@ test("dragging a pane header moves it with an insertion line", async ({
     await center(header(page, "eng")),
     await center(mainCard(page))
   );
-  await expect(dropLine(page)).toBeVisible();
+  await expect(dropZone(page)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(dropLine(page)).toHaveCount(0);
+  await expect(dropZone(page)).toHaveCount(0);
   await page.mouse.up();
   expect(await titles(page)).toEqual(["general", "eng"]);
   await pause(page);
@@ -260,8 +265,11 @@ test("dragging a pane header moves it with an insertion line", async ({
     x: (general?.x ?? 0) + (general?.width ?? 0) / 2,
     y: (general?.y ?? 0) + 60,
   });
-  const stack = await lineBox(page);
-  expect(stack.width).toBeGreaterThan(stack.height);
+  const stack = await zoneBox(page);
+  expect(stack.y).toBeGreaterThanOrEqual(general?.y ?? 0);
+  expect(stack.y + stack.height).toBeLessThanOrEqual(
+    (general?.y ?? 0) + (general?.height ?? 0) / 2
+  );
   await finishDrag(page);
   const columns = await page
     .locator("[data-pane-column]")
@@ -281,8 +289,10 @@ test("dragging a pane header moves it with an insertion line", async ({
     x: (main?.x ?? 0) + (main?.width ?? 0) / 2,
     y: (main?.y ?? 0) + 40,
   });
-  const above = await lineBox(page);
-  expect(above.width).toBeGreaterThan(above.height);
+  const above = await zoneBox(page);
+  expect(above.y + above.height).toBeLessThanOrEqual(
+    (main?.y ?? 0) + (main?.height ?? 0) / 2
+  );
   await finishDrag(page);
   const engBox = await pane(page, "eng").boundingBox();
   const mainBox = await mainCard(page).boundingBox();
@@ -295,8 +305,10 @@ test("dragging a pane header moves it with an insertion line", async ({
     x: (mainNow?.x ?? 0) + 40,
     y: (mainNow?.y ?? 0) + (mainNow?.height ?? 0) / 2,
   });
-  const left = await lineBox(page);
-  expect(left.height).toBeGreaterThan(left.width);
+  const left = await zoneBox(page);
+  expect(left.x + left.width).toBeLessThanOrEqual(
+    (mainNow?.x ?? 0) + (mainNow?.width ?? 0) / 2
+  );
   await finishDrag(page);
   const generalBox = await pane(page, "general").boundingBox();
   const mainAfter = await mainCard(page).boundingBox();
@@ -312,7 +324,7 @@ test("dragging a pane header moves it with an insertion line", async ({
     await center(header(page, "general")),
     await center(strip)
   );
-  await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "tab");
+  await expect(dropZone(page)).toHaveAttribute("data-pane-drop-zone", "tab");
   await finishDrag(page);
   await expect(pane(page, "general")).toHaveCount(0);
   await expect(
@@ -335,7 +347,7 @@ test("a sidebar link dropped on the tabs opens in a new focused tab", async ({
     await center(sidebarLink(page, "general")),
     await center(strip)
   );
-  await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "tab");
+  await expect(dropZone(page)).toHaveAttribute("data-pane-drop-zone", "tab");
   await expect(page.locator("[data-pane-drag-chip]")).not.toContainText(
     "no room"
   );
@@ -698,7 +710,7 @@ test("the main card wears the pane header and closing it hands main to the next 
     x: (eng?.x ?? 0) + (eng?.width ?? 0) - 30,
     y: (eng?.y ?? 0) + (eng?.height ?? 0) / 2,
   });
-  await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "column");
+  await expect(dropZone(page)).toHaveAttribute("data-pane-drop-zone", "column");
   await finishDrag(page);
   await expect
     .poll(async () => (await mainCard(page).boundingBox())?.x ?? 0)
