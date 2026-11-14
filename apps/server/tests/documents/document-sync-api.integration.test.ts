@@ -17,6 +17,8 @@ import { openStream } from "../chat/realtime/chat-stream";
 import { signUpWithSession } from "../worker/worker-harness";
 import { documentFixture } from "./document-feature-harness";
 
+process.env.DOCUMENT_ACCESS_FRESH_SECONDS = "0";
+
 it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
   it.effect(
     "imports, refreshes, publishes and preserves newer typing with real provider readback",

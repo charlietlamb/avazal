@@ -107,7 +107,7 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
   );
 
   it.effect(
-    "a Slack snapshot seeds the sidebar once, and reset re-seeds from the latest",
+    "a Slack snapshot seeds the sidebar, later snapshots update untouched sections, and reset re-seeds from the latest",
     () =>
       Effect.gen(function* () {
         const { call, conversationOf, dm, memberId, workspaceId } =
@@ -165,7 +165,7 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           seeded: seeded.body,
           afterSeed,
           again: again.body,
-          unchanged: afterAgain,
+          followed: afterAgain,
           reset: reset.body,
           afterReset,
         }).toEqual({
@@ -178,8 +178,12 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
             ["channels", null, []],
             ["direct_messages", null, []],
           ],
-          again: { seeded: false, sections: 0, placed: 0, skipped: 0 },
-          unchanged: afterSeed,
+          again: { seeded: true, sections: 3, placed: 1, skipped: 0 },
+          followed: [
+            ["standard", "Later", [conversationOf(dm)]],
+            ["channels", null, []],
+            ["direct_messages", null, []],
+          ],
           reset: { seeded: true, sections: 3, placed: 1, skipped: 0 },
           afterReset: [
             ["standard", "Later", [conversationOf(dm)]],

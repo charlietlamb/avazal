@@ -66,7 +66,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
           "sandbox",
           "U0CHARLIE",
           "active",
-          { backfilled: 14, conversations: 14, complete: 14 },
+          { backfilled: 17, conversations: 17, complete: 17 },
         ],
       ]);
     }).pipe(Effect.scoped)
@@ -100,6 +100,9 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         customers: [2, 0],
         leadership: [0, 0],
         "ext-northwind": [1, 0],
+        "ext-stripe": [0, 0],
+        "ext-vercel": [0, 0],
+        "ext-linear": [0, 0],
         U0MAYA: [0, 0],
         U0DANIEL: [0, 0],
         U0PRIYA: [0, 0],
