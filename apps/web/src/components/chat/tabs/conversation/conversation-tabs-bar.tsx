@@ -79,7 +79,7 @@ export function ConversationTabsBar({
         <Tabs
           aria-label="Conversation tabs"
           className={cn(
-            "min-w-0 flex-1 overflow-hidden pr-1 pl-5.5",
+            "min-w-0 flex-1 overflow-hidden pr-1 pl-6",
             measured.fit === null && "invisible"
           )}
           data-pane-links=""
