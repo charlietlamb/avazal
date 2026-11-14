@@ -38,7 +38,7 @@ describe("pane drop targets", () => {
     const right = dropAt(geometry, 300, 400);
     expect(right?.drop).toEqual({ kind: "column", index: 1 });
     expect(right?.line.x).toBe(461.5);
-    expect(right?.line).toMatchObject({ y: 232, height: 336 });
+    expect(right?.line).toMatchObject({ y: 252, height: 336 });
     const left = dropAt(geometry, 100, 400);
     expect(left?.drop).toEqual({ kind: "column", index: 0 });
     expect(left?.line.x).toBe(-2.5);
@@ -98,7 +98,7 @@ describe("pane drop targets", () => {
     });
     const between = dropAt(geometry, 600, 420);
     expect(between?.drop).toEqual({ kind: "stack", column: "a", index: 1 });
-    expect(between?.line).toMatchObject({ y: 418.5, x: 534, width: 132 });
+    expect(between?.line).toMatchObject({ y: 418.5, x: 565, width: 132 });
   });
 
   test("without stacking, edges fall back to columns", () => {
