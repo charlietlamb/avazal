@@ -87,14 +87,6 @@
   }
 }
 
-:where(
-  [data-pane-column]:not([hidden], :has(~ [data-pane-column]:not([hidden])))
-    > [data-pane-card]:not([hidden], :has(~ [data-pane-card]:not([hidden])))
-    > *
-) {
-  border-bottom-right-radius: var(--radius-pane-corner);
-}
-
 @utility skeleton-paint {
   color: transparent !important;
   background: var(--alpha-4) !important;
@@ -187,36 +179,6 @@
 
   &[data-scroll~="end"] {
     --fade-end: 2rem;
-  }
-}
-
-@utility header-fade {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  z-index: 10;
-  height: 2.75rem;
-  pointer-events: none;
-  background-image: linear-gradient(
-    in oklab to bottom,
-    var(--color-panel) 0%,
-    color-mix(in oklab, var(--color-panel) 95%, transparent) 14%,
-    color-mix(in oklab, var(--color-panel) 82%, transparent) 30%,
-    color-mix(in oklab, var(--color-panel) 64%, transparent) 46%,
-    color-mix(in oklab, var(--color-panel) 43%, transparent) 62%,
-    color-mix(in oklab, var(--color-panel) 23%, transparent) 78%,
-    color-mix(in oklab, var(--color-panel) 7%, transparent) 92%,
-    transparent 100%
-  );
-  opacity: 0;
-  animation: header-fade-in linear both;
-  animation-timeline: --stream-scroll;
-  animation-range: 0 2.75rem;
-}
-
-@keyframes header-fade-in {
-  to {
-    opacity: 1;
   }
 }
 

@@ -15,6 +15,7 @@ import {
 
 const ARRIVAL_MS = 20_000;
 const TOKEN_PREFIX = /^fz/;
+const CLOSE_THREAD = /^Close (thread|pane)$/;
 const REACTIONS = ["tada", "eyes", "rocket", "fire", "100"] as const;
 
 const typeInto = async (page: Page, box: Locator, text: string) => {
@@ -196,7 +197,7 @@ export const threadReply = async (fuzz: Fuzz) => {
   fuzz.sent.set(token, { conversation, deleted: false, thread: true, token });
   await expect(message(pane, token)).toBeVisible({ timeout: ARRIVAL_MS });
   if (rng.chance(0.6)) {
-    await pane.getByRole("button", { name: "Close thread" }).click();
+    await pane.getByRole("button", { name: CLOSE_THREAD }).click();
     await expect(pane).toBeHidden();
   }
   return token;

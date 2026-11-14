@@ -22,7 +22,8 @@ export interface Fuzz {
 }
 
 const SKELETON_WAIT_MS = 10_000;
-const SANDBOX_FILE = /\/files\/F0[A-Z]+$/;
+const SEEDED_WITHOUT_SLACK =
+  /\/files\/F0[A-Z]+$|^\/v1\/links\/icon$|^\/v1\/documents\/slack\/connect$/;
 const RESOURCE_FAILURE = /^Failed to load resource/;
 const COMPOSER_WAIT_MS = 5000;
 const MAIN_COMPOSER = /^(Message |Jot something down)/;
@@ -68,7 +69,7 @@ export const watchErrors = (fuzz: Fuzz, page: Page) => {
   });
   page.on("response", (response) => {
     const path = new URL(response.url()).pathname;
-    if (response.status() >= 400 && !SANDBOX_FILE.test(path)) {
+    if (response.status() >= 400 && !SEEDED_WITHOUT_SLACK.test(path)) {
       const request = response.request();
       fuzz.errors.push(
         `http ${response.status()} ${request.method()} ${path} ${request.postData()?.slice(0, 200) ?? ""}`

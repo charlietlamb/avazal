@@ -9,7 +9,7 @@ Decisions the boards carry:
 - Free tiling: the main surface plus up to three panes, laid out as columns that can each be split into a stack.
 - Every new pane opened by a click, ⌥Click or menu opens as a new full-height column at the far right. A drag lands where it is dropped.
 - The main view is a card in its own column like any pane, so a pane can go left of, right of, above or below it. The main card itself never moves.
-- Floating cards 2px apart, 6px radius (v3a2, `9A37-2`). The grid sits 4px from the sidebar and the window's right edge and 8px from the bottom, so the first tab lines up with the grid's left edge. The card in the grid's bottom-right corner rounds that corner to 10px (`--radius-pane-corner`) to follow the window's corner. With panes open, the sidebar sits on the ground rather than joining the main card.
+- Floating cards 2px apart, 6px radius (v3a2, `9A37-2`). The grid sits 4px from the sidebar and the window's right edge and 8px from the bottom, so the first tab lines up with the grid's left edge. Every card keeps four equal corners: an unequal clipped corner makes macOS Chromium drop text and image tiles under GPU memory pressure (see `docs/design/experience-correction-validation.md`, 28 October). With panes open, the sidebar sits on the ground rather than joining the main card.
 - Each pane holds one surface with its own back and forward history.
 - Panes belong to the tab. Switching tabs swaps the whole grid; a tab with panes shows `+N`.
 - A click navigates where you clicked. Threads are the exception: they open in a pane on the right.
@@ -31,7 +31,7 @@ Decisions the boards carry:
 
 | Element | Value |
 |---|---|
-| Cards | `panel` fill, 6px radius (`rounded-pane`), 1px `border` hairline, 1px outer `#0000004D`. Pane headers are 44px with a 4px top inset and no divider; scrolled messages fade out under them over 44px (v3a2 · 12, `9EW6-1`). 2px between cards. |
+| Cards | `panel` fill, 6px radius (`rounded-pane`), 1px `border` hairline, 1px outer `#0000004D`. Pane headers are 44px with a 4px top inset and no divider; messages scroll under them without a fade. 2px between cards. |
 | Main weight | 1.4 against 1 for each pane (MP1: 460 vs 330). |
 | Minimums | Main 360px, pane 280px wide, 160px tall in a stack. |
 | Cap | Main plus 3 panes (`MAX_PANES`). At the cap, or when another 280px column can't fit, Open in new pane is disabled and a drag shows "3 panes max" and drops nothing. |
