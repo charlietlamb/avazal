@@ -31,7 +31,7 @@ Decisions the boards carry:
 
 | Element | Value |
 |---|---|
-| Cards | `panel` fill, 6px radius (`rounded-pane`), 1px `border` hairline, 1px outer `#0000004D`. Pane headers are 44px with a 4px top inset and no divider; scrolled messages fade out under them over 44px (v3a2 · 12, `9EW6-1`). 2px between cards. |
+| Cards | `panel` fill, 6px radius (`rounded-pane`), 1px `border` hairline, 1px outer `#0000004D`. Pane headers are 44px with a 4px top inset and no divider; messages scroll under them without a fade. 2px between cards. |
 | Main weight | 1.4 against 1 for each pane (MP1: 460 vs 330). |
 | Minimums | Main 360px, pane 280px wide, 160px tall in a stack. |
 | Cap | Main plus 3 panes (`MAX_PANES`). At the cap, or when another 280px column can't fit, Open in new pane is disabled and a drag shows "3 panes max" and drops nothing. |
