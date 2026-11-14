@@ -237,12 +237,12 @@ Fixtures: each agent adds its own scenes to the dev fixtures it already reads (`
 ## Consistent home headers — 2026-10-29
 
 Paper Charlie 2, avazal chat: approved Activity `2LK7-0`; family `2MEN-0`.
-Activity, Drafts & sent, Threads, Later and Huddles share a 40px title row,
-16px Phosphor icon, 14px semibold title and 16px left inset (slim header, 14 November).
-Tabbed screens use the conversation header's 32px underline tabs, with a
+Activity, Drafts & sent, Threads, Later and Huddles share a 44px title row,
+18px regular Phosphor icon, 15px semibold title and 18px left inset.
+Tabbed screens use the conversation header's 36px underline tabs, with a
 single bottom separator. Existing notification controls and data remain unchanged.
 
-Threads correction: Paper `2MFM-0` uses the same 40px + 32px header rhythm,
+Threads correction: Paper `2MFM-0` uses the same 44px + 36px header rhythm,
 with a Following tab and unread count. Remove the old inline subtitle and
 notification shortcut; use the right-turning Phosphor ArrowElbowDownRight.
 
