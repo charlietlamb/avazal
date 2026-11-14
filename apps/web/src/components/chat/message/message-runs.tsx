@@ -31,7 +31,7 @@ function RunLine({ run }: { readonly run: RunView }) {
           to: "/agents",
           search: { run: run.id },
         });
-        if (openRunPane(href) !== null) {
+        if (openRunPane(href, event.currentTarget) !== null) {
           event.preventDefault();
         }
       }}

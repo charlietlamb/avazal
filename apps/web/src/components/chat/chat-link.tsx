@@ -25,7 +25,7 @@ export function ChatLink({
           thread &&
           !event.defaultPrevented &&
           isPlainClick(event) &&
-          openThread(to)
+          openThread(to, event.currentTarget)
         ) {
           event.preventDefault();
         }

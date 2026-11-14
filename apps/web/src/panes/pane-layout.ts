@@ -5,6 +5,7 @@ export const Pane = Schema.Struct({
   id: Schema.String,
   href: Schema.String,
   size: Schema.optional(Schema.Number),
+  pinned: Schema.optional(Schema.Boolean),
 });
 export type Pane = typeof Pane.Type;
 
@@ -110,6 +111,10 @@ export const splitDrop = (
         index: column.panes.findIndex((pane) => pane.id === id) + 1,
       };
 };
+
+export const openDrop = (layout: PaneLayout, from: string | null): PaneDrop =>
+  (from === null ? null : splitDrop(layout, from, "right")) ??
+  appendDrop(layout);
 
 const clamp = (index: number, length: number) =>
   Math.max(0, Math.min(index, length));
@@ -231,6 +236,19 @@ export const movePane = (
   return insertPane(without, moved, adjusted, columnId);
 };
 
+export const moveBeside = (
+  layout: PaneLayout,
+  id: string,
+  from: string | null
+): PaneLayout => {
+  const pane = locatePane(layout, id)?.pane;
+  if (pane === undefined || pane.pinned || from === null || from === id) {
+    return layout;
+  }
+  const moved = movePane(layout, id, openDrop(layout, from));
+  return sameShape(moved, layout) ? layout : moved;
+};
+
 const shape = (layout: PaneLayout) =>
   withMain(layout).columns.map((column) =>
     column.panes.map((pane) => pane.id).join(",")
@@ -249,6 +267,11 @@ const mapPanes = (
     panes: column.panes.map(update),
   })),
 });
+
+export const pinPane = (layout: PaneLayout, id: string): PaneLayout =>
+  mapPanes(layout, (pane) =>
+    pane.id === id && !pane.pinned ? { ...pane, pinned: true } : pane
+  );
 
 export const setPaneHref = (
   layout: PaneLayout,
@@ -282,7 +305,7 @@ export const setWeights = (
 export const evenOut = (layout: PaneLayout): PaneLayout => ({
   columns: layout.columns.map(({ id, panes }) => ({
     id,
-    panes: panes.map(({ id: paneId, href }) => ({ id: paneId, href })),
+    panes: panes.map(({ size: _, ...pane }) => pane),
   })),
 });
 
