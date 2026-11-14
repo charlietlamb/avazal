@@ -33,6 +33,12 @@ export const CapyThread = Schema.Struct({
   authorId: Schema.NullOr(Schema.String),
   status: Schema.String,
   visibility: Schema.optional(Schema.String),
+  lastModelId: Schema.optional(Schema.NullOr(Schema.String)),
+  usage: Schema.optional(
+    Schema.Struct({
+      totalCredits: Schema.Union(Schema.Number, Schema.String),
+    })
+  ),
   ask: Schema.optional(
     Schema.NullOr(
       Schema.Struct({

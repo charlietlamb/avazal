@@ -2,6 +2,8 @@ import { CodeBlock } from "@avazal/ui/components/code/code-block";
 import { QuoteBar } from "@avazal/ui/components/quote-bar";
 import { Marked, type Token, type Tokens } from "marked";
 import { type ReactNode, useMemo } from "react";
+import { isFilePath } from "@/agents/run-format";
+import { FilePath } from "@/components/agents/thread/file-path";
 
 const markdown = new Marked({ gfm: true, breaks: true });
 const SAFE_HREF = /^(https?:|mailto:)/i;
@@ -38,7 +40,9 @@ function InlineToken({ token }: { readonly token: Token }): ReactNode {
         </del>
       );
     case "codespan":
-      return (
+      return isFilePath(token.text) ? (
+        <FilePath path={token.text} />
+      ) : (
         <code className="rounded-xs bg-chip px-1 font-mono text-[0.92em] text-ink">
           {token.text}
         </code>

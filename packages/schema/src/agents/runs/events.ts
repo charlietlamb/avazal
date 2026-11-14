@@ -108,6 +108,11 @@ export const PullRequestOpened = Schema.TaggedStruct("PullRequest", {
   state: Schema.optional(PullRequestState),
 });
 
+export const Usage = Schema.TaggedStruct("Usage", {
+  model: Schema.NullOr(Schema.String),
+  costUsd: Schema.NullOr(Schema.Number),
+});
+
 export const RunEvent = Schema.Union(
   TextDelta,
   TextDone,
@@ -118,7 +123,8 @@ export const RunEvent = Schema.Union(
   Answered,
   UserMessage,
   StateChanged,
-  PullRequestOpened
+  PullRequestOpened,
+  Usage
 );
 export type RunEvent = typeof RunEvent.Type;
 

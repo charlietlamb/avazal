@@ -1,6 +1,12 @@
 import { Match } from "effect";
 import { type Envelope, isFinal, type RunEvent, type RunState } from "./events";
-import type { Step, StepsPart, Transcript, TranscriptPart } from "./transcript";
+import type {
+  RunUsage,
+  Step,
+  StepsPart,
+  Transcript,
+  TranscriptPart,
+} from "./transcript";
 
 const OUTPUT_LIMIT = 8000;
 const LONE_LOW = /^[\uDC00-\uDFFF]/;
@@ -198,7 +204,16 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
         })) ?? append(parts, next, at)
       );
     },
+    Usage: () => parts,
   });
+
+const usageAfter = ({ usage }: Transcript, event: RunEvent): RunUsage =>
+  event._tag === "Usage"
+    ? {
+        model: event.model ?? usage.model,
+        costUsd: event.costUsd ?? usage.costUsd,
+      }
+    : usage;
 
 const stateAfter = (transcript: Transcript, event: RunEvent) => {
   if (event._tag === "StateChanged") {
@@ -225,6 +240,7 @@ export const fold = (transcript: Transcript, envelope: Envelope): Transcript =>
         lastSeq: envelope.seq,
         startedAt: transcript.startedAt ?? envelope.at,
         updatedAt: envelope.at,
+        usage: usageAfter(transcript, envelope.event),
       };
 
 export const foldAll = (

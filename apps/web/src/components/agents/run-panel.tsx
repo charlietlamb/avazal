@@ -55,7 +55,7 @@ export function RunPanel({
         }
       >
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <RunHeader onCancel={cancel} run={run} />
+          <RunHeader onCancel={cancel} run={run} usage={transcript.usage} />
           <RunThread run={run} transcript={transcript} />
           <RunComposer key={run.id} run={run} state={transcript.state} />
         </section>

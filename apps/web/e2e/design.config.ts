@@ -13,7 +13,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     ...devices["Desktop Chrome"],
-    channel: "chrome",
+    channel: process.env.DESIGN_CHANNEL ?? "chrome",
     userAgent:
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
     baseURL: DESIGN_BASE_URL,

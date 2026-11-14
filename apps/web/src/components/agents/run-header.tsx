@@ -1,14 +1,18 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import type { RunUsage } from "@avazal/schema/agents/runs/transcript";
+import { usageLabel } from "@/agents/run-format";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { RunMenu } from "@/components/agents/run-menu";
 
 export function RunHeader({
   onCancel,
   run,
+  usage,
 }: {
   readonly onCancel: () => void;
   readonly run: RunView;
+  readonly usage: RunUsage;
 }) {
   const detail = [HARNESS_INFO[run.harness].name, run.target?.label]
     .filter((part) => part !== undefined)
@@ -21,6 +25,12 @@ export function RunHeader({
       </h2>
       <span className="shrink-0 text-ink-muted text-xs">{detail}</span>
       <span className="flex-1" />
+      <span
+        className="shrink-0 text-ink-muted text-xs tabular-nums"
+        data-usage=""
+      >
+        {usageLabel(usage)}
+      </span>
       <RunMenu onCancel={onCancel} run={run} />
     </header>
   );
