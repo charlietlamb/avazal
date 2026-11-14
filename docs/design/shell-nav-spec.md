@@ -64,10 +64,9 @@ Decisions the boards carry:
 | `#797979` | `ink-faint` |
 | `#6A6A6C` | `ink-subtle` |
 | `#3F3F46` | `ink-ghost` |
-| `#010409` | `background` |
-| `#0D1117` | `panel` |
-| `#151B23` | `raised` |
-| `#1C2128` | `menu` |
+| `#000000` | `background` |
+| `#141415` | `panel` |
+| `#1C1C1E` | `raised`, `menu` |
 | `#FFFFFF08` (3%) | `fill-fold` (menu fields) |
 | `#FFFFFF0A` (4%) | `alpha-4` (hovered rail tile) |
 | `#FFFFFF0B` | `tab` |
