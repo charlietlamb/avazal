@@ -1,3 +1,4 @@
+import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import type { ReactNode } from "react";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
 
@@ -11,11 +12,12 @@ export function HomeTabBar({
   readonly label: string;
 }) {
   return (
-    <div className="no-scrollbar flex h-9 shrink-0 items-center gap-2.5 overflow-x-auto overflow-y-hidden pr-3 pb-1.5 pl-3.5">
+    <HeaderBar
+      className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden"
+      size="sm"
+    >
       <HomeTabs label={label}>{children}</HomeTabs>
-      {aside === null ? null : (
-        <span className="ml-auto flex shrink-0 items-center">{aside}</span>
-      )}
-    </div>
+      {aside}
+    </HeaderBar>
   );
 }

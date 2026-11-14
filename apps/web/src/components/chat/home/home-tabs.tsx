@@ -9,7 +9,12 @@ export function HomeTabs({
   readonly label: string;
 }) {
   return (
-    <Tabs aria-label={label} className="shrink-0" size="md" variant="track">
+    <Tabs
+      aria-label={label}
+      className="flex-1 self-stretch"
+      size="md"
+      variant="underline"
+    >
       {children}
     </Tabs>
   );

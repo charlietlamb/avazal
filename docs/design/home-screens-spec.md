@@ -272,14 +272,3 @@ Every underline tab has a decorative, regular-weight Phosphor icon before its la
 | Channel | Messages: ChatCircle; Files: Paperclip; Pins: PushPin; Canvas: Note; List: ListChecks |
 
 The shared rule is shown on Paper board `2MJC-0`, "Underline tabs · shared icon rule", on [Avazal run](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0). This supersedes icon-free tab examples in older boards. Directory and details rows scroll horizontally when needed. Chrome checked all seven tab bars for leading 14px icons; evidence is `.audit/files-sync/all-tab-icons-browser.log` and `screenshots/underline-*.png`.
-
-## Home headers and sub-tabs · Paper v3a2 · 14 November 2026
-
-Source: board `9A37-2` "Multi-pane · v3a2", screens Later + thread `9DJK-2` and Triage `9AE3-3`. This supersedes the shared underline tab icons section above for home screens.
-
-| Part | Rule |
-| --- | --- |
-| Header | `HomeHeader`: 44px `HeaderBar size="pane"`, 14px regular glyph `ink-secondary`, title 15 / 20 semibold `tracking-control`, optional `note` 13 / 20 `ink-muted` (Later: "N items"), trailing actions, then pane controls in a split pane. |
-| Sub-tabs | `HomeTabBar`: the conversation's 36px row (`pl-3.5 pr-3 pb-1.5`) holding `Tabs variant="track"`: a 30px track of 24px text-only tabs, count after the label, zero counts hidden. Optional `aside` sits at the row's right edge. No tab icons. |
-| Activity | Mark all read moves into the header row's trailing actions, in single and split panes. |
-| Thread pane | Title "Thread" then the conversation glyph and name in `ink-muted` (no "in"); below, a 36px row "N replies · N people" and a text Following toggle with a 6px `presence` dot, replacing the bell icon. |

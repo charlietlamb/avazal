@@ -1,5 +1,9 @@
 import { List } from "@avazal/ui/components/list/list";
-import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
+import {
+  ClockIcon,
+  PaperPlaneTiltIcon,
+  PencilSimpleIcon,
+} from "@phosphor-icons/react";
 import {
   PLACEHOLDER_DRAFTS,
   PLACEHOLDER_SCHEDULED,
@@ -34,6 +38,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             <HomeTab
               active={tab === "drafts"}
               count={lists.drafts?.length ?? null}
+              icon={PencilSimpleIcon}
               to={{ kind: "drafts", tab: "drafts" }}
             >
               Drafts
@@ -42,6 +47,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
               <HomeTab
                 active={tab === "scheduled"}
                 count={lists.scheduled?.length ?? null}
+                icon={ClockIcon}
                 to={{ kind: "drafts", tab: "scheduled" }}
               >
                 Scheduled
@@ -49,6 +55,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             ) : null}
             <HomeTab
               active={tab === "sent"}
+              icon={PaperPlaneTiltIcon}
               to={{ kind: "drafts", tab: "sent" }}
             >
               Sent

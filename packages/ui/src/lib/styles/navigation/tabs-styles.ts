@@ -19,16 +19,6 @@ const NONE = { active: "", idle: "" } as const;
 
 const TRUNCATE = { active: "truncate", idle: "truncate" } as const;
 
-/* Paper v3a2 sub-tabs: a 30px track of 24px tabs. */
-const TRACK = {
-  list: "flex h-7.5 items-center gap-0.5 rounded-item bg-fill-fold p-0.75 shadow-[inset_0_0_0_1px_var(--color-alpha-4)]",
-  tab: `flex h-6 shrink-0 items-center gap-1.5 rounded-xs px-2.5 font-medium text-xs leading-4 outline-none transition-surface ${FOCUS_RING}`,
-  active: "bg-alpha-8 text-ink",
-  idle: "text-ink-muted hover:text-ink-secondary",
-  count: UNDERLINE_COUNT,
-  label: TRUNCATE,
-} as const satisfies TabsLook;
-
 export const TABS_LOOK = {
   underline: {
     sm: {
@@ -67,8 +57,16 @@ export const TABS_LOOK = {
       label: NONE,
     },
   },
-  segmented: { md: TRACK },
-  track: { md: TRACK },
+  segmented: {
+    md: {
+      list: "flex h-7 items-center gap-0.5 rounded-control bg-alpha-4 p-0.5",
+      tab: `h-6 rounded-item px-2.5 font-medium text-label leading-4 outline-none ${FOCUS_RING}`,
+      active: "bg-panel text-ink shadow-xs",
+      idle: "text-ink-muted hover:text-ink",
+      count: NONE,
+      label: NONE,
+    },
+  },
 } as const satisfies Record<string, Record<string, TabsLook>>;
 
 type Looks = typeof TABS_LOOK;

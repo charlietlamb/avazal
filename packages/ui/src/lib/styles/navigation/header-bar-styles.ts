@@ -11,8 +11,7 @@ export const HEADER_BAR_SIZE = {
   },
   pane: {
     root: "h-11 gap-1.5 pr-2.5 pl-4.5",
-    title:
-      "min-w-0 truncate font-semibold text-ink text-title tracking-control leading-5",
+    title: "min-w-0 truncate font-semibold text-ink text-label leading-5",
   },
 } as const;
 

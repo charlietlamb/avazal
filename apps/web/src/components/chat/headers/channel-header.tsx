@@ -48,12 +48,12 @@ export function ChannelHeader({
             org={org}
           />
         ))}
-        {memberCount === null ? null : (
-          <MemberStack memberCount={memberCount} />
-        )}
       </ConversationBar.Title>
       {conversation.huddle === null ? null : (
         <HuddleChip conversation={conversation} huddle={conversation.huddle} />
+      )}
+      {memberCount === null ? null : (
+        <MemberStack memberCount={memberCount} memberIds={memberIds} />
       )}
       <ConversationBar.Bell conversationId={conversation.id} />
       <ConversationMenu

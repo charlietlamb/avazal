@@ -8,7 +8,7 @@ import { conversationTitle } from "@/chat/directory/chat-directory";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { ThreadMeta } from "@/components/chat/threads/thread-meta";
+import { ThreadFollowButton } from "@/components/chat/threads/thread-follow-button";
 import { ThreadSourceMark } from "@/components/chat/threads/thread-source-mark";
 import { CloseIcon } from "@/components/icons/app-icons";
 import { PANE_BAR, PaneControls, PaneNav } from "@/panes/frame/pane-header";
@@ -26,54 +26,51 @@ export function ThreadPaneHeader({
   const { members } = useChatDirectory();
   const paneId = usePaneHeaderClaim(usePaneId() !== null);
   return (
-    <>
-      <SidePane.Header
-        className={cn(
-          "pl-2.5",
-          !loading && "border-b-0",
-          paneId !== null && PANE_BAR
-        )}
-        data-pane-drag={paneId ?? undefined}
-        size="pane"
-      >
-        {paneId === null ? null : <PaneNav />}
-        <ThreadSourceMark root={root} />
-        <HeaderBar.Title data-pane-title={paneId === null ? undefined : ""}>
-          Thread
-        </HeaderBar.Title>
-        <span className="flex min-w-0 flex-1 items-center gap-1 pl-0.5 text-ink-muted text-label leading-5">
-          <ConversationIcon
-            className="size-3 shrink-0"
-            conversation={conversation}
-          />
-          <span className="truncate">
-            {conversationTitle(conversation, members)}
-          </span>
+    <SidePane.Header
+      className={cn("pl-2.5", paneId !== null && PANE_BAR)}
+      data-pane-drag={paneId ?? undefined}
+      size="pane"
+    >
+      {paneId === null ? null : <PaneNav />}
+      <ThreadSourceMark root={root} />
+      <HeaderBar.Title data-pane-title={paneId === null ? undefined : ""}>
+        Thread
+      </HeaderBar.Title>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-ink-subtle text-label">
+        in
+        <ConversationIcon
+          className="size-3 shrink-0 text-ink-faint"
+          conversation={conversation}
+        />
+        <span className="truncate font-medium text-ink-faint">
+          {conversationTitle(conversation, members)}
         </span>
-        {paneId === null ? (
-          <IconButton
-            aria-label="Close thread"
-            className="[&_svg]:size-3.5"
-            nativeButton={false}
-            render={
-              <ChatLink
-                to={{
-                  kind: "conversation",
-                  conversationId: conversation.id,
-                  threadId: null,
-                }}
-              />
-            }
-            size="lg"
-            variant="toolbar"
-          >
-            <CloseIcon />
-          </IconButton>
-        ) : (
-          <PaneControls id={paneId} />
-        )}
-      </SidePane.Header>
-      {loading ? null : <ThreadMeta conversation={conversation} root={root} />}
-    </>
+      </span>
+      {loading ? null : (
+        <ThreadFollowButton conversation={conversation} root={root} />
+      )}
+      {paneId === null ? (
+        <IconButton
+          aria-label="Close thread"
+          className="[&_svg]:size-3.5"
+          nativeButton={false}
+          render={
+            <ChatLink
+              to={{
+                kind: "conversation",
+                conversationId: conversation.id,
+                threadId: null,
+              }}
+            />
+          }
+          size="lg"
+          variant="toolbar"
+        >
+          <CloseIcon />
+        </IconButton>
+      ) : (
+        <PaneControls id={paneId} />
+      )}
+    </SidePane.Header>
   );
 }
