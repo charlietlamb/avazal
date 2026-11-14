@@ -20,7 +20,7 @@ for (const theme of ["light", "dark"] as const) {
         font: getComputedStyle(element).fontSize,
         weight: getComputedStyle(element).fontWeight,
       }));
-      expect(geometry).toEqual({ height: 44, font: "15px", weight: "600" });
+      expect(geometry).toEqual({ height: 40, font: "14px", weight: "600" });
       if (tab) {
         const active = page
           .getByRole("navigation", {
@@ -29,7 +29,7 @@ for (const theme of ["light", "dark"] as const) {
           })
           .getByRole("link", { name: new RegExp(`^${tab}`) });
         await expect(active).toBeVisible();
-        expect((await active.boundingBox())?.height).toBe(38);
+        expect((await active.boundingBox())?.height).toBe(32);
         await expect(active).toHaveCSS("font-weight", "700");
         await expect(active).toHaveCSS("font-size", "13px");
         const overflow = await active.evaluate((element) => {
