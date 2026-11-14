@@ -9,7 +9,7 @@ Decisions the boards carry:
 - Free tiling: the main surface plus up to three panes, laid out as columns that can each be split into a stack.
 - Every new pane opened by a click, ⌥Click or menu opens as a new full-height column at the far right. A drag lands where it is dropped.
 - The main view is a card in its own column like any pane, so a pane can go left of, right of, above or below it. The main card itself never moves.
-- Floating cards 2px apart, 6px radius (v3a2, `9A37-2`). The grid sits 4px from the sidebar and the window's right edge and 8px from the bottom, so the first tab lines up with the grid's left edge. The card in the grid's bottom-right corner rounds that corner to 10px (`--radius-pane-corner`) to follow the window's corner. With panes open, the sidebar sits on the ground rather than joining the main card.
+- Floating cards 2px apart, 6px radius (v3a2, `9A37-2`). The grid sits 4px from the sidebar and the window's right edge and 8px from the bottom, so the first tab lines up with the grid's left edge. Every card keeps four equal corners: an unequal clipped corner makes macOS Chromium drop text and image tiles under GPU memory pressure (see `docs/design/experience-correction-validation.md`, 28 October). With panes open, the sidebar sits on the ground rather than joining the main card.
 - Each pane holds one surface with its own back and forward history.
 - Panes belong to the tab. Switching tabs swaps the whole grid; a tab with panes shows `+N`.
 - A click navigates where you clicked. Threads are the exception: they open in a pane on the right.

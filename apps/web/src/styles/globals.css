@@ -87,14 +87,6 @@
   }
 }
 
-:where(
-  [data-pane-column]:not([hidden], :has(~ [data-pane-column]:not([hidden])))
-    > [data-pane-card]:not([hidden], :has(~ [data-pane-card]:not([hidden])))
-    > *
-) {
-  border-bottom-right-radius: var(--radius-pane-corner);
-}
-
 @utility skeleton-paint {
   color: transparent !important;
   background: var(--alpha-4) !important;

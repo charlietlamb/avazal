@@ -655,6 +655,27 @@ test("split right and split down open the same place beside or under a pane", as
   await pause(page);
 });
 
+test("every pane card clips with four equal corners", async ({ page }) => {
+  await openDesign(page);
+  await altOpen(page, "eng");
+  await expect(pane(page, "eng")).toBeVisible();
+  const corners = await page
+    .locator("[data-pane-card] > *")
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const style = getComputedStyle(card);
+        return new Set([
+          style.borderTopLeftRadius,
+          style.borderTopRightRadius,
+          style.borderBottomRightRadius,
+          style.borderBottomLeftRadius,
+        ]).size;
+      })
+    );
+  expect(corners.length).toBeGreaterThan(1);
+  expect(corners.every((distinct) => distinct === 1)).toBe(true);
+});
+
 test("the main card wears the pane header and closing it hands main to the next pane", async ({
   page,
 }) => {

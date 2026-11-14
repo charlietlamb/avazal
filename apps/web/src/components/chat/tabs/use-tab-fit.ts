@@ -10,21 +10,24 @@ const readFit = (
   ruler: HTMLElement,
   trailing: HTMLElement | null
 ): TabFit => {
-  const style = getComputedStyle(nav);
-  const gap = Number.parseFloat(style.columnGap) || 0;
+  const outer = getComputedStyle(nav);
+  const track = getComputedStyle(ruler);
   const add = widthOf(trailing);
   const widths = new Map(
     [...ruler.querySelectorAll<HTMLElement>("[data-tab-key]")].map(
       (element) => [element.dataset.tabKey ?? "", widthOf(element)] as const
     )
   );
+  const inset = (style: CSSStyleDeclaration) =>
+    Number.parseFloat(style.paddingLeft) +
+    Number.parseFloat(style.paddingRight);
   return {
     available:
       nav.clientWidth -
-      Number.parseFloat(style.paddingLeft) -
-      Number.parseFloat(style.paddingRight) -
-      (add > 0 ? add + gap : 0),
-    gap,
+      inset(outer) -
+      inset(track) -
+      (add > 0 ? add + (Number.parseFloat(outer.columnGap) || 0) : 0),
+    gap: Number.parseFloat(track.columnGap) || 0,
     more: widthOf(ruler.querySelector("[data-tab-more]")),
     widths,
   };

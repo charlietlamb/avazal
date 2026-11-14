@@ -28,12 +28,12 @@ export function ConversationBarRoot({
       data-pane-drag={pane ?? undefined}
     >
       {pane === null ? null : <PaneNav />}
+      {children}
       <ChatSourceMark
-        className="mr-0.5 size-7 rounded-control [&_svg]:size-3.5"
+        className="size-7 rounded-control [&_svg]:size-3.5"
         name={source.name}
         to={source.to}
       />
-      {children}
       {pane === null ? null : <PaneControls id={pane} />}
     </header>
   );
