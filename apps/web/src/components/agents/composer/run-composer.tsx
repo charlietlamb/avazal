@@ -25,10 +25,12 @@ export function RunComposer({
   const form = useForm({
     defaultValues: { delivery: options[0] as Delivery, text: "" },
     onSubmit: ({ value }) =>
-      actions.send(value.text.trim(), value.delivery).then(
-        () => form.reset(),
-        () => undefined
-      ),
+      value.text.trim() === "" || ended
+        ? undefined
+        : actions.send(value.text.trim(), value.delivery).then(
+            () => form.reset(),
+            () => undefined
+          ),
   });
   return (
     <form
@@ -52,7 +54,11 @@ export function RunComposer({
               disabled={ended}
               onChange={(event) => field.handleChange(event.target.value)}
               onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
                   event.preventDefault();
                   form.handleSubmit().catch(() => undefined);
                 }
@@ -87,7 +93,7 @@ export function RunComposer({
           >
             {(ready) => (
               <button
-                aria-keyshortcuts="Meta+Enter"
+                aria-keyshortcuts="Enter"
                 aria-label="Send"
                 className={cn(
                   "flex size-6 items-center justify-center rounded-full outline-none transition-colors",

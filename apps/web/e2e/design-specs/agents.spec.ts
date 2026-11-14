@@ -63,7 +63,36 @@ for (const theme of ["light", "dark"] as const) {
       page.getByRole("button", { name: STEPS }).first()
     ).toContainText("Worked for");
     await expect(page.getByPlaceholder("This run has finished")).toBeVisible();
+    const log = page.getByRole("log");
+    await expect(log.locator("[data-code-block]")).toContainText(
+      "const rows = await db.fetchMany(ids);"
+    );
+    await expect(log.locator("blockquote")).toContainText("on 10k rows");
+    await expect(log.getByRole("listitem")).toHaveText([
+      "Batches of 500",
+      "One query per batch",
+    ]);
+    await expect(log).not.toContainText("```");
     await page.screenshot({ path: info.outputPath(`done-${theme}.png`) });
+  });
+
+  test(`composer: Enter sends, Shift+Enter adds a line · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "needs-you", theme);
+    const field = page.getByRole("textbox", { name: "Message the agent" });
+    await field.click();
+    await page.keyboard.press("Enter");
+    await field.pressSequentially("check the resend path");
+    await page.keyboard.press("Shift+Enter");
+    await field.pressSequentially("and the tests");
+    await expect(field).toHaveValue("check the resend path\nand the tests");
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue("");
+    await expect(page.getByRole("log")).toContainText(
+      "check the resend path\nand the tests"
+    );
+    await page.screenshot({ path: info.outputPath(`sent-${theme}.png`) });
   });
 
   test(`cancelled: cancelling locks the composer · ${theme}`, async ({
