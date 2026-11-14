@@ -1,41 +1,9 @@
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
-import { LightningIcon, RobotIcon } from "@phosphor-icons/react";
+import { LightningIcon } from "@phosphor-icons/react";
 import { useOperation } from "@/chat/data/use-operation";
 import type { DetailsTab } from "@/chat/view/chat-view";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { DetailsTabLink } from "@/components/chat/details/details-tab-link";
-
-function SlackTabs({ tab }: { readonly tab: DetailsTab }) {
-  return (
-    <>
-      <DetailsTabLink
-        active={tab === "apps"}
-        label="Agents and apps"
-        tab="apps"
-      />
-      <DetailsTabLink
-        active={tab === "automations"}
-        label="Automations"
-        tab="automations"
-      />
-    </>
-  );
-}
-
-function SlackLinkOuts() {
-  return (
-    <>
-      <LinkOutNote className="h-8 gap-1.5 text-ink-faint">
-        <RobotIcon aria-hidden="true" className="size-3.5!" />
-        Agents and apps
-      </LinkOutNote>
-      <LinkOutNote className="h-8 gap-1.5 text-ink-faint">
-        <LightningIcon aria-hidden="true" className="size-3.5!" />
-        Automations
-      </LinkOutNote>
-    </>
-  );
-}
 
 export function DetailsTabs({
   memberCount,
@@ -44,7 +12,7 @@ export function DetailsTabs({
   readonly memberCount: number | null;
   readonly tab: DetailsTab;
 }) {
-  const native = useOperation("channelApps")._tag === "Available";
+  const automations = useOperation("channelAutomations")._tag === "Available";
   return (
     <Tabs
       aria-label="Conversation details"
@@ -64,7 +32,23 @@ export function DetailsTabs({
         label="Settings"
         tab="settings"
       />
-      {native ? <SlackTabs tab={tab} /> : <SlackLinkOuts />}
+      <DetailsTabLink
+        active={tab === "apps"}
+        label="Agents and apps"
+        tab="apps"
+      />
+      {automations ? (
+        <DetailsTabLink
+          active={tab === "automations"}
+          label="Automations"
+          tab="automations"
+        />
+      ) : (
+        <LinkOutNote className="h-8 gap-1.5 text-ink-faint">
+          <LightningIcon aria-hidden="true" className="size-3.5!" />
+          Automations
+        </LinkOutNote>
+      )}
     </Tabs>
   );
 }

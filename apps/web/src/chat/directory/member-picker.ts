@@ -25,6 +25,7 @@ export type PickerOption =
 export interface PickerInput {
   readonly existing: ReadonlySet<string>;
   readonly groups: readonly Usergroup[];
+  readonly invitable?: (member: Member) => boolean;
   readonly orgs: Orgs;
   readonly people: readonly Member[];
   readonly picked: readonly Member[];
@@ -50,6 +51,7 @@ const rankOf = (option: PickerOption) =>
 export const pickerOptions = ({
   existing,
   groups,
+  invitable = isInvitable,
   orgs,
   people,
   picked,
@@ -61,7 +63,7 @@ export const pickerOptions = ({
   const persons = people
     .filter(
       (member) =>
-        isInvitable(member) &&
+        invitable(member) &&
         !pickedIds.has(member.externalId) &&
         matchesMember(member, needle)
     )
@@ -88,7 +90,7 @@ export const pickerOptions = ({
               members: group.memberIds.flatMap((memberId) => {
                 const member = byId.get(memberId);
                 return member !== undefined &&
-                  isInvitable(member) &&
+                  invitable(member) &&
                   personState(member, existing, orgs) === "available" &&
                   !pickedIds.has(memberId)
                   ? [member]

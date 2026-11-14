@@ -4,14 +4,12 @@ import {
   blockInlines,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
+import { isAddableApp } from "@/chat/workspace/app-profile";
 
 export const listNames = (names: readonly string[]) =>
   names.length < 2
     ? (names[0] ?? "")
     : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-
-const isAgent = (member: Member) =>
-  (member.kind === "bot" || member.kind === "app") && !member.deleted;
 
 const takesMembers = (conversation: Conversation) =>
   conversation.kind === "channel" || conversation.kind === "private";
@@ -38,7 +36,7 @@ export const absentAgents = (
   const inside = new Set(listed.map((member) => member.externalId));
   return mentionedIds(content).flatMap((id) => {
     const member = directory.get(id);
-    return member !== undefined && isAgent(member) && !inside.has(id)
+    return member !== undefined && isAddableApp(member) && !inside.has(id)
       ? [member]
       : [];
   });

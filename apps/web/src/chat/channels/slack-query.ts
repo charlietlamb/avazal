@@ -1,7 +1,8 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import { ReadAgentMembers } from "@avazal/schema/desktop/slack/slack-channel-requests";
 import type { SlackRequest } from "@avazal/schema/desktop/slack/slack-request";
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, skipToken } from "@tanstack/react-query";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
 import { askSlack } from "@/lib/desktop/ask-slack";
 
@@ -43,3 +44,25 @@ export const channelSlackQuery = <R extends SlackRequest>(
       conversationId: conversation.externalId,
     })
   );
+
+/* Slack only says which bots it shows as agents to the desktop session; elsewhere the read stays idle. */
+export const agentMembersQuery = (session: SlackSession | null) =>
+  queryOptions({
+    queryKey: [
+      "chat",
+      session?.workspaceId ?? null,
+      "slack",
+      "ReadAgentMembers",
+    ],
+    queryFn:
+      session === null
+        ? skipToken
+        : () =>
+            askSlack(
+              session.call,
+              new ReadAgentMembers({ workspaceId: session.workspaceId })
+            ),
+    staleTime: SLACK_READ_STALE_MS,
+    retry: false,
+    meta: { inlineErrors: true },
+  });

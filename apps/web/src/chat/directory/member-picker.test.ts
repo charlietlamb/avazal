@@ -4,6 +4,7 @@ import type { Member, Usergroup } from "@avazal/schema/chat/chat";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { orgsById } from "@/chat/channels/channel-admin";
 import { isPickable, pickerOptions } from "@/chat/directory/member-picker";
+import { isAddableApp } from "@/chat/workspace/app-profile";
 
 const workspaceId = ChatWorkspaceId.make("chws_autumn");
 const id = ExternalId.make;
@@ -84,4 +85,18 @@ test("picked people, apps and non-matches drop out", () => {
 test("a group adds only the people who can still be added", () => {
   const [group] = options("sales", [sarah]);
   expect(group?.kind === "group" ? group.members : null).toEqual([]);
+});
+
+test("adding apps offers only apps, never people", () => {
+  expect(
+    pickerOptions({
+      existing: new Set(),
+      groups: [],
+      invitable: isAddableApp,
+      orgs,
+      people: [sarah, bot],
+      picked: [],
+      query: "sa",
+    }).map((option) => option.kind === "person" && option.member.name)
+  ).toEqual(["Sales bot"]);
 });

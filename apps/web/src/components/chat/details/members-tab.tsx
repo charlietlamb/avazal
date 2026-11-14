@@ -1,7 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { List } from "@avazal/ui/components/list/list";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
-import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import {
@@ -13,11 +11,12 @@ import {
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory/directory-queries";
-import { PlusIcon } from "@/components/chat/channels/channel-icons";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
-import { SearchIcon } from "@/components/chat/chat-icons";
+import {
+  DetailsAddRow,
+  DetailsSearch,
+} from "@/components/chat/details/details-member-controls";
 import { MemberRow } from "@/components/chat/details/member-row";
-import { FIELD, FIELD_INPUT } from "@/components/chat/field-styles";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function MembersTab({
@@ -38,42 +37,21 @@ export function MembersTab({
   const editable = !conversation.archived;
   return (
     <div className="flex flex-col gap-1 pt-4 pb-3">
-      <div className="pb-2">
-        <div className={cn(FIELD, "flex h-8 items-center gap-2 px-2.5")}>
-          <SearchIcon className="size-3.25 shrink-0 text-ink-faint" />
-          <input
-            aria-label="Find people or agents"
-            className={FIELD_INPUT}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Find people or agents"
-            value={query}
-          />
-        </div>
-      </div>
+      <DetailsSearch
+        label="Find people or agents"
+        onChange={setQuery}
+        value={query}
+      />
       <List>
         {editable ? (
-          <List.Row className="h-11 rounded-lg px-2">
-            <button
-              className={cn(
-                "flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none",
-                FOCUS_RING
-              )}
-              onClick={() =>
-                openChannelDialog({ kind: "invite", conversation })
-              }
-              type="button"
-            >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-chip text-ink-secondary">
-                <PlusIcon />
-              </span>
-              <span className="font-medium text-ink text-label leading-5">
-                Add people
-              </span>
-            </button>
+          <DetailsAddRow
+            label="Add people"
+            onAdd={() => openChannelDialog({ kind: "invite", conversation })}
+          >
             <LinkOutNote to={conversation.id}>
               Invite external people
             </LinkOutNote>
-          </List.Row>
+          </DetailsAddRow>
         ) : null}
         {memberGroups(shown, orgMap).map((group) => (
           <Fragment key={group.label ?? "all"}>

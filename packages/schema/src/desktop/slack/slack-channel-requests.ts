@@ -1,18 +1,7 @@
 import { Schema } from "effect";
+import { ExternalId } from "../../chat/ids";
 import { SlackFailure } from "./slack-failure";
-import { ConversationTarget } from "./slack-target";
-
-export const ChannelAppKind = Schema.Literal("agent", "ai", "workflow", "app");
-export type ChannelAppKind = typeof ChannelAppKind.Type;
-
-export const ChannelApp = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  description: Schema.String,
-  kind: ChannelAppKind,
-  iconUrl: Schema.NullOr(Schema.String),
-});
-export type ChannelApp = typeof ChannelApp.Type;
+import { ConversationTarget, WorkspaceTarget } from "./slack-target";
 
 export const ChannelAutomation = Schema.Struct({
   id: Schema.String,
@@ -30,12 +19,13 @@ export const ChannelPrefs = Schema.Struct({
 });
 export type ChannelPrefs = typeof ChannelPrefs.Type;
 
-export class ReadChannelApps extends Schema.TaggedRequest<ReadChannelApps>()(
-  "ReadChannelApps",
+/* Slack tags these bot members "Agent"; the OAuth user profile doesn't say which they are. */
+export class ReadAgentMembers extends Schema.TaggedRequest<ReadAgentMembers>()(
+  "ReadAgentMembers",
   {
     failure: SlackFailure,
-    success: Schema.Array(ChannelApp),
-    payload: ConversationTarget,
+    success: Schema.Array(ExternalId),
+    payload: WorkspaceTarget,
   }
 ) {}
 

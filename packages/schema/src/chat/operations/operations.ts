@@ -13,7 +13,6 @@ export const ChatOperation = Schema.Literal(
   "drafts",
   "appAction",
   "makePrivate",
-  "channelApps",
   "channelAutomations",
   "postingPermissions",
   "deleteChannel"

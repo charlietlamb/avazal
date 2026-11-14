@@ -24,39 +24,18 @@ const setup = (workspace: FakeWorkspace, signedOut = false) => {
 };
 
 describe("channel details through the session", () => {
-  test("lists the channel's agents and apps by kind with their icon", async () => {
+  test("reads which workspace bots Slack shows as agents", async () => {
     const { ask, called } = setup({
       apps: [
-        {
-          id: "A1",
-          name: "Claude",
-          desc: "Answers questions",
-          is_agent_app: true,
-          icons: { image_72: "https://a.test/72.png" },
-        },
-        { id: "A2", name: "Polly", is_ai_app: false },
+        { id: "A1", is_shown_as_agent: true, bot_user: { id: "U0DEVIN" } },
+        { id: "A2", is_shown_as_agent: false, bot_user: { id: "U0GITHUB" } },
+        { id: "A3", is_shown_as_agent: true },
       ],
     });
-    expect(await ask({ _tag: "ReadChannelApps", ...target })).toEqual({
-      _tag: "Done",
-      value: [
-        {
-          id: "A1",
-          name: "Claude",
-          description: "Answers questions",
-          kind: "agent",
-          iconUrl: "https://a.test/72.png",
-        },
-        {
-          id: "A2",
-          name: "Polly",
-          description: "",
-          kind: "app",
-          iconUrl: null,
-        },
-      ],
-    });
-    expect(called("aiApps.list")[0]?.channel).toBe("C0LAB");
+    expect(
+      await ask({ _tag: "ReadAgentMembers", workspaceId: target.workspaceId })
+    ).toEqual({ _tag: "Done", value: ["U0DEVIN"] });
+    expect(called("aiApps.list")[0]?.channel).toBeUndefined();
   });
 
   test("names automations from the trigger, falling back to the workflow", async () => {
@@ -114,7 +93,7 @@ describe("channel details through the session", () => {
 
   test("says why when this device has no Slack session", async () => {
     expect(
-      await setup({}, true).ask({ _tag: "ReadChannelApps", ...target })
+      await setup({}, true).ask({ _tag: "ReadChannelAutomations", ...target })
     ).toEqual({ _tag: "NotDone", reason: "no Slack session" });
   });
 

@@ -100,7 +100,7 @@ describe("account operation availability", () => {
     });
     expect(member.postingPermissions._tag).toBe("Forbidden");
     expect(member.makePrivate).toEqual({ _tag: "SessionRequired" });
-    expect(member.channelApps).toEqual({ _tag: "SessionRequired" });
+    expect(member.channelAutomations).toEqual({ _tag: "SessionRequired" });
   });
 
   test("lets admins reach admin settings and stops guests making channels private", () => {

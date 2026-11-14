@@ -1,6 +1,7 @@
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
+import type { InviteAudience } from "@/chat/channels/invite-audience";
 import { createStore, useStore } from "@/lib/storage/external-store";
 
 export type EditField = "name" | "topic" | "purpose";
@@ -27,7 +28,11 @@ export type ChannelDialog =
       readonly field: EditField;
     }
   | { readonly kind: "workflows"; readonly conversation: Conversation }
-  | { readonly kind: "invite"; readonly conversation: Conversation }
+  | {
+      readonly kind: "invite";
+      readonly conversation: Conversation;
+      readonly audience?: InviteAudience;
+    }
   | {
       readonly kind: "kick";
       readonly conversation: Conversation;

@@ -6,6 +6,7 @@ import { plural } from "@avazal/ui/lib/text/plural";
 import { useStore } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { restoreChannelDialogFocus } from "@/chat/channels/channel-dialogs";
+import { AUDIENCE, type InviteAudience } from "@/chat/channels/invite-audience";
 import { useChannelActions } from "@/chat/channels/use-channel-actions";
 import { useOperationOutcome } from "@/chat/data/use-operation-outcome";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
@@ -21,16 +22,19 @@ import {
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function AddPeopleDialog({
+  audience = "people",
   cancelLabel = "Cancel",
   conversation,
   onClose,
   step,
 }: {
+  readonly audience?: InviteAudience;
   readonly cancelLabel?: string;
   readonly conversation: Conversation;
   readonly onClose: () => void;
   readonly step?: string;
 }) {
+  const copy = AUDIENCE[audience];
   const { operations } = useChatDirectory();
   const backend = useDirectoryBackend();
   const members = useQuery(
@@ -71,12 +75,12 @@ export function AddPeopleDialog({
   };
   return (
     <ChatDialog
-      description="They'll see the full history, in Slack too."
+      description={copy.description}
       finalFocus={restoreChannelDialogFocus}
       onClose={onClose}
       open
       pending={save.isPending}
-      title={`Add people to #${conversation.name}`}
+      title={`${copy.title} #${conversation.name}`}
       width="picker"
     >
       <form
@@ -89,6 +93,7 @@ export function AddPeopleDialog({
         <form.Field name="picked">
           {(field) => (
             <MemberPicker
+              audience={audience}
               disabled={save.isPending}
               existing={existing}
               onChange={(picked) => field.handleChange([...picked])}
@@ -97,18 +102,18 @@ export function AddPeopleDialog({
             />
           )}
         </form.Field>
-        {provider === undefined || step !== undefined ? null : (
+        {provider === undefined || step !== undefined || !copy.groups ? null : (
           <LinkOutNote to={conversation.id}>Invite external people</LinkOutNote>
         )}
         {members.isError ? (
           <DialogFrame.Failure
-            reason="Refresh before inviting people."
+            reason={`Refresh before adding ${copy.many}.`}
             title="Could not load members"
           />
         ) : null}
         {allowed ? null : (
           <p className="text-ink-subtle text-xs">
-            Invitations are not available with your current access.
+            {`Adding ${copy.many} isn't available with your current access.`}
           </p>
         )}
         {save.isError ? (
@@ -117,16 +122,14 @@ export function AddPeopleDialog({
             onConfirmed={onClose}
             onRejected={onRejected}
             title={
-              unresolved
-                ? "Refresh to confirm the invitation"
-                : "Couldn't add people"
+              unresolved ? "Refresh to confirm the invitation" : copy.failed
             }
           />
         ) : null}
         <DialogFooter
           cancelLabel={cancelLabel}
           disabled={count === 0 || !ready}
-          label={`Add ${plural(count, "person", "people")}`}
+          label={`Add ${plural(count, copy.one, copy.many)}`}
           onCancel={onClose}
           onConfirm={submit}
           pending={save.isPending}

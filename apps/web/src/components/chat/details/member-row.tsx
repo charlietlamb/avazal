@@ -10,11 +10,13 @@ export function MemberRow({
   member,
   onRemove,
   org,
+  tag,
 }: {
   readonly isMe: boolean;
   readonly member: Member;
   readonly onRemove: (() => void) | null;
   readonly org: ChatOrg | null;
+  readonly tag?: string;
 }) {
   return (
     <List.Row className="h-11 rounded-lg px-2 focus-within:bg-alpha-4">
@@ -37,6 +39,11 @@ export function MemberRow({
             <span className="text-ink-subtle text-label leading-5">(you)</span>
           ) : null}
           {org === null ? null : <OrgBadge org={org} size="sm" />}
+          {tag === undefined ? null : (
+            <span className="shrink-0 rounded-item bg-alpha-4 px-1 font-medium text-2xs text-ink-subtle leading-3.5">
+              {tag}
+            </span>
+          )}
         </span>
         <List.Description>
           {[member.title, org === null ? null : "external"]
