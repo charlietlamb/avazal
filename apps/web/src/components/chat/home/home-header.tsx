@@ -28,10 +28,10 @@ export function HomeHeader({
         {pane === null ? null : <PaneNav />}
         <Icon
           aria-hidden="true"
-          className="size-4.5 shrink-0 text-icon"
+          className="size-4 shrink-0 text-icon"
           weight="bold"
         />
-        <HeaderBar.Title className="mr-auto text-title" data-pane-title="">
+        <HeaderBar.Title className="mr-auto text-message" data-pane-title="">
           {title}
         </HeaderBar.Title>
         {children}
