@@ -22,7 +22,7 @@ export function MemberStack({
     <Link
       aria-label={`${memberCount} members`}
       className={cn(
-        "flex @max-sm/conversation-bar:hidden h-7 shrink-0 items-center gap-1.5 rounded-control pr-2 @max-lg/conversation-bar:pl-2 pl-1 shadow-line outline-none hover:bg-alpha-4",
+        "flex @max-sm/conversation-bar:hidden h-6 shrink-0 items-center gap-1.5 rounded-sm pr-1.5 @max-lg/conversation-bar:pl-1.5 pl-0.5 outline-none hover:bg-alpha-4",
         FOCUS_RING
       )}
       search={detailsSearch("members")}

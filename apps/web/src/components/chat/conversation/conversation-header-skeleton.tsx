@@ -14,7 +14,7 @@ export function ConversationHeaderSkeleton() {
           memberIds={NO_MEMBERS}
         />
         <div className="shrink-0 border-border border-b">
-          <div className="h-9" />
+          <div className="h-8" />
         </div>
       </SkeletonScope>
     </div>

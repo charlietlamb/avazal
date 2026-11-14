@@ -22,14 +22,14 @@ export function ConversationBarRoot({
   return (
     <header
       className={cn(
-        "@container/conversation-bar flex h-11 shrink-0 items-center gap-2 pr-3 pl-4.5",
+        "@container/conversation-bar flex h-10 shrink-0 items-center gap-1.5 pr-2.5 pl-4",
         pane !== null && PANE_BAR
       )}
       data-pane-drag={pane ?? undefined}
     >
       {pane === null ? null : <PaneNav />}
       <ChatSourceMark
-        className="mr-0.5 size-7 rounded-control [&_svg]:size-3.5"
+        className="mr-0.5 size-6 rounded-sm [&_svg]:size-3"
         name={source.name}
         to={source.to}
       />
