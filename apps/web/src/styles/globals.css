@@ -182,6 +182,36 @@
   }
 }
 
+@utility header-fade {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 10;
+  height: 2.75rem;
+  pointer-events: none;
+  background-image: linear-gradient(
+    in oklab to bottom,
+    var(--color-panel) 0%,
+    color-mix(in oklab, var(--color-panel) 95%, transparent) 14%,
+    color-mix(in oklab, var(--color-panel) 82%, transparent) 30%,
+    color-mix(in oklab, var(--color-panel) 64%, transparent) 46%,
+    color-mix(in oklab, var(--color-panel) 43%, transparent) 62%,
+    color-mix(in oklab, var(--color-panel) 23%, transparent) 78%,
+    color-mix(in oklab, var(--color-panel) 7%, transparent) 92%,
+    transparent 100%
+  );
+  opacity: 0;
+  animation: header-fade-in linear both;
+  animation-timeline: --stream-scroll;
+  animation-range: 0 2.75rem;
+}
+
+@keyframes header-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
 @utility transition-surface {
   transition-timing-function: var(--ease-emphasised);
   transition-duration: 200ms;

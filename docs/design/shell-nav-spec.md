@@ -8,7 +8,7 @@ Decisions the boards carry:
 - The notification text is `ink`. The titlebar Update button is `brand`.
 - One keycap everywhere: `<Kbd>`, including the command menu's `esc` and `↵`.
 - Every menu (All tabs, tab right-click, account, pause) looks like ⌘K: sentence-case group labels, 32px rows, keycaps, no caps.
-- Tabs: one 28px tile, 192px on the main strip. Every full-app board draws this 40px strip.
+- Tabs: one 32px tile, 192px wide with a 6px radius and 4px gaps (v3a2, `9A37-2`). Every full-app board draws this 40px strip.
 
 ## Shared primitives (phase 1, done)
 
