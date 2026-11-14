@@ -1,4 +1,5 @@
-import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { isFinal } from "@avazal/schema/agents/runs/events";
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { QuestionPart as Question } from "@avazal/schema/agents/runs/transcript";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
@@ -10,17 +11,18 @@ const OPTION =
 
 export function QuestionPart({
   part,
-  runId,
+  run,
 }: {
   readonly part: Question;
-  readonly runId: AgentRunId;
+  readonly run: RunView;
 }) {
-  const actions = useRunActions(runId);
+  const actions = useRunActions(run.id);
   const answered = part.answer !== null;
+  const closed = answered || isFinal(run.state);
   const answer = (option: { readonly label: string }) => {
     actions.answer(part.id, option.label).catch(() => undefined);
   };
-  useAnswerKeys(part.options, !answered, answer);
+  useAnswerKeys(part.options, !closed, answer);
   return (
     <section
       aria-label="Question"
@@ -39,10 +41,10 @@ export function QuestionPart({
                 aria-pressed={answered ? chosen : undefined}
                 className={cn(
                   OPTION,
-                  answered ? "cursor-default" : "hover:bg-alpha-4",
-                  answered && !chosen && "text-ink-faint"
+                  closed ? "cursor-default" : "hover:bg-alpha-4",
+                  closed && !chosen && "text-ink-faint"
                 )}
-                disabled={answered}
+                disabled={closed}
                 onClick={() => answer(option)}
                 type="button"
               >
@@ -62,11 +64,13 @@ export function QuestionPart({
           );
         })}
       </ul>
-      {part.answer === null ? null : (
+      {closed ? (
         <p className="border-border-subtle border-t px-3 py-2 text-ink-faint text-xs">
-          Answered by {part.answer.by}
+          {part.answer === null
+            ? "Not answered"
+            : `Answered by ${part.answer.by}`}
         </p>
-      )}
+      ) : null}
     </section>
   );
 }

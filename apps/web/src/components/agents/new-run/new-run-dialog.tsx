@@ -4,6 +4,8 @@ import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { isUsable } from "@/agents/agent-labels";
 import { credentialsQuery } from "@/agents/agents-queries";
 import { useNewRunForm } from "@/agents/use-new-run-form";
 import { NewRunFields } from "@/components/agents/new-run/new-run-fields";
@@ -59,6 +61,26 @@ function NewRunForm({
   );
 }
 
+function ConnectFirst({ onClose }: { readonly onClose: () => void }) {
+  const navigate = useNavigate();
+  return (
+    <>
+      <DialogFrame.Note>
+        No coding agent is connected yet. Connect Devin, Capy or Claude, then
+        start the run.
+      </DialogFrame.Note>
+      <DialogFooter
+        label="Connect an agent"
+        onCancel={onClose}
+        onConfirm={() => {
+          onClose();
+          navigate({ to: "/settings/coding-agents" }).catch(() => undefined);
+        }}
+      />
+    </>
+  );
+}
+
 export function NewRunDialog({
   onClose,
   onStarted,
@@ -72,10 +94,29 @@ export function NewRunDialog({
   readonly prompt?: string;
   readonly source?: RunSource;
 }) {
-  const credentials = useQuery(credentialsQuery()).data ?? [];
-  const first = credentials.find((credential) => credential.status === "ok");
+  const query = useQuery(credentialsQuery());
+  const credentials = query.data ?? [];
+  const first = credentials.find(isUsable);
+  const body =
+    query.isSuccess && first === undefined ? (
+      <ConnectFirst onClose={onClose} />
+    ) : (
+      <NewRunForm
+        credentials={credentials}
+        key={first?.id ?? "none"}
+        onClose={onClose}
+        onStarted={onStarted}
+        prompt={prompt}
+        source={source}
+      />
+    );
   return (
-    <DialogFrame onClose={onClose} open={open} width="form">
+    <DialogFrame
+      initialFocus={() => document.getElementById("prompt")}
+      onClose={onClose}
+      open={open}
+      width="form"
+    >
       <DialogFrame.Header>
         <DialogFrame.Heading>
           <DialogFrame.Title>New run</DialogFrame.Title>
@@ -86,16 +127,7 @@ export function NewRunDialog({
         </DialogFrame.Heading>
         <DialogFrame.Close />
       </DialogFrame.Header>
-      {open ? (
-        <NewRunForm
-          credentials={credentials}
-          key={first?.id ?? "none"}
-          onClose={onClose}
-          onStarted={onStarted}
-          prompt={prompt}
-          source={source}
-        />
-      ) : null}
+      {open ? body : null}
     </DialogFrame>
   );
 }

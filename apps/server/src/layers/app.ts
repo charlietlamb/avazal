@@ -9,10 +9,9 @@ import { GoogleWebRiskLive } from "@avazal/deliverability/services/web-risk/goog
 import { WebRiskConfigLive } from "@avazal/deliverability/services/web-risk/web-risk-config";
 import { DocumentContentStoreLive } from "@avazal/documents/repositories/content-store";
 import { Layer } from "effect";
-import { RunSlackLive } from "@/agents/run-slack";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { ServerConfigLive } from "../config";
-import { AgentsLive } from "./agents";
+import { AgentsLive, withRunControl } from "./agents";
 import { AiLive } from "./ai";
 import { SendChecksLive } from "./deliverability";
 import { FeaturesLive } from "./features";
@@ -41,6 +40,6 @@ export const AppLive = Layer.mergeAll(
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),
-    (features) => RunSlackLive.pipe(Layer.provideMerge(features))
+    withRunControl
   )
 ).pipe(Layer.provideMerge(InfrastructureLive));

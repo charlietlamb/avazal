@@ -36,6 +36,7 @@ const decodeClaudeFrame = Schema.decodeUnknownOption(
 );
 
 const MAX_OUTPUT = 4000;
+const LONE_HIGH = /[\uD800-\uDBFF]$/;
 const TITLE_FIELDS = [
   "command",
   "file_path",
@@ -45,10 +46,15 @@ const TITLE_FIELDS = [
   "query",
 ];
 
-const IDLE: Readonly<Record<string, RunState>> = {
-  end_turn: "review",
-  requires_action: "needs_input",
-  budget_reached: "needs_input",
+const IDLE: ReadonlyMap<string, RunState> = new Map([
+  ["end_turn", "review"],
+  ["requires_action", "needs_input"],
+  ["budget_reached", "needs_input"],
+]);
+
+const clip = (text: string) => {
+  const head = text.slice(0, MAX_OUTPUT);
+  return LONE_HIGH.test(head) ? head.slice(0, -1) : head;
 };
 
 const textOf = (content: ClaudeEvent["content"]) =>
@@ -93,7 +99,7 @@ const toolResult = (event: ClaudeEvent): Framed[] => {
   if (stepId === undefined) {
     return one(event, null);
   }
-  const output = textOf(event.content).slice(0, MAX_OUTPUT);
+  const output = clip(textOf(event.content));
   return [
     ...(output === ""
       ? []
@@ -120,7 +126,7 @@ export const fromClaudeEvent = (event: ClaudeEvent): readonly Framed[] => {
     case "session.status_idle": {
       const reason = event.stop_reason?.type ?? "end_turn";
       const detail = reason === "budget_reached" ? "Budget reached" : undefined;
-      return state(event, IDLE[reason] ?? "review", detail);
+      return state(event, IDLE.get(reason) ?? "review", detail);
     }
     case "session.status_terminated":
       return state(event, "failed", "The session ended");

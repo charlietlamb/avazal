@@ -1,4 +1,4 @@
-import type { RunState, StepKind } from "./events";
+import { isFinal, type RunState, type StepKind } from "./events";
 import type { Step, Transcript } from "./transcript";
 
 const COUNTED: ReadonlyArray<readonly [StepKind, (count: number) => string]> = [
@@ -69,9 +69,11 @@ export const STATE_LABEL: Readonly<Record<RunState, string>> = {
 const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
 
 export const summaryLine = (transcript: Transcript) => {
-  const question = transcript.parts.findLast(
-    (part) => part._tag === "Question" && part.answer === null
-  );
+  const question = isFinal(transcript.state)
+    ? undefined
+    : transcript.parts.findLast(
+        (part) => part._tag === "Question" && part.answer === null
+      );
   if (question?._tag === "Question") {
     return firstLine(question.text);
   }

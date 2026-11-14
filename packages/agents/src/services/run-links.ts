@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isFinal, type RunEvent } from "@avazal/schema/agents/runs/events";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
@@ -8,8 +9,8 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import type { ExternalRun } from "../harness/harness";
 import { isRetryable } from "../harness/harness-error";
 import { HarnessKeys, type OpenedKey } from "../repositories/harness-keys";
-import { viewOf } from "../repositories/run-rows";
-import { RunStore } from "../repositories/run-store";
+import { type RunRow, stateOf, viewOf } from "../repositories/run-rows";
+import { type NewRun, RunStore } from "../repositories/run-store";
 import { titleFrom } from "./run-control";
 
 export interface SlackLink {
@@ -18,12 +19,36 @@ export interface SlackLink {
   readonly prompt: string;
   readonly sessionId: string;
   readonly source: RunSource;
+  readonly url: string;
+}
+
+export interface AgentSaid {
+  readonly at: Date;
+  readonly messageId: string;
+  readonly text: string;
+}
+
+export interface ThreadAgent {
+  readonly conversationId: string;
+  readonly memberId: string;
+  readonly organizationId: string;
+  readonly threadRootId: string;
 }
 
 export interface RunLinksShape {
   readonly adopt: (
     holder: Session,
     link: SlackLink
+  ) => Effect.Effect<Option.Option<RunView>>;
+  readonly heard: (
+    agent: ThreadAgent,
+    said: AgentSaid
+  ) => Effect.Effect<boolean>;
+  readonly mirror: (
+    holder: Session,
+    agent: ThreadAgent,
+    link: SlackLink,
+    said: AgentSaid
   ) => Effect.Effect<Option.Option<RunView>>;
 }
 
@@ -35,17 +60,48 @@ export class RunLinks extends Context.Tag("@avazal/agents/RunLinks")<
 const RUN_ID_LENGTH = 24;
 const decodeRunId = Schema.decodeSync(AgentRunId);
 
+const hashedRunId = (...parts: readonly string[]) =>
+  decodeRunId(
+    `arun_${createHash("sha256")
+      .update(parts.join(":"))
+      .digest("hex")
+      .slice(0, RUN_ID_LENGTH)}`
+  );
+
 export const linkedRunId = (
   organizationId: string,
   harness: HarnessId,
   externalId: string
-) =>
-  decodeRunId(
-    `arun_${createHash("sha256")
-      .update(`${organizationId}:${harness}:${externalId}`)
-      .digest("hex")
-      .slice(0, RUN_ID_LENGTH)}`
+) => hashedRunId(organizationId, harness, externalId);
+
+export const threadRunId = (agent: ThreadAgent) =>
+  hashedRunId(
+    agent.organizationId,
+    "thread",
+    agent.conversationId,
+    agent.threadRootId,
+    agent.memberId
   );
+
+const saidEvents = (said: AgentSaid) => {
+  const version = `${said.messageId}:${said.at.getTime()}`;
+  const review: RunEvent = { _tag: "StateChanged", state: "review" };
+  return [
+    ...(said.text === ""
+      ? []
+      : [
+          {
+            event: {
+              _tag: "TextDone",
+              partId: said.messageId,
+              text: said.text,
+            } satisfies RunEvent,
+            key: `slack:${version}`,
+          },
+        ]),
+    { event: review, key: `review:${version}` },
+  ];
+};
 
 export const RunLinksLive = Layer.effect(
   RunLinks,
@@ -77,6 +133,44 @@ export const RunLinksLive = Layer.effect(
             : visibleWith(key, sessionId)
       );
 
+    const open = (run: NewRun, link: SlackLink) =>
+      Effect.gen(function* () {
+        const created = yield* store.create(run);
+        if (Option.isNone(created)) {
+          return Option.none<RunRow>();
+        }
+        yield* store.append(created.value, [
+          {
+            event: {
+              _tag: "UserMessage",
+              messageId: yield* makeId("arev"),
+              text: link.prompt,
+              by: link.by,
+              via: "slack",
+            },
+            key: "prompt",
+          },
+        ]);
+        return Option.some(created.value);
+      });
+
+    const linkedRun = (
+      holder: Session,
+      link: SlackLink,
+      fields: Pick<NewRun, "id" | "credentialId" | "externalId" | "externalUrl">
+    ): NewRun => ({
+      ...fields,
+      organizationId: holder.organizationId,
+      requesterUserId: holder.userId,
+      harness: link.harness,
+      title: titleFrom(link.prompt),
+      target: null,
+      state: "queued",
+      source: link.source,
+      bound: false,
+      cursor: null,
+    });
+
     const adopt = Effect.fn("RunLinks.adopt")(function* (
       holder: Session,
       link: SlackLink
@@ -93,40 +187,61 @@ export const RunLinksLive = Layer.effect(
         return Option.none<RunView>();
       }
       const id = linkedRunId(holder.organizationId, link.harness, external.id);
-      const created = yield* store.create({
-        id,
-        organizationId: holder.organizationId,
-        requesterUserId: holder.userId,
-        credentialId: key.view.id,
-        harness: link.harness,
-        title: titleFrom(link.prompt),
-        target: null,
-        state: "queued",
-        externalId: external.id,
-        externalUrl: external.url,
-        source: link.source,
-        bound: false,
-        cursor: null,
-      });
+      const created = yield* open(
+        linkedRun(holder, link, {
+          id,
+          credentialId: key.view.id,
+          externalId: external.id,
+          externalUrl: external.url ?? link.url,
+        }),
+        link
+      );
+      yield* Effect.when(store.wake(id), () => Option.isSome(created));
+      return Option.map(created, viewOf);
+    });
+
+    const heard = Effect.fn("RunLinks.heard")(function* (
+      agent: ThreadAgent,
+      said: AgentSaid
+    ) {
+      const row = yield* store.row(threadRunId(agent));
+      if (
+        Option.isNone(row) ||
+        row.value.organizationId !== agent.organizationId
+      ) {
+        return false;
+      }
+      if (!isFinal(stateOf(row.value))) {
+        yield* store.append(row.value, saidEvents(said));
+      }
+      return true;
+    });
+
+    const mirror = Effect.fn("RunLinks.mirror")(function* (
+      holder: Session,
+      agent: ThreadAgent,
+      link: SlackLink,
+      said: AgentSaid
+    ) {
+      const created = yield* open(
+        {
+          ...linkedRun(holder, link, {
+            id: threadRunId(agent),
+            credentialId: null,
+            externalId: link.sessionId,
+            externalUrl: link.url,
+          }),
+          state: "review",
+        },
+        link
+      );
       if (Option.isNone(created)) {
         return Option.none<RunView>();
       }
-      yield* store.append(created.value, [
-        {
-          event: {
-            _tag: "UserMessage",
-            messageId: yield* makeId("arev"),
-            text: link.prompt,
-            by: link.by,
-            via: "slack",
-          },
-          key: "prompt",
-        },
-      ]);
-      yield* store.wake(id);
+      yield* store.append(created.value, saidEvents(said));
       return Option.some(viewOf(created.value));
     });
 
-    return RunLinks.of({ adopt });
+    return RunLinks.of({ adopt, heard, mirror });
   })
 );

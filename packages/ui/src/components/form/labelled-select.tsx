@@ -47,7 +47,7 @@ export function LabelledSelect({
         <SelectTrigger
           aria-describedby={describedBy}
           aria-invalid={invalid}
-          className={cn("w-full px-3 font-normal", triggerClassName)}
+          className={cn("w-full min-w-0 px-3 font-normal", triggerClassName)}
           id={id}
           size={size}
         >

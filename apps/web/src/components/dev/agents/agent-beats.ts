@@ -137,19 +137,36 @@ export const REVIEW_BEATS: readonly Beat[] = [
 ];
 
 export const DONE_BEATS: readonly Beat[] = [
-  prompt("Why is the nightly sync slow?"),
+  prompt("write a poem using python"),
   [1, { _tag: "StateChanged", state: "working" }],
-  ...step(6, "s1", "read", "apps/server/src/sync.ts", "140 lines"),
-  ...step(12, "s2", "run", "bun run bench:sync", "3.2s"),
+  ...step(1, "s1", "run", "python3 ~/.capy/work/poem.py", "exit 0"),
   [
-    120,
+    7,
     {
       _tag: "TextDone",
       partId: "t1",
-      text: "The sync fetches each row on its own. Batching with `fetchMany` cuts it from 3.2s to 0.4s.",
+      text: "I wrote a short Python script that builds each line by picking a random subject, verb and place, then ends on a fixed last line. I used a fixed seed, so it prints the same poem every time. Here's what it printed:\n\n> The invoice drifts beneath the cron,\n> A webhook waits in Stripe's grey hall,\n> The invoice drifts where meters fall,\n> and Autumn tracks it all.\n\nThe script is at `~/.capy/work/poem.py`. Remove the `random.seed(42)` line to get a different poem on each run.\n\n- Four lines, one seed\n- No dependencies",
     },
   ],
-  [121, { _tag: "StateChanged", state: "done" }],
+  [
+    20,
+    {
+      _tag: "UserMessage",
+      messageId: "m2",
+      text: "show me the code",
+      by: "Charlie",
+      via: "avazal",
+    },
+  ],
+  [
+    24,
+    {
+      _tag: "TextDone",
+      partId: "t2",
+      text: '```python\nimport random\nrandom.seed(42)\nsubjects = ["the invoice", "a webhook", "the ledger", "my balance"]\nverbs = ["drifts", "waits", "hums", "resets"]\nplaces = ["past midnight", "in Stripe\'s grey hall", "beneath the cron", "where meters fall"]\nlines = [f"{random.choice(subjects).capitalize()} {random.choice(verbs)} {random.choice(places)}," for _ in range(3)]\nlines.append("and Autumn tracks it all.")\nprint("\\n".join(lines))\n```',
+    },
+  ],
+  [25, { _tag: "StateChanged", state: "done" }],
 ];
 
 export const FAILED_BEATS: readonly Beat[] = [

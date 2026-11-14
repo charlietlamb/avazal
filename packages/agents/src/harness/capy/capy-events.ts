@@ -1,3 +1,4 @@
+import type { AgentFailure } from "@avazal/schema/agents/runs/errors";
 import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { SseFrame } from "@avazal/schema/http/sse";
 import { Option, Schema } from "effect";
@@ -13,13 +14,21 @@ import {
   TranscriptFrame,
 } from "./capy-frames";
 
-const STATES: Readonly<Record<string, RunState>> = {
-  working: "working",
-  waiting: "needs_input",
-  idle: "review",
-  failed: "failed",
-  archived: "done",
-};
+const STATES: ReadonlyMap<string, RunState> = new Map([
+  ["working", "working"],
+  ["waiting", "needs_input"],
+  ["idle", "review"],
+  ["failed", "failed"],
+  ["archived", "done"],
+]);
+
+const FAILURES: ReadonlyMap<string, AgentFailure> = new Map([
+  ["unauthorized", "unauthorized"],
+  ["forbidden", "rejected"],
+  ["rate_limited", "rate_limited"],
+  ["not_found", "rejected"],
+  ["invalid_request", "rejected"],
+]);
 
 const json = <A, I>(schema: Schema.Schema<A, I>) =>
   Schema.decodeUnknownOption(Schema.parseJson(schema));
@@ -55,19 +64,20 @@ const fromTranscript = (
   }
   if (entry.source === "tool") {
     const tool = entry.tool ?? "tool";
+    const stepId = entry.callId ?? entry.id;
     return [
       framed(
         {
           _tag: "StepStarted",
-          stepId: entry.id,
+          stepId,
           kind: stepKind(tool),
           title: entry.text ?? tool,
         },
-        `s:${entry.id}`
+        `s:${stepId}`
       ),
       framed(
-        { _tag: "StepFinished", stepId: entry.id, outcome: "ok" },
-        `f:${entry.id}`,
+        { _tag: "StepFinished", stepId, outcome: "ok" },
+        `f:${stepId}`,
         cursor
       ),
     ];
@@ -83,7 +93,7 @@ export const capyDecoder = () => {
       case "status":
         return Option.match(
           Option.flatMap(decodeStatus(frame.data), ({ status }) =>
-            Option.fromNullable(STATES[status])
+            Option.fromNullable(STATES.get(status))
           ),
           {
             onNone: () => [],
@@ -130,10 +140,7 @@ export const capyDecoder = () => {
         return Option.match(decodeError(frame.data), {
           onNone: () => harnessError("unavailable", "Capy stream failed"),
           onSome: ({ code, message }) =>
-            harnessError(
-              code === "internal" ? "unavailable" : "unauthorized",
-              message
-            ),
+            harnessError(FAILURES.get(code) ?? "unavailable", message),
         });
       default:
         return [];

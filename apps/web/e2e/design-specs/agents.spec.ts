@@ -62,7 +62,87 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("button", { name: STEPS }).first()
     ).toContainText("Worked for");
-    await expect(page.getByPlaceholder("This run has ended")).toBeVisible();
+    await expect(page.getByPlaceholder("This run has finished")).toBeVisible();
+    const log = page.getByRole("log");
+    await expect(log.locator("[data-code-block]")).toContainText(
+      'lines.append("and Autumn tracks it all.")'
+    );
+    await expect(log.locator("blockquote")).toContainText(
+      "and Autumn tracks it all."
+    );
+    await expect(log.getByRole("listitem")).toHaveText([
+      "Four lines, one seed",
+      "No dependencies",
+    ]);
+    await expect(log).not.toContainText("```");
+    await expect(log).not.toContainText("> The invoice");
     await page.screenshot({ path: info.outputPath(`done-${theme}.png`) });
+  });
+
+  test(`scrolled up, Scroll to end returns to the latest reply · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "done", theme);
+    await page.setViewportSize({ width: 1440, height: 520 });
+    const toEnd = page.getByRole("button", { name: "Scroll to end" });
+    await expect(toEnd).toHaveCount(0);
+    await page.getByRole("log").hover();
+    await page.mouse.wheel(0, -2000);
+    await expect(toEnd).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`scrolled-${theme}.png`) });
+    await toEnd.click();
+    await expect(toEnd).toHaveCount(0);
+    await expect(page.getByText("print(")).toBeInViewport();
+  });
+
+  test(`composer: Enter sends, Shift+Enter adds a line · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "needs-you", theme);
+    const field = page.getByRole("textbox", { name: "Message the agent" });
+    await field.click();
+    await page.keyboard.press("Enter");
+    await field.pressSequentially("check the resend path");
+    await page.keyboard.press("Shift+Enter");
+    await field.pressSequentially("and the tests");
+    await expect(field).toHaveValue("check the resend path\nand the tests");
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue("");
+    await expect(page.getByRole("log")).toContainText(
+      "check the resend path\nand the tests"
+    );
+    await page.screenshot({ path: info.outputPath(`sent-${theme}.png`) });
+  });
+
+  test(`cancelled: cancelling locks the composer · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "needs-you", theme);
+    await page.getByRole("button", { name: "Run actions" }).click();
+    await page.getByRole("menuitem", { name: "Cancel run" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cancel run" })
+      .click();
+    await expect(page.getByPlaceholder("This run was cancelled")).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Message the agent" })
+    ).toBeDisabled();
+    await page.getByRole("button", { name: "Run actions" }).click();
+    await expect(
+      page.getByRole("menuitem", { name: "Cancel run" })
+    ).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    const card = page.getByRole("region", { name: "Question" });
+    await expect(card).toContainText("Not answered");
+    await page.keyboard.press("1");
+    await expect(card.getByRole("button", { pressed: true })).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("list", { name: "Needs you" })
+        .getByText("Fix invite email matching")
+    ).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`cancelled-${theme}.png`) });
   });
 }

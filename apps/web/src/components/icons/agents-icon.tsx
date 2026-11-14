@@ -6,35 +6,13 @@ export function AgentsIcon(props: SVGProps<SVGSVGElement>) {
       aria-hidden="true"
       className="size-4.5"
       fill="none"
-      viewBox="0 0 16 16"
+      viewBox="0 0 24 24"
       {...props}
     >
-      <rect
-        height="9.6"
-        rx="3.2"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        width="12.8"
-        x="1.6"
-        y="4.8"
-      />
-      <path d="M8 4.8V2.6" stroke="currentColor" strokeWidth="1.2" />
-      <circle cx="8" cy="1.9" fill="currentColor" r="1.1" />
-      <rect
+      <path
+        d="M6 3.5h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3zM7.1 8.4l3.4 3.1-3.4 3.1 1.1 1.2 4.7-4.3-4.7-4.3zM12.5 15.2v1.6h4.5v-1.6z"
         fill="currentColor"
-        height="2.6"
-        rx="0.8"
-        width="1.6"
-        x="4.8"
-        y="8.3"
-      />
-      <rect
-        fill="currentColor"
-        height="2.6"
-        rx="0.8"
-        width="1.6"
-        x="9.6"
-        y="8.3"
+        fillRule="evenodd"
       />
     </svg>
   );

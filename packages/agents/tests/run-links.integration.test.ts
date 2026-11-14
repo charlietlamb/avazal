@@ -11,6 +11,7 @@ import { RunLinks, type SlackLink } from "../src/services/run-links";
 import { makeRunWatcher } from "../src/services/run-watcher";
 import {
   AgentsTestLive,
+  askedRuns,
   connectFake,
   startedRun,
   tenancy,
@@ -21,6 +22,7 @@ const link = (sessionId: string): SlackLink => ({
   harness: "fake",
   prompt: "Fix the flaky login test",
   sessionId,
+  url: `https://agents.avazal.test/runs/${sessionId}`,
   source: {
     _tag: "ChatThread",
     conversationId: ConversationId.make("chcv_links"),
@@ -125,6 +127,86 @@ it.live(AgentsTestLive)("run links", (it) => {
       const { alice, carol } = yield* tenancy("links-tenant");
       yield* connectFake(carol, true);
       expect(Option.isNone(yield* adopt(alice, "s-tenant"))).toBe(true);
+    })
+  );
+
+  it.effect("mirrors a keyless Slack agent and follows its replies", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("links-mirror");
+      const agent = {
+        organizationId: alice.organizationId,
+        conversationId: "chcv_links",
+        threadRootId: "1794581316.041549",
+        memberId: "U0CLAUDE",
+      };
+      const said = (messageId: string, text: string, at = 1) => ({
+        messageId,
+        text,
+        at: new Date(at),
+      });
+      const links = yield* RunLinks;
+      const mirrored = {
+        ...link("session_01"),
+        harness: "claude" as const,
+        url: "https://claude.ai/code/session_01",
+      };
+      const run = Option.getOrThrow(
+        yield* links.mirror(alice, agent, mirrored, said("m1", "On it."))
+      );
+      expect(run.credentialId).toBeNull();
+      expect(run.externalUrl).toBe("https://claude.ai/code/session_01");
+      expect(
+        Option.isNone(
+          yield* links.mirror(alice, agent, mirrored, said("m1", "On it."))
+        )
+      ).toBe(true);
+
+      expect(
+        yield* links.heard(agent, said("m1", "On it. Done: tests", 2))
+      ).toBe(true);
+      expect(yield* links.heard(agent, said("m2", "PR is up."))).toBe(true);
+      expect(
+        yield* links.heard({ ...agent, memberId: "U0OTHER" }, said("m3", "hi"))
+      ).toBe(false);
+      expect(
+        yield* links.heard(
+          { ...agent, organizationId: "org_elsewhere" },
+          said("m4", "hi")
+        )
+      ).toBe(false);
+
+      const control = yield* RunControl;
+      const settled = yield* control.snapshot(alice, run.id);
+      expect(settled.run.state).toBe("review");
+      const texts = settled.events.flatMap(({ event }) =>
+        event._tag === "TextDone" ? [`${event.partId}:${event.text}`] : []
+      );
+      expect(texts).toEqual([
+        "m1:On it.",
+        "m1:On it. Done: tests",
+        "m2:PR is up.",
+      ]);
+
+      yield* control.send(alice, run.id, {
+        text: "Also add a test",
+        delivery: "steer",
+      });
+      expect(askedRuns).toContainEqual({
+        runId: run.id,
+        text: "Also add a test",
+      });
+      const asked = yield* control.snapshot(alice, run.id);
+      expect(asked.run.state).toBe("working");
+
+      yield* control.cancel(alice, run.id);
+      expect(yield* links.heard(agent, said("m5", "late"))).toBe(true);
+      const ended = yield* control.snapshot(alice, run.id);
+      expect(ended.run.state).toBe("cancelled");
+      expect(
+        ended.events.some(
+          ({ event }) => event._tag === "TextDone" && event.partId === "m5"
+        )
+      ).toBe(false);
     })
   );
 

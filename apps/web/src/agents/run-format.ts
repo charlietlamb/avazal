@@ -16,13 +16,20 @@ export const viaLabel = (via: MessageVia, agent: string) => {
   return via === "vendor" ? `from ${agent}` : null;
 };
 
+const ENDED: Partial<Record<RunState, string>> = {
+  done: "This run has finished",
+  failed: "This run failed",
+  cancelled: "This run was cancelled",
+};
+
 export const composerPlaceholder = (
   agent: string,
   state: RunState,
   delivery: readonly Delivery[]
 ) => {
-  if (state === "done" || state === "failed" || state === "cancelled") {
-    return "This run has ended";
+  const ended = ENDED[state];
+  if (ended !== undefined) {
+    return ended;
   }
   if (state === "needs_input") {
     return `Reply to ${agent}`;

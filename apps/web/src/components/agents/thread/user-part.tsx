@@ -39,7 +39,7 @@ export function UserPart({
   const caption = captionOf(part, role, run);
   return (
     <div className="flex flex-col items-end gap-1">
-      <p className="max-w-4/5 whitespace-pre-wrap break-words rounded-lg bg-raised px-3 py-2 text-ink-body text-label leading-5">
+      <p className="max-w-4/5 whitespace-pre-wrap break-words rounded-lg bg-chip px-3 py-2 text-ink-body text-label leading-5">
         {part.text}
       </p>
       {caption === null ? null : (

@@ -1,6 +1,8 @@
 import type { PullRequestPart as PullRequest } from "@avazal/schema/agents/runs/transcript";
 import { Badge } from "@avazal/ui/components/badge/badge";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import type { StatusTone } from "@avazal/ui/lib/styles/buttons/badge-styles";
+import { cn } from "@avazal/ui/lib/utils";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
 
 const STATE: Readonly<
@@ -15,7 +17,10 @@ export function PullRequestPart({ part }: { readonly part: PullRequest }) {
   const state = STATE[part.state];
   return (
     <a
-      className="flex h-10 items-center gap-2.5 rounded-lg border border-border px-3 text-label outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/40"
+      className={cn(
+        "flex h-10 items-center gap-2.5 rounded-lg border border-border px-3 text-label outline-none hover:bg-alpha-4",
+        FOCUS_RING
+      )}
       href={part.url}
       rel="noreferrer noopener"
       target="_blank"

@@ -107,8 +107,8 @@ export function PaneResizer({
       aria-valuenow={50}
       className={
         vertical
-          ? "group relative z-10 w-1.5 shrink-0 cursor-col-resize touch-none outline-none before:absolute before:-inset-x-1 before:inset-y-0"
-          : "group relative z-10 h-1.5 shrink-0 cursor-row-resize touch-none outline-none before:absolute before:inset-x-0 before:-inset-y-1"
+          ? "group relative z-10 w-0.5 shrink-0 cursor-col-resize touch-none outline-none before:absolute before:-inset-x-1.5 before:inset-y-0"
+          : "group relative z-10 h-0.5 shrink-0 cursor-row-resize touch-none outline-none before:absolute before:inset-x-0 before:-inset-y-1.5"
       }
       data-pane-resizer=""
       onDoubleClick={evenOutPanes}

@@ -1,0 +1,119 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const SETTINGS_URL = /\/settings\/coding-agents$/;
+
+const removeAllKeys = (page: Page) =>
+  page.evaluate(async () => {
+    const response = await fetch("/v1/agents/credentials", {
+      credentials: "include",
+    });
+    const keys = (await response.json()) as { id: string; mine: boolean }[];
+    for (const key of keys.filter(({ mine }) => mine)) {
+      await fetch(`/v1/agents/credentials/${key.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+    }
+  });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`with no agent connected, New run points to Coding agents settings · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/agents");
+    await removeAllKeys(page);
+    await page.reload();
+
+    const newRun = page
+      .getByRole("list", { name: "Agents" })
+      .getByRole("button", { name: "New run" });
+    await expect(newRun).toBeDisabled();
+    await page.keyboard.press("n");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.screenshot({
+      path: info.outputPath(`agents-empty-${theme}.png`),
+    });
+
+    await page.getByRole("link", { name: "Connect an agent" }).click();
+    await expect(page).toHaveURL(SETTINGS_URL);
+    await expect(
+      page.getByRole("heading", { name: "Coding agents" })
+    ).toBeVisible();
+    await expect(page.getByText("No coding agents yet")).toBeVisible();
+    await expect(page.getByText("Identities", { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath(`settings-empty-${theme}.png`),
+    });
+
+    await page.getByRole("button", { name: "Connect agent" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Connect Capy" })
+    ).toBeVisible();
+    await dialog.getByLabel("API key").fill("sk-ant-api03-e2e-placeholder");
+    await expect(
+      dialog.getByRole("heading", { name: "Connect Claude" })
+    ).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath(`connect-claude-${theme}.png`),
+    });
+
+    await dialog.getByLabel("API key").fill("fake_e2e_key_1234");
+    await dialog.getByRole("button", { name: "Connect" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("[data-credential]")).toHaveCount(1);
+    await page.screenshot({
+      path: info.outputPath(`settings-connected-${theme}.png`),
+    });
+
+    await page.goto("/agents");
+    await expect(newRun).toBeEnabled();
+    await newRun.click();
+    await expect(page.locator("#prompt")).toBeFocused();
+
+    await page.goto("/settings/coding-agents");
+    await page.getByRole("button", { name: "Scripted actions" }).click();
+    await page.screenshot({
+      path: info.outputPath(`credential-menu-${theme}.png`),
+    });
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await expect(page.locator("[data-credential]")).toHaveCount(0);
+  });
+
+  test(`identity actions live in the row menu · ${theme}`, async ({
+    page,
+  }, info) => {
+    const name = `Menu ${theme} ${Date.now()}`;
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/settings/agents");
+    await page.getByRole("button", { name: "New identity" }).click();
+    await page.locator("#name").fill(name);
+    await page.getByRole("button", { name: "Create identity" }).click();
+    const row = page.getByRole("listitem").filter({ hasText: name });
+    await expect(row).toBeVisible();
+    await expect(row.getByRole("button", { name: "Create key" })).toHaveCount(
+      0
+    );
+
+    await row.getByRole("button", { name: `${name} actions` }).click();
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Edit",
+      "Create key",
+      "Delete",
+    ]);
+    await page.screenshot({
+      path: info.outputPath(`identity-menu-${theme}.png`),
+    });
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect(row).toHaveCount(0);
+  });
+}

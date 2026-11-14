@@ -98,7 +98,37 @@ describe("capy decoder, on the documented stream", () => {
       'event: error\ndata: {"code":"forbidden","message":"no access"}\n\nevent: future\ndata: {}'
     );
     expect(error).toBeInstanceOf(HarnessError);
-    expect(error instanceof HarnessError && error.reason).toBe("unauthorized");
+    expect(error instanceof HarnessError && error.reason).toBe("rejected");
     expect(unknown).toEqual([]);
+  });
+});
+
+describe("capy decoder, on unusual frames", () => {
+  const decode = (event: string, data: string) =>
+    capyDecoder()({ event, data, id: null });
+
+  test("inherited object keys are not statuses", () => {
+    expect(decode("status", '{"status":"constructor"}')).toEqual([]);
+  });
+
+  test("a tool's live call and its transcript entry are one step", () => {
+    const steps = decode(
+      "transcript",
+      '{"id":"t1","source":"tool","tool":"bash","callId":"c1"}'
+    );
+    expect(Array.isArray(steps) && steps.map(({ event }) => event)).toEqual([
+      { _tag: "StepStarted", stepId: "c1", kind: "run", title: "bash" },
+      { _tag: "StepFinished", stepId: "c1", outcome: "ok" },
+    ]);
+  });
+
+  test.each([
+    ["rate_limited", "rate_limited"],
+    ["unauthorized", "unauthorized"],
+    ["quota_exceeded", "unavailable"],
+  ])("error %s is %s", (code, reason) => {
+    expect(
+      decode("error", JSON.stringify({ code, message: "no" }))
+    ).toMatchObject({ reason });
   });
 });

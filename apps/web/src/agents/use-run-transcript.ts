@@ -5,6 +5,7 @@ import {
   RUN_EVENT,
 } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import { runEventsPath } from "@avazal/schema/agents/runs/runs-api";
 import {
   type QueryClient,
@@ -23,10 +24,15 @@ export const applyEnvelope = (
   runId: AgentRunId,
   envelope: Envelope
 ) => {
-  queryClient.setQueryData<RunDetail>(runKeys.detail(runId), (detail) =>
-    withEnvelope(detail, envelope)
+  const detail = queryClient.setQueryData<RunDetail>(
+    runKeys.detail(runId),
+    (current) => withEnvelope(current, envelope)
   );
   if (envelope.event._tag === "StateChanged") {
+    const state = detail?.run.state ?? envelope.event.state;
+    queryClient.setQueryData<readonly RunView[]>(runKeys.list(), (runs) =>
+      runs?.map((run) => (run.id === runId ? { ...run, state } : run))
+    );
     queryClient
       .invalidateQueries({ queryKey: runKeys.list() })
       .catch(() => undefined);

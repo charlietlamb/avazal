@@ -1,10 +1,10 @@
 import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import { Badge } from "@avazal/ui/components/badge/badge";
-import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
 import { credentialLabel } from "@/agents/agent-labels";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { SettingsRowMenu } from "@/components/settings/layout/settings-row-menu";
 
 export function CredentialRow({
   credential,
@@ -14,22 +14,16 @@ export function CredentialRow({
   readonly onRemove: () => void;
 }) {
   const broken = credential.status === "broken";
+  const label = credentialLabel(credential);
   return (
     <List.Row data-credential={credential.id}>
       <AgentMark harness={credential.harness} size={20} />
       <List.Content>
-        <List.Title>{credentialLabel(credential)}</List.Title>
+        <List.Title>{label}</List.Title>
         <List.Description className="truncate">
           {credential.principal} · {credential.hint}
         </List.Description>
       </List.Content>
-      <SettingsLane kind="action">
-        {credential.mine ? (
-          <Button onClick={onRemove} size="mail" variant="line">
-            Remove
-          </Button>
-        ) : null}
-      </SettingsLane>
       <SettingsLane kind="status">
         <Badge variant="status">
           <Badge.Dot tone={broken ? "warning" : "ok"} />
@@ -37,6 +31,14 @@ export function CredentialRow({
           {broken ? " · Needs fixing" : ""}
         </Badge>
       </SettingsLane>
+      <SettingsRowMenu
+        actions={
+          credential.mine
+            ? [{ label: "Remove", onSelect: onRemove, danger: true }]
+            : []
+        }
+        label={label}
+      />
     </List.Row>
   );
 }

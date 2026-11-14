@@ -1,6 +1,6 @@
 import { Chunk, Duration, Effect, Option, Schedule, Stream } from "effect";
 import type { Framed } from "./harness";
-import { type HarnessError, isRetryable } from "./harness-error";
+import { type HarnessError, isRetryable, vendorWait } from "./harness-error";
 
 export interface Page<S> {
   readonly final: boolean;
@@ -14,6 +14,7 @@ export interface PollOptions {
 }
 
 const RETRY = Schedule.exponential("2 seconds").pipe(
+  Schedule.intersect(vendorWait),
   Schedule.whileInput(isRetryable),
   Schedule.intersect(Schedule.recurs(5))
 );

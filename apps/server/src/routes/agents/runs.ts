@@ -10,11 +10,18 @@ import { liveStream, sessionCheck, sseResponse } from "../../http/hint-stream";
 
 const RESUME_HEADER = "last-event-id";
 
-const resumeFrom = (header: string | undefined, after: number | undefined) => {
+const resumeFrom = (
+  header: string | undefined,
+  after: number | undefined,
+  lastSeq: number
+) => {
   const fromHeader = Number(header);
-  return Number.isInteger(fromHeader) && fromHeader >= 0
-    ? fromHeader
-    : Math.max(0, Math.floor(after ?? 0));
+  const seq = Math.floor(
+    header !== undefined && Number.isFinite(fromHeader)
+      ? fromHeader
+      : (after ?? 0)
+  );
+  return Number.isFinite(seq) ? Math.min(Math.max(0, seq), lastSeq) : 0;
 };
 
 export const AgentRunsApiLive = HttpApiBuilder.group(
@@ -80,7 +87,8 @@ export const AgentRunsApiLive = HttpApiBuilder.group(
             const sessionValid = yield* sessionCheck(member);
             const after = resumeFrom(
               request.headers[RESUME_HEADER],
-              urlParams.after
+              urlParams.after,
+              run.lastSeq
             );
             const body = Stream.unwrapScoped(
               Effect.map(

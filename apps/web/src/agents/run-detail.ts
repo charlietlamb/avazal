@@ -20,5 +20,10 @@ export const detailOf = ({ run, events }: RunSnapshot): RunDetail => ({
 export const withEnvelope = (
   detail: RunDetail | undefined,
   envelope: Envelope
-): RunDetail | undefined =>
-  detail && { ...detail, transcript: fold(detail.transcript, envelope) };
+): RunDetail | undefined => {
+  if (detail === undefined) {
+    return;
+  }
+  const transcript = fold(detail.transcript, envelope);
+  return { run: { ...detail.run, state: transcript.state }, transcript };
+};

@@ -34,14 +34,14 @@ export type DropHit =
   | GridHit
   | { readonly drop: { readonly kind: "tab" }; readonly line: DropLine };
 
-/* Paper MP2·B: a 4px line centred in the 6px gap where the pane will land. */
+/* Paper MP2·B: a 4px line centred on the 2px gap where the pane will land. */
 const LINE = 4;
 /* The top and bottom quarter of a card splits its column instead. */
 const STACK_EDGE = 0.25;
 /* Dropping just past the outer cards still lands in a new edge column. */
 const EDGE_SLACK = 32;
 /* Half the gap between cards, where the line sits outside the outer cards. */
-const HALF_GAP = 3;
+const HALF_GAP = 1;
 
 const columnLine = (geometry: GridGeometry, index: number): DropLine => {
   const { columns, grid } = geometry;
