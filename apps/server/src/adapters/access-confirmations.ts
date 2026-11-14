@@ -1,12 +1,14 @@
 import { Clock, Duration, Effect, HashMap, Option, Ref } from "effect";
 
-const FRESH = Duration.minutes(5);
 const STALE = Duration.hours(1);
 
 /* Slack rate-limits files.info per workspace, and every open canvas tab,
    title and background refresh checks access. A confirmed check is reused
    while fresh and stands in for a busy Slack until it goes stale. */
-export const accessConfirmations = <E>(busy: (error: E) => boolean) =>
+export const accessConfirmations = <E>(
+  busy: (error: E) => boolean,
+  fresh = Duration.minutes(5)
+) =>
   Effect.gen(function* () {
     const confirmed = yield* Ref.make(HashMap.empty<string, number>());
     const within = (key: string, age: Duration.Duration) =>
@@ -33,7 +35,7 @@ export const accessConfirmations = <E>(busy: (error: E) => boolean) =>
     const forget = (key: string) => Ref.update(confirmed, HashMap.remove(key));
     return <R>(key: string, check: Effect.Effect<void, E, R>) =>
       Effect.gen(function* () {
-        if (yield* within(key, FRESH)) {
+        if (yield* within(key, fresh)) {
           return;
         }
         yield* check.pipe(

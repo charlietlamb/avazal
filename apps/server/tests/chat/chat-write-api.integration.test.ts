@@ -599,8 +599,14 @@ it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
             dm,
             {
               blocks: [
-                { _tag: "Section", inlines: [{ _tag: "Text", text: "FYI" }] },
-                { _tag: "Section", inlines: [{ _tag: "Link", url: link }] },
+                {
+                  _tag: "Section",
+                  inlines: [
+                    { _tag: "Text", text: "FYI" },
+                    { _tag: "Text", text: "\n" },
+                    { _tag: "Link", url: link },
+                  ],
+                },
               ],
             },
           ]

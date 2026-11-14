@@ -19,7 +19,7 @@ import {
   SlackCanvasSourceLive,
 } from "@avazal/slack/canvas/canvas-source";
 import type { WireError } from "@avazal/slack/transport/wire";
-import { Effect, Layer, Schema } from "effect";
+import { Config, Duration, Effect, Layer, Schema } from "effect";
 import { accessConfirmations } from "./access-confirmations";
 import {
   DocumentSourceIdentity,
@@ -156,7 +156,11 @@ const AccessLive = Layer.effect(
   Effect.gen(function* () {
     const identity = yield* DocumentSourceIdentity;
     const slack = yield* SlackCanvasSource;
-    const confirmed = yield* accessConfirmations(busy);
+    const fresh = yield* Config.integer("DOCUMENT_ACCESS_FRESH_SECONDS").pipe(
+      Config.map(Duration.seconds),
+      Config.withDefault(Duration.minutes(5))
+    );
+    const confirmed = yield* accessConfirmations(busy, fresh);
     return DocumentSourceAccess.of({
       check: (member, binding) =>
         Effect.gen(function* () {
