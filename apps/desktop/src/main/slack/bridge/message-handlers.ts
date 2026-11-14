@@ -1,6 +1,6 @@
 import { postMessageForm } from "@avazal/slack/mapping/messages/post-params";
 import { Effect, Schema } from "effect";
-import { callSlack } from "../transport/web-api";
+import { callSlack } from "./call-slack";
 import type { SlackHandlers } from "./slack-handler";
 
 const Posted = Schema.Struct({ ts: Schema.String, message: Schema.Unknown });

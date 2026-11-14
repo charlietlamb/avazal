@@ -3,7 +3,7 @@ import type {
   ChannelAppKind,
 } from "@avazal/schema/desktop/slack/slack-channel-requests";
 import { Effect, Schema } from "effect";
-import { callSlack } from "../transport/web-api";
+import { callSlack } from "./call-slack";
 import { Acknowledged } from "./confirm";
 import type { SlackHandlers } from "./slack-handler";
 
