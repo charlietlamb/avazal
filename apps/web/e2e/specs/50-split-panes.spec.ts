@@ -422,7 +422,8 @@ test("narrow windows show one pane behind a switcher", async ({ page }) => {
   await expect(pane(page, "eng")).toBeVisible();
   await expect(mainCard(page)).toBeHidden();
   await pause(page);
-  await switcher.getByRole("button", { name: "design" }).click();
+  await switcher.getByRole("button", { name: "Panes" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "design" }).click();
   await expect(mainCard(page)).toBeVisible();
   await expect(pane(page, "eng")).toBeHidden();
   await pause(page);
@@ -652,6 +653,27 @@ test("split right and split down open the same place beside or under a pane", as
     Math.abs((copy?.x ?? 0) - ((main?.x ?? 0) + (main?.width ?? 0)))
   ).toBeLessThan(10);
   await pause(page);
+});
+
+test("every pane card clips with four equal corners", async ({ page }) => {
+  await openDesign(page);
+  await altOpen(page, "eng");
+  await expect(pane(page, "eng")).toBeVisible();
+  const corners = await page
+    .locator("[data-pane-card] > *")
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const style = getComputedStyle(card);
+        return new Set([
+          style.borderTopLeftRadius,
+          style.borderTopRightRadius,
+          style.borderBottomRightRadius,
+          style.borderBottomLeftRadius,
+        ]).size;
+      })
+    );
+  expect(corners.length).toBeGreaterThan(1);
+  expect(corners.every((distinct) => distinct === 1)).toBe(true);
 });
 
 test("the main card wears the pane header and closing it hands main to the next pane", async ({

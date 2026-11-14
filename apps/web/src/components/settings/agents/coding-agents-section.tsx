@@ -3,6 +3,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { List } from "@avazal/ui/components/list/list";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { credentialLabel } from "@/agents/agent-labels";
@@ -12,6 +13,7 @@ import { ConnectCredentialDialog } from "@/components/settings/agents/connect-cr
 import { CredentialRow } from "@/components/settings/agents/credential-row";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { SettingsSection } from "@/components/settings/layout/settings-section";
 
 export function CodingAgentsSection() {
   const credentials = useQuery(credentialsQuery());
@@ -19,27 +21,32 @@ export function CodingAgentsSection() {
   const [connecting, setConnecting] = useState(false);
   const [removing, setRemoving] = useState<CredentialView | null>(null);
   return (
-    <>
+    <SettingsSection
+      actions={
+        <Button
+          className="gap-1.5"
+          onClick={() => setConnecting(true)}
+          size="mail"
+          variant="brand"
+        >
+          <PlusIcon className="size-3" />
+          Connect agent
+        </Button>
+      }
+      description="Connect Devin, Capy or Claude with an API key to hand tasks off from Avazal and Slack."
+      section="coding-agents"
+    >
       <SettingsQueryState noun="coding agents" query={credentials}>
         {(list) => (
           <SettingsCard
-            title="Coding agents"
-            trailing={
-              <Button
-                onClick={() => setConnecting(true)}
-                size="mail"
-                variant="line"
-              >
-                Connect
-              </Button>
-            }
+            title="Connected"
+            trailing={list.length === 0 ? undefined : `${list.length}`}
           >
             {list.length === 0 ? (
               <List.Empty variant="inline">
                 <EmptyState.Title>No coding agents yet</EmptyState.Title>
                 <EmptyState.Description>
-                  Connect Devin, Capy or Claude to start runs from Avazal and
-                  Slack.
+                  Connect one to start your first run.
                 </EmptyState.Description>
               </List.Empty>
             ) : (
@@ -71,6 +78,6 @@ export function CodingAgentsSection() {
         title={`Remove ${removing === null ? "key" : credentialLabel(removing)}?`}
         tone="destructive"
       />
-    </>
+    </SettingsSection>
   );
 }

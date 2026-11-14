@@ -1,6 +1,7 @@
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import { Effect, Option, Schedule, Stream } from "effect";
 import type { Framed, Harness, HarnessClient } from "../harness";
+import { harnessError } from "../harness-error";
 
 const TICK = "120 millis";
 
@@ -109,7 +110,10 @@ export const fakeHarness = (): Harness => {
       Effect.sync(() => {
         turns.set(id, [...(turns.get(id) ?? []), message.text]);
       }),
-    cancel: () => Effect.void,
+    cancel: (id) =>
+      turns.has(id)
+        ? Effect.void
+        : Effect.fail(harnessError("rejected", "fake answered 404")),
   };
 
   return { id: "fake", connect: () => Effect.succeed(client) };

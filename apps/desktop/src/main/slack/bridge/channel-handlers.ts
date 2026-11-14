@@ -1,6 +1,6 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { Effect, Schema } from "effect";
-import { callSlack } from "../transport/web-api";
+import { callSlack } from "./call-slack";
 import { Acknowledged } from "./confirm";
 import type { SlackHandlers } from "./slack-handler";
 

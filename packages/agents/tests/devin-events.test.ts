@@ -29,8 +29,15 @@ describe("devinState", () => {
     ["suspended", "out_of_credits", "failed"],
     ["exit", null, "done"],
     ["error", null, "failed"],
+    ["EXIT", null, "done"],
+    ["blocked", null, "working"],
+    ["", null, "working"],
   ] as const)("%s / %s is %s", (status, detail, expected) => {
     expect(devinState(session(status, detail))).toBe(expected);
+  });
+
+  test("an unknown status keeps polling", () => {
+    expect(isDevinQuiet(session("starting"))).toBe(false);
   });
 
   test("polling stops once Devin waits on someone", () => {

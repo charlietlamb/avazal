@@ -1,6 +1,13 @@
 import { Schema } from "effect";
 
-export const HarnessId = Schema.Literal("capy", "devin", "claude", "fake");
+export const HarnessId = Schema.Literal(
+  "capy",
+  "cursor",
+  "devin",
+  "claude",
+  "codex",
+  "fake"
+);
 export type HarnessId = typeof HarnessId.Type;
 
 export const Delivery = Schema.Literal("steer", "queue", "interrupt");

@@ -11,12 +11,14 @@ import {
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 
 export function AgentsSidebar({
+  canStart,
   onNewRun,
   onSelect,
   runs,
   selectedId,
   toFix,
 }: {
+  readonly canStart: boolean;
   readonly onNewRun: () => void;
   readonly onSelect: (id: RunView["id"]) => void;
   readonly runs: readonly RunView[];
@@ -48,7 +50,7 @@ export function AgentsSidebar({
             </SearchField>
           )}
         </form.Field>
-        <AgentsNav onNewRun={onNewRun} toFix={toFix} />
+        <AgentsNav canStart={canStart} onNewRun={onNewRun} toFix={toFix} />
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
           {sections.map((section) =>
             section.id === "done" ? (

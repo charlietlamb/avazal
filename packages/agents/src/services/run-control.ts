@@ -1,9 +1,10 @@
 import { Database } from "@avazal/db/client";
 import { user } from "@avazal/db/schema";
-import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import { deliveriesOf, isMirrored } from "@avazal/schema/agents/runs/catalog";
 import {
   AgentRejected,
   type CredentialNotFound,
+  QuestionClosed,
   RunFinished,
   RunNotFound,
 } from "@avazal/schema/agents/runs/errors";
@@ -24,6 +25,8 @@ import type { Member } from "@avazal/schema/principal";
 import { eq } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import type { Requester } from "../harness/harness";
+import { isRetryable } from "../harness/harness-error";
+import { RunReplies } from "../ports/run-replies";
 import { HarnessKeys, rejected } from "../repositories/harness-keys";
 import {
   harnessOf,
@@ -43,7 +46,10 @@ export interface RunControlShape {
     member: Member,
     runId: AgentRunId,
     answer: RunAnswer
-  ) => Effect.Effect<void, RunNotFound | RunFinished | AgentRejected>;
+  ) => Effect.Effect<
+    void,
+    RunNotFound | RunFinished | QuestionClosed | AgentRejected
+  >;
   readonly cancel: (
     member: Member,
     runId: AgentRunId
@@ -72,10 +78,10 @@ const TITLE_LENGTH = 80;
 
 export const titleFrom = (prompt: string) => {
   const line = prompt.split("\n").find((text) => text.trim() !== "") ?? prompt;
-  const trimmed = line.trim();
-  return trimmed.length > TITLE_LENGTH
-    ? `${trimmed.slice(0, TITLE_LENGTH - 1)}…`
-    : trimmed;
+  const chars = Array.from(line.trim());
+  return chars.length > TITLE_LENGTH
+    ? `${chars.slice(0, TITLE_LENGTH - 1).join("")}…`
+    : chars.join("");
 };
 
 const notFound = () =>
@@ -83,6 +89,9 @@ const notFound = () =>
 
 const finished = () =>
   new RunFinished({ message: "This run has ended. Start a new run instead." });
+
+const questionClosed = () =>
+  new QuestionClosed({ message: "That question is no longer open." });
 
 const keyGone = () =>
   new AgentRejected({
@@ -96,6 +105,7 @@ export const RunControlLive = Layer.effect(
     const db = yield* Database;
     const store = yield* RunStore;
     const keys = yield* HarnessKeys;
+    const replies = yield* RunReplies;
 
     const requesterOf = (member: Member) =>
       Effect.promise(() =>
@@ -124,8 +134,24 @@ export const RunControlLive = Layer.effect(
     const live = (member: Member, runId: AgentRunId) =>
       Effect.gen(function* () {
         const row = yield* owned(member, runId);
-        if (isFinal(stateOf(row)) || row.externalId === null) {
+        const externalId = row.externalId;
+        if (isFinal(stateOf(row)) || externalId === null) {
           return yield* finished();
+        }
+        if (isMirrored(harnessOf(row), row.credentialId)) {
+          return {
+            row,
+            deliver: (message: FollowUp) =>
+              Effect.zipRight(
+                replies.ask(row, message.text),
+                store.append(row, [
+                  {
+                    event: { _tag: "StateChanged", state: "working" },
+                    key: null,
+                  },
+                ])
+              ),
+          };
         }
         const opened = yield* keys.open(
           row.organizationId,
@@ -136,8 +162,10 @@ export const RunControlLive = Layer.effect(
           onSome: ({ client }) =>
             Effect.succeed({
               row,
-              client,
-              externalId: row.externalId as string,
+              deliver: (message: FollowUp) =>
+                client
+                  .send(externalId, message)
+                  .pipe(Effect.mapError(rejected)),
             }),
         });
       });
@@ -219,6 +247,9 @@ export const RunControlLive = Layer.effect(
         );
       yield* store.attach(id, external);
       yield* store.wake(id);
+      if (view.status === "broken") {
+        yield* keys.mark(view.id, "ok");
+      }
       return viewOf({
         ...row,
         externalId: external.id,
@@ -231,15 +262,12 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       message: FollowUp
     ) {
-      const { row, client, externalId } = yield* live(member, runId);
-      const delivery = HARNESS_INFO[
-        harnessOf(row)
-      ].capabilities.delivery.includes(message.delivery)
+      const { row, deliver } = yield* live(member, runId);
+      const deliveries = deliveriesOf(harnessOf(row), row.credentialId);
+      const delivery = deliveries.includes(message.delivery)
         ? message.delivery
-        : HARNESS_INFO[harnessOf(row)].capabilities.delivery[0];
-      yield* client
-        .send(externalId, { ...message, delivery })
-        .pipe(Effect.mapError(rejected));
+        : deliveries[0];
+      yield* deliver({ ...message, delivery });
       const requester = yield* requesterOf(member);
       yield* record(row, {
         _tag: "UserMessage",
@@ -256,11 +284,20 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       reply: RunAnswer
     ) {
-      const { row, client, externalId } = yield* live(member, runId);
-      const delivery = HARNESS_INFO[harnessOf(row)].capabilities.delivery[0];
-      yield* client
-        .send(externalId, { text: reply.answer, delivery })
-        .pipe(Effect.mapError(rejected));
+      const { row, deliver } = yield* live(member, runId);
+      const events = yield* store.events(row.organizationId, row.id, 0);
+      const has = (tag: "Asked" | "Answered") =>
+        events.some(
+          ({ event }) =>
+            event._tag === tag && event.questionId === reply.questionId
+        );
+      if (!has("Asked") || has("Answered")) {
+        return yield* questionClosed();
+      }
+      yield* deliver({
+        text: reply.answer,
+        delivery: deliveriesOf(harnessOf(row), row.credentialId)[0],
+      });
       const requester = yield* requesterOf(member);
       yield* record(row, {
         _tag: "Answered",
@@ -283,9 +320,16 @@ export const RunControlLive = Layer.effect(
         row.credentialId ?? ""
       );
       if (Option.isSome(opened) && row.externalId !== null) {
-        yield* opened.value.client
-          .cancel(row.externalId)
-          .pipe(Effect.mapError(rejected));
+        yield* opened.value.client.cancel(row.externalId).pipe(
+          Effect.catchIf(
+            (error) => !isRetryable(error),
+            (error) =>
+              Effect.logWarning("agent refused the cancel").pipe(
+                Effect.annotateLogs({ runId: row.id, reason: error.message })
+              )
+          ),
+          Effect.mapError(rejected)
+        );
       }
       yield* store.append(row, [
         {

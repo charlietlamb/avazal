@@ -5,6 +5,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
 import { DELIVERY_LABEL } from "@/agents/run-format";
 
@@ -21,7 +23,10 @@ export function DeliveryMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Delivery"
-        className="flex h-6 items-center gap-1 rounded-sm px-1.5 text-ink-muted text-xs outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:text-ink"
+        className={cn(
+          "flex h-6 items-center gap-1 rounded-sm px-1.5 text-ink-muted text-xs outline-none hover:text-ink data-popup-open:text-ink",
+          FOCUS_RING
+        )}
       >
         {DELIVERY_LABEL[value].name}
         <CaretDownIcon aria-hidden="true" className="size-2.5" />

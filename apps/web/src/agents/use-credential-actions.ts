@@ -1,3 +1,4 @@
+import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ export function useConnectForm(onConnected: () => void) {
     onSuccess: onConnected,
   });
   const form = useAppForm({
-    defaultValues: { key: "", shared: false },
+    defaultValues: { harness: "capy" as HarnessId, key: "", shared: false },
     onSubmit: ({ value }) =>
       mutation
         .mutateAsync({ key: value.key.trim(), shared: value.shared })

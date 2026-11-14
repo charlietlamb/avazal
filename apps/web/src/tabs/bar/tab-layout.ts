@@ -1,5 +1,5 @@
 export const TAB_MIN_WIDTH = 104;
-export const TAB_GAP = 6;
+export const TAB_GAP = 4;
 const NEW_TAB_BUTTON = 28;
 const OVERFLOW_TILE_WIDTH = 48;
 const WITHOUT_MENU = NEW_TAB_BUTTON + TAB_GAP;

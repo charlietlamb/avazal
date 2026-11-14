@@ -5,7 +5,6 @@ import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { List } from "@avazal/ui/components/list/list";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { CodingAgentsSection } from "@/components/settings/agents/coding-agents-section";
 import { IdentityDialog } from "@/components/settings/agents/identity-dialog";
 import { IdentityRow } from "@/components/settings/agents/identity-row";
 import { LocalMcpCard } from "@/components/settings/agents/local-mcp-card";
@@ -65,6 +64,7 @@ export function IdentitiesSection() {
                     key={identity.id}
                     keys={keyCount(identity.id)}
                     onCreateKey={() => setOpen({ _tag: "Key", identity })}
+                    onDelete={() => setOpen({ _tag: "Delete", identity })}
                     onEdit={() => setOpen({ _tag: "Edit", identity })}
                   />
                 ))
@@ -74,7 +74,6 @@ export function IdentitiesSection() {
           </>
         )}
       </SettingsQueryState>
-      <CodingAgentsSection />
       <IdentityDialog
         identity={open._tag === "Edit" ? open.identity : undefined}
         key={open._tag === "Edit" ? (open.identity?.id ?? "new") : "closed"}

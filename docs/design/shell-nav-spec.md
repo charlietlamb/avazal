@@ -8,7 +8,7 @@ Decisions the boards carry:
 - The notification text is `ink`. The titlebar Update button is `brand`.
 - One keycap everywhere: `<Kbd>`, including the command menu's `esc` and `↵`.
 - Every menu (All tabs, tab right-click, account, pause) looks like ⌘K: sentence-case group labels, 32px rows, keycaps, no caps.
-- Tabs: one 28px tile, 192px on the main strip. Every full-app board draws this 40px strip.
+- Tabs: one 32px tile, 192px wide with a 6px radius and 4px gaps (v3a2, `9A37-2`). Every full-app board draws this 40px strip.
 
 ## Shared primitives (phase 1, done)
 
@@ -64,10 +64,9 @@ Decisions the boards carry:
 | `#797979` | `ink-faint` |
 | `#6A6A6C` | `ink-subtle` |
 | `#3F3F46` | `ink-ghost` |
-| `#010409` | `background` |
-| `#0D1117` | `panel` |
-| `#151B23` | `raised` |
-| `#1C2128` | `menu` |
+| `#000000` | `background` |
+| `#141415` | `panel` |
+| `#1C1C1E` | `raised`, `menu` |
 | `#FFFFFF08` (3%) | `fill-fold` (menu fields) |
 | `#FFFFFF0A` (4%) | `alpha-4` (hovered rail tile) |
 | `#FFFFFF0B` | `tab` |

@@ -66,7 +66,7 @@ export function TabBar({
   }
   return (
     <header
-      className="@container/titlebar titlebar titlebar-strip flex h-10 shrink-0 items-center gap-1.5 px-2 desktop:pl-0"
+      className="@container/titlebar titlebar titlebar-strip flex h-10 shrink-0 items-center gap-1 desktop:pr-1"
       data-design="tab-bar"
       data-tab-strip=""
     >

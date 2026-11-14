@@ -3,6 +3,7 @@ import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { Config, Context, Effect, Layer, Option } from "effect";
 import { capy } from "../harness/capy/capy";
 import { claude } from "../harness/claude/claude";
+import { cursor } from "../harness/cursor/cursor";
 import { devin } from "../harness/devin/devin";
 import { fakeHarness } from "../harness/fake/fake";
 import type { Harness } from "../harness/harness";
@@ -34,7 +35,13 @@ export const HarnessesLive = Layer.effect(
       Config.withDefault(false)
     );
     return Harnesses.of(
-      harnessesOf([capy, devin, claude, ...(scripted ? [fakeHarness()] : [])])
+      harnessesOf([
+        capy,
+        cursor,
+        devin,
+        claude,
+        ...(scripted ? [fakeHarness()] : []),
+      ])
     );
   })
 );

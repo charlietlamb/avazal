@@ -132,7 +132,7 @@ export const INVITE_RUN = fixtureRun(
 export const DONE_RUN = fixtureRun(
   "sync",
   "capy",
-  "Why is the nightly sync slow?",
+  "Write a poem using python",
   "Avazal",
   240,
   DONE_BEATS

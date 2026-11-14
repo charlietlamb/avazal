@@ -1,13 +1,39 @@
-import { RunLinks } from "@avazal/agents/services/run-links";
+import {
+  type AgentSaid,
+  RunLinks,
+  type SlackLink,
+  type ThreadAgent,
+} from "@avazal/agents/services/run-links";
 import { agentRequests } from "@avazal/chat-sync/repositories/agent-requests";
 import {
   AppReplies,
   type AppReply,
 } from "@avazal/chat-sync/services/surfaces/app-replies";
-import { vendorSessionIn } from "@avazal/schema/agents/runs/vendor-reply";
+import {
+  type VendorSession,
+  vendorSessionIn,
+} from "@avazal/schema/agents/runs/vendor-reply";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { Effect, Layer, Option } from "effect";
+
+const threadAgentOf = (reply: AppReply): ThreadAgent | null => {
+  const { author, thread } = reply.message;
+  return thread === null || author._tag !== "App" || author.memberId === null
+    ? null
+    : {
+        organizationId: reply.organizationId,
+        conversationId: reply.conversationId,
+        threadRootId: thread.rootId,
+        memberId: author.memberId,
+      };
+};
+
+const saidIn = ({ message }: AppReply): AgentSaid => ({
+  messageId: message.id,
+  text: plainText(message.content).trim(),
+  at: message.editedAt ?? message.sentAt,
+});
 
 export const SlackLinksLive = Layer.effect(
   AppReplies,
@@ -15,21 +41,19 @@ export const SlackLinksLive = Layer.effect(
     const { mentionOf, placeOf, requesterOf } = yield* agentRequests;
     const links = yield* RunLinks;
 
-    const seen = (reply: AppReply) =>
+    const linkOf = (
+      reply: AppReply,
+      agent: ThreadAgent,
+      session: VendorSession
+    ) =>
       Effect.gen(function* () {
-        const { author, content, thread } = reply.message;
-        const session = vendorSessionIn(author, content);
-        if (
-          session === null ||
-          thread === null ||
-          author._tag !== "App" ||
-          author.memberId === null
-        ) {
-          return;
-        }
-        const mention = yield* mentionOf(reply, thread.rootId, author.memberId);
+        const mention = yield* mentionOf(
+          reply,
+          agent.threadRootId,
+          agent.memberId
+        );
         if (Option.isNone(mention)) {
-          return;
+          return Option.none();
         }
         const asked = mention.value;
         const requester = yield* requesterOf(
@@ -37,34 +61,59 @@ export const SlackLinksLive = Layer.effect(
           asked.authorExternalId ?? ""
         );
         if (Option.isNone(requester)) {
+          return Option.none();
+        }
+        const { name, userId } = requester.value;
+        const place = yield* placeOf(reply);
+        const link: SlackLink = {
+          by: name,
+          harness: session.harness,
+          sessionId: session.sessionId,
+          url: session.url,
+          prompt: plainText(asked.content).trim() || "Slack request",
+          source: {
+            _tag: "ChatThread",
+            conversationId: reply.conversationId,
+            threadRootId: ExternalId.make(agent.threadRootId),
+            messageId: ExternalId.make(asked.externalId),
+            agentMemberId: ExternalId.make(agent.memberId),
+            label: `${place} · ${name}'s thread`,
+          },
+        };
+        return Option.some({
+          holder: { organizationId: reply.organizationId, userId },
+          link,
+        });
+      });
+
+    const seen = (reply: AppReply) =>
+      Effect.gen(function* () {
+        const agent = threadAgentOf(reply);
+        if (agent === null) {
           return;
         }
-        const place = yield* placeOf(reply);
-        const prompt = plainText(asked.content).trim() || "Slack request";
-        const adopted = yield* links.adopt(
-          {
-            organizationId: reply.organizationId,
-            userId: requester.value.userId,
-          },
-          {
-            by: requester.value.name,
-            harness: session.harness,
-            sessionId: session.sessionId,
-            prompt,
-            source: {
-              _tag: "ChatThread",
-              conversationId: reply.conversationId,
-              threadRootId: ExternalId.make(thread.rootId),
-              messageId: ExternalId.make(asked.externalId),
-              label: `${place} · ${requester.value.name}'s thread`,
-            },
-          }
-        );
-        if (Option.isSome(adopted)) {
+        const said = saidIn(reply);
+        if (yield* links.heard(agent, said)) {
+          return;
+        }
+        const session = vendorSessionIn(reply.message);
+        if (session === null) {
+          return;
+        }
+        const found = yield* linkOf(reply, agent, session);
+        if (Option.isNone(found)) {
+          return;
+        }
+        const { holder, link } = found.value;
+        const linked = yield* session.mirror
+          ? links.mirror(holder, agent, link, said)
+          : links.adopt(holder, link);
+        if (Option.isSome(linked)) {
           yield* Effect.logInfo("linked a Slack agent session").pipe(
             Effect.annotateLogs({
-              runId: adopted.value.id,
+              runId: linked.value.id,
               harness: session.harness,
+              mirrored: session.mirror,
             })
           );
         }

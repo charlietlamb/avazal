@@ -1,10 +1,11 @@
 import { SlackNotDone } from "@avazal/schema/desktop/slack/slack-failure";
 import type { SetSaved } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import { Effect, Match, Schema } from "effect";
-import { callSlack, SlackWeb } from "../transport/web-api";
+import { SlackWeb } from "../transport/web-api";
 import { writeDraft } from "../views/slack-drafts";
 import { mutedIn, NotificationPrefs } from "../views/slack-notification-prefs";
 import { savedState, WireSaved } from "../views/slack-saved";
+import { callSlack } from "./call-slack";
 import { Acknowledged, confirmed } from "./confirm";
 import type { SlackHandlers } from "./slack-handler";
 

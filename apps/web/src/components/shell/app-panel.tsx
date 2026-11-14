@@ -46,8 +46,8 @@ export function AppPanel({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 flex-col pt-2 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2",
-        !barHidden && "desktop:pt-(--titlebar-height)"
+        "flex min-w-0 flex-1 flex-col pr-1 pb-2 pl-1",
+        barHidden ? "pt-1" : "desktop:pt-(--titlebar-height)"
       )}
     >
       {bar}

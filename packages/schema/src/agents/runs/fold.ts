@@ -1,8 +1,14 @@
 import { Match } from "effect";
-import { type Envelope, isFinal, type RunEvent } from "./events";
+import { type Envelope, isFinal, type RunEvent, type RunState } from "./events";
 import type { Step, StepsPart, Transcript, TranscriptPart } from "./transcript";
 
 const OUTPUT_LIMIT = 8000;
+const LONE_LOW = /^[\uDC00-\uDFFF]/;
+
+const tail = (text: string) => {
+  const kept = text.slice(-OUTPUT_LIMIT);
+  return LONE_LOW.test(kept) ? kept.slice(1) : kept;
+};
 
 type Parts = readonly TranscriptPart[];
 
@@ -35,15 +41,15 @@ const replace = <Tag extends TranscriptPart["_tag"]>(
   return next;
 };
 
+const holds = (stepId: string) => (part: TranscriptPart) =>
+  part._tag === "Steps" && part.steps.some((step) => step.id === stepId);
+
 const updateStep = (
   parts: Parts,
   stepId: string,
   update: (step: Step) => Step
 ): Parts => {
-  const index = parts.findLastIndex(
-    (part) =>
-      part._tag === "Steps" && part.steps.some((step) => step.id === stepId)
-  );
+  const index = parts.findLastIndex(holds(stepId));
   if (index === -1) {
     return parts;
   }
@@ -59,6 +65,9 @@ const updateStep = (
 };
 
 const startStep = (parts: Parts, step: Step, at: Date): Parts => {
+  if (parts.some(holds(step.id))) {
+    return parts;
+  }
   const last = parts.at(-1);
   if (last?._tag === "Steps" && last.endedAt === null) {
     return [...parts.slice(0, -1), { ...last, steps: [...last.steps, step] }];
@@ -70,15 +79,34 @@ const startStep = (parts: Parts, step: Step, at: Date): Parts => {
   );
 };
 
-const settle = (parts: Parts, at: Date): Parts =>
-  closeSteps(
-    parts.map((part) =>
-      part._tag === "Text" && part.streaming
-        ? { ...part, streaming: false }
-        : part
+const settleStep = (step: Step, state: RunState): Step =>
+  step.outcome === "running" && isFinal(state)
+    ? { ...step, outcome: state === "done" ? "ok" : "failed" }
+    : step;
+
+const settlePart = (part: TranscriptPart, state: RunState): TranscriptPart =>
+  Match.value(part).pipe(
+    Match.tag("Text", (text) =>
+      text.streaming ? { ...text, streaming: false } : text
     ),
+    Match.tag("Steps", (group) => ({
+      ...group,
+      steps: group.steps.map((step) => settleStep(step, state)),
+    })),
+    Match.orElse(() => part)
+  );
+
+const settle = (parts: Parts, at: Date, state: RunState): Parts =>
+  closeSteps(
+    parts.map((part) => settlePart(part, state)),
     at
   );
+
+const LATE: ReadonlySet<RunEvent["_tag"]> = new Set([
+  "Asked",
+  "StepStarted",
+  "StepOutput",
+]);
 
 const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
   Match.valueTags(event, {
@@ -116,7 +144,7 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
     StepOutput: ({ stepId, chunk }) =>
       updateStep(parts, stepId, (step) => ({
         ...step,
-        output: (step.output + chunk).slice(-OUTPUT_LIMIT),
+        output: tail(step.output + chunk),
       })),
     StepFinished: ({ stepId, outcome, summary }) =>
       updateStep(parts, stepId, (step) => ({
@@ -137,7 +165,7 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
       })) ?? parts,
     UserMessage: ({ messageId, text, by, via, delivery }) =>
       append(
-        settle(parts, at),
+        settle(parts, at, "working"),
         {
           _tag: "User",
           id: messageId,
@@ -150,7 +178,9 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
         at
       ),
     StateChanged: ({ state }) =>
-      state === "working" || state === "queued" ? parts : settle(parts, at),
+      state === "working" || state === "queued"
+        ? parts
+        : settle(parts, at, state),
     PullRequest: ({ url, title, number, state }) => {
       const next = {
         _tag: "PullRequest" as const,
@@ -177,11 +207,20 @@ const stateAfter = (transcript: Transcript, event: RunEvent) => {
   return transcript.state;
 };
 
+const partsAfter = (transcript: Transcript, { event, at }: Envelope): Parts => {
+  if (!isFinal(transcript.state)) {
+    return foldParts(transcript.parts, event, at);
+  }
+  return LATE.has(event._tag)
+    ? transcript.parts
+    : settle(foldParts(transcript.parts, event, at), at, transcript.state);
+};
+
 export const fold = (transcript: Transcript, envelope: Envelope): Transcript =>
   envelope.seq <= transcript.lastSeq
     ? transcript
     : {
-        parts: foldParts(transcript.parts, envelope.event, envelope.at),
+        parts: partsAfter(transcript, envelope),
         state: stateAfter(transcript, envelope.event),
         lastSeq: envelope.seq,
         startedAt: transcript.startedAt ?? envelope.at,

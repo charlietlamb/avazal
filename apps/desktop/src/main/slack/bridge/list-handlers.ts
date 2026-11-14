@@ -1,7 +1,8 @@
 import type { WriteListView } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import { Effect, Schema } from "effect";
-import { callSlack, SlackWeb } from "../transport/web-api";
+import { SlackWeb } from "../transport/web-api";
+import { callSlack } from "./call-slack";
 import type { SlackHandlers } from "./slack-handler";
 
 const COMMENTS_PAGE = 200;

@@ -68,6 +68,20 @@ it.live(AgentsTestLive)("run store", (it) => {
     })
   );
 
+  it.effect("a poll that repeats the current state stores nothing", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("store-repeat");
+      const store = yield* RunStore;
+      const run = yield* startedRun(alice);
+      const row = { id: run.id, organizationId: alice.organizationId };
+      const poll = [{ event: state("working"), key: null }];
+      expect(yield* store.append(row, poll)).toHaveLength(1);
+      expect(yield* store.append(row, poll)).toEqual([]);
+      yield* store.append(row, [{ event: state("needs_input"), key: null }]);
+      expect(yield* store.append(row, poll)).toHaveLength(1);
+    })
+  );
+
   it.effect("hides runs from other members and other orgs", () =>
     Effect.gen(function* () {
       const { alice, bob, carol } = yield* tenancy("store-private");

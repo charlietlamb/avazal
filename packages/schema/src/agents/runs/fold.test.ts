@@ -140,6 +140,62 @@ describe("fold", () => {
     ]);
   });
 
+  test("a finished run settles its open steps and ignores late work", () => {
+    const transcript = run([
+      ask,
+      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "bun test" },
+      { _tag: "StateChanged", state: "failed" },
+      { _tag: "StepStarted", stepId: "s2", kind: "run", title: "late" },
+      { _tag: "StepOutput", stepId: "s1", chunk: "late" },
+      {
+        _tag: "Asked",
+        questionId: "q1",
+        text: "Still there?",
+        options: [],
+      },
+      { _tag: "TextDelta", partId: "t1", delta: "Late note" },
+    ]);
+    expect(transcript.parts.map((part) => part._tag)).toEqual([
+      "User",
+      "Steps",
+      "Text",
+    ]);
+    const steps = transcript.parts[1];
+    expect(steps?._tag === "Steps" && steps.steps).toMatchObject([
+      { id: "s1", outcome: "failed", output: "" },
+    ]);
+    expect(transcript.parts[2]).toMatchObject({ streaming: false });
+  });
+
+  test("a done run's open question no longer leads its summary", () => {
+    const transcript = run([
+      ask,
+      { _tag: "Asked", questionId: "q1", text: "Ship it?", options: [] },
+      { _tag: "StateChanged", state: "done" },
+    ]);
+    expect(summaryLine(transcript)).toBe("Done");
+  });
+
+  test("a step started twice stays one step", () => {
+    const transcript = run([
+      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "a" },
+      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "a" },
+    ]);
+    const steps = transcript.parts[0];
+    expect(steps?._tag === "Steps" && steps.steps.length).toBe(1);
+  });
+
+  test("trimmed output never starts with half an emoji", () => {
+    const transcript = run([
+      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "a" },
+      { _tag: "StepOutput", stepId: "s1", chunk: `${"😀".repeat(4001)}x` },
+    ]);
+    const steps = transcript.parts[0];
+    const output =
+      steps?._tag === "Steps" ? (steps.steps[0]?.output ?? "") : "";
+    expect(output.isWellFormed()).toBe(true);
+  });
+
   test("summaryLine falls back to the state label", () => {
     expect(summaryLine(emptyTranscript)).toBe("Queued");
   });

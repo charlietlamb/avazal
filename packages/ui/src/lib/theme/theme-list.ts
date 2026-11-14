@@ -24,7 +24,7 @@ export const BASE_THEMES = [
     id: "dark",
     label: "Dark",
     mode: "dark",
-    swatch: { accent: "#1200ff", ground: "#010409" },
+    swatch: { accent: "#1200ff", ground: "#000000" },
   },
 ] as const satisfies readonly ThemeEntry[];
 

@@ -5,11 +5,15 @@ import { CloseIcon } from "@/components/icons/app-icons";
 import { BackGlyph, ForwardGlyph } from "@/components/tabs/tab-icons";
 import { useTabView } from "@/components/tabs/tab-view";
 import { PaneMenu } from "@/panes/frame/pane-menu";
+import { PaneSwitcher } from "@/panes/frame/pane-switcher";
 import { closePane, usePaneTabs } from "@/panes/pane-store";
+import { useSoloPane } from "@/panes/use-solo-pane";
 
-/* Paper MP1 + MP2·B: whichever header a card shows is its 40px pane bar and drag handle. */
+/* Paper MP1 + MP2·B: whichever header a card shows is its 44px pane bar and drag handle. */
 export const PANE_BAR =
-  "h-10 cursor-grab select-none gap-1.5 pr-1.5 pl-2 active:cursor-grabbing";
+  "mt-1 h-11 cursor-grab select-none gap-1.5 pr-2.5 pl-2 active:cursor-grabbing";
+
+const NAV_BUTTON = "h-7 w-6";
 
 /* The pane's own back and forward, on its private history. */
 export function PaneNav() {
@@ -17,9 +21,10 @@ export function PaneNav() {
   useRouterState({ select: (state) => state.location.href });
   const index = history.location.state.__TSR_index ?? 0;
   return (
-    <div className="flex shrink-0 items-center">
+    <div className="mr-1 flex shrink-0 items-center">
       <IconButton
         aria-label="Back"
+        className={NAV_BUTTON}
         disabled={!history.canGoBack()}
         look="bare-xs"
         onClick={() => history.back()}
@@ -28,6 +33,7 @@ export function PaneNav() {
       </IconButton>
       <IconButton
         aria-label="Forward"
+        className={NAV_BUTTON}
         disabled={index >= history.length - 1}
         look="bare-xs"
         onClick={() => history.forward()}
@@ -41,8 +47,10 @@ export function PaneNav() {
 /* Paper MP6 menu and close, at the trailing end of whichever header the pane shows. */
 export function PaneControls({ id }: { readonly id: string }) {
   const href = useRouterState({ select: (state) => state.location.href });
+  const solo = useSoloPane();
   return (
     <span className="flex shrink-0 items-center">
+      {solo?.shown === id ? <PaneSwitcher solo={solo} /> : null}
       <PaneMenu href={href} id={id} />
       <IconButton
         aria-label="Close pane"
@@ -62,10 +70,7 @@ export function PaneHeader({ id }: { readonly id: string }) {
   const view = tab === undefined ? null : viewOf(tab);
   return (
     <header
-      className={cn(
-        "flex shrink-0 items-center border-border-subtle border-b",
-        PANE_BAR
-      )}
+      className={cn("flex shrink-0 items-center", PANE_BAR)}
       data-pane-drag={id}
     >
       <PaneNav />
@@ -73,7 +78,7 @@ export function PaneHeader({ id }: { readonly id: string }) {
         {view?.mark}
       </span>
       <h2
-        className="min-w-0 flex-1 truncate font-semibold text-ink text-label leading-5"
+        className="min-w-0 flex-1 truncate font-semibold text-ink text-title tracking-[-0.01em]"
         data-pane-title=""
         dir="auto"
       >
