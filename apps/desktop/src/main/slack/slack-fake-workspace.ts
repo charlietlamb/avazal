@@ -21,7 +21,7 @@ export interface FakeWorkspace {
   readonly triggers?: readonly Readonly<Record<string, unknown>>[];
 }
 
-type Method = (params: Record<string, string>) => SlackResponse;
+export type Method = (params: Record<string, string>) => SlackResponse;
 
 /* Session-only Slack methods behind channel details, keyed by Slack's own method names. */
 export const workspaceMethods = (

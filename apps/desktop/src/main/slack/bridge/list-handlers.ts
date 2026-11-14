@@ -2,6 +2,7 @@ import type { WriteListView } from "@avazal/schema/desktop/slack/slack-list-requ
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import { Effect, Schema } from "effect";
 import { SlackWeb } from "../transport/web-api";
+import { callSlack } from "./call-slack";
 import type { SlackHandlers } from "./slack-handler";
 
 const COMMENTS_PAGE = 200;
@@ -19,26 +20,23 @@ export const listHandlers: SlackHandlers<"WriteListView" | "ReadListComments"> =
     WriteListView: {
       resync: false,
       run: (teamId, request) =>
-        Effect.flatMap(SlackWeb, (web) => {
-          const { target } = request;
-          return target._tag === "Create"
-            ? web
-                .call(
-                  teamId,
-                  "lists.views.create",
-                  { ...viewParams(request), type: "table", name: target.name },
-                  Created
-                )
-                .pipe(Effect.map((created) => created.id))
-            : web
-                .call(
-                  teamId,
-                  "lists.views.update",
-                  { ...viewParams(request), id: target.viewId },
-                  Updated
-                )
-                .pipe(Effect.as(target.viewId));
-        }),
+        request.target._tag === "Create"
+          ? callSlack(
+              teamId,
+              "lists.views.create",
+              {
+                ...viewParams(request),
+                type: "table",
+                name: request.target.name,
+              },
+              Created
+            ).pipe(Effect.map((created) => created.id))
+          : callSlack(
+              teamId,
+              "lists.views.update",
+              { ...viewParams(request), id: request.target.viewId },
+              Updated
+            ).pipe(Effect.as(request.target.viewId)),
     },
     /* A list's comments live in a channel named after the file, one thread per record keyed `<fileId>-<recordId>`. */
     ReadListComments: {

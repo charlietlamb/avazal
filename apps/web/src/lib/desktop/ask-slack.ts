@@ -12,11 +12,31 @@ import { Cause, Exit, Option, Schema } from "effect";
 
 export type DesktopCaller = NonNullable<DesktopBridge["call"]>;
 
+const SLACK_REASONS: Readonly<Record<string, string>> = {
+  restricted_action: "Your workspace only lets admins do this",
+  "no Slack session": "Sign in to Slack in the desktop app",
+  not_in_channel: "Join the channel first",
+  channel_not_found: "Slack couldn't find this channel",
+  method_not_supported_for_channel_type: "Slack doesn't allow this here",
+};
+const SLACK_CODE = /^[a-z_]+$/;
+
+/* Slack's refusals arrive as error codes; known ones read as plain language, other codes are named, prose passes through. */
+const lineOf = (reason: string) => {
+  const known = SLACK_REASONS[reason];
+  if (known !== undefined) {
+    return known;
+  }
+  return SLACK_CODE.test(reason)
+    ? `Slack said ${reason}`
+    : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}`;
+};
+
 class SlackRequestFailed extends Error {
   readonly failure: SlackFailure;
 
   constructor(failure: SlackFailure) {
-    super(failure.reason);
+    super(lineOf(failure.reason));
     this.failure = failure;
   }
 }
@@ -54,19 +74,5 @@ export const askSlack = async <R extends SlackRequest>(
 export const isRefused = (error: unknown) =>
   error instanceof SlackRequestFailed && error.failure._tag === "SlackNotDone";
 
-const SLACK_REASONS: Readonly<Record<string, string>> = {
-  restricted_action: "Your workspace only lets admins do this",
-  "no Slack session": "Sign in to Slack in the desktop app",
-  not_in_channel: "Join the channel first",
-  channel_not_found: "Slack couldn't find this channel",
-  method_not_supported_for_channel_type: "Slack doesn't allow this here",
-};
-
-/* Slack's refusals arrive as error codes; the known ones read as plain language, the rest name the code. */
-export const slackFailureLine = (error: unknown) => {
-  if (!(error instanceof SlackRequestFailed)) {
-    return null;
-  }
-  const { reason } = error.failure;
-  return SLACK_REASONS[reason] ?? `Slack said ${reason}`;
-};
+export const slackFailureLine = (error: unknown) =>
+  error instanceof SlackRequestFailed ? error.message : null;

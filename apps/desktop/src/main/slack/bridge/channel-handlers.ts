@@ -3,7 +3,7 @@ import type {
   ChannelAppKind,
 } from "@avazal/schema/desktop/slack/slack-channel-requests";
 import { Effect, Schema } from "effect";
-import { SlackWeb } from "../transport/web-api";
+import { callSlack } from "./call-slack";
 import { Acknowledged } from "./confirm";
 import type { SlackHandlers } from "./slack-handler";
 
@@ -96,20 +96,21 @@ export const channelHandlers: SlackHandlers<
   ReadChannelApps: {
     resync: false,
     run: (teamId, { conversationId }) =>
-      Effect.flatMap(SlackWeb, (web) =>
-        web.call(teamId, "aiApps.list", { channel: conversationId }, AppsListed)
+      callSlack(
+        teamId,
+        "aiApps.list",
+        { channel: conversationId },
+        AppsListed
       ).pipe(Effect.map(({ apps }) => apps.map(toApp))),
   },
   ReadChannelAutomations: {
     resync: false,
     run: (teamId, { conversationId }) =>
-      Effect.flatMap(SlackWeb, (web) =>
-        web.call(
-          teamId,
-          "workflows.triggers.list",
-          { channel_id: conversationId },
-          TriggersListed
-        )
+      callSlack(
+        teamId,
+        "workflows.triggers.list",
+        { channel_id: conversationId },
+        TriggersListed
       ).pipe(
         Effect.map(({ triggers }) =>
           triggers.map((trigger) => ({
@@ -124,13 +125,11 @@ export const channelHandlers: SlackHandlers<
   ReadChannelPrefs: {
     resync: false,
     run: (teamId, { conversationId }) =>
-      Effect.flatMap(SlackWeb, (web) =>
-        web.call(
-          teamId,
-          "conversations.listPrefs",
-          { channel: conversationId },
-          PrefsListed
-        )
+      callSlack(
+        teamId,
+        "conversations.listPrefs",
+        { channel: conversationId },
+        PrefsListed
       ).pipe(
         Effect.map(({ prefs }) => ({
           whoCanPost: prefs.who_can_post.type,
@@ -144,13 +143,11 @@ export const channelHandlers: SlackHandlers<
   ConvertToPrivate: {
     resync: true,
     run: (teamId, { conversationId }) =>
-      Effect.flatMap(SlackWeb, (web) =>
-        web.call(
-          teamId,
-          "conversations.convertToPrivate",
-          { channel: conversationId },
-          Acknowledged
-        )
+      callSlack(
+        teamId,
+        "conversations.convertToPrivate",
+        { channel: conversationId },
+        Acknowledged
       ).pipe(Effect.asVoid),
   },
 };

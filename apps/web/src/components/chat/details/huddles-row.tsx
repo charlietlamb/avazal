@@ -3,7 +3,7 @@ import { ReadChannelPrefs } from "@avazal/schema/desktop/slack/slack-channel-req
 import { List } from "@avazal/ui/components/list/list";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { slackQuery } from "@/chat/channels/slack-query";
+import { channelSlackQuery } from "@/chat/channels/slack-query";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
 
 const ON = "Members can start and join huddles in this channel";
@@ -17,13 +17,7 @@ function HuddlesLine({
   readonly session: SlackSession;
 }) {
   const prefs = useQuery(
-    slackQuery(
-      session,
-      new ReadChannelPrefs({
-        workspaceId: session.workspaceId,
-        conversationId: conversation.externalId,
-      })
-    )
+    channelSlackQuery(session, conversation, ReadChannelPrefs)
   );
   return (
     <List.Description>

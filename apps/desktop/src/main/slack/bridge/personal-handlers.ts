@@ -5,6 +5,7 @@ import { SlackWeb } from "../transport/web-api";
 import { writeDraft } from "../views/slack-drafts";
 import { mutedIn, NotificationPrefs } from "../views/slack-notification-prefs";
 import { savedState, WireSaved } from "../views/slack-saved";
+import { callSlack } from "./call-slack";
 import { Acknowledged, confirmed } from "./confirm";
 import type { SlackHandlers } from "./slack-handler";
 
@@ -63,22 +64,19 @@ export const personalHandlers: SlackHandlers<
   SetMuted: {
     resync: true,
     run: (teamId, request) =>
-      SlackWeb.pipe(
-        Effect.flatMap((web) =>
-          web.call(
-            teamId,
-            "users.prefs.setNotifications",
-            {
-              global: "false",
-              channel_ids: request.conversationId,
-              prefs: JSON.stringify([
-                { name: "muted", value: String(request.muted) },
-              ]),
-              sync: "false",
-            },
-            NotificationsSet
-          )
-        ),
+      callSlack(
+        teamId,
+        "users.prefs.setNotifications",
+        {
+          global: "false",
+          channel_ids: request.conversationId,
+          prefs: JSON.stringify([
+            { name: "muted", value: String(request.muted) },
+          ]),
+          sync: "false",
+        },
+        NotificationsSet
+      ).pipe(
         Effect.flatMap((result) =>
           confirmed(
             mutedIn(result.all_notifications_prefs).includes(
@@ -120,18 +118,16 @@ export const personalHandlers: SlackHandlers<
   MarkThreadRead: {
     resync: false,
     run: (teamId, request) =>
-      Effect.flatMap(SlackWeb, (web) =>
-        web.call(
-          teamId,
-          "subscriptions.thread.mark",
-          {
-            channel: request.conversationId,
-            thread_ts: request.rootId,
-            ts: request.messageId,
-            read: "1",
-          },
-          Acknowledged
-        )
+      callSlack(
+        teamId,
+        "subscriptions.thread.mark",
+        {
+          channel: request.conversationId,
+          thread_ts: request.rootId,
+          ts: request.messageId,
+          read: "1",
+        },
+        Acknowledged
       ).pipe(Effect.asVoid),
   },
   SetSaved: { resync: true, run: setSaved },

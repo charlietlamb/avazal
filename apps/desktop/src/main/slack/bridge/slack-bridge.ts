@@ -1,7 +1,6 @@
 import {
   SlackFailure,
   SlackNotDone,
-  SlackUnconfirmed,
 } from "@avazal/schema/desktop/slack/slack-failure";
 import {
   resultOf,
@@ -11,22 +10,15 @@ import { Context, Effect, type Exit, Layer, Schema } from "effect";
 import { ImportApi } from "../import/import-api";
 import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import { sessionTeam } from "../session/session-team";
-import { failureOf, type SlackWebError } from "../transport/slack-errors";
+import { type SlackWebError, toSlackFailure } from "../transport/slack-errors";
 import { SlackWeb } from "../transport/web-api";
 import type { SlackHandler } from "./slack-handler";
 import { slackHandlers } from "./slack-handlers";
 
 const isSlackFailure = Schema.is(SlackFailure);
 
-const asFailure = (error: SlackFailure | SlackWebError): SlackFailure => {
-  if (isSlackFailure(error)) {
-    return error;
-  }
-  const { definite, reason } = failureOf(error);
-  return definite
-    ? new SlackNotDone({ reason })
-    : new SlackUnconfirmed({ reason });
-};
+const asFailure = (error: SlackFailure | SlackWebError): SlackFailure =>
+  isSlackFailure(error) ? error : toSlackFailure(error);
 
 export const NOT_READY = new SlackNotDone({
   reason: "Slack on this device is not ready",
