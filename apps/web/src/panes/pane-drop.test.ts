@@ -41,7 +41,7 @@ describe("pane drop targets", () => {
     expect(right?.line).toMatchObject({ y: 252, height: 336 });
     const left = dropAt(geometry, 100, 400);
     expect(left?.drop).toEqual({ kind: "column", index: 0 });
-    expect(left?.line.x).toBe(228.5);
+    expect(left?.line.x).toBe(-2.5);
   });
 
   test("the main card's top and bottom quarters stack a pane on it", () => {
@@ -68,10 +68,10 @@ describe("pane drop targets", () => {
     });
   });
 
-  test("just past the outer cards opens an edge column, marked mid-card", () => {
+  test("just past the outer cards opens an edge column, marked in the gutter", () => {
     const right = dropAt(geometry, 1150, 400);
     expect(right?.drop).toEqual({ kind: "column", index: 3 });
-    expect(right?.line.x).toBe(965.5);
+    expect(right?.line.x).toBe(1131.5);
     expect(dropAt(geometry, -10, 400)?.drop).toEqual({
       kind: "column",
       index: 0,

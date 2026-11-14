@@ -41,17 +41,15 @@ const PILL = 0.4;
 const STACK_EDGE = 0.25;
 /* Dropping just past the outer cards still lands in a new edge column. */
 const EDGE_SLACK = 32;
-/* Where the new seam will be: the gap between two cards, or the middle of the
-   one card that splits to make room. */
-const seamAt = (
-  before: readonly [number, number] | undefined,
-  after: readonly [number, number] | undefined
-) => {
+/* Half the gap between cards, where the line sits outside the outer cards. */
+const HALF_GAP = 1;
+
+/* The middle of the gap the pane drops into; past an outer card, the gutter beside it. */
+const seamAt = (before: number | undefined, after: number | undefined) => {
   if (before !== undefined && after !== undefined) {
-    return (before[1] + after[0]) / 2;
+    return (before + after) / 2;
   }
-  const [start, end] = before ?? after ?? [0, 0];
-  return (start + end) / 2;
+  return before === undefined ? (after ?? 0) - HALF_GAP : before + HALF_GAP;
 };
 
 const pillAlong = (start: number, end: number) => ({
@@ -63,10 +61,7 @@ const columnLine = (geometry: GridGeometry, index: number): DropLine => {
   const { columns, grid } = geometry;
   const before = columns[index - 1]?.box;
   const after = columns[index]?.box;
-  const x = seamAt(
-    before && [before.left, before.right],
-    after && [after.left, after.right]
-  );
+  const x = seamAt(before?.right, after?.left);
   const { at, length } = pillAlong(grid.top, grid.bottom);
   return { x: x - LINE / 2, y: at, width: LINE, height: length };
 };
@@ -77,10 +72,7 @@ const stackLine = (
 ): DropLine => {
   const above = column.panes[row - 1]?.box;
   const below = column.panes[row]?.box;
-  const y = seamAt(
-    above && [above.top, above.bottom],
-    below && [below.top, below.bottom]
-  );
+  const y = seamAt(above?.bottom, below?.top);
   const { at, length } = pillAlong(column.box.left, column.box.right);
   return { x: at, y: y - LINE / 2, width: length, height: LINE };
 };
