@@ -9,7 +9,7 @@ Decisions the boards carry:
 - Free tiling: the main surface plus up to three panes, laid out as columns that can each be split into a stack.
 - Every new pane opened by a click, ⌥Click or menu opens as a new full-height column at the far right. A drag lands where it is dropped.
 - The main view is a card in its own column like any pane, so a pane can go left of, right of, above or below it. The main card itself never moves.
-- Floating cards 6px apart, 12px radius. With panes open, the sidebar sits on the ground rather than joining the main card.
+- Floating cards 2px apart, 6px radius (v3a2, `9A37-2`). The grid sits 4px from the window's right and bottom edges. With panes open, the sidebar sits on the ground rather than joining the main card.
 - Each pane holds one surface with its own back and forward history.
 - Panes belong to the tab. Switching tabs swaps the whole grid; a tab with panes shows `+N`.
 - A click navigates where you clicked. Threads are the exception: they open in a pane on the right.
@@ -22,7 +22,7 @@ Decisions the boards carry:
 |---|---|---|
 | Layout model | `apps/web/src/panes/pane-layout.ts` | `PaneLayout { columns[], main? }`, `PaneColumn { id, panes[], size? }`, `Pane { id, href, size? }`; sizes are flex weights. Pure functions: `insertPane`, `movePane`, `removePane`, `evenOut`, `roomFor`, `opensAsPane`. |
 | Store | `apps/web/src/panes/pane-store.ts` | One layout per tab, persisted; focus and zoom are per window. `openPane`, `openThreadPane`, `closePane`, `closeOtherPanes`, `toggleZoom`, `showTabPanes`. |
-| Grid | `apps/web/src/panes/grid/pane-grid.tsx`, `pane-slot.tsx`, `pane-resizer.tsx`, `pane-switcher.tsx` | Renders main + columns, resizers in the 6px gaps, the switcher when zoomed or narrow. |
+| Grid | `apps/web/src/panes/grid/pane-grid.tsx`, `pane-slot.tsx`, `pane-resizer.tsx`, `use-solo-pane.ts` | Renders main + columns, resizers in the 2px gaps, one card when zoomed or narrow. |
 | Frame | `apps/web/src/panes/frame/pane-surface.tsx`, `pane-header.tsx`, `pane-menu.tsx` | Card, header (back, forward, title, menu, close), header drag handle. |
 | Drag | `apps/web/src/panes/drag/*` | MP2·B insertion line and chip. |
 | Opening | `use-open-thread.ts`, `open-elsewhere.tsx`, `link-menu.tsx` | Thread pane, right-click items, the global link menu. |
@@ -31,15 +31,15 @@ Decisions the boards carry:
 
 | Element | Value |
 |---|---|
-| Cards | `panel` fill `#131314`, 12px radius, 1px `border` hairline (`#FFFFFF14`), 1px outer `#0000004D`. Header dividers one step quieter, `#FFFFFF0F` (`border-subtle`). 6px between cards. (MP11) |
+| Cards | `panel` fill, 6px radius (`rounded-pane`), 1px `border` hairline, 1px outer `#0000004D`. Pane headers are 44px with a 4px top inset and no divider; scrolled messages fade out under them over 44px (v3a2 · 12, `9EW6-1`). 2px between cards. |
 | Main weight | 1.4 against 1 for each pane (MP1: 460 vs 330). |
 | Minimums | Main 360px, pane 280px wide, 160px tall in a stack. |
 | Cap | Main plus 3 panes (`MAX_PANES`). At the cap, or when another 280px column can't fit, Open in new pane is disabled and a drag shows "3 panes max" and drops nothing. |
-| Focus | The focused card's hairline steps up to foreground at 20% (`#FFFFFF33` dark). ⌥⌘← / ⌥⌘→ move focus. |
+| Focus | The focused card's hairline steps up to foreground at 17% (`#FFFFFF2B` dark). ⌥⌘← / ⌥⌘→ move focus. |
 | Resizers | Hidden until hover (`line-strong`); while dragging, brand at 60% (`#1200FF99`), like the Activity divider. |
 | Close | The panes left in a column, and the columns left in the grid, scale back up to fill the space. |
-| Zoom (MP4) | ⌘⇧↵ fills the grid with the focused pane; the switcher shows the others and "Restore layout ⌘⇧↵". |
-| Narrow (MP7) | Below 1180px, or whenever the open columns no longer fit side by side, one pane shows at a time behind the switcher. |
+| Zoom (MP4) | ⌘⇧↵ fills the grid with the focused pane. Its header gains a "2 of 3" pane picker and "Restore ⌘⇧↵" before the pane menu (v3a2 · 10, `9EAR-1`). |
+| Narrow (MP7) | Below 1180px, or whenever the open columns no longer fit side by side, one pane shows at a time; the same header picker switches panes. |
 
 ## Opening
 

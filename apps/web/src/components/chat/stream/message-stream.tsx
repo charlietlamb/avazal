@@ -157,9 +157,10 @@ export function MessageStream({
     return () => clearInterval(timer);
   }, [backfilling]);
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col [timeline-scope:--stream-scroll]">
+      <div aria-hidden className="header-fade" data-header-fade="" />
       <div
-        className="data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+        className="data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scroll-timeline:--stream-scroll_y] [scrollbar-gutter:stable]"
         onScroll={() => {
           stick.onScroll();
           line.track();

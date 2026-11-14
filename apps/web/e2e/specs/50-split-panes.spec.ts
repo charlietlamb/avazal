@@ -422,7 +422,8 @@ test("narrow windows show one pane behind a switcher", async ({ page }) => {
   await expect(pane(page, "eng")).toBeVisible();
   await expect(mainCard(page)).toBeHidden();
   await pause(page);
-  await switcher.getByRole("button", { name: "design" }).click();
+  await switcher.getByRole("button", { name: "Panes" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "design" }).click();
   await expect(mainCard(page)).toBeVisible();
   await expect(pane(page, "eng")).toBeHidden();
   await pause(page);

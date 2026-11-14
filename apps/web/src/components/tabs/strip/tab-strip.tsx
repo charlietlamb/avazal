@@ -99,7 +99,7 @@ export function TabStrip({
   return (
     <nav
       aria-label="Open tabs"
-      className="flex min-w-0 shrink-0 items-center gap-1.5"
+      className="flex min-w-0 shrink-0 items-center gap-1"
       onClickCapture={(event) => {
         const tab =
           event.target instanceof Element
@@ -123,7 +123,7 @@ export function TabStrip({
       }
     >
       {tabs.length > 0 || extra !== null ? (
-        <ul className="flex min-w-0 items-center gap-1.5">
+        <ul className="flex min-w-0 items-center gap-1">
           {tabs.map((tab, index) => {
             const view = viewOf(tab);
             return (
