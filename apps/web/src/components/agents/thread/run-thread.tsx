@@ -1,11 +1,26 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { Divider } from "@avazal/ui/components/divider/divider";
 import { ArrowDownIcon } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ThreadPart } from "@/components/agents/thread/thread-part";
 
 const AWAY_PX = 120;
+
+const useNewFrom = (count: number, away: boolean) => {
+  const [newFrom, setNewFrom] = useState<number | null>(null);
+  const seen = useRef(count);
+  useEffect(() => {
+    if (seen.current === count) {
+      return;
+    }
+    const from = seen.current;
+    seen.current = count;
+    setNewFrom((current) => (away ? (current ?? from) : null));
+  }, [count, away]);
+  return newFrom;
+};
 
 export function RunThread({
   run,
@@ -16,6 +31,7 @@ export function RunThread({
 }) {
   const log = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
+  const newFrom = useNewFrom(transcript.parts.length, away);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
@@ -27,12 +43,16 @@ export function RunThread({
       >
         <div className="mx-auto mb-auto flex w-full max-w-150 flex-col gap-4 px-4 py-6">
           {transcript.parts.map((part, index) => (
-            <ThreadPart
-              index={index}
-              key={`${part._tag}:${part.id}`}
-              parts={transcript.parts}
-              run={run}
-            />
+            <Fragment key={`${part._tag}:${part.id}`}>
+              {index === newFrom ? (
+                <Divider className="px-0" data-new-line="" variant="strong">
+                  <Divider.Rule />
+                  <Divider.Label>New</Divider.Label>
+                  <Divider.Rule />
+                </Divider>
+              ) : null}
+              <ThreadPart index={index} parts={transcript.parts} run={run} />
+            </Fragment>
           ))}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Stream } from "effect";
-import type { Harness, HarnessClient, Requester } from "../harness";
+import type { Framed, Harness, HarnessClient, Requester } from "../harness";
 import { harnessError, unlessHidden } from "../harness-error";
 import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
@@ -36,30 +36,48 @@ const memberOf = (api: VendorHttp, requester: Requester) =>
 const threadPath = (threadId: string) =>
   `/threads/${encodeURIComponent(threadId)}`;
 
-const askOf = (api: VendorHttp, threadId: string) =>
+const askOf = (thread: CapyThread): readonly Framed[] =>
+  Option.fromNullable(thread.ask).pipe(
+    Option.filter((ask) => ask.kind === "conversation" && ask.text !== null),
+    Option.match({
+      onNone: () => [],
+      onSome: (ask) => [
+        {
+          event: {
+            _tag: "Asked" as const,
+            questionId: ask.key,
+            text: ask.text ?? "",
+            options: [],
+          },
+          key: `q:${ask.key}`,
+          cursor: Option.none(),
+        },
+      ],
+    })
+  );
+
+const usageOf = (thread: CapyThread): readonly Framed[] => {
+  const credits = thread.usage?.totalCredits;
+  const costUsd =
+    typeof credits === "number" && Number.isFinite(credits) ? credits : null;
+  const model = thread.lastModelId ?? null;
+  return model === null && costUsd === null
+    ? []
+    : [
+        {
+          event: { _tag: "Usage", model, costUsd },
+          key: `usage:${model}:${costUsd}`,
+          cursor: Option.none(),
+        },
+      ];
+};
+
+const threadFrames = (api: VendorHttp, threadId: string, asking: boolean) =>
   api.json(HttpClientRequest.get(threadPath(threadId)), CapyThread).pipe(
-    Effect.map((thread) =>
-      Option.fromNullable(thread.ask).pipe(
-        Option.filter(
-          (ask) => ask.kind === "conversation" && ask.text !== null
-        ),
-        Option.match({
-          onNone: () => [],
-          onSome: (ask) => [
-            {
-              event: {
-                _tag: "Asked" as const,
-                questionId: ask.key,
-                text: ask.text ?? "",
-                options: [],
-              },
-              key: `q:${ask.key}`,
-              cursor: Option.none(),
-            },
-          ],
-        })
-      )
-    ),
+    Effect.map((thread) => [
+      ...(asking ? askOf(thread) : []),
+      ...usageOf(thread),
+    ]),
     Effect.orElseSucceed(() => [])
   );
 
@@ -134,10 +152,16 @@ const capyClient = (api: VendorHttp): HarnessClient => {
       }).pipe(
         Stream.flatMap((framed) =>
           framed.event?._tag === "StateChanged" &&
-          framed.event.state === "needs_input"
+          framed.event.state !== "working"
             ? Stream.concat(
                 Stream.make(framed),
-                Stream.fromIterableEffect(askOf(api, threadId))
+                Stream.fromIterableEffect(
+                  threadFrames(
+                    api,
+                    threadId,
+                    framed.event.state === "needs_input"
+                  )
+                )
               )
             : Stream.make(framed)
         )

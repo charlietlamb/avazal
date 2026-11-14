@@ -76,7 +76,49 @@ for (const theme of ["light", "dark"] as const) {
     ]);
     await expect(log).not.toContainText("```");
     await expect(log).not.toContainText("> The invoice");
+    await expect(page.locator("[data-usage]")).toHaveText(
+      "$0.01 · Claude Opus 5.5"
+    );
+    await expect(page.getByRole("button", { name: "Add context" })).toHaveCount(
+      0
+    );
     await page.screenshot({ path: info.outputPath(`done-${theme}.png`) });
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    const file = log.locator('[data-file-path="~/.capy/work/poem.py"]');
+    await expect(file).toHaveText("poem.py");
+    await file.click();
+    await expect(file).toHaveAccessibleName("Copied ~/.capy/work/poem.py");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "~/.capy/work/poem.py"
+    );
+  });
+
+  test(`streaming: replies that land while scrolled up sit under a New line · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.clock.install();
+    await page.clock.pauseAt(new Date());
+    await open(page, "streaming", theme);
+    await page.setViewportSize({ width: 1440, height: 240 });
+    const log = page.getByRole("log");
+    const toEnd = page.getByRole("button", { name: "Scroll to end" });
+    const line = log.locator("[data-new-line]");
+    await page.clock.runFor(3000);
+    await log.hover();
+    await page.mouse.wheel(0, -2000);
+    await expect(toEnd).toBeVisible();
+    await expect(line).toHaveCount(0);
+    await page.clock.runFor(3000);
+    await toEnd.click();
+    await expect(line).toBeVisible();
+    await expect(log.locator("[data-new-line] + *")).toContainText(
+      "Both tests pass."
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await line.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath(`new-line-${theme}.png`) });
   });
 
   test(`scrolled up, Scroll to end returns to the latest reply · ${theme}`, async ({

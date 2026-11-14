@@ -2,10 +2,9 @@ import { deliveriesOf, HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { isFinal, type RunState } from "@avazal/schema/agents/runs/events";
 import type { Delivery } from "@avazal/schema/agents/runs/harness";
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { ArrowUpIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowUpIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
 import { composerPlaceholder } from "@/agents/run-format";
 import { useRunActions } from "@/agents/use-run-actions";
@@ -69,16 +68,7 @@ export function RunComposer({
             />
           )}
         </form.Field>
-        <div className="flex h-9 items-center gap-1 px-1.5">
-          <IconButton
-            aria-label="Add context"
-            disabled
-            look="bare-xs"
-            type="button"
-          >
-            <PlusIcon />
-          </IconButton>
-          <span className="flex-1" />
+        <div className="flex h-9 items-center justify-end gap-1 px-1.5">
           <form.Field name="delivery">
             {(field) => (
               <DeliveryMenu

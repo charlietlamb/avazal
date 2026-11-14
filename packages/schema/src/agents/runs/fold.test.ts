@@ -196,6 +196,20 @@ describe("fold", () => {
     expect(output.isWellFormed()).toBe(true);
   });
 
+  test("usage keeps the last known model and cost, even after the run ends", () => {
+    const transcript = run([
+      ask,
+      { _tag: "Usage", model: "claude-opus-5-5", costUsd: 0.01 },
+      { _tag: "StateChanged", state: "done" },
+      { _tag: "Usage", model: null, costUsd: 0.03 },
+    ]);
+    expect(transcript.usage).toEqual({
+      model: "claude-opus-5-5",
+      costUsd: 0.03,
+    });
+    expect(transcript.parts.map((part) => part._tag)).toEqual(["User"]);
+  });
+
   test("summaryLine falls back to the state label", () => {
     expect(summaryLine(emptyTranscript)).toBe("Queued");
   });

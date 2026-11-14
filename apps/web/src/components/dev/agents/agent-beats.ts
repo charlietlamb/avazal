@@ -166,6 +166,7 @@ export const DONE_BEATS: readonly Beat[] = [
       text: '```python\nimport random\nrandom.seed(42)\nsubjects = ["the invoice", "a webhook", "the ledger", "my balance"]\nverbs = ["drifts", "waits", "hums", "resets"]\nplaces = ["past midnight", "in Stripe\'s grey hall", "beneath the cron", "where meters fall"]\nlines = [f"{random.choice(subjects).capitalize()} {random.choice(verbs)} {random.choice(places)}," for _ in range(3)]\nlines.append("and Autumn tracks it all.")\nprint("\\n".join(lines))\n```',
     },
   ],
+  [25, { _tag: "Usage", model: "claude-opus-5-5", costUsd: 0.012 }],
   [25, { _tag: "StateChanged", state: "done" }],
 ];
 

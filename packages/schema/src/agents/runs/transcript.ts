@@ -67,12 +67,18 @@ export type TranscriptPart =
   | QuestionPart
   | PullRequestPart;
 
+export interface RunUsage {
+  readonly costUsd: number | null;
+  readonly model: string | null;
+}
+
 export interface Transcript {
   readonly lastSeq: number;
   readonly parts: readonly TranscriptPart[];
   readonly startedAt: Date | null;
   readonly state: RunState;
   readonly updatedAt: Date | null;
+  readonly usage: RunUsage;
 }
 
 export const emptyTranscript: Transcript = {
@@ -81,4 +87,5 @@ export const emptyTranscript: Transcript = {
   lastSeq: 0,
   startedAt: null,
   updatedAt: null,
+  usage: { model: null, costUsd: null },
 };
