@@ -41,27 +41,34 @@ const PILL = 0.4;
 const STACK_EDGE = 0.25;
 /* Dropping just past the outer cards still lands in a new edge column. */
 const EDGE_SLACK = 32;
-/* Half the gap between cards, where the line sits outside the outer cards. */
-const HALF_GAP = 1;
+/* Where the new seam will be: the gap between two cards, or the middle of the
+   one card that splits to make room. */
+const seamAt = (
+  before: readonly [number, number] | undefined,
+  after: readonly [number, number] | undefined
+) => {
+  if (before !== undefined && after !== undefined) {
+    return (before[1] + after[0]) / 2;
+  }
+  const [start, end] = before ?? after ?? [0, 0];
+  return (start + end) / 2;
+};
+
+const pillAlong = (start: number, end: number) => ({
+  at: start + ((end - start) * (1 - PILL)) / 2,
+  length: (end - start) * PILL,
+});
 
 const columnLine = (geometry: GridGeometry, index: number): DropLine => {
   const { columns, grid } = geometry;
   const before = columns[index - 1]?.box;
   const after = columns[index]?.box;
-  let x = grid.left;
-  if (before !== undefined && after !== undefined) {
-    x = (before.right + after.left) / 2;
-  } else if (before !== undefined) {
-    x = before.right + HALF_GAP;
-  } else if (after !== undefined) {
-    x = after.left - HALF_GAP;
-  }
-  return {
-    x: x - LINE / 2,
-    y: grid.top + ((grid.bottom - grid.top) * (1 - PILL)) / 2,
-    width: LINE,
-    height: (grid.bottom - grid.top) * PILL,
-  };
+  const x = seamAt(
+    before && [before.left, before.right],
+    after && [after.left, after.right]
+  );
+  const { at, length } = pillAlong(grid.top, grid.bottom);
+  return { x: x - LINE / 2, y: at, width: LINE, height: length };
 };
 
 const stackLine = (
@@ -70,19 +77,12 @@ const stackLine = (
 ): DropLine => {
   const above = column.panes[row - 1]?.box;
   const below = column.panes[row]?.box;
-  let y = column.box.top;
-  if (above !== undefined && below !== undefined) {
-    y = (above.bottom + below.top) / 2 - LINE / 2;
-  } else if (above !== undefined) {
-    y = above.bottom - LINE;
-  }
-  return {
-    x:
-      column.box.left + ((column.box.right - column.box.left) * (1 - PILL)) / 2,
-    y,
-    width: (column.box.right - column.box.left) * PILL,
-    height: LINE,
-  };
+  const y = seamAt(
+    above && [above.top, above.bottom],
+    below && [below.top, below.bottom]
+  );
+  const { at, length } = pillAlong(column.box.left, column.box.right);
+  return { x: at, y: y - LINE / 2, width: length, height: LINE };
 };
 
 const atColumn = (geometry: GridGeometry, index: number): GridHit => ({

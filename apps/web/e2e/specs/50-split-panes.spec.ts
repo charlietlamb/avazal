@@ -166,7 +166,9 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   });
   await expect(dropLine(page)).toHaveAttribute("data-pane-drop-line", "column");
   const line = await lineBox(page);
-  expect(line.x).toBeGreaterThan((await right(pane(page, "eng"))) - 4);
+  expect(
+    Math.abs(line.x + line.width / 2 - ((eng?.x ?? 0) + (eng?.width ?? 0) / 2))
+  ).toBeLessThan(2);
   await finishDrag(page);
   expect(await titles(page)).toEqual(["eng", "general"]);
   expect(page.url()).toBe(mainUrl);
