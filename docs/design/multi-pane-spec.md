@@ -24,7 +24,7 @@ Decisions the boards carry:
 | Store | `apps/web/src/panes/pane-store.ts` | One layout per tab, persisted; focus and zoom are per window. `openPane`, `openThreadPane`, `closePane`, `closeOtherPanes`, `toggleZoom`, `showTabPanes`. |
 | Grid | `apps/web/src/panes/grid/pane-grid.tsx`, `pane-slot.tsx`, `pane-resizer.tsx`, `use-solo-pane.ts` | Renders main + columns, resizers in the 2px gaps, one card when zoomed or narrow. |
 | Frame | `apps/web/src/panes/frame/pane-surface.tsx`, `pane-header.tsx`, `pane-menu.tsx` | Card, header (back, forward, title, menu, close), header drag handle. |
-| Drag | `apps/web/src/panes/drag/*` | Landing zone and chip (v3a2 · 13, `9FD9-1`). |
+| Drag | `apps/web/src/panes/drag/*` | Short pill and chip (v3a2 · 13 · E, `9FD9-1`). |
 | Opening | `use-open-thread.ts`, `open-elsewhere.tsx`, `link-menu.tsx` | Thread pane, right-click items, the global link menu. |
 
 ## Grid (MP1)
@@ -50,7 +50,7 @@ Decisions the boards carry:
 | Thread in the Activity preview | Same thread pane; Activity keeps its list and preview. | MP9 |
 | Right-click a link | Open in new tab, Open in new pane. Text fields, the tab strip and rows with their own menus keep theirs. | MP10 |
 | ⌥Click a sidebar or tab-strip link | Opens a new pane at the far right. | MP10 |
-| Drag a tab, sidebar link or pane header into the grid | Landing zone (v3a2 · 13, `9FD9-1`, replaces the MP2·B insertion line): a frosted ghost card (`panel` at 75%, 4px backdrop blur, 1px `line-strong` ring, 6px radius), inset 4px, over the half of the card the new pane will take (left or right half for a new column, top or bottom half for a stack split). It glides between targets over 150ms. Over the tab strip it is a ghost tab after the last tab. Every card, the main one included, has the same zones: top and bottom quarter stack above or below it, left and right half add a column on that side; 32px past the outer cards adds an edge column. With no width for another column, only stack splits are offered. Esc cancels. A background tab **moves**: its tab closes. The tab on screen is copied, since the grid belongs to it. The tab menu reads "Move to a new pane" for background tabs. | MP2·B |
+| Drag a tab, sidebar link or pane header into the grid | Short pill (v3a2 · 13 · E, `9FD9-1`, replaces the MP2·B full-length line): a 3px `ink` pill on the gap where the pane lands, 40% of the gap's length and centred on the pointer (kept inside the gap), gliding between targets over 150ms. Vertical for a new column, horizontal for a stack split. Every card, the main one included, has the same zones: top and bottom quarter stack above or below it, left and right half add a column on that side; 32px past the outer cards adds an edge column. With no width for another column, only stack splits are offered. Esc cancels. A background tab **moves**: its tab closes. The tab on screen is copied, since the grid belongs to it. The tab menu reads "Move to a new pane" for background tabs. | MP2·B |
 | Drag a pane header onto the tab strip | A brand insertion line after the last tab; letting go closes the pane and opens it as its own tab. The pane menu's **Move to new tab** does the same. | MP12 |
 | ⌘W | Closes the focused split pane; closes the tab only when the main view has focus. | MP6 |
 | ⌘[ / ⌘] | Back and forward in the focused pane's own history. | MP6 |

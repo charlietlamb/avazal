@@ -17,7 +17,7 @@ export interface GridGeometry {
   readonly grid: Box;
 }
 
-export interface DropZone {
+export interface DropLine {
   readonly height: number;
   readonly width: number;
   readonly x: number;
@@ -26,37 +26,82 @@ export interface DropZone {
 
 export interface GridHit {
   readonly drop: PaneDrop;
-  readonly zone: DropZone;
+  readonly line: DropLine;
 }
 
 /* A pane or link dragged onto the tab strip opens as a tab of its own. */
 export type DropHit =
   | GridHit
-  | { readonly drop: { readonly kind: "tab" }; readonly zone: DropZone };
+  | { readonly drop: { readonly kind: "tab" }; readonly line: DropLine };
 
-type Side = "left" | "right" | "top" | "bottom";
-
-/* The landing zone sits this far inside the card it covers. */
-const INSET = 4;
+/* Paper v3a2 · 13 · E: a 3px pill on the gap where the pane will land, 40% of its length, centred on the pointer. */
+const LINE = 3;
+const PILL = 0.4;
 /* The top and bottom quarter of a card splits its column instead. */
 const STACK_EDGE = 0.25;
 /* Dropping just past the outer cards still lands in a new edge column. */
 const EDGE_SLACK = 32;
+/* Half the gap between cards, where the line sits outside the outer cards. */
+const HALF_GAP = 1;
 
-/* The half of a card the new pane will take, on the side it lands. */
-const halfOf = ({ left, top, right, bottom }: Box, side: Side): DropZone => {
-  const midX = (left + right) / 2;
-  const midY = (top + bottom) / 2;
-  const x0 = side === "right" ? midX + INSET / 2 : left + INSET;
-  const x1 = side === "left" ? midX - INSET / 2 : right - INSET;
-  const y0 = side === "bottom" ? midY + INSET / 2 : top + INSET;
-  const y1 = side === "top" ? midY - INSET / 2 : bottom - INSET;
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+/* Where a pill of 40% of [from, to] starts when centred on `at`, kept inside the span. */
+const pillStart = (from: number, to: number, at: number) => {
+  const length = (to - from) * PILL;
+  return Math.min(Math.max(at - length / 2, from), to - length);
 };
 
-const atColumn = (index: number, beside: Box, side: Side): GridHit => ({
+const columnLine = (
+  geometry: GridGeometry,
+  index: number,
+  pointerY: number
+): DropLine => {
+  const { columns, grid } = geometry;
+  const before = columns[index - 1]?.box;
+  const after = columns[index]?.box;
+  let x = grid.left;
+  if (before !== undefined && after !== undefined) {
+    x = (before.right + after.left) / 2;
+  } else if (before !== undefined) {
+    x = before.right + HALF_GAP;
+  } else if (after !== undefined) {
+    x = after.left - HALF_GAP;
+  }
+  return {
+    x: x - LINE / 2,
+    y: pillStart(grid.top, grid.bottom, pointerY),
+    width: LINE,
+    height: (grid.bottom - grid.top) * PILL,
+  };
+};
+
+const stackLine = (
+  column: GridGeometry["columns"][number],
+  row: number,
+  pointerX: number
+): DropLine => {
+  const above = column.panes[row - 1]?.box;
+  const below = column.panes[row]?.box;
+  let y = column.box.top;
+  if (above !== undefined && below !== undefined) {
+    y = (above.bottom + below.top) / 2 - LINE / 2;
+  } else if (above !== undefined) {
+    y = above.bottom - LINE;
+  }
+  return {
+    x: pillStart(column.box.left, column.box.right, pointerX),
+    y,
+    width: (column.box.right - column.box.left) * PILL,
+    height: LINE,
+  };
+};
+
+const atColumn = (
+  geometry: GridGeometry,
+  index: number,
+  pointerY: number
+): GridHit => ({
   drop: { kind: "column", index },
-  zone: halfOf(beside, side),
+  line: columnLine(geometry, index, pointerY),
 });
 
 const inGrid = ({ grid }: GridGeometry, x: number, y: number) =>
@@ -81,38 +126,33 @@ export const dropAt = (
   const index = columns.findIndex(({ box }) => x <= box.right);
   const column = columns[index];
   if (column === undefined) {
-    const last = columns.at(-1);
-    return canColumn && last !== undefined
-      ? atColumn(columns.length, last.box, "right")
-      : null;
+    return canColumn ? atColumn(geometry, columns.length, y) : null;
   }
   if (x < column.box.left) {
-    return canColumn ? atColumn(index, column.box, "left") : null;
+    return canColumn ? atColumn(geometry, index, y) : null;
   }
   const row = column.panes.findIndex(({ box }) => y <= box.bottom);
   const at = row === -1 ? column.panes.length - 1 : row;
   const pane = column.panes[at];
   if (pane === undefined) {
-    return canColumn ? atColumn(index + 1, column.box, "right") : null;
+    return canColumn ? atColumn(geometry, index + 1, y) : null;
   }
   const ry = (y - pane.box.top) / (pane.box.bottom - pane.box.top);
   if (canStack && (y < pane.box.top || ry < STACK_EDGE)) {
     return {
       drop: { kind: "stack", column: column.id, index: at },
-      zone: halfOf(pane.box, "top"),
+      line: stackLine(column, at, x),
     };
   }
   if (canStack && ry > 1 - STACK_EDGE) {
     return {
       drop: { kind: "stack", column: column.id, index: at + 1 },
-      zone: halfOf(pane.box, "bottom"),
+      line: stackLine(column, at + 1, x),
     };
   }
   if (!canColumn) {
     return null;
   }
   const middle = (column.box.left + column.box.right) / 2;
-  return x < middle
-    ? atColumn(index, column.box, "left")
-    : atColumn(index + 1, column.box, "right");
+  return atColumn(geometry, x < middle ? index : index + 1, y);
 };

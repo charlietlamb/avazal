@@ -8,7 +8,7 @@ import {
   sourceAt,
 } from "@/panes/drag/drag-source";
 import { measureGrid } from "@/panes/drag/grid-geometry";
-import { tabZoneAt } from "@/panes/drag/tab-target";
+import { tabLineAt } from "@/panes/drag/tab-target";
 import { movePaneToTab, openInNewTab } from "@/panes/open-in-new-tab";
 import { type DropHit, dropAt } from "@/panes/pane-drop";
 import {
@@ -38,13 +38,13 @@ const becomesTab = (source: DragSource) =>
   source.kind === "open" ? source.tab === undefined : source.pane !== MAIN_PANE;
 
 const track = (source: DragSource, x: number, y: number): PaneDragState => {
-  const tab = becomesTab(source) ? tabZoneAt(x, y) : null;
+  const tab = becomesTab(source) ? tabLineAt(x, y) : null;
   if (tab !== null) {
     return {
       source,
       x,
       y,
-      hit: { drop: { kind: "tab" }, zone: tab },
+      hit: { drop: { kind: "tab" }, line: tab },
       room: "open",
     };
   }

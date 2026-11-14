@@ -1,10 +1,10 @@
-import type { DropZone } from "@/panes/pane-drop";
+import type { DropLine } from "@/panes/pane-drop";
 
-const GHOST_WIDTH = 120;
-const INSET = 6;
+const LINE = 3;
+const INSET = 8;
 
 /* Over the tab strip a dragged pane or link becomes a tab of its own, after the last tab. */
-export const tabZoneAt = (x: number, y: number): DropZone | null => {
+export const tabLineAt = (x: number, y: number): DropLine | null => {
   const strip = document.querySelector("[data-tab-strip]");
   if (strip === null) {
     return null;
@@ -16,13 +16,11 @@ export const tabZoneAt = (x: number, y: number): DropZone | null => {
   const last = [...strip.querySelectorAll("[data-tab-id]")]
     .at(-1)
     ?.getBoundingClientRect();
-  const top = last?.top ?? box.top + INSET;
-  const bottom = last?.bottom ?? box.bottom - INSET;
-  const left = last === undefined ? box.left + INSET : last.right + 4;
+  const at = last === undefined ? box.left + INSET : last.right + 3;
   return {
-    x: left,
-    y: top,
-    width: Math.min(GHOST_WIDTH, box.right - left),
-    height: bottom - top,
+    x: at - LINE / 2,
+    y: box.top + INSET,
+    width: LINE,
+    height: box.height - INSET * 2,
   };
 };
