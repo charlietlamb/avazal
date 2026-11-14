@@ -146,7 +146,7 @@ export const DONE_BEATS: readonly Beat[] = [
     {
       _tag: "TextDone",
       partId: "t1",
-      text: "The sync fetches each row on its own. Batching with `fetchMany` cuts it from 3.2s to 0.4s.",
+      text: "The sync fetches each row on its own. Batching with `fetchMany` cuts it from **3.2s to 0.4s**:\n\n```ts\nconst rows = await db.fetchMany(ids);\n```\n\n> 3.2s before, 0.4s after\n> on 10k rows\n\n- Batches of 500\n- One query per batch",
     },
   ],
   [121, { _tag: "StateChanged", state: "done" }],

@@ -295,7 +295,7 @@ test("a keyless agent's Slack thread is mirrored and follow-ups go back to Slack
   const followUp = `also update the empty state ${RUN}`;
   const field = page.getByLabel("Message the agent");
   await field.fill(followUp);
-  await field.press("ControlOrMeta+Enter");
+  await field.press("Enter");
   await expect(page.getByText(followUp).first()).toBeVisible();
   await expect
     .poll(mentions, { timeout: LINK_TIMEOUT_MS })
