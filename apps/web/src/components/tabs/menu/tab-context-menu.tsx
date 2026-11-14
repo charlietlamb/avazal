@@ -78,7 +78,7 @@ export function TabContextMenu({
             openTabInPane(
               tab.id,
               href(tab),
-              splitDrop(paneLayout(), MAIN_PANE, side) ?? undefined
+              splitDrop(paneLayout(), MAIN_PANE, side)
             )
           }
         />

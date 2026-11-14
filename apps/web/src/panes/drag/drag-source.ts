@@ -63,8 +63,8 @@ export const sourceAt = (
 
 export const openSource = (
   source: DragSource & { kind: "open" },
-  drop?: PaneDrop
+  at: PaneDrop | Element | null
 ) =>
   source.tab === undefined
-    ? openPane(source.href, drop)
-    : openTabInPane(source.tab, source.href, drop);
+    ? openPane(source.href, at)
+    : openTabInPane(source.tab, source.href, at);

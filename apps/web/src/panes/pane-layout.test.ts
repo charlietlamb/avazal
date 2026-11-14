@@ -7,9 +7,12 @@ import {
   isFull,
   MAIN_COLUMN,
   MAIN_PANE,
+  moveBeside,
   movePane,
+  openDrop,
   type Pane,
   type PaneLayout,
+  pinPane,
   removePane,
   roomFor,
   sameShape,
@@ -109,6 +112,33 @@ describe("pane layout", () => {
       )
     ).toEqual([[MAIN_PANE, "x"]]);
     expect(splitDrop(layout, "missing", "right")).toBeNull();
+  });
+
+  test("a pane opens beside the card it came from, else at the right edge", () => {
+    const layout = build(["a"], ["b"]);
+    expect(shape(insertPane(layout, pane("x"), openDrop(layout, "a")))).toEqual(
+      [[MAIN_PANE], ["a"], ["x"], ["b"]]
+    );
+    expect(
+      shape(insertPane(layout, pane("x"), openDrop(layout, MAIN_PANE)))
+    ).toEqual([[MAIN_PANE], ["x"], ["a"], ["b"]]);
+    expect(
+      shape(insertPane(layout, pane("x"), openDrop(layout, null)))
+    ).toEqual([[MAIN_PANE], ["a"], ["b"], ["x"]]);
+  });
+
+  test("a reused pane follows the card it came from unless pinned", () => {
+    const layout = build(["a"], ["b"], ["t"]);
+    expect(shape(moveBeside(layout, "t", "a"))).toEqual([
+      [MAIN_PANE],
+      ["a"],
+      ["t"],
+      ["b"],
+    ]);
+    expect(moveBeside(layout, "t", "b")).toBe(layout);
+    expect(moveBeside(layout, "t", null)).toBe(layout);
+    const pinned = pinPane(layout, "t");
+    expect(moveBeside(pinned, "t", "a")).toBe(pinned);
   });
 
   test("the pane left after a close fills its column", () => {

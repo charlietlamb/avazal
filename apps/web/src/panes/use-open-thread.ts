@@ -10,7 +10,7 @@ export const opensThread = (view: ChatView) =>
    so the caller navigates and the thread opens inside the card as before. */
 export function useOpenThread() {
   const router = useRouter();
-  return (view: ChatView) => {
+  return (view: ChatView, origin: Element | null = document.activeElement) => {
     if (!opensThread(view)) {
       return false;
     }
@@ -18,6 +18,6 @@ export function useOpenThread() {
       to: ".",
       search: patchChatSearch(view),
     } as Parameters<typeof router.buildLocation>[0]);
-    return openThreadPane(href) !== null;
+    return openThreadPane(href, origin) !== null;
   };
 }

@@ -189,7 +189,7 @@ export function PaneDrag() {
       event.stopPropagation();
       const source = sourceAt(event.target, true);
       if (source?.kind === "open") {
-        openSource(source);
+        openSource(source, link);
       }
     };
     const key = (event: KeyboardEvent) => {

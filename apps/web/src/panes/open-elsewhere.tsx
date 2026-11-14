@@ -38,7 +38,13 @@ function Item({
 }
 
 /* Right-click on a place: keep where you are and open it beside or behind. */
-export function OpenElsewhereItems({ href }: { readonly href: string }) {
+export function OpenElsewhereItems({
+  href,
+  origin = null,
+}: {
+  readonly href: string;
+  readonly origin?: Element | null;
+}) {
   const room = usePaneRoom(usePaneLayout());
   return (
     <>
@@ -48,7 +54,7 @@ export function OpenElsewhereItems({ href }: { readonly href: string }) {
       <Item
         disabled={room !== "open"}
         icon={<PaneGlyph />}
-        onClick={() => openPane(href)}
+        onClick={() => openPane(href, origin)}
         shortcut="⌥Click"
       >
         Open in new pane

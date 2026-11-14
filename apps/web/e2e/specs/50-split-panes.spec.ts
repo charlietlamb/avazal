@@ -463,6 +463,45 @@ test("threads open in one pane on the right that the next thread reuses", async 
   await pause(page, 1500);
 });
 
+test("a thread opens beside the channel it came from and stays where it is dragged", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await altOpen(page, "eng");
+  const eng = pane(page, "eng");
+  const thread = panes(page).filter({ has: threadPane(page) });
+
+  await message(mainCard(page), "Northwind signed page is live")
+    .getByRole("link", { name: "3 replies" })
+    .click();
+  await expect(threadPane(page)).toContainText(LOOKS_GOOD);
+  await pause(page);
+  expect(await right(thread)).toBeLessThanOrEqual(
+    ((await eng.boundingBox())?.x ?? 0) + 1
+  );
+  await page.screenshot({ path: test.info().outputPath("thread-beside.png") });
+
+  const engBox = await eng.boundingBox();
+  await startDrag(page, await center(thread.locator("[data-pane-drag]")), {
+    x: (engBox?.x ?? 0) + (engBox?.width ?? 0) - 30,
+    y: (engBox?.y ?? 0) + (engBox?.height ?? 0) / 2,
+  });
+  await finishDrag(page);
+  expect(await right(eng)).toBeLessThanOrEqual(
+    ((await thread.boundingBox())?.x ?? 0) + 1
+  );
+
+  const notes = message(mainCard(page), "Call notes attached");
+  await notes.hover();
+  await notes.getByRole("link", { name: "Reply to thread" }).click();
+  await expect(threadPane(page)).not.toContainText(LOOKS_GOOD);
+  await pause(page);
+  expect(await right(eng)).toBeLessThanOrEqual(
+    ((await thread.boundingBox())?.x ?? 0) + 1
+  );
+  await page.screenshot({ path: test.info().outputPath("thread-pinned.png") });
+});
+
 test("a thread from the Activity preview opens beside Activity", async ({
   page,
 }) => {

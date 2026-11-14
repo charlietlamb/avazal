@@ -7,6 +7,7 @@ import { OpenElsewhereItems } from "@/panes/open-elsewhere";
 
 interface Spot {
   readonly href: string;
+  readonly link: HTMLAnchorElement;
   readonly x: number;
   readonly y: number;
 }
@@ -31,6 +32,7 @@ const spotAt = (event: MouseEvent): Spot | null => {
   }
   return {
     href: `${link.pathname}${link.search}${link.hash}`,
+    link,
     x: event.clientX,
     y: event.clientY,
   };
@@ -70,7 +72,9 @@ export function LinkMenu() {
         className="w-60"
         data-design="link-menu"
       >
-        {spot === null ? null : <OpenElsewhereItems href={spot.href} />}
+        {spot === null ? null : (
+          <OpenElsewhereItems href={spot.href} origin={spot.link} />
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
