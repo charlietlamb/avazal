@@ -1,6 +1,6 @@
 import type { DropLine } from "@/panes/pane-drop";
 
-const LINE = 4;
+const LINE = 3;
 const INSET = 8;
 
 /* Over the tab strip a dragged pane or link becomes a tab of its own, after the last tab. */

@@ -34,8 +34,9 @@ export type DropHit =
   | GridHit
   | { readonly drop: { readonly kind: "tab" }; readonly line: DropLine };
 
-/* Paper MP2·B: a 4px line centred on the 2px gap where the pane will land. */
-const LINE = 4;
+/* Paper v3a2 · 13 · E: a 3px pill centred on the gap where the pane will land, 40% of its length. */
+const LINE = 3;
+const PILL = 0.4;
 /* The top and bottom quarter of a card splits its column instead. */
 const STACK_EDGE = 0.25;
 /* Dropping just past the outer cards still lands in a new edge column. */
@@ -43,24 +44,26 @@ const EDGE_SLACK = 32;
 /* Half the gap between cards, where the line sits outside the outer cards. */
 const HALF_GAP = 1;
 
+/* The middle of the gap the pane drops into; past an outer card, the gutter beside it. */
+const seamAt = (before: number | undefined, after: number | undefined) => {
+  if (before !== undefined && after !== undefined) {
+    return (before + after) / 2;
+  }
+  return before === undefined ? (after ?? 0) - HALF_GAP : before + HALF_GAP;
+};
+
+const pillAlong = (start: number, end: number) => ({
+  at: start + ((end - start) * (1 - PILL)) / 2,
+  length: (end - start) * PILL,
+});
+
 const columnLine = (geometry: GridGeometry, index: number): DropLine => {
   const { columns, grid } = geometry;
   const before = columns[index - 1]?.box;
   const after = columns[index]?.box;
-  let x = grid.left;
-  if (before !== undefined && after !== undefined) {
-    x = (before.right + after.left) / 2;
-  } else if (before !== undefined) {
-    x = before.right + HALF_GAP;
-  } else if (after !== undefined) {
-    x = after.left - HALF_GAP;
-  }
-  return {
-    x: x - LINE / 2,
-    y: grid.top,
-    width: LINE,
-    height: grid.bottom - grid.top,
-  };
+  const x = seamAt(before?.right, after?.left);
+  const { at, length } = pillAlong(grid.top, grid.bottom);
+  return { x: x - LINE / 2, y: at, width: LINE, height: length };
 };
 
 const stackLine = (
@@ -69,18 +72,9 @@ const stackLine = (
 ): DropLine => {
   const above = column.panes[row - 1]?.box;
   const below = column.panes[row]?.box;
-  let y = column.box.top;
-  if (above !== undefined && below !== undefined) {
-    y = (above.bottom + below.top) / 2 - LINE / 2;
-  } else if (above !== undefined) {
-    y = above.bottom - LINE;
-  }
-  return {
-    x: column.box.left,
-    y,
-    width: column.box.right - column.box.left,
-    height: LINE,
-  };
+  const y = seamAt(above?.bottom, below?.top);
+  const { at, length } = pillAlong(column.box.left, column.box.right);
+  return { x: at, y: y - LINE / 2, width: length, height: LINE };
 };
 
 const atColumn = (geometry: GridGeometry, index: number): GridHit => ({
