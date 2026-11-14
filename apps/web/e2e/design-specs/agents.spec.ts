@@ -65,15 +65,34 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByPlaceholder("This run has finished")).toBeVisible();
     const log = page.getByRole("log");
     await expect(log.locator("[data-code-block]")).toContainText(
-      "const rows = await db.fetchMany(ids);"
+      'lines.append("and Autumn tracks it all.")'
     );
-    await expect(log.locator("blockquote")).toContainText("on 10k rows");
+    await expect(log.locator("blockquote")).toContainText(
+      "and Autumn tracks it all."
+    );
     await expect(log.getByRole("listitem")).toHaveText([
-      "Batches of 500",
-      "One query per batch",
+      "Four lines, one seed",
+      "No dependencies",
     ]);
     await expect(log).not.toContainText("```");
+    await expect(log).not.toContainText("> The invoice");
     await page.screenshot({ path: info.outputPath(`done-${theme}.png`) });
+  });
+
+  test(`scrolled up, Scroll to end returns to the latest reply · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "done", theme);
+    await page.setViewportSize({ width: 1440, height: 520 });
+    const toEnd = page.getByRole("button", { name: "Scroll to end" });
+    await expect(toEnd).toHaveCount(0);
+    await page.getByRole("log").hover();
+    await page.mouse.wheel(0, -2000);
+    await expect(toEnd).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`scrolled-${theme}.png`) });
+    await toEnd.click();
+    await expect(toEnd).toHaveCount(0);
+    await expect(page.getByText("print(")).toBeInViewport();
   });
 
   test(`composer: Enter sends, Shift+Enter adds a line · ${theme}`, async ({
