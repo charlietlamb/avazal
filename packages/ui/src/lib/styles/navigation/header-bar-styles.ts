@@ -10,7 +10,7 @@ export const HEADER_BAR_SIZE = {
     title: "font-semibold text-ink text-title leading-5",
   },
   pane: {
-    root: "h-11 gap-1.5 pr-2.5 pl-4.5",
+    root: "h-10 gap-1.5 pr-2.5 pl-4",
     title: "min-w-0 truncate font-semibold text-ink text-label leading-5",
   },
 } as const;
