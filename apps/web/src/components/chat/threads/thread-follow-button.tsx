@@ -1,11 +1,11 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   useSetFollowing,
   useSlackSession,
 } from "@/chat/channels/use-slack-actions";
-import { BellIcon, BellOffIcon } from "@/components/chat/chat-icons";
 
 function SessionFollowButton({
   conversation,
@@ -20,10 +20,15 @@ function SessionFollowButton({
 }) {
   const { follow } = useSetFollowing(session);
   return (
-    <IconButton
-      aria-label={following ? "Stop following thread" : "Follow thread"}
+    <button
       aria-pressed={following}
-      className="[&_svg]:size-3.5"
+      className={cn(
+        "flex h-6 shrink-0 items-center gap-1.5 rounded-xs px-1 font-medium text-xs leading-4 outline-none transition-surface",
+        following
+          ? "text-ink-secondary hover:text-ink"
+          : "text-ink-muted hover:text-ink-secondary",
+        FOCUS_RING
+      )}
       onClick={() =>
         follow({
           conversationId: conversation.id,
@@ -32,11 +37,17 @@ function SessionFollowButton({
           following: !following,
         })
       }
-      size="lg"
-      variant="toolbar"
+      title={following ? "Stop following thread" : "Follow thread"}
+      type="button"
     >
-      {following ? <BellIcon /> : <BellOffIcon />}
-    </IconButton>
+      {following ? (
+        <span
+          aria-hidden="true"
+          className="size-1.5 rounded-full bg-presence"
+        />
+      ) : null}
+      {following ? "Following" : "Follow"}
+    </button>
   );
 }
 

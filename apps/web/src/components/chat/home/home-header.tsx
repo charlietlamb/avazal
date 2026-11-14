@@ -9,11 +9,13 @@ import { usePaneHeaderClaim } from "@/panes/pane-context";
 export function HomeHeader({
   icon: Icon,
   title,
+  note,
   tabs,
   children,
 }: {
   readonly icon: Icon;
   readonly title: string;
+  readonly note?: ReactNode;
   readonly tabs?: ReactNode;
   readonly children?: ReactNode;
 }) {
@@ -21,19 +23,24 @@ export function HomeHeader({
   return (
     <>
       <HeaderBar
-        className={cn("gap-2", tabs && "border-b-0", pane !== null && PANE_BAR)}
+        className={cn(
+          "gap-1.5",
+          tabs && "border-b-0",
+          pane !== null && PANE_BAR
+        )}
         data-pane-drag={pane ?? undefined}
         size="pane"
       >
         {pane === null ? null : <PaneNav />}
         <Icon
           aria-hidden="true"
-          className="size-4.5 shrink-0 text-icon"
-          weight="bold"
+          className="size-3.5 shrink-0 text-ink-secondary"
+          weight="regular"
         />
-        <HeaderBar.Title className="mr-auto text-title" data-pane-title="">
-          {title}
-        </HeaderBar.Title>
+        <HeaderBar.Title data-pane-title="">{title}</HeaderBar.Title>
+        <span className="min-w-0 flex-1 truncate pl-0.5 text-ink-muted text-label tabular-nums leading-5">
+          {note}
+        </span>
         {children}
         {pane === null ? null : <PaneControls id={pane} />}
       </HeaderBar>

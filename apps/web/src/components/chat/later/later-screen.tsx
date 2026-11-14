@@ -1,12 +1,7 @@
 import type { LaterKey, LaterState } from "@avazal/schema/chat/messages/saved";
 import { List } from "@avazal/ui/components/list/list";
-import {
-  ArchiveIcon,
-  BookmarkSimpleIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { BookmarkSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { queryFailure } from "@/chat/data/query-failure";
@@ -26,12 +21,6 @@ import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LaterRow } from "@/components/chat/later/later-row";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-
-const TAB_ICONS: Record<LaterState, Icon> = {
-  in_progress: ClockIcon,
-  archived: ArchiveIcon,
-  completed: CheckCircleIcon,
-};
 
 const keyOf = (item: LaterKey): LaterKey => ({
   conversationId: item.conversationId,
@@ -89,6 +78,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
     <HomeScreen>
       <HomeHeader
         icon={BookmarkSimpleIcon}
+        note={loading ? null : plural(items.length, "item")}
         tabs={
           <HomeTabBar
             aside={
@@ -102,7 +92,6 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
               <HomeTab
                 active={tab.state === state}
                 count={countOf(tab)}
-                icon={TAB_ICONS[tab.state]}
                 key={tab.state}
                 to={{ kind: "later", state: tab.state }}
               >

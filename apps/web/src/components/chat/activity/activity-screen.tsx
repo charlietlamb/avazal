@@ -97,21 +97,18 @@ export function ActivityScreen({
         tabs={
           <ActivityTabs
             active={tab}
-            aside={
-              inPane ? null : (
-                <MarkReadButton
-                  icon={ChecksIcon}
-                  label="Mark all read"
-                  onClick={actions.markAllRead}
-                  shortcut="⇧E"
-                />
-              )
-            }
             countOf={(shown) => tabCount(shown, rows, scope)}
           />
         }
         title="Activity"
-      />
+      >
+        <MarkReadButton
+          icon={ChecksIcon}
+          label="Mark all read"
+          onClick={actions.markAllRead}
+          shortcut="⇧E"
+        />
+      </HomeHeader>
       {groups.length === 0 && !loading ? (
         <HomeBody>
           <ListEmpty
