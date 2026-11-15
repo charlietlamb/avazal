@@ -98,6 +98,7 @@ export function ThreadList({
         className={cn("px-1.5 transition-opacity", pending && "opacity-60")}
         data-pending={pending || undefined}
         data-view={pending ? undefined : viewKey}
+        key={pending ? "pending" : viewKey}
         ref={list}
         style={padding}
       >

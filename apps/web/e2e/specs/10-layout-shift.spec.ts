@@ -14,7 +14,7 @@ import { emailFrame, serveRemoteImages, type Tab, threadRow } from "../support";
 import { holdRequests } from "../transitions";
 
 const MORE_MESSAGES = /more messages/;
-const UPDATES_LIST = /\/v1\/mail\/threads\?tab=updates/;
+const OTHER_LIST = /\/v1\/mail\/threads\?tab=other/;
 const THREAD_DETAIL = /\/v1\/mail\/threads\/[^/?]+$/;
 const THREAD_ACTION = /\/v1\/mail\/threads\/[^/?]+\/actions$/;
 const OPENS_TAB = { opensTab: true } as const;
@@ -72,15 +72,15 @@ test("the landing page does not shift", async ({ browser }) => {
 test("switching to a tab that is still loading keeps the list in place", async ({
   page,
 }) => {
-  const release = await holdRequests(page, UPDATES_LIST);
+  const release = await holdRequests(page, OTHER_LIST);
   await page.goto("/inbox?tab=needs_reply");
   await expect(listOf(page, "needs_reply")).toBeVisible();
   await expectNoShift(page, "cold tab switch", async () => {
-    await syntheticClick(tabLink(page, "Updates"));
+    await syntheticClick(tabLink(page, "Other"));
     await expect(page.locator("ul[data-pending]")).toBeVisible();
     await expect(page.locator("[data-skeleton]")).toHaveCount(0);
     release();
-    await expect(listOf(page, "updates")).toBeVisible();
+    await expect(listOf(page, "other")).toBeVisible();
   });
 });
 
@@ -92,8 +92,8 @@ test("switching between visited tabs neither shifts nor shows a skeleton", async
   await settle(page);
   await takeSkeletons(page);
   for (const [label, tab] of [
-    ["Updates", "updates"],
     ["Other", "other"],
+    ["Updates", "updates"],
     ["Needs reply", "needs_reply"],
   ] as const) {
     await expectNoShift(page, `switch to ${label}`, async () => {
