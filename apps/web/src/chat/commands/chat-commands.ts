@@ -1,23 +1,19 @@
 import type { MenuCommand } from "@avazal/schema/desktop/desktop";
-import { type KeyInput, keyToken } from "@avazal/ui/lib/keyboard/key-chord";
 import type { ChatView } from "@/chat/view/chat-view";
-import {
-  acceleratorOf,
-  type KeyGroup,
-  keysFor,
-  menuCommandOf,
-} from "@/mail/commands/keymap";
+import { keysOf } from "@/keyboard/keyboard-store";
+import { appMenuCommands, menuCommand } from "@/keyboard/menu-commands";
+import type { ShortcutId } from "@/keyboard/shortcuts";
 
 interface ChatCommand {
-  readonly desktopKeys?: string;
-  readonly group: KeyGroup;
+  readonly group: string;
+  readonly keysFrom?: ShortcutId;
   readonly label: string;
   readonly view?: ChatView;
 }
 
 const CHAT_COMMANDS = {
   "chat.closeTab": {
-    desktopKeys: "mod+w",
+    keysFrom: "tabs.close",
     label: "Close tab",
     group: "Navigate",
   },
@@ -52,14 +48,9 @@ const CHAT_COMMANDS = {
     view: { kind: "search", query: "", type: "all" },
   },
   "chat.newMessage": {
-    desktopKeys: "mod+n",
+    keysFrom: "chat.newMessage",
     label: "New message",
     group: "Compose",
-  },
-  "settings.open": {
-    desktopKeys: keysFor("settings.open"),
-    label: "Settings",
-    group: "App",
   },
 } as const satisfies Record<string, ChatCommand>;
 
@@ -67,7 +58,7 @@ export type ChatCommandId = keyof typeof CHAT_COMMANDS;
 
 const COMMANDS: Readonly<Record<ChatCommandId, ChatCommand>> = CHAT_COMMANDS;
 
-const ENTRIES = Object.entries(COMMANDS) as [ChatCommandId, ChatCommand][];
+const IDS = Object.keys(COMMANDS) as ChatCommandId[];
 
 export const isChatCommandId = (id: string): id is ChatCommandId =>
   id in CHAT_COMMANDS;
@@ -77,21 +68,15 @@ export const chatCommandView = (id: ChatCommandId): ChatView | null =>
 
 export const chatCommandLabel = (id: ChatCommandId) => COMMANDS[id].label;
 
-export const chatDesktopCommand = (input: KeyInput): ChatCommandId | null => {
-  const token = keyToken(input);
-  return (
-    ENTRIES.find(([, command]) => command.desktopKeys === token)?.[0] ?? null
-  );
-};
-
 export const chatMenuCommands = (): readonly MenuCommand[] => [
-  ...ENTRIES.map(([id, command]) => ({
-    id,
-    label: command.label,
-    group: command.group,
-    ...(command.desktopKeys
-      ? { accelerator: acceleratorOf(command.desktopKeys) }
-      : {}),
-  })),
-  menuCommandOf("sidebar.toggle"),
+  ...IDS.map((id) => {
+    const { group, keysFrom, label } = COMMANDS[id];
+    return menuCommand(
+      id,
+      label,
+      group,
+      keysFrom ? keysOf(keysFrom, true) : []
+    );
+  }),
+  ...appMenuCommands(),
 ];

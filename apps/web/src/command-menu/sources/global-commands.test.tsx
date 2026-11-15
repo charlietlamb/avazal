@@ -4,57 +4,48 @@ import {
   globalCommandGroups,
 } from "@/command-menu/sources/global-commands";
 
-const rows = (desktop: boolean) => {
-  const visited: GlobalPath[] = [];
-  const groups = globalCommandGroups({
-    desktop,
-    go: (to) => visited.push(to),
+const groups = (go: (to: GlobalPath) => void = () => undefined) =>
+  globalCommandGroups({
+    go,
     mod: "⌘",
+    openShortcuts: () => undefined,
     selectTheme: () => undefined,
     toggleTheme: () => undefined,
-  });
-  const items = groups.flatMap((entry) => entry.items);
-  for (const item of items.slice(0, 6)) {
-    item.onSelect();
-  }
-  return {
-    visited,
-    rows: items.slice(0, 7).map((item) => [item.label, item.hint]),
-  };
-};
+  }).flatMap((entry) => entry.items);
 
 describe("globalCommandGroups", () => {
-  test("follows the rail and shows command 1 to 5 on desktop", () => {
-    expect(rows(true)).toEqual({
-      visited: ["/chat", "/calendar", "/", "/files", "/agents", "/settings"],
-      rows: [
-        ["Go to Slack", "⌘1"],
-        ["Go to Calendar", "⌘2"],
-        ["Go to Email", "⌘3"],
-        ["Go to Files", "⌘4"],
-        ["Go to Agents", "⌘5"],
-        ["Settings", "⌘,"],
-        ["Toggle theme", "T"],
-      ],
-    });
-  });
-
-  test("leaves the space hints off on the web", () => {
-    expect(rows(false).rows.slice(0, 3)).toEqual([
-      ["Go to Slack", null],
-      ["Go to Calendar", null],
-      ["Go to Email", null],
+  test("follows the rail and shows each command's current keys", () => {
+    const visited: GlobalPath[] = [];
+    const items = groups((to) => visited.push(to));
+    for (const item of items.slice(0, 6)) {
+      item.onSelect();
+    }
+    expect(visited).toEqual([
+      "/chat",
+      "/calendar",
+      "/",
+      "/files",
+      "/agents",
+      "/settings",
+    ]);
+    expect(items.slice(0, 7).map((item) => [item.label, item.hint])).toEqual([
+      ["Go to Slack", "G C"],
+      ["Go to Calendar", "G L"],
+      ["Go to Email", "G M"],
+      ["Go to Files", "G F"],
+      ["Go to Agents", "G A"],
+      ["Settings", "⌘,"],
+      ["Toggle theme", "⇧T"],
     ]);
   });
 
+  test("offers the shortcuts sheet everywhere", () => {
+    expect(groups().find((item) => item.key === "help.toggle")?.label).toBe(
+      "Keyboard shortcuts"
+    );
+  });
+
   test("jumps to every settings section", () => {
-    const items = globalCommandGroups({
-      desktop: false,
-      go: () => undefined,
-      mod: "Ctrl",
-      selectTheme: () => undefined,
-      toggleTheme: () => undefined,
-    }).flatMap((entry) => entry.items);
-    expect(items.map((item) => item.label)).toContain("Manage labels");
+    expect(groups().map((item) => item.label)).toContain("Manage labels");
   });
 });

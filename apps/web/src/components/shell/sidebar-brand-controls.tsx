@@ -1,16 +1,15 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { toggleCommandMenu } from "@/command-menu/command-menu-state";
 import { SearchIcon } from "@/components/icons/app-icons";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AccountTitleMenu } from "@/components/shell/account/account-title-menu";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
-import { useRunCommand } from "@/mail/commands/use-run-command";
 
 export function SidebarBrandControls({
   user,
 }: {
   readonly user: SidebarUserInfo | null;
 }) {
-  const run = useRunCommand();
   return (
     <>
       <AccountTitleMenu user={user} />
@@ -19,7 +18,7 @@ export function SidebarBrandControls({
           aria-label="Search and commands"
           className="text-icon"
           look="mail"
-          onClick={() => run("menu.toggle")}
+          onClick={toggleCommandMenu}
         >
           <SearchIcon />
         </IconButton>

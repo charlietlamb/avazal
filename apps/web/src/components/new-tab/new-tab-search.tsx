@@ -1,4 +1,4 @@
-import { Kbd } from "@avazal/ui/components/kbd";
+import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useEffect, useRef, useState } from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
@@ -13,6 +13,7 @@ import { MenuSearchGlyph } from "@/components/shell/command-menu/command-menu-gl
 import { CommandMenuResults } from "@/components/shell/command-menu/command-menu-results";
 import { CommandMenuTabs } from "@/components/shell/command-menu/command-menu-tabs";
 import { useCommandMenu } from "@/components/shell/command-menu/use-command-menu";
+import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 
 const HINTS: readonly CommandMenuHint[] = [
   { keys: "↑↓", label: "Move" },
@@ -27,6 +28,7 @@ export function NewTabSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [app, setApp] = useState<CommandMenuApp>("all");
+  const [menuKeys] = useFirstKeysOf(["menu.toggle"]);
   const close = () => {
     setOpen(false);
     setQuery("");
@@ -100,7 +102,9 @@ export function NewTabSearch() {
         onValueChange={menu.changeQuery}
         placeholder={COMMAND_MENU_PLACEHOLDER}
         ref={input}
-        trailing={<Kbd>{open ? "esc" : "⌘K"}</Kbd>}
+        trailing={
+          open ? <Kbd>esc</Kbd> : menuKeys && <KbdChord keys={menuKeys} />
+        }
         value={query}
         wrapperClassName="h-11 rounded-[10px] border-0 bg-alpha-4 pr-2.5 pl-3.5 shadow-[inset_0_0_0_1px_var(--color-alpha-8)] focus-within:shadow-[inset_0_0_0_1px_var(--color-ring-line)]"
       />

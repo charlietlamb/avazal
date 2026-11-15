@@ -6,7 +6,7 @@ import {
   type GlobalPath,
   globalCommandGroups,
 } from "@/command-menu/sources/global-commands";
-import { desktop } from "@/lib/desktop/desktop";
+import { toggleShortcutsSheet } from "@/keyboard/shortcuts-sheet-state";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 
 export function useGlobalCommandSource() {
@@ -20,9 +20,9 @@ export function useGlobalCommandSource() {
     scope: "global",
     build: () =>
       globalCommandGroups({
-        desktop: desktop !== null,
         go,
         mod,
+        openShortcuts: toggleShortcutsSheet,
         selectTheme: () => openCommandMenuPage("theme"),
         toggleTheme: toggle,
       }),

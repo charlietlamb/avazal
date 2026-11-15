@@ -40,9 +40,6 @@ export function useRunChatCommand({
       case "chat.newMessage":
         openNewMessage();
         return true;
-      case "settings.open":
-        navigate({ to: "/settings" }).catch(() => undefined);
-        return true;
       default:
         return false;
     }

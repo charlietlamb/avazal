@@ -3,7 +3,6 @@ import {
   CheckIcon,
   EnvelopeSimpleIcon,
   type Icon,
-  KeyboardIcon,
   PencilSimpleIcon,
   ShareFatIcon,
   SquaresFourIcon,
@@ -18,6 +17,5 @@ export const ACTION_ICONS: Record<ActionIcon, Icon> = {
   label: TagIcon,
   move: ArrowBendUpRightIcon,
   read: EnvelopeSimpleIcon,
-  shortcuts: KeyboardIcon,
   view: SquaresFourIcon,
 };

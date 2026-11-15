@@ -1,13 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { FocusTarget, KeyInput } from "@avazal/ui/lib/keyboard/key-chord";
 import {
-  bindingsByGroup,
   isOnControl,
   type KeyContext,
   menuCommands,
   resolveKey,
   runsIn,
-  shellCommandFor,
 } from "@/mail/commands/keymap";
 
 const LIST: KeyContext = {
@@ -49,9 +47,6 @@ describe("resolveKey", () => {
     ["j", LIST, "thread.next"],
     ["k", LIST, "thread.prev"],
     ["Enter", LIST, "thread.open"],
-    ["Meta+k", LIST, "menu.toggle"],
-    ["Shift+?", LIST, "help.toggle"],
-    ["Meta+,", LIST, "settings.open"],
     ["Meta+\\", THREAD, "pane.toggle"],
     ["j", THREAD, "thread.next"],
     ["h", THREAD, "tab.prev"],
@@ -70,7 +65,6 @@ describe("resolveKey", () => {
     ["Escape", COMPOSE, "compose.close"],
     ["Meta+Enter", { ...COMPOSE, sendable: true }, "draft.send"],
     ["Escape", MENU, "menu.close"],
-    ["Meta+k", MENU, "menu.toggle"],
     ["Escape", { ...LIST, helpOpen: true }, "help.close"],
   ] as const)("%s resolves to its command", (shortcut, context, expected) => {
     expect(command(shortcut, context)).toBe(expected);
@@ -89,9 +83,9 @@ describe("resolveKey", () => {
       command("Enter", control),
       command(" ", control),
       command("j", control),
-      command("Meta+k", control),
+      command("Meta+\\", control),
       command("Meta+Enter", { ...DRAFT, onControl: true }),
-    ]).toEqual(["none", "none", "thread.next", "menu.toggle", "draft.send"]);
+    ]).toEqual(["none", "none", "thread.next", "pane.toggle", "draft.send"]);
   });
 
   test("Escape in the reply leaves the editor before it closes the thread", () => {
@@ -99,10 +93,6 @@ describe("resolveKey", () => {
       command("Escape", { ...THREAD, typing: true }),
       command("Escape", THREAD),
     ]).toEqual(["draft.leave", "thread.close"]);
-  });
-
-  test("ctrl counts as the mod key", () => {
-    expect(command("Control+k", LIST)).toBe("menu.toggle");
   });
 
   test("send passes through when there is nothing to send", () => {
@@ -281,55 +271,11 @@ describe("isOnControl", () => {
   });
 });
 
-describe("bindingsByGroup", () => {
-  test("lists the read state shortcuts in the thread group of the shortcuts sheet", () => {
+describe("app-wide keys", () => {
+  test("Mail leaves the command menu, shortcuts sheet and settings to the app", () => {
     expect(
-      bindingsByGroup("Thread").map((binding) => [binding.label, binding.keys])
-    ).toEqual([
-      ["Mark done", "e"],
-      ["Mark as read", "shift+i"],
-      ["Mark as unread", "shift+u"],
-      ["Reply or edit draft", "r"],
-      ["Leave the reply", "escape"],
-      ["Forward", "f"],
-    ]);
-  });
-
-  test("reads the compose group in registry order", () => {
-    expect(
-      bindingsByGroup("Compose").map((binding) => [binding.label, binding.keys])
-    ).toEqual([
-      ["Close compose", "escape"],
-      ["Compose", "c"],
-      ["Send", "mod+enter"],
-      ["Schedule", "s"],
-      ["Discard draft", "mod+backspace"],
-      ["Fill the next gap", "tab"],
-      ["Send now", "mod+enter"],
-      ["Reschedule", "s"],
-      ["Cancel send", "mod+backspace"],
-      ["Undo send", "z"],
-    ]);
-  });
-});
-
-describe("shell commands", () => {
-  test("⌘B and Ctrl+B toggle the sidebar on every space", () => {
-    expect(shellCommandFor(press("Meta+b"))).toBe("sidebar.toggle");
-    expect(shellCommandFor(press("Control+b"))).toBe("sidebar.toggle");
-    expect(shellCommandFor(press("Meta+B"))).toBe("sidebar.toggle");
-    expect(shellCommandFor(press("b"))).toBeNull();
-    expect(shellCommandFor(press("Meta+Shift+b"))).toBeNull();
-    expect(shellCommandFor(press("Meta+k"))).toBeNull();
-  });
-
-  test("space keymaps leave ⌘B to the shell, even while typing", () => {
-    expect(resolveKey(press("Meta+b"), LIST)).toEqual({ kind: "none" });
-    expect(resolveKey(press("Meta+b"), COMPOSE)).toEqual({ kind: "none" });
-    expect(resolveKey(press("Meta+k"), LIST)).toEqual({
-      kind: "command",
-      id: "menu.toggle",
-    });
+      ["Meta+k", "Shift+?", "Meta+,", "Meta+b"].map((key) => command(key, LIST))
+    ).toEqual(["none", "none", "none", "none"]);
   });
 });
 

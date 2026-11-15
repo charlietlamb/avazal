@@ -2,11 +2,12 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { KbdKeys } from "@avazal/ui/components/kbd";
 import { ReaderHeader } from "@/components/mail/reader/reader-header";
-import { keysFor } from "@/mail/commands/keymap";
+import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 import { useRunCommand } from "@/mail/commands/use-run-command";
 
 export function ComposeMissing() {
   const run = useRunCommand();
+  const composeKeys = useFirstKeysOf(["compose.open"]);
   return (
     <>
       <ReaderHeader />
@@ -20,7 +21,7 @@ export function ComposeMissing() {
         </EmptyState>
         <Button onClick={() => run("compose.open")} size="mail" variant="line">
           Compose
-          <KbdKeys keys={[keysFor("compose.open")]} />
+          <KbdKeys keys={composeKeys} />
         </Button>
       </div>
     </>

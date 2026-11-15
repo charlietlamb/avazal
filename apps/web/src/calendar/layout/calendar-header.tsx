@@ -13,6 +13,7 @@ import {
   stepDate,
 } from "@/calendar/calendar-range";
 import { CalendarViewSwitch } from "@/calendar/layout/calendar-view-switch";
+import { inOverlay, useCommandKeys } from "@/keyboard/use-command-keys";
 
 const VIEW_UNIT: Record<CalendarView, string> = {
   day: "day",
@@ -30,6 +31,21 @@ export function CalendarHeader({
   readonly today: LocalDate;
 }) {
   const unit = VIEW_UNIT[view];
+  const place = (next: CalendarPlace) => () => {
+    onPlace(next);
+    return true;
+  };
+  useCommandKeys(
+    {
+      "calendar.today": place({ view, date: today }),
+      "calendar.next": place({ view, date: stepDate(view, date, 1) }),
+      "calendar.prev": place({ view, date: stepDate(view, date, -1) }),
+      "calendar.day": place({ view: "day", date }),
+      "calendar.week": place({ view: "week", date }),
+      "calendar.month": place({ view: "month", date }),
+    },
+    { capture: true, ignore: inOverlay, stop: true }
+  );
   const calendars = useQuery(calendarsQuery());
   return (
     <HeaderBar size="lg">

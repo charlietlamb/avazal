@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { keysOf } from "@/keyboard/keyboard-store";
 import { footerHints, type ReaderMode } from "@/mail/reader/reader-hints";
 
 const thread = (
@@ -15,7 +16,10 @@ const thread = (
 const read = (mode: ReaderMode) => {
   const hints = footerHints(mode);
   const line = (side: typeof hints.start) =>
-    side.map((hint) => `${hint.keys.join(" ")} ${hint.label}`);
+    side.map(
+      (hint) =>
+        `${hint.shortcuts.map((id) => keysOf(id)[0]).join(" ")} ${hint.label}`
+    );
   return [line(hints.start), line(hints.end)];
 };
 

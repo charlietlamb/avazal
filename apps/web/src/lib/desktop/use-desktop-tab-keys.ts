@@ -1,11 +1,13 @@
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useRouter } from "@tanstack/react-router";
+import { useCommandKeys } from "@/keyboard/use-command-keys";
 import { desktop } from "@/lib/desktop/desktop";
 import {
-  resolveTabKey,
   runsOnWeb,
   stepIndex,
+  TAB_COMMANDS,
   type TabKeyAction,
+  tabSelectOf,
 } from "@/lib/input/tab-keys";
 import { MAIN_PANE } from "@/panes/pane-layout";
 import { closePane, focusedPane, focusedRouter } from "@/panes/pane-store";
@@ -67,10 +69,6 @@ export function useDesktopTabKeys() {
       }
       return true;
     }
-    if (action.kind === "space") {
-      router.navigate({ to: action.to }).catch(() => undefined);
-      return true;
-    }
     if (action.kind === "reopen") {
       return reopen();
     }
@@ -102,15 +100,24 @@ export function useDesktopTabKeys() {
     }
   };
 
+  const allowed = (action: TabKeyAction) =>
+    (desktop !== null || runsOnWeb(action)) && run(action);
+  const ignore = (event: KeyboardEvent) => event.defaultPrevented;
+
+  useCommandKeys(
+    Object.fromEntries(
+      Object.entries(TAB_COMMANDS).map(([id, action]) => [
+        id,
+        () => allowed(action),
+      ])
+    ),
+    { capture: true, ignore }
+  );
   useKeymap(
     (event) => {
-      const action = resolveTabKey(event);
-      return (
-        action !== null &&
-        (desktop !== null || runsOnWeb(action)) &&
-        run(action)
-      );
+      const action = tabSelectOf(event);
+      return action !== null && allowed(action);
     },
-    { capture: true, ignore: (event) => event.defaultPrevented }
+    { capture: true, ignore }
   );
 }

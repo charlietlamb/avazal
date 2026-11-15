@@ -8,11 +8,11 @@ import type {
 } from "@avazal/schema/mail/ai";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { plural } from "@avazal/ui/lib/text/plural";
-import type { CommandId } from "@/mail/commands/keymap";
+import type { ShortcutId } from "@/keyboard/shortcuts";
 import { type MailView, matchView } from "@/mail/state/mail-view";
 
 interface ReaderHint {
-  readonly commands: readonly CommandId[];
+  readonly commands: readonly ShortcutId[];
   readonly label: string;
 }
 

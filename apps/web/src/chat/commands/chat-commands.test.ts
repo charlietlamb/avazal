@@ -1,20 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
   chatCommandView,
-  chatDesktopCommand,
   chatMenuCommands,
 } from "@/chat/commands/chat-commands";
 
-const press = (key: string, metaKey = true) => ({
-  altKey: false,
-  ctrlKey: false,
-  key,
-  metaKey,
-  shiftKey: false,
-});
-
 describe("chat desktop commands", () => {
-  test("the menu offers chat's commands and the shared sidebar toggle with their accelerators", () => {
+  test("the menu offers chat's commands and the shared app commands with their accelerators", () => {
     const menu = chatMenuCommands();
     expect(
       menu.map((command) => [command.group, command.label, command.accelerator])
@@ -27,19 +18,15 @@ describe("chat desktop commands", () => {
       ["Navigate", "Later", undefined],
       ["Navigate", "Search", undefined],
       ["Compose", "New message", "CmdOrCtrl+N"],
-      ["App", "Settings", "CmdOrCtrl+,"],
+      ["App", "Command menu", "CmdOrCtrl+K"],
+      ["App", "Keyboard shortcuts", undefined],
       ["App", "Toggle sidebar", "CmdOrCtrl+B"],
+      ["App", "Settings", "CmdOrCtrl+,"],
+      ["App", "Toggle theme", undefined],
     ]);
-  });
-
-  test("⌘W, ⌘N and ⌘, are chat's; plain letters and reserved keys are not", () => {
-    expect(chatDesktopCommand(press("w"))).toBe("chat.closeTab");
-    expect(chatDesktopCommand(press("n"))).toBe("chat.newMessage");
-    expect(chatDesktopCommand(press(","))).toBe("settings.open");
-    expect(chatDesktopCommand(press("w", false))).toBeNull();
-    expect(chatDesktopCommand(press("t"))).toBeNull();
-    expect(chatDesktopCommand(press("1"))).toBeNull();
-    expect(chatDesktopCommand(press("["))).toBeNull();
+    expect(
+      menu.filter((command) => command.hint).map((command) => command.hint)
+    ).toEqual(["?", "⇧ T"]);
   });
 
   test("Go commands open their chat view", () => {

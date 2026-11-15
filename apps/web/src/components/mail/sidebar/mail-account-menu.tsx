@@ -5,6 +5,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
@@ -15,7 +16,8 @@ import {
 } from "@/components/shell/account/account-menu-items";
 import { UserMenuHeader } from "@/components/shell/account/user-menu-header";
 import { RailAvatar } from "@/components/shell/rail/rail-avatar";
-import { useRunCommand } from "@/mail/commands/use-run-command";
+import { hintOf } from "@/keyboard/keyboard-store";
+import { toggleShortcutsSheet } from "@/keyboard/shortcuts-sheet-state";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/state/use-mail-ui";
 
 export function MailAccountMenu({
@@ -23,7 +25,7 @@ export function MailAccountMenu({
 }: {
   readonly user: SidebarUserInfo | null;
 }) {
-  const run = useRunCommand();
+  const mod = useMetaKeyLabel();
   const open = useMailUiSelect(
     (state) => state.overlay === "account" || state.overlay === "accounts"
   );
@@ -53,10 +55,12 @@ export function MailAccountMenu({
         <UserMenuHeader user={user} />
         <AccountMenuItems
           shortcuts={
-            <DropdownMenuItem onClick={() => run("help.toggle")}>
+            <DropdownMenuItem onClick={toggleShortcutsSheet}>
               <KeyboardIcon className={MENU_ICON} />
               <span className="flex-1">Keyboard shortcuts</span>
-              <DropdownMenuShortcut>?</DropdownMenuShortcut>
+              <DropdownMenuShortcut>
+                {hintOf("help.toggle", mod)}
+              </DropdownMenuShortcut>
             </DropdownMenuItem>
           }
           switcher={{

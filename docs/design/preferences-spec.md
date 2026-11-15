@@ -54,7 +54,7 @@ Paper "Charlie 2", page "Avazal themes": T0 and C0 read me, T1 to T6 and C1 to C
 | Preview | Hover or keyboard highlight paints the whole app. Nothing saves until a row is picked. Escape or clicking away restores the saved theme. |
 | Description | The Theme row shows the selected theme's credit, or "Applies everywhere in Avazal." for System, Light and Dark. |
 
-Toggle theme (rail button, `t`, command menu) moves between Light and Dark from any theme.
+Toggle theme (rail button, `⇧T`, command menu; rebindable in `keyboard-spec.md`) moves between Light and Dark from any theme.
 
 | Part | File | Rule |
 |---|---|---|

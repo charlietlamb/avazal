@@ -1,6 +1,7 @@
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   calendarEventsQuery,
@@ -77,6 +78,7 @@ export function CalendarScreen({
   user,
   view,
 }: CalendarScreenProps) {
+  const mod = useMetaKeyLabel();
   const timeZone = browserTimeZone();
   const today = localToday(now, timeZone);
   const days = rangeDays(view, date);
@@ -109,6 +111,7 @@ export function CalendarScreen({
           <SettingsCommands
             commands={calendarMenuItems({
               date,
+              mod,
               onNewEvent: openNewEvent,
               onPlace,
               today,

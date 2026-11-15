@@ -1,16 +1,8 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import {
-  closeCommandMenu,
-  toggleCommandMenu,
-} from "@/command-menu/command-menu-state";
-import { useToggleTheme } from "@/lib/use-toggle-theme";
-import {
-  type CommandId,
-  isSpaceCommandId,
-  type SpaceCommandId,
-} from "@/mail/commands/keymap";
+import { closeCommandMenu } from "@/command-menu/command-menu-state";
+import { closeShortcutsSheet } from "@/keyboard/shortcuts-sheet-state";
+import type { CommandId } from "@/mail/commands/keymap";
 import { useForwardMessage } from "@/mail/compose/use-forward-message";
 import { prefetchTarget } from "@/mail/data/mail-prefetch";
 import { canAskForReply, draftView } from "@/mail/drafts/draft-view";
@@ -44,13 +36,11 @@ export function useMailCommands({
 }): (id: CommandId, via?: CommandVia) => void {
   const route = useMailRoute();
   const navigate = useMailNavigate();
-  const navigateTo = useNavigate();
   const queryClient = useQueryClient();
   const store = useMailUiStore();
   const { dispatch } = store;
   const editor = useDraftEditor();
   const cursor = () => store.getState().cursor;
-  const { toggle: toggleTheme } = useToggleTheme();
   const { act, drafts, undoSend } = useMailActions();
   const forward = useForwardMessage();
   const readerCommands = useReaderCommands();
@@ -169,12 +159,10 @@ export function useMailCommands({
     }
   };
 
-  const commands: Record<SpaceCommandId, (via?: CommandVia) => void> = {
+  const commands: Record<CommandId, (via?: CommandVia) => void> = {
     ...readerCommands,
     "menu.close": closeCommandMenu,
-    "help.close": () => dispatch({ type: "overlay", overlay: "none" }),
-    "menu.toggle": toggleCommandMenu,
-    "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
+    "help.close": closeShortcutsSheet,
     /* Esc goes back to the list in the same tab; ⌘W from the menu closes it. */
     "thread.close": (via) => {
       if (threadId !== null && pane === null) {
@@ -220,13 +208,7 @@ export function useMailCommands({
     "draft.send": () => editor.current?.send(),
     "send.undo": undoSend.run,
     "pane.toggle": () => dispatch({ type: "togglePane" }),
-    "settings.open": () => navigateTo({ to: "/settings" }),
-    "theme.toggle": toggleTheme,
   };
 
-  return (id, via) => {
-    if (isSpaceCommandId(id)) {
-      commands[id](via);
-    }
-  };
+  return (id, via) => commands[id](via);
 }

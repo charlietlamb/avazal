@@ -6,8 +6,10 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
+import { ShortcutsSheet } from "@/components/keyboard/shortcuts-sheet";
 import { Landing } from "@/components/landing/landing";
 import { AppCommandMenu } from "@/components/shell/command-menu/app-command-menu";
+import { AppKeys } from "@/keyboard/app-keys";
 import { authClient } from "@/lib/auth/auth-client";
 import { currentSession } from "@/lib/auth/get-session";
 import { useRefreshAfterLink } from "@/lib/auth/use-refresh-after-link";
@@ -62,7 +64,9 @@ function WindowLayout() {
       <PaneScopeContext value={MAIN_SCOPE}>
         <Outlet />
       </PaneScopeContext>
+      <AppKeys />
       <PaneKeys />
+      <ShortcutsSheet />
       <LinkMenu />
       <PaneDrag />
       <AppCommandMenu />
