@@ -1,7 +1,7 @@
 import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import type { NoticeReason } from "@avazal/schema/chat/notices/notice";
 
-type MessageReason = Exclude<NoticeReason, "reminder" | "mail">;
+type MessageReason = Exclude<NoticeReason, "reminder" | "mail" | "agent">;
 
 export interface NoticeFacts {
   readonly authorId: string | null;

@@ -71,7 +71,17 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await shot(page, "2b-agent-projects");
   await box.press("Enter");
   await expect(agents).toHaveCount(0);
-  await expect(page.getByText("acme/docs · posts as you")).toBeVisible();
+  const project = page.locator("[data-agent-project]");
+  await expect(project).toHaveText("acme/docs");
+  await project.click();
+  await expect(
+    projects.getByRole("option", { name: "acme/docs", selected: true })
+  ).toBeVisible();
+  await expect(agents).toHaveCount(0);
+  await shot(page, "2c-project-chip");
+  await box.press("Escape");
+  await expect(projects).toHaveCount(0);
+  await expect(project).toHaveText("acme/docs");
   await expect(box).toHaveText(prompt);
 
   await box.press("Enter");
@@ -90,6 +100,7 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
     timeout: RUN_TIMEOUT_MS,
   });
   await expect(card).toContainText("Needs you");
+  await expect(card.locator("[data-run-answer]")).toHaveText(["1Yes", "2No"]);
   await shot(page, "3-run-card");
 
   await row.hover();

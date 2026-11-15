@@ -3,6 +3,7 @@ import {
   usePaneScope,
 } from "@avazal/ui/lib/state/pane-scope";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { useRunNotices } from "@/agents/use-run-notices";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
@@ -46,6 +47,7 @@ function WindowLayout() {
   useSlackLinks();
   useDesktopBadge();
   useNotices(live.data?.user.id ?? null);
+  useRunNotices(live.data?.user.id ?? null);
   useDesktopTabKeys();
   usePrimaryInputKey();
   usePressNavigation();
