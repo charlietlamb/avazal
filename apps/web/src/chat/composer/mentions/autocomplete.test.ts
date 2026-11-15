@@ -11,11 +11,13 @@ import {
   lapsedMention,
   memberSuggestions,
   mentionPriority,
+  runSuggestions,
   type Suggestion,
   suggestionToken,
   type TriggerMatch,
 } from "@/chat/composer/mentions/autocomplete";
 import { emojiSet } from "@/chat/emoji/emoji";
+import { FIXTURE_RUNS } from "@/components/dev/agents/agent-fixtures";
 import {
   fixtureConversation,
   fixtureMembers,
@@ -45,6 +47,8 @@ const labels = (suggestions: readonly Suggestion[]) =>
         return `@${suggestion.group.handle}`;
       case "object":
         return suggestion.summary.title;
+      case "run":
+        return suggestion.run.title;
       default:
         return `:${suggestion.name}:${suggestion.custom ? "custom" : ""}`;
     }
@@ -261,6 +265,25 @@ describe("suggestions", () => {
     expect(suggestionToken({ kind: "broadcast", range: "here" })).toEqual({
       _tag: "Broadcast",
       range: "here",
+    });
+  });
+});
+
+describe("runSuggestions", () => {
+  const runs = FIXTURE_RUNS.map(({ view }) => view);
+  const titles = (query: string) => labels(runSuggestions(runs, query));
+
+  test("a bare @ offers the three most recent runs", () => {
+    expect(titles("")).toEqual(runs.slice(0, 3).map(({ title }) => title));
+  });
+
+  test("typing narrows runs by title and inserts a link to the run", () => {
+    expect(titles("billing")).toEqual(["Rename billing webhook"]);
+    const [first] = runSuggestions(runs, "billing");
+    expect(first && suggestionToken(first)).toEqual({
+      _tag: "Link",
+      url: "https://www.avazal.com/agents?run=arun_billing",
+      text: "Rename billing webhook",
     });
   });
 });
