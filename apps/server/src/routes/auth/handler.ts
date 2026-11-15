@@ -7,7 +7,7 @@ import {
 import { Option, Schema } from "effect";
 
 const OAUTH_CALLBACK_PREFIX = "/api/auth/oauth2/callback/";
-const UNKNOWN_FAILURE: ConnectFailure = "mailbox_not_created";
+const UNKNOWN_FAILURE: ConnectFailure = "setup_failed";
 
 const decodeFailureCode = Schema.decodeUnknownOption(
   Schema.parseJson(Schema.Struct({ code: Schema.String }))

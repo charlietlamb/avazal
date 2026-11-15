@@ -148,6 +148,9 @@
   --color-source-slack-yellow: #ecb22e;
   --color-source-slack-red: #e01e5a;
   --color-source-gmail: #ea4335;
+  --color-source-google-blue: #4285f4;
+  --color-source-google-green: #34a853;
+  --color-source-google-yellow: #fbbc05;
   --color-code-plain: var(--code-plain);
   --color-code-keyword: var(--code-keyword);
   --color-code-string: var(--code-string);

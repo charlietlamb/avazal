@@ -16,7 +16,7 @@ export class LinkRejected extends Data.TaggedError("LinkRejected")<{
   readonly code: ConnectFailure;
 }> {
   override get message() {
-    return `gmail link rejected: ${this.code}`;
+    return `link rejected: ${this.code}`;
   }
 }
 

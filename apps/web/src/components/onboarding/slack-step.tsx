@@ -1,0 +1,50 @@
+import { Logo } from "@avazal/ui/components/brand/logo";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useCallback } from "react";
+import { CONNECTABLE } from "@/chat/connect/provider-display";
+import { useChatConnectResult } from "@/chat/connect/use-chat-connect-result";
+import { LockIcon } from "@/components/chat/chat-icons";
+import { ProviderMark } from "@/components/chat/sources/provider-mark";
+import { OnboardingFrame } from "@/components/onboarding/onboarding-frame";
+import { OnboardingHeader } from "@/components/onboarding/onboarding-header";
+import { SignedInAs } from "@/components/onboarding/signed-in-as";
+import { startChatConnect } from "@/errors/show-error-toast";
+import { WELCOME_PATH } from "@/onboarding/welcome-search";
+
+export function SlackStep() {
+  const { error } = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const clearError = useCallback(() => {
+    navigate({ to: ".", search: {}, replace: true });
+  }, [navigate]);
+  useChatConnectResult(error, clearError, WELCOME_PATH);
+  const connect = () => startChatConnect(CONNECTABLE, WELCOME_PATH);
+  return (
+    <OnboardingFrame footer={<SignedInAs />}>
+      <OnboardingHeader
+        body="Avazal works inside your Slack workspace. Every channel, DM and thread, in one place."
+        mark={<Logo className="size-7 text-ink" />}
+        title="Connect your Slack"
+      />
+      <div className="flex w-full flex-col gap-3.5">
+        <Button
+          className="h-9 w-full justify-center"
+          onClick={connect}
+          size="mail"
+          variant="brand"
+        >
+          <ProviderMark className="size-3.5" provider={CONNECTABLE} />
+          Continue with Slack
+        </Button>
+        <p className="flex items-center gap-1.5 text-ink-faint text-xs">
+          <LockIcon className="size-3 shrink-0" />
+          Encrypted at rest. Only your team can see your messages.
+        </p>
+      </div>
+      <p className="w-full border-t pt-7 text-ink-faint text-xs">
+        Gmail and Calendar are optional. Add them any time.
+      </p>
+    </OnboardingFrame>
+  );
+}
