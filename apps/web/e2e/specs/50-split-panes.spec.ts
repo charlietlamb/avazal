@@ -99,7 +99,7 @@ const startDrag = async (page: Page, from: Point, to: Point) => {
 const finishDrag = async (page: Page) => {
   await pause(page, 500);
   await page.mouse.up();
-  await expect(page.locator("html[data-pane-settling]")).toHaveCount(0);
+  await expect(page.locator("html[data-pane-motion]")).toHaveCount(0);
   await pause(page, 700);
 };
 

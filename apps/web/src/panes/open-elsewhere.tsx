@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
 import { openInNewTab } from "@/panes/open-in-new-tab";
+import { animatePanes } from "@/panes/pane-motion";
 import { usePaneRoom } from "@/panes/pane-room";
 import { openPane, usePaneLayout } from "@/panes/pane-store";
 
@@ -54,7 +55,7 @@ export function OpenElsewhereItems({
       <Item
         disabled={room !== "open"}
         icon={<PaneGlyph />}
-        onClick={() => openPane(href, origin)}
+        onClick={() => animatePanes(() => openPane(href, origin))}
         shortcut="⌥Click"
       >
         Open in new pane
