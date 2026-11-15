@@ -64,7 +64,7 @@ export function RunHoverCard({
         ) : null}
         <Link
           className={buttonVariants({ variant: "default", size: "sm" })}
-          onClick={openRun}
+          {...openRun}
           search={{ run: summary.id }}
           to="/agents"
         >

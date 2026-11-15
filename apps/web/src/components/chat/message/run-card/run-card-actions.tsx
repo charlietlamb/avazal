@@ -47,7 +47,7 @@ export function RunCardActions({
           variant: live ? "soft" : "ghost",
           size: ACTION,
         })}
-        onClick={openRun}
+        {...openRun}
         search={{ run: run.id }}
         to="/agents"
       >

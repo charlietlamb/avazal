@@ -7,6 +7,9 @@ const RUN = Date.now().toString(36);
 const RUN_TIMEOUT_MS = 60_000;
 const PEOPLE_REPLIES = 6;
 const SHORT_VIEWPORT = { width: 1280, height: 520 };
+const FULL_VIEWPORT = { width: 1440, height: 1000 };
+const STARTED_IN = /^Started by .+ in /;
+const AGENTS_URL = /\/agents/;
 const SHOTS = process.env.E2E_SHOTS_DIR;
 
 let workspaceId = "";
@@ -101,10 +104,8 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   }
 
   await page.setViewportSize(SHORT_VIEWPORT);
-  await message(
-    pane,
-    `note ${PEOPLE_REPLIES - 1} ${RUN}`
-  ).scrollIntoViewIfNeeded();
+  await message(pane, `note 0 ${RUN}`).hover();
+  await page.mouse.wheel(0, SHORT_VIEWPORT.height * 4);
   const bar = pane.locator("[data-run-bar]");
   await expect(bar).toBeVisible();
   await shot(page, "4-pinned-bar");
@@ -114,4 +115,26 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await expect(card).toContainText("Cancelled", { timeout: RUN_TIMEOUT_MS });
   await expect(openRun(card)).toBeVisible();
   await shot(page, "5-cancelled");
+
+  await page.setViewportSize(FULL_VIEWPORT);
+  const runId = await card.getAttribute("data-run-card");
+  await box.click();
+  await box.pressSequentially(
+    `status https://www.avazal.com/agents?run=${runId} `
+  );
+  await box.press("Enter");
+  const chip = page
+    .locator(`[data-object="Run"][data-run-state="cancelled"]`)
+    .last();
+  await expect(chip).toBeVisible({ timeout: RUN_TIMEOUT_MS });
+  await chip.hover();
+  await expect(page.getByText(STARTED_IN)).toBeVisible();
+  await shot(page, "6-run-chip-hover");
+
+  await page.mouse.move(0, 0);
+  await chip.focus();
+  await page.keyboard.press("Space");
+  await expect(page).not.toHaveURL(AGENTS_URL);
+  await expect(page.getByText("Started by").first()).toBeVisible();
+  await shot(page, "7-run-chip-space");
 });

@@ -1,6 +1,7 @@
-import { POPUP_MOTION } from "@avazal/ui/lib/popup";
+import { FLOATING_SURFACE, POPUP_MOTION } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
+import type { ReactNode } from "react";
 
 export const PreviewCard = PreviewCardPrimitive.Root;
 
@@ -35,5 +36,32 @@ export function PreviewCardContent({
         />
       </PreviewCardPrimitive.Positioner>
     </PreviewCardPrimitive.Portal>
+  );
+}
+
+const HOVER_PREVIEW_DELAY_MS = 400;
+
+export function HoverPreview({
+  trigger,
+  children,
+  card,
+  className,
+}: {
+  readonly trigger: PreviewCardPrimitive.Trigger.Props["render"];
+  readonly children: ReactNode;
+  readonly card: ReactNode;
+  readonly className?: string;
+}) {
+  return (
+    <PreviewCard>
+      <PreviewCardTrigger delay={HOVER_PREVIEW_DELAY_MS} render={trigger}>
+        {children}
+      </PreviewCardTrigger>
+      <PreviewCardContent
+        className={cn(FLOATING_SURFACE, "rounded-lg", className)}
+      >
+        {card}
+      </PreviewCardContent>
+    </PreviewCard>
   );
 }

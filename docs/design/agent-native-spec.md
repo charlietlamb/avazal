@@ -64,7 +64,7 @@ The body keeps its height while the transcript loads, so the stream does not mov
 |---|---|
 | Chip | Same shape as the file and contact chips: mark, title, status glyph |
 | States | Needs you is one fill step brighter; done, failed and cancelled are grey. Status shows by glyph and fill, never colour alone |
-| Hover card | Who started it and where, the current step, Open thread and Open run |
+| Hover card | `HoverPreview`, 340px: who started it and where, the current step, Open thread and Open run. Space on the chip opens the run in a side pane |
 | Outside Avazal | A plain link with the run title |
 
 ## Data
