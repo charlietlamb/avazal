@@ -117,8 +117,8 @@ export const fixtureBackend = ({
         bound: draft.bound,
         requesterId: "usr_preview",
         lastSeq: 0,
-        createdAt: at,
-        updatedAt: at,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       };
     },
     upload: async (_workspaceId, file, name, options) => {

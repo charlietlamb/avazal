@@ -1,3 +1,4 @@
+import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import {
   PreviewCard,
@@ -11,7 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { OBJECT_PILL } from "@/objects/pill-class";
 import { RunHoverCard } from "@/objects/runs/run-hover-card";
-import { isQuietRun, RunStatusGlyph } from "@/objects/runs/run-status";
+import { RunStatusGlyph } from "@/objects/runs/run-status";
 import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
 
 const RUN_CHIP_DELAY_MS = 400;
@@ -27,7 +28,7 @@ export function RunChip({ summary }: { readonly summary: SummaryOf<"Run"> }) {
             className={cn(
               OBJECT_PILL,
               summary.state === "needs_input" && "bg-alpha-8",
-              isQuietRun(summary.state) && "text-ink-muted"
+              isFinal(summary.state) && "text-ink-muted"
             )}
             data-object={summary._tag}
             data-run-state={summary.state}

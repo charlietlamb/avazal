@@ -4,9 +4,9 @@ import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { runKeys } from "@/agents/agents-queries";
+import { recordStartFailure } from "@/agents/run-start-failures";
 import { useMessageSource } from "@/agents/use-message-source";
 import { useChatWrite } from "@/chat/composer/sending/chat-write";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 
 const withRun = (runs: readonly RunView[] | undefined, run: RunView) =>
   runs === undefined
@@ -27,17 +27,16 @@ export function useStartFromMessage() {
       })
       .then(
         (run) => {
+          recordStartFailure(message.id, null);
           queryClient.setQueryData<readonly RunView[]>(runKeys.list(), (runs) =>
             withRun(runs, run)
           );
         },
         (error: unknown) =>
-          showChatFailure(
-            `run-start:${message.id}`,
-            "Couldn't start the agent",
-            failureMessage(error),
-            () => start(pick, message)
-          )
+          recordStartFailure(message.id, {
+            reason: failureMessage(error),
+            retry: () => start(pick, message),
+          })
       );
   };
   return start;

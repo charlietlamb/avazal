@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { describeSteps, summaryLine } from "./describe";
+import { describeSteps, liveLine, summaryLine } from "./describe";
 import type { Envelope, RunEvent } from "./events";
 import { fold, foldAll } from "./fold";
 import type { AgentRunId } from "./ids";
@@ -90,6 +90,7 @@ describe("fold", () => {
     ]);
     expect(asked.state).toBe("needs_input");
     expect(summaryLine(asked)).toBe("Same person?");
+    expect(liveLine(asked)).toBe("Same person?");
     const answered = fold(asked, {
       runId,
       seq: 4,
@@ -97,6 +98,7 @@ describe("fold", () => {
       event: { _tag: "Answered", questionId: "q1", answer: "No", by: "Maya" },
     });
     const question = answered.parts.find((part) => part._tag === "Question");
+    expect(liveLine(answered)).toBe("Needs you");
     expect(question?._tag === "Question" && question.answer).toEqual({
       text: "No",
       by: "Maya",
@@ -212,5 +214,28 @@ describe("fold", () => {
 
   test("summaryLine falls back to the state label", () => {
     expect(summaryLine(emptyTranscript)).toBe("Queued");
+  });
+
+  test.each([
+    ["```python\nprint(1)\n```\n\nPrinted one.", "Printed one."],
+    ["\n```python\nprint(1)\n```", "print(1)"],
+  ])("summaryLine prefers prose outside code in %j", (text, line) => {
+    const transcript = run([
+      ask,
+      { _tag: "TextDone", partId: "t1", text },
+      { _tag: "StateChanged", state: "done" },
+    ]);
+    expect(summaryLine(transcript)).toBe(line);
+  });
+
+  test("a failed run keeps its reason and sums up with it", () => {
+    const transcript = run([
+      ask,
+      { _tag: "TextDone", partId: "t1", text: "Trying the build" },
+      { _tag: "StateChanged", state: "failed", detail: "Build failed" },
+      { _tag: "StateChanged", state: "cancelled", detail: "Too late" },
+    ]);
+    expect(transcript.reason).toBe("Build failed");
+    expect(summaryLine(transcript)).toBe("Build failed");
   });
 });

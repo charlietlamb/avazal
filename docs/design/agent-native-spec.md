@@ -1,0 +1,83 @@
+# Agent-native composer spec
+
+Source: Paper file "Charlie 2", page "Agents · native v2": G · Agent flow · final row (steps 1–5), F3 · Run in a thread, F4 · Run chips + hover card. Index: "00 · Avazal run · index", section 22 (154–158). Replaced explorations E1–E5, E1a, F1 and F2 are on "Agents · orchestration · superseded". Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code. Plan: `docs/plans/agent-native.md`.
+
+Decisions the boards carry:
+
+- Tab changes mode, Shift+Tab changes agent. Tab returns to the agent you used last.
+- The box never changes height. Agent mode swaps the Send button for the agent pill and changes the footer text.
+- The prompt posts as you, in the channel, and the run lives under it as one card.
+- Steering replies go to the agent only. They are not posted to the thread or to Slack.
+- Local runs are visible to the team, like cloud runs. The This Mac group stays hidden on the web until the desktop bridge (AO-11) lands.
+
+## Agent mode (G 1–2, index 154)
+
+| Part | Value |
+|---|---|
+| Footer, message mode | 12 / 16 `ink-subtle`, "⇥ agent mode" on the right |
+| Footer, agent mode | "Agent mode · posts as you" on the left, "⇥ message" and "⇧⇥ agent" on the right |
+| Key cap | 16px tall, 4px sides, 3px radius, 10 / 16 mono |
+| Agent pill | 24px tall, 4px radius, `selected` fill, 1px inset `border` ring |
+| Pill, agent half | 14px mark, 12 / 16 medium name, caret, 5px gap |
+| Pill, hairline | 1 × 12px `border` |
+| Pill, Start half | "Start" 12 / 16 semibold, then "↵" in mono `ink-subtle` |
+| Motion | Pill fades in over 150ms; reduced motion shows it at once |
+
+## Agent list (G 3, index 155)
+
+| Part | Value |
+|---|---|
+| Surface | `SuggestionMenu` (the mention list surface), right-aligned to the pill, opening upwards, 288px wide |
+| Group label | 11 / 14 medium `ink-subtle`: Cloud, then This Mac |
+| Row | 28px, 8px sides, 5px radius, 16px mark, 13 / 16 name |
+| Selected row | Check on the right |
+| Local row detail | Folder in mono, 11 / 14 `ink-subtle` |
+
+## Run card (G 5, F3 · 1 and 3, index 156)
+
+Under the prompt, in the channel and on the thread root.
+
+| Part | Value |
+|---|---|
+| Card | Up to 576px wide, 6px radius, `fill-card`, 1px inset `border` ring, 8px above |
+| Header | 36px, 10px sides, 8px gap: mark, name (`label` semibold), repo in mono `2xs` `ink-subtle`, status and elapsed time on the right |
+| Live body | 60px reserved: the last three steps, each 16px with 6px gaps, or the open question in medium `ink`, three lines at most |
+| Settled body | 18px, one line `ink-muted`: the result, the question or the failure reason |
+| Footer | 32px, top `border`: Stop while live, Review PR when there is a pull request, Open run |
+| Couldn't start | The same card position: "Couldn't start", the reason and Retry, which uses the same draft |
+
+The body keeps its height while the transcript loads, so the stream does not move.
+
+## Pinned bar and steering (F3 · 2, index 157)
+
+| Part | Value |
+|---|---|
+| Bar | 36px, 10px from the pane sides, 8px under the thread header, `raised`, `shadow-card`, 1px inset `border` ring, 6px radius |
+| Content | Mark, name, then the open question, the current step or the state, elapsed time, Stop and Open |
+| Shows | Only while the run is live and its card is out of view; scrolling back hides it |
+| Motion | Fades and slides 4px down over 150ms ease-out; none with reduced motion |
+| Reply box | Header "Reply to <agent>" with "⇥ people"; placeholder "Steer the run…"; ⇥ switches to replying to people |
+
+## Run chips and hover card (F4, index 158)
+
+| Part | Value |
+|---|---|
+| Chip | Same shape as the file and contact chips: mark, title, status glyph |
+| States | Needs you is one fill step brighter; done, failed and cancelled are grey. Status shows by glyph and fill, never colour alone |
+| Hover card | Who started it and where, the current step, Open thread and Open run |
+| Outside Avazal | A plain link with the run title |
+
+## Data
+
+| Board | Reads | Writes |
+|---|---|---|
+| Agent mode, agent list | `GET /v1/agents/credentials` | Last agent in local storage (`avazal:last-agent:v1`) |
+| Run card | `GET /v1/agents/runs`, `GET /v1/agents/runs/:runId/events` | `POST /v1/agents/runs` (idempotent per message and agent), `POST /v1/agents/runs/:runId/cancel` |
+| Pinned bar, steering | `GET /v1/agents/runs/:runId/events` | `POST /v1/agents/runs/:runId/messages`, `POST /v1/agents/runs/:runId/cancel` |
+| Run chips, hover card | `POST /v1/refs/resolve` (`arun` refs) | — |
+
+## Gaps
+
+- **Diff count** ("3 files · +12 −48") on the card and hover card: **Parked**. No run event carries it; it comes from the pull request once the GitHub App lands (AO-9).
+- **Segmented step bar** in the pinned bar: **Parked**. Runs do not report a planned step count.
+- **This Mac** group: hidden until AO-11.

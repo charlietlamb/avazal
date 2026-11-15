@@ -75,6 +75,7 @@ export interface RunUsage {
 export interface Transcript {
   readonly lastSeq: number;
   readonly parts: readonly TranscriptPart[];
+  readonly reason: string | null;
   readonly startedAt: Date | null;
   readonly state: RunState;
   readonly updatedAt: Date | null;
@@ -83,6 +84,7 @@ export interface Transcript {
 
 export const emptyTranscript: Transcript = {
   parts: [],
+  reason: null,
   state: "queued",
   lastSeq: 0,
   startedAt: null,

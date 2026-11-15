@@ -1,0 +1,117 @@
+import { expect, type Page, test } from "@playwright/test";
+import { openGeneral, openRun, prepareAgentChat, runCard } from "../agent-chat";
+import { composer, message, threadPane } from "../chat";
+import { disconnectSlack, SLACK_CONTROL } from "../slack";
+
+const RUN = Date.now().toString(36);
+const RUN_TIMEOUT_MS = 60_000;
+const PEOPLE_REPLIES = 6;
+const SHORT_VIEWPORT = { width: 1280, height: 520 };
+const SHOTS = process.env.E2E_SHOTS_DIR;
+
+let workspaceId = "";
+
+const shot = async (page: Page, name: string) => {
+  if (SHOTS !== undefined) {
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  }
+};
+
+test.describe.configure({ mode: "serial", timeout: 240_000 });
+
+test.beforeAll(async ({ browser }) => {
+  test.skip(
+    SLACK_CONTROL === undefined,
+    "needs the Slack fake: run with E2E_SLACK_PORT set"
+  );
+  workspaceId = await prepareAgentChat(browser);
+});
+
+test.afterAll(async ({ browser }) => {
+  if (SLACK_CONTROL !== undefined) {
+    await disconnectSlack(browser);
+  }
+});
+
+test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, which can be steered, pinned and stopped", async ({
+  page,
+}) => {
+  const box = await openGeneral(page, workspaceId);
+  const prompt = `tidy the dashboard filters? ${RUN}`;
+  await box.click();
+  await box.pressSequentially(prompt);
+  const frame = page.locator("[data-composer]").last();
+  const height = (await frame.boundingBox())?.height;
+
+  await box.press("Tab");
+  const submit = page.locator("[data-agent-submit]");
+  await expect(submit).toContainText("Scripted");
+  await expect(page.getByText("posts as you")).toBeVisible();
+  expect((await frame.boundingBox())?.height).toBe(height);
+  await shot(page, "1-agent-mode");
+
+  await box.press("Shift+Tab");
+  await expect(page.getByRole("listbox", { name: "Agents" })).toBeVisible();
+  await shot(page, "2-agent-list");
+  await box.press("Enter");
+  await expect(page.getByRole("listbox", { name: "Agents" })).toHaveCount(0);
+  await expect(box).toHaveText(prompt);
+
+  await box.press("Enter");
+  const row = page.getByRole("article").filter({ hasText: prompt }).first();
+  await expect(row).toBeVisible();
+  await expect(submit).toHaveCount(0);
+  const card = runCard(row);
+  await expect(card).toHaveCount(1, { timeout: RUN_TIMEOUT_MS });
+  await expect(card).toContainText("Read README.md", {
+    timeout: RUN_TIMEOUT_MS,
+  });
+  await expect(card).toContainText("Should I open a pull request?", {
+    timeout: RUN_TIMEOUT_MS,
+  });
+  await expect(card).toContainText("Needs you");
+  await shot(page, "3-run-card");
+
+  await row.hover();
+  await row.getByRole("link", { name: "Reply to thread" }).click();
+  const pane = threadPane(page);
+  const reply = composer(page, "Reply…");
+  await expect(
+    pane.getByText("Reply to Scripted", { exact: true })
+  ).toBeVisible();
+  await expect(pane.getByText("Steer the run…")).toBeVisible();
+  await reply.click();
+  await reply.pressSequentially("yes, open one against which branch?");
+  await reply.press("Enter");
+  await expect(reply).toHaveText("");
+  await expect(
+    pane
+      .getByRole("article")
+      .filter({ hasText: "yes, open one against which branch?" })
+  ).toHaveCount(0);
+
+  await reply.press("Tab");
+  await expect(
+    pane.getByText("Reply to Scripted", { exact: true })
+  ).toHaveCount(0);
+  for (const index of Array.from({ length: PEOPLE_REPLIES }, (_, i) => i)) {
+    await reply.pressSequentially(`note ${index} ${RUN}`);
+    await reply.press("Enter");
+    await expect(message(pane, `note ${index} ${RUN}`)).toBeVisible();
+  }
+
+  await page.setViewportSize(SHORT_VIEWPORT);
+  await message(
+    pane,
+    `note ${PEOPLE_REPLIES - 1} ${RUN}`
+  ).scrollIntoViewIfNeeded();
+  const bar = pane.locator("[data-run-bar]");
+  await expect(bar).toBeVisible();
+  await shot(page, "4-pinned-bar");
+
+  await bar.getByRole("button", { name: "Stop" }).click();
+  await expect(bar).toHaveCount(0, { timeout: RUN_TIMEOUT_MS });
+  await expect(card).toContainText("Cancelled", { timeout: RUN_TIMEOUT_MS });
+  await expect(openRun(card)).toBeVisible();
+  await shot(page, "5-cancelled");
+});

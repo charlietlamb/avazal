@@ -222,6 +222,11 @@ const stateAfter = (transcript: Transcript, event: RunEvent) => {
   return transcript.state;
 };
 
+const reasonAfter = (transcript: Transcript, event: RunEvent) =>
+  event._tag === "StateChanged" && !isFinal(transcript.state)
+    ? (event.detail ?? null)
+    : transcript.reason;
+
 const partsAfter = (transcript: Transcript, { event, at }: Envelope): Parts => {
   if (!isFinal(transcript.state)) {
     return foldParts(transcript.parts, event, at);
@@ -236,6 +241,7 @@ export const fold = (transcript: Transcript, envelope: Envelope): Transcript =>
     ? transcript
     : {
         parts: partsAfter(transcript, envelope),
+        reason: reasonAfter(transcript, envelope.event),
         state: stateAfter(transcript, envelope.event),
         lastSeq: envelope.seq,
         startedAt: transcript.startedAt ?? envelope.at,

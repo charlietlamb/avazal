@@ -1,14 +1,11 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import { elapsed, STATE_LABEL } from "@avazal/schema/agents/runs/describe";
-import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
 import { sourceLabel } from "@/agents/agent-labels";
-import { useNow } from "@/agents/use-now";
 import { validateChatSearch } from "@/chat/search/chat-search";
 import { AgentMark } from "@/components/agents/agent-mark";
-import { RunStatusGlyph } from "@/objects/runs/run-status";
+import { RunStatusLabel } from "@/objects/runs/run-status-label";
 import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
 
 const SECTION = "px-3.5 py-2.5";
@@ -18,11 +15,9 @@ export function RunHoverCard({
 }: {
   readonly summary: SummaryOf<"Run">;
 }) {
-  const now = useNow();
   const openRun = useRunLinkClick(summary.id);
   const { source } = summary;
   const label = sourceLabel(source);
-  const end = isFinal(summary.state) ? summary.updatedAt : now;
   return (
     <div className="flex flex-col divide-y divide-border text-label">
       <div className={`${SECTION} flex items-center gap-2 text-xs`}>
@@ -35,10 +30,12 @@ export function RunHoverCard({
             {summary.target}
           </span>
         )}
-        <span className="ml-auto flex shrink-0 items-center gap-1.5 text-ink-muted">
-          <RunStatusGlyph state={summary.state} />
-          {STATE_LABEL[summary.state]} · {elapsed(summary.startedAt, end)}
-        </span>
+        <RunStatusLabel
+          className="ml-auto"
+          from={summary.startedAt}
+          settledAt={summary.updatedAt}
+          state={summary.state}
+        />
       </div>
       <div className={`${SECTION} flex flex-col gap-1`}>
         <p className="font-semibold text-ink">{summary.title}</p>

@@ -29,6 +29,7 @@ import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const IGNORE = () => undefined;
+const STEER_PLACEHOLDER = "Steer the run…";
 
 const refusedSlashCommand = (content: RichText) => {
   const command = slashCommandOf(content);
@@ -125,7 +126,7 @@ export function useConversationComposerSetup({
       deliver(submission);
       return "sent";
     },
-    placeholder,
+    placeholder: agent.steer === undefined ? placeholder : STEER_PLACEHOLDER,
     seed: ownSeed,
   });
   useLayoutEffect(() => {
