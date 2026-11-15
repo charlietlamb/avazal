@@ -45,7 +45,7 @@ The same key in two spaces is not a conflict (`E` in Mail and Chat, `T` in Chat 
 
 ## Shortcuts sheet (152)
 
-`?` toggles a `SidePanel` from every space; also "Keyboard shortcuts" in `⌘K` and the account menu. The current space's section comes first. Focus starts in the filter, `/` returns to it; it filters by name and key text. Rows show the user's keys; commands that are off are left out. Footer "Customize shortcuts" opens Settings, Keyboard.
+`?` toggles a `SidePanel` from every space; also "Keyboard shortcuts" in `⌘K` and the account menu. The current space's section comes first. Focus starts in the filter, `/` returns to it; it filters by name and key text. Rows show the user's keys in muted ink at 28px; commands that are off are left out. Section names stick to the top while scrolling and a hairline separates sections. Sequences are two key tiles with no "then" (screen readers still hear it). No match reads "No shortcuts match". Footer "Customize shortcuts", in muted ink, opens Settings, Keyboard.
 
 ## Composition
 
