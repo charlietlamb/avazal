@@ -14,15 +14,15 @@ export function useThreadImport(
   const thread = useQuery({
     queryKey: chatKeys.threadImport(conversationId, rootId),
     queryFn:
-      importer === null || conversationId === null || rootId === null
+      conversationId === null || rootId === null
         ? skipToken
         : async () => {
-            await importer.thread(conversationId, rootId);
+            await importer?.thread(conversationId, rootId);
             refetch();
             return true;
           },
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
-  return thread.isFetching;
+  return importer !== null && thread.isFetching;
 }

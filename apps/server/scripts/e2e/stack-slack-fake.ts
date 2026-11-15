@@ -57,6 +57,7 @@ interface MediaRequest {
   readonly name: string;
   readonly path: string;
   readonly text?: string;
+  readonly threadTs?: string;
   readonly thumb?: {
     readonly height: number;
     readonly kind: "image" | "video";
@@ -64,6 +65,7 @@ interface MediaRequest {
     readonly width: number;
   };
   readonly tiny?: string;
+  readonly ts?: string;
   readonly user: string;
   readonly width: number;
 }
@@ -156,9 +158,13 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     const input = (await request.json()) as MediaRequest;
     const bytes = await Bun.file(input.path).arrayBuffer();
     const thumb = input.thumb;
+    const backdated = input.ts !== undefined;
+    await run(fake.setAutoEvents(!backdated));
     const shared = await run(
       fake.shareMedia(fake.baseUrl, {
         bytes,
+        ...(input.threadTs === undefined ? {} : { threadTs: input.threadTs }),
+        ...(input.ts === undefined ? {} : { ts: input.ts }),
         channel: input.channel,
         mimeType: input.mimeType,
         name: input.name,
@@ -180,7 +186,12 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
             }),
       })
     );
+    await run(fake.setAutoEvents(true));
     return { channel: shared.channel, fileId: shared.fileId, ts: shared.ts };
+  },
+  "POST /user": async ({ fake, request, run }) => {
+    const input = (await request.json()) as Parameters<typeof fake.addUser>[0];
+    return run(fake.addUser(input));
   },
   "POST /canvas": async ({ fake, request, run }) => {
     const input = (await request.json()) as FakeCanvasInput;

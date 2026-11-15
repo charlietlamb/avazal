@@ -2,6 +2,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
+import { useThreadPrefetch } from "@/chat/channels/use-thread-prefetch";
 import { replyStamp } from "@/chat/chat-time";
 import { memberSpeaker } from "@/chat/directory/chat-directory";
 import { ThreadSummaryAgents } from "@/components/chat/agent-status/thread-summary-agents";
@@ -27,6 +28,8 @@ export function ThreadSummaryBar({
 }) {
   const { members, now } = useChatDirectory();
   const replies = thread?.replyCount ?? 0;
+  const rootId = thread?.rootId ?? message.id;
+  const warm = useThreadPrefetch(message.conversationId, rootId);
   const lastReply =
     thread?.latestReplyAt == null
       ? null
@@ -34,10 +37,12 @@ export function ThreadSummaryBar({
   return (
     <ChatLink
       className="group/thread -ml-1 flex h-5.5 w-full shrink-0 items-center gap-2 rounded-md pr-2 pl-1 outline-none hover:bg-alpha-4 hover:ring-1 hover:ring-border hover:ring-inset focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset"
+      onFocus={warm}
+      onPointerEnter={warm}
       to={{
         kind: "conversation",
         conversationId: message.conversationId,
-        threadId: thread?.rootId ?? message.id,
+        threadId: rootId,
       }}
     >
       {replies === 0 ? null : (

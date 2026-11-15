@@ -210,6 +210,9 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
       "/v1/chat/conversations/:conversationId/messages/:messageId/replies"
     )
       .setPath(MessagePath)
+      .setUrlParams(
+        Schema.Struct({ warm: Schema.optional(Schema.BooleanFromString) })
+      )
       .addSuccess(ThreadPage)
       .addError(HttpApiError.NotFound)
   )

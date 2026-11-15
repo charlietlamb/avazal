@@ -127,7 +127,7 @@ export const postMessage = (
     type: "message",
     ts,
     text: input.text,
-    team: workspace.team.id,
+    team: workspace.users.get(input.user)?.team_id ?? workspace.team.id,
     blocks: input.blocks ?? richTextBlocks(input.text, nextSequence(workspace)),
     ...(root === undefined
       ? {}

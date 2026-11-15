@@ -102,6 +102,7 @@ export const PublicMessagesLive = HttpApiBuilder.group(
                   conversationId: payload.conversationId,
                   messageId: payload.messageId,
                 },
+                urlParams: {},
               }),
             (thread) => ({
               root: thread.root,

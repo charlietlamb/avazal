@@ -1,7 +1,11 @@
 import type { MessagePage } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
-import { isImageFile, isVideoFile } from "@/chat/media/file-kinds";
+import {
+  inlineImageVariant,
+  isImageFile,
+  isVideoFile,
+} from "@/chat/media/file-kinds";
 import { fileUrl } from "@/chat/media/file-urls";
 
 export const MEDIA_WARM_LIMIT = 8;
@@ -12,8 +16,10 @@ const inFlight = new Set<HTMLImageElement>();
 const shownAsMedia = (file: ChatFile) =>
   file.deletedAt === null && (isImageFile(file) || isVideoFile(file));
 
+type MediaPage = Pick<MessagePage, "messages">;
+
 export const mediaWorthWarming = (
-  page: MessagePage,
+  page: MediaPage,
   limit = MEDIA_WARM_LIMIT
 ): readonly ChatFile[] =>
   page.messages
@@ -24,7 +30,7 @@ export const mediaWorthWarming = (
 /* Loads the images and video posters a conversation opens on into the browser cache, newest first, so they paint with the messages. */
 export const warmMedia = (
   workspaceId: ChatWorkspaceId,
-  page: MessagePage,
+  page: MediaPage,
   limit = MEDIA_WARM_LIMIT
 ) => {
   if (typeof Image === "undefined") {
@@ -34,7 +40,7 @@ export const warmMedia = (
     const source = fileUrl(
       workspaceId,
       file.id,
-      isVideoFile(file) ? "thumb" : "full"
+      isVideoFile(file) ? "thumb" : inlineImageVariant(file)
     );
     if (warmed.has(source)) {
       continue;

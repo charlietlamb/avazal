@@ -84,11 +84,14 @@ export const fetchMessages = async (
 export const fetchReplies = async (
   conversationId: ConversationId,
   rootId: ExternalId,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  warm = false
 ) =>
-  requestJson(ThreadPage, `${messagePath(conversationId, rootId)}/replies`, {
-    signal,
-  });
+  requestJson(
+    ThreadPage,
+    `${messagePath(conversationId, rootId)}/replies${warm ? "?warm=true" : ""}`,
+    { signal }
+  );
 
 export const fetchActivity = async (
   workspaceId: ChatWorkspaceId,

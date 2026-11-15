@@ -4,7 +4,11 @@ import type {
   SidebarRow,
 } from "@avazal/schema/chat/api/read";
 import type { Workspace } from "@avazal/schema/chat/chat";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
 import { loadHighlighter } from "@avazal/ui/lib/text/code-highlight";
 import type { QueryClient } from "@tanstack/react-query";
 import { fileTabIds, untitledFileIds } from "@/chat/channels/conversation-tabs";
@@ -15,6 +19,7 @@ import {
   repliesQuery,
   sidebarQuery,
   threadsQuery,
+  warmRepliesQuery,
   workspacesQuery,
 } from "@/chat/data/chat-queries";
 import { API_DIRECTORY_BACKEND } from "@/chat/directory/directory-backend";
@@ -34,6 +39,7 @@ import { whenIdle } from "@/lib/when-idle";
 
 const WARM_LIMIT = 8;
 const THREAD_WARM_LIMIT = 5;
+const IDLE_THREAD_WARM_LIMIT = 3;
 const IDLE_MEDIA_LIMIT = 4;
 const CANVAS_WARM_LIMIT = 40;
 const LANGUAGE_WARMUP = "const ready = true;";
@@ -138,31 +144,53 @@ export const prefetchConversation = (
 const latestReply = ({ thread }: MessagePage["messages"][number]) =>
   thread?.latestReplyAt?.getTime() ?? 0;
 
-export const threadsWorthWarming = (page: MessagePage) =>
+export const threadsWorthWarming = (
+  page: MessagePage,
+  limit = THREAD_WARM_LIMIT
+) =>
   page.messages
     .filter(
       ({ id, thread }) =>
         thread !== null && thread.rootId === id && thread.replyCount > 0
     )
     .toSorted((left, right) => latestReply(right) - latestReply(left))
-    .slice(0, THREAD_WARM_LIMIT)
+    .slice(0, limit)
     .map(({ id }) => id);
 
 const warmThreads = async (
   queryClient: QueryClient,
   workspaceId: Workspace["id"],
-  conversationId: ConversationId
+  conversationId: ConversationId,
+  limit = THREAD_WARM_LIMIT
 ) => {
   const page = await queryClient.ensureQueryData(
     messagesQuery(workspaceId, conversationId)
   );
   await Promise.all(
-    threadsWorthWarming(page).map((rootId) =>
+    threadsWorthWarming(page, limit).map((rootId) =>
       queryClient.prefetchQuery(
-        repliesQuery(workspaceId, conversationId, rootId)
+        warmRepliesQuery(workspaceId, conversationId, rootId)
       )
     )
   );
+};
+
+/* Hovering or focusing a thread link is intent to open it: the read may ask the server to fetch missing replies, and the replies' images warm alongside. */
+export const prefetchThread = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId,
+  conversationId: ConversationId,
+  rootId: ExternalId
+) => {
+  const query = repliesQuery(workspaceId, conversationId, rootId);
+  const missing =
+    queryClient.getQueryData(query.queryKey)?.missingReplies === true;
+  return queryClient
+    .fetchQuery(missing ? { ...query, staleTime: 0 } : query)
+    .then((page) =>
+      warmMedia(workspaceId, { messages: [page.root, ...page.replies] })
+    )
+    .catch(() => undefined);
 };
 
 export const warmOpenedConversation = (
@@ -231,6 +259,12 @@ const warmConversations = async (
         IDLE_MEDIA_LIMIT
       ),
       warmTabs(queryClient, workspace, conversationId),
+      warmThreads(
+        queryClient,
+        workspace.id,
+        conversationId,
+        IDLE_THREAD_WARM_LIMIT
+      ),
     ]).catch(() => undefined);
   }
 };
