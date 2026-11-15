@@ -60,7 +60,7 @@ Decisions the boards carry:
 
 | Surface | In a pane |
 |---|---|
-| Conversation | Full conversation with its own composer; threads go to the thread pane. Its conversation bar, 40px in a pane, is the pane header (back/forward, drag handle, pane menu, close), so there is one title row, not two. |
+| Conversation | Full conversation with its own composer; threads go to the thread pane. Its conversation bar is the pane header (back/forward, drag handle, pane menu, close), so there is one title row, not two. Slim header (Paper page "Multi-pane · slim pane headers", **SH2 · Tab lives in the title**, `9NLC-1`): on every card in the grid, the main card included, the bar is 32px with a 4px top inset and a `border` hairline under it, there is no source mark, and the tab row folds into the title as `name / Messages ▾`. The switcher is a 24px `alpha-4` chip, 13/16 medium `ink-secondary`, and opens a checkbox menu listing every tab with its icon. Tab actions (Back to Todo, document controls) sit before the pane controls. Bookmarks stay as their own row under the bar. A conversation outside the grid keeps its 40px bar and tab row. |
 | New tab | 44px header row (search mark, workspace › New tab). The body sizes by its card, not the window: one card column when narrow, two from `@md`, three from `@3xl`. |
 | Thread | The thread body under the pane header, no second header. |
 | Activity | List only, under one header row like every home screen (back/forward, title, pane menu, close). A row opens the conversation inside that pane. In the main view Activity keeps its list + preview with a draggable divider: list 240–560px, 340px default, width remembered and kept as the window resizes (MP11). |
@@ -92,4 +92,4 @@ Built: Split right (a new column just right of the card) and Split down (a new c
 
 ## Verification
 
-`apps/web/e2e/specs/50-split-panes.spec.ts` covers new panes on the right, drag to split, the pane cap, resizing, narrow windows, the thread pane and its reuse, Activity with a thread pane, the Activity divider and its remembered width, dragging a pane to the tab strip, right-click opening and per-tab panes. Unit tests in `apps/web/src/panes/*.test.ts` cover the layout model and `opensAsPane`.
+`apps/web/e2e/specs/50-split-panes.spec.ts` covers new panes on the right, the slim conversation header and its tab switcher, drag to split, the pane cap, resizing, narrow windows, the thread pane and its reuse, Activity with a thread pane, the Activity divider and its remembered width, dragging a pane to the tab strip, right-click opening and per-tab panes. Unit tests in `apps/web/src/panes/*.test.ts` cover the layout model and `opensAsPane`.

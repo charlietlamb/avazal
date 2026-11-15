@@ -1,34 +1,16 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { cn } from "@avazal/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import {
-  conversationTabs,
-  fitTabRow,
-  panelKey,
-  tabRow,
-  untitledFileIds,
-} from "@/chat/channels/conversation-tabs";
-import { bookmarkTree } from "@/chat/saved/bookmark-cache";
-import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import { useBookmarkMutations } from "@/chat/surfaces/surfaces-mutations";
-import {
-  bookmarksQuery,
-  tabTitlesQuery,
-} from "@/chat/surfaces/surfaces-queries";
-import { useSurfacesUi } from "@/chat/surfaces/surfaces-ui";
+import { fitTabRow, panelKey, tabRow } from "@/chat/channels/conversation-tabs";
 import { useTabWarmup } from "@/chat/tabs/use-tab-warmup";
 import type { ConversationPanel } from "@/chat/view/chat-view";
-import {
-  useChatDirectory,
-  useServiceName,
-} from "@/components/chat/shell/chat-context";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
-import { BookmarkDialog } from "@/components/chat/tabs/bookmarks/bookmark-dialog";
-import { BookmarksRow } from "@/components/chat/tabs/bookmarks/bookmarks-row";
 import { ConversationAddButton } from "@/components/chat/tabs/conversation/conversation-add-button";
+import { ConversationBookmarks } from "@/components/chat/tabs/conversation/conversation-bookmarks";
 import { ConversationTab } from "@/components/chat/tabs/conversation/conversation-tab";
 import { ConversationTabFace } from "@/components/chat/tabs/conversation/conversation-tab-face";
+import { useConversationBookmarks } from "@/components/chat/tabs/conversation/use-conversation-bookmarks";
+import { useConversationTabs } from "@/components/chat/tabs/conversation/use-conversation-tabs";
 import { MoreTabsFace } from "@/components/chat/tabs/more-tabs-face";
 import { MoreTabsMenu } from "@/components/chat/tabs/more-tabs-menu";
 import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
@@ -43,27 +25,8 @@ export function ConversationTabsBar({
   readonly onActions?: (slot: HTMLElement | null) => void;
   readonly panel: ConversationPanel;
 }) {
-  const backend = useSurfacesBackend();
-  const { capabilities, workspaceId } = useChatDirectory();
-  const ui = useSurfacesUi();
-  const withBookmarks = capabilities?.bookmarks === true;
-  const withTitles =
-    capabilities?.canvases === true || capabilities?.lists === true;
-  const bookmarks = useQuery(
-    bookmarksQuery(backend, workspaceId, conversation.id, withBookmarks)
-  );
-  const service = useServiceName();
-  const mutations = useBookmarkMutations(workspaceId, conversation.id, service);
-  const titles = useQuery(
-    tabTitlesQuery(
-      backend,
-      workspaceId,
-      conversation.id,
-      withTitles ? untitledFileIds(conversation.tabs) : []
-    )
-  );
-  const tabs = conversationTabs(conversation.tabs, titles.data);
-  const nodes = bookmarkTree(bookmarks.data ?? { bookmarks: [] });
+  const tabs = useConversationTabs(conversation);
+  const { editable, nodes } = useConversationBookmarks(conversation);
   const active = panelKey(panel);
   const measured = useTabFit(
     tabs.map((tab) => `${tab.key}\u0000${tab.label}`).join("\n")
@@ -102,7 +65,7 @@ export function ConversationTabsBar({
             <MoreTabsMenu tabs={row.overflow} />
           )}
           <span className="flex shrink-0 empty:hidden" ref={measured.trailing}>
-            {nodes.length === 0 && withBookmarks ? (
+            {nodes.length === 0 && editable ? (
               <ConversationAddButton to={conversation.id} />
             ) : (
               <AddTabButton to={conversation.id} />
@@ -139,26 +102,7 @@ export function ConversationTabsBar({
           ref={onActions}
         />
       </div>
-      {nodes.length === 0 || panel.kind === "canvas" ? null : (
-        <BookmarksRow
-          editable={withBookmarks}
-          nodes={nodes}
-          onRemove={(bookmark) => mutations.remove(bookmark.id)}
-        />
-      )}
-      {ui.bookmarkDialog === null ? null : (
-        <BookmarkDialog
-          dialog={ui.bookmarkDialog}
-          onSave={(request) => {
-            const dialog = ui.bookmarkDialog;
-            if (dialog?.kind === "edit") {
-              mutations.edit(dialog.bookmark.id, request);
-            } else {
-              mutations.add(request);
-            }
-          }}
-        />
-      )}
+      <ConversationBookmarks conversation={conversation} panel={panel} />
     </div>
   );
 }
