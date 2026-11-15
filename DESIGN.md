@@ -75,7 +75,7 @@ Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution
 
 | Token | Role |
 |---|---|
-| `brand`, `primary` | The single primary button. |
+| `brand`, `primary` | The single primary button; with a 1px ring over a 10–15% fill, a live target (shortcut recording pill, pane drop preview). |
 | `unread` | The unread dot in thread rows. Brighter than `brand` in dark mode. |
 | `brand-text` | Accent text on neutral ground: disclosure links, gap fields. |
 | `chip-ai`, `chip-ai-ink` | AI chips: Draft ready, Follow-up ready, Ready. |
