@@ -13,6 +13,9 @@ ensure_checkout() {
   if [[ ! -e "$checkout/.git" ]]; then
     git -C "$root" worktree add --quiet --detach "$checkout" origin/main
   fi
+  if [[ ! -f "$checkout/scripts/main-watch/tick.sh" ]]; then
+    git -C "$checkout" checkout --quiet --force --detach origin/main
+  fi
 }
 
 install() {
