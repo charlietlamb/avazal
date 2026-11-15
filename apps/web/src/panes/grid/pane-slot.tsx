@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useState,
 } from "react";
+import { isSettling } from "@/panes/drag/pane-settle";
 import { focusPane } from "@/panes/pane-store";
 
 /* A flex child of the grid: grows by its weight, never below its minimum. */
@@ -32,7 +33,7 @@ export function PaneSlot({
   readonly weight: number;
 }) {
   /* A freshly placed slot starts at nothing and grows into its share. */
-  const [entered, setEntered] = useState(!grow);
+  const [entered, setEntered] = useState(!grow || isSettling());
   useLayoutEffect(() => {
     if (entered) {
       return;
@@ -40,12 +41,16 @@ export function PaneSlot({
     const frame = requestAnimationFrame(() => setEntered(true));
     return () => cancelAnimationFrame(frame);
   }, [entered]);
-  const style: CSSProperties = entered
+  const size: CSSProperties = entered
     ? {
         flex: `${weight} 1 0px`,
         [axis === "x" ? "minWidth" : "minHeight"]: min,
       }
     : { flex: "0.0001 1 0px", [axis === "x" ? "minWidth" : "minHeight"]: 0 };
+  const style: CSSProperties =
+    focusId === null
+      ? size
+      : { ...size, viewTransitionName: `pane-${focusId}` };
   return (
     <div
       className={cn(

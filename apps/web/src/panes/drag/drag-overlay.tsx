@@ -3,6 +3,7 @@ import { type ReactNode, useLayoutEffect } from "react";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
 import type { DragSource } from "@/panes/drag/drag-source";
 import type { PaneDragState } from "@/panes/drag/pane-drag";
+import { DROPPED_CARD } from "@/panes/drag/pane-settle";
 import { MAX_PANES } from "@/panes/pane-layout";
 
 function useLifted(source: DragSource) {
@@ -79,6 +80,7 @@ export function DragOverlay({ drag }: { readonly drag: PaneDragState }) {
         )}
         data-pane-drop-zone={hit.drop.kind}
         style={{
+          viewTransitionName: tab ? undefined : DROPPED_CARD,
           transform: `translate(${hit.zone.x}px, ${hit.zone.y}px)`,
           width: hit.zone.width,
           height: hit.zone.height,

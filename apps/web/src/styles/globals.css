@@ -343,3 +343,30 @@ html[data-pane-dragging] * {
   opacity: 0.4;
   transition: opacity 150ms ease-out;
 }
+
+[data-pane-lifted] {
+  view-transition-name: none !important;
+}
+
+html[data-pane-settling]::view-transition-group(*) {
+  overflow: clip;
+  border-radius: var(--radius-pane);
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html[data-pane-settling]::view-transition-old(*),
+html[data-pane-settling]::view-transition-new(*) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
+html[data-pane-settling]::view-transition-group(root) {
+  border-radius: 0;
+}
+
+html[data-pane-settling]::view-transition-old(root),
+html[data-pane-settling]::view-transition-new(root) {
+  animation: none;
+}

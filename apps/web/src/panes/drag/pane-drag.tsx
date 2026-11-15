@@ -8,12 +8,23 @@ import {
   sourceAt,
 } from "@/panes/drag/drag-source";
 import { measureGrid } from "@/panes/drag/grid-geometry";
+import { landingZone } from "@/panes/drag/landing-zone";
+import { settle } from "@/panes/drag/pane-settle";
 import { tabZoneAt } from "@/panes/drag/tab-target";
 import { movePaneToTab, openInNewTab } from "@/panes/open-in-new-tab";
-import { type DropHit, dropAt } from "@/panes/pane-drop";
 import {
+  type Box,
+  type DropHit,
+  dropAt,
+  type GridHit,
+} from "@/panes/pane-drop";
+import {
+  insertPane,
   MAIN_PANE,
   movePane as moveIn,
+  type Pane,
+  type PaneDrop,
+  type PaneLayout,
   type PaneRoom,
   sameShape,
 } from "@/panes/pane-layout";
@@ -37,6 +48,18 @@ const dragStore = createStore<PaneDragState | null>(null);
 const becomesTab = (source: DragSource) =>
   source.kind === "open" ? source.tab === undefined : source.pane !== MAIN_PANE;
 
+const INCOMING: Pane = { id: "incoming", href: "" };
+
+const landed = (
+  next: PaneLayout,
+  id: string,
+  drop: PaneDrop,
+  grid: Box
+): GridHit | null => {
+  const zone = landingZone(next, id, grid);
+  return zone === null ? null : { drop, zone };
+};
+
 const track = (source: DragSource, x: number, y: number): PaneDragState => {
   const tab = becomesTab(source) ? tabZoneAt(x, y) : null;
   if (tab !== null) {
@@ -54,16 +77,28 @@ const track = (source: DragSource, x: number, y: number): PaneDragState => {
     /* Dropped in, a new pane lands where it's let go, like a moved one. With
        no width for another column it can still split one. */
     const room = paneRoomOf(layout);
-    const hit =
+    const drop =
       room === "full" || geometry === null
         ? null
         : dropAt(geometry, x, y, { canColumn: room === "open" });
+    const hit =
+      drop === null || geometry === null
+        ? null
+        : landed(
+            insertPane(layout, INCOMING, drop),
+            INCOMING.id,
+            drop,
+            geometry.grid
+          );
     return { source, x, y, hit, room: hit === null ? room : "open" };
   }
-  const hit = geometry === null ? null : dropAt(geometry, x, y);
-  const moves =
-    hit !== null && !sameShape(layout, moveIn(layout, source.pane, hit.drop));
-  return { source, x, y, hit: moves ? hit : null, room: "open" };
+  const drop = geometry === null ? null : dropAt(geometry, x, y);
+  const next = drop === null ? layout : moveIn(layout, source.pane, drop);
+  const hit =
+    drop === null || geometry === null || sameShape(layout, next)
+      ? null
+      : landed(next, source.pane, drop, geometry.grid);
+  return { source, x, y, hit, room: "open" };
 };
 
 const commit = ({ hit, source }: PaneDragState) => {
@@ -156,10 +191,21 @@ export function PaneDrag() {
           swallowClick = false;
         }, 0);
       }
-      if (current !== null && !pending.cancelled) {
-        commit(track(current.source, event.clientX, event.clientY));
-      }
+      const final =
+        current === null || pending.cancelled
+          ? null
+          : track(current.source, event.clientX, event.clientY);
       pending = null;
+      if (final?.hit != null && final.hit.drop.kind !== "tab") {
+        settle(() => {
+          commit(final);
+          stop();
+        });
+        return;
+      }
+      if (final !== null) {
+        commit(final);
+      }
       stop();
     };
     const cancel = () => {

@@ -99,6 +99,7 @@ const startDrag = async (page: Page, from: Point, to: Point) => {
 const finishDrag = async (page: Page) => {
   await pause(page, 500);
   await page.mouse.up();
+  await expect(page.locator("html[data-pane-settling]")).toHaveCount(0);
   await pause(page, 700);
 };
 
@@ -114,6 +115,15 @@ const zoneBox = async (page: Page) => {
   const box = await dropZone(page).boundingBox();
   expect(box, "drop preview").not.toBeNull();
   return box ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+const landsOn = async (
+  zone: Awaited<ReturnType<typeof zoneBox>>,
+  target: Locator
+) => {
+  const box = await target.boundingBox();
+  for (const key of ["x", "y", "width", "height"] as const) {
+    expect(Math.abs((box?.[key] ?? 0) - zone[key]), key).toBeLessThan(1.5);
+  }
 };
 const right = async (target: Locator) => {
   const box = await target.boundingBox();
@@ -174,6 +184,7 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   await finishDrag(page);
   expect(await titles(page)).toEqual(["eng", "general"]);
   expect(page.url()).toBe(mainUrl);
+  await landsOn(edge, pane(page, "general"));
 
   /* With the sidebar open at 1440px a third column would squeeze every card below its minimum. */
   await startDrag(
@@ -240,12 +251,11 @@ test("dragging a pane header moves it with an insertion line", async ({
     y: (eng?.y ?? 0) + (eng?.height ?? 0) / 2,
   });
   const seam = await zoneBox(page);
-  expect(seam.x).toBeLessThan(eng?.x ?? 0);
   await expect(page.locator("[data-pane-lifted]")).toHaveCount(1);
-  expect(seam.x + seam.width).toBeGreaterThan(eng?.x ?? 0);
   await page.screenshot({ path: test.info().outputPath("drag-between.png") });
   await finishDrag(page);
   expect(await titles(page)).toEqual(["general", "eng"]);
+  await landsOn(seam, pane(page, "general"));
 
   /* Escape mid-drag puts everything back. */
   await startDrag(
@@ -306,8 +316,8 @@ test("dragging a pane header moves it with an insertion line", async ({
   });
   const left = await zoneBox(page);
   expect(Math.abs(left.x - (mainNow?.x ?? 0))).toBeLessThan(2);
-  expect(left.width).toBeLessThan((mainNow?.width ?? 0) * 0.6);
   await finishDrag(page);
+  await landsOn(left, pane(page, "general"));
   const generalBox = await pane(page, "general").boundingBox();
   const mainAfter = await mainCard(page).boundingBox();
   expect((generalBox?.x ?? 0) + (generalBox?.width ?? 0)).toBeLessThanOrEqual(

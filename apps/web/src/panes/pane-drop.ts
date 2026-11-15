@@ -39,64 +39,7 @@ const STACK_EDGE = 0.25;
 /* Dropping just past the outer cards still lands in a new edge column. */
 const EDGE_SLACK = 32;
 
-interface Span {
-  readonly end: number;
-  readonly start: number;
-}
-
-const halfway = ({ start, end }: Span) => (start + end) / 2;
-
-const landing = (
-  before: Span | undefined,
-  after: Span | undefined,
-  whole: Span
-): Span => ({
-  start: before === undefined ? (after?.start ?? whole.start) : halfway(before),
-  end: after === undefined ? (before?.end ?? whole.end) : halfway(after),
-});
-
-const across = (box: Box | undefined): Span | undefined =>
-  box && { start: box.left, end: box.right };
-
-const down = (box: Box | undefined): Span | undefined =>
-  box && { start: box.top, end: box.bottom };
-
-const columnZone = (geometry: GridGeometry, index: number): DropZone => {
-  const { columns, grid } = geometry;
-  const { start, end } = landing(
-    across(columns[index - 1]?.box),
-    across(columns[index]?.box),
-    { start: grid.left, end: grid.right }
-  );
-  return {
-    x: start,
-    y: grid.top,
-    width: end - start,
-    height: grid.bottom - grid.top,
-  };
-};
-
-const stackZone = (
-  column: GridGeometry["columns"][number],
-  row: number
-): DropZone => {
-  const { start, end } = landing(
-    down(column.panes[row - 1]?.box),
-    down(column.panes[row]?.box),
-    { start: column.box.top, end: column.box.bottom }
-  );
-  return {
-    x: column.box.left,
-    y: start,
-    width: column.box.right - column.box.left,
-    height: end - start,
-  };
-};
-
-const atColumn = (geometry: GridGeometry, index: number): GridHit => ({
-  drop: { kind: "column", index },
-  zone: columnZone(geometry, index),
-});
+const atColumn = (index: number): PaneDrop => ({ kind: "column", index });
 
 const inGrid = ({ grid }: GridGeometry, x: number, y: number) =>
   y >= grid.top &&
@@ -112,7 +55,7 @@ export const dropAt = (
   x: number,
   y: number,
   { canColumn = true, canStack = true } = {}
-): GridHit | null => {
+): PaneDrop | null => {
   const { columns } = geometry;
   if (!inGrid(geometry, x, y)) {
     return null;
@@ -120,33 +63,27 @@ export const dropAt = (
   const index = columns.findIndex(({ box }) => x <= box.right);
   const column = columns[index];
   if (column === undefined) {
-    return canColumn ? atColumn(geometry, columns.length) : null;
+    return canColumn ? atColumn(columns.length) : null;
   }
   if (x < column.box.left) {
-    return canColumn ? atColumn(geometry, index) : null;
+    return canColumn ? atColumn(index) : null;
   }
   const row = column.panes.findIndex(({ box }) => y <= box.bottom);
   const at = row === -1 ? column.panes.length - 1 : row;
   const pane = column.panes[at];
   if (pane === undefined) {
-    return canColumn ? atColumn(geometry, index + 1) : null;
+    return canColumn ? atColumn(index + 1) : null;
   }
   const ry = (y - pane.box.top) / (pane.box.bottom - pane.box.top);
   if (canStack && (y < pane.box.top || ry < STACK_EDGE)) {
-    return {
-      drop: { kind: "stack", column: column.id, index: at },
-      zone: stackZone(column, at),
-    };
+    return { kind: "stack", column: column.id, index: at };
   }
   if (canStack && ry > 1 - STACK_EDGE) {
-    return {
-      drop: { kind: "stack", column: column.id, index: at + 1 },
-      zone: stackZone(column, at + 1),
-    };
+    return { kind: "stack", column: column.id, index: at + 1 };
   }
   if (!canColumn) {
     return null;
   }
   const middle = (column.box.left + column.box.right) / 2;
-  return atColumn(geometry, x < middle ? index : index + 1);
+  return atColumn(x < middle ? index : index + 1);
 };
