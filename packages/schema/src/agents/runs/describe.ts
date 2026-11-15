@@ -92,6 +92,15 @@ export const oneLine = (text: string, max: number) => {
   return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 };
 
+const latestLine = (text: string, max: number) => {
+  const line =
+    text
+      .split("\n")
+      .map((raw) => raw.trim())
+      .findLast((raw) => raw !== "" && !raw.startsWith(CODE_FENCE)) ?? "";
+  return line.length > max ? `…${line.slice(1 - max)}` : line;
+};
+
 export const isBusy = (state: RunState) =>
   state === "queued" || state === "working";
 
@@ -165,7 +174,7 @@ export const activityLine = (transcript: Transcript) => {
   const text = isBusy(transcript.state) ? streamingText(transcript) : undefined;
   return text === undefined
     ? waitingLine(transcript)
-    : oneLine(text.text, STEP_LENGTH) || "Writing…";
+    : latestLine(text.text, STEP_LENGTH) || "Writing…";
 };
 
 export const liveLine = (transcript: Transcript) => {

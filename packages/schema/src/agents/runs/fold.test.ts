@@ -267,6 +267,19 @@ describe("activity", () => {
       "Found it",
     ],
     [
+      "the live line follows the newest words, not the first line",
+      [
+        ask,
+        working,
+        {
+          _tag: "TextDelta",
+          partId: "t1",
+          delta: `First line\n\nNow ${"x".repeat(70)} done`,
+        },
+      ],
+      `…${"x".repeat(54)} done`,
+    ],
+    [
       "a run waiting for review is quiet",
       [ask, { _tag: "StateChanged", state: "review" }],
       undefined,

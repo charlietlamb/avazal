@@ -9,12 +9,10 @@ import { emptyTranscript } from "./transcript";
 const card = (events: readonly RunEvent[], extra?: Partial<RunCardInput>) =>
   plainText(
     runCard({
-      by: "Charlie",
       externalUrl: "https://devin.ai/sessions/s1",
       harness: "devin",
       runUrl: "https://app.avazal.com/agents?run=arun_1",
       target: { id: "r1", label: "acme/web" },
-      title: "Fix toggle overlap",
       transcript: foldAll(
         emptyTranscript,
         events.map((event, index) => ({
@@ -42,14 +40,14 @@ describe("runCard", () => {
       ...step("s3", "c.ts"),
       { _tag: "StepStarted", stepId: "s4", kind: "edit", title: "d.ts" },
     ]);
-    expect(text).toContain("Fix toggle overlap");
+    expect(text).toContain("Devin · Running · acme/web");
     expect(text).toContain("Running · acme/web");
     expect(text).not.toContain("a.ts");
     expect(text).toContain("✓ Read b.ts");
     expect(text).toContain("• Editing d.ts");
     expect(text).toContain("Open in Avazal");
     expect(text).toContain("Open in Devin");
-    expect(text).toContain("Started by Charlie from Avazal");
+    expect(text).not.toContain("Started by");
   });
 
   test("an open question is quoted until it is answered", () => {

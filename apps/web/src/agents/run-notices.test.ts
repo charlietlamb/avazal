@@ -14,6 +14,7 @@ const run = (state: RunState, fields: Partial<RunView> = {}): RunView => ({
   target: null,
   state,
   externalUrl: null,
+  replyId: null,
   source: { _tag: "Direct" },
   bound: true,
   requesterId: ME,

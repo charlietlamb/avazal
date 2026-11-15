@@ -111,16 +111,18 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
     pane.getByText("Reply to Scripted", { exact: true })
   ).toBeVisible();
   await expect(pane.getByText("Steer the run…")).toBeVisible();
+  await expect(pane.getByText("Open in Avazal")).toHaveCount(0);
   await reply.click();
   await reply.pressSequentially("yes, open one against which branch?");
   await reply.press("Enter");
-  await shot(page, "3b-thinking");
   await expect(reply).toHaveText("");
   await expect(
-    pane
-      .getByRole("article")
-      .filter({ hasText: "yes, open one against which branch?" })
-  ).toHaveCount(0);
+    message(pane, "yes, open one against which branch?")
+  ).toBeVisible({ timeout: INSTANT_MS });
+  await expect(card.locator("[data-run-activity]")).toBeVisible({
+    timeout: INSTANT_MS,
+  });
+  await shot(page, "3b-thinking");
 
   await reply.press("Tab");
   await expect(
