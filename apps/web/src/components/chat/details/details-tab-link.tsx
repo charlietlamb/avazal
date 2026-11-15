@@ -32,7 +32,6 @@ export function DetailsTabLink({
   readonly label: string;
   readonly tab: DetailsTab;
 }) {
-  const TabIcon = TAB_ICONS[tab];
   return (
     <Tabs.Tab
       active={active}
@@ -43,7 +42,7 @@ export function DetailsTabLink({
       )}
       render={<Link replace search={detailsSearch(tab)} to="." />}
     >
-      <TabIcon aria-hidden="true" weight="regular" />
+      <Tabs.Icon icon={TAB_ICONS[tab]} />
       <Tabs.Label>{label}</Tabs.Label>
       {count === undefined || count === null ? null : (
         <Tabs.Count>{count}</Tabs.Count>

@@ -1,4 +1,5 @@
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
+import type { Icon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { panelSearch } from "@/chat/search/chat-search-patches";
@@ -15,7 +16,7 @@ export function ConversationTab({
 }: {
   readonly active: boolean;
   readonly children: ReactNode;
-  readonly icon?: ReactNode;
+  readonly icon?: Icon;
   readonly onIntent?: () => void;
   readonly panel: ConversationPanel;
 }) {
