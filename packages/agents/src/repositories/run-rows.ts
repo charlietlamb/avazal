@@ -11,6 +11,7 @@ import type {
 } from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
 import { Option, Schema } from "effect";
+import { ThreadReply } from "../ports/run-replies";
 
 export type RunRow = Omit<typeof agentRun.$inferSelect, "title" | "source"> & {
   readonly title: string;
@@ -20,6 +21,7 @@ export type RunRow = Omit<typeof agentRun.$inferSelect, "title" | "source"> & {
 const decodeHarness = Schema.decodeUnknownSync(HarnessId);
 const decodeState = Schema.decodeUnknownSync(RunState);
 const decodeTarget = Schema.decodeUnknownOption(Target);
+const decodeReply = Schema.decodeUnknownOption(ThreadReply);
 
 export const harnessOf = (row: RunRow) => decodeHarness(row.harness);
 
@@ -33,6 +35,7 @@ export const viewOf = (row: RunRow): RunView => ({
   target: Option.getOrNull(decodeTarget(row.target)),
   state: stateOf(row),
   externalUrl: row.externalUrl,
+  replyId: Option.getOrNull(decodeReply(row.reply))?.messageId ?? null,
   source: row.source,
   bound: row.bound,
   requesterId: row.requesterUserId,

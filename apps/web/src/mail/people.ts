@@ -51,21 +51,6 @@ export const recipientsLine = (message: ThreadMessage, owner: Owner) => {
   return parts.filter((part) => part !== null).join(" · ");
 };
 
-export const counterpart = (
-  messages: readonly ThreadMessage[],
-  owner: Owner
-): Address | null => {
-  const latest = messages.at(-1);
-  if (!latest) {
-    return null;
-  }
-  return (
-    parseAddressList(latest.to).find(
-      (address) => !isOwnerAddress(owner, address)
-    ) ?? null
-  );
-};
-
 const senders = (messages: readonly ThreadMessage[]) => {
   const seen = new Map<string, ThreadMessage>();
   for (const message of messages) {

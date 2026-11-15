@@ -1,4 +1,4 @@
-import { CodeBlockBar } from "@avazal/ui/components/code/code-block-bar";
+import { CodeBlockHeader } from "@avazal/ui/components/code/code-block-header";
 import { CodeText } from "@avazal/ui/components/code/code-text";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -17,13 +17,17 @@ export function CodeBlock({
   return (
     <div
       className={cn(
-        "code-block relative flex max-w-full flex-col gap-1.5",
+        "code-frame flex max-w-full flex-col overflow-hidden",
         className
       )}
       data-code-block=""
     >
-      <CodeBlockBar code={code} language={language} />
-      <CodeText className="pr-6" code={code} language={language}>
+      <CodeBlockHeader code={code} language={language} />
+      <CodeText
+        className="code-lines px-3 py-2.5"
+        code={code}
+        language={language}
+      >
         {children}
       </CodeText>
     </div>

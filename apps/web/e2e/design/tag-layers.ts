@@ -10,7 +10,6 @@ const NAV_KEYS: Readonly<Record<string, string>> = {
   Calendar: "nav-calendar",
   Drafts: "nav-drafts",
   Scheduled: "nav-scheduled",
-  "Possibly not spam": "nav-rescue",
 };
 
 const COMPOSE_LABELS: ReadonlySet<string> = new Set(["From", "To", "Subject"]);

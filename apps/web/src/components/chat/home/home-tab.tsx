@@ -13,7 +13,7 @@ export function HomeTab({
   active,
   children,
   count,
-  icon: TabIcon,
+  icon,
   to,
 }: {
   readonly active: boolean;
@@ -24,7 +24,7 @@ export function HomeTab({
 }) {
   return (
     <Tabs.Tab active={active} render={<ChatLink to={to} />}>
-      <TabIcon aria-hidden="true" weight="regular" />
+      <Tabs.Icon icon={icon} />
       <Tabs.Label>{children}</Tabs.Label>
       {count === undefined ? null : (
         <Tabs.Count className="w-5 shrink-0 truncate text-right">

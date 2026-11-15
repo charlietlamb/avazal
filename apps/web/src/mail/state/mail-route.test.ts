@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ComposeDraftId, SmartLabelId } from "@avazal/schema/mail/ai";
+import { ComposeDraftId } from "@avazal/schema/mail/ai";
 import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import type { MailSearchInput } from "@/mail/data/mail-search";
 import { parseMailRoute } from "@/mail/state/mail-route";
@@ -9,18 +9,9 @@ const route = (search: Record<string, unknown>) =>
 
 describe("parseMailRoute", () => {
   test("a tab with nothing open", () => {
-    expect(route({ tab: "waiting" })).toEqual({
-      view: { tab: "waiting" },
+    expect(route({ tab: "other" })).toEqual({
+      view: { tab: "other" },
       threadId: null,
-      compose: null,
-      sendId: null,
-    });
-  });
-
-  test("an open thread in a label view", () => {
-    expect(route({ label: "slbl_investors", thread: "mthr_maya" })).toEqual({
-      view: { label: SmartLabelId.make("slbl_investors") },
-      threadId: "mthr_maya",
       compose: null,
       sendId: null,
     });

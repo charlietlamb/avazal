@@ -70,7 +70,7 @@ Pending: primary reads "Deleting…" / "Working…" at 60%, both disabled, Esc a
 | Tab | Content |
 |---|---|
 | About | `SettingsCard`: Channel name, Topic, Description (Edit → 93), Created by (read-only), Notifications ("Only in Avazal", Edit). Then Copy link and Leave channel (`destructive` text → 95). |
-| Members | Find people or agents + Add people (→ 94). 40px rows: 24px face, name 13 / 20 medium, "you", hint; hover Remove (→ 95). Invite external people (Slack). |
+| Members | People only (agents and apps live in their own tab). Find people + Add people (→ 94). 40px rows: 24px face, name 13 / 20 medium, "you", hint; hover Remove (→ 95). Invite external people (Slack). |
 | Settings | Posting permissions and Huddles ("Change in Slack ↗"), Change to a private channel ("Open in Slack ↗"); danger card: Archive channel for everyone (→ 95), Delete this channel (Slack). |
 | Loading | The same card with placeholder bars. |
 

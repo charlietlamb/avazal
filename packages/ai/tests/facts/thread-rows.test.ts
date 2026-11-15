@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  DraftId,
-  type DraftStatusTag,
-  SmartLabelId,
-  type StoredTab,
-} from "@avazal/schema/mail/ai";
+import { DraftId, type DraftStatusTag, type Tab } from "@avazal/schema/mail/ai";
 import {
   type InboxView,
   inboxRows,
@@ -19,7 +14,7 @@ const minutesAgo = (minutes: number) =>
 const thread = (
   id: string,
   minutes: number,
-  tab: StoredTab,
+  tab: Tab,
   draft?: DraftStatusTag
 ): ThreadFacts => ({
   id,
@@ -29,14 +24,11 @@ const thread = (
     draft === undefined
       ? undefined
       : { id: DraftId.make(`mdrf_${id}`), status: draft, gaps: 0, preview: "" },
-  labels: [],
   lastMessageAt: minutesAgo(minutes),
   latestInboundTab: tab,
   messageCount: 1,
-  override: null,
-  ownerSentLastAt: null,
+  ownerSentLast: false,
   snippet: "",
-  typicalReplyHours: null,
   sorting: false,
   subject: id,
   unread: false,
@@ -58,7 +50,6 @@ const awaiting: ThreadFacts = {
 
 const view = (overrides: Partial<InboxView>): InboxView => ({
   tab: "needs_reply",
-  label: undefined,
   folder: undefined,
   limit: 100,
   ...overrides,
@@ -69,130 +60,67 @@ const ids = (threads: readonly { readonly id: string }[]) =>
 
 describe("inboxRows drafts folder", () => {
   test("lists threads with a ready or stale draft across tabs, newest first", () => {
-    const rows = inboxRows(THREADS, NOW, view({ folder: "drafts" }), []);
+    const rows = inboxRows(THREADS, view({ folder: "drafts" }));
 
     expect(ids(rows.threads)).toEqual(["ready", "stale", "older"]);
   });
 
   test("honors the limit", () => {
-    const rows = inboxRows(
-      THREADS,
-      NOW,
-      view({ folder: "drafts", limit: 2 }),
-      []
-    );
+    const rows = inboxRows(THREADS, view({ folder: "drafts", limit: 2 }));
 
     expect(ids(rows.threads)).toEqual(["ready", "stale"]);
   });
 
   test("counts drafted threads whatever the view", () => {
-    expect(
-      inboxRows(THREADS, NOW, view({ tab: "other" }), []).draftedThreads
-    ).toBe(3);
-    expect(
-      inboxRows([], NOW, view({ folder: "drafts" }), []).draftedThreads
-    ).toBe(0);
+    expect(inboxRows(THREADS, view({ tab: "other" })).draftedThreads).toBe(3);
+    expect(inboxRows([], view({ folder: "drafts" })).draftedThreads).toBe(0);
   });
 
   test("an unsorted thread waits in Other with a sorting mark", () => {
-    const row = toThreadRow(awaiting, NOW);
-    expect([row?.tab, row?.sorting]).toEqual(["other", true]);
+    const row = toThreadRow(awaiting);
+    expect([row.tab, row.sorting]).toEqual(["other", true]);
   });
 
-  test("an override or an owner reply already decides the tab", () => {
-    expect([
-      toThreadRow(
-        { ...awaiting, override: { _tag: "Move", tab: "needs_reply" } },
-        NOW
-      )?.sorting,
-      toThreadRow({ ...awaiting, ownerSentLastAt: minutesAgo(5) }, NOW)
-        ?.sorting,
-    ]).toEqual([undefined, undefined]);
+  test("an owner reply already decides the tab", () => {
+    const row = toThreadRow({
+      ...thread("asked", 1, "needs_reply"),
+      ownerSentLast: true,
+      sorting: true,
+    });
+    expect([row.tab, row.sorting]).toEqual(["other", undefined]);
   });
 
-  test("a waiting row shows the contact's typical reply time", () => {
-    expect(
-      toThreadRow(
-        {
-          ...thread("asked", 1, "needs_reply"),
-          ownerSentLastAt: minutesAgo(60 * 50),
-          typicalReplyHours: 4,
-        },
-        NOW
-      )?.waiting
-    ).toEqual({ since: minutesAgo(60 * 50), typicalReplyHours: 4 });
-  });
-
-  test("counts unread threads per tab and per label beside the totals", () => {
-    const customers = SmartLabelId.make("slbl_customers");
-    const investors = SmartLabelId.make("slbl_investors");
+  test("counts unread threads per tab beside the totals", () => {
     const rows = inboxRows(
       [
-        {
-          ...thread("labelled", 1, "needs_reply"),
-          unread: true,
-          labels: [customers],
-        },
+        { ...thread("asked", 1, "needs_reply"), unread: true },
         { ...thread("update", 2, "updates"), unread: true },
         thread("read", 3, "needs_reply"),
       ],
-      NOW,
-      view({}),
-      [customers, investors]
+      view({})
     );
 
     expect([rows.counts, rows.unreadCounts]).toEqual([
-      { needs_reply: 2, waiting: 0, updates: 1, other: 0 },
-      { needs_reply: 1, waiting: 0, updates: 1, other: 0 },
-    ]);
-    expect([
-      Object.entries(rows.labelCounts),
-      Object.entries(rows.labelUnreadCounts),
-    ]).toEqual([
-      [
-        ["slbl_customers", 1],
-        ["slbl_investors", 0],
-      ],
-      [
-        ["slbl_customers", 1],
-        ["slbl_investors", 0],
-      ],
+      { needs_reply: 2, updates: 1, other: 0 },
+      { needs_reply: 1, updates: 1, other: 0 },
     ]);
   });
 
   test("leaves tab views and counts unchanged", () => {
-    const rows = inboxRows(THREADS, NOW, view({}), []);
+    const rows = inboxRows(THREADS, view({}));
 
     expect(ids(rows.threads)).toEqual(["ready", "plain"]);
-    expect(rows.counts).toEqual({
-      needs_reply: 2,
-      waiting: 0,
-      updates: 2,
-      other: 1,
-    });
+    expect(rows.counts).toEqual({ needs_reply: 2, updates: 2, other: 1 });
   });
 });
 
 describe("inboxRows all view", () => {
   test("lists every tab together, newest first, and still counts each tab", () => {
-    const rows = inboxRows(THREADS, NOW, view({ tab: "all" }), []);
+    const rows = inboxRows(THREADS, view({ tab: "all" }));
 
     expect([ids(rows.threads), rows.counts]).toEqual([
       ["ready", "plain", "stale", "failed", "older"],
-      { needs_reply: 2, waiting: 0, updates: 2, other: 1 },
+      { needs_reply: 2, updates: 2, other: 1 },
     ]);
-  });
-
-  test("a label view ignores the tab", () => {
-    const investors = SmartLabelId.make("slbl_investors");
-    const labelled = { ...thread("funded", 1, "updates"), labels: [investors] };
-    const rows = inboxRows(
-      [labelled, ...THREADS],
-      NOW,
-      view({ tab: "all", label: investors }),
-      [investors]
-    );
-
-    expect(ids(rows.threads)).toEqual(["funded"]);
   });
 });

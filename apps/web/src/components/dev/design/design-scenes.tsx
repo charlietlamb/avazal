@@ -14,7 +14,6 @@ import { previewTabs } from "@/tabs/store/tab-store";
 
 const DESIGN_SCENES = [
   "row-focus",
-  "move-menu",
   "gap-filled",
   "reply-typing",
   "done-toast",
@@ -40,7 +39,6 @@ interface SceneTools {
 const SCENES: Record<DesignScene, (tools: SceneTools) => void> = {
   "row-focus": ({ dispatch }) =>
     dispatch({ type: "cursor", id: "thr_design_maya" }),
-  "move-menu": ({ dispatch }) => dispatch({ type: "overlay", overlay: "move" }),
   "gap-filled": ({ editor }) => editor.current?.fillGap("$2,400"),
   "reply-typing": ({ editor, run }) => {
     run("draft.focus");

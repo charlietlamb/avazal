@@ -1,10 +1,8 @@
 import { Logo } from "@avazal/ui/components/brand/logo";
 import { Dither } from "@avazal/ui/components/ui/dither/dither";
 import { LANDING_DITHER } from "@avazal/ui/lib/theme/dither-presets";
-import { cn } from "@avazal/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { FADE_LINK } from "@/lib/links/link-classes";
+import { LegalLinks } from "@/components/auth/legal-links";
 
 export function AuthFrame({
   title,
@@ -31,20 +29,7 @@ export function AuthFrame({
         </div>
         {children}
       </section>
-      <nav className="flex items-center gap-5 pb-6">
-        <Link
-          className={cn(FADE_LINK, "text-label text-muted-foreground")}
-          to="/privacy"
-        >
-          Privacy
-        </Link>
-        <Link
-          className={cn(FADE_LINK, "text-label text-muted-foreground")}
-          to="/terms"
-        >
-          Terms
-        </Link>
-      </nav>
+      <LegalLinks className="pb-6" />
     </main>
   );
 }

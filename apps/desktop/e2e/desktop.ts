@@ -1,6 +1,6 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEV_DESKTOP_SCHEME } from "@avazal/schema/desktop/bridge";
 import {
@@ -31,8 +31,12 @@ export interface Desktop {
   readonly window: Page;
 }
 
+const packagedExecutable = (bundle: string) =>
+  join(bundle, "Contents", "MacOS", basename(bundle, ".app"));
+
 export const launchDesktop = async (
-  userData = mkdtempSync(join(tmpdir(), "avazal-desktop-"))
+  userData: string | null = mkdtempSync(join(tmpdir(), "avazal-desktop-")),
+  packagedApp?: string
 ): Promise<Desktop> => {
   const isolatedDisplay =
     Boolean(process.env.NSC_INSTANCE_ID) ||
@@ -43,6 +47,7 @@ export const launchDesktop = async (
     );
   }
   const executablePath =
+    (packagedApp && packagedExecutable(packagedApp)) ??
     process.env.ELECTRON_EXEC_PATH ??
     (typeof electronBinary === "string" ? electronBinary : undefined);
   if (executablePath === undefined) {
@@ -70,13 +75,13 @@ export const launchDesktop = async (
       ...(process.env.E2E_GPU_MEMORY_MB
         ? [`--force-gpu-mem-available-mb=${process.env.E2E_GPU_MEMORY_MB}`]
         : []),
-      APP_DIR,
+      ...(packagedApp ? [] : [APP_DIR]),
     ],
     env: {
       ...process.env,
       AVAZAL_BACKGROUND: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
       AVAZAL_HIDDEN: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
-      AVAZAL_USER_DATA: userData,
+      ...(userData === null ? {} : { AVAZAL_USER_DATA: userData }),
     },
   });
   await app.evaluate(({ app: electronApp, BrowserWindow, shell }) => {

@@ -1,17 +1,11 @@
 import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailJobs } from "@avazal/mail/services/mail-jobs";
 import { MailAccountId } from "@avazal/schema/mail/events";
-import type {
-  ConnectedMailbox,
-  SenderRule,
-} from "@avazal/schema/mail/settings";
+import type { ConnectedMailbox } from "@avazal/schema/mail/settings";
 import type { Session } from "@avazal/schema/principal";
 import type { Transient } from "@avazal/schema/providers/errors";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
-import {
-  ownedMailboxes,
-  ownedSenderOverrides,
-} from "../repositories/settings/mail-settings-rows";
+import { ownedMailboxes } from "../repositories/settings/mail-settings-rows";
 
 const REIMPORTABLE = new Set(["Live", "Backfilling", "Degraded"]);
 const mailboxIdOf = Schema.decodeUnknownOption(MailAccountId);
@@ -28,7 +22,6 @@ export interface MailSettingsShape {
     owner: Session,
     accountId: string | undefined
   ) => Effect.Effect<boolean>;
-  readonly senders: (owner: Session) => Effect.Effect<readonly SenderRule[]>;
 }
 
 export class MailSettings extends Context.Tag("@avazal/ai/MailSettings")<
@@ -40,7 +33,6 @@ export const MailSettingsLive = Layer.effect(
   MailSettings,
   Effect.gen(function* () {
     const mailboxes = yield* ownedMailboxes;
-    const senderOverrides = yield* ownedSenderOverrides;
     const jobs = yield* MailJobs;
     const accounts = yield* MailAccounts;
 
@@ -89,11 +81,6 @@ export const MailSettingsLive = Layer.effect(
       mailboxes: (owner) =>
         mailboxes(owner).pipe(
           Effect.withSpan("MailSettings.mailboxes"),
-          Effect.annotateLogs({ userId: owner.userId })
-        ),
-      senders: (owner) =>
-        senderOverrides(owner).pipe(
-          Effect.withSpan("MailSettings.senders"),
           Effect.annotateLogs({ userId: owner.userId })
         ),
       reimport,

@@ -6,22 +6,10 @@
     "url": "/dev/mail?state=design"
   },
   {
-    "slug": "view-3-waiting",
-    "id": "5P56-0",
-    "name": "View 3 \u2014 Waiting",
-    "url": "/dev/mail?state=design&tab=waiting"
-  },
-  {
     "slug": "view-4-updates",
     "id": "5PDE-0",
     "name": "View 4 \u2014 Updates",
     "url": "/dev/mail?state=design&tab=updates"
-  },
-  {
-    "slug": "view-5-label-investors",
-    "id": "5PLM-0",
-    "name": "View 5 \u2014 Label: Investors",
-    "url": "/dev/mail?state=design&label=slbl_investors"
   },
   {
     "slug": "view-7-drafts",
@@ -34,12 +22,6 @@
     "id": "5QAA-0",
     "name": "View 8 \u2014 Scheduled",
     "url": "/dev/mail?state=design&folder=scheduled"
-  },
-  {
-    "slug": "view-9-possibly-not-spam",
-    "id": "5QII-0",
-    "name": "View 9 \u2014 Possibly not spam",
-    "url": "/dev/mail?state=design&folder=rescue"
   },
   {
     "slug": "view-10-inbox-all-done",
@@ -68,22 +50,10 @@
     "reason": "Reference only (D-15)"
   },
   {
-    "slug": "selected-3-move-to-menu",
-    "id": "5S8B-0",
-    "name": "Selected 3 \u2014 Move to menu",
-    "url": "/dev/mail?state=design&thread=thr_design_maya&scene=move-menu"
-  },
-  {
     "slug": "reader-1-automated-email",
     "id": "5T2B-0",
     "name": "Reader 1 \u2014 Automated email",
     "url": "/dev/mail?state=design&thread=thr_design_stripe"
-  },
-  {
-    "slug": "reader-2-waiting-thread",
-    "id": "5U53-0",
-    "name": "Reader 2 \u2014 Waiting thread",
-    "url": "/dev/mail?state=design&tab=waiting&thread=thr_design_owen"
   },
   {
     "slug": "reader-3-from-drafts",
@@ -113,19 +83,19 @@
     "slug": "reader-9-long-thread-middle-folded",
     "id": "5YWW-0",
     "name": "Reader 9 \u2014 Long thread, middle folded",
-    "url": "/dev/mail?state=design&tab=waiting&thread=thr_design_nina"
+    "url": "/dev/mail?state=design&tab=needs_reply&thread=thr_design_nina"
   },
   {
     "slug": "reader-10-loading",
     "id": "5Z51-0",
     "name": "Reader 10 \u2014 Loading",
-    "url": "/dev/mail?state=design-thread-loading&tab=waiting&thread=thr_design_nina"
+    "url": "/dev/mail?state=design-thread-loading&tab=needs_reply&thread=thr_design_nina"
   },
   {
     "slug": "reader-11-couldnt-load",
     "id": "5ZBR-0",
     "name": "Reader 11 \u2014 Couldn't load",
-    "url": "/dev/mail?state=design-thread-error&tab=waiting&thread=thr_design_nina"
+    "url": "/dev/mail?state=design-thread-error&tab=needs_reply&thread=thr_design_nina"
   },
   {
     "slug": "reply-a-compact-linear",

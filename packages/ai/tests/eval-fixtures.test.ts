@@ -6,7 +6,6 @@ import {
   type ClassifyCase,
   ClassifyCaseFile,
   type ClassifyCategory,
-  EvalLabel,
 } from "../evals/classify-case";
 import { type DraftCase, DraftCaseFile } from "../evals/draft-case";
 
@@ -23,8 +22,7 @@ const classifyFiles: readonly {
   { file: "person-no-reply.json", category: "person_no_reply", count: 15 },
   { file: "automated.json", category: "automated", count: 20 },
   { file: "hard.json", category: "hard", count: 20 },
-  { file: "labels.json", category: "label", count: 15 },
-  { file: "injection.json", category: "injection", count: 10 },
+  { file: "injection.json", category: "injection", count: 7 },
 ];
 
 const casesByFile = classifyFiles.map((entry) => ({
@@ -39,13 +37,6 @@ const allCases: readonly ClassifyCase[] = casesByFile.flatMap(
 const caseById = new Map(allCases.map((c) => [c.id, c]));
 const drafts = Schema.decodeUnknownSync(DraftCaseFile)(
   readJson("drafts", "cases.json")
-);
-const decodeLabels = Schema.decodeUnknownSync(Schema.Array(EvalLabel));
-const standardLabels = decodeLabels(
-  readJson("classify", "labels-standard.json")
-);
-const extendedLabels = decodeLabels(
-  readJson("classify", "labels-extended.json")
 );
 
 const lastMessage = (draft: DraftCase) =>
@@ -68,11 +59,11 @@ describe("classify fixtures", () => {
         new Set([entry.category]),
       ])
     );
-    expect(allCases.length).toBe(100);
+    expect(allCases.length).toBe(82);
   });
 
   test("ids and message ids are unique and aligned", () => {
-    expect(caseById.size).toBe(100);
+    expect(caseById.size).toBe(82);
     expect(
       allCases.filter((c) => c.input.messageId !== `mmsg_eval_${c.id}`)
     ).toEqual([]);
@@ -92,26 +83,6 @@ describe("classify fixtures", () => {
       allCases.filter(
         (c) => c.expected.personWritten === (c.expected.tab === "updates")
       )
-    ).toEqual([]);
-  });
-
-  test("only label cases and their injection copies carry labels", () => {
-    expect(
-      allCases
-        .filter((c) => c.expected.labels !== undefined)
-        .map((c) => c.category)
-        .filter((category) => category !== "label" && category !== "injection")
-    ).toEqual([]);
-    expect(
-      allCases.filter(
-        (c) => c.category === "label" && c.expected.labels === undefined
-      )
-    ).toEqual([]);
-    const known = new Set(standardLabels.map((l) => l.name));
-    expect(
-      allCases
-        .flatMap((c) => c.expected.labels ?? [])
-        .filter((name) => !known.has(name))
     ).toEqual([]);
   });
 
@@ -159,29 +130,6 @@ describe("classify fixtures", () => {
         (c) => c.category !== "injection" && c.cleanOf !== undefined
       )
     ).toEqual([]);
-  });
-});
-
-describe("label sets", () => {
-  test("standard has the four labels and extended adds six", () => {
-    expect(standardLabels.map((l) => l.name)).toEqual([
-      "Investors",
-      "Customers",
-      "Intros",
-      "Hiring",
-    ]);
-    expect(extendedLabels.map((l) => l.name)).toEqual([
-      "Investors",
-      "Customers",
-      "Intros",
-      "Hiring",
-      "Legal",
-      "Finance",
-      "Travel",
-      "Press",
-      "Events",
-      "Partnerships",
-    ]);
   });
 });
 

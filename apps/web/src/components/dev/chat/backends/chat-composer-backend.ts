@@ -113,6 +113,7 @@ export const fixtureBackend = ({
             : { id: draft.targetId, label: draft.targetId },
         state: "queued",
         externalUrl: null,
+        replyId: null,
         source: draft.source,
         bound: draft.bound,
         requesterId: "usr_preview",

@@ -4,7 +4,7 @@ import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { InboxIcon } from "@/components/icons/app-icons";
-import { DoneGlyph } from "@/components/mail/labels/done-glyph";
+import { DoneGlyph } from "@/components/mail/list/done-glyph";
 import { MailLink } from "@/components/mail/shell/mail-link";
 import { TabDot } from "@/components/mail/tabs/tab-dot";
 import { type FirstSync, firstSync } from "@/mail/data/mailbox-status";
@@ -26,9 +26,8 @@ const SYNCING: Record<
 
 const ELSEWHERE: Record<InboxTab, readonly Tab[]> = {
   all: [],
-  needs_reply: ["updates", "waiting"],
-  waiting: ["needs_reply", "updates"],
-  updates: ["needs_reply", "waiting"],
+  needs_reply: ["updates", "other"],
+  updates: ["needs_reply", "other"],
   other: ["needs_reply", "updates"],
 };
 

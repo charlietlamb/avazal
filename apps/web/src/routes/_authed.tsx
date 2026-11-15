@@ -3,11 +3,13 @@ import {
   usePaneScope,
 } from "@avazal/ui/lib/state/pane-scope";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { useRunNotices } from "@/agents/use-run-notices";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
 import { ShortcutsSheet } from "@/components/keyboard/shortcuts-sheet";
 import { Landing } from "@/components/landing/landing";
+import { SlackStep } from "@/components/onboarding/slack-step";
 import { AppCommandMenu } from "@/components/shell/command-menu/app-command-menu";
 import { AppKeys } from "@/keyboard/app-keys";
 import { authClient } from "@/lib/auth/auth-client";
@@ -20,6 +22,7 @@ import { usePressNavigation } from "@/lib/input/use-press-navigation";
 import { usePrimaryInputKey } from "@/lib/input/use-primary-input-key";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
+import { useNeedsSlack } from "@/onboarding/use-needs-slack";
 import { PaneDrag } from "@/panes/drag/pane-drag";
 import { LinkMenu } from "@/panes/link-menu";
 import { PaneKeys } from "@/panes/pane-keys";
@@ -46,18 +49,25 @@ function WindowLayout() {
   useSlackLinks();
   useDesktopBadge();
   useNotices(live.data?.user.id ?? null);
+  useRunNotices(live.data?.user.id ?? null);
   useDesktopTabKeys();
   usePrimaryInputKey();
   usePressNavigation();
   useTabNavigation();
   useRefreshAfterLink();
   useLaunchNewTab(Boolean(live.data) && session !== "waitlisted");
+  const needsSlack = useNeedsSlack(
+    session === "signedIn" && Boolean(live.data)
+  );
   const endedHere = !(live.isPending || live.error || live.data);
   if (session === "signedOut" || endedHere) {
     return desktop === null ? <Landing /> : <DesktopSignIn />;
   }
   if (session === "waitlisted") {
     return <Waitlist />;
+  }
+  if (needsSlack) {
+    return <SlackStep />;
   }
   return (
     <>

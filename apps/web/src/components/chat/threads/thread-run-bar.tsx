@@ -7,7 +7,7 @@ import {
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { useElapsed } from "@/agents/use-elapsed";
-import { useRunTranscript } from "@/agents/use-run-transcript";
+import { useLiveTranscript } from "@/agents/use-live-transcript";
 import { useThreadRun } from "@/agents/use-thread-run";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { RunCardActions } from "@/components/chat/message/run-card/run-card-actions";
@@ -24,7 +24,7 @@ function PinnedRun({
   readonly sight: RunSight;
 }) {
   const hidden = useRunHidden(sight, run.id);
-  const transcript = useRunTranscript(run.id).data?.transcript;
+  const transcript = useLiveTranscript(run);
   const state = transcript?.state ?? run.state;
   const took = useElapsed(state, run.createdAt, run.updatedAt);
   if (!(hidden && isLive(state))) {
@@ -43,7 +43,7 @@ function PinnedRun({
         {transcript === undefined ? STATE_LABEL[state] : liveLine(transcript)}
       </span>
       <span className="shrink-0 pr-1 text-ink-subtle">{took}</span>
-      <RunCardActions label="Open" live run={run} transcript={transcript} />
+      <RunCardActions label="Open" run={run} transcript={transcript} />
     </div>
   );
 }

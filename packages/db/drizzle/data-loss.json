@@ -72,5 +72,14 @@
     "mail_sending_domains": "Dropped with sending health; DNS check results and Postmaster numbers are discarded.",
     "mail_messages.delivery_report": "Dropped with bounce tracking; nothing marks a message as a delivery report any more.",
     "mail_outbox.acknowledged": "Dropped with send checks; the confirmed block and warning ids are never read."
+  },
+  "0084_drop_labels": {
+    "smart_labels": "Dropped with custom labels; every label a member created is discarded.",
+    "smart_label_assignments": "Dropped with custom labels; label assignments on messages are discarded.",
+    "smart_label_overrides": "Dropped with custom labels; per-sender label rules are discarded.",
+    "sender_overrides": "Dropped with sender overrides; pinned and skip-inbox senders are discarded.",
+    "mail_classifications.labels": "Dropped with custom labels; the per-message label probabilities are never read.",
+    "mail_classifications": "Rows with source override are deleted before the source check drops it; those messages are classified again.",
+    "member_settings.ai_labels_seeded_at": "Dropped with custom labels; there are no starter labels to seed."
   }
 }

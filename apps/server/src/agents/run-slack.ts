@@ -3,8 +3,6 @@ import { type RunRow, viewOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { AuthConfig } from "@avazal/auth/config";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
-import { Database } from "@avazal/db/client";
-import { user } from "@avazal/db/schema";
 import { picturePath } from "@avazal/schema/agents/identity";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { AgentRejected } from "@avazal/schema/agents/runs/errors";
@@ -15,7 +13,6 @@ import { runCard } from "@avazal/schema/agents/runs/run-card";
 import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { type Agent, AgentId } from "@avazal/schema/principal";
-import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
 
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
@@ -49,18 +46,9 @@ export const RunSlackLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* RunStore;
     const writes = yield* ChatWrites;
-    const db = yield* Database;
     const { url } = yield* AuthConfig;
     const rendered = new Map<string, string>();
-
-    const nameOf = (userId: string) =>
-      Effect.promise(() =>
-        db
-          .select({ name: user.name })
-          .from(user)
-          .where(eq(user.id, userId))
-          .limit(1)
-      ).pipe(Effect.map(([found]) => found?.name ?? "a teammate"));
+    const posting = yield* Effect.makeSemaphore(1);
 
     const sync = Effect.fn("RunSlack.sync")(function* (row: RunRow) {
       const run = viewOf(row);
@@ -73,12 +61,9 @@ export const RunSlackLive = Layer.effect(
         yield* store.events(row.organizationId, row.id, 0)
       );
       const content = runCard({
-        by: yield* nameOf(row.requesterUserId),
-        externalUrl: run.externalUrl,
         harness: run.harness,
         runUrl: new URL(`/agents?run=${run.id}`, url).href,
         target: run.target,
-        title: run.title,
         transcript,
       });
       const fingerprint = JSON.stringify(content);
@@ -109,6 +94,7 @@ export const RunSlackLive = Layer.effect(
           threadRootId: source.threadRootId,
           broadcast: false,
           fileIds: [],
+          unfurl: false,
         };
         const posted = yield* writes
           .send(asAgent, source.conversationId, request)
@@ -140,6 +126,7 @@ export const RunSlackLive = Layer.effect(
         Effect.flatMap(
           Option.match({ onNone: () => Effect.void, onSome: sync })
         ),
+        posting.withPermits(1),
         Effect.catchAll((error) =>
           Effect.logWarning("the run card in Slack did not update", error)
         ),

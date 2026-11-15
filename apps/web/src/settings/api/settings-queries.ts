@@ -10,7 +10,6 @@ import { fetchSchedulingPreferences } from "@/settings/api/scheduling-api";
 import {
   fetchMailboxes,
   fetchOrganizationSettings,
-  fetchSenderRules,
 } from "@/settings/api/settings-api";
 
 const ORGANIZATION_KEY = ["settings", "organization"] as const;
@@ -44,12 +43,6 @@ export const fullOrganizationQuery = queryOptions({
 export const mailboxesQuery = queryOptions({
   queryKey: ["settings", "mailboxes"],
   queryFn: ({ signal }) => fetchMailboxes(signal),
-  meta: INLINE_ERRORS,
-});
-
-export const senderRulesQuery = queryOptions({
-  queryKey: ["settings", "senders"],
-  queryFn: ({ signal }) => fetchSenderRules(signal),
   meta: INLINE_ERRORS,
 });
 

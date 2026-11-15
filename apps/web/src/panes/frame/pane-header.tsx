@@ -6,6 +6,7 @@ import { BackGlyph, ForwardGlyph } from "@/components/tabs/tab-icons";
 import { useTabView } from "@/components/tabs/tab-view";
 import { PaneMenu } from "@/panes/frame/pane-menu";
 import { PaneSwitcher } from "@/panes/frame/pane-switcher";
+import { animatePanes } from "@/panes/pane-motion";
 import { closePane, usePaneTabs } from "@/panes/pane-store";
 import { useSoloPane } from "@/panes/use-solo-pane";
 
@@ -55,7 +56,7 @@ export function PaneControls({ id }: { readonly id: string }) {
       <IconButton
         aria-label="Close pane"
         look="header"
-        onClick={() => closePane(id)}
+        onClick={() => animatePanes(() => closePane(id))}
       >
         <CloseIcon />
       </IconButton>

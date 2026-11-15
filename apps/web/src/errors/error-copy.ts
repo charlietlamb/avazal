@@ -1,4 +1,3 @@
-import { MAX_SMART_LABELS } from "@avazal/schema/mail/ai";
 import type { AppError, AppErrorTag } from "@/errors/app-error";
 
 export type ErrorAction = "retry" | "connect" | "reconnect" | "signIn";
@@ -97,14 +96,6 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     title: "Something went wrong on our side",
     description: "Try again in a moment.",
     action: "retry",
-  },
-  LabelLimitReached: {
-    title: `You have ${MAX_SMART_LABELS} labels`,
-    description: "Delete one to add another.",
-  },
-  LabelNameTaken: {
-    title: "You already have a label with this name",
-    description: "Choose another name.",
   },
   DomainIneligible: {
     title: "This domain can't be opened up",

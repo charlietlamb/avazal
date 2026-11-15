@@ -22,14 +22,7 @@ import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq, sql } from "drizzle-orm";
-import {
-  Cause,
-  Duration,
-  Effect,
-  Logger,
-  TestClock,
-  TestContext,
-} from "effect";
+import { Cause, Effect, Logger } from "effect";
 import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
@@ -178,10 +171,7 @@ const snapshot = Effect.gen(function* () {
         (SELECT count(*)::int FROM mail_messages) AS messages,
         (SELECT count(*)::int FROM mail_message_bodies) AS bodies,
         (SELECT count(*)::int FROM mail_classifications) AS classifications,
-        (SELECT count(*)::int FROM mail_drafts) AS drafts,
-        (SELECT count(*)::int FROM smart_labels) AS labels,
-        (SELECT count(*)::int FROM smart_label_assignments) AS assignments,
-        (SELECT count(*)::int FROM sender_overrides) AS overrides
+        (SELECT count(*)::int FROM mail_drafts) AS drafts
       FROM mail_accounts a JOIN google_sync_states s ON s.account_id = a.id`);
     return result.rows;
   });
@@ -236,7 +226,6 @@ const replyTarget = (owner: Session) =>
     const inbox = yield* Inbox;
     const page = yield* inbox.page(owner, {
       tab: "needs_reply",
-      label: undefined,
       folder: undefined,
       limit: 100,
     });
@@ -345,14 +334,11 @@ it.live(apiHarness({ enabled: true }), 60_000)("sandbox jobs", (it) => {
             status_reason: null,
             token_failures: 0,
             cursor: { _tag: "Sandbox", historyId: "0" },
-            threads: 53,
-            messages: 75,
-            bodies: 75,
-            classifications: 61,
+            threads: 50,
+            messages: 69,
+            bodies: 69,
+            classifications: 58,
             drafts: 4,
-            labels: 3,
-            assignments: 15,
-            overrides: 1,
           },
         ]);
       })
@@ -376,19 +362,9 @@ it.live(apiHarness({ enabled: true }), 60_000)("sandbox jobs", (it) => {
       );
       const needsReply = yield* inbox.page(owner, {
         tab: "needs_reply",
-        label: undefined,
         folder: undefined,
         limit: 100,
       });
-      const twoDaysOn = yield* Effect.gen(function* () {
-        yield* TestClock.setTime(Date.now() + Duration.toMillis("3 days"));
-        return yield* inbox.page(owner, {
-          tab: "waiting",
-          label: undefined,
-          folder: undefined,
-          limit: 100,
-        });
-      }).pipe(Effect.provide(TestContext.TestContext));
       const sent = detail?.messages.at(-1);
 
       expect(needsReply.threads.map(({ id }) => id)).not.toContain(
@@ -405,11 +381,6 @@ it.live(apiHarness({ enabled: true }), 60_000)("sandbox jobs", (it) => {
       expect(sent?.text).toBe(
         `${target.body}\n\n-- \nCharlie Lamb\nAvazal Test`
       );
-      expect(
-        twoDaysOn.threads
-          .filter(({ id }) => id === target.threadId)
-          .map(({ tab }) => tab)
-      ).toEqual(["waiting"]);
     })
   );
 });

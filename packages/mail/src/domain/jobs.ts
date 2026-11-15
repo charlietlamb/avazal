@@ -2,7 +2,7 @@ import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
 import { Schema } from "effect";
 
-export const BackfillPhase = Schema.Literal("headers", "spam", "sentBodies");
+export const BackfillPhase = Schema.Literal("headers", "sentBodies");
 export type BackfillPhase = typeof BackfillPhase.Type;
 
 export const MailJob = Schema.Union(

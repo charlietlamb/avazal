@@ -15,7 +15,6 @@ import type { SeedThread } from "../seed-case";
 const partnerMeeting: SeedThread = {
   subject: MAIL_SUBJECTS.partnerMeeting,
   triage: "needs_reply",
-  labels: ["Investors"],
   messages: [
     {
       from: TEST_OWNER,
@@ -47,7 +46,6 @@ const partnerMeeting: SeedThread = {
 const redlines: SeedThread = {
   subject: MAIL_SUBJECTS.redlines,
   triage: "needs_reply",
-  labels: ["Customers"],
   messages: [
     {
       from: TEST_OWNER,
@@ -108,7 +106,6 @@ const redlines: SeedThread = {
 const harborNotes: SeedThread = {
   subject: MAIL_SUBJECTS.harborNotes,
   triage: "needs_reply",
-  labels: ["Customers"],
   messages: [
     {
       from: sarah,
@@ -138,7 +135,6 @@ const harborNotes: SeedThread = {
 const lumenIntro: SeedThread = {
   subject: MAIL_SUBJECTS.lumenIntro,
   triage: "needs_reply",
-  labels: ["Intros"],
   messages: [
     {
       from: priya,
@@ -153,7 +149,6 @@ const lumenIntro: SeedThread = {
 const renewal: SeedThread = {
   subject: "Renewal terms for next year",
   triage: "needs_reply",
-  labels: ["Customers"],
   messages: [
     {
       from: daniel,
@@ -168,7 +163,6 @@ const renewal: SeedThread = {
 const boardDeck: SeedThread = {
   subject: MAIL_SUBJECTS.boardDeck,
   triage: "needs_reply",
-  labels: ["Investors"],
   messages: [
     {
       from: ana,

@@ -7,13 +7,12 @@ import { it } from "@avazal/testing/effect-test";
 import { seedMember } from "@avazal/testing/fixtures";
 import { Effect } from "effect";
 import { Inbox } from "../../src/services/inbox";
-import { LabelHarness } from "../labels/label-harness";
+import { ClassifyHarness } from "../classification/classify-harness";
 import { deliver, seedAccount } from "../mail-seed";
 
 const EPOCH = new Date(0);
 const VIEW = {
   tab: "other",
-  label: undefined,
   folder: undefined,
   limit: 100,
 } as const;
@@ -41,7 +40,7 @@ const teammateMailbox = (organizationId: string) =>
     return { accountId, viewer: { organizationId, userId } };
   });
 
-it.live(LabelHarness, 60_000)("mailbox isolation", (it) => {
+it.live(ClassifyHarness, 60_000)("mailbox isolation", (it) => {
   it.effect("a workspace member only sees their own mailboxes", () =>
     Effect.gen(function* () {
       const owner = yield* seedAccount("iso-owner");

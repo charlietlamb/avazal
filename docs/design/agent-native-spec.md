@@ -21,15 +21,17 @@ Decisions the boards carry:
 | Pill, agent half | 14px mark, 12 / 16 medium name, caret, 5px gap |
 | Pill, hairline | 1 × 12px `border` |
 | Pill, Start half | "Start" 12 / 16 semibold, then "↵" in mono `ink-subtle` |
+| Project chip (G 7) | Left of the pill, 24px, 4px radius, 6px sides: folder icon, project in mono `2xs`, caret. A click opens the "<agent> projects" list above it; the choice is kept per agent. One project shows the chip without a caret. Settings live here, never as `project=` text in the prompt |
 | Motion | Pill fades in over 150ms; reduced motion shows it at once |
 
 ## Agent list (G 3, index 155)
 
 | Part | Value |
 |---|---|
-| Surface | `SuggestionMenu` (the mention list surface), right-aligned to the pill, opening upwards, 288px wide |
+| Surface | `SuggestionMenu` (the mention list surface), right-aligned to the pill, opening upwards, 256px wide |
 | Group label | 11 / 14 medium `ink-subtle`: Cloud, then This Mac |
-| Row | 28px, 8px sides, 5px radius, 16px mark, 13 / 16 name |
+| Row | One per connected agent: 28px, 8px sides, 5px radius, 16px mark, 13 / 16 name, the project it will use in mono `ink-subtle` |
+| Projects | An agent with more than one project shows a caret; → or a click opens a 224px "<agent> projects" list beside the row, ← goes back. Each agent remembers its last project |
 | Selected row | Check on the right |
 | Local row detail | Folder in mono, 11 / 14 `ink-subtle` |
 
@@ -41,9 +43,12 @@ Under the prompt, in the channel and on the thread root.
 |---|---|
 | Card | Up to 576px wide, 6px radius, `fill-card`, 1px inset `border` ring, 8px above |
 | Header | 36px, 10px sides, 8px gap: mark, name (`label` semibold), repo in mono `2xs` `ink-subtle`, status and elapsed time on the right |
-| Live body | 60px reserved: the last three steps, each 16px with 6px gaps, or the open question in medium `ink`, three lines at most |
-| Settled body | 18px, one line `ink-muted`: the result, the question or the failure reason |
-| Footer | 32px, top `border`: Stop while live, Review PR when there is a pull request, Open run |
+| Live body | 60px reserved: the last steps, each 16px with 6px gaps, then a shimmering activity line (Starting…, Thinking…, or the text being written) whenever no step is running; or, while the run needs you, the open question in medium `ink`, three lines at most |
+| Starting | The card appears the moment the prompt is sent, before the server answers: status "Starting" with the elapsed time and a disabled Open run |
+| Footer | 32px, top `border`: Stop, Open run |
+| Settled (H · chosen B + C) | Once a run finishes, fails or is cancelled the header and footer go. 12px top, 14px left, 10px gap: the result (or failure reason) as the headline in medium `sm` `ink`, two lines at most; the pull request, when there is one, as a 38px row (state-tinted icon, title, mono number, Review as the one bright button); then a 22px meta line: mark, name, repo, status and elapsed time on the right. The whole card opens the run (hover lifts the fill and ring; one focus ring around the card); the PR row stays its own link |
+| Needs you (G 6) | The footer leads with up to three answers as soft buttons, numbered 1–3; Open run drops to ghost. Answering shows Thinking… at once; the first answer, here or in the run, wins |
+| Notification | When a run you started needs you, finishes or fails, one notification (native, else in-app) titled "<agent> needs you / finished / failed" with the run title. Skipped while you are looking at its thread; opens the run |
 | Couldn't start | The same card position: "Couldn't start", the reason and Retry, which uses the same draft |
 
 The body keeps its height while the transcript loads, so the stream does not move.
@@ -57,6 +62,8 @@ The body keeps its height while the transcript loads, so the stream does not mov
 | Shows | Only while the run is live and its card is out of view; scrolling back hides it |
 | Motion | Fades and slides 4px down over 150ms ease-out; none with reduced motion |
 | Reply box | Header "Reply to <agent>" with "⇥ people"; placeholder "Steer the run…"; ⇥ switches to replying to people |
+| Reply sent | The card and bar switch to Running · Thinking… at once, before the agent answers |
+| Run pane | Opened beside chat, the run header is the pane bar: back and forward, mark, run title, agent and project, cost, menu, close |
 
 ## Run chips and hover card (F4, index 158)
 
@@ -72,7 +79,8 @@ The body keeps its height while the transcript loads, so the stream does not mov
 | Board | Reads | Writes |
 |---|---|---|
 | Agent mode, agent list | `GET /v1/agents/credentials` | Last agent in local storage (`avazal:last-agent:v1`) |
-| Run card | `GET /v1/agents/runs`, `GET /v1/agents/runs/:runId/events` | `POST /v1/agents/runs` (idempotent per message and agent), `POST /v1/agents/runs/:runId/cancel` |
+| Run card | `GET /v1/agents/runs`, `GET /v1/agents/runs/:runId/events` | `POST /v1/agents/runs` (idempotent per message and agent), `POST /v1/agents/runs/:runId/cancel`, `POST /v1/agents/runs/:runId/answers` |
+| Notification | `GET /v1/agents/runs` (state changes of your runs) | Shown ids in local storage; desktop via the `notify` bridge |
 | Pinned bar, steering | `GET /v1/agents/runs/:runId/events` | `POST /v1/agents/runs/:runId/messages`, `POST /v1/agents/runs/:runId/cancel` |
 | Run chips, hover card | `POST /v1/refs/resolve` (`arun` refs) | — |
 

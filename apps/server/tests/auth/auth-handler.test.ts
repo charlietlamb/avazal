@@ -27,13 +27,13 @@ test("a failed gmail callback lands on mailboxes with its error code", async () 
   );
 });
 
-test("a callback failure without a code is reported as mailbox_not_created", async () => {
+test("a callback failure without a code is reported as setup_failed", async () => {
   const response = await handleAuth(
     callback,
     answering(new Response("boom", { status: 500 }))
   );
   expect(response.headers.get("location")).toBe(
-    "/settings/mailboxes?error=mailbox_not_created"
+    "/settings/mailboxes?error=setup_failed"
   );
 });
 
@@ -44,7 +44,7 @@ test("a link hook that rejects after the callback redirects with its code", asyn
         statusCode: 422,
         body: {
           code: "wrong_account",
-          message: "The mailbox could not be set up",
+          message: "The connection could not be set up",
         },
       }),
   });
@@ -56,7 +56,7 @@ test("a link hook that rejects after the callback redirects with its code", asyn
     "/settings/mailboxes?error=wrong_account"
   );
   expect(unknown.headers.get("location")).toBe(
-    "/settings/mailboxes?error=mailbox_not_created"
+    "/settings/mailboxes?error=setup_failed"
   );
 });
 

@@ -18,15 +18,18 @@ export function MoreTabsMenu({ tabs }: { readonly tabs: readonly TabEntry[] }) {
         <MoreTabsFace />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60">
-        {tabs.map((tab) => (
-          <DropdownMenuItem
-            key={tab.key}
-            render={<Link search={panelSearch(tab.panel)} to="." />}
-          >
-            {TAB_ICONS[tab.panel.kind]}
-            <span className="flex-1 truncate">{tab.label}</span>
-          </DropdownMenuItem>
-        ))}
+        {tabs.map((tab) => {
+          const TabIcon = TAB_ICONS[tab.panel.kind];
+          return (
+            <DropdownMenuItem
+              key={tab.key}
+              render={<Link search={panelSearch(tab.panel)} to="." />}
+            >
+              <TabIcon aria-hidden="true" />
+              <span className="flex-1 truncate">{tab.label}</span>
+            </DropdownMenuItem>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );

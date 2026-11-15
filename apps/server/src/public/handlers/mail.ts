@@ -25,7 +25,6 @@ export const PublicThreadsLive = HttpApiBuilder.group(
               api.inbox.threads({
                 urlParams: {
                   tab: payload.tab ?? "all",
-                  label: payload.label,
                   folder: payload.folder,
                   limit: pager.limit + 1,
                   after: afterThread(pager.after),
@@ -87,18 +86,4 @@ export const PublicDraftsLive = HttpApiBuilder.group(
           api.compose.send({ path: { composeId: draftId }, payload: options })
         )
       )
-);
-
-export const PublicLabelsLive = HttpApiBuilder.group(
-  PublicApi,
-  "labels",
-  (handlers) =>
-    handlers.handle("list", ({ payload }) =>
-      paginate(
-        "labels.list",
-        payload,
-        { key: (label) => [label.name, label.id], order: ["asc", "asc"] },
-        (api) => api.labels.list()
-      )
-    )
 );

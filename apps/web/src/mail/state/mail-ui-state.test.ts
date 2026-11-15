@@ -12,16 +12,16 @@ const run = (...actions: MailUiAction[]) =>
 describe("reduceUi", () => {
   test("toggling an overlay opens it, toggling it again closes it", () => {
     expect([
-      run({ type: "toggleOverlay", overlay: "move" }).overlay,
+      run({ type: "toggleOverlay", overlay: "accounts" }).overlay,
       run(
-        { type: "toggleOverlay", overlay: "move" },
+        { type: "toggleOverlay", overlay: "accounts" },
         { type: "toggleOverlay", overlay: "account" }
       ).overlay,
       run(
         { type: "toggleOverlay", overlay: "account" },
         { type: "toggleOverlay", overlay: "account" }
       ).overlay,
-    ]).toEqual(["move", "account", "none"]);
+    ]).toEqual(["accounts", "account", "none"]);
   });
 
   test("a created compose is adopted until the next compose starts", () => {

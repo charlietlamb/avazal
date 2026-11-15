@@ -344,29 +344,106 @@ html[data-pane-dragging] * {
   transition: opacity 150ms ease-out;
 }
 
-[data-pane-lifted] {
-  view-transition-name: none !important;
+@keyframes pane-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
-html[data-pane-settling]::view-transition-group(*) {
+@keyframes pane-exit {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes pane-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pane-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+html[data-pane-motion]::view-transition-group(*) {
   overflow: clip;
   border-radius: var(--radius-pane);
-  animation-duration: 220ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-emphasised);
 }
 
-html[data-pane-settling]::view-transition-old(*),
-html[data-pane-settling]::view-transition-new(*) {
+html[data-pane-motion]::view-transition-old(*),
+html[data-pane-motion]::view-transition-new(*) {
   height: 100%;
   object-fit: none;
   object-position: left top;
 }
 
-html[data-pane-settling]::view-transition-group(root) {
+html[data-pane-motion]::view-transition-old(*) {
+  opacity: 0;
+  animation: none;
+}
+
+html[data-pane-motion]::view-transition-new(*) {
+  outline: var(--line-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--line-width));
+  background: var(--color-panel);
+  animation: none;
+}
+
+html[data-pane-motion]::view-transition-new(.pane-focused) {
+  outline-color: color-mix(in oklab, var(--color-foreground) 17%, transparent);
+}
+
+html[data-pane-motion] [data-pane-card] > * {
+  border-color: transparent;
+}
+
+html[data-pane-motion]::view-transition-old(.pane-leaving) {
+  outline: var(--line-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--line-width));
+}
+
+html[data-pane-motion]::view-transition-new(*):only-child {
+  animation: pane-enter 200ms var(--ease-emphasised);
+}
+
+html[data-pane-motion]::view-transition-old(*):only-child {
+  opacity: 1;
+  animation: pane-exit 150ms var(--ease-emphasised) forwards;
+}
+
+[data-pane-card] {
+  view-transition-class: pane-leaving;
+}
+
+html[data-pane-motion]::view-transition-group(.pane-leaving) {
+  z-index: -1;
+}
+
+html[data-pane-motion]::view-transition-old(pane-placed) {
+  opacity: 1;
+  animation: pane-fade-out 100ms ease forwards;
+}
+
+html[data-pane-motion]::view-transition-new(pane-placed) {
+  animation: pane-fade-in 150ms ease;
+}
+
+html[data-pane-motion]::view-transition-group(root) {
+  z-index: -2;
   border-radius: 0;
 }
 
-html[data-pane-settling]::view-transition-old(root),
-html[data-pane-settling]::view-transition-new(root) {
+html[data-pane-motion]::view-transition-old(root),
+html[data-pane-motion]::view-transition-new(root) {
+  outline: none;
+  background: none;
+  opacity: 1;
   animation: none;
 }

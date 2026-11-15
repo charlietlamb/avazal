@@ -7,6 +7,7 @@ const ORDER: readonly SuggestionKind[] = [
   "group",
   "channel",
   "object",
+  "run",
   "emoji",
   "broadcast",
 ];
@@ -16,6 +17,7 @@ const LABEL: Readonly<Record<SuggestionKind, string | null>> = {
   group: "Groups",
   channel: "Channels",
   object: "Email, events and files",
+  run: "Agent runs",
   emoji: "Emoji",
   broadcast: null,
 };

@@ -18,7 +18,6 @@
     "./domain/pages/remote-image": "./src/domain/pages/remote-image.ts",
     "./domain/replies/reply": "./src/domain/replies/reply.ts",
     "./domain/replies/reply-recipients": "./src/domain/replies/reply-recipients.ts",
-    "./domain/spam-rescue": "./src/domain/spam-rescue.ts",
     "./ports/delivery-reports": "./src/ports/delivery-reports.ts",
     "./ports/mail-provider": "./src/ports/mail-provider.ts",
     "./ports/outbox-sources": "./src/ports/outbox-sources.ts",

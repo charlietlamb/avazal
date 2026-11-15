@@ -27,8 +27,6 @@ import { type AppliedView, applyView } from "@/tasks/views/apply-view";
 import { fitLanes } from "@/tasks/views/sheet-lanes";
 import { clearFilters } from "@/tasks/views/view-edits";
 
-const NO_AUTHORS: readonly ExternalId[] = [];
-
 interface TabUi {
   readonly adding: boolean;
   readonly editing: CellRef | null;
@@ -75,7 +73,7 @@ export function useTasksTab(
   const key = { workspaceId, conversationId: conversation.id, fileId };
   const tasks = useQuery({ ...tasksQuery(backend, key), enabled });
   const mutations = useTaskMutations(key, useServiceName());
-  const { listed } = useConversationMembers(conversation, NO_AUTHORS);
+  const { listed } = useConversationMembers(conversation);
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
     setUi((current) => ({ ...current, ...patch }));

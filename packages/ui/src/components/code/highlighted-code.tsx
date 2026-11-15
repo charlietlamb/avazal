@@ -9,16 +9,18 @@ export function HighlightedCode({
 }) {
   const lines = useHighlightedCode(code, language);
   return lines.map((line, index) => (
-    <span key={`line:${index}`}>
-      {line.map((run, at) => (
-        <span
-          data-tone={run.tone === "plain" ? undefined : run.tone}
-          key={`run:${at}`}
-        >
-          {run.text}
-        </span>
-      ))}
-      {index < lines.length - 1 ? "\n" : null}
+    <span data-line="" key={`line:${index}`}>
+      <span>
+        {line.map((run, at) => (
+          <span
+            data-tone={run.tone === "plain" ? undefined : run.tone}
+            key={`run:${at}`}
+          >
+            {run.text}
+          </span>
+        ))}
+        {index < lines.length - 1 ? "\n" : null}
+      </span>
     </span>
   ));
 }

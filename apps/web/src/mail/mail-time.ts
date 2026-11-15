@@ -51,7 +51,7 @@ export const expandedTime = (at: Date, now: Date, timeZone?: string) => {
 const DAY_HOURS = 24;
 const HOURS_SHOWN_AS_DAYS = 20;
 
-export const typicalReplySpan = (hours: number) =>
+const typicalReplySpan = (hours: number) =>
   hours < HOURS_SHOWN_AS_DAYS
     ? { unit: "hour" as const, count: Math.max(1, Math.round(hours)) }
     : {

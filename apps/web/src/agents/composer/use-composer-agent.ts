@@ -6,11 +6,17 @@ import { useReducer } from "react";
 import { credentialsQuery } from "@/agents/agents-queries";
 import {
   type AgentChoice,
-  agentChoices,
+  type AgentMenu,
+  type AgentOption,
   agentModeReducer,
+  agentOptions,
+  choiceOf,
   IDLE_AGENT,
-  pickKey,
-  steppedKey,
+  inTargets,
+  optionChoice,
+  remembered,
+  selectedChoice,
+  stepped,
 } from "@/agents/composer/agent-choices";
 import { useThreadRun } from "@/agents/use-thread-run";
 import type { AgentKeys } from "@/chat/composer/editor/composer-keys";
@@ -18,37 +24,43 @@ import type { AgentBinding } from "@/chat/composer/editor/use-composer-engine";
 import { useStore } from "@/lib/storage/external-store";
 import { storedStore } from "@/lib/storage/stored-schema";
 
-const lastPick = storedStore(
-  "avazal:last-agent:v1",
-  Schema.NullOr(AgentPick),
-  null
+const lastPicks = storedStore(
+  "avazal:agent-picks:v1",
+  Schema.Array(AgentPick),
+  []
 );
 
-const NO_CHOICES: readonly AgentChoice[] = [];
+const NO_OPTIONS: readonly AgentOption[] = [];
 
-const keysOf = (available: boolean, active: boolean, picking: boolean) => {
+const keysOf = (available: boolean, active: boolean, menu: AgentMenu) => {
   if (!available) {
     return "off";
   }
   if (!active) {
     return "message";
   }
-  return picking ? "picking" : "agent";
+  if (menu === "agents") {
+    return "picking";
+  }
+  return inTargets(menu) ? "targets" : "agent";
 };
 
 export interface ComposerAgentState {
   readonly active: boolean;
-  readonly choices: readonly AgentChoice[];
   readonly keys: AgentKeys;
-  readonly picking: boolean;
+  readonly menu: AgentMenu;
+  readonly options: readonly AgentOption[];
+  readonly picks: readonly AgentPick[];
   readonly selected: AgentChoice | undefined;
   readonly steering: RunView | undefined;
 }
 
 export interface ComposerAgentActions {
-  readonly choose: (key: string) => void;
+  readonly browse: (option: AgentOption) => void;
+  readonly choose: (pick: AgentPick) => void;
   readonly close: () => void;
   readonly open: () => void;
+  readonly projects: () => void;
   readonly toggle: () => void;
 }
 
@@ -56,30 +68,45 @@ export function useComposerAgent(
   conversationId: ConversationId,
   threadRootId: ExternalId | null
 ) {
-  const choices =
-    useQuery({ ...credentialsQuery(), select: agentChoices }).data ??
-    NO_CHOICES;
+  const options =
+    useQuery({ ...credentialsQuery(), select: agentOptions }).data ??
+    NO_OPTIONS;
   const steering = useThreadRun(conversationId, threadRootId);
-  const remembered = useStore(lastPick);
+  const recent = useStore(lastPicks);
   const [mode, dispatch] = useReducer(agentModeReducer, IDLE_AGENT);
-  const selected =
-    choices.find((choice) => choice.key === mode.key) ??
-    choices.find(
-      (choice) => remembered !== null && choice.key === pickKey(remembered)
-    ) ??
-    choices[0];
+  const picks = mode.pick === null ? recent : remembered(recent, mode.pick);
+  const selected = selectedChoice(options, picks);
   const available = steering !== undefined || selected !== undefined;
   const active = available && (mode.active ?? steering !== undefined);
-  const picking = active && mode.picking && steering === undefined;
-  const keys = keysOf(available, active, picking);
+  const menu = active && steering === undefined ? mode.menu : "closed";
+  const keys = keysOf(available, active, menu);
+  const browse = (next: AgentMenu) => dispatch({ type: "browsed", menu: next });
   const toggle = () => dispatch({ type: "toggled", active: !active });
-  const close = () => dispatch({ type: "closed" });
+  const close = () => browse("closed");
 
   const step = (by: number) => {
-    const key = steppedKey(choices, selected?.key, by);
-    if (steering === undefined && key !== undefined) {
-      dispatch({ type: "chosen", key, picking: true });
+    if (steering !== undefined || selected === undefined) {
+      return;
     }
+    const choice = inTargets(menu)
+      ? choiceOf(
+          selected,
+          stepped(
+            selected.targets,
+            (target) => target.id === selected.target?.id,
+            by
+          )?.id
+        )
+      : optionChoice(
+          stepped(options, (option) => option.id === selected.id, by) ??
+            selected,
+          picks
+        );
+    dispatch({
+      type: "chosen",
+      pick: choice.pick,
+      menu: menu === "closed" ? "agents" : menu,
+    });
   };
 
   const binding: AgentBinding = {
@@ -92,6 +119,16 @@ export function useComposerAgent(
         case "agent":
           step(intent.by);
           return;
+        case "targets":
+          if (!intent.open) {
+            browse("agents");
+          } else if (
+            menu !== "projects" &&
+            (selected?.targets.length ?? 0) > 1
+          ) {
+            browse("targets");
+          }
+          return;
         default:
           close();
       }
@@ -100,16 +137,24 @@ export function useComposerAgent(
 
   const state: ComposerAgentState = {
     active,
-    choices,
     keys,
-    picking,
+    menu,
+    options,
+    picks,
     selected,
     steering,
   };
   const actions: ComposerAgentActions = {
-    choose: (key) => dispatch({ type: "chosen", key, picking: false }),
+    browse: (option) =>
+      dispatch({
+        type: "chosen",
+        pick: optionChoice(option, picks).pick,
+        menu: "targets",
+      }),
+    choose: (pick) => dispatch({ type: "chosen", pick, menu: "closed" }),
     close,
-    open: () => dispatch({ type: "opened" }),
+    open: () => browse("agents"),
+    projects: () => browse(menu === "projects" ? "closed" : "projects"),
     toggle,
   };
 
@@ -121,7 +166,7 @@ export function useComposerAgent(
     start,
     steer: active ? steering : undefined,
     started: (pick: AgentPick) => {
-      lastPick.set(pick);
+      lastPicks.set(remembered(lastPicks.get(), pick));
       dispatch({ type: "sent" });
     },
     state,

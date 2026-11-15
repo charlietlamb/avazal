@@ -32,11 +32,10 @@ export function ScheduledList({
   return (
     <ThreadList
       empty={empty}
-      labels={[]}
       loaded={sends.length}
       now={now}
       pending={false}
-      rows={orderedRows(view, [], [], sends)}
+      rows={orderedRows([], [], sends)}
       view={view}
       viewKey={viewKey(view)}
     />

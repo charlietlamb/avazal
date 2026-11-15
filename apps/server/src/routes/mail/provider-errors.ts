@@ -18,13 +18,15 @@ import { unreachable } from "../../http/api-errors";
 
 const gmailUnreachable = unreachable("Gmail is not reachable right now");
 
-const reconnectRequired = () => Effect.fail(new ReconnectRequired());
+const reconnectRequired = () =>
+  Effect.fail(new ReconnectRequired({ message: "Gmail needs reconnecting" }));
 
 export const gmailFailures = {
   AuthRevoked: (_: AuthRevoked) => reconnectRequired(),
   RateLimited: ({ retryAfter }: ProviderRateLimited) =>
     Effect.fail(
       new RateLimited({
+        message: "Gmail is rate limiting requests",
         retryAfterSeconds: Math.ceil(Duration.toSeconds(retryAfter)),
       })
     ),

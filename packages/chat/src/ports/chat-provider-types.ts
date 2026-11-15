@@ -37,6 +37,7 @@ export interface SendRequest {
   readonly content: RichText;
   readonly fileIds: readonly ExternalId[];
   readonly threadRootId?: ExternalId;
+  readonly unfurl?: boolean;
 }
 
 export interface SentMessage {

@@ -7,8 +7,7 @@ import type { MailView } from "@/mail/state/mail-view";
 
 const introFor = (state: FixtureState, view: MailView) => {
   const inbox = fixtureInbox(state, view, NO_EDITS);
-  const intro =
-    inbox.status === "ready" ? viewIntro(view, null, inbox.page) : null;
+  const intro = inbox.status === "ready" ? viewIntro(view, inbox.page) : null;
   return (
     intro && {
       title: intro.title,
@@ -22,8 +21,8 @@ describe("viewIntro", () => {
   test("an empty Needs reply reads as inbox zero", () => {
     expect(introFor("empty", { tab: "needs_reply" })).toEqual({
       title: "You're all caught up",
-      subtitle: "Nothing waiting on others and no new updates",
-      hints: ["View waiting", "Skim updates", "Compose", "Command menu"],
+      subtitle: "No new updates",
+      hints: ["Skim updates", "Compose", "Command menu"],
     });
   });
 
@@ -43,13 +42,5 @@ describe("viewIntro", () => {
         hints: ["Go to inbox", "Compose", "Command menu"],
       },
     ]);
-  });
-
-  test("the rescue folder counts its threads and never mentions drafts", () => {
-    expect(introFor("empty", { folder: "rescue" })).toEqual({
-      title: "Nothing from your contacts in spam",
-      subtitle: "Mail Gmail put in spam from people you've written to",
-      hints: ["Go to inbox", "Compose", "Command menu"],
-    });
   });
 });

@@ -48,11 +48,10 @@ export function InboxListBody({
       return (
         <ThreadList
           empty={empty}
-          labels={inbox.page.labels}
           loaded={inbox.page.threads.length}
           now={now}
           pending={inbox.pending}
-          rows={orderedRows(view, inbox.page.threads, composeDrafts, [])}
+          rows={orderedRows(inbox.page.threads, composeDrafts, [])}
           view={view}
           viewKey={viewKey}
         />

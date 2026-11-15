@@ -9,11 +9,6 @@ import {
   readyDraft,
   staleDraft,
 } from "@/components/dev/mail/fixtures/mail-fixture-drafts";
-import {
-  CUSTOMERS_ID,
-  INTROS_ID,
-  INVESTORS_ID,
-} from "@/components/dev/settings/label-fixtures";
 
 const MAYA = "Maya Chen <maya@northbeam.vc>";
 const DANIEL = "Daniel Ortiz <daniel@harborpm.com>";
@@ -42,7 +37,6 @@ const MAYA_REPLY = MAIL_TEXT.mayaReply;
 export const NEEDS_REPLY = [
   thread("mthr_maya", {
     from: MAYA,
-    labels: [INVESTORS_ID],
     subject: MAIL_SUBJECTS.partnerMeeting,
     tab: "needs_reply",
     unread: true,
@@ -81,7 +75,6 @@ export const NEEDS_REPLY = [
   }),
   thread("mthr_daniel", {
     from: DANIEL,
-    labels: [CUSTOMERS_ID],
     subject: MAIL_SUBJECTS.redlines,
     tab: "needs_reply",
     unread: true,
@@ -151,11 +144,6 @@ export const NEEDS_REPLY = [
   }),
   thread("mthr_priya", {
     from: PRIYA,
-    labels: [INTROS_ID, CUSTOMERS_ID],
-    labelOverrides: [
-      { labelId: CUSTOMERS_ID, mode: "always" },
-      { labelId: INVESTORS_ID, mode: "never" },
-    ],
     subject: MAIL_SUBJECTS.lumenIntro,
     tab: "needs_reply",
     unread: true,
@@ -183,7 +171,6 @@ export const NEEDS_REPLY = [
   }),
   thread("mthr_sarah", {
     from: SARAH,
-    labels: [CUSTOMERS_ID],
     subject: MAIL_SUBJECTS.harborNotes,
     tab: "needs_reply",
     draft: readyDraft("sarah", {

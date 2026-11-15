@@ -1,3 +1,4 @@
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import type {
   ChatOrg,
   Conversation,
@@ -12,6 +13,7 @@ import {
   type ObjectSummary,
   type PaneSummary,
 } from "@avazal/schema/refs/object-summary";
+import { runUrl } from "@avazal/schema/refs/parsers/avazal";
 import { plainSpaces } from "@/chat/composer/editor/chars";
 import type { ComposerToken } from "@/chat/composer/editor/composer-tokens";
 import { isExternal } from "@/chat/directory/people-filters";
@@ -32,6 +34,8 @@ const SPACED_MENTION = /(?:^|[\s(])(@)((?:[\w.'+-]+ ){1,3}[\w.'+-]*)$/;
 const MIN_EMOJI_QUERY = 2;
 const LIMIT = 8;
 const GROUP_LIMIT = 3;
+const RECENT_RUNS = 3;
+const RUN_LIMIT = 5;
 
 const isTrigger = (value: string | undefined): value is Trigger =>
   TRIGGERS.some((trigger) => trigger === value);
@@ -68,7 +72,8 @@ export type Suggestion =
   | { readonly kind: "broadcast"; readonly range: BroadcastRange }
   | { readonly kind: "channel"; readonly conversation: Conversation }
   | { readonly kind: "emoji"; readonly custom: boolean; readonly name: string }
-  | { readonly kind: "object"; readonly summary: PaneSummary };
+  | { readonly kind: "object"; readonly summary: PaneSummary }
+  | { readonly kind: "run"; readonly run: RunView };
 
 const BROADCASTS: readonly BroadcastRange[] = ["here", "channel", "everyone"];
 
@@ -213,6 +218,15 @@ export const objectSuggestions = (
     .slice(0, LIMIT)
     .map((summary) => ({ kind: "object", summary }));
 
+export const runSuggestions = (
+  runs: readonly RunView[],
+  query: string
+): readonly Suggestion[] =>
+  (query.trim() === ""
+    ? runs.slice(0, RECENT_RUNS)
+    : rankBy(runs, ({ title }) => title, query).slice(0, RUN_LIMIT)
+  ).map((run) => ({ kind: "run", run }));
+
 export const suggestionToken = (suggestion: Suggestion): ComposerToken => {
   switch (suggestion.kind) {
     case "member":
@@ -232,6 +246,12 @@ export const suggestionToken = (suggestion: Suggestion): ComposerToken => {
         url: suggestion.summary.url,
         text: objectKind(suggestion.summary).label(suggestion.summary),
       };
+    case "run":
+      return {
+        _tag: "Link",
+        url: runUrl(suggestion.run.id),
+        text: suggestion.run.title,
+      };
     default:
       return { _tag: "Emoji", name: suggestion.name };
   }
@@ -249,6 +269,8 @@ export const suggestionKey = (suggestion: Suggestion) => {
       return `channel:${suggestion.conversation.externalId}`;
     case "object":
       return `object:${suggestion.summary.id}`;
+    case "run":
+      return `run:${suggestion.run.id}`;
     default:
       return `emoji:${suggestion.name}`;
   }

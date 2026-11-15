@@ -310,7 +310,6 @@ const READABLE: Readonly<Record<string, string>> = {
   "mail_classifications.organization_id": ID,
   "mail_classifications.tab": ENUM,
   "mail_classifications.source": ENUM,
-  "mail_classifications.labels": "smart label ids and probabilities",
   "mail_classifications.model": "model name",
   "mail_compose_drafts.id": ID,
   "mail_compose_drafts.organization_id": ID,
@@ -366,20 +365,6 @@ const READABLE: Readonly<Record<string, string>> = {
   "scheduling_preferences.time_zone": "IANA zone name",
   "scheduling_preferences.working_hours": "weekday minute ranges, no text",
   "scheduling_preferences.focus_blocks": "weekday minute ranges, no text",
-  "sender_overrides.organization_id": ID,
-  "sender_overrides.account_id": ID,
-  "sender_overrides.action": "override action enum (move to tab, skip inbox)",
-  "smart_labels.id": ID,
-  "smart_labels.organization_id": ID,
-  "smart_labels.user_id": ID,
-  "smart_labels.color": "colour token from a fixed palette",
-  "smart_label_assignments.message_id": ID,
-  "smart_label_assignments.label_id": ID,
-  "smart_label_assignments.organization_id": ID,
-  "smart_label_overrides.label_id": ID,
-  "smart_label_overrides.account_id": ID,
-  "smart_label_overrides.organization_id": ID,
-  "smart_label_overrides.mode": ENUM,
 };
 
 const TEXT_TYPE = /^(text|varchar|character varying|jsonb?)/;

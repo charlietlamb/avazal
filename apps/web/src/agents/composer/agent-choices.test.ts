@@ -2,10 +2,12 @@ import { describe, expect, test } from "bun:test";
 import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import {
-  agentChoices,
   agentModeReducer,
+  agentOptions,
   IDLE_AGENT,
-  steppedKey,
+  remembered,
+  selectedChoice,
+  stepped,
 } from "@/agents/composer/agent-choices";
 
 const credential = (
@@ -25,7 +27,10 @@ const credential = (
   ...fields,
 });
 
-const CHOICES = agentChoices([
+const DEVIN = AgentCredentialId.make("acred_devin");
+const CAPY = AgentCredentialId.make("acred_capy");
+
+const OPTIONS = agentOptions([
   credential("devin", {
     targets: [
       { id: "acme/web", label: "acme/web" },
@@ -36,73 +41,90 @@ const CHOICES = agentChoices([
   credential("claude", { harness: "claude", status: "broken" }),
 ]);
 
-describe("agentChoices", () => {
-  test("lists one row per usable agent and target", () => {
-    expect(CHOICES.map((choice) => [choice.name, choice.target?.id])).toEqual([
-      ["Devin", "acme/web"],
-      ["Devin", "acme/api"],
-      ["Capy", undefined],
-    ]);
-  });
-
-  test("keys a pick by credential and target", () => {
-    expect(CHOICES.map((choice) => choice.key)).toEqual([
-      "acred_devin:acme/web",
-      "acred_devin:acme/api",
-      "acred_capy:",
+describe("agentOptions", () => {
+  test("lists each usable agent once with its projects", () => {
+    expect(
+      OPTIONS.map((option) => [option.name, option.targets.length])
+    ).toEqual([
+      ["Devin", 2],
+      ["Capy", 0],
     ]);
   });
 });
 
-describe("steppedKey", () => {
-  test.each([
-    ["acred_devin:acme/web", 1, "acred_devin:acme/api"],
-    ["acred_capy:", 1, "acred_devin:acme/web"],
-    ["acred_devin:acme/web", -1, "acred_capy:"],
-    [undefined, 1, "acred_devin:acme/web"],
-  ] as const)("from %p by %p is %p", (from, by, expected) => {
-    expect(steppedKey(CHOICES, from, by)).toBe(expected);
+describe("selectedChoice", () => {
+  test("defaults to the first agent and its first project", () => {
+    expect(selectedChoice(OPTIONS, [])?.pick).toEqual({
+      credentialId: DEVIN,
+      targetId: "acme/web",
+    });
   });
 
-  test("is undefined with nothing to pick", () => {
-    expect(steppedKey([], undefined, 1)).toBeUndefined();
+  test("uses the last agent with the project it last used", () => {
+    const picks = remembered([{ credentialId: DEVIN, targetId: "acme/api" }], {
+      credentialId: CAPY,
+      targetId: null,
+    });
+    expect(selectedChoice(OPTIONS, picks)?.name).toBe("Capy");
+    expect(selectedChoice(OPTIONS, picks.slice(1))?.target?.id).toBe(
+      "acme/api"
+    );
+  });
+
+  test("falls back to the first project when the remembered one is gone", () => {
+    expect(
+      selectedChoice(OPTIONS, [{ credentialId: DEVIN, targetId: "gone" }])
+        ?.target?.id
+    ).toBe("acme/web");
+  });
+
+  test("is undefined with no usable agent", () => {
+    expect(selectedChoice([], [])).toBeUndefined();
+  });
+});
+
+describe("stepped", () => {
+  test.each([
+    [1, 1, 2],
+    [3, 1, 1],
+    [1, -1, 3],
+    [9, 1, 1],
+  ] as const)("from %p by %p is %p", (from, by, expected) => {
+    expect(stepped([1, 2, 3], (item) => item === from, by)).toBe(expected);
+  });
+
+  test("is undefined with nothing to step", () => {
+    expect(stepped([], () => true, 1)).toBeUndefined();
   });
 });
 
 describe("agentModeReducer", () => {
+  const pick = { credentialId: CAPY, targetId: null };
+
   test("choosing an agent enters agent mode", () => {
     expect(
-      agentModeReducer(IDLE_AGENT, {
-        type: "chosen",
-        key: "acred_capy:",
-        picking: true,
-      })
-    ).toEqual({ active: true, key: "acred_capy:", picking: true });
+      agentModeReducer(IDLE_AGENT, { type: "chosen", pick, menu: "agents" })
+    ).toEqual({ active: true, menu: "agents", pick });
   });
 
-  test("toggling closes the list", () => {
+  test("toggling closes the menu", () => {
     expect(
       agentModeReducer(
-        { active: true, key: null, picking: true },
+        { active: true, menu: "targets", pick: null },
         { type: "toggled", active: false }
       )
-    ).toEqual({ active: false, key: null, picking: false });
+    ).toEqual({ active: false, menu: "closed", pick: null });
   });
 
-  test("closing keeps the chosen agent", () => {
-    const state = { active: true, key: "acred_capy:", picking: true };
-    expect(agentModeReducer(state, { type: "closed" })).toEqual({
-      ...state,
-      picking: false,
-    });
-  });
-
-  test("sending returns to the default mode and keeps the agent", () => {
+  test("closing the menu keeps the mode", () => {
     expect(
-      agentModeReducer(
-        { active: true, key: "acred_capy:", picking: false },
-        { type: "sent" }
-      )
-    ).toEqual({ active: null, key: "acred_capy:", picking: false });
+      agentModeReducer(IDLE_AGENT, { type: "browsed", menu: "closed" })
+    ).toEqual(IDLE_AGENT);
+  });
+
+  test("sending returns to the default mode and keeps the pick", () => {
+    expect(
+      agentModeReducer({ active: true, menu: "closed", pick }, { type: "sent" })
+    ).toEqual({ active: null, menu: "closed", pick });
   });
 });

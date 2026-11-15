@@ -1,7 +1,6 @@
 import { AiStore } from "@avazal/ai/repositories/ai-store";
 import { ComposeStore } from "@avazal/ai/repositories/compose/compose-store";
 import { DraftStore } from "@avazal/ai/repositories/drafts/draft-store";
-import { LabelStore } from "@avazal/ai/repositories/labels/label-store";
 import { Database } from "@avazal/db/client";
 import {
   mailAccount,
@@ -10,7 +9,6 @@ import {
   member,
   memberSettings,
   organization,
-  smartLabel,
   user,
 } from "@avazal/db/schema";
 import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
@@ -30,7 +28,7 @@ import { isKeyFailure } from "../../worker/key-defect";
 import { SEED_CASES } from "./cases";
 import { TEST_ORGANIZATION, TEST_OWNER } from "./people";
 import { refuseRealConnections, sandboxMailboxes } from "./sandbox-connections";
-import type { Person, SeedCases, SeedLabel } from "./seed-case";
+import type { Person, SeedCases } from "./seed-case";
 import { writeThread } from "./write-thread";
 
 const seedRecipient = (who: Person) =>
@@ -102,13 +100,11 @@ const resetMail = (owner: Session) =>
         await tx
           .delete(mailAccount)
           .where(sandboxMailboxes(owner.organizationId));
-        await tx.delete(smartLabel).where(eq(smartLabel.userId, owner.userId));
         await tx
           .update(memberSettings)
           .set({
             aiDraftsEnabled: false,
             aiInstructions: null,
-            aiLabelsSeededAt: null,
           })
           .where(eq(memberSettings.userId, owner.userId));
       })
@@ -158,7 +154,6 @@ export const seedOrgWith = (cases: SeedCases) =>
     const owner = yield* upsertIdentity(now);
     yield* resetMail(owner);
     const account = yield* connectSandbox(owner, now);
-    const labels = yield* (yield* LabelStore).list(owner);
     yield* (yield* DraftStore).writeSettings(
       owner,
       { draftsEnabled: true, instructions: "" },
@@ -168,22 +163,9 @@ export const seedOrgWith = (cases: SeedCases) =>
       account,
       owner: TEST_OWNER,
       now,
-      labels: new Map(
-        labels.map((label) => [label.name as SeedLabel, label.id] as const)
-      ),
     };
     yield* Effect.forEach(cases.threads, (thread) =>
       writeThread(mailbox, thread)
-    );
-    const ai = yield* AiStore;
-    yield* Effect.forEach(cases.senderOverrides, (override) =>
-      ai.writeOverride({
-        organizationId: owner.organizationId,
-        accountId: account.accountId,
-        senderEmail: override.email,
-        action: override.action,
-        now,
-      })
     );
     const compose = yield* ComposeStore;
     yield* Effect.forEach(cases.compose, (draft) =>

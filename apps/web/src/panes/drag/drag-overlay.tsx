@@ -3,8 +3,9 @@ import { type ReactNode, useLayoutEffect } from "react";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
 import type { DragSource } from "@/panes/drag/drag-source";
 import type { PaneDragState } from "@/panes/drag/pane-drag";
-import { DROPPED_CARD } from "@/panes/drag/pane-settle";
+
 import { MAX_PANES } from "@/panes/pane-layout";
+import { PLACED_CARD } from "@/panes/pane-motion";
 
 function useLifted(source: DragSource) {
   const id = source.kind === "move" ? source.pane : null;
@@ -73,14 +74,14 @@ export function DragOverlay({ drag }: { readonly drag: PaneDragState }) {
     <div aria-hidden className="fixed inset-0 z-50">
       <div
         className={cn(
-          "absolute top-0 left-0 flex items-center justify-center bg-primary/10 px-3 ring-1 ring-primary ring-inset backdrop-blur-md transition-[transform,width,height] duration-150 ease-out motion-reduce:transition-none",
+          "absolute top-0 left-0 flex items-center justify-center bg-primary/10 px-3 starting:opacity-0 ring-1 ring-primary ring-inset backdrop-blur-md transition-[transform,width,height,opacity] duration-150 ease-emphasised motion-reduce:transition-[opacity]",
           tab
             ? "gap-1.5 rounded-md font-medium text-ink text-label [&_svg]:text-icon"
             : "rounded-pane"
         )}
         data-pane-drop-zone={hit.drop.kind}
         style={{
-          viewTransitionName: tab ? undefined : DROPPED_CARD,
+          viewTransitionName: tab ? undefined : PLACED_CARD,
           transform: `translate(${hit.zone.x}px, ${hit.zone.y}px)`,
           width: hit.zone.width,
           height: hit.zone.height,

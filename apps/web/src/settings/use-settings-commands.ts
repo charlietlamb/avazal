@@ -11,7 +11,6 @@ import { openTabs } from "@/tabs/store/tab-store";
 const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
   "compose.open": { compose: "new" },
   "go.inbox": { tab: "needs_reply" },
-  "go.waiting": { tab: "waiting" },
   "go.updates": { tab: "updates" },
   "go.other": { tab: "other" },
   "go.drafts": { folder: "drafts" },

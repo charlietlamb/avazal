@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { LabelNameTaken } from "@avazal/schema/mail/api/labels";
+import { AlreadySent } from "@avazal/schema/mail/api/outbox";
 import { toAppError } from "@/errors/app-error";
 import { AuthRequestError } from "@/lib/auth/auth-result";
 import { ApiError } from "@/lib/network/api";
@@ -219,6 +219,8 @@ describe("toAppError", () => {
   });
 
   test("decodes a tagged error that was already thrown as a class", () => {
-    expect(toAppError(new LabelNameTaken())._tag).toBe("LabelNameTaken");
+    expect(toAppError(new AlreadySent({ status: "sent" }))._tag).toBe(
+      "AlreadySent"
+    );
   });
 });

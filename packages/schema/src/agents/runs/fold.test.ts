@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { describeSteps, liveLine, summaryLine } from "./describe";
+import {
+  activityLine,
+  describeSteps,
+  liveLine,
+  summaryLine,
+  waitingLine,
+} from "./describe";
 import type { Envelope, RunEvent } from "./events";
 import { fold, foldAll } from "./fold";
 import type { AgentRunId } from "./ids";
@@ -213,13 +219,22 @@ describe("fold", () => {
   });
 
   test("summaryLine falls back to the state label", () => {
-    expect(summaryLine(emptyTranscript)).toBe("Queued");
+    expect(summaryLine(emptyTranscript)).toBe("Starting");
   });
 
   test.each([
     ["```python\nprint(1)\n```\n\nPrinted one.", "Printed one."],
-    ["\n```python\nprint(1)\n```", "print(1)"],
-  ])("summaryLine prefers prose outside code in %j", (text, line) => {
+    ["\n```python\nprint(1)\n```", "Shared Python code"],
+    ["```\nprint(1)\n```", "Shared code"],
+    [
+      "Here's the **TypeScript** version. It uses `bigint` per [the docs](https://x.dev).",
+      "Here's the TypeScript version. It uses bigint per the docs.",
+    ],
+    [
+      "- Kept _snake_case_ names in *one* file",
+      "Kept snake_case names in one file",
+    ],
+  ])("summaryLine prefers clean prose outside code in %j", (text, line) => {
     const transcript = run([
       ask,
       { _tag: "TextDone", partId: "t1", text },
@@ -237,5 +252,69 @@ describe("fold", () => {
     ]);
     expect(transcript.reason).toBe("Build failed");
     expect(summaryLine(transcript)).toBe("Build failed");
+  });
+});
+
+describe("activity", () => {
+  const working: RunEvent = { _tag: "StateChanged", state: "working" };
+
+  test.each([
+    ["a queued run is starting", [], "Starting…"],
+    ["a working run between steps is thinking", [ask, working], "Thinking…"],
+    [
+      "a running step speaks for itself",
+      [
+        ask,
+        working,
+        { _tag: "StepStarted", stepId: "s1", kind: "read", title: "a.ts" },
+      ],
+      undefined,
+    ],
+    [
+      "streamed text shows as it is written",
+      [ask, working, { _tag: "TextDelta", partId: "t1", delta: "Found it" }],
+      "Found it",
+    ],
+    [
+      "the live line follows the newest words, not the first line",
+      [
+        ask,
+        working,
+        {
+          _tag: "TextDelta",
+          partId: "t1",
+          delta: `First line\n\nNow ${"x".repeat(70)} done`,
+        },
+      ],
+      `…${"x".repeat(54)} done`,
+    ],
+    [
+      "a run waiting for review is quiet",
+      [ask, { _tag: "StateChanged", state: "review" }],
+      undefined,
+    ],
+  ] as const)("%s", (_, events, expected) => {
+    expect(activityLine(run(events))).toBe(expected);
+  });
+
+  test("a reply to an open question goes back to thinking", () => {
+    const replied = run([
+      ask,
+      { _tag: "Asked", questionId: "q1", text: "Which branch?", options: [] },
+      { _tag: "StateChanged", state: "needs_input" },
+      { ...ask, messageId: "m2", text: "main" },
+      working,
+    ]);
+    expect(liveLine(replied)).toBe("Thinking…");
+  });
+
+  test("the waiting line leaves streamed text to the transcript", () => {
+    const writing = run([
+      ask,
+      working,
+      { _tag: "TextDelta", partId: "t1", delta: "Found it" },
+    ]);
+    expect(waitingLine(writing)).toBeUndefined();
+    expect(liveLine(writing)).toBe("Found it");
   });
 });

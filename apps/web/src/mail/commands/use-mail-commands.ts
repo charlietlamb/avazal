@@ -190,7 +190,6 @@ export function useMailCommands({
     "tab.prev": () => switchTab(-1),
     "thread.open": () => open(focused(entries, cursor()), "explicit"),
     "go.inbox": () => go({ tab: "needs_reply" }),
-    "go.waiting": () => go({ tab: "waiting" }),
     "go.updates": () => go({ tab: "updates" }),
     "go.other": () => go({ tab: "other" }),
     "go.drafts": () => go({ folder: "drafts" }),

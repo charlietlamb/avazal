@@ -17,7 +17,7 @@ import {
   signUpAndOpen,
 } from "../worker/worker-harness";
 
-const TABS = ["needs_reply", "waiting", "updates", "other"] as const;
+const TABS = ["needs_reply", "updates", "other"] as const;
 
 const archive = (call: ApiCall, threadId: string) =>
   call(`/v1/mail/threads/${threadId}/actions`, {
@@ -98,10 +98,8 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
                 ).id as string
           );
         const plans = yield* threadIdOf("Re: Plans");
-        const followUp = yield* threadIdOf("Following up");
 
         const archived = yield* archive(call, plans);
-        const archivedSent = yield* archive(call, followUp);
         const after = yield* subjects;
         const again = yield* archive(call, plans);
         const missing = yield* archive(call, "mthr_missing");
@@ -112,9 +110,8 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
           (inbox) => inbox[0] === false && inbox[1] === false
         );
 
-        expect(before).toEqual(["Following up", "Keep me", "Re: Plans"]);
+        expect(before).toEqual(["Keep me", "Re: Plans"]);
         expect(archived.status).toBe(204);
-        expect(archivedSent.status).toBe(204);
         expect(after).toEqual(["Keep me"]);
         expect(again.status).toBe(204);
         expect(missing.status).toBe(404);

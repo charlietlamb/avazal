@@ -9,11 +9,10 @@ import {
   MIN_MAIN_WIDTH,
   MIN_PANE_HEIGHT,
   MIN_PANE_WIDTH,
-  type PaneColumn,
   withMain,
 } from "@/panes/pane-layout";
 import { setGridWidth } from "@/panes/pane-room";
-import { justPlaced, usePaneLayout } from "@/panes/pane-store";
+import { usePaneLayout } from "@/panes/pane-store";
 import { useSoloPane } from "@/panes/use-solo-pane";
 
 const measure = (grid: HTMLDivElement | null) => {
@@ -28,9 +27,6 @@ const measure = (grid: HTMLDivElement | null) => {
   observer.observe(grid);
   return () => observer.disconnect();
 };
-
-const placedAlone = (column: PaneColumn) =>
-  column.panes.length === 1 && justPlaced(column.panes[0]?.id ?? "");
 
 /* Paper MP1: the main surface and the split panes as floating cards, 2px apart.
    The main card sits in a column like any pane, so panes can land on any side of it. */
@@ -61,7 +57,6 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
               axis="x"
               className="flex-col"
               column
-              grow={placedAlone(column)}
               hidden={!column.panes.some(({ id }) => shows(id))}
               id={column.id}
               min={min}
@@ -79,7 +74,6 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
                   <PaneSlot
                     axis="y"
                     focusId={pane.id}
-                    grow={column.panes.length > 1 && justPlaced(pane.id)}
                     hidden={!shows(pane.id)}
                     id={pane.id}
                     min={MIN_PANE_HEIGHT}

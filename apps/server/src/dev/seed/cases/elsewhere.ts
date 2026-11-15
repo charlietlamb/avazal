@@ -18,7 +18,6 @@ const offsite: SeedThread = {
 const q3Thanks: SeedThread = {
   subject: "Q3 update",
   triage: "other",
-  labels: ["Investors"],
   messages: [
     {
       from: maya,

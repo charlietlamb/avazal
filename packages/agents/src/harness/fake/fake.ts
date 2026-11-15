@@ -12,7 +12,10 @@ const END: Framed = {
   end: true,
 };
 
-const FAKE_TARGETS = [{ id: "demo", label: "acme/demo" }];
+const FAKE_TARGETS = [
+  { id: "demo", label: "acme/demo" },
+  { id: "docs", label: "acme/docs" },
+];
 const ADOPTED_PROMPT = "the request from Slack";
 const ADOPTED_URL = "https://agents.avazal.test/runs";
 export const HIDDEN = "hidden";

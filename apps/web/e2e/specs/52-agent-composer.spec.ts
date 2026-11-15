@@ -5,11 +5,15 @@ import { disconnectSlack, SLACK_CONTROL } from "../slack";
 
 const RUN = Date.now().toString(36);
 const RUN_TIMEOUT_MS = 60_000;
+const INSTANT_MS = 1500;
 const PEOPLE_REPLIES = 6;
 const SHORT_VIEWPORT = { width: 1280, height: 520 };
 const FULL_VIEWPORT = { width: 1440, height: 1000 };
 const STARTED_IN = /^Started by .+ in /;
 const AGENTS_URL = /\/agents/;
+const RUN_MENTION = /tidy the dashboard/;
+const RUN_LINK = /\/agents\?run=arun_/;
+const REPLIES = /^\d+ replies$/;
 const SHOTS = process.env.E2E_SHOTS_DIR;
 
 let workspaceId = "";
@@ -54,15 +58,41 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await shot(page, "1-agent-mode");
 
   await box.press("Shift+Tab");
-  await expect(page.getByRole("listbox", { name: "Agents" })).toBeVisible();
+  const agents = page.getByRole("listbox", { name: "Agents" });
+  await expect(agents).toBeVisible();
+  await expect(agents.getByRole("option", { selected: true })).toContainText(
+    "Scripted"
+  );
   await shot(page, "2-agent-list");
+  await box.press("ArrowRight");
+  const projects = page.getByRole("listbox", { name: "Scripted projects" });
+  await expect(projects.getByRole("option")).toHaveCount(2);
+  await box.press("ArrowDown");
+  await expect(
+    projects.getByRole("option", { name: "acme/docs", selected: true })
+  ).toBeVisible();
+  await shot(page, "2b-agent-projects");
   await box.press("Enter");
-  await expect(page.getByRole("listbox", { name: "Agents" })).toHaveCount(0);
+  await expect(agents).toHaveCount(0);
+  const project = page.locator("[data-agent-project]");
+  await expect(project).toHaveText("acme/docs");
+  await project.click();
+  await expect(
+    projects.getByRole("option", { name: "acme/docs", selected: true })
+  ).toBeVisible();
+  await expect(agents).toHaveCount(0);
+  await shot(page, "2c-project-chip");
+  await box.press("Escape");
+  await expect(projects).toHaveCount(0);
+  await expect(project).toHaveText("acme/docs");
   await expect(box).toHaveText(prompt);
 
   await box.press("Enter");
   const row = page.getByRole("article").filter({ hasText: prompt }).first();
-  await expect(row).toBeVisible();
+  await expect(
+    row.locator("[data-run-starting], [data-run-card]").first()
+  ).toBeVisible({ timeout: INSTANT_MS });
+  await shot(page, "3a-starting");
   await expect(submit).toHaveCount(0);
   const card = runCard(row);
   await expect(card).toHaveCount(1, { timeout: RUN_TIMEOUT_MS });
@@ -73,7 +103,29 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
     timeout: RUN_TIMEOUT_MS,
   });
   await expect(card).toContainText("Needs you");
+  await expect(card.locator("[data-run-answer]")).toHaveText(["1Yes", "2No"]);
   await shot(page, "3-run-card");
+
+  const viewRun = row.getByRole("link").filter({ hasText: "View run" });
+  await viewRun.hover();
+  await expect(viewRun).toHaveAttribute("href", RUN_LINK);
+  await shot(page, "3c-view-run");
+  await viewRun.click();
+  await expect(page).not.toHaveURL(AGENTS_URL);
+  const runTitle = page.locator("[data-pane-title]", {
+    hasText: "tidy the dashboard",
+  });
+  await expect(runTitle).toBeVisible();
+  await expect(
+    page.locator("[data-pane-title]", { hasText: "Thread" })
+  ).toHaveCount(0);
+  await page
+    .locator("section")
+    .filter({ has: runTitle })
+    .last()
+    .getByRole("button", { name: "Close pane" })
+    .click();
+  await expect(runTitle).toHaveCount(0);
 
   await row.hover();
   await row.getByRole("link", { name: "Reply to thread" }).click();
@@ -83,15 +135,18 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
     pane.getByText("Reply to Scripted", { exact: true })
   ).toBeVisible();
   await expect(pane.getByText("Steer the run…")).toBeVisible();
+  await expect(pane.getByText("Open in Avazal")).toHaveCount(0);
   await reply.click();
   await reply.pressSequentially("yes, open one against which branch?");
   await reply.press("Enter");
   await expect(reply).toHaveText("");
   await expect(
-    pane
-      .getByRole("article")
-      .filter({ hasText: "yes, open one against which branch?" })
-  ).toHaveCount(0);
+    message(pane, "yes, open one against which branch?")
+  ).toBeVisible({ timeout: INSTANT_MS });
+  await expect(card.locator("[data-run-activity]")).toBeVisible({
+    timeout: INSTANT_MS,
+  });
+  await shot(page, "3b-thinking");
 
   await reply.press("Tab");
   await expect(
@@ -136,5 +191,29 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await page.keyboard.press("Space");
   await expect(page).not.toHaveURL(AGENTS_URL);
   await expect(page.getByText("Started by").first()).toBeVisible();
+  await expect(
+    page.locator("[data-pane-title]", { hasText: "tidy the dashboard" })
+  ).toBeVisible();
+  await expect(
+    page.locator("[data-pane-title]", { hasText: "Agents" })
+  ).toHaveCount(0);
   await shot(page, "7-run-chip-space");
+
+  await box.click();
+  await box.pressSequentially("@tidy");
+  await expect(page.getByText("Agent runs", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: RUN_MENTION }).first()
+  ).toBeVisible();
+  await shot(page, "8-run-mention");
+  await box.press("Escape");
+  for (const _ of "@tidy") {
+    await box.press("Backspace");
+  }
+
+  const viewThread = row.getByRole("link").filter({ hasText: "View thread" });
+  await viewThread.getByText(REPLIES).hover();
+  await expect(viewThread.getByText("View thread")).toBeVisible();
+  await expect(row.getByText("View run")).toHaveCount(0);
+  await shot(page, "9-view-thread-with-replies");
 });

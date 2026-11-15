@@ -24,7 +24,6 @@ import {
 const PLACE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   drafts: "Emails you haven't sent yet",
   scheduled: "Emails queued to send later",
-  rescue: "Mail that might not be spam",
   calendar: "Your schedule and upcoming events",
   "home:mail": "Everything in your inbox",
   "home:files": "Your workspace documents",

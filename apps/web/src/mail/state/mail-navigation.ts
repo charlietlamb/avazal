@@ -20,22 +20,13 @@ export const patchSearch =
   (target: MailTarget) =>
   <Search extends object>(prev: Search) => {
     if ("tab" in target) {
-      return {
-        ...prev,
-        ...CLOSED,
-        tab: target.tab,
-        label: undefined,
-        folder: undefined,
-      };
-    }
-    if ("label" in target) {
-      return { ...prev, ...CLOSED, label: target.label, folder: undefined };
+      return { ...prev, ...CLOSED, tab: target.tab, folder: undefined };
     }
     if ("folder" in target) {
-      return { ...prev, ...CLOSED, folder: target.folder, label: undefined };
+      return { ...prev, ...CLOSED, folder: target.folder };
     }
     if ("scheduled" in target) {
-      return { ...prev, ...CLOSED, folder: "scheduled", label: undefined };
+      return { ...prev, ...CLOSED, folder: "scheduled" };
     }
     if ("compose" in target) {
       return { ...prev, ...CLOSED, compose: target.compose };
