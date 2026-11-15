@@ -338,3 +338,8 @@ html[data-pane-dragging] * {
   cursor: grabbing !important;
   user-select: none !important;
 }
+
+[data-pane-lifted] > * {
+  opacity: 0.4;
+  transition: opacity 150ms ease-out;
+}

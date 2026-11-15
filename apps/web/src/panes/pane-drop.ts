@@ -17,7 +17,7 @@ export interface GridGeometry {
   readonly grid: Box;
 }
 
-export interface DropLine {
+export interface DropZone {
   readonly height: number;
   readonly width: number;
   readonly x: number;
@@ -26,60 +26,76 @@ export interface DropLine {
 
 export interface GridHit {
   readonly drop: PaneDrop;
-  readonly line: DropLine;
+  readonly zone: DropZone;
 }
 
 /* A pane or link dragged onto the tab strip opens as a tab of its own. */
 export type DropHit =
   | GridHit
-  | { readonly drop: { readonly kind: "tab" }; readonly line: DropLine };
+  | { readonly drop: { readonly kind: "tab" }; readonly zone: DropZone };
 
-/* Paper v3a2 · 13 · E: a 3px pill centred on the gap where the pane will land, 40% of its length. */
-const LINE = 3;
-const PILL = 0.4;
 /* The top and bottom quarter of a card splits its column instead. */
 const STACK_EDGE = 0.25;
 /* Dropping just past the outer cards still lands in a new edge column. */
 const EDGE_SLACK = 32;
-/* Half the gap between cards, where the line sits outside the outer cards. */
-const HALF_GAP = 1;
 
-/* The middle of the gap the pane drops into; past an outer card, the gutter beside it. */
-const seamAt = (before: number | undefined, after: number | undefined) => {
-  if (before !== undefined && after !== undefined) {
-    return (before + after) / 2;
-  }
-  return before === undefined ? (after ?? 0) - HALF_GAP : before + HALF_GAP;
-};
+interface Span {
+  readonly end: number;
+  readonly start: number;
+}
 
-const pillAlong = (start: number, end: number) => ({
-  at: start + ((end - start) * (1 - PILL)) / 2,
-  length: (end - start) * PILL,
+const halfway = ({ start, end }: Span) => (start + end) / 2;
+
+const landing = (
+  before: Span | undefined,
+  after: Span | undefined,
+  whole: Span
+): Span => ({
+  start: before === undefined ? (after?.start ?? whole.start) : halfway(before),
+  end: after === undefined ? (before?.end ?? whole.end) : halfway(after),
 });
 
-const columnLine = (geometry: GridGeometry, index: number): DropLine => {
+const across = (box: Box | undefined): Span | undefined =>
+  box && { start: box.left, end: box.right };
+
+const down = (box: Box | undefined): Span | undefined =>
+  box && { start: box.top, end: box.bottom };
+
+const columnZone = (geometry: GridGeometry, index: number): DropZone => {
   const { columns, grid } = geometry;
-  const before = columns[index - 1]?.box;
-  const after = columns[index]?.box;
-  const x = seamAt(before?.right, after?.left);
-  const { at, length } = pillAlong(grid.top, grid.bottom);
-  return { x: x - LINE / 2, y: at, width: LINE, height: length };
+  const { start, end } = landing(
+    across(columns[index - 1]?.box),
+    across(columns[index]?.box),
+    { start: grid.left, end: grid.right }
+  );
+  return {
+    x: start,
+    y: grid.top,
+    width: end - start,
+    height: grid.bottom - grid.top,
+  };
 };
 
-const stackLine = (
+const stackZone = (
   column: GridGeometry["columns"][number],
   row: number
-): DropLine => {
-  const above = column.panes[row - 1]?.box;
-  const below = column.panes[row]?.box;
-  const y = seamAt(above?.bottom, below?.top);
-  const { at, length } = pillAlong(column.box.left, column.box.right);
-  return { x: at, y: y - LINE / 2, width: length, height: LINE };
+): DropZone => {
+  const { start, end } = landing(
+    down(column.panes[row - 1]?.box),
+    down(column.panes[row]?.box),
+    { start: column.box.top, end: column.box.bottom }
+  );
+  return {
+    x: column.box.left,
+    y: start,
+    width: column.box.right - column.box.left,
+    height: end - start,
+  };
 };
 
 const atColumn = (geometry: GridGeometry, index: number): GridHit => ({
   drop: { kind: "column", index },
-  line: columnLine(geometry, index),
+  zone: columnZone(geometry, index),
 });
 
 const inGrid = ({ grid }: GridGeometry, x: number, y: number) =>
@@ -119,13 +135,13 @@ export const dropAt = (
   if (canStack && (y < pane.box.top || ry < STACK_EDGE)) {
     return {
       drop: { kind: "stack", column: column.id, index: at },
-      line: stackLine(column, at),
+      zone: stackZone(column, at),
     };
   }
   if (canStack && ry > 1 - STACK_EDGE) {
     return {
       drop: { kind: "stack", column: column.id, index: at + 1 },
-      line: stackLine(column, at + 1),
+      zone: stackZone(column, at + 1),
     };
   }
   if (!canColumn) {
