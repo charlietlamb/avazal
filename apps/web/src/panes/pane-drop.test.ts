@@ -37,11 +37,10 @@ describe("pane drop targets", () => {
   test("the main card's halves open a column either side of it", () => {
     const right = dropAt(geometry, 300, 400);
     expect(right?.drop).toEqual({ kind: "column", index: 1 });
-    expect(right?.line.x).toBe(461.5);
-    expect(right?.line).toMatchObject({ y: 252, height: 336 });
+    expect(right?.zone).toEqual({ x: 230, y: 0, width: 401, height: 840 });
     const left = dropAt(geometry, 100, 400);
     expect(left?.drop).toEqual({ kind: "column", index: 0 });
-    expect(left?.line.x).toBe(-2.5);
+    expect(left?.zone).toMatchObject({ x: 0, width: 230 });
   });
 
   test("the main card's top and bottom quarters stack a pane on it", () => {
@@ -68,10 +67,10 @@ describe("pane drop targets", () => {
     });
   });
 
-  test("just past the outer cards opens an edge column, marked in the gutter", () => {
+  test("just past the outer cards opens an edge column over the outer half", () => {
     const right = dropAt(geometry, 1150, 400);
     expect(right?.drop).toEqual({ kind: "column", index: 3 });
-    expect(right?.line.x).toBe(1131.5);
+    expect(right?.zone).toMatchObject({ x: 967, width: 165 });
     expect(dropAt(geometry, -10, 400)?.drop).toEqual({
       kind: "column",
       index: 0,
@@ -98,7 +97,12 @@ describe("pane drop targets", () => {
     });
     const between = dropAt(geometry, 600, 420);
     expect(between?.drop).toEqual({ kind: "stack", column: "a", index: 1 });
-    expect(between?.line).toMatchObject({ y: 418.5, x: 565, width: 132 });
+    expect(between?.zone).toEqual({
+      x: 466,
+      y: 208.5,
+      width: 330,
+      height: 423,
+    });
   });
 
   test("without stacking, edges fall back to columns", () => {
