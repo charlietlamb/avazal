@@ -9,6 +9,7 @@ import {
   orgsById,
 } from "@/chat/channels/channel-admin";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
+import { isPerson } from "@/chat/directory/conversation-members";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory/directory-queries";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
@@ -31,17 +32,13 @@ export function MembersTab({
     conversationMembersQuery(backend, conversation.workspaceId, conversation.id)
   );
   const orgMap = orgsById(orgs);
-  const shown = (members.data?.members ?? []).filter((member) =>
-    matchesMember(member, query)
+  const shown = (members.data?.members ?? []).filter(
+    (member) => isPerson(member) && matchesMember(member, query)
   );
   const editable = !conversation.archived;
   return (
     <div className="flex flex-col gap-1 pt-4 pb-3">
-      <DetailsSearch
-        label="Find people or agents"
-        onChange={setQuery}
-        value={query}
-      />
+      <DetailsSearch label="Find people" onChange={setQuery} value={query} />
       <List>
         {editable ? (
           <DetailsAddRow
