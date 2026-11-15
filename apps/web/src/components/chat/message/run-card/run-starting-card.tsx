@@ -49,7 +49,7 @@ export function RunStartingCard({
       }
       target={choice.target}
     >
-      <RunCardBody live transcript={undefined} />
+      <RunCardBody transcript={undefined} />
     </RunCardFrame>
   );
 }

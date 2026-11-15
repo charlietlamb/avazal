@@ -43,7 +43,7 @@ function PinnedRun({
         {transcript === undefined ? STATE_LABEL[state] : liveLine(transcript)}
       </span>
       <span className="shrink-0 pr-1 text-ink-subtle">{took}</span>
-      <RunCardActions label="Open" live run={run} transcript={transcript} />
+      <RunCardActions label="Open" run={run} transcript={transcript} />
     </div>
   );
 }

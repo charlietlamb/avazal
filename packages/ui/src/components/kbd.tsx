@@ -38,17 +38,10 @@ export function KbdSequence({ keys }: { readonly keys: string }) {
   const mod = useMetaKeyLabel();
   const [first, then] = keyGlyphs(keys, mod);
   return (
-    <span className="flex items-center gap-1">
+    <span className="flex items-center gap-0.5">
       <span className="sr-only">{keySpeech(keys, mod)}</span>
       <Kbd aria-hidden>{first}</Kbd>
-      {then === undefined ? null : (
-        <>
-          <span aria-hidden className="text-2xs text-ink-subtle leading-3">
-            then
-          </span>
-          <Kbd aria-hidden>{then}</Kbd>
-        </>
-      )}
+      {then === undefined ? null : <Kbd aria-hidden>{then}</Kbd>}
     </span>
   );
 }
