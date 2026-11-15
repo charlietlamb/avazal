@@ -1,0 +1,12 @@
+extends: electron-builder.yml
+appId: com.avazal.desktop.updateqa
+productName: Avazal Update QA
+protocols:
+  - name: Avazal Update QA
+    schemes:
+      - com.avazal.desktop.dev
+electronFuses:
+  enableNodeCliInspectArguments: true
+mac:
+  target: zip
+  icon: icons/icon-legacy.icns
