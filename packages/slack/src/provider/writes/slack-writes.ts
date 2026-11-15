@@ -20,6 +20,7 @@ import {
   messageParams,
   personaParams,
   threadParams,
+  unfurlParams,
 } from "../../mapping/messages/post-params";
 import { fallbackText } from "../../mapping/mrkdwn/fallback-text";
 import type { SlackFile } from "../../schemas/messages/file";
@@ -197,6 +198,7 @@ export const makeWrites = (
               channel: conversationId,
               ...messageParams(request.content),
               ...threadParams(request),
+              ...unfurlParams(request),
               ...personaParams(deps.persona),
             },
             PostedMessage

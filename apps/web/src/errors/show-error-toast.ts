@@ -27,10 +27,15 @@ const attempt = (task: () => Promise<unknown>) => {
   return run;
 };
 
-export const startGmailConnect = attempt(connectGmail);
+export const startGmailConnect = attempt(() => connectGmail());
 
-export const startChatConnect = (providerId: ChatProviderId) =>
-  attempt(() => connectChat(providerId))();
+export const startGmailConnectTo = (callbackPath: string) =>
+  attempt(() => connectGmail(callbackPath))();
+
+export const startChatConnect = (
+  providerId: ChatProviderId,
+  callbackPath?: string
+) => attempt(() => connectChat(providerId, callbackPath))();
 
 export const startGoogleSignIn = attempt(() => signInWithGoogle());
 

@@ -9,7 +9,6 @@ import { emptyTranscript } from "./transcript";
 const card = (events: readonly RunEvent[], extra?: Partial<RunCardInput>) =>
   plainText(
     runCard({
-      externalUrl: "https://devin.ai/sessions/s1",
       harness: "devin",
       runUrl: "https://app.avazal.com/agents?run=arun_1",
       target: { id: "r1", label: "acme/web" },
@@ -26,116 +25,39 @@ const card = (events: readonly RunEvent[], extra?: Partial<RunCardInput>) =>
     })
   );
 
-const step = (id: string, title: string): RunEvent[] => [
-  { _tag: "StepStarted", stepId: id, kind: "read", title },
-  { _tag: "StepFinished", stepId: id, outcome: "ok" },
+const finished: RunEvent[] = [
+  { _tag: "StateChanged", state: "working" },
+  { _tag: "StepStarted", stepId: "s1", kind: "read", title: "secret.ts" },
+  { _tag: "Asked", questionId: "q1", text: "Ship it?", options: [] },
+  { _tag: "TextDone", partId: "t1", text: "The plan." },
+  {
+    _tag: "PullRequest",
+    url: "https://github.com/acme/web/pull/7",
+    title: "Fix toggle",
+    number: 7,
+  },
+  { _tag: "StateChanged", state: "done" },
 ];
 
 describe("runCard", () => {
-  test("a running run shows its state, target and the last three steps", () => {
-    const text = card([
-      { _tag: "StateChanged", state: "working" },
-      ...step("s1", "a.ts"),
-      ...step("s2", "b.ts"),
-      ...step("s3", "c.ts"),
-      { _tag: "StepStarted", stepId: "s4", kind: "edit", title: "d.ts" },
-    ]);
-    expect(text).toContain("Devin · Running · acme/web");
-    expect(text).toContain("Running · acme/web");
-    expect(text).not.toContain("a.ts");
-    expect(text).toContain("✓ Read b.ts");
-    expect(text).toContain("• Editing d.ts");
-    expect(text).toContain("Open in Avazal");
-    expect(text).toContain("Open in Devin");
-    expect(text).not.toContain("Started by");
-  });
-
-  test("an open question is quoted until it is answered", () => {
-    const asked: RunEvent[] = [
-      {
-        _tag: "Asked",
-        questionId: "q1",
-        text: "Above or inline?",
-        options: [],
-      },
-      { _tag: "StateChanged", state: "needs_input" },
-    ];
-    expect(card(asked)).toContain("Above or inline?");
+  test("a running run is one line with its state, target and a link", () => {
     expect(
       card([
-        ...asked,
-        { _tag: "Answered", questionId: "q1", answer: "Above", by: "Charlie" },
+        { _tag: "StateChanged", state: "working" },
+        { _tag: "StepStarted", stepId: "s1", kind: "edit", title: "d.ts" },
       ])
-    ).not.toContain("Above or inline?");
+    ).toBe("Devin · Running · acme/web · Open in Avazal");
   });
 
-  test("a finished run shows how long it took and its pull request", () => {
-    const text = card([
-      { _tag: "StateChanged", state: "working" },
-      {
-        _tag: "PullRequest",
-        url: "https://github.com/acme/web/pull/7",
-        title: "Fix toggle",
-      },
-      { _tag: "StateChanged", state: "done" },
-    ]);
-    expect(text).toContain("Done · 2m · acme/web");
-    expect(text).toContain("Fix toggle");
-  });
-
-  test("a settled run sums up its steps and quotes the answer", () => {
-    const text = card([
-      { _tag: "StateChanged", state: "working" },
-      ...step("s1", "a.ts"),
-      { _tag: "StepStarted", stepId: "s2", kind: "run", title: "" },
-      { _tag: "StepFinished", stepId: "s2", outcome: "ok" },
-      { _tag: "TextDone", partId: "t1", text: "Run bun dev.\nMore detail." },
-      { _tag: "StateChanged", state: "review" },
-    ]);
-    expect(text).toContain("Read 1 file, ran 1 command");
-    expect(text).not.toContain("✓ Read a.ts");
-    expect(text).toContain("Run bun dev.");
-    expect(text).not.toContain("More detail.");
-  });
-
-  test("a running step keeps one short line and drops an empty title", () => {
-    const text = card([
-      { _tag: "StateChanged", state: "working" },
-      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "" },
-      {
-        _tag: "StepStarted",
-        stepId: "s2",
-        kind: "run",
-        title: `ls ${"x".repeat(80)}\nsecond line`,
-      },
-    ]);
-    expect(text).toContain("• Running\n");
-    expect(text).toContain(`• Running ls ${"x".repeat(56)}…`);
-    expect(text).not.toContain("second line");
-  });
-
-  test("a private Capy run shows counts but never its content", () => {
-    const events: RunEvent[] = [
-      { _tag: "StateChanged", state: "working" },
-      ...step("s1", "secret.ts"),
-      { _tag: "Asked", questionId: "q1", text: "Ship it?", options: [] },
-      { _tag: "TextDone", partId: "t1", text: "The secret plan." },
-    ];
-    const running = card(events, { harness: "capy" });
-    expect(running).toContain("Read 1 file");
-    expect(running).not.toContain("secret.ts");
-    expect(running).not.toContain("Ship it?");
-    const settled = card(
-      [...events, { _tag: "StateChanged", state: "review" }],
-      {
-        harness: "capy",
-      }
+  test("a finished run adds how long it took and its pull request", () => {
+    expect(card(finished)).toBe(
+      "Devin · Done · 5m · acme/web · Open in Avazal · PR #7"
     );
-    expect(settled).not.toContain("The secret plan.");
-    expect(settled).toContain("Open in Avazal");
   });
 
-  test("without a vendor link only Avazal is linked", () => {
-    expect(card([], { externalUrl: null })).not.toContain("Open in Devin");
+  test("a private Capy run never links its pull request", () => {
+    expect(card(finished, { harness: "capy", target: null })).toBe(
+      "Capy · Done · 5m · Open in Avazal"
+    );
   });
 });

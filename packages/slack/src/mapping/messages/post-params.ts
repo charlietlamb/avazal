@@ -31,6 +31,9 @@ export const threadParams = (target: Omit<PostTarget, "content">) => ({
     target.threadRootId !== undefined && target.broadcast ? true : undefined,
 });
 
+export const unfurlParams = ({ unfurl }: { readonly unfurl?: boolean }) =>
+  unfurl === false ? { unfurl_links: false, unfurl_media: false } : {};
+
 export const postMessageForm = (
   channel: string,
   target: PostTarget,

@@ -1,5 +1,8 @@
 import { Rejected } from "@avazal/chat/domain/errors";
-import type { SentMessage } from "@avazal/chat/ports/chat-provider-types";
+import type {
+  SendRequest,
+  SentMessage,
+} from "@avazal/chat/ports/chat-provider-types";
 import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import type { ReadRequest } from "@avazal/schema/chat/api/realtime";
@@ -48,6 +51,8 @@ interface MessageTarget {
 
 type Write<A> = Effect.Effect<A, WriteError>;
 
+type SendInput = SendMessageRequest & Pick<SendRequest, "unfurl">;
+
 export interface ChatWritesShape {
   readonly act: (
     session: Session,
@@ -95,7 +100,7 @@ export interface ChatWritesShape {
   readonly send: (
     session: Session,
     conversationId: ConversationId,
-    request: SendMessageRequest
+    request: SendInput
   ) => Write<ChatMessage>;
   readonly unschedule: (
     session: Session,
@@ -182,7 +187,7 @@ export const ChatWritesLive = Layer.effect(
         );
       });
 
-    const sendIn = (writer: ConversationWriter, request: SendMessageRequest) =>
+    const sendIn = (writer: ConversationWriter, request: SendInput) =>
       Effect.flatMap(
         writer.run((session) =>
           session.send(writer.conversationExternalId, {
@@ -192,6 +197,7 @@ export const ChatWritesLive = Layer.effect(
             ...(request.threadRootId === undefined
               ? {}
               : { threadRootId: request.threadRootId }),
+            ...(request.unfurl === undefined ? {} : { unfurl: request.unfurl }),
           })
         ),
         (sent) => landed(writer, sent)

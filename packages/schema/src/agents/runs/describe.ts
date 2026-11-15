@@ -71,21 +71,44 @@ export const STATE_LABEL: Readonly<Record<RunState, string>> = {
 
 const CODE_FENCE = "```";
 
-const firstLine = (text: string) => {
+const lines = (text: string) => text.split("\n").map((raw) => raw.trim());
+
+const proseLine = (text: string) => {
   let fenced = false;
-  let code = "";
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
+  for (const line of lines(text)) {
     if (line.startsWith(CODE_FENCE)) {
       fenced = !fenced;
     } else if (line !== "" && !fenced) {
       return line;
-    } else if (code === "") {
-      code = line;
     }
   }
-  return code;
 };
+
+const firstLine = (text: string) =>
+  proseLine(text) ??
+  lines(text).find((line) => line !== "" && !line.startsWith(CODE_FENCE)) ??
+  "";
+
+const codeLine = (text: string) => {
+  const language = lines(text)
+    .find((line) => line.startsWith(CODE_FENCE))
+    ?.slice(CODE_FENCE.length);
+  return language
+    ? `Shared ${language[0]?.toUpperCase()}${language.slice(1)} code`
+    : "Shared code";
+};
+
+const LINE_MARKER = /^(#{1,6}|>|[-*+]|\d+\.)\s+/;
+const LINK = /!?\[([^\]]*)\]\([^)]*\)/g;
+const STRONG = /\*\*|__|~~|`/g;
+const EMPHASIS = /(^|\W)[*_](\S(?:.*?\S)?)[*_](?=\W|$)/g;
+
+const plain = (line: string) =>
+  line
+    .replace(LINE_MARKER, "")
+    .replace(LINK, "$1")
+    .replace(STRONG, "")
+    .replace(EMPHASIS, "$1$2");
 
 export const oneLine = (text: string, max: number) => {
   const line = firstLine(text);
@@ -132,7 +155,7 @@ export const transcriptSteps = (transcript: Transcript) =>
 export const recentSteps = (transcript: Transcript) =>
   transcriptSteps(transcript).slice(-STEPS_SHOWN);
 
-export const summaryLine = (transcript: Transcript) => {
+const summaryText = (transcript: Transcript) => {
   const question = isFinal(transcript.state)
     ? undefined
     : openQuestion(transcript);
@@ -145,8 +168,11 @@ export const summaryLine = (transcript: Transcript) => {
   const text = latestPart(transcript, "Text");
   return text === undefined
     ? STATE_LABEL[transcript.state]
-    : firstLine(text.text);
+    : (proseLine(text.text) ?? codeLine(text.text));
 };
+
+export const summaryLine = (transcript: Transcript) =>
+  plain(summaryText(transcript));
 
 const isActing = (part: TranscriptPart | undefined) =>
   part?._tag === "Steps" &&

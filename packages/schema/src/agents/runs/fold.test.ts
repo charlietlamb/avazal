@@ -224,8 +224,17 @@ describe("fold", () => {
 
   test.each([
     ["```python\nprint(1)\n```\n\nPrinted one.", "Printed one."],
-    ["\n```python\nprint(1)\n```", "print(1)"],
-  ])("summaryLine prefers prose outside code in %j", (text, line) => {
+    ["\n```python\nprint(1)\n```", "Shared Python code"],
+    ["```\nprint(1)\n```", "Shared code"],
+    [
+      "Here's the **TypeScript** version. It uses `bigint` per [the docs](https://x.dev).",
+      "Here's the TypeScript version. It uses bigint per the docs.",
+    ],
+    [
+      "- Kept _snake_case_ names in *one* file",
+      "Kept snake_case names in one file",
+    ],
+  ])("summaryLine prefers clean prose outside code in %j", (text, line) => {
     const transcript = run([
       ask,
       { _tag: "TextDone", partId: "t1", text },

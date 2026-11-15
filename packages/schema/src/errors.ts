@@ -19,14 +19,14 @@ export class AccessPending extends Schema.TaggedError<AccessPending>()(
 
 export class ReconnectRequired extends Schema.TaggedError<ReconnectRequired>()(
   "ReconnectRequired",
-  { message: messageOr("Gmail needs reconnecting") },
+  { message: messageOr("The connection needs reconnecting") },
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
 export class RateLimited extends Schema.TaggedError<RateLimited>()(
   "RateLimited",
   {
-    message: messageOr("Gmail is rate limiting requests"),
+    message: messageOr("Too many requests right now"),
     retryAfterSeconds: Schema.Number,
   },
   HttpApiSchema.annotations({ status: 429 })
@@ -57,7 +57,7 @@ export const CHAT_CONNECT_RESULT_PATH = "/chat";
 
 export const ConnectFailure = Schema.Literal(
   "no_organization",
-  "mailbox_not_created",
+  "setup_failed",
   "wrong_account",
   "slack_guest"
 );
