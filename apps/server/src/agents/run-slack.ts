@@ -61,7 +61,6 @@ export const RunSlackLive = Layer.effect(
         yield* store.events(row.organizationId, row.id, 0)
       );
       const content = runCard({
-        externalUrl: run.externalUrl,
         harness: run.harness,
         runUrl: new URL(`/agents?run=${run.id}`, url).href,
         target: run.target,
@@ -95,6 +94,7 @@ export const RunSlackLive = Layer.effect(
           threadRootId: source.threadRootId,
           broadcast: false,
           fileIds: [],
+          unfurl: false,
         };
         const posted = yield* writes
           .send(asAgent, source.conversationId, request)
