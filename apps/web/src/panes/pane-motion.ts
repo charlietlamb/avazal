@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom";
-import { takePlaced } from "@/panes/pane-store";
+import { focusedPane, paneLayout, takePlaced } from "@/panes/pane-store";
 
 export const PLACED_CARD = "pane-placed";
 
@@ -33,8 +33,14 @@ export const animatePanes = (update: () => void) => {
     const id = takePlaced();
     staying = cards();
     placed = staying.find((card) => card.dataset.paneCard === id);
+    const lit = paneLayout().columns.length > 0 ? focusedPane() : null;
     for (const card of staying) {
-      card.style.setProperty("view-transition-class", "pane-staying");
+      card.style.setProperty(
+        "view-transition-class",
+        card.dataset.paneCard === lit
+          ? "pane-staying pane-focused"
+          : "pane-staying"
+      );
     }
     placed?.style.setProperty("view-transition-name", PLACED_CARD);
   });

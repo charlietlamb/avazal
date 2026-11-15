@@ -396,6 +396,19 @@ html[data-pane-motion]::view-transition-new(*) {
   animation: none;
 }
 
+html[data-pane-motion]::view-transition-new(.pane-focused) {
+  outline-color: color-mix(in oklab, var(--color-foreground) 17%, transparent);
+}
+
+html[data-pane-motion] [data-pane-card] > * {
+  border-color: transparent;
+}
+
+html[data-pane-motion]::view-transition-old(.pane-leaving) {
+  outline: var(--line-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--line-width));
+}
+
 html[data-pane-motion]::view-transition-new(*):only-child {
   animation: pane-enter 200ms var(--ease-emphasised);
 }

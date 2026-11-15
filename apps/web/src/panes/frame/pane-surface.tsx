@@ -42,7 +42,7 @@ export function PaneSurface({
       className={cn(
         PANEL_SURFACE,
         PANEL_ALONE,
-        "min-w-0 flex-col transition-[border-color] duration-150",
+        "min-w-0 flex-col",
         focused && PANEL_FOCUSED
       )}
       data-pane-surface={id}
