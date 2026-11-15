@@ -159,16 +159,7 @@ export const RunControlLive = Layer.effect(
         if (isMirrored(harnessOf(row), row.credentialId)) {
           return {
             row,
-            deliver: (message: FollowUp) =>
-              Effect.zipRight(
-                replies.ask(row, message.text),
-                store.append(row, [
-                  {
-                    event: { _tag: "StateChanged", state: "working" },
-                    key: null,
-                  },
-                ])
-              ),
+            deliver: (message: FollowUp) => replies.ask(row, message.text),
           };
         }
         const opened = yield* keys.open(
@@ -190,7 +181,10 @@ export const RunControlLive = Layer.effect(
 
     const record = (row: RunRow, event: RunEvent) =>
       Effect.zipRight(
-        store.append(row, [{ event, key: null }]),
+        store.append(row, [
+          { event, key: null },
+          { event: { _tag: "StateChanged", state: "working" }, key: null },
+        ]),
         store.wake(row.id)
       );
 

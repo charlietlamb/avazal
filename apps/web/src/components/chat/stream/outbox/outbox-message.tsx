@@ -9,6 +9,7 @@ import {
   THREAD_REPLY_INSET,
 } from "@/components/chat/message/layout/message-inset";
 import { Message } from "@/components/chat/message/message";
+import { RunStartingCard } from "@/components/chat/message/run-card/run-starting-card";
 import { OutboxStatusLine } from "@/components/chat/stream/outbox/outbox-status-line";
 
 const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
@@ -58,6 +59,9 @@ export function OutboxMessage({
           <div className="flex flex-col opacity-55 [&>*+*]:mt-1">
             <Message.Body tone={inset === "reply" ? "quiet" : "default"} />
           </div>
+          {entry.run === undefined ? null : (
+            <RunStartingCard pick={entry.run} since={entry.createdAt} />
+          )}
           <OutboxStatusLine
             entry={entry}
             onDiscard={() => chat.discard(entry)}

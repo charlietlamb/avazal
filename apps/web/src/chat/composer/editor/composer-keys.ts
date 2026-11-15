@@ -12,7 +12,7 @@ export interface ComposerKey {
   readonly shiftKey: boolean;
 }
 
-export type AgentKeys = "off" | "message" | "agent" | "picking";
+export type AgentKeys = "off" | "message" | "agent" | "picking" | "targets";
 
 export interface KeyContext {
   readonly agent: AgentKeys;
@@ -28,6 +28,7 @@ export interface KeyContext {
 export type AgentIntent =
   | { readonly kind: "mode" }
   | { readonly kind: "agent"; readonly by: 1 | -1 }
+  | { readonly kind: "targets"; readonly open: boolean }
   | { readonly kind: "pick" };
 
 export type KeyIntent =
@@ -52,12 +53,17 @@ const SUGGESTION_KEYS: Readonly<Record<string, KeyIntent>> = {
 const PICKING_KEYS: Readonly<Record<string, KeyIntent>> = {
   ArrowDown: { kind: "agent", by: 1 },
   ArrowUp: { kind: "agent", by: -1 },
+  ArrowRight: { kind: "targets", open: true },
+  ArrowLeft: { kind: "targets", open: false },
   Enter: { kind: "pick" },
   Escape: { kind: "pick" },
 };
 
+const isPicking = (context: KeyContext) =>
+  context.agent === "picking" || context.agent === "targets";
+
 const inAgentMode = (context: KeyContext) =>
-  context.agent === "agent" || context.agent === "picking";
+  context.agent === "agent" || isPicking(context);
 
 const tabIntent = (
   event: ComposerKey,
@@ -100,7 +106,7 @@ const modIntent = (
 };
 
 const overlayIntent = (event: ComposerKey, context: KeyContext) => {
-  if (context.agent === "picking") {
+  if (isPicking(context)) {
     return PICKING_KEYS[event.key];
   }
   return context.suggesting ? SUGGESTION_KEYS[event.key] : undefined;

@@ -60,7 +60,7 @@ export const describeSteps = (steps: readonly Step[]) =>
   }).join(", ");
 
 export const STATE_LABEL: Readonly<Record<RunState, string>> = {
-  queued: "Queued",
+  queued: "Starting",
   working: "Running",
   needs_input: "Needs you",
   review: "Ready for review",
@@ -111,6 +111,9 @@ export const openQuestion = (transcript: Transcript) => {
   return question?.answer === null ? question : undefined;
 };
 
+export const askingNow = (transcript: Transcript) =>
+  transcript.state === "needs_input" ? openQuestion(transcript) : undefined;
+
 export const stepText = (step: Step) =>
   `${stepVerb(step)} ${oneLine(step.title, STEP_LENGTH)}`.trim();
 
@@ -136,10 +139,43 @@ export const summaryLine = (transcript: Transcript) => {
     : firstLine(text.text);
 };
 
+const isActing = (part: TranscriptPart | undefined) =>
+  part?._tag === "Steps" &&
+  part.steps.some((step) => step.outcome === "running");
+
+const streamingText = (transcript: Transcript) => {
+  const last = transcript.parts.at(-1);
+  return last?._tag === "Text" && last.streaming ? last : undefined;
+};
+
+export const waitingLine = (transcript: Transcript) => {
+  if (!isBusy(transcript.state)) {
+    return;
+  }
+  if (transcript.state === "queued") {
+    return "Starting…";
+  }
+  return isActing(transcript.parts.at(-1)) ||
+    streamingText(transcript) !== undefined
+    ? undefined
+    : "Thinking…";
+};
+
+export const activityLine = (transcript: Transcript) => {
+  const text = isBusy(transcript.state) ? streamingText(transcript) : undefined;
+  return text === undefined
+    ? waitingLine(transcript)
+    : oneLine(text.text, STEP_LENGTH) || "Writing…";
+};
+
 export const liveLine = (transcript: Transcript) => {
-  const question = openQuestion(transcript);
+  const question = askingNow(transcript);
   if (question !== undefined) {
     return oneLine(question.text, STEP_LENGTH);
+  }
+  const activity = activityLine(transcript);
+  if (activity !== undefined) {
+    return activity;
   }
   const step = recentSteps(transcript).at(-1);
   return step === undefined ? STATE_LABEL[transcript.state] : stepText(step);

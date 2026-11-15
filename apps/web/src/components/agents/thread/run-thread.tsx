@@ -1,3 +1,4 @@
+import { waitingLine } from "@avazal/schema/agents/runs/describe";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 import { Button } from "@avazal/ui/components/buttons/button";
@@ -32,6 +33,7 @@ export function RunThread({
   const log = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
   const newFrom = useNewFrom(transcript.parts.length, away);
+  const waiting = waitingLine(transcript);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
@@ -54,6 +56,14 @@ export function RunThread({
               <ThreadPart index={index} parts={transcript.parts} run={run} />
             </Fragment>
           ))}
+          {waiting === undefined ? null : (
+            <p
+              className="agent-shimmer text-xs leading-4.5"
+              data-run-waiting=""
+            >
+              {waiting}
+            </p>
+          )}
         </div>
       </div>
       {away ? (

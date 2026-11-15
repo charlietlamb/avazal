@@ -7,6 +7,9 @@ import {
 
 function Hints({ agent }: { readonly agent: ComposerAgentValue }) {
   const { active, keys, selected, steering } = agent.state;
+  if (keys === "targets") {
+    return <AgentKey keys="←">agents</AgentKey>;
+  }
   if (keys === "picking") {
     return <AgentKey keys="⇧⇥">next</AgentKey>;
   }

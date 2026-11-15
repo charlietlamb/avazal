@@ -4,7 +4,7 @@ import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { runKeys } from "@/agents/agents-queries";
-import { recordStartFailure } from "@/agents/run-start-failures";
+import { recordStart } from "@/agents/run-starts";
 import { useMessageSource } from "@/agents/use-message-source";
 import { useChatWrite } from "@/chat/composer/sending/chat-write";
 
@@ -17,7 +17,8 @@ export function useStartFromMessage() {
   const { backend } = useChatWrite();
   const queryClient = useQueryClient();
   const sourceOf = useMessageSource();
-  const start = (pick: AgentPick, message: ChatMessage) => {
+  const start = (pick: AgentPick, message: ChatMessage, since = new Date()) => {
+    recordStart(message.id, { _tag: "Starting", pick, since });
     backend
       .startRun({
         ...pick,
@@ -27,13 +28,14 @@ export function useStartFromMessage() {
       })
       .then(
         (run) => {
-          recordStartFailure(message.id, null);
           queryClient.setQueryData<readonly RunView[]>(runKeys.list(), (runs) =>
             withRun(runs, run)
           );
+          recordStart(message.id, null);
         },
         (error: unknown) =>
-          recordStartFailure(message.id, {
+          recordStart(message.id, {
+            _tag: "Failed",
             reason: failureMessage(error),
             retry: () => start(pick, message),
           })

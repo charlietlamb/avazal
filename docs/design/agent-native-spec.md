@@ -27,9 +27,10 @@ Decisions the boards carry:
 
 | Part | Value |
 |---|---|
-| Surface | `SuggestionMenu` (the mention list surface), right-aligned to the pill, opening upwards, 288px wide |
+| Surface | `SuggestionMenu` (the mention list surface), right-aligned to the pill, opening upwards, 256px wide |
 | Group label | 11 / 14 medium `ink-subtle`: Cloud, then This Mac |
-| Row | 28px, 8px sides, 5px radius, 16px mark, 13 / 16 name |
+| Row | One per connected agent: 28px, 8px sides, 5px radius, 16px mark, 13 / 16 name, the project it will use in mono `ink-subtle` |
+| Projects | An agent with more than one project shows a caret; → or a click opens a 224px "<agent> projects" list beside the row, ← goes back. Each agent remembers its last project |
 | Selected row | Check on the right |
 | Local row detail | Folder in mono, 11 / 14 `ink-subtle` |
 
@@ -41,7 +42,8 @@ Under the prompt, in the channel and on the thread root.
 |---|---|
 | Card | Up to 576px wide, 6px radius, `fill-card`, 1px inset `border` ring, 8px above |
 | Header | 36px, 10px sides, 8px gap: mark, name (`label` semibold), repo in mono `2xs` `ink-subtle`, status and elapsed time on the right |
-| Live body | 60px reserved: the last three steps, each 16px with 6px gaps, or the open question in medium `ink`, three lines at most |
+| Live body | 60px reserved: the last steps, each 16px with 6px gaps, then a shimmering activity line (Starting…, Thinking…, or the text being written) whenever no step is running; or, while the run needs you, the open question in medium `ink`, three lines at most |
+| Starting | The card appears the moment the prompt is sent, before the server answers: status "Starting" with the elapsed time and a disabled Open run |
 | Settled body | 18px, one line `ink-muted`: the result, the question or the failure reason |
 | Footer | 32px, top `border`: Stop while live, Review PR when there is a pull request, Open run |
 | Couldn't start | The same card position: "Couldn't start", the reason and Retry, which uses the same draft |
@@ -57,6 +59,8 @@ The body keeps its height while the transcript loads, so the stream does not mov
 | Shows | Only while the run is live and its card is out of view; scrolling back hides it |
 | Motion | Fades and slides 4px down over 150ms ease-out; none with reduced motion |
 | Reply box | Header "Reply to <agent>" with "⇥ people"; placeholder "Steer the run…"; ⇥ switches to replying to people |
+| Reply sent | The card and bar switch to Running · Thinking… at once, before the agent answers |
+| Run pane | Opened beside chat, the run header is the pane bar: back and forward, mark, run title, agent and project, cost, menu, close |
 
 ## Run chips and hover card (F4, index 158)
 

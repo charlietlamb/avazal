@@ -5,6 +5,7 @@ import { disconnectSlack, SLACK_CONTROL } from "../slack";
 
 const RUN = Date.now().toString(36);
 const RUN_TIMEOUT_MS = 60_000;
+const INSTANT_MS = 1500;
 const PEOPLE_REPLIES = 6;
 const SHORT_VIEWPORT = { width: 1280, height: 520 };
 const FULL_VIEWPORT = { width: 1440, height: 1000 };
@@ -54,15 +55,31 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await shot(page, "1-agent-mode");
 
   await box.press("Shift+Tab");
-  await expect(page.getByRole("listbox", { name: "Agents" })).toBeVisible();
+  const agents = page.getByRole("listbox", { name: "Agents" });
+  await expect(agents).toBeVisible();
+  await expect(agents.getByRole("option", { selected: true })).toContainText(
+    "Scripted"
+  );
   await shot(page, "2-agent-list");
+  await box.press("ArrowRight");
+  const projects = page.getByRole("listbox", { name: "Scripted projects" });
+  await expect(projects.getByRole("option")).toHaveCount(2);
+  await box.press("ArrowDown");
+  await expect(
+    projects.getByRole("option", { name: "acme/docs", selected: true })
+  ).toBeVisible();
+  await shot(page, "2b-agent-projects");
   await box.press("Enter");
-  await expect(page.getByRole("listbox", { name: "Agents" })).toHaveCount(0);
+  await expect(agents).toHaveCount(0);
+  await expect(page.getByText("acme/docs · posts as you")).toBeVisible();
   await expect(box).toHaveText(prompt);
 
   await box.press("Enter");
   const row = page.getByRole("article").filter({ hasText: prompt }).first();
-  await expect(row).toBeVisible();
+  await expect(
+    row.locator("[data-run-starting], [data-run-card]").first()
+  ).toBeVisible({ timeout: INSTANT_MS });
+  await shot(page, "3a-starting");
   await expect(submit).toHaveCount(0);
   const card = runCard(row);
   await expect(card).toHaveCount(1, { timeout: RUN_TIMEOUT_MS });
@@ -86,6 +103,7 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await reply.click();
   await reply.pressSequentially("yes, open one against which branch?");
   await reply.press("Enter");
+  await shot(page, "3b-thinking");
   await expect(reply).toHaveText("");
   await expect(
     pane
@@ -136,5 +154,11 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await page.keyboard.press("Space");
   await expect(page).not.toHaveURL(AGENTS_URL);
   await expect(page.getByText("Started by").first()).toBeVisible();
+  await expect(
+    page.locator("[data-pane-title]", { hasText: "tidy the dashboard" })
+  ).toBeVisible();
+  await expect(
+    page.locator("[data-pane-title]", { hasText: "Agents" })
+  ).toHaveCount(0);
   await shot(page, "7-run-chip-space");
 });
