@@ -1,7 +1,12 @@
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { useMessageRuns } from "@/agents/use-message-runs";
 import { replyStamp } from "@/chat/chat-time";
 import { memberSpeaker } from "@/chat/directory/chat-directory";
 import { ThreadSummaryAgents } from "@/components/chat/agent-status/thread-summary-agents";
@@ -10,8 +15,12 @@ import { ChevronRightIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
 
 const MAX_FACES = 3;
+
+const LINK =
+  "group/thread -ml-1 flex h-5.5 w-full shrink-0 items-center gap-2 rounded-md pr-2 pl-1 outline-none hover:bg-alpha-4 hover:ring-1 hover:ring-border hover:ring-inset focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset";
 
 const SLOT =
   "col-start-1 row-start-1 flex min-w-0 items-center gap-1 whitespace-nowrap";
@@ -31,15 +40,10 @@ export function ThreadSummaryBar({
     thread?.latestReplyAt == null
       ? null
       : `Last reply ${replyStamp(thread.latestReplyAt, now)}`;
+  const runs = useMessageRuns(message);
+  const run = replies <= runs.length ? runs.at(0) : undefined;
   return (
-    <ChatLink
-      className="group/thread -ml-1 flex h-5.5 w-full shrink-0 items-center gap-2 rounded-md pr-2 pl-1 outline-none hover:bg-alpha-4 hover:ring-1 hover:ring-border hover:ring-inset focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset"
-      to={{
-        kind: "conversation",
-        conversationId: message.conversationId,
-        threadId: thread?.rootId ?? message.id,
-      }}
-    >
+    <ThreadLink message={message} run={run} thread={thread}>
       {replies === 0 ? null : (
         <>
           <Avatar.Stack>
@@ -75,10 +79,56 @@ export function ThreadSummaryBar({
             "invisible text-ink-muted group-hover/thread:visible group-focus-visible/thread:visible"
           )}
         >
-          View thread
+          {run === undefined ? "View thread" : "View run"}
           <ChevronRightIcon />
         </span>
       </span>
+    </ThreadLink>
+  );
+}
+
+function ThreadLink({
+  children,
+  message,
+  run,
+  thread,
+}: {
+  readonly children: ReactNode;
+  readonly message: ChatMessage;
+  readonly run: RunView | undefined;
+  readonly thread: ChatMessage["thread"];
+}) {
+  return run === undefined ? (
+    <ChatLink
+      className={LINK}
+      to={{
+        kind: "conversation",
+        conversationId: message.conversationId,
+        threadId: thread?.rootId ?? message.id,
+      }}
+    >
+      {children}
     </ChatLink>
+  ) : (
+    <RunLink className={LINK} run={run.id}>
+      {children}
+    </RunLink>
+  );
+}
+
+function RunLink({
+  children,
+  className,
+  run,
+}: {
+  readonly children: ReactNode;
+  readonly className: string;
+  readonly run: AgentRunId;
+}) {
+  const openRun = useRunLinkClick(run);
+  return (
+    <Link className={className} search={{ run }} to="/agents" {...openRun}>
+      {children}
+    </Link>
   );
 }

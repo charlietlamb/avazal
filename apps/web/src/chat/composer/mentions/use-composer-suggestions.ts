@@ -1,6 +1,8 @@
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { runsQuery } from "@/agents/agents-queries";
 import type { Autocomplete } from "@/chat/composer/editor/composer-state";
 import {
   type TokenLabels,
@@ -16,6 +18,7 @@ import {
   memberSuggestions,
   mentionPriority,
   objectSuggestions,
+  runSuggestions,
   type Suggestion,
 } from "@/chat/composer/mentions/autocomplete";
 import {
@@ -35,6 +38,7 @@ import { useObjectSearch } from "@/search/use-object-search";
 const MENTION_CHANNELS = 3;
 const MENTION_OBJECTS = 8;
 const NO_MEMBERS: readonly Member[] = [];
+const NO_RUNS: readonly RunView[] = [];
 
 const distinctMembers = (members: Iterable<Member>) => [
   ...new Map(
@@ -136,6 +140,8 @@ export function useComposerSuggestions(
   const mentioning = autocomplete?.trigger === "@";
   const query = autocomplete?.query ?? "";
   const objects = useObjectSearch(query, MENTION_OBJECTS, mentioning);
+  const runs =
+    useQuery({ ...runsQuery(), enabled: mentioning }).data ?? NO_RUNS;
   switch (autocomplete?.trigger) {
     case "@":
       return orderSuggestions([
@@ -143,6 +149,7 @@ export function useComposerSuggestions(
         ...groupSuggestions(groups, query),
         ...channelSuggestions(conversations.values(), query, MENTION_CHANNELS),
         ...objectSuggestions(objects),
+        ...runSuggestions(runs, query),
         ...broadcastSuggestions(query, conversation),
       ]);
     case "#":

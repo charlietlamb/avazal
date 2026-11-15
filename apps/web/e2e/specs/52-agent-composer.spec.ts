@@ -11,6 +11,9 @@ const SHORT_VIEWPORT = { width: 1280, height: 520 };
 const FULL_VIEWPORT = { width: 1440, height: 1000 };
 const STARTED_IN = /^Started by .+ in /;
 const AGENTS_URL = /\/agents/;
+const RUN_MENTION = /tidy the dashboard/;
+const RUN_LINK = /\/agents\?run=arun_/;
+const REPLIES = /^\d+ replies$/;
 const SHOTS = process.env.E2E_SHOTS_DIR;
 
 let workspaceId = "";
@@ -103,6 +106,27 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await expect(card.locator("[data-run-answer]")).toHaveText(["1Yes", "2No"]);
   await shot(page, "3-run-card");
 
+  const viewRun = row.getByRole("link").filter({ hasText: "View run" });
+  await viewRun.hover();
+  await expect(viewRun).toHaveAttribute("href", RUN_LINK);
+  await shot(page, "3c-view-run");
+  await viewRun.click();
+  await expect(page).not.toHaveURL(AGENTS_URL);
+  const runTitle = page.locator("[data-pane-title]", {
+    hasText: "tidy the dashboard",
+  });
+  await expect(runTitle).toBeVisible();
+  await expect(
+    page.locator("[data-pane-title]", { hasText: "Thread" })
+  ).toHaveCount(0);
+  await page
+    .locator("section")
+    .filter({ has: runTitle })
+    .last()
+    .getByRole("button", { name: "Close pane" })
+    .click();
+  await expect(runTitle).toHaveCount(0);
+
   await row.hover();
   await row.getByRole("link", { name: "Reply to thread" }).click();
   const pane = threadPane(page);
@@ -174,4 +198,22 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
     page.locator("[data-pane-title]", { hasText: "Agents" })
   ).toHaveCount(0);
   await shot(page, "7-run-chip-space");
+
+  await box.click();
+  await box.pressSequentially("@tidy");
+  await expect(page.getByText("Agent runs", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: RUN_MENTION }).first()
+  ).toBeVisible();
+  await shot(page, "8-run-mention");
+  await box.press("Escape");
+  for (const _ of "@tidy") {
+    await box.press("Backspace");
+  }
+
+  const viewThread = row.getByRole("link").filter({ hasText: "View thread" });
+  await viewThread.getByText(REPLIES).hover();
+  await expect(viewThread.getByText("View thread")).toBeVisible();
+  await expect(row.getByText("View run")).toHaveCount(0);
+  await shot(page, "9-view-thread-with-replies");
 });
