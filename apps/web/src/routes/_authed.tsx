@@ -7,7 +7,6 @@ import { useRunNotices } from "@/agents/use-run-notices";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
-import { ShortcutsSheet } from "@/components/keyboard/shortcuts-sheet";
 import { Landing } from "@/components/landing/landing";
 import { SlackStep } from "@/components/onboarding/slack-step";
 import { AppCommandMenu } from "@/components/shell/command-menu/app-command-menu";
@@ -76,7 +75,6 @@ function WindowLayout() {
       </PaneScopeContext>
       <AppKeys />
       <PaneKeys />
-      <ShortcutsSheet />
       <LinkMenu />
       <PaneDrag />
       <AppCommandMenu />

@@ -1,7 +1,6 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
-import { useShortcutsSheetOpen } from "@/keyboard/shortcuts-sheet-state";
 import type { CommandId } from "@/mail/commands/keymap";
 import { useMailCommands } from "@/mail/commands/use-mail-commands";
 import { useMailKeymap } from "@/mail/commands/use-mail-keymap";
@@ -26,7 +25,6 @@ export function MailCommandsProvider({
   readonly openUnread: boolean;
 }) {
   const overlay = useMailUiSelect((state) => state.overlay);
-  const sheetOpen = useShortcutsSheetOpen();
   const commandMenuOpen = useCommandMenuOpen();
   const tabMenuOpen = useTabMenuOpen();
   const editor = useDraftEditor();
@@ -44,7 +42,6 @@ export function MailCommandsProvider({
       composing: compose !== null,
       threadOpen: threadId !== null,
       menuOpen: commandMenuOpen || tabMenuOpen || isMenuOverlay(overlay),
-      helpOpen: sheetOpen,
       scheduledOpen: sendId !== null && compose === null,
     },
     canDraft: () => editor.current !== null,

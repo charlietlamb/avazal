@@ -17,7 +17,6 @@ export interface KeyContext {
   readonly composing: boolean;
   readonly draftOpen: boolean;
   readonly gapPending: boolean;
-  readonly helpOpen: boolean;
   readonly menuOpen: boolean;
   readonly onControl: boolean;
   readonly scheduledOpen: boolean;
@@ -34,9 +33,7 @@ interface Binding {
   readonly when: (context: KeyContext) => boolean;
 }
 
-const overlaid = (context: KeyContext) => context.menuOpen || context.helpOpen;
-
-const idle = (context: KeyContext) => !(overlaid(context) || context.composing);
+const idle = (context: KeyContext) => !(context.menuOpen || context.composing);
 
 const reading = (context: KeyContext) => idle(context) && context.threadOpen;
 
@@ -48,13 +45,9 @@ const reviewingScheduled = (context: KeyContext) =>
 
 const KEYMAP = {
   "menu.close": { group: "App", when: (context) => context.menuOpen },
-  "help.close": {
-    group: "App",
-    when: (context) => context.helpOpen && !context.menuOpen,
-  },
   "compose.close": {
     group: "Compose",
-    when: (context) => context.composing && !overlaid(context),
+    when: (context) => context.composing && !context.menuOpen,
   },
   "thread.close": {
     group: "Navigate",
@@ -83,28 +76,28 @@ const KEYMAP = {
     when: (context) => reading(context) && context.typing,
   },
   "thread.forward": { group: "Thread", when: reading },
-  "compose.open": { group: "Compose", when: (context) => !overlaid(context) },
+  "compose.open": { group: "Compose", when: (context) => !context.menuOpen },
   "draft.send": {
     group: "Compose",
-    when: (context) => !overlaid(context) && context.sendable,
+    when: (context) => !context.menuOpen && context.sendable,
   },
   "draft.schedule": { group: "Compose", when: reviewingDraft },
   "draft.discard": { group: "Compose", when: reviewingDraft },
   "draft.nextGap": {
     group: "Compose",
     when: (context) =>
-      !overlaid(context) && context.typing && context.gapPending,
+      !context.menuOpen && context.typing && context.gapPending,
   },
   "scheduled.sendNow": {
     group: "Compose",
     when: (context) =>
-      !overlaid(context) && context.scheduledOpen && !context.sendable,
+      !context.menuOpen && context.scheduledOpen && !context.sendable,
   },
   "scheduled.reschedule": { group: "Compose", when: reviewingScheduled },
   "scheduled.cancel": { group: "Compose", when: reviewingScheduled },
   "send.undo": {
     group: "Compose",
-    when: (context) => !overlaid(context) && context.undoable,
+    when: (context) => !context.menuOpen && context.undoable,
   },
   "pane.toggle": {
     group: "App",
@@ -166,7 +159,6 @@ export const runsIn = (id: CommandId, context: KeyContext) =>
 
 const MENU_HIDDEN = new Set<CommandId>([
   "menu.close",
-  "help.close",
   "compose.close",
   "draft.leave",
   "scheduled.close",

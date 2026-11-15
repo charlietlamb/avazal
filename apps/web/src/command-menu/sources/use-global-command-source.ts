@@ -6,7 +6,6 @@ import {
   type GlobalPath,
   globalCommandGroups,
 } from "@/command-menu/sources/global-commands";
-import { toggleShortcutsSheet } from "@/keyboard/shortcuts-sheet-state";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 
 export function useGlobalCommandSource() {
@@ -22,7 +21,6 @@ export function useGlobalCommandSource() {
       globalCommandGroups({
         go,
         mod,
-        openShortcuts: toggleShortcutsSheet,
         selectTheme: () => openCommandMenuPage("theme"),
         toggleTheme: toggle,
       }),

@@ -8,7 +8,6 @@ import {
   listedShortcuts,
   SHORTCUT_SECTIONS,
   type ShortcutId,
-  type ShortcutSection,
   shortcutOf,
 } from "@/keyboard/shortcuts";
 
@@ -71,21 +70,3 @@ export const filteredSections = (
       passesFilter(id, filter, overrides)
     ),
   })).filter(({ ids }) => ids.length > 0);
-
-const SPACE_SECTIONS: readonly (readonly [string, ShortcutSection])[] = [
-  ["/chat", "Chat"],
-  ["/agents", "Agents"],
-  ["/settings", "General"],
-  ["/calendar", "Calendar"],
-  ["/files", "General"],
-];
-
-export const sectionAt = (pathname: string): ShortcutSection =>
-  SPACE_SECTIONS.find(([path]) => pathname.startsWith(path))?.[1] ?? "Mail";
-
-export const sectionsFrom = (
-  first: ShortcutSection
-): readonly ShortcutSection[] => [
-  first,
-  ...SHORTCUT_SECTIONS.filter((section) => section !== first),
-];

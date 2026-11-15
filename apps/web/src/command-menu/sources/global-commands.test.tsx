@@ -8,7 +8,6 @@ const groups = (go: (to: GlobalPath) => void = () => undefined) =>
   globalCommandGroups({
     go,
     mod: "⌘",
-    openShortcuts: () => undefined,
     selectTheme: () => undefined,
     toggleTheme: () => undefined,
   }).flatMap((entry) => entry.items);
@@ -39,7 +38,7 @@ describe("globalCommandGroups", () => {
     ]);
   });
 
-  test("offers the shortcuts sheet everywhere", () => {
+  test("offers the shortcuts list everywhere", () => {
     expect(groups().find((item) => item.key === "help.toggle")?.label).toBe(
       "Keyboard shortcuts"
     );

@@ -104,7 +104,6 @@ const SHORTCUTS = {
   "send.undo": mail("Undo send", ["z"]),
   "pane.toggle": mail("Toggle side pane", ["mod+\\"]),
   "menu.close": mailContext("Close menu", "escape"),
-  "help.close": mailContext("Close shortcuts", "escape"),
   "compose.close": mailContext("Close compose", "escape"),
   "thread.close": mailContext("Back to list", "escape"),
   "scheduled.close": mailContext("Back to list", "escape"),
