@@ -19,6 +19,8 @@ export const PaneHeaderContext = createContext<{
   readonly claim: () => () => void;
 } | null>(null);
 
+export const useInPaneCard = () => use(PaneHeaderContext) !== null;
+
 export function usePaneHeaderSlot(id: string) {
   const [claims, setClaims] = useState(0);
   const claim = useCallback(() => {

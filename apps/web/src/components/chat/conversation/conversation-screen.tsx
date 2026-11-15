@@ -17,14 +17,17 @@ import {
 import { BackToTodo } from "@/components/chat/back-to-todo";
 import { CONVERSATION_HEADER } from "@/components/chat/conversation/conversation-header";
 import { ConversationStream } from "@/components/chat/conversation/conversation-stream";
+import { ConversationBarTabs } from "@/components/chat/conversation-bar/conversation-bar-tabs";
 import { useChatKeymap } from "@/components/chat/shell/use-chat-keymap";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { ConversationBookmarks } from "@/components/chat/tabs/conversation/conversation-bookmarks";
 import { ConversationPanelView } from "@/components/chat/tabs/conversation/conversation-panel-view";
+import { ConversationTabSwitcher } from "@/components/chat/tabs/conversation/conversation-tab-switcher";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation/conversation-tabs-bar";
 import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
 import { TaskItemPane } from "@/components/tasks/pane/task-item-pane";
-import { usePaneId } from "@/panes/pane-context";
+import { useInPaneCard, usePaneId } from "@/panes/pane-context";
 
 export interface ConversationContent {
   readonly backfilling: boolean;
@@ -72,6 +75,7 @@ export function ConversationScreen({
   const messageId = search.message;
   const Header = CONVERSATION_HEADER[conversation.kind];
   const inPane = usePaneId() !== null;
+  const inCard = useInPaneCard();
   useChatKeymap({
     conversation,
     messages: content.messages,
@@ -110,17 +114,37 @@ export function ConversationScreen({
         data-chat-dropzone=""
       >
         <WithMembers members={listed}>
-          <Header
-            conversation={conversation}
-            memberCount={peopleCount ?? content.memberCount}
-            memberIds={faces}
-          />
+          <ConversationBarTabs
+            value={
+              inCard
+                ? {
+                    actions: setTabActions,
+                    switcher: (
+                      <ConversationTabSwitcher
+                        conversation={conversation}
+                        panel={panel}
+                      />
+                    ),
+                  }
+                : null
+            }
+          >
+            <Header
+              conversation={conversation}
+              memberCount={peopleCount ?? content.memberCount}
+              memberIds={faces}
+            />
+          </ConversationBarTabs>
         </WithMembers>
-        <ConversationTabsBar
-          conversation={conversation}
-          onActions={setTabActions}
-          panel={panel}
-        />
+        {inCard ? (
+          <ConversationBookmarks conversation={conversation} panel={panel} />
+        ) : (
+          <ConversationTabsBar
+            conversation={conversation}
+            onActions={setTabActions}
+            panel={panel}
+          />
+        )}
         {panel.kind === "messages" ? (
           <>
             <TabActionsSlot value={tabActions}>

@@ -131,7 +131,7 @@ const right = async (target: Locator) => {
 };
 const mainCard = (page: Page) => page.locator('[data-pane-card="main"]');
 const header = (page: Page, title: string) =>
-  pane(page, title).locator("[data-pane-drag]");
+  pane(page, title).locator("[data-pane-drag] [data-pane-title]");
 
 const openDesign = async (page: Page) => {
   await openChat(page);
@@ -375,7 +375,8 @@ test("each pane navigates on its own history", async ({ page }) => {
   await altOpen(page, "eng");
   const eng = pane(page, "eng");
 
-  await eng.getByRole("link", { name: "Files" }).first().click();
+  await eng.locator("[data-tab-switcher]").click();
+  await page.getByRole("menuitemcheckbox", { name: "Files" }).click();
   await expect(eng.getByRole("heading", { name: "All files" })).toBeVisible();
   await pause(page);
   expect(page.url()).toBe(mainUrl);
@@ -645,6 +646,42 @@ test("panes belong to their tab and right-click opens a tab or a pane", async ({
   await pause(page, 1500);
 });
 
+test("a channel card folds its tab row into a slim header switcher", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await sidebarLink(page, "eng").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Open in new pane" }).click();
+  const eng = pane(page, "eng");
+  await expect(eng).toBeVisible();
+  for (const card of [eng, mainCard(page)]) {
+    await expect(
+      card.getByRole("navigation", { name: "Conversation tabs" })
+    ).toHaveCount(0);
+    await expect(card.locator("[data-tab-switcher]")).toHaveText("Messages");
+    expect((await card.locator("header").first().boundingBox())?.height).toBe(
+      32
+    );
+  }
+  await page.screenshot({ path: test.info().outputPath("slim-header.png") });
+
+  const switcher = eng.locator("[data-tab-switcher]");
+  await switcher.click();
+  await expect(
+    page.getByRole("menuitemcheckbox", { name: "Messages" })
+  ).toHaveAttribute("aria-checked", "true");
+  await page.screenshot({
+    animations: "disabled",
+    path: test.info().outputPath("slim-header-menu.png"),
+  });
+  await page.getByRole("menuitemcheckbox", { name: "Files" }).click();
+  await expect(switcher).toHaveText("Files");
+  await expect(mainCard(page).locator("[data-tab-switcher]")).toHaveText(
+    "Messages"
+  );
+  await pause(page, 1500);
+});
+
 test("the Activity list and preview share a divider that remembers its width", async ({
   page,
 }) => {
@@ -689,7 +726,10 @@ test("split right and split down open the same place beside or under a pane", as
     ?.getByRole("button", { name: "Pane actions" })
     .evaluate((button) => {
       const controls = button.parentElement;
-      const before = controls?.previousElementSibling;
+      let before = controls?.previousElementSibling;
+      while (before && before.getBoundingClientRect().width === 0) {
+        before = before.previousElementSibling;
+      }
       return (
         (controls?.getBoundingClientRect().left ?? 0) -
         (before?.getBoundingClientRect().right ?? 0)
