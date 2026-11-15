@@ -50,13 +50,3 @@ export const AGENTS_STATES = [
   "done",
 ] as const;
 export type AgentsState = (typeof AGENTS_STATES)[number];
-
-export const SENDING_HEALTH_STATES = [
-  "design",
-  "verifying",
-  "healthy",
-  "held",
-  "loading",
-  "empty",
-] as const;
-export type SendingHealthState = (typeof SENDING_HEALTH_STATES)[number];

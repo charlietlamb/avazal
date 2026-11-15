@@ -35,8 +35,8 @@ const SECTIONS: readonly LegalSection[] = [
           the next section.
         </li>
         <li>
-          Google Calendar and Gmail Postmaster Tools data, only if you choose to
-          connect them, as described below.
+          Google Calendar data, only if you choose to connect it, as described
+          below.
         </li>
         <li>
           Usage and technical information: log data such as IP address, browser
@@ -80,14 +80,13 @@ const SECTIONS: readonly LegalSection[] = [
     ),
   },
   {
-    heading: "How we use Calendar and Postmaster data",
+    heading: "How we use Calendar data",
     body: (
       <>
         <p>
           Calendar access is requested when you connect Gmail, and you can
-          untick it on Google's consent screen. Postmaster access is requested
-          only when you turn on Sending health. You can revoke either at any
-          time from your Google Account permissions.
+          untick it on Google's consent screen. You can revoke it at any time
+          from your Google Account permissions.
         </p>
         <ul>
           <li>
@@ -96,12 +95,6 @@ const SECTIONS: readonly LegalSection[] = [
             times to show your calendar and suggest meeting times in drafts. We
             create, hold and update events only when you offer or accept a time,
             and send invitations only when you confirm.
-          </li>
-          <li>
-            Gmail Postmaster Tools (<code>postmaster.domain</code> and{" "}
-            <code>postmaster.traffic.readonly</code>): we read delivery
-            statistics for domains you manage, such as spam rate and
-            authentication results, to show your sending health.
           </li>
         </ul>
         <p>

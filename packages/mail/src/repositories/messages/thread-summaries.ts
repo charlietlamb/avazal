@@ -96,8 +96,8 @@ export const refreshThreadFacts = async (
       hasUnread: sql`EXISTS (SELECT 1 ${threadMessages(hasLabel(labels, "UNREAD"))})`,
       messageCount: sql`(SELECT count(*)::int ${threadMessages(notDraft(labels))})`,
       latestMessageId: sql`(SELECT m.id ${threadMessages(notDraft(labels))}
-        ORDER BY m.delivery_report, m.auto_submitted, m.internal_date DESC, m.id DESC LIMIT 1)`,
-      latestInboundMessageId: sql`(SELECT m.id ${threadMessages(sql`${isInbound(labels)} AND NOT m.delivery_report`)}
+        ORDER BY m.auto_submitted, m.internal_date DESC, m.id DESC LIMIT 1)`,
+      latestInboundMessageId: sql`(SELECT m.id ${threadMessages(isInbound(labels))}
         ORDER BY m.internal_date DESC, m.id DESC LIMIT 1)`,
     })
     .where(inArray(mailThread.id, [...threadIds]));

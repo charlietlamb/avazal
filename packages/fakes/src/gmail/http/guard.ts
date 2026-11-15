@@ -2,7 +2,7 @@ import { bearerOf } from "../auth/consent";
 import type { FakeState } from "../fake-state";
 import { apiError } from "./api-error";
 
-export const authorized = (state: FakeState, request: Request) => {
+const authorized = (state: FakeState, request: Request) => {
   const token = bearerOf(request);
   return !state.revoked && token !== undefined && state.accessTokens.has(token);
 };

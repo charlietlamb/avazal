@@ -24,7 +24,6 @@ type Db = typeof Database.Service;
 export interface StoredMessage {
   readonly attachments: readonly (typeof StoredFile)["Type"][];
   readonly ccAddress: string;
-  readonly deliveryReport: boolean;
   readonly fromAddress: string;
   readonly headers: MessageHeaders;
   readonly html: string | null;
@@ -60,7 +59,6 @@ const threadMessageRows = (db: Db, threadId: string) =>
       headers: mailMessage.headers,
       providerLabels: mailMessage.providerLabels,
       internalDate: mailMessage.internalDate,
-      deliveryReport: mailMessage.deliveryReport,
       messageId: mailMessageBody.messageId,
       sealedText: mailMessageBody.sealedText,
       sealedHtml: mailMessageBody.sealedHtml,

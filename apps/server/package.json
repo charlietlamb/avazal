@@ -42,7 +42,6 @@
     "@avazal/contacts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
-    "@avazal/deliverability": "workspace:*",
     "@avazal/documents": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/fixtures": "workspace:*",

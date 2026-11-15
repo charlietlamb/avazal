@@ -22,6 +22,23 @@ export const MailSettingsApiLive = HttpApiBuilder.group(
             Effect.withSpan("MailSettingsApi.senders")
           )
         )
+        .handle("requestPermission", ({ payload }) =>
+          Effect.gen(function* () {
+            const requested = yield* settings.requestPermission(
+              yield* CurrentMember,
+              payload.accountId
+            );
+            if (!requested) {
+              return yield* new HttpApiError.NotFound();
+            }
+          }).pipe(
+            Effect.withSpan("MailSettingsApi.requestPermission"),
+            Effect.annotateLogs({
+              accountId: payload.accountId,
+              capability: payload.capability,
+            })
+          )
+        )
         .handle("reimport", ({ path }) =>
           Effect.gen(function* () {
             const accepted = yield* settings

@@ -16,7 +16,7 @@ import {
 } from "@avazal/mail/repositories/sealing/sealed-tables";
 import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import { Draft, type ProposedSlot } from "@avazal/schema/mail/ai";
-import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
+import { scopesFor } from "@avazal/schema/providers/capability";
 import { eq } from "drizzle-orm";
 import { Effect, TestClock } from "effect";
 

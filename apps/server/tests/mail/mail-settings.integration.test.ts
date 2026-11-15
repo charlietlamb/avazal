@@ -36,7 +36,6 @@ it.live(ApiHarness, 60_000)("mail settings", (it) => {
             },
             grants: {
               mail: "granted",
-              postmaster: "missing",
               calendar: "missing",
             },
           },

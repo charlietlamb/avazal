@@ -4,7 +4,6 @@ import { CalendarConfigLive } from "@avazal/calendar/services/calendar-config";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
-import { SystemDnsResolverLive } from "@avazal/deliverability/services/dns/system-dns-resolver";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
@@ -23,7 +22,6 @@ const DataLive = CryptoLive.pipe(
 );
 
 const BaseInfrastructureLive = Layer.mergeAll(
-  SystemDnsResolverLive,
   DataLive,
   OrganizationDeletionLive.pipe(Layer.provide(DataLive)),
   EmailLive.pipe(Layer.provide(EmailConfigLive)),

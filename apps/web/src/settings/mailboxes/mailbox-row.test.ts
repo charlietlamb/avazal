@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { grantsOf } from "@avazal/schema/mail/sending/deliverability";
+import { grantsOf } from "@avazal/schema/providers/capability";
 import { mailboxRowView } from "@/settings/mailboxes/mailbox-row";
 
 const mailbox = {

@@ -81,7 +81,6 @@ const memoryRepository = (
         source: entry.source,
         sourceId: entry.sourceId,
         message: entry.message,
-        acknowledged: entry.acknowledged,
         status: "scheduled",
         sendAt: entry.sendAt,
         attempts: 0,

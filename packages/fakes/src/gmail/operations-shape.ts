@@ -7,9 +7,7 @@ import type {
   FakeInvite,
 } from "./calendar/calendar-state";
 import type { FakeAlias, FakeRequest, SentRaw } from "./fake-state";
-import type { FakeBounce } from "./mail/bounces";
 import type { FakeMessageInput, StoredMessage } from "./mail/mailbox";
-import type { FakeCompliance, FakePostmasterDay } from "./postmaster";
 
 interface FakeGoogleCalendar {
   readonly addCalendar: (calendar: FakeCalendar) => Effect.Effect<void>;
@@ -32,24 +30,7 @@ interface FakeGoogleCalendar {
   readonly notify: (calendarId: string) => Effect.Effect<void>;
 }
 
-interface FakePostmaster {
-  readonly forbid: (domain: string) => Effect.Effect<void>;
-  readonly publishTxt: (domain: string) => Effect.Effect<void>;
-  readonly registered: () => Effect.Effect<
-    Readonly<Record<string, { readonly verified: boolean }>>
-  >;
-  readonly setCompliance: (
-    domain: string,
-    compliance: FakeCompliance
-  ) => Effect.Effect<void>;
-  readonly setStats: (
-    domain: string,
-    days: readonly FakePostmasterDay[]
-  ) => Effect.Effect<void>;
-}
-
 export interface GmailFakeOperations {
-  readonly bounce: (address: string, bounce: FakeBounce) => Effect.Effect<void>;
   readonly calendar: FakeGoogleCalendar;
   readonly consentAs: (email: string) => Effect.Effect<void>;
   readonly deliver: (input: FakeMessageInput) => Effect.Effect<StoredMessage>;
@@ -57,7 +38,6 @@ export interface GmailFakeOperations {
   readonly expireHistory: () => Effect.Effect<void>;
   readonly failNext: (path: string, status: number) => Effect.Effect<void>;
   readonly fileAsSpam: (address: string) => Effect.Effect<void>;
-  readonly flagUnsafe: (url: string) => Effect.Effect<void>;
   readonly labelsOf: (
     messageId: string
   ) => Effect.Effect<readonly string[] | undefined>;
@@ -68,7 +48,6 @@ export interface GmailFakeOperations {
       readonly remove?: readonly string[];
     }
   ) => Effect.Effect<StoredMessage | undefined>;
-  readonly postmaster: FakePostmaster;
   readonly rateLimit: (
     retryAfter: Duration.DurationInput
   ) => Effect.Effect<void>;

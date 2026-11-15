@@ -48,8 +48,6 @@ const SEEDED_TABLES = [
   "mail_threads",
   "mail_message_bodies",
   "mail_outbox",
-  "mail_delivery_failures",
-  "mail_recipient_suppressions",
   "member_settings",
   "mail_drafts",
   "mail_compose_drafts",
@@ -206,10 +204,6 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
           body: new Blob([Buffer.from(canary("uploadbytes"))]),
         });
         const gone = address("gone", "northwind.example");
-        yield* gmail.bounce(gone, {
-          status: "5.1.1",
-          diagnostic: `550-5.1.1 ${canary("diagnostic")} does not exist`,
-        });
         const compose = (fields: {
           readonly to: string;
           readonly subject: string;

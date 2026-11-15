@@ -3,7 +3,7 @@ import { mailAccount } from "@avazal/db/schema";
 import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import type { MeetingRequest } from "@avazal/schema/calendar/meeting";
 import { TimeZone } from "@avazal/schema/calendar/scheduling";
-import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
+import { scopesFor } from "@avazal/schema/providers/capability";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import type { SeededThread } from "../drafts/draft-seed";

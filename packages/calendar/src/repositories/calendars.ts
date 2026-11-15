@@ -9,8 +9,8 @@ import {
   type MailAccountId,
   toMailAccountId,
 } from "@avazal/schema/mail/events";
-import { hasCapability } from "@avazal/schema/mail/sending/deliverability";
 import type { Session } from "@avazal/schema/principal";
+import { hasCapability } from "@avazal/schema/providers/capability";
 import {
   and,
   eq,

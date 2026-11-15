@@ -7,10 +7,11 @@ import {
   toasts,
 } from "../support";
 
-const VERDICT = "**/v1/mail/sending-health/verdict";
+const REPLY = "**/v1/mail/threads/*/reply";
+const COMPOSE_SEND = "**/v1/mail/compose/*/send";
 
-const rateLimitVerdicts = (page: Page) =>
-  page.route(VERDICT, (route) =>
+const rateLimit = (page: Page, url: string) =>
+  page.route(url, (route) =>
     route.fulfill({
       status: 429,
       contentType: "application/json",
@@ -22,10 +23,10 @@ const rateLimitVerdicts = (page: Page) =>
     })
   );
 
-test("a reply whose send check is rate limited says so instead of doing nothing", async ({
+test("a reply whose send is rate limited says so instead of doing nothing", async ({
   page,
 }) => {
-  await rateLimitVerdicts(page);
+  await rateLimit(page, REPLY);
   await openThread(page, "needs_reply", "Pilot contract redlines");
   await sendButton(page).click();
 
@@ -35,11 +36,11 @@ test("a reply whose send check is rate limited says so instead of doing nothing"
   await expect(sendButton(page)).toBeEnabled();
 });
 
-test("a compose whose send check is rate limited says so instead of doing nothing", async ({
+test("a compose whose send is rate limited says so instead of doing nothing", async ({
   page,
 }) => {
   const subject = `Busy ${Date.now()}`;
-  await rateLimitVerdicts(page);
+  await rateLimit(page, COMPOSE_SEND);
   await openTab(page, "needs_reply");
   await page.keyboard.press("c");
   const to = page.getByLabel("To", { exact: true });

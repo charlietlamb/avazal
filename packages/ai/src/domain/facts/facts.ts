@@ -37,7 +37,6 @@ export const MessageFacts = Schema.Struct({
   body: Schema.String,
   headers: Schema.Record({ key: Schema.String, value: Schema.String }),
   gmailLabels: Schema.Array(Schema.String),
-  deliveryReport: Schema.optionalWith(Schema.Boolean, { default: () => false }),
   relationship: Relationship,
   thread: ThreadFacts,
 });

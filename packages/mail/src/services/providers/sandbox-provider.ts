@@ -135,7 +135,6 @@ export const makeSandboxProvider = Effect.gen(function* () {
             messageId: stored.id,
             text: email.body.text,
             html: null,
-            deliveryReport: false,
             attachments: email.attachments.map(
               ({ filename, contentType, size }) => ({
                 filename,

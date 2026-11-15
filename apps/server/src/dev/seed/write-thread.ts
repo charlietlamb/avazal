@@ -1,6 +1,5 @@
 import { AiStore } from "@avazal/ai/repositories/ai-store";
 import { DraftStore } from "@avazal/ai/repositories/drafts/draft-store";
-import { DeliveryReports } from "@avazal/mail/ports/delivery-reports";
 import type { ProviderMessage } from "@avazal/mail/ports/mail-provider";
 import {
   type AccountSyncState,
@@ -252,31 +251,11 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
     );
     const bodies = written.map(({ messageId, body }) => ({
       messageId,
-      deliveryReport: body.deliveryReport !== undefined,
       attachments: body.attachments,
       text: body.text,
       html: body.html,
     }));
     yield* store.storeBodies(mailbox.account, bodies, mailbox.now);
-    yield* (yield* DeliveryReports).record(
-      mailbox.account,
-      written.flatMap((each, index) => {
-        const previous = written[index - 1];
-        return each.body.deliveryReport === undefined
-          ? []
-          : [
-              {
-                reportMessageId: each.messageId,
-                receivedAt: each.at,
-                inReplyTo:
-                  previous === undefined
-                    ? undefined
-                    : messageIdHeader(previous),
-                entries: each.body.deliveryReport,
-              },
-            ];
-      })
-    );
     const inbound = written.filter(({ fromOwner }) => !fromOwner);
     yield* classify(mailbox, thread, inbound);
     if (thread.draft !== undefined) {

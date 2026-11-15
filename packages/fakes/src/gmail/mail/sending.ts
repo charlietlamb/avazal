@@ -4,8 +4,6 @@ import { optional, readBody } from "../http/json-body";
 import { messageRef } from "../http/resources";
 import { invalidJson, type RouteContext } from "../http/route-context";
 import { addressOf } from "./addresses";
-import { bounceReport, recipientsOf } from "./bounces";
-import type { StoredMessage } from "./mailbox";
 import { parseOutgoing } from "./outgoing";
 
 const senderOf = (state: FakeState, from: string | undefined) => {
@@ -56,23 +54,6 @@ const SendBody = Schema.Struct({
   threadId: optional(Schema.String),
 });
 
-const deliverBounces = (context: RouteContext, sent: StoredMessage) => {
-  for (const recipient of recipientsOf(sent)) {
-    const bounce = context.state.bounces.get(recipient);
-    if (bounce !== undefined) {
-      context.state.mailbox.deliver(
-        bounceReport(
-          sent,
-          recipient,
-          bounce,
-          context.state.mailbox.emailAddress
-        ),
-        context.now
-      );
-    }
-  }
-};
-
 export const send = async (context: RouteContext) => {
   const body = await readBody(SendBody, context.request);
   if (Option.isNone(body)) {
@@ -84,6 +65,5 @@ export const send = async (context: RouteContext) => {
     Buffer.from(body.value.raw ?? "", "base64url").toString(),
     body.value.threadId
   );
-  deliverBounces(context, message);
   return Response.json({ ...messageRef(message), labelIds: message.labelIds });
 };

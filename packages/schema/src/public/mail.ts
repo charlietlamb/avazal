@@ -65,8 +65,7 @@ export class PublicThreadsApi extends HttpApiGroup.make("threads")
     rpcFrom("threads", "reply", endpointOf(DraftsApi, "reply"), {
       scope: "mail:send",
       summary: "Send a reply",
-      description:
-        "Sends a reply from a draft. Set sendAt to schedule it. If the send needs confirmation, the error lists what to acknowledge.",
+      description: "Sends a reply from a draft. Set sendAt to schedule it.",
     }).setPayload(
       Schema.Struct({ ...ThreadRef.fields, ...ReplyRequest.fields })
     )

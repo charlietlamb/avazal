@@ -12,7 +12,6 @@ export type {
   FakeEventInput,
   FakeEventTime,
 } from "./calendar/calendar-state";
-export type { FakeCompliance, FakePostmasterDay } from "./postmaster";
 
 export interface GmailFakeShape extends GmailFakeOperations {
   readonly baseUrl: string;

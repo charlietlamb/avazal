@@ -2,8 +2,6 @@ import { expect } from "bun:test";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { account, mailAccount, mailMessage } from "@avazal/db/schema";
-import { DeliveryFailures } from "@avazal/deliverability/repositories/delivery-failures";
-import { RecipientSuppressions } from "@avazal/deliverability/repositories/recipient-suppressions";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { MailStore } from "@avazal/mail/repositories/mail-store";
 import { MailMessages } from "@avazal/mail/repositories/sealing/sealed-tables";
@@ -40,7 +38,6 @@ const RFC822_ID = `<${canary("-mid")}@sender.example>`;
 const RECEIVED_FILE = `${canary("receivedfile")}.pdf`;
 const RECEIVED_BYTES = canary("receivedbytes");
 const GONE = `${canary("-gone")}@northwind.example`;
-const DIAGNOSTIC = `550-5.1.1 ${canary("diagnostic")} does not exist`;
 const UPLOADED_FILE = `${canary("uploadfile")}.txt`;
 const UPLOADED_BYTES = canary("uploadbytes");
 const LABEL = "Label_7";
@@ -201,7 +198,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
           headers: upload.body.headers,
           body: new Blob([Buffer.from(UPLOADED_BYTES)]),
         });
-        yield* fake.bounce(GONE, { status: "5.1.1", diagnostic: DIAGNOSTIC });
         const created = yield* call("/v1/mail/compose", {
           method: "POST",
           body: JSON.stringify({
@@ -219,15 +215,7 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
           (row) => row?.status === "sent"
         );
         yield* (yield* MailJobs).enqueue({ _tag: "Sync", accountId });
-        const failures = yield* eventually(
-          (yield* DeliveryFailures).since(accountId, new Date(0)),
-          (rows) => rows.length > 0
-        );
         const sentRow = yield* outboxRow(sent.body.outboxId);
-        const suppression = yield* (yield* RecipientSuppressions).get(
-          accountId,
-          GONE.toUpperCase()
-        );
 
         const later = yield* call("/v1/mail/compose", {
           method: "POST",
@@ -313,17 +301,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
             .from(mailMessage)
             .where(and(eq(mailMessage.accountId, accountId), fromSender))
         );
-        const [sentMessage] = yield* Effect.promise(() =>
-          db
-            .select({ id: mailMessage.id })
-            .from(mailMessage)
-            .where(
-              and(
-                eq(mailMessage.accountId, accountId),
-                sql`'SENT' = ANY(${mailMessage.providerLabels})`
-              )
-            )
-        );
 
         const scans = yield* Effect.forEach(yield* mailTables, leaksIn);
         const objects = yield* bucketObjects;
@@ -342,8 +319,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
                   "mail_message_bodies",
                   "mail_outbox",
                   "mail_events",
-                  "mail_delivery_failures",
-                  "mail_recipient_suppressions",
                 ].includes(table)
               )
               .map(({ table, rows }) => [table, rows > 0])
@@ -354,8 +329,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
           mail_message_bodies: true,
           mail_outbox: true,
           mail_events: true,
-          mail_delivery_failures: true,
-          mail_recipient_suppressions: true,
         });
         expect(objects.length).toBe(2);
         expect(objects.filter(({ bytes }) => bytes.includes(CANARY))).toEqual(
@@ -420,27 +393,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
 
         expect(String(Option.getOrNull(byRfc822))).toBe(messageId);
         expect(bySender.map(({ id }) => id)).toEqual([messageId]);
-        expect(
-          failures.map((failure) => ({
-            recipient: failure.recipient,
-            diagnostic: failure.diagnostic,
-            sentMessageId: failure.sentMessageId,
-            outboxId: failure.outboxId,
-          }))
-        ).toEqual([
-          {
-            recipient: GONE,
-            diagnostic: DIAGNOSTIC,
-            sentMessageId: sentMessage?.id ?? "",
-            outboxId: sent.body.outboxId,
-          },
-        ]);
-        expect(
-          Option.map(suppression, ({ address, reason }) => ({
-            address,
-            reason,
-          }))
-        ).toEqual(Option.some({ address: GONE, reason: "hard_bounce" }));
 
         expect(
           eventLog.filter((event) =>
@@ -458,7 +410,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
         ).toEqual([
           "BackfillContacts",
           "BackfillPage",
-          "CheckSendingDomains",
           "DeliverOutbox",
           "HydrateMessages",
           "ProjectContacts",

@@ -1,6 +1,5 @@
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { MailAccountId } from "@avazal/schema/mail/events";
-import type { Acknowledgement } from "@avazal/schema/mail/sending/deliverability";
 import {
   OutboxId,
   type OutboxSource,
@@ -41,7 +40,6 @@ import { makeSettle } from "./outbox-settle";
 
 export interface OutboxRequest {
   readonly accountId: MailAccountId;
-  readonly acknowledged: readonly Acknowledgement[];
   readonly attach: (outboxId: OutboxId) => Effect.Effect<boolean>;
   readonly email: OutgoingEmail;
   readonly sendAt?: Date;
@@ -177,7 +175,6 @@ const make = Effect.gen(function* () {
         organizationId: actor.organizationId,
         userId: actor.userId,
         accountId: request.accountId,
-        acknowledged: request.acknowledged,
         source: request.source,
         sourceId: request.sourceId,
         message: request.email,

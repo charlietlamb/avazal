@@ -13,7 +13,6 @@ import {
 } from "@/components/mail/compose/compose-from-row";
 import { DropOverlay } from "@/components/mail/compose/drop-overlay";
 import { RecipientRow } from "@/components/mail/compose/recipients/recipient-row";
-import { SendConfirmDialog } from "@/components/mail/compose/send-confirm-dialog";
 import { CARD } from "@/components/mail/drafts/draft-card";
 import { ReaderBackRow } from "@/components/mail/reader/reader-back-row";
 import { ReaderFooter } from "@/components/mail/reader/reader-footer";
@@ -125,7 +124,6 @@ export function ComposeForm({
         <form.Subscribe selector={(state) => hasRecipient(state.values)}>
           {(ready) => (
             <ComposeFooter
-              issues={compose.sendIssues}
               notice={compose.notice}
               onAttach={compose.attachments.add}
               onDiscard={compose.discard}
@@ -136,7 +134,6 @@ export function ComposeForm({
             />
           )}
         </form.Subscribe>
-        <SendConfirmDialog {...compose.sendDialog} />
       </section>
     </ReaderFrame>
   );

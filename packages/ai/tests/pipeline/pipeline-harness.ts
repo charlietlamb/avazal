@@ -11,10 +11,8 @@ import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { decodeMailJob } from "@avazal/mail/domain/jobs";
-import { DeliveryReportsNoop } from "@avazal/mail/ports/delivery-reports";
 import { MailProvider } from "@avazal/mail/ports/mail-provider";
 import type { ReadyMessages } from "@avazal/mail/ports/ready-messages";
-import { SendGuardAllow } from "@avazal/mail/ports/send-guard";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStore, MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { OutboxRepositoryLive } from "@avazal/mail/repositories/outbox/outbox";
@@ -156,14 +154,12 @@ export const pipelineHarness = <E>(
     ReplySenderLive,
     InboxLive
   ).pipe(
-    Layer.provideMerge(DeliveryReportsNoop),
     Layer.provideMerge(ready),
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(trigger),
     Layer.provideMerge(SendAsLive),
     Layer.provideMerge(OutboxLive),
     Layer.provideMerge(OutboxSourcesLive),
-    Layer.provideMerge(SendGuardAllow),
     Layer.provideMerge(GmailProviderLive),
     Layer.provideMerge(
       ProposalsLive.pipe(

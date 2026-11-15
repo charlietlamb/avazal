@@ -1,13 +1,7 @@
 import { MAX_SMART_LABELS } from "@avazal/schema/mail/ai";
 import type { AppError, AppErrorTag } from "@/errors/app-error";
 
-export type ErrorAction =
-  | "retry"
-  | "connect"
-  | "reconnect"
-  | "signIn"
-  | "fixSendingHealth"
-  | "updatePermissions";
+export type ErrorAction = "retry" | "connect" | "reconnect" | "signIn";
 
 export interface ErrorCopy {
   readonly action?: ErrorAction;
@@ -20,8 +14,6 @@ export const ACTION_LABELS: Record<ErrorAction, string> = {
   connect: "Connect Gmail",
   reconnect: "Reconnect Gmail",
   signIn: "Sign in again",
-  fixSendingHealth: "Open Sending health",
-  updatePermissions: "Give access",
 };
 
 const UNREACHABLE: ErrorCopy = {
@@ -120,32 +112,6 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
   },
   DomainTaken: {
     title: "Another workspace already uses this domain",
-  },
-  RecipientSuppressed: {
-    title: "That address bounced before",
-    description: "The address doesn't exist. Remove it and send again.",
-  },
-  SenderAuthFailing: {
-    title: "Receivers would reject this",
-    description: "Your domain fails DMARC. Fix SPF or DKIM first.",
-    action: "fixSendingHealth",
-  },
-  SendLimitReached: {
-    title: "You've hit Gmail's sending limit",
-    description: "Google Workspace limits how much you send in 24 hours.",
-  },
-  AttachmentBlocked: {
-    title: "Gmail blocks this attachment",
-    description: "Share it as a Drive link instead.",
-  },
-  PermissionRequired: {
-    title: "Avazal needs permission to read Google Postmaster",
-    description: "Give access, then try again.",
-    action: "updatePermissions",
-  },
-  SendNeedsConfirmation: {
-    title: "Check this before it goes",
-    description: "Something in this email could stop it arriving.",
   },
   ChatRejected: { title: "That didn't go through" },
   Unknown: { title: "Something went wrong", action: "retry" },

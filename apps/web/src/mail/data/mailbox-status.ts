@@ -6,7 +6,6 @@ export type SyncTone = "quiet" | "progress" | "warning" | "error";
 
 export interface SyncStatus {
   readonly detail?: string;
-  readonly href?: "/settings/sending-health";
   readonly label: string;
   readonly needsReconnect: boolean;
   readonly progress?: number;
@@ -45,40 +44,12 @@ const importing: Rule = (mailbox) => {
   return backfilling(mailbox);
 };
 
-export interface RejectionNotice {
-  readonly acknowledgedAt: Date | null;
-  readonly lastRejectedAt: Date | null;
-  readonly now: Date;
-}
-
-type StatusRule = (
-  mailboxes: readonly MailboxSync[],
-  notice: RejectionNotice | undefined
-) => SyncStatus | null;
+type StatusRule = (mailboxes: readonly MailboxSync[]) => SyncStatus | null;
 
 const anyMailbox =
   (rule: Rule): StatusRule =>
   (mailboxes) =>
     mailboxes.map(rule).find((result) => result !== null) ?? null;
-
-const RECENT_REJECTION_MS = 7 * 24 * 60 * 60 * 1000;
-
-const recentRejection: StatusRule = (_, notice) => {
-  const at = notice?.lastRejectedAt;
-  if (!(notice && at)) {
-    return null;
-  }
-  const recent = notice.now.getTime() - at.getTime() <= RECENT_REJECTION_MS;
-  const unseen = notice.acknowledgedAt === null || notice.acknowledgedAt < at;
-  return recent && unseen
-    ? {
-        label: "Some mail was rejected",
-        needsReconnect: false,
-        tone: "warning",
-        href: "/settings/sending-health",
-      }
-    : null;
-};
 
 const BY_SEVERITY: readonly StatusRule[] = [
   anyMailbox(
@@ -95,7 +66,6 @@ const BY_SEVERITY: readonly StatusRule[] = [
       tone: "warning",
     })
   ),
-  recentRejection,
   anyMailbox(importing),
   anyMailbox(
     whenStatus("Connecting", {
@@ -107,11 +77,10 @@ const BY_SEVERITY: readonly StatusRule[] = [
 ];
 
 export const syncStatus = (
-  mailboxes: readonly MailboxSync[],
-  notice?: RejectionNotice
+  mailboxes: readonly MailboxSync[]
 ): SyncStatus | null => {
   for (const rule of BY_SEVERITY) {
-    const status = rule(mailboxes, notice);
+    const status = rule(mailboxes);
     if (status) {
       return status;
     }

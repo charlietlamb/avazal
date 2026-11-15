@@ -78,7 +78,6 @@ export const InboxLive = Layer.effect(
         text: message.text ?? message.snippet,
         html: message.html,
         fromOwner: isFromOwner(message),
-        deliveryFailures: [],
         attachments: decodeReceived(message.attachments),
       };
     };

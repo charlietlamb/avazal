@@ -39,14 +39,6 @@ export const makeOperations = (state: FakeState): GmailFakeOperations => {
         state.spamSenders.add(address.toLowerCase());
       }),
     remove: (messageId) => Effect.sync(() => state.mailbox.remove(messageId)),
-    flagUnsafe: (url) =>
-      Effect.sync(() => {
-        state.unsafeUrls.add(url);
-      }),
-    bounce: (address, bounce) =>
-      Effect.sync(() => {
-        state.bounces.set(address.toLowerCase(), bounce);
-      }),
     expireHistory: () => Effect.sync(() => state.mailbox.expireHistory()),
     labelsOf: (messageId) =>
       Effect.sync(() => {
@@ -123,33 +115,6 @@ export const makeOperations = (state: FakeState): GmailFakeOperations => {
         ),
       flushNotifications: () =>
         Effect.promise(() => calendar.delivery).pipe(Effect.asVoid),
-    },
-    postmaster: {
-      forbid: (domain) =>
-        Effect.sync(() => {
-          state.postmaster.forbidden.add(domain);
-        }),
-      publishTxt: (domain) =>
-        Effect.sync(() => {
-          state.postmaster.published.add(domain);
-        }),
-      registered: () =>
-        Effect.sync(() =>
-          Object.fromEntries(
-            [...state.postmaster.registered].map(([domain, entry]) => [
-              domain,
-              { verified: entry.verified },
-            ])
-          )
-        ),
-      setCompliance: (domain, compliance) =>
-        Effect.sync(() => {
-          state.postmaster.compliance.set(domain, compliance);
-        }),
-      setStats: (domain, days) =>
-        Effect.sync(() => {
-          state.postmaster.stats.set(domain, days);
-        }),
     },
   };
 };

@@ -47,15 +47,6 @@ export interface ProviderMessage {
   readonly to: string;
 }
 
-export interface DeliveryReportEntry {
-  readonly action: string;
-  readonly diagnosticCode?: string;
-  readonly finalRecipient: string;
-  readonly originalMessageId?: string;
-  readonly remoteMta?: string;
-  readonly status: string;
-}
-
 export interface ReceivedFile {
   readonly contentType: string;
   readonly filename: string;
@@ -63,7 +54,6 @@ export interface ReceivedFile {
 }
 
 export interface ProviderBody {
-  readonly deliveryReport?: readonly DeliveryReportEntry[];
   readonly files?: readonly ReceivedFile[];
   readonly html: string | undefined;
   readonly text: string;

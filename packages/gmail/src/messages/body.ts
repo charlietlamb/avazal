@@ -2,7 +2,6 @@ import type { ProviderBody } from "@avazal/mail/ports/mail-provider";
 import { escapeHtml } from "@avazal/schema/mail/content/html-escape";
 import iconv from "iconv-lite";
 import { headerOf, type Message, type MessagePart } from "../transport/wire";
-import { deliveryReport } from "./delivery-report";
 import { htmlText, plainText } from "./mail-text";
 
 interface Rendered {
@@ -240,9 +239,7 @@ export const toBody = (
   attachments: ReadonlyMap<string, string> = new Map()
 ): ProviderBody => {
   const { html, text } = render(message.payload);
-  const report = deliveryReport(message.payload);
   return {
-    ...(report === undefined ? {} : { deliveryReport: report }),
     html:
       html === undefined
         ? undefined

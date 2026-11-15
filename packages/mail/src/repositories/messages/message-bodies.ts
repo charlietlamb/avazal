@@ -8,7 +8,6 @@ import type { MailStoreShape } from "../mail-store";
 import { MailBodies } from "../sealing/sealed-tables";
 import { appendEvents, lockAccount } from "../sync/events";
 import { viewerAccountIds } from "../viewer";
-import { refreshThreadFacts } from "./thread-summaries";
 
 const BODY_FORMAT = 3;
 
@@ -70,22 +69,6 @@ export const makeMessageBodies = Effect.gen(function* () {
                       bodies.map((body) => body.messageId)
                     )
                   );
-                const reports = bodies.filter((body) => body.deliveryReport);
-                if (reports.length > 0) {
-                  const reported = await tx
-                    .update(mailMessage)
-                    .set({ deliveryReport: true })
-                    .where(
-                      inArray(
-                        mailMessage.id,
-                        reports.map((body) => body.messageId)
-                      )
-                    )
-                    .returning({ threadId: mailMessage.threadId });
-                  await refreshThreadFacts(tx, [
-                    ...new Set(reported.map((row) => row.threadId)),
-                  ]);
-                }
                 await appendEvents(
                   tx,
                   account,

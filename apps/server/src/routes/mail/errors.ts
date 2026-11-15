@@ -2,24 +2,7 @@ import type { Compose } from "@avazal/ai/services/compose/compose";
 import type { ForwardCompose } from "@avazal/ai/services/compose/forward-compose";
 import type { ReplySender } from "@avazal/ai/services/compose/send-reply";
 import type { UndoError } from "@avazal/ai/services/compose/send-undo";
-import type {
-  ComposePreviewError,
-  ReplyPreviewError,
-} from "@avazal/ai/services/drafts/draft-verdicts";
-import type {
-  PostmasterPermissionMissing,
-  SendingDomainNotFound,
-} from "@avazal/deliverability/domain/errors";
-import type {
-  PostmasterReauth,
-  PostmasterUnavailable,
-} from "@avazal/deliverability/ports/postmaster";
 import type { Outbox } from "@avazal/mail/services/outbox/outbox";
-import {
-  PermissionRequired,
-  ReconnectRequired,
-  ServerUnreachable,
-} from "@avazal/schema/errors";
 import { NoMailbox } from "@avazal/schema/mail/api/compose";
 import { InvalidRecipients } from "@avazal/schema/mail/api/drafts";
 import { AlreadySent } from "@avazal/schema/mail/api/outbox";
@@ -94,16 +77,6 @@ export const replyFailure = Match.type<
   })
 );
 
-export const draftPreviewFailure = Match.type<
-  ComposePreviewError | ReplyPreviewError
->().pipe(
-  Match.tagsExhaustive({
-    ...composeDraftFailures,
-    ...replyDraftFailures,
-    ...gmailFailures,
-  })
-);
-
 const alreadySent = ({ status }: { readonly status: AlreadySent["status"] }) =>
   Effect.fail(new AlreadySent({ status }));
 
@@ -129,27 +102,5 @@ export const rescheduleFailure = Match.type<
     OutboxNotFound: notFound,
     AlreadySent: alreadySent,
     InvalidSendTime: invalidSendTime,
-  })
-);
-
-export const sendingDomainMissing = (_: SendingDomainNotFound) => notFound();
-
-export const postmasterFailure = Match.type<
-  | SendingDomainNotFound
-  | PostmasterPermissionMissing
-  | PostmasterReauth
-  | PostmasterUnavailable
->().pipe(
-  Match.tagsExhaustive({
-    SendingDomainNotFound: notFound,
-    PostmasterPermissionMissing: ({ capability }) =>
-      Effect.fail(new PermissionRequired({ capability })),
-    PostmasterReauth: () => Effect.fail(new ReconnectRequired()),
-    PostmasterUnavailable: () =>
-      Effect.fail(
-        new ServerUnreachable({
-          message: "Google Postmaster is not reachable right now",
-        })
-      ),
   })
 );

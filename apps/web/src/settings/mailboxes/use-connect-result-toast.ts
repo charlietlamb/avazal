@@ -1,12 +1,8 @@
-import type { Capability } from "@avazal/schema/mail/sending/deliverability";
+import type { Capability } from "@avazal/schema/providers/capability";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import type { ErrorToast } from "@/errors/error-copy";
 import { presentToast } from "@/errors/show-error-toast";
-
-type ConnectResultRoute =
-  | "/_authed/settings/mailboxes"
-  | "/_authed/settings/sending-health";
 
 export interface ConnectFailure {
   readonly capability: Capability | undefined;
@@ -14,11 +10,12 @@ export interface ConnectFailure {
 }
 
 export function useConnectResultToast(
-  from: ConnectResultRoute,
   toToast: (failure: ConnectFailure) => ErrorToast,
   retry?: () => void
 ) {
-  const { capability, error } = useSearch({ from });
+  const { capability, error } = useSearch({
+    from: "/_authed/settings/mailboxes",
+  });
   const navigate = useNavigate();
   const show = useEffectEvent((failure: ConnectFailure) =>
     presentToast(toToast(failure), retry)

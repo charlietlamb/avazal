@@ -61,12 +61,6 @@ const SETTINGS_GROUPS = [
         to: "/settings/mailboxes",
       },
       {
-        id: "sending-health",
-        label: "Sending health",
-        command: "Check sending health",
-        to: "/settings/sending-health",
-      },
-      {
         id: "senders",
         label: "Senders",
         command: "Manage sender rules",

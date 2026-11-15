@@ -14,13 +14,6 @@ import { Authentication } from "../../principal";
 import { AiSettings, DraftEditRequest, DraftId, ReplyRequest } from "../ai";
 import { AttachmentsTooLarge, InvalidAttachment } from "../content/attachment";
 import { InvalidSendTime, SendAccepted } from "../sending/outbox";
-import {
-  AttachmentBlocked,
-  RecipientSuppressed,
-  SenderAuthFailing,
-  SendLimitReached,
-  SendNeedsConfirmation,
-} from "../sending/send-errors";
 
 export class InvalidRecipients extends Schema.TaggedError<InvalidRecipients>()(
   "InvalidRecipients",
@@ -64,11 +57,6 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .setPath(ThreadPath)
       .setPayload(ReplyRequest)
       .addSuccess(SendAccepted, { status: 202 })
-      .addError(RecipientSuppressed)
-      .addError(SenderAuthFailing)
-      .addError(SendLimitReached)
-      .addError(AttachmentBlocked)
-      .addError(SendNeedsConfirmation)
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.BadRequest)
       .addError(InvalidRecipients)

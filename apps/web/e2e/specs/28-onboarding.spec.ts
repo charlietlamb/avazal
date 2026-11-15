@@ -1,4 +1,4 @@
-import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
+import { scopesFor } from "@avazal/schema/providers/capability";
 import { expect, type Page, test } from "@playwright/test";
 import { gmailControl, threadRow, toasts } from "../support";
 

@@ -10,25 +10,11 @@ const answered = (fromPerson: number, needsReply: number | null) =>
   storedTab({
     override: null,
     automated: false,
-    deliveryReport: false,
     fromPerson: p(fromPerson),
     needsReply: needsReply === null ? null : p(needsReply),
   });
 
 describe("storedTab", () => {
-  test("a delivery report stays out of Updates even when a rule or override would move it", () => {
-    const report = {
-      automated: true,
-      deliveryReport: true,
-      fromPerson: p(0.05),
-      needsReply: p(0.9),
-    };
-    expect(storedTab({ ...report, override: null })).toBe("other");
-    expect(
-      storedTab({ ...report, override: { _tag: "Move", tab: "needs_reply" } })
-    ).toBe("other");
-  });
-
   test("a confident person asking for a reply needs a reply", () => {
     expect(answered(0.9, 0.65)).toBe("needs_reply");
     expect(answered(0.31, 0.99)).toBe("needs_reply");
@@ -46,7 +32,6 @@ describe("storedTab", () => {
       storedTab({
         override: null,
         automated: false,
-        deliveryReport: false,
         fromPerson: null,
         needsReply: null,
       })
@@ -58,7 +43,6 @@ describe("storedTab", () => {
       storedTab({
         override: null,
         automated: true,
-        deliveryReport: false,
         fromPerson: p(1),
         needsReply: p(1),
       })
@@ -70,7 +54,6 @@ describe("storedTab", () => {
       storedTab({
         override: { _tag: "Move", tab: "needs_reply" },
         automated: true,
-        deliveryReport: false,
         fromPerson: p(0),
         needsReply: p(0),
       })
@@ -79,7 +62,6 @@ describe("storedTab", () => {
       storedTab({
         override: { _tag: "SkipInbox" },
         automated: false,
-        deliveryReport: false,
         fromPerson: p(1),
         needsReply: p(1),
       })

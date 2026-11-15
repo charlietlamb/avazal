@@ -1,17 +1,11 @@
 import type { AttachmentRejection } from "@avazal/mail/domain/attachment";
-import type { SendRefused, SendUnconfirmed } from "@avazal/mail/domain/errors";
-import {
-  newMessageId,
-  type OutgoingEmail,
-  senderDomain,
-} from "@avazal/mail/domain/mime/outgoing";
+import { newMessageId, senderDomain } from "@avazal/mail/domain/mime/outgoing";
 import type {
   InvalidSendTime,
   MailboxNeedsReconnect,
 } from "@avazal/mail/domain/outbox/outbox";
 import { aliasSender, chooseAlias } from "@avazal/mail/domain/outbox/send-as";
 import type { ProviderError } from "@avazal/mail/ports/mail-provider";
-import { SendGuard } from "@avazal/mail/ports/send-guard";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
@@ -21,7 +15,6 @@ import {
   ComposeDraftId,
   type ComposeFields,
 } from "@avazal/schema/mail/ai";
-import type { MailAccountId } from "@avazal/schema/mail/events";
 import type {
   SendAccepted,
   SendOptions,
@@ -39,11 +32,6 @@ import {
 import { composeMessage } from "../../domain/compose/compose-message";
 import { ComposeStore } from "../../repositories/compose/compose-store";
 
-export interface ComposePreview {
-  readonly accountId: MailAccountId;
-  readonly email: OutgoingEmail;
-}
-
 export interface ComposeShape {
   readonly create: (
     actor: Session,
@@ -54,17 +42,6 @@ export interface ComposeShape {
     id: ComposeDraftId
   ) => Effect.Effect<ComposeDraft, ComposeNotFound>;
   readonly list: (actor: Session) => Effect.Effect<readonly ComposeDraft[]>;
-  readonly preview: (
-    actor: Session,
-    id: ComposeDraftId
-  ) => Effect.Effect<
-    ComposePreview,
-    | ComposeNotFound
-    | RecipientsMissing
-    | SenderAliasMissing
-    | SenderMailboxMissing
-    | ProviderError
-  >;
   readonly remove: (
     actor: Session,
     id: ComposeDraftId
@@ -87,8 +64,6 @@ export interface ComposeShape {
     | SenderMailboxMissing
     | MailboxNeedsReconnect
     | InvalidSendTime
-    | SendRefused
-    | SendUnconfirmed
     | AttachmentRejection
     | ProviderError
   >;
@@ -129,7 +104,6 @@ const make = Effect.gen(function* () {
   const store = yield* ComposeStore;
   const outbox = yield* Outbox;
   const sendAs = yield* SendAs;
-  const guard = yield* SendGuard;
 
   const list = Effect.fn("Compose.list")(
     (actor: Session) => store.list(actor),
@@ -195,30 +169,15 @@ const make = Effect.gen(function* () {
       return { accountId: sender.id, email };
     });
 
-  const preview = Effect.fn("Compose.preview")(function* (
-    actor: Session,
-    id: ComposeDraftId
-  ) {
-    return yield* build(actor, id);
-  }, byCompose);
-
   const send = Effect.fn("Compose.send")(function* (
     actor: Session,
     id: ComposeDraftId,
-    { sendAt, acknowledged, timeZone }: SendOptions
+    { sendAt }: SendOptions
   ) {
     const { accountId, email } = yield* build(actor, id);
-    const confirmed = acknowledged ?? [];
-    yield* guard.review(actor, {
-      accountId,
-      email,
-      acknowledged: confirmed,
-      timeZone,
-    });
     return yield* outbox
       .enqueue(actor, {
         accountId,
-        acknowledged: confirmed,
         email,
         source: "compose",
         sourceId: id,
@@ -256,7 +215,6 @@ const make = Effect.gen(function* () {
     create,
     get,
     save,
-    preview,
     send,
     senders,
     remove,

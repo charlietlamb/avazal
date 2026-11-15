@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 import { ThreadAction } from "./ai";
-import { HealthState } from "./sending/deliverability";
 import { OutboxUpdate } from "./sending/outbox";
 
 export const MailAccountId = Schema.TemplateLiteral(
@@ -76,11 +75,6 @@ export const MailEvent = Schema.Union(
   Schema.TaggedStruct("mailbox.status_changed", {
     accountId: MailAccountId,
     status: MailAccountStatus,
-  }),
-  Schema.TaggedStruct("sending_health.changed", {
-    accountId: MailAccountId,
-    domain: Schema.String,
-    state: HealthState,
   }),
   Schema.TaggedStruct("outbox.updated", {
     accountId: MailAccountId,

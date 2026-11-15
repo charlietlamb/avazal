@@ -42,7 +42,6 @@ const request = (sendAt?: Date, attached = true) => ({
   email,
   source: "compose" as const,
   sourceId: "mcmp_1",
-  acknowledged: [],
   attach: () => Effect.succeed(attached),
   ...(sendAt === undefined ? {} : { sendAt }),
 });
@@ -684,7 +683,7 @@ describe("Outbox delivery recheck", () => {
     "a send leaving at the end of its undo window was just checked and is not checked again",
     () => {
       const fakes = outboxFakes();
-      fakes.control.held = Option.some("sendBlocked");
+      fakes.control.held = Option.some("draftChanged");
       return withOutbox(
         fakes,
         Effect.gen(function* () {
@@ -704,7 +703,7 @@ describe("Outbox delivery recheck", () => {
     "an undo-window send that is delivered late is checked again",
     () => {
       const fakes = outboxFakes();
-      fakes.control.held = Option.some("sendBlocked");
+      fakes.control.held = Option.some("draftChanged");
       return withOutbox(
         fakes,
         Effect.gen(function* () {
@@ -715,7 +714,7 @@ describe("Outbox delivery recheck", () => {
 
           expect(yield* snapshot(outbox, outboxId)).toMatchObject({
             status: "failed",
-            lastError: { _tag: "Held", reason: "sendBlocked" },
+            lastError: { _tag: "Held", reason: "draftChanged" },
           });
           expect(fakes.recorded.accepted).toEqual([]);
         })

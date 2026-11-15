@@ -1,10 +1,5 @@
 import type { AttachmentRejection } from "@avazal/mail/domain/attachment";
-import type { SendRefused, SendUnconfirmed } from "@avazal/mail/domain/errors";
-import {
-  newMessageId,
-  type OutgoingEmail,
-  senderDomain,
-} from "@avazal/mail/domain/mime/outgoing";
+import { newMessageId, senderDomain } from "@avazal/mail/domain/mime/outgoing";
 import type {
   InvalidSendTime,
   MailboxNeedsReconnect,
@@ -13,11 +8,9 @@ import { aliasSender, replyAlias } from "@avazal/mail/domain/outbox/send-as";
 import { replyMessage } from "@avazal/mail/domain/replies/reply";
 import { chosenRecipients } from "@avazal/mail/domain/replies/reply-recipients";
 import type { ProviderError } from "@avazal/mail/ports/mail-provider";
-import { SendGuard } from "@avazal/mail/ports/send-guard";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail/ai";
-import type { MailAccountId } from "@avazal/schema/mail/events";
 import type { SendAccepted } from "@avazal/schema/mail/sending/outbox";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Either, Layer } from "effect";
@@ -31,25 +24,7 @@ import { sentAsSuggested } from "../../domain/drafts/draft-text";
 import { replyBlock } from "../../domain/replies/reply-guard";
 import { DraftStore } from "../../repositories/drafts/draft-store";
 
-export interface ReplyPreview {
-  readonly accountId: MailAccountId;
-  readonly email: OutgoingEmail;
-  readonly takenSlots: readonly string[];
-}
-
 export interface ReplySenderShape {
-  readonly preview: (
-    actor: Session,
-    threadId: string,
-    request: ReplyRequest
-  ) => Effect.Effect<
-    ReplyPreview,
-    | ReplyThreadNotFound
-    | ReplyRecipientsInvalid
-    | GapsUnfilled
-    | DraftConflict
-    | ProviderError
-  >;
   readonly reply: (
     actor: Session,
     threadId: string,
@@ -62,8 +37,6 @@ export interface ReplySenderShape {
     | DraftConflict
     | MailboxNeedsReconnect
     | InvalidSendTime
-    | SendRefused
-    | SendUnconfirmed
     | AttachmentRejection
     | ProviderError
   >;
@@ -78,7 +51,6 @@ const make = Effect.gen(function* () {
   const store = yield* DraftStore;
   const outbox = yield* Outbox;
   const sendAs = yield* SendAs;
-  const guard = yield* SendGuard;
 
   const build = (actor: Session, threadId: string, request: ReplyRequest) =>
     Effect.gen(function* () {
@@ -124,28 +96,6 @@ const make = Effect.gen(function* () {
       return { accountId: context.accountId, draft, email, edited };
     });
 
-  const preview = Effect.fn("ReplySender.preview")(
-    function* (actor: Session, threadId: string, request: ReplyRequest) {
-      const { accountId, draft, email } = yield* build(
-        actor,
-        threadId,
-        request
-      );
-      return {
-        accountId,
-        email,
-        takenSlots: (draft.proposedSlots?.taken ?? [])
-          .map((slot) => slot.label)
-          .filter((label) => request.body.includes(label)),
-      };
-    },
-    (effect, actor, threadId) =>
-      Effect.annotateLogs(effect, {
-        organizationId: actor.organizationId,
-        threadId,
-      })
-  );
-
   const reply = Effect.fn("ReplySender.reply")(
     function* (actor: Session, threadId: string, request: ReplyRequest) {
       const { accountId, draft, email, edited } = yield* build(
@@ -153,17 +103,9 @@ const make = Effect.gen(function* () {
         threadId,
         request
       );
-      const acknowledged = request.acknowledged ?? [];
-      yield* guard.review(actor, {
-        accountId,
-        email,
-        acknowledged,
-        timeZone: request.timeZone,
-      });
       return yield* outbox
         .enqueue(actor, {
           accountId,
-          acknowledged,
           email,
           source: "draft",
           sourceId: draft.id,
@@ -195,7 +137,7 @@ const make = Effect.gen(function* () {
       })
   );
 
-  return ReplySender.of({ preview, reply });
+  return ReplySender.of({ reply });
 });
 
 export const ReplySenderLive = Layer.effect(ReplySender, make);

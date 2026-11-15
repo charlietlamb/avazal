@@ -2,12 +2,12 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { account, mailAccount, senderOverride } from "@avazal/db/schema";
 import { SenderOverride } from "@avazal/schema/mail/ai";
-import { grantsOf } from "@avazal/schema/mail/sending/deliverability";
 import type {
   ConnectedMailbox,
   SenderRule,
 } from "@avazal/schema/mail/settings";
 import type { Session } from "@avazal/schema/principal";
+import { grantsOf } from "@avazal/schema/providers/capability";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { SenderOverrides } from "../sealing/sealed-tables";

@@ -1,9 +1,7 @@
 import {
   type FakeCalendar,
-  type FakeCompliance,
   type FakeEventInput,
   type FakeEventTime,
-  type FakePostmasterDay,
   GmailFake,
   type GmailFakeShape,
   makeGmailFake,
@@ -82,16 +80,6 @@ const CONTROLS: Readonly<Record<string, Control | undefined>> = {
         end: body.end,
       })
     ),
-  "/postmaster/publish": (fake, body: { domain: string }) =>
-    fake.postmaster.publishTxt(body.domain),
-  "/postmaster/stats": (
-    fake,
-    body: { domain: string; days: readonly FakePostmasterDay[] }
-  ) => fake.postmaster.setStats(body.domain, body.days),
-  "/postmaster/compliance": (
-    fake,
-    body: { domain: string; compliance: FakeCompliance }
-  ) => fake.postmaster.setCompliance(body.domain, body.compliance),
 };
 
 const OWNER = process.env.E2E_GMAIL_OWNER ?? "olive@northwind.example";

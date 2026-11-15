@@ -71,7 +71,6 @@
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/deliverability": "workspace:*",
         "@avazal/documents": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/fixtures": "workspace:*",
@@ -195,7 +194,6 @@
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/deliverability": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/scheduling": "workspace:*",
@@ -391,27 +389,6 @@
       "devDependencies": {
         "@types/pg": "catalog:",
         "drizzle-kit": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/deliverability": {
-      "name": "@avazal/deliverability",
-      "version": "0.0.0",
-      "dependencies": {
-        "@avazal/auth": "workspace:*",
-        "@avazal/crypto": "workspace:*",
-        "@avazal/db": "workspace:*",
-        "@avazal/google-sync": "workspace:*",
-        "@avazal/mail": "workspace:*",
-        "@avazal/schema": "workspace:*",
-        "@effect/platform": "catalog:",
-        "drizzle-orm": "catalog:",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@avazal/testing": "workspace:*",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -815,8 +792,6 @@
     "@avazal/crypto": ["@avazal/crypto@workspace:packages/crypto"],
 
     "@avazal/db": ["@avazal/db@workspace:packages/db"],
-
-    "@avazal/deliverability": ["@avazal/deliverability@workspace:packages/deliverability"],
 
     "@avazal/desktop": ["@avazal/desktop@workspace:apps/desktop"],
 

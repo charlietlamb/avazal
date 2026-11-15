@@ -117,7 +117,6 @@ const enqueue = (sender: Sender, subject: string, sendAt?: Date) =>
       email,
       source: "compose",
       sourceId: `mcmp_${subject}`,
-      acknowledged: [],
       attach: () => Effect.succeed(true),
       ...(sendAt === undefined ? {} : { sendAt }),
     });

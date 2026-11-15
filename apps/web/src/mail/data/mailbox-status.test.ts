@@ -70,36 +70,6 @@ describe("syncStatus", () => {
   });
 });
 
-describe("rejection notice", () => {
-  const now = new Date("2026-10-19T12:00:00Z");
-  const hoursAgo = (hours: number) =>
-    new Date(now.getTime() - hours * 60 * 60 * 1000);
-  const notice = (
-    lastRejectedAt: Date | null,
-    acknowledgedAt: Date | null = null
-  ) => ({ lastRejectedAt, acknowledgedAt, now });
-
-  test("a recent unseen policy rejection links to Sending health below Degraded", () => {
-    expect(syncStatus([mailbox("Live")], notice(hoursAgo(5)))).toEqual({
-      label: "Some mail was rejected",
-      needsReconnect: false,
-      tone: "warning",
-      href: "/settings/sending-health",
-    });
-    expect(syncStatus([mailbox("Degraded")], notice(hoursAgo(5)))?.label).toBe(
-      "Sync delayed"
-    );
-  });
-
-  test("seen, old or absent rejections show nothing", () => {
-    expect(
-      syncStatus([mailbox("Live")], notice(hoursAgo(5), hoursAgo(1)))
-    ).toBeNull();
-    expect(syncStatus([mailbox("Live")], notice(hoursAgo(24 * 8)))).toBeNull();
-    expect(syncStatus([mailbox("Live")], notice(null))).toBeNull();
-  });
-});
-
 describe("firstSync", () => {
   test("a mailbox still importing outranks one that is sorting", () => {
     expect(

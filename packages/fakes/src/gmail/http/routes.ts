@@ -1,15 +1,12 @@
-import { bearerOf } from "../auth/consent";
 import { identityRoute } from "../auth/identity";
 import { handleCalendar, isCalendarPath } from "../calendar/calendar-routes";
 import { injectedFailure } from "../failures";
 import { API_PREFIX, type FakeState } from "../fake-state";
 import { batchResponse } from "../mail/batch";
 import { uploadSend } from "../mail/upload";
-import { handlePostmaster } from "../postmaster";
-import { webRiskSearch } from "../web-risk";
 import { apiError, notFound } from "./api-error";
 import { routeApi } from "./gmail-routes";
-import { authorized, guarded } from "./guard";
+import { guarded } from "./guard";
 import { logRequest } from "./request-log";
 
 const UPLOAD_SEND_PATH = "/upload/gmail/v1/users/me/messages/send";
@@ -26,16 +23,6 @@ interface ApiRoute {
   readonly run: Run;
 }
 
-const postmaster: Run = (state, request, url) =>
-  handlePostmaster(
-    state.postmaster,
-    authorized(state, request)
-      ? state.consent.tokens.get(bearerOf(request) ?? "")
-      : undefined,
-    request,
-    url
-  );
-
 const upload: Run = (state, request, url, now) =>
   url.searchParams.get("uploadType") === "multipart"
     ? guarded(state, request, now, () => uploadSend(state, request, now))
@@ -44,16 +31,6 @@ const upload: Run = (state, request, url, now) =>
       );
 
 const API_ROUTES: readonly ApiRoute[] = [
-  {
-    matches: (url) => url.pathname.startsWith("/v2/domains"),
-    run: postmaster,
-  },
-  {
-    matches: (url, request) =>
-      url.pathname === "/v1/uris:search" && request.method === "GET",
-    run: (state, request, url, now) =>
-      Promise.resolve(webRiskSearch(state, request, url, now)),
-  },
   {
     matches: (url, request) =>
       url.pathname === UPLOAD_SEND_PATH && request.method === "POST",

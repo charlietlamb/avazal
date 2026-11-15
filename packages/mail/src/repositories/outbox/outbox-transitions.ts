@@ -89,7 +89,6 @@ export const makeOutboxTransitions = Effect.gen(function* () {
             source: entry.source,
             sourceId: entry.sourceId,
             message: entry.message,
-            acknowledged: [...entry.acknowledged],
             lastError: null,
             messageId: entry.message.messageId,
             sendAt: entry.sendAt,

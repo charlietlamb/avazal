@@ -1,4 +1,3 @@
-import { DraftVerdictsLive } from "@avazal/ai/services/drafts/draft-verdicts";
 import { ThreadViewLive } from "@avazal/ai/services/thread-view";
 import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections/connections";
@@ -34,7 +33,6 @@ import { MemberAccountsLive } from "../adapters/member-accounts";
 import { DevSandbox } from "../dev/dev-sandbox";
 import { CalendarLive } from "./calendar";
 import { ChatProvidersLive } from "./chat-providers";
-import { DeliverabilityLive } from "./deliverability";
 
 const providers = Effect.gen(function* () {
   const gmail = { [GMAIL_PROVIDER_ID]: yield* makeGmailProvider };
@@ -77,10 +75,9 @@ export const MailProviderLive = BindConnectionsLive.pipe(
 
 export const MailLive = Layer.mergeAll(
   ThreadActionsLive,
-  DraftVerdictsLive,
   ThreadViewLive.pipe(Layer.provideMerge(ThreadBodiesLive)),
   MailSyncLive,
   NotifyMailboxLive,
   MailHintsLive,
   CalendarLive
-).pipe(Layer.provideMerge(DeliverabilityLive));
+);

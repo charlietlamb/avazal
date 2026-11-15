@@ -9,7 +9,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import {
   overrideLabel,
   type SenderRuleRow,
-} from "@/settings/health/sender-rules";
+} from "@/settings/senders/sender-rules";
 
 export function SenderRuleLine({
   action,

@@ -132,7 +132,6 @@ export const classifyFacts = (facts: MessageFacts, options: ClassifyOptions) =>
         tab: storedTab({
           override: options.override,
           automated: source === "rule",
-          deliveryReport: facts.deliveryReport,
           fromPerson: fromPersonAnswer,
           needsReply: needsReplyAnswer,
         }),

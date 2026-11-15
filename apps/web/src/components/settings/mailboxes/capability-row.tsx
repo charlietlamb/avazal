@@ -1,4 +1,4 @@
-import type { GrantState } from "@avazal/schema/mail/sending/deliverability";
+import type { GrantState } from "@avazal/schema/providers/capability";
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";

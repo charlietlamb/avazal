@@ -83,33 +83,6 @@ it.live(ApiHarness, 60_000)("access leaks", (it) => {
     }).pipe(Effect.scoped)
   );
 
-  it.effect("plain members can't change a sending domain", () =>
-    Effect.gen(function* () {
-      const { session } = yield* ownerOf("owner@domain-leak.test");
-      const asOwner = yield* (yield* apiClient(session))(
-        "/v1/mail/sending-health/domain-leak.test/warm-up",
-        { method: "POST", body: JSON.stringify({ enabled: true }) }
-      );
-      const { session: other, home } = yield* ownerOf("mo@domain-leak.test");
-      yield* joinSecondOrganization(other, home, "domain-leak-b");
-      const call = yield* apiClient(other);
-      const warmUp = yield* call(
-        "/v1/mail/sending-health/domain-leak.test/warm-up",
-        { method: "POST", body: JSON.stringify({ enabled: true }) }
-      );
-      const postmaster = yield* call(
-        "/v1/mail/sending-health/domain-leak.test/postmaster",
-        { method: "POST" }
-      );
-
-      expect({
-        owner: asOwner.status,
-        warmUp: warmUp.status,
-        postmaster: postmaster.status,
-      }).toEqual({ owner: 404, warmUp: 403, postmaster: 403 });
-    }).pipe(Effect.scoped)
-  );
-
   it.effect("settings saved in one organization stay out of another", () =>
     Effect.gen(function* () {
       const { session, home } = yield* ownerOf("two@settings-leak.test");

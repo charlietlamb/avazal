@@ -21,7 +21,7 @@ const failedAt = (providerId: string, code: string) =>
   new Response(null, {
     status: 302,
     headers: {
-      location: `${connectResultPath(code, providerId)}?${new URLSearchParams({ error: code })}`,
+      location: `${connectResultPath(providerId)}?${new URLSearchParams({ error: code })}`,
     },
   });
 

@@ -1,7 +1,6 @@
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import type { Session } from "@avazal/schema/principal";
 import { Array as Arr, Context, Effect, Layer } from "effect";
-import { DeliveryReports } from "../../ports/delivery-reports";
 import { MailProvider } from "../../ports/mail-provider";
 import { MailStore } from "../../repositories/mail-store";
 import { hydrate } from "../sync/hydrate-messages";
@@ -22,8 +21,7 @@ export const ThreadBodiesLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* MailStore;
     const context = Context.make(MailStore, store).pipe(
-      Context.add(MailProvider, yield* MailProvider),
-      Context.add(DeliveryReports, yield* DeliveryReports)
+      Context.add(MailProvider, yield* MailProvider)
     );
 
     const refresh = (

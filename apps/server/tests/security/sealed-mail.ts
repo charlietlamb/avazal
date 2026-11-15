@@ -60,6 +60,3 @@ export const openedOutboxes = <
 >(
   rows: readonly Row[]
 ) => Effect.flatMap(SealedTables, (sealed) => sealed.open(MailOutbox, rows));
-
-export const holdsText = (bytes: Uint8Array | null, text: string) =>
-  bytes !== null && Buffer.from(bytes).includes(text);

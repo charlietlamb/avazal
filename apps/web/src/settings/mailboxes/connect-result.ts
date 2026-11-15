@@ -1,4 +1,4 @@
-import { Capability } from "@avazal/schema/mail/sending/deliverability";
+import { Capability } from "@avazal/schema/providers/capability";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 
