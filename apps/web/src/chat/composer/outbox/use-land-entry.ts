@@ -10,7 +10,7 @@ export function useLandEntry() {
   return (entry: OutboxEntry, message: ChatMessage) => {
     landEntry(queryClient, entry, message);
     if (entry.run !== undefined) {
-      startRun(entry.run, message);
+      startRun(entry.run, message, entry.createdAt);
     }
   };
 }

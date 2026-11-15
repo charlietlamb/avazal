@@ -1,5 +1,5 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import type { StartFailure } from "@/agents/run-start-failures";
+import type { StartFailure } from "@/agents/run-starts";
 
 export function RunStartFailed({
   failure,

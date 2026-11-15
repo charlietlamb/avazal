@@ -77,6 +77,18 @@ describe("composerKey", () => {
     [press("ArrowUp"), { agent: "picking" }, { kind: "agent", by: -1 }],
     [press("Enter"), { agent: "picking" }, { kind: "pick" }],
     [press("Escape"), { agent: "picking" }, { kind: "pick" }],
+    [
+      press("ArrowRight"),
+      { agent: "picking" },
+      { kind: "targets", open: true },
+    ],
+    [
+      press("ArrowLeft"),
+      { agent: "targets" },
+      { kind: "targets", open: false },
+    ],
+    [press("ArrowDown"), { agent: "targets" }, { kind: "agent", by: 1 }],
+    [press("Enter"), { agent: "targets" }, { kind: "pick" }],
     [press("Enter"), { agent: "agent" }, { kind: "send" }],
     [press("Escape"), { agent: "agent" }, { kind: "mode" }],
     [press("Escape"), { agent: "agent", open: true }, { kind: "escape" }],

@@ -1,14 +1,15 @@
-import { useStartFailure } from "@/agents/run-start-failures";
+import { useRunStart } from "@/agents/run-starts";
 import { useMessageRuns } from "@/agents/use-message-runs";
 import { useMessage } from "@/components/chat/message/message-context";
 import { RunCard } from "@/components/chat/message/run-card/run-card";
 import { RunStartFailed } from "@/components/chat/message/run-card/run-start-failed";
+import { RunStartingCard } from "@/components/chat/message/run-card/run-starting-card";
 
 export function MessageRuns() {
   const { message } = useMessage().state;
   const runs = useMessageRuns(message);
-  const failure = useStartFailure(message.id);
-  if (runs.length === 0 && failure === undefined) {
+  const start = useRunStart(message.id);
+  if (runs.length === 0 && start === undefined) {
     return null;
   }
   return (
@@ -16,7 +17,10 @@ export function MessageRuns() {
       {runs.map((run) => (
         <RunCard key={run.id} run={run} />
       ))}
-      {failure === undefined ? null : <RunStartFailed failure={failure} />}
+      {start?._tag === "Failed" ? <RunStartFailed failure={start} /> : null}
+      {start?._tag === "Starting" && runs.length === 0 ? (
+        <RunStartingCard pick={start.pick} since={start.since} />
+      ) : null}
     </div>
   );
 }

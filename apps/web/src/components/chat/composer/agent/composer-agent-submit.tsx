@@ -20,7 +20,8 @@ export function ComposerAgentSubmit({
 }) {
   const { actions, state } = useComposer();
   const pill = useRef<HTMLSpanElement>(null);
-  const { picking, selected } = agent.state;
+  const { menu, selected } = agent.state;
+  const picking = menu !== "closed";
   if (selected === undefined) {
     return null;
   }
