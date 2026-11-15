@@ -5,7 +5,7 @@ import { calendarEvent } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailAccountId } from "@avazal/schema/mail/events";
-import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
+import { scopesFor } from "@avazal/schema/providers/capability";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, type Layer, TestClock } from "effect";

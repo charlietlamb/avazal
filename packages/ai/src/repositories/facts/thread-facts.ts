@@ -113,7 +113,7 @@ const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
       LEFT JOIN LATERAL (
         SELECT c.tab FROM mail_messages m
         JOIN mail_classifications c ON c.message_id = m.id
-        WHERE m.thread_id = t.id AND ${isInbound(labelsOf("m"))} AND NOT m.delivery_report
+        WHERE m.thread_id = t.id AND ${isInbound(labelsOf("m"))}
         ORDER BY m.internal_date DESC LIMIT 1
       ) classified ON true
       LEFT JOIN mail_drafts d ON d.thread_id = t.id

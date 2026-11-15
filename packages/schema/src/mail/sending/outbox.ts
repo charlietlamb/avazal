@@ -1,7 +1,5 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { OptionalViewerTimeZone } from "../../time/time-zone";
-import { acknowledgements } from "./deliverability";
 
 export const OutboxId = Schema.TemplateLiteral("mout_", Schema.String).pipe(
   Schema.brand("OutboxId")
@@ -20,12 +18,7 @@ export type OutboxStatus = typeof OutboxStatus.Type;
 export const OutboxSource = Schema.Literal("compose", "draft");
 export type OutboxSource = typeof OutboxSource.Type;
 
-export const HeldReason = Schema.Literal(
-  "ownerReplied",
-  "draftChanged",
-  "sendBlocked",
-  "needsConfirmation"
-);
+export const HeldReason = Schema.Literal("ownerReplied", "draftChanged");
 export type HeldReason = typeof HeldReason.Type;
 
 export const SendFailure = Schema.Union(
@@ -54,8 +47,6 @@ export type OutboxUpdate = typeof OutboxUpdate.Type;
 
 export const SendOptions = Schema.Struct({
   sendAt: Schema.optional(Schema.Date),
-  acknowledged: acknowledgements,
-  timeZone: OptionalViewerTimeZone,
 });
 export type SendOptions = typeof SendOptions.Type;
 

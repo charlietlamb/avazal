@@ -11,11 +11,8 @@ import {
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { toMailAccountId } from "@avazal/schema/mail/events";
-import {
-  grantState,
-  scopesFor,
-} from "@avazal/schema/mail/sending/deliverability";
 import { UserId } from "@avazal/schema/principal";
+import { grantState, scopesFor } from "@avazal/schema/providers/capability";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";

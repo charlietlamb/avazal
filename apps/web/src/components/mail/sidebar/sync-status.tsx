@@ -1,10 +1,8 @@
 import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
 import { cn } from "@avazal/ui/lib/utils";
 import { WarningCircleIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
 import { ProgressRing } from "@/components/mail/sending/progress-ring";
 import { type SyncTone, syncStatus } from "@/mail/data/mailbox-status";
-import { useRejectionNotice } from "@/mail/sending/use-rejection-notice";
 import { useMailActions } from "@/mail/threads/mail-actions";
 
 const ICONS: Record<SyncTone, string | null> = {
@@ -23,8 +21,7 @@ export function SyncStatus({
   readonly mailboxes: readonly InboxMailbox[];
 }) {
   const { connect } = useMailActions();
-  const { notice, acknowledge } = useRejectionNotice();
-  const status = syncStatus(mailboxes, notice);
+  const status = syncStatus(mailboxes);
   const icon = status ? ICONS[status.tone] : null;
   return (
     <div
@@ -61,18 +58,13 @@ export function SyncStatus({
               {status.detail}
             </span>
           ) : null}
-          {status.href || status.needsReconnect ? (
-            <span aria-hidden="true" className="h-3 w-px bg-border" />
-          ) : null}
-          {status.href ? (
-            <Link className={ACTION} onClick={acknowledge} to={status.href}>
-              Review
-            </Link>
-          ) : null}
           {status.needsReconnect ? (
-            <button className={ACTION} onClick={connect} type="button">
-              Reconnect
-            </button>
+            <>
+              <span aria-hidden="true" className="h-3 w-px bg-border" />
+              <button className={ACTION} onClick={connect} type="button">
+                Reconnect
+              </button>
+            </>
           ) : null}
         </div>
       ) : null}

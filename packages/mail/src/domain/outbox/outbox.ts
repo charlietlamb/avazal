@@ -1,6 +1,5 @@
 import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import { MailAccountId } from "@avazal/schema/mail/events";
-import { Acknowledgement } from "@avazal/schema/mail/sending/deliverability";
 import {
   OutboxId,
   OutboxSource,
@@ -19,7 +18,6 @@ export const OutboxEntry = Schema.Struct({
   source: OutboxSource,
   sourceId: Schema.String,
   message: OutgoingEmail,
-  acknowledged: Schema.Array(Acknowledgement),
   status: OutboxStatus,
   sendAt: Schema.DateFromSelf,
   attempts: Schema.Int,

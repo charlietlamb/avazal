@@ -13,7 +13,6 @@ import type {
 import { Context, Effect, Layer } from "effect";
 import { isActive } from "../../domain/account";
 import type { ProviderUnavailable } from "../../domain/errors";
-import type { DeliveryReports } from "../../ports/delivery-reports";
 import type { ReadyMessages } from "../../ports/ready-messages";
 import {
   type AccountSyncState,
@@ -32,7 +31,7 @@ import { pushChanges } from "./push-changes";
 import { sweepUnpushed } from "./sweep-stale";
 
 type JobResult = Effect.Effect<void, RateLimited | Transient>;
-type Dependencies = GmailDependencies | ReadyMessages | DeliveryReports;
+type Dependencies = GmailDependencies | ReadyMessages;
 
 export interface MailSyncShape {
   readonly backfillPage: (

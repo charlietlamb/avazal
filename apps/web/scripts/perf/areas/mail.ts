@@ -116,7 +116,6 @@ const SETTINGS = [
   ["members", "Members"],
   ["billing", "Billing"],
   ["mailboxes", "Connected accounts"],
-  ["sending-health", "Sending health"],
   ["senders", "Senders"],
   ["slack", "Slack"],
   ["drafts", "Drafts"],

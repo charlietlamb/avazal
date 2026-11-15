@@ -8,7 +8,7 @@ import {
   DEV_DESKTOP_SCHEME,
 } from "@avazal/schema/desktop/bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
-import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
+import { scopesFor } from "@avazal/schema/providers/capability";
 import { apiKey } from "@better-auth/api-key";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { electron } from "@better-auth/electron";

@@ -2,14 +2,11 @@ import {
   LINK_START_PATH,
   LINK_TICKET_PATH,
 } from "@avazal/schema/desktop/bridge";
-import {
-  CONNECT_RESULT_PATH,
-  permissionResultPath,
-} from "@avazal/schema/errors";
+import { CONNECT_RESULT_PATH } from "@avazal/schema/errors";
 import {
   type Capability,
   scopesFor,
-} from "@avazal/schema/mail/sending/deliverability";
+} from "@avazal/schema/providers/capability";
 import { Schema } from "effect";
 import { authClient, currentPath } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
@@ -67,11 +64,9 @@ export const connectGmail = () =>
     errorPath: CONNECT_RESULT_PATH,
   });
 
-export const linkCapability = (capability: Capability) => {
-  const resultPath = permissionResultPath(capability);
-  return linkProvider(GMAIL_PROVIDER_ID, {
+export const linkCapability = (capability: Capability) =>
+  linkProvider(GMAIL_PROVIDER_ID, {
     scopes: scopesFor(["mail", capability]),
-    callbackPath: resultPath,
-    errorPath: `${resultPath}?capability=${capability}`,
+    callbackPath: CONNECT_RESULT_PATH,
+    errorPath: `${CONNECT_RESULT_PATH}?capability=${capability}`,
   });
-};

@@ -297,8 +297,6 @@ it.live(apiHarness({ enabled: true }), 60_000)("sandbox jobs", (it) => {
               "test org was sealed under keys this KMS cannot open, reseeding",
             cause: expect.stringContaining("OpenError"),
           },
-          { message: "delivery failures recorded", cause: "" },
-          { message: "delivery failures recorded", cause: "" },
           { message: "test org seeded", cause: "" },
         ]);
       })
@@ -347,10 +345,10 @@ it.live(apiHarness({ enabled: true }), 60_000)("sandbox jobs", (it) => {
             status_reason: null,
             token_failures: 0,
             cursor: { _tag: "Sandbox", historyId: "0" },
-            threads: 56,
-            messages: 80,
-            bodies: 80,
-            classifications: 64,
+            threads: 53,
+            messages: 75,
+            bodies: 75,
+            classifications: 61,
             drafts: 4,
             labels: 3,
             assignments: 15,

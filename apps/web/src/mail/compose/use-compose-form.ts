@@ -4,7 +4,6 @@ import { useStore } from "@tanstack/react-form";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useImperativeHandle, useRef, useState } from "react";
 import { cachedSuggestions } from "@/contacts/contacts-queries";
-import { browserTimeZone } from "@/lib/browser-time-zone";
 import { composeProblem } from "@/mail/api/compose-api";
 import type { AttachmentInput } from "@/mail/compose/compose-attachments";
 import { composeDelivery } from "@/mail/compose/compose-delivery";
@@ -30,8 +29,7 @@ import {
 } from "@/mail/data/mail-queries";
 import { TAB_ORDER } from "@/mail/inbox/tabs";
 import { SEND_FAILED, sendErrorsWith } from "@/mail/sending/send-errors";
-import { useGatedSend } from "@/mail/sending/use-gated-send";
-import type { SendCheckSource } from "@/mail/sending/use-send-gate";
+import { useSend } from "@/mail/sending/use-send";
 import { useMailNavigate } from "@/mail/state/mail-navigation";
 import { useDraftEditor, useMailUiDispatch } from "@/mail/state/use-mail-ui";
 
@@ -74,33 +72,16 @@ export function useComposeForm(
   const saver = useComposeSaver({
     draft,
     onError: (error) =>
-      gated.setNotice(composeProblem(error) ?? "Couldn't save this draft."),
+      sending.setNotice(composeProblem(error) ?? "Couldn't save this draft."),
     prefill,
   });
-
-  const composeCheck = (values: ComposeValues): SendCheckSource | null => {
-    if (!hasRecipient(values)) {
-      return null;
-    }
-    const fields = composeFields(values);
-    return {
-      key: JSON.stringify(fields),
-      request: async () => {
-        const id = await saver.flush(fields);
-        return id === null
-          ? null
-          : { _tag: "compose", composeId: id, timeZone: browserTimeZone() };
-      },
-    };
-  };
 
   const defaultValues = {
     ...fieldsOf(source),
     typed: NO_TYPED,
   } as ComposeValues;
-  const gated = useGatedSend({
+  const sending = useSend({
     failureNotice: (error) => composeProblem(error) ?? SEND_FAILED,
-    initial: () => composeCheck(defaultValues),
     meta: COMPOSE_SEND_ERRORS,
     onSent: () => {
       saver.close();
@@ -109,16 +90,16 @@ export function useComposeForm(
         dispatch({ type: "composeClosed" })
       );
     },
-    prepare: (fields: ComposeInput) => composeDelivery(saver, fields),
+    deliver: (fields: ComposeInput, sendAt) =>
+      composeDelivery(saver, fields, sendAt),
   });
 
   const form = useAppForm({
     defaultValues,
     listeners: {
       onChange: ({ formApi }) => {
-        gated.setNotice(null);
+        sending.setNotice(null);
         saver.schedule(composeFields(formApi.state.values));
-        gated.watch(composeCheck(formApi.state.values));
       },
     },
   });
@@ -139,7 +120,7 @@ export function useComposeForm(
   });
 
   const submit = (sendAt: Date | undefined) => {
-    if (!gated.ready(attachments.uploading)) {
+    if (!sending.ready(attachments.uploading)) {
       return;
     }
     const plan = planSend(
@@ -150,7 +131,7 @@ export function useComposeForm(
       )
     );
     if (plan.kind === "blocked") {
-      gated.setNotice(plan.message);
+      sending.setNotice(plan.message);
       inputs.current[plan.row]?.focus();
       return;
     }
@@ -158,7 +139,7 @@ export function useComposeForm(
       form.setFieldValue(row, plan.fields[row]);
     }
     form.setFieldValue("typed", NO_TYPED);
-    gated.send.mutate({ payload: plan.fields, sendAt });
+    sending.send.mutate({ payload: plan.fields, sendAt });
   };
 
   const attemptSend = () => submit(undefined);
@@ -169,7 +150,7 @@ export function useComposeForm(
   };
 
   useImperativeHandle(editor, () => ({
-    canSend: () => !gated.send.isPending && hasRecipient(form.state.values),
+    canSend: () => !sending.send.isPending && hasRecipient(form.state.values),
     discard,
     fillGap: () => undefined,
     focus: () => body.current?.focus(),
@@ -187,12 +168,10 @@ export function useComposeForm(
     discard,
     form,
     inputs,
-    notice: gated.notice,
+    notice: sending.notice,
     aliases: senders.data?.aliases,
     scheduleSend: (at: Date) => submit(at),
-    sendDialog: gated.dialog,
-    sendIssues: gated.issues,
-    sending: gated.send.isPending,
+    sending: sending.send.isPending,
     shown,
     toggle: (row: CopyRow) =>
       setShown((current) => ({ ...current, [row]: !current[row] })),

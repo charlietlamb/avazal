@@ -8,7 +8,7 @@ import {
   type MailAccountId,
   toMailAccountId,
 } from "@avazal/schema/mail/events";
-import { hasCapability } from "@avazal/schema/mail/sending/deliverability";
+import { hasCapability } from "@avazal/schema/providers/capability";
 import { and, eq, ne } from "drizzle-orm";
 import { Effect, Option } from "effect";
 

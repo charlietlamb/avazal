@@ -15,7 +15,6 @@ export type OrganizationRole = typeof OrganizationRole.Type;
 export const statements = {
   ...defaultStatements,
   billing: ["read", "manage"],
-  sendingDomain: ["manage"],
   connection: ["connect", "disconnect"],
   share: ["shareOrgWide", "revokeAny"],
   agent: ["manage"],
@@ -31,7 +30,6 @@ export const roles = {
   admin: ac.newRole({
     ...adminAc.statements,
     billing: ["read"],
-    sendingDomain: ["manage"],
     connection: ["connect", "disconnect"],
     share: ["shareOrgWide", "revokeAny"],
     agent: ["manage"],

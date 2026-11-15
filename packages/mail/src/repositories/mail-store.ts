@@ -50,7 +50,6 @@ export interface StaleBody {
 
 export interface FetchedBody {
   readonly attachments: readonly ReceivedFile[];
-  readonly deliveryReport: boolean;
   readonly html: string | null;
   readonly messageId: MailMessageId;
   readonly text: string;

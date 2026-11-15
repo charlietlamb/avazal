@@ -1,10 +1,5 @@
 import { Schema } from "effect";
-import { OptionalViewerTimeZone } from "../time/time-zone";
 import { Attachment, ReceivedAttachment } from "./content/attachment";
-import {
-  acknowledgements,
-  DeliveryFailureView,
-} from "./sending/deliverability";
 import { HeldReason, OutboxId, OutboxStatus } from "./sending/outbox";
 import {
   EmailAddress,
@@ -317,8 +312,6 @@ export const ReplyRequest = Schema.Struct({
   recipients: ReplyRecipients,
   gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
   sendAt: Schema.optional(Schema.Date),
-  acknowledged: acknowledgements,
-  timeZone: OptionalViewerTimeZone,
   attachments: Schema.optional(Schema.Array(Attachment)),
 });
 export type ReplyRequest = typeof ReplyRequest.Type;
@@ -365,9 +358,6 @@ export const ThreadMessage = Schema.Struct({
   text: Schema.String,
   html: Schema.NullOr(Schema.String),
   fromOwner: Schema.Boolean,
-  deliveryFailures: Schema.optionalWith(Schema.Array(DeliveryFailureView), {
-    default: () => [],
-  }),
   attachments: Schema.optionalWith(Schema.Array(ReceivedAttachment), {
     default: () => [],
   }),

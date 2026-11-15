@@ -16,7 +16,6 @@ export const waitingSince = (now: Date) =>
 
 export interface StoredTabInput {
   readonly automated: boolean;
-  readonly deliveryReport: boolean;
   readonly fromPerson: Probability | null;
   readonly needsReply: Probability | null;
   readonly override: SenderOverride | null;
@@ -42,9 +41,6 @@ const answersTab = (
 };
 
 export const storedTab = (input: StoredTabInput): StoredTab => {
-  if (input.deliveryReport) {
-    return "other";
-  }
   if (input.override !== null) {
     return overrideTab(input.override);
   }

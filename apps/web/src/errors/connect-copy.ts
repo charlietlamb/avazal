@@ -1,5 +1,5 @@
 import type { ConnectFailure } from "@avazal/schema/errors";
-import type { Capability } from "@avazal/schema/mail/sending/deliverability";
+import type { Capability } from "@avazal/schema/providers/capability";
 import type { ErrorCopy, ErrorToast } from "@/errors/error-copy";
 
 const toastOf = (id: string, copy: ErrorCopy): ErrorToast => ({
@@ -49,17 +49,11 @@ const CONNECT_COPY: Record<ConnectFailure, ErrorCopy> &
     title: "That's a different Google account",
     description:
       "Nothing changed. Try again and pick the account you connected to Avazal.",
-    action: "updatePermissions",
   },
 };
 
 const DENIED_COPY: Record<Capability, ErrorCopy> = {
   mail: CONNECT_COPY.access_denied,
-  postmaster: {
-    title: "Postmaster access wasn't granted",
-    description: "Mail keeps working. Give access when you want Gmail's data.",
-    action: "updatePermissions",
-  },
   calendar: {
     title: "Calendar access wasn't granted",
     description: "Mail keeps working. Connect Calendar when you're ready.",
@@ -72,12 +66,7 @@ export const permissionToast = (
 ): ErrorToast => {
   const copy =
     code === "access_denied" ? DENIED_COPY[capability] : copyFor(code);
-  return toastOf(
-    capability === "postmaster"
-      ? `permissions:${code}`
-      : `permissions:${capability}:${code}`,
-    copy
-  );
+  return toastOf(`permissions:${capability}:${code}`, copy);
 };
 
 const copyFor = (code: string) => lookup(CONNECT_COPY, code) ?? NOT_CONNECTED;

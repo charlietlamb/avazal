@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import type { MailJob } from "@avazal/mail/domain/jobs";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailJobs } from "@avazal/mail/services/mail-jobs";
-import { grantsOf } from "@avazal/schema/mail/sending/deliverability";
+import { grantsOf } from "@avazal/schema/providers/capability";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer, Ref } from "effect";
 import { AiStore } from "../src/repositories/ai-store";

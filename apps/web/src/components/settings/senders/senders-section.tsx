@@ -7,7 +7,7 @@ import {
   SenderRuleLine,
   SenderRuleRowView,
 } from "@/components/settings/senders/sender-rule-row";
-import { useSenderRules } from "@/settings/health/use-sender-rules";
+import { useSenderRules } from "@/settings/senders/use-sender-rules";
 
 const PLACEHOLDER_SENDERS = [
   "updates@example.com",

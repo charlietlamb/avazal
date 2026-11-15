@@ -1,6 +1,6 @@
-import type { Capability } from "@avazal/schema/mail/sending/deliverability";
+import type { Capability } from "@avazal/schema/providers/capability";
 import { linkCapability } from "@/lib/auth/auth-linking";
-import { requestPermission } from "@/settings/api/sending-health-api";
+import { requestPermission } from "@/settings/api/settings-api";
 
 export const updatePermissions = async (
   capability: Capability,

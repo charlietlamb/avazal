@@ -2,7 +2,6 @@ import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { MessageAttachments } from "@/components/mail/attachments/message-attachments";
 import { MessageBody } from "@/components/mail/message/message-body";
-import { DeliveryFailureNotes } from "@/components/mail/sending/delivery-failure-notes";
 import type { EmailDocumentState } from "@/mail/email/use-email-document";
 
 export function MessageContent({
@@ -25,7 +24,6 @@ export function MessageContent({
         attachments={message.attachments}
         messageId={sending ? null : message.id}
       />
-      <DeliveryFailureNotes failures={message.deliveryFailures} />
     </div>
   );
 }

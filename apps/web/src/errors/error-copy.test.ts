@@ -167,11 +167,4 @@ describe("permissionToast", () => {
       action: null,
     });
   });
-
-  test("a denied postmaster grant offers to ask again", () => {
-    expect(permissionToast("access_denied", "postmaster")).toMatchObject({
-      title: "Postmaster access wasn't granted",
-      action: "updatePermissions",
-    });
-  });
 });

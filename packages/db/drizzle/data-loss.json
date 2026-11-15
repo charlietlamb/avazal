@@ -65,5 +65,12 @@
     "calendar_holds": "Dropped with calendar holds. Holds still live in Google stay there as free events titled with their slot.",
     "calendar_events.hold_id": "Dropped with calendar holds; synced hold events become kind default.",
     "scheduling_preferences.holds": "Dropped with calendar holds."
+  },
+  "0083_drop_deliverability": {
+    "mail_delivery_failures": "Dropped with bounce and delivery-failure tracking.",
+    "mail_recipient_suppressions": "Dropped with recipient suppressions; bounced addresses are no longer blocked from sends.",
+    "mail_sending_domains": "Dropped with sending health; DNS check results and Postmaster numbers are discarded.",
+    "mail_messages.delivery_report": "Dropped with bounce tracking; nothing marks a message as a delivery report any more.",
+    "mail_outbox.acknowledged": "Dropped with send checks; the confirmed block and warning ids are never read."
   }
 }

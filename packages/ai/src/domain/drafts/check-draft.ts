@@ -1,6 +1,22 @@
 import { type Draft, GAP_TOKEN } from "@avazal/schema/mail/ai";
-import { URL_SHORTENER_HOSTS } from "@avazal/schema/mail/sending/deliverability";
 import { Either, Schema } from "effect";
+
+const URL_SHORTENER_HOSTS: ReadonlySet<string> = new Set([
+  "bit.ly",
+  "tinyurl.com",
+  "t.co",
+  "goo.gl",
+  "ow.ly",
+  "is.gd",
+  "buff.ly",
+  "rebrand.ly",
+  "cutt.ly",
+  "shorturl.at",
+  "tiny.cc",
+  "rb.gy",
+  "t.ly",
+  "bl.ink",
+]);
 
 export const DraftRule = Schema.Literal(
   "signature",

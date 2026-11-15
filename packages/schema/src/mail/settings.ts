@@ -6,8 +6,8 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { Authentication } from "../principal";
+import { Capability, GrantState } from "../providers/capability";
 import { SenderOverride } from "./ai";
-import { Capability, GrantState } from "./sending/deliverability";
 
 export const MailboxConnection = Schema.Struct({
   providerId: Schema.String,
@@ -35,6 +35,12 @@ export const SenderRule = Schema.Struct({
 });
 export type SenderRule = typeof SenderRule.Type;
 
+export const PermissionRequest = Schema.Struct({
+  accountId: Schema.optional(Schema.String),
+  capability: Capability,
+});
+export type PermissionRequest = typeof PermissionRequest.Type;
+
 export class MailSettingsApi extends HttpApiGroup.make("mailSettings")
   .add(
     HttpApiEndpoint.get("mailboxes", "/v1/mail/mailboxes").addSuccess(
@@ -51,5 +57,11 @@ export class MailSettingsApi extends HttpApiGroup.make("mailSettings")
     HttpApiEndpoint.get("senders", "/v1/mail/senders").addSuccess(
       Schema.Array(SenderRule)
     )
+  )
+  .add(
+    HttpApiEndpoint.post("requestPermission", "/v1/mail/permissions")
+      .setPayload(PermissionRequest)
+      .addSuccess(Schema.Void)
+      .addError(HttpApiError.NotFound)
   )
   .middleware(Authentication) {}

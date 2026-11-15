@@ -37,7 +37,6 @@ export const mailMessage = pgTable(
     internalDate: instant("internal_date").notNull(),
     syncedAt: instant("synced_at").notNull(),
     needsBody: boolean("needs_body").notNull().default(false),
-    deliveryReport: boolean("delivery_report").notNull().default(false),
   },
   (table) => [
     sameTenant(

@@ -16,7 +16,6 @@ const placeholderMessage =
     text: row.snippet || row.subject,
     html: null,
     fromOwner: false,
-    deliveryFailures: [],
     attachments: [],
   });
 

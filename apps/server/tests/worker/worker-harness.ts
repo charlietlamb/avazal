@@ -22,15 +22,6 @@ import {
   mailAccount,
   user,
 } from "@avazal/db/schema";
-import {
-  ANY_HOST,
-  TestDnsResolver,
-} from "@avazal/deliverability/ports/test-dns-resolver";
-import { GooglePostmasterLive } from "@avazal/deliverability/services/postmaster/google-postmaster";
-import { PostmasterConfig } from "@avazal/deliverability/services/postmaster/postmaster-config";
-import { RampConfig } from "@avazal/deliverability/services/sending/ramp-config";
-import { GoogleWebRiskLive } from "@avazal/deliverability/services/web-risk/google-web-risk";
-import { WebRiskConfig } from "@avazal/deliverability/services/web-risk/web-risk-config";
 import { TestDocumentContentStore } from "@avazal/documents/testing/testing";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
@@ -48,8 +39,8 @@ import {
   type MailAccountId,
   toMailAccountId,
 } from "@avazal/schema/mail/events";
-import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
 import { UserId } from "@avazal/schema/principal";
+import { scopesFor } from "@avazal/schema/providers/capability";
 import { SlackConfig } from "@avazal/slack/config";
 import {
   browserSession,
@@ -66,7 +57,6 @@ import { OrganizationDeletionLive } from "@/keys/repositories/organization-delet
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
-import { SendChecksLive } from "../../src/layers/deliverability";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
@@ -112,11 +102,6 @@ const SlackConfigs = Layer.effect(
 const FakeConfigs = Layer.effectContext(
   Effect.map(Effect.zip(GmailFake, SlackFake), ([fake, slack]) =>
     Layer.mergeAll(
-      Layer.succeed(WebRiskConfig, {
-        apiUrl: fake.baseUrl,
-        apiKey: Option.some(Redacted.make("test-web-risk-key")),
-      }),
-      Layer.succeed(PostmasterConfig, { apiUrl: fake.baseUrl }),
       Layer.succeed(CalendarConfig, {
         apiUrl: fake.baseUrl,
         requestTimeout: Duration.infinity,
@@ -175,7 +160,6 @@ const Infrastructure = Layer.mergeAll(
   FetchHttpClient.layer,
   TestJobQueue,
   TestOutboxQueue,
-  TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } }),
   TestAttachmentStore,
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
   KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
@@ -206,22 +190,6 @@ export const TEST_OUTBOX_CONFIG = {
   sweepLimit: 500,
   settleGrace: Duration.millis(200),
 };
-
-export const TEST_RAMP = {
-  startPerDay: 20,
-  weeklyGrowth: 1.2,
-  weeks: 6,
-  workdayStartHour: 0,
-};
-
-const SendChecks = Layer.merge(
-  SendChecksLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(GoogleWebRiskLive, Layer.succeed(RampConfig, TEST_RAMP))
-    )
-  ),
-  GooglePostmasterLive
-);
 
 const aiServices = (
   jevLayer: Layer.Layer<Jev>,
@@ -255,7 +223,6 @@ export const servicesHarness = (
 ) =>
   TestFeaturesLive.pipe(
     Layer.provideMerge(aiHarness(outbox)),
-    Layer.provideMerge(SendChecks),
     Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
@@ -273,7 +240,6 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
         Layer.provideMerge(aiServices(jevLayer))
       )
     ),
-    Layer.provideMerge(SendChecks),
     Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),

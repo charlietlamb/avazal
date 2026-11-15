@@ -44,7 +44,6 @@ import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
-import { SendingHealthApiLive } from "./settings/sending-health";
 import { WebhooksApiLive } from "./webhooks/google";
 import { ChatWebhooksApiLive } from "./webhooks/slack";
 
@@ -62,7 +61,6 @@ const GroupsLive = Layer.mergeAll(
   ImagesApiLive,
   MailEventsApiLive,
   MailSettingsApiLive,
-  SendingHealthApiLive,
   OrganizationApiLive,
   AgentKeysApiLive,
   AgentIdentitiesApiLive,

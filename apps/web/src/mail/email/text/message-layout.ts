@@ -12,15 +12,12 @@ export type MessageLayout =
 const FOLD_ABOVE = 5;
 const KEPT_BEFORE_NEWEST = 2;
 
-const opensByDefault = (message: ThreadMessage) =>
-  message.deliveryFailures.length > 0;
-
 const entryFor =
   (toggled: ReadonlySet<string>) =>
   (message: ThreadMessage): MessageEntry =>
-    toggled.has(message.id) === opensByDefault(message)
-      ? { kind: "collapsed", message }
-      : { kind: "expanded", message };
+    toggled.has(message.id)
+      ? { kind: "expanded", message }
+      : { kind: "collapsed", message };
 
 const earlierEntries = (
   earlier: readonly ThreadMessage[],

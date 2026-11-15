@@ -17,7 +17,6 @@ export const pendingReplyMessage = (
   text: reply.body,
   html: null,
   fromOwner: true,
-  deliveryFailures: [],
   attachments: (reply.attachments ?? []).map(
     ({ filename, contentType, size }) => ({ filename, contentType, size })
   ),

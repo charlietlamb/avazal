@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { scopesFor } from "@avazal/schema/mail/sending/deliverability";
+import { scopesFor } from "@avazal/schema/providers/capability";
 import type { Page } from "@playwright/test";
 import {
   CHAT_SIDEBAR,

@@ -7,13 +7,9 @@ import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { MailboxRow } from "@/components/settings/mailboxes/mailbox-row";
-import { DkimSetupCards } from "@/components/settings/sending-health/dkim-setup-card";
 import { connectToast, permissionToast } from "@/errors/connect-copy";
 import { startGmailConnect } from "@/errors/show-error-toast";
-import {
-  mailboxesQuery,
-  sendingHealthQuery,
-} from "@/settings/api/settings-queries";
+import { mailboxesQuery } from "@/settings/api/settings-queries";
 import { PLACEHOLDER_MAILBOX } from "@/settings/mailboxes/mailbox-row";
 import {
   type ConnectFailure,
@@ -63,14 +59,9 @@ const NONE: ReadonlySet<string> = new Set();
 
 export function MailboxesSection() {
   const mailboxes = useQuery(mailboxesQuery);
-  const health = useQuery(sendingHealthQuery);
   const { connect, disconnect, reimport } = useMailboxActions();
   const reimporting = useReimporting();
-  useConnectResultToast(
-    "/_authed/settings/mailboxes",
-    connectResultToast,
-    startGmailConnect
-  );
+  useConnectResultToast(connectResultToast, startGmailConnect);
   return (
     <SettingsSection
       actions={
@@ -82,7 +73,6 @@ export function MailboxesSection() {
       description="The mailboxes Avazal reads, sorts and drafts replies for. Your messages are encrypted with a key only Avazal's servers can use. Disconnecting deletes the key."
       section="mailboxes"
     >
-      <DkimSetupCards />
       <SettingsQueryState
         noun="your mailboxes"
         placeholder={
@@ -95,7 +85,7 @@ export function MailboxesSection() {
           />
         }
         query={{
-          data: health.isPending ? undefined : mailboxes.data,
+          data: mailboxes.data,
           error: mailboxes.error,
           refetch: mailboxes.refetch,
         }}

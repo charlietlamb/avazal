@@ -8,8 +8,6 @@ import { cn } from "@avazal/ui/lib/utils";
 import { AttachmentChips } from "@/components/mail/attachments/attachment-chips";
 import { DropOverlay } from "@/components/mail/compose/drop-overlay";
 import { ReplyRecipientRows } from "@/components/mail/compose/recipients/reply-recipient-rows";
-import { SendConfirmDialog } from "@/components/mail/compose/send-confirm-dialog";
-import { SendWarnings } from "@/components/mail/compose/send-warnings";
 import { ComposingDraftFooter } from "@/components/mail/drafts/composing-draft-footer";
 import { DraftEditor } from "@/components/mail/drafts/draft-editor";
 import { DraftFooter } from "@/components/mail/drafts/draft-footer";
@@ -77,12 +75,6 @@ export function DraftCard({
           onRemove={attachments.dismiss}
         />
       </div>
-      {composer.sendIssues.length > 0 ? (
-        <div className="px-3.5 pb-1">
-          <SendWarnings issues={composer.sendIssues} />
-        </div>
-      ) : null}
-      <SendConfirmDialog {...composer.sendDialog} />
       {compact ? (
         <ComposingDraftFooter
           blocked={composer.blocked}

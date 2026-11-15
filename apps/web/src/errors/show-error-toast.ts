@@ -1,5 +1,5 @@
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
-import type { Capability } from "@avazal/schema/mail/sending/deliverability";
+import type { Capability } from "@avazal/schema/providers/capability";
 import { notifyError } from "@avazal/ui/lib/notifications/notify";
 import { connectChat } from "@/chat/connect/connect-chat";
 import { type AppError, toAppError } from "@/errors/app-error";
@@ -55,8 +55,6 @@ const ACTIONS: Record<Exclude<ErrorAction, "retry">, () => void> = {
   connect: startGmailConnect,
   reconnect: startGmailConnect,
   signIn: startSignOut,
-  fixSendingHealth: () => window.location.assign("/settings/sending-health"),
-  updatePermissions: () => startPermissionUpdate("postmaster"),
 };
 
 export const errorActionRun = (

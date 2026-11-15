@@ -7,7 +7,6 @@ import { fetchAgentIdentities } from "@/settings/api/agent-identities-api";
 import { fetchAgentKeys } from "@/settings/api/agent-keys-api";
 import { fetchBillingAccount } from "@/settings/api/billing-api";
 import { fetchSchedulingPreferences } from "@/settings/api/scheduling-api";
-import { fetchSendingHealth } from "@/settings/api/sending-health-api";
 import {
   fetchMailboxes,
   fetchOrganizationSettings,
@@ -51,12 +50,6 @@ export const mailboxesQuery = queryOptions({
 export const senderRulesQuery = queryOptions({
   queryKey: ["settings", "senders"],
   queryFn: ({ signal }) => fetchSenderRules(signal),
-  meta: INLINE_ERRORS,
-});
-
-export const sendingHealthQuery = queryOptions({
-  queryKey: ["settings", "sending-health"],
-  queryFn: ({ signal }) => fetchSendingHealth(signal),
   meta: INLINE_ERRORS,
 });
 

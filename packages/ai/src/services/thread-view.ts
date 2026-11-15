@@ -1,5 +1,3 @@
-import { withDeliveryFailures } from "@avazal/deliverability/domain/failure-view";
-import { DeliveryFailures } from "@avazal/deliverability/repositories/delivery-failures";
 import { ImageLinks } from "@avazal/mail/services/media/image-links";
 import { ThreadBodies } from "@avazal/mail/services/threads/thread-bodies";
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
@@ -30,7 +28,6 @@ export const ThreadViewLive = Layer.effect(
   Effect.gen(function* () {
     const inbox = yield* Inbox;
     const bodies = yield* ThreadBodies;
-    const failures = yield* DeliveryFailures;
     const links = yield* ImageLinks;
 
     const open = (viewer: Session, threadId: string) =>
@@ -40,15 +37,9 @@ export const ThreadViewLive = Layer.effect(
         if (!detail) {
           return;
         }
-        const failed = yield* failures.forSentMessages(
-          detail.messages
-            .filter((message) => message.fromOwner)
-            .map((message) => message.id)
-        );
-        const shown = withDeliveryFailures(detail, failed);
         return {
-          ...shown,
-          messages: shown.messages.map((message) => ({
+          ...detail,
+          messages: detail.messages.map((message) => ({
             ...message,
             html: message.html === null ? null : links.rewrite(message.html),
           })),

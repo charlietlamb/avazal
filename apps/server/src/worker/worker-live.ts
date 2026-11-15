@@ -11,8 +11,6 @@ import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-change
 import { ContactJob, contactGroupOf } from "@avazal/contacts/domain/jobs";
 import { ContactJobHandler } from "@avazal/contacts/services/contact-ready-messages";
 import { PeopleCleanup } from "@avazal/contacts/services/people-cleanup";
-import { Postmaster } from "@avazal/deliverability/services/postmaster/postmaster";
-import { SendingHealth } from "@avazal/deliverability/services/sending/sending-health";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
@@ -74,8 +72,6 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const appReplies = yield* AppReplies;
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
-    const sendingHealth = yield* SendingHealth;
-    const postmaster = yield* Postmaster;
     const contacts = yield* ContactJobHandler;
     const calendarSync = yield* CalendarSync;
     const peopleCleanup = yield* PeopleCleanup;
@@ -122,18 +118,6 @@ export const MailWorkerLive = Layer.scopedDiscard(
             calendarSync.renewWatch(accountId, calendarId),
           ExtendCalendarWindow: () =>
             Effect.asVoid(calendarSync.extendWindows()),
-          CheckSendingDomains: ({ accountId }) =>
-            Effect.asVoid(sendingHealth.checkAll(accountId)),
-          PullPostmaster: () =>
-            postmaster
-              .pullAll()
-              .pipe(
-                Effect.flatMap((pulled) =>
-                  Effect.logInfo("postmaster pulled").pipe(
-                    Effect.annotateLogs({ pulled })
-                  )
-                )
-              ),
           ProjectContacts: contacts.handle,
           BackfillContacts: contacts.handle,
           ProjectMeetings: contacts.handle,

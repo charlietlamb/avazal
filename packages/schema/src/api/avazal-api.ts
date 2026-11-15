@@ -30,7 +30,6 @@ import { LabelsApi } from "../mail/api/labels";
 import { LinkTitlesApi } from "../mail/api/link-titles";
 import { OutboxApi } from "../mail/api/outbox";
 import { WebhooksApi } from "../mail/api/webhooks";
-import { SendingHealthApi } from "../mail/sending/sending-health";
 import { MailSettingsApi } from "../mail/settings";
 import { OrganizationApi } from "../organization";
 import { RefsApi } from "../refs/refs-api";
@@ -47,7 +46,6 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(LinkTitlesApi)
   .add(MailEventsApi)
   .add(MailSettingsApi)
-  .add(SendingHealthApi)
   .add(OrganizationApi)
   .add(AgentKeysApi)
   .add(AgentIdentitiesApi)

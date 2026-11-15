@@ -34,7 +34,6 @@ const VIEWS: readonly string[] = [
   "/settings/labels",
   "/settings/drafts",
   "/settings/senders",
-  "/settings/sending-health",
 ];
 
 const tabLink = (page: Page, label: string) =>

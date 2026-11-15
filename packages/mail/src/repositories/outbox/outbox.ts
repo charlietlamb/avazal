@@ -1,7 +1,6 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import type { MailAccountId } from "@avazal/schema/mail/events";
-import type { Acknowledgement } from "@avazal/schema/mail/sending/deliverability";
 import type {
   OutboxId,
   OutboxSource,
@@ -17,7 +16,6 @@ import { makeOutboxTransitions } from "./outbox-transitions";
 
 export interface NewOutboxEntry {
   readonly accountId: MailAccountId;
-  readonly acknowledged: readonly Acknowledgement[];
   readonly id: OutboxId;
   readonly message: OutgoingEmail;
   readonly now: Date;

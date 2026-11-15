@@ -9,7 +9,6 @@ import {
   organizationSettingsQuery,
   schedulingPreferencesQuery,
   senderRulesQuery,
-  sendingHealthQuery,
 } from "@/settings/api/settings-queries";
 
 const WARM_MS = 60_000;
@@ -23,7 +22,6 @@ export const warmSettings = (queryClient: QueryClient) =>
     queryClient.prefetchQuery({ ...fullOrganizationQuery, staleTime: WARM_MS }),
     queryClient.prefetchQuery({ ...mailboxesQuery, staleTime: WARM_MS }),
     queryClient.prefetchQuery({ ...senderRulesQuery, staleTime: WARM_MS }),
-    queryClient.prefetchQuery({ ...sendingHealthQuery, staleTime: WARM_MS }),
     queryClient.prefetchQuery({ ...billingQuery, staleTime: WARM_MS }),
     queryClient.prefetchQuery({
       ...schedulingPreferencesQuery,

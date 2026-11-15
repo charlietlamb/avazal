@@ -53,7 +53,7 @@ test("a link hook that rejects after the callback redirects with its code", asyn
   });
   expect(rejected.status).toBe(302);
   expect(rejected.headers.get("location")).toBe(
-    "/settings/sending-health?error=wrong_account"
+    "/settings/mailboxes?error=wrong_account"
   );
   expect(unknown.headers.get("location")).toBe(
     "/settings/mailboxes?error=mailbox_not_created"
@@ -66,7 +66,7 @@ test("a refused consent returns to the error page the link asked for", async () 
   );
   const unreachable = { handler: () => Promise.reject(new Error("unused")) };
   const permissions = await handleAuth(refused, unreachable, async (state) =>
-    state === "abc" ? "/settings/sending-health" : undefined
+    state === "abc" ? "/settings/mailboxes" : undefined
   );
   const unknown = await handleAuth(
     refused,
@@ -76,7 +76,7 @@ test("a refused consent returns to the error page the link asked for", async () 
     async () => undefined
   );
   expect(permissions.headers.get("location")).toBe(
-    "/settings/sending-health?error=access_denied"
+    "/settings/mailboxes?error=access_denied"
   );
   expect(unknown.headers.get("location")).toBe(
     "http://127.0.0.1:3003/api/auth/error?error=access_denied"

@@ -21,13 +21,6 @@ import {
 import { AttachmentsTooLarge, InvalidAttachment } from "../content/attachment";
 import { InvalidSendTime, SendAccepted, SendOptions } from "../sending/outbox";
 import { ComposeSenders, InvalidSender } from "../sending/send-as";
-import {
-  AttachmentBlocked,
-  RecipientSuppressed,
-  SenderAuthFailing,
-  SendLimitReached,
-  SendNeedsConfirmation,
-} from "../sending/send-errors";
 import { InvalidRecipients } from "./drafts";
 
 export class NoMailbox extends Schema.TaggedError<NoMailbox>()(
@@ -101,11 +94,6 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .setPath(ComposePath)
       .setPayload(SendOptions)
       .addSuccess(SendAccepted, { status: 202 })
-      .addError(RecipientSuppressed)
-      .addError(SenderAuthFailing)
-      .addError(SendLimitReached)
-      .addError(AttachmentBlocked)
-      .addError(SendNeedsConfirmation)
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.Conflict)
       .addError(InvalidRecipients)

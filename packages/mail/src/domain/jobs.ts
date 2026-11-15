@@ -23,11 +23,7 @@ export const MailJob = Schema.Union(
   Schema.TaggedStruct("RenewWatch", { accountId: MailAccountId }),
   Schema.TaggedStruct("PushChanges", { accountId: MailAccountId }),
   Schema.TaggedStruct("RenewWatches", {}),
-  Schema.TaggedStruct("SweepStale", {}),
-  Schema.TaggedStruct("CheckSendingDomains", {
-    accountId: Schema.optional(MailAccountId),
-  }),
-  Schema.TaggedStruct("PullPostmaster", {})
+  Schema.TaggedStruct("SweepStale", {})
 );
 
 const SCHEDULE_GROUP = "schedules";
@@ -57,8 +53,6 @@ const windowOf = (job: MailJob): DedupWindow => {
       return job.pageToken === undefined ? "minute" : "content";
     case "RenewWatches":
     case "SweepStale":
-    case "CheckSendingDomains":
-    case "PullPostmaster":
       return "minute";
     case "RenewWatch":
     case "PushChanges":

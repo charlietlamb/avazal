@@ -20,7 +20,6 @@ const message = (
   text: id,
   html: null,
   fromOwner,
-  deliveryFailures: [],
   attachments: [],
 });
 

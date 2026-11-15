@@ -57,7 +57,6 @@ const newIds = (headers: readonly ProviderMessage[]) =>
 
 interface StoredMessage {
   readonly autoSubmitted: boolean;
-  readonly deliveryReport: boolean;
   readonly id: string;
   readonly internalDate: Date;
   readonly labels: readonly string[];
@@ -71,7 +70,6 @@ const newestFirst = (left: StoredMessage, right: StoredMessage) =>
 const latestOf = (messages: readonly StoredMessage[]) =>
   [...messages].sort(
     (left, right) =>
-      Number(left.deliveryReport) - Number(right.deliveryReport) ||
       Number(left.autoSubmitted) - Number(right.autoSubmitted) ||
       newestFirst(left, right)
   )[0];
@@ -81,7 +79,7 @@ const expectedFacts = (messages: readonly StoredMessage[]) => {
     message.labels.includes(label);
   const sent = messages.filter((message) => !has("DRAFT")(message));
   const inbound = sent
-    .filter((message) => !(has("SENT")(message) || message.deliveryReport))
+    .filter((message) => !has("SENT")(message))
     .sort(newestFirst);
   return {
     inInbox: messages.some(has("INBOX")),
@@ -115,7 +113,6 @@ const factsConsistent = Effect.gen(function* () {
           labels: mailMessage.providerLabels,
           internalDate: mailMessage.internalDate,
           autoSubmitted: mailMessage.autoSubmitted,
-          deliveryReport: mailMessage.deliveryReport,
         })
         .from(mailMessage)
         .where(eq(mailMessage.accountId, accountId)),
@@ -199,22 +196,6 @@ it.layer(Harness)("derived thread facts", (it) => {
           { hasUnread: false, inInbox: true },
           { hasUnread: false, inInbox: false },
         ]);
-
-        yield* store.storeBodies(
-          account,
-          [
-            {
-              messageId: MailMessageId.make("mmsg_b1"),
-              text: "Delivery failed",
-              html: null,
-              attachments: [],
-              deliveryReport: true,
-            },
-          ],
-          at(102)
-        );
-        const reported = yield* factsConsistent;
-        expect(reported[1]?.latestInboundMessageId).toBe("mmsg_b2");
 
         const unpushed = yield* store.unpushedChanges(accountId, 10);
         yield* store.dropChanges(account, unpushed, at(103));

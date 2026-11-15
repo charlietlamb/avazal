@@ -7,7 +7,6 @@ import type { MessageFacts } from "./facts";
 
 interface FactsMessage {
   readonly ccAddress: string;
-  readonly deliveryReport?: boolean;
   readonly fromAddress: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly id: string;
@@ -59,7 +58,6 @@ export const toMessageFacts = (source: FactsSource): MessageFacts => {
     body: bodyOf(source, message),
     headers: message.headers,
     gmailLabels: message.providerLabels,
-    deliveryReport: message.deliveryReport ?? false,
     relationship: {
       isKnownContact: source.contactThreads > 0,
       senderReplyCount: source.contactThreads,

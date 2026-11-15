@@ -7,18 +7,16 @@ import type {
 import { Attachment } from "@avazal/schema/mail/content/attachment";
 import { useMutation } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toAppError } from "@/errors/app-error";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";
-import { browserTimeZone } from "@/lib/browser-time-zone";
 import {
   missingTimes,
   offeredSlots,
 } from "@/mail/compose/meetings/proposed-slots";
 import { useReplyRecipients } from "@/mail/compose/recipients/use-reply-recipients";
 import {
-  type DraftSegment,
   emptyGapIds,
   parseDraftBody,
   type ReplyContent,
@@ -34,8 +32,7 @@ import { useDraftHandle } from "@/mail/drafts/use-draft-handle";
 import { useDraftPresence } from "@/mail/drafts/use-draft-presence";
 import { heldSendNote } from "@/mail/sending/held-send";
 import { SEND_ERRORS, SEND_FAILED } from "@/mail/sending/send-errors";
-import { useGatedSend } from "@/mail/sending/use-gated-send";
-import type { SendCheckSource } from "@/mail/sending/use-send-gate";
+import { useSend } from "@/mail/sending/use-send";
 import type { DraftEdit } from "@/mail/state/mail-state";
 import { useMailActions } from "@/mail/threads/mail-actions";
 
@@ -83,14 +80,12 @@ export function useDraftComposer({
       toastAppError(toAppError(error), () => autosave.flush()),
     save: (edit) => drafts.save(draft.id, edit),
   });
-  const watchReply = useRef<() => void>(() => undefined);
   const saveEdit = () => {
     autosave.schedule({
       body: savedBody(latest.current),
       attachments: attachments.current(),
       recipients: recipients.current(),
     });
-    watchReply.current();
   };
   const recipients = useReplyRecipients({
     initial: draft.recipients,
@@ -104,37 +99,19 @@ export function useDraftComposer({
     ...reply,
     recipients: recipients.current(),
     attachments: decodeAttachments(attachments.current()),
-    timeZone: browserTimeZone(),
   });
-  const replyCheck = (
-    current: readonly DraftSegment[]
-  ): SendCheckSource | null => {
-    const check = sendCheck(current, { draftId: draft.id, stale });
-    if (check.kind !== "ready" || recipients.current().to.length === 0) {
-      return null;
-    }
-    return replySource(replyRequest(check.reply));
-  };
-  const replySource = (reply: ReplyRequest): SendCheckSource => ({
-    key: JSON.stringify(reply),
-    request: () =>
-      Promise.resolve({ _tag: "reply", threadId: detail.thread.id, reply }),
-  });
-  const gated = useGatedSend({
+  const sending = useSend({
     failureNotice: () => SEND_FAILED,
-    initial: () => replyCheck(initial),
     meta: SEND_ERRORS,
-    prepare: (reply: ReplyRequest) =>
-      Promise.resolve({
-        source: replySource(reply),
-        deliver: async (options) => {
-          autosave.drop();
-          await drafts.send(detail.thread.id, { ...reply, ...options });
-        },
-      }),
+    deliver: async (reply: ReplyRequest, sendAt) => {
+      autosave.drop();
+      await drafts.send(detail.thread.id, {
+        ...reply,
+        ...(sendAt === undefined ? {} : { sendAt }),
+      });
+    },
   });
-  watchReply.current = () => gated.watch(replyCheck(latest.current));
-  const { send, sent } = gated;
+  const { send, sent } = sending;
 
   const submit = (sendAt: Date | undefined) => {
     const check = sendCheck(segments, { draftId: draft.id, stale });
@@ -144,15 +121,15 @@ export function useDraftComposer({
       return;
     }
     if (check.kind === "empty") {
-      gated.setNotice(NOTHING_TO_SEND);
+      sending.setNotice(NOTHING_TO_SEND);
       return;
     }
-    if (check.kind === "stale" || !gated.ready(attachments.uploading)) {
+    if (check.kind === "stale" || !sending.ready(attachments.uploading)) {
       return;
     }
     const addressed = recipients.commit();
     if (addressed.kind === "blocked") {
-      gated.setNotice(addressed.message);
+      sending.setNotice(addressed.message);
       return;
     }
     send.mutate({ payload: replyRequest(check.reply), sendAt });
@@ -202,13 +179,11 @@ export function useDraftComposer({
     note: draftNote({
       discardFailed: discard.isError,
       reason:
-        gated.notice ??
+        sending.notice ??
         (attempted ? sendBlockedReason(segments) : null) ??
         heldSendNote(draft.heldSend),
       regenerationFailed: draft.regenerationFailedAt !== null,
     }),
-    sendDialog: gated.dialog,
-    sendIssues: gated.issues,
     send,
     sent,
     surface,

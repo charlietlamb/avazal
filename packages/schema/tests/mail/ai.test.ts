@@ -169,7 +169,6 @@ describe("mail-ai schemas", () => {
           text: "Can you sign by Friday?",
           html: "<p>Can you sign by <b>Friday</b>?</p>",
           fromOwner: false,
-          deliveryFailures: [],
           attachments: [
             {
               filename: "Term sheet.pdf",

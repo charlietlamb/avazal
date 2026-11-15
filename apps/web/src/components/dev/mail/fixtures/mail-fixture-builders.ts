@@ -40,7 +40,6 @@ export const message = (
   text,
   html: null,
   fromOwner: from === OWNER,
-  deliveryFailures: [],
   attachments: [],
 });
 

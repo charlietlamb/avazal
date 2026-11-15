@@ -3,6 +3,7 @@ import {
   OrganizationSettings,
   RefreshedBrand,
 } from "@avazal/schema/organization";
+import type { Capability } from "@avazal/schema/providers/capability";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 
@@ -31,4 +32,17 @@ export const postReimport = async (mailboxId: string) => {
   await request(`/v1/mail/mailboxes/${mailboxId}/reimport`, {
     method: "POST",
   });
+};
+
+export const requestPermission = async (
+  capability: Capability,
+  accountId?: string
+) => {
+  await request(
+    "/v1/mail/permissions",
+    jsonBody("POST", {
+      capability,
+      ...(accountId === undefined ? {} : { accountId }),
+    })
+  );
 };

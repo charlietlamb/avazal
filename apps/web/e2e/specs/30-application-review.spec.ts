@@ -37,7 +37,6 @@ const screens = [
     "drafts",
     "labels",
     "scheduling",
-    "sending-health",
     "members",
     "organization",
     "billing",

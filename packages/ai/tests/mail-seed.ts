@@ -93,7 +93,6 @@ export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
           messageId,
           text: delivery.text,
           html: null,
-          deliveryReport: false,
           attachments: [],
         },
       ],

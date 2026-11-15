@@ -2,7 +2,6 @@ import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import {
   AccessPending,
   NoOrganization,
-  PermissionRequired,
   RateLimited,
   ReconnectRequired,
   ServerError,
@@ -19,16 +18,8 @@ import {
   AttachmentsTooLarge,
   InvalidAttachment,
 } from "@avazal/schema/mail/content/attachment";
-import { SendBlock } from "@avazal/schema/mail/sending/deliverability";
 import { InvalidSendTime } from "@avazal/schema/mail/sending/outbox";
 import { InvalidSender } from "@avazal/schema/mail/sending/send-as";
-import {
-  AttachmentBlocked,
-  RecipientSuppressed,
-  SenderAuthFailing,
-  SendLimitReached,
-  SendNeedsConfirmation,
-} from "@avazal/schema/mail/sending/send-errors";
 import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { Option, Schema } from "effect";
 import { fromStatus, type Received } from "@/errors/app-error-status";
@@ -73,16 +64,7 @@ export const AppError = Schema.Union(
   plain("LabelNameTaken"),
   plain("DomainIneligible"),
   plain("DomainTaken"),
-  plain("RecipientSuppressed"),
-  plain("SenderAuthFailing"),
-  plain("SendLimitReached"),
-  plain("AttachmentBlocked"),
-  plain("PermissionRequired"),
   plain("ChatRejected"),
-  Schema.TaggedStruct("SendNeedsConfirmation", {
-    ...Context,
-    blocks: Schema.Array(SendBlock),
-  }),
   Schema.TaggedStruct("Unknown", {
     ...Context,
     serverTag: Schema.NullOr(Schema.String),
@@ -114,12 +96,6 @@ const decodeKnown = Schema.decodeUnknownOption(
     LabelNameTaken,
     DomainIneligible,
     DomainTaken,
-    RecipientSuppressed,
-    SenderAuthFailing,
-    SendLimitReached,
-    AttachmentBlocked,
-    PermissionRequired,
-    SendNeedsConfirmation,
     ChatRejected,
     HttpApiDecodeError
   )
@@ -149,12 +125,6 @@ const fromKnown = (body: KnownBody, received: Received): AppError => {
       return { _tag: "InvalidRecipients", ...received, invalid: body.invalid };
     case "ChatRejected":
       return { _tag: "ChatRejected", ...received, message: body.reason };
-    case "SendNeedsConfirmation":
-      return {
-        _tag: "SendNeedsConfirmation",
-        ...received,
-        blocks: body.blocks,
-      };
     default:
       return { _tag: body._tag, ...received };
   }

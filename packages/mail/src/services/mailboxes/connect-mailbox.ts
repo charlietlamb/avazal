@@ -72,13 +72,6 @@ export const ConnectMailboxLive = Layer.effect(
         "backfill enqueue failed"
       ).pipe(Effect.annotateLogs({ accountId }));
 
-    const checkSendingDomain = (accountId: MailAccountId) =>
-      enqueueBestEffort(
-        jobs,
-        { _tag: "CheckSendingDomains", accountId },
-        "sending domain check enqueue failed"
-      ).pipe(Effect.annotateLogs({ accountId }));
-
     const onAccountLinked = (
       account: LinkedAccount,
       organization: LinkOrganization
@@ -116,7 +109,6 @@ export const ConnectMailboxLive = Layer.effect(
         }
         yield* PubSub.publish(reconnects, created);
         yield* backfill(created);
-        yield* checkSendingDomain(created);
         return created;
       }).pipe(
         Effect.withSpan("ConnectMailbox.onAccountLinked"),
