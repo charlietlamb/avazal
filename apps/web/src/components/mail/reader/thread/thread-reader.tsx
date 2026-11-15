@@ -4,7 +4,6 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { offeredDay } from "@/calendar/events/offer-blocks";
 import { localToday, mentionedDay } from "@/calendar/layout/calendar-layout";
 import { ThreadDayPane } from "@/calendar/layout/thread-day-pane";
-import { RescueNotice } from "@/components/mail/labels/rescue-notice";
 import { ReaderBackRow } from "@/components/mail/reader/reader-back-row";
 import { ReaderFooter } from "@/components/mail/reader/reader-footer";
 import { ReaderFrame } from "@/components/mail/reader/reader-frame";
@@ -46,7 +45,6 @@ export function ThreadReader({
 }) {
   const owner = { email: ownerEmail };
   const { view } = useMailRoute();
-  const rescue = isInFolder(view, "rescue");
   const { drafts } = useMailActions();
   const editor = useDraftEditor();
   const sends = useTrackedSends();
@@ -107,11 +105,6 @@ export function ThreadReader({
       key={detail.thread.id}
     >
       <ReaderBackRow label={backLabel} position={position} />
-      {rescue ? (
-        <div className="mb-5">
-          <RescueNotice detail={detail} />
-        </div>
-      ) : null}
       <ReaderSubject
         source={
           <GmailSourceMark
@@ -135,7 +128,7 @@ export function ThreadReader({
               draftId={detail.draft.id}
             />
           ) : null}
-          <ThreadFooter detail={detail} now={now} owner={owner} />
+          <ThreadFooter detail={detail} now={now} />
         </div>
       )}
     </ReaderFrame>

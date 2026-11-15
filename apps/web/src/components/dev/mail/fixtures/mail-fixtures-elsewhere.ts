@@ -6,59 +6,14 @@ import {
   thread,
 } from "@/components/dev/mail/fixtures/mail-fixture-builders";
 import { sentDraft } from "@/components/dev/mail/fixtures/mail-fixture-drafts";
-import {
-  CUSTOMERS_ID,
-  INVESTORS_ID,
-} from "@/components/dev/settings/label-fixtures";
 
 const TOM = "Tom Becker <tom@quantly.io>";
-const JAMES = "James Wu <james@ridgeline.vc>";
 const STRIPE = "Stripe <notifications@stripe.com>";
 const LINEAR = "Linear <digest@linear.app>";
 const VERCEL = "Vercel <notifications@vercel.com>";
 const LENNY = "Lenny's Newsletter <lenny@substack.com>";
 const ALEX = "Alex Rivera <alex@gmail.com>";
 const CONF = "SaaStr Events <events@saastr.com>";
-
-export const WAITING = [
-  thread("mthr_tom", {
-    from: TOM,
-    labels: [CUSTOMERS_ID],
-    subject: "Re: Usage-based pricing questions",
-    tab: "waiting",
-    waiting: { since: at(16, 9, 0), typicalReplyHours: 20 },
-    draft: sentDraft("tom", TOM),
-    messages: [
-      message("mmsg_tom_1", {
-        from: TOM,
-        to: OWNER,
-        sentAt: at(14, 16, 0),
-        text: MAIL_TEXT.meteredQuestion,
-      }),
-      message("mmsg_tom_2", {
-        from: OWNER,
-        to: TOM,
-        sentAt: at(16, 9, 0),
-        text: MAIL_TEXT.meteredAnswer,
-      }),
-    ],
-  }),
-  thread("mthr_james", {
-    from: JAMES,
-    labels: [INVESTORS_ID],
-    subject: MAIL_SUBJECTS.dataRoom,
-    tab: "waiting",
-    waiting: { since: at(15, 11, 0), typicalReplyHours: null },
-    messages: [
-      message("mmsg_james_1", {
-        from: OWNER,
-        to: JAMES,
-        sentAt: at(15, 11, 0),
-        text: "Hi James, here's the data room link. Let me know if anything is missing.",
-      }),
-    ],
-  }),
-];
 
 export const UPDATES = [
   thread("mthr_stripe", {
@@ -91,7 +46,6 @@ export const UPDATES = [
     from: VERCEL,
     subject: MAIL_SUBJECTS.vercelDeploy,
     tab: "updates",
-    override: { _tag: "Move", tab: "updates" },
     messages: [
       message("mmsg_vercel_1", {
         from: VERCEL,
@@ -117,6 +71,26 @@ export const UPDATES = [
 ];
 
 export const OTHER = [
+  thread("mthr_tom", {
+    from: TOM,
+    subject: "Re: Usage-based pricing questions",
+    tab: "other",
+    draft: sentDraft("tom", TOM),
+    messages: [
+      message("mmsg_tom_1", {
+        from: TOM,
+        to: OWNER,
+        sentAt: at(14, 16, 0),
+        text: MAIL_TEXT.meteredQuestion,
+      }),
+      message("mmsg_tom_2", {
+        from: OWNER,
+        to: TOM,
+        sentAt: at(16, 9, 0),
+        text: MAIL_TEXT.meteredAnswer,
+      }),
+    ],
+  }),
   thread("mthr_alex", {
     from: ALEX,
     subject: "Coffee when you're in SF?",

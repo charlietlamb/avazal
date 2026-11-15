@@ -23,11 +23,7 @@ import { NO_EDITS } from "@/components/dev/mail/fixtures/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail/fixtures/mail-fixtures";
 import { seedQuery } from "@/components/dev/mail/seed-query";
 import { browserTimeZone } from "@/lib/browser-time-zone";
-import {
-  inboxQuery,
-  labelsQuery,
-  scheduledQuery,
-} from "@/mail/data/mail-queries";
+import { inboxQuery, scheduledQuery } from "@/mail/data/mail-queries";
 import { schedulingPreferencesQuery } from "@/settings/api/settings-queries";
 
 const NEEDS_REPLY = { tab: "needs_reply" } as const;
@@ -142,7 +138,6 @@ export function useFixtureSidebarData() {
     );
     for (const key of [
       CALENDAR_KEY,
-      labelsQuery().queryKey,
       scheduledQuery().queryKey,
       schedulingPreferencesQuery.queryKey,
     ]) {

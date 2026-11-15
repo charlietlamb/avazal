@@ -70,7 +70,6 @@ const KEYMAP = {
     when: (context) => idle(context) && !context.threadOpen,
   },
   "go.inbox": { group: "Navigate", when: idle },
-  "go.waiting": { group: "Navigate", when: idle },
   "go.updates": { group: "Navigate", when: idle },
   "go.other": { group: "Navigate", when: idle },
   "go.drafts": { group: "Navigate", when: idle },

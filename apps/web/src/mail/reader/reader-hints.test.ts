@@ -26,11 +26,8 @@ const read = (mode: ReaderMode) => {
 const BROWSE = ["k j Previous / next", "escape Back"];
 
 describe("footerHints", () => {
-  test("a waiting thread offers Done and Reply, even with a follow-up draft", () => {
-    expect(read(thread({ tab: "waiting", draft: "ready" }))).toEqual([
-      ["e Done", "r Reply"],
-      BROWSE,
-    ]);
+  test("a thread without a draft offers Done and Reply", () => {
+    expect(read(thread({}))).toEqual([["e Done", "r Reply"], BROWSE]);
   });
 
   test("a draft with gaps in Drafts offers Fill gap and Discard", () => {
@@ -70,7 +67,7 @@ describe("footerHints", () => {
 
   test("loading, error, scheduled and compose", () => {
     expect([
-      read({ kind: "loading", tab: "waiting" }),
+      read({ kind: "loading", tab: "needs_reply" }),
       read({ kind: "error" }),
       read({ kind: "scheduled" }),
       read({ kind: "compose" }),

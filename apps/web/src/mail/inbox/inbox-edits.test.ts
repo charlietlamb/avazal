@@ -21,12 +21,11 @@ const rowOf = (page: InboxPage, threadId: string) =>
   page.threads.find((thread) => thread.id === threadId) ?? null;
 
 const needsReply = pageFor({ tab: "needs_reply" });
-const waiting = pageFor({ tab: "waiting" });
+const updates = pageFor({ tab: "updates" });
 
 const summary = (page: InboxPage) => ({
   subjects: page.threads.map((thread) => thread.subject),
   counts: page.counts,
-  labelCounts: Object.entries(page.labelCounts),
   drafts: page.drafts,
 });
 
@@ -42,26 +41,21 @@ describe("withoutThread", () => {
         "Renewal pricing for 2027",
         "Can we move our onboarding?",
       ],
-      counts: { needs_reply: 5, waiting: 2, updates: 4, other: 2 },
-      labelCounts: [
-        ["slbl_investors", 1],
-        ["slbl_customers", 4],
-        ["slbl_intros", 1],
-      ],
+      counts: { needs_reply: 5, updates: 4, other: 3 },
       drafts: 3,
     });
   });
 
   test("updates the counts on pages of other tabs that do not list the thread", () => {
     const row = rowOf(needsReply, needsReply.threads[0]?.id ?? "");
-    expect(row && summary(withoutThread(waiting, row))).toEqual({
-      subjects: ["Re: Usage-based pricing questions", "Data room access"],
-      counts: { needs_reply: 5, waiting: 2, updates: 4, other: 2 },
-      labelCounts: [
-        ["slbl_investors", 1],
-        ["slbl_customers", 4],
-        ["slbl_intros", 1],
+    expect(row && summary(withoutThread(updates, row))).toEqual({
+      subjects: [
+        "Payout of $18,420.00 is on the way",
+        "Weekly digest for Avazal",
+        "Deployment ready for avazal",
+        "How the best teams run pricing",
       ],
+      counts: { needs_reply: 5, updates: 4, other: 3 },
       drafts: 3,
     });
   });
@@ -70,36 +64,22 @@ describe("withoutThread", () => {
 const unreadSummary = (page: InboxPage) => ({
   unread: page.threads.filter((thread) => thread.unread).map(({ id }) => id),
   unreadCounts: page.unreadCounts,
-  labelUnreadCounts: Object.entries(page.labelUnreadCounts),
 });
 
 describe("read state edits", () => {
   const unreadRow = needsReply.threads.find((thread) => thread.unread);
 
   test("marking read clears the dot and drops the unread counts", () => {
-    expect(unreadRow && [unreadRow.id, ...unreadRow.labels]).toEqual([
-      "mthr_maya",
-      "slbl_investors",
-    ]);
+    expect(unreadRow?.id).toBe("mthr_maya");
     expect(unreadSummary(needsReply)).toEqual({
       unread: ["mthr_maya", "mthr_daniel", "mthr_priya", "mthr_omar"],
-      unreadCounts: { needs_reply: 4, waiting: 0, updates: 0, other: 1 },
-      labelUnreadCounts: [
-        ["slbl_investors", 1],
-        ["slbl_customers", 2],
-        ["slbl_intros", 1],
-      ],
+      unreadCounts: { needs_reply: 4, updates: 0, other: 1 },
     });
     expect(
       unreadRow && unreadSummary(PAGE_EDITS.markRead(needsReply, unreadRow))
     ).toEqual({
       unread: ["mthr_daniel", "mthr_priya", "mthr_omar"],
-      unreadCounts: { needs_reply: 3, waiting: 0, updates: 0, other: 1 },
-      labelUnreadCounts: [
-        ["slbl_investors", 0],
-        ["slbl_customers", 2],
-        ["slbl_intros", 1],
-      ],
+      unreadCounts: { needs_reply: 3, updates: 0, other: 1 },
     });
   });
 

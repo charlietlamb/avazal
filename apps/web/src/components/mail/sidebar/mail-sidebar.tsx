@@ -2,7 +2,6 @@ import { KbdKeys } from "@avazal/ui/components/kbd";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
-import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { CONNECTABLE } from "@/chat/connect/provider-display";
 import {
@@ -97,17 +96,6 @@ export const MailSidebar = memo(function MailSidebar({
               >
                 Scheduled
               </MailNavItem>
-              {page?.rescue ? (
-                <MailNavItem
-                  active={active === "rescue"}
-                  count={page.rescue}
-                  design="nav-rescue"
-                  go={{ folder: "rescue" }}
-                  icon={<ShieldCheckIcon weight="fill" />}
-                >
-                  Possibly not spam
-                </MailNavItem>
-              ) : null}
             </SidebarMenu>
             {page === null ? null : (
               <>

@@ -18,7 +18,6 @@ const row = (
   lastMessageAt: new Date(at),
   messageCount: 1,
   tab: "needs_reply",
-  labels: [],
 });
 
 const THREADS = [

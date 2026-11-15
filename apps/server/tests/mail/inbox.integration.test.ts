@@ -88,33 +88,6 @@ it.live(ApiHarness, 60_000)("inbox threads", (it) => {
       expect(details.status).toBe(200);
       expect(details.body).toEqual([detail.body]);
       expect(tooMany.status).toBe(400);
-      const foreignAccount = yield* call(
-        "/v1/mail/senders/grace@example.com/override",
-        {
-          method: "PUT",
-          body: JSON.stringify({
-            accountId: "macc_someone_else",
-            override: { _tag: "SkipInbox" },
-          }),
-        }
-      );
-      const skipped = yield* call(
-        "/v1/mail/senders/Grace@Example.com/override",
-        {
-          method: "PUT",
-          body: JSON.stringify({ accountId, override: { _tag: "SkipInbox" } }),
-        }
-      );
-      const afterSkip = yield* call("/v1/mail/threads?tab=other");
-      const skippedDetail = yield* call(`/v1/mail/threads/${newerId}`);
-      const cleared = yield* call(
-        "/v1/mail/senders/grace@example.com/override",
-        {
-          method: "PUT",
-          body: JSON.stringify({ accountId, override: null }),
-        }
-      );
-      const afterClear = yield* call("/v1/mail/threads?tab=other");
 
       expect(
         inbox.body.mailboxes.map(
@@ -166,28 +139,15 @@ it.live(ApiHarness, 60_000)("inbox threads", (it) => {
           unread: true,
           tab: "other",
         },
-        {
-          subject: "Only sent",
-          from: "lin@example.com",
-          fromEmail: "lin@example.com",
-          unread: false,
-          tab: "other",
-        },
       ]);
       expect(inbox.body.counts).toEqual({
         needs_reply: 0,
-        waiting: 0,
         updates: 0,
-        other: 3,
+        other: 2,
       });
       expect(needsReply.body.threads).toEqual([]);
       expect(anonymous).toBe(401);
       expect(detail.status).toBe(200);
-      expect(detail.body.sender).toEqual({
-        email: "grace@example.com",
-        override: null,
-        labelOverrides: [],
-      });
       expect(
         detail.body.messages.map(
           ({ from, fromEmail, text, fromOwner }: Record<string, unknown>) => ({
@@ -206,18 +166,6 @@ it.live(ApiHarness, 60_000)("inbox threads", (it) => {
         },
       ]);
       expect(missing.status).toBe(404);
-      expect(foreignAccount.status).toBe(404);
-      expect(skipped.status).toBe(204);
-      expect(
-        afterSkip.body.threads.map(
-          ({ subject }: { subject: string }) => subject
-        )
-      ).toEqual(["Older", "Only sent"]);
-      expect(afterSkip.body.counts.other).toBe(2);
-      expect(skippedDetail.body.sender.override).toEqual({ _tag: "SkipInbox" });
-      expect(skippedDetail.body.thread.tab).toBe("updates");
-      expect(cleared.status).toBe(204);
-      expect(afterClear.body.counts.other).toBe(3);
     }).pipe(Effect.scoped)
   );
 });

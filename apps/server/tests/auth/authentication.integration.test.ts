@@ -203,16 +203,14 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
           [
             "/v1/org/settings",
             "/v1/mail/mailboxes",
-            "/v1/mail/senders",
             "/v1/mail/settings/ai",
-            "/v1/mail/labels",
             "/v1/org/settings",
           ].map((path) => Effect.map(call(path), (reply) => reply.status)),
           { concurrency: "unbounded" }
         );
         const memberships = yield* organizationsOf(id);
 
-        expect(statuses).toEqual([200, 200, 200, 200, 200, 200]);
+        expect(statuses).toEqual([200, 200, 200, 200]);
         expect(memberships.map(({ role }) => role)).toEqual(["owner"]);
       }).pipe(Effect.scoped)
   );

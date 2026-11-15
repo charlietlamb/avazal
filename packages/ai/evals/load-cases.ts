@@ -11,11 +11,10 @@ const CLASSIFY_FILES = [
   "person-no-reply.json",
   "automated.json",
   "hard.json",
-  "labels.json",
   "injection.json",
 ] as const;
 
-export const readJson = (path: string) =>
+const readJson = (path: string) =>
   Effect.promise(() => readFile(path, "utf8")).pipe(
     Effect.map((text) => JSON.parse(text) as unknown)
   );

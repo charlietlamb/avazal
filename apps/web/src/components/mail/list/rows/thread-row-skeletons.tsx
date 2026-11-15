@@ -12,15 +12,11 @@ const GROUPS: readonly ListHeading[] = [
     kind: "heading",
     id: "placeholder-today",
     label: "Today",
-    note: null,
-    tone: "plain",
   },
   {
     kind: "heading",
     id: "placeholder-yesterday",
     label: "Yesterday",
-    note: null,
-    tone: "plain",
   },
 ];
 
@@ -37,7 +33,7 @@ export function ThreadRowSkeletons({ view }: { readonly view: MailView }) {
           groupIndex * GROUP_SIZE,
           (groupIndex + 1) * GROUP_SIZE
         ).map((thread) => (
-          <PlaceholderThreadRow key={thread.id} thread={thread} view={view} />
+          <PlaceholderThreadRow key={thread.id} thread={thread} />
         )),
       ])}
     </List.Skeleton>

@@ -4,17 +4,17 @@ import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
 import { ReadyMessagesLive } from "../../src/services/outbox/ready-messages-live";
 import {
+  ClassifyHarness,
   classify,
   jev,
-  LabelHarness,
   scriptJev,
-} from "../labels/label-harness";
+} from "../classification/classify-harness";
 import { classificationOf, deliver, seedAccount } from "../mail-seed";
 import { drainLane } from "./ai-jobs";
 
 const DAY_MINUTES = 24 * 60;
 
-const Harness = ReadyMessagesLive.pipe(Layer.provideMerge(LabelHarness));
+const Harness = ReadyMessagesLive.pipe(Layer.provideMerge(ClassifyHarness));
 
 it.live(Harness, 60_000)("ready sweep", (it) => {
   it.effect(

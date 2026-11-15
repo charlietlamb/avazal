@@ -60,13 +60,11 @@ const importInbound = (
 
 const PHASE_FILTERS: Record<BackfillPhase, Partial<PageRequest>> = {
   headers: {},
-  spam: { folder: "spam", includeSpamTrash: true },
   sentBodies: { folder: "sent" },
 };
 
 const NEXT_PHASE: Record<BackfillPhase, BackfillPhase | undefined> = {
-  headers: "spam",
-  spam: "sentBodies",
+  headers: "sentBodies",
   sentBodies: undefined,
 };
 

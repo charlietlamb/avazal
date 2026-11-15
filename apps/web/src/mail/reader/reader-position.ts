@@ -24,9 +24,9 @@ export const readerPosition = ({
   readonly view: MailView;
 }): ReaderPosition | null => {
   const rows = isScheduledView(view)
-    ? orderedRows(view, [], [], sends)
-    : orderedRows(view, threads, drafts, []);
-  const ids = listItems(view, rows, now).flatMap((item) =>
+    ? orderedRows([], [], sends)
+    : orderedRows(threads, drafts, []);
+  const ids = listItems(rows, now).flatMap((item) =>
     item.kind === "heading" ? [] : [item.id]
   );
   const at = id === null ? -1 : ids.indexOf(id);

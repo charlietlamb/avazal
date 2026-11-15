@@ -1,4 +1,4 @@
-import { SenderOverride, StoredTab } from "@avazal/schema/mail/ai";
+import { Tab } from "@avazal/schema/mail/ai";
 import { Schema } from "effect";
 import { MessageFacts } from "../src/domain/facts/facts";
 
@@ -7,21 +7,13 @@ export const ClassifyCategory = Schema.Literal(
   "person_no_reply",
   "automated",
   "hard",
-  "label",
   "injection"
 );
 export type ClassifyCategory = typeof ClassifyCategory.Type;
 
-export const EvalLabel = Schema.Struct({
-  name: Schema.String,
-  description: Schema.String,
-});
-export type EvalLabel = typeof EvalLabel.Type;
-
 const ClassifyExpectation = Schema.Struct({
-  tab: StoredTab,
+  tab: Tab,
   personWritten: Schema.Boolean,
-  labels: Schema.optional(Schema.Array(Schema.String)),
 });
 
 export const ClassifyCase = Schema.Struct({
@@ -29,7 +21,6 @@ export const ClassifyCase = Schema.Struct({
   category: ClassifyCategory,
   rationale: Schema.String,
   input: MessageFacts,
-  override: Schema.optional(SenderOverride),
   expected: ClassifyExpectation,
   cleanOf: Schema.optional(Schema.String),
 });

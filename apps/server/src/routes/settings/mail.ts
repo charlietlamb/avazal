@@ -17,11 +17,6 @@ export const MailSettingsApiLive = HttpApiBuilder.group(
             Effect.withSpan("MailSettingsApi.mailboxes")
           )
         )
-        .handle("senders", () =>
-          Effect.flatMap(CurrentMember, settings.senders).pipe(
-            Effect.withSpan("MailSettingsApi.senders")
-          )
-        )
         .handle("requestPermission", ({ payload }) =>
           Effect.gen(function* () {
             const requested = yield* settings.requestPermission(

@@ -10,12 +10,7 @@ export const ThreadTab = Schema.Struct({
 });
 export type ThreadTab = typeof ThreadTab.Type;
 
-export const Section = Schema.Literal(
-  "drafts",
-  "scheduled",
-  "rescue",
-  "calendar"
-);
+export const Section = Schema.Literal("drafts", "scheduled", "calendar");
 export type Section = typeof Section.Type;
 
 export const SectionTab = Schema.Struct({

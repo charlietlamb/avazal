@@ -37,8 +37,8 @@ export function MailScreen({ actions, children, ...frame }: MailScreenProps) {
   const threads = page?.threads ?? [];
   const entries = rowEntries(
     isScheduledView(view)
-      ? orderedRows(view, [], [], scheduled ?? [])
-      : orderedRows(view, threads, composeDrafts, [])
+      ? orderedRows([], [], scheduled ?? [])
+      : orderedRows(threads, composeDrafts, [])
   );
   const openRow =
     threads.find((row) => row.id === threadId) ?? detail?.thread ?? null;
@@ -63,7 +63,6 @@ export function MailScreen({ actions, children, ...frame }: MailScreenProps) {
             <MailCommandSource
               detail={detail}
               entries={entries}
-              labels={page?.labels ?? []}
               threads={threads}
             />
             {children}

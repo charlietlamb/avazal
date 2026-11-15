@@ -1,5 +1,4 @@
 import type {
-  SmartLabelId,
   ThreadDetail,
   ThreadDraft,
   ThreadDraftSummary,
@@ -56,14 +55,10 @@ export const draftSummaryField = (
 interface ThreadInput {
   readonly draft?: ThreadDraft | null;
   readonly from: string;
-  readonly labelOverrides?: ThreadDetail["sender"]["labelOverrides"];
-  readonly labels?: readonly SmartLabelId[];
   readonly messages: readonly ThreadMessage[];
-  readonly override?: ThreadDetail["sender"]["override"];
   readonly subject: string;
   readonly tab: ThreadRow["tab"];
   readonly unread?: boolean;
-  readonly waiting?: ThreadRow["waiting"];
 }
 
 const snippetOf = (messages: readonly ThreadMessage[]) =>
@@ -71,18 +66,7 @@ const snippetOf = (messages: readonly ThreadMessage[]) =>
 
 export const thread = (
   id: string,
-  {
-    draft = null,
-    from,
-    labels = [],
-    messages,
-    override = null,
-    labelOverrides = [],
-    subject,
-    tab,
-    unread = false,
-    waiting,
-  }: ThreadInput
+  { draft = null, from, messages, subject, tab, unread = false }: ThreadInput
 ): ThreadDetail => ({
   thread: {
     id,
@@ -95,11 +79,8 @@ export const thread = (
     lastMessageAt: messages.at(-1)?.sentAt ?? FIXTURE_NOW,
     messageCount: messages.length,
     tab,
-    labels,
-    ...(waiting ? { waiting } : {}),
     ...draftSummaryField(draft),
   },
-  sender: { email: emailOf(from), override, labelOverrides },
   messages,
   draft,
 });

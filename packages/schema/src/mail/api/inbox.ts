@@ -9,9 +9,6 @@ import { Authentication } from "../../principal";
 import {
   Folder,
   InboxTab,
-  SenderOverrideRequest,
-  SmartLabel,
-  SmartLabelId,
   TabCounts,
   ThreadActionRequest,
   ThreadDetail,
@@ -40,14 +37,7 @@ export const InboxPage = Schema.Struct({
   threads: Schema.Array(ThreadRow),
   counts: TabCounts,
   unreadCounts: TabCounts,
-  labels: Schema.Array(SmartLabel),
-  labelCounts: Schema.Record({ key: SmartLabelId, value: Schema.Number }),
-  labelUnreadCounts: Schema.Record({
-    key: SmartLabelId,
-    value: Schema.Number,
-  }),
   drafts: Schema.Number,
-  rescue: Schema.Number,
 });
 export type InboxPage = typeof InboxPage.Type;
 
@@ -68,7 +58,6 @@ export class InboxApi extends HttpApiGroup.make("inbox")
       .setUrlParams(
         Schema.Struct({
           tab: Schema.optionalWith(InboxTab, { default: () => "all" }),
-          label: Schema.optional(SmartLabelId),
           folder: Schema.optional(Folder),
           limit: Schema.optionalWith(
             Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
@@ -105,13 +94,6 @@ export class InboxApi extends HttpApiGroup.make("inbox")
     HttpApiEndpoint.post("act", "/v1/mail/threads/:threadId/actions")
       .setPath(Schema.Struct({ threadId: Schema.String }))
       .setPayload(ThreadActionRequest)
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(HttpApiError.NotFound)
-  )
-  .add(
-    HttpApiEndpoint.put("senderOverride", "/v1/mail/senders/:email/override")
-      .setPath(Schema.Struct({ email: Schema.String }))
-      .setPayload(SenderOverrideRequest)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
   )

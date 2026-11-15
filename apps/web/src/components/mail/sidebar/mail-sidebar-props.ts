@@ -3,7 +3,6 @@ import type { SidebarUserInfo } from "@/components/shell/account/account-menu-it
 import { inboxUnread } from "@/mail/inbox/inbox-unread";
 import {
   isInFolder,
-  isLabelView,
   isScheduledView,
   isTabView,
   type MailView,
@@ -16,13 +15,13 @@ export interface MailSidebarProps {
   readonly view: MailView | null;
 }
 
-type ActiveItem = "none" | "mail" | "inbox" | "drafts" | "scheduled" | "rescue";
+type ActiveItem = "none" | "mail" | "inbox" | "drafts" | "scheduled";
 
 export const activeItem = (view: MailView | null): ActiveItem => {
   if (view === null) {
     return "none";
   }
-  if (isTabView(view) || isLabelView(view)) {
+  if (isTabView(view)) {
     return "inbox";
   }
   if (isInFolder(view, "drafts")) {
@@ -31,7 +30,7 @@ export const activeItem = (view: MailView | null): ActiveItem => {
   if (isScheduledView(view)) {
     return "scheduled";
   }
-  return isInFolder(view, "rescue") ? "rescue" : "mail";
+  return "mail";
 };
 
 const sidebarKey = ({ now, page, view }: MailSidebarProps) =>
@@ -41,7 +40,6 @@ const sidebarKey = ({ now, page, view }: MailSidebarProps) =>
     page?.counts.needs_reply,
     inboxUnread(page),
     page?.drafts,
-    page?.rescue,
   ]);
 
 export const sameSidebarProps = (

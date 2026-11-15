@@ -1,4 +1,4 @@
-import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail/ai";
+import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
 import type { FixtureState } from "@/components/dev/dev-states";
 import {
@@ -16,11 +16,9 @@ import { DRAFTING } from "@/components/dev/mail/fixtures/mail-fixtures-drafting"
 import {
   OTHER,
   UPDATES,
-  WAITING,
 } from "@/components/dev/mail/fixtures/mail-fixtures-elsewhere";
 import { NEEDS_REPLY } from "@/components/dev/mail/fixtures/mail-fixtures-needs-reply";
 import { STRESS } from "@/components/dev/mail/fixtures/mail-fixtures-stress";
-import { FIXTURE_LABELS } from "@/components/dev/settings/label-fixtures";
 import type { InboxState, ThreadState } from "@/mail/state/mail-state";
 import type { MailView } from "@/mail/state/mail-view";
 
@@ -29,7 +27,6 @@ const FIXTURE_FAILURE = new TypeError("Failed to fetch");
 const DETAILS: readonly ThreadDetail[] = [
   ...NEEDS_REPLY,
   ...DRAFTING,
-  ...WAITING,
   ...UPDATES,
   ...OTHER,
 ];
@@ -48,26 +45,14 @@ export const fixtureDetails = (
 
 const listed = (edits: FixtureEdits, state: FixtureState = "default") =>
   fixtureDetails(edits, state).filter(
-    (detail) =>
-      detail.sender.override?._tag !== "SkipInbox" &&
-      !edits.archived.has(detail.thread.id)
+    (detail) => !edits.archived.has(detail.thread.id)
   );
 
 const pageFor = (
   view: MailView,
   details: readonly ThreadDetail[],
-  mailboxes: readonly InboxMailbox[],
-  labels: readonly SmartLabel[] = FIXTURE_LABELS
-) => fixturePage(view, details, { labels, mailboxes });
-
-const withoutLabel = (detail: ThreadDetail): ThreadDetail => ({
-  ...detail,
-  thread: { ...detail.thread, labels: [] },
-  sender: { ...detail.sender, labelOverrides: [] },
-});
-
-const withoutLabels = (details: readonly ThreadDetail[]) =>
-  details.map(withoutLabel);
+  mailboxes: readonly InboxMailbox[]
+) => fixturePage(view, details, { mailboxes });
 
 export const fixtureInbox = (
   state: FixtureState,
@@ -87,17 +72,6 @@ export const fixtureInbox = (
       };
     case "disconnected":
       return { status: "ready", pending: false, page: pageFor(view, [], []) };
-    case "no-labels":
-      return {
-        status: "ready",
-        pending: false,
-        page: pageFor(
-          view,
-          withoutLabels(listed(edits)),
-          [mailbox("Live")],
-          []
-        ),
-      };
     case "importing":
       return {
         status: "ready",
@@ -153,8 +127,6 @@ export const fixtureThread = (
     THREAD_MODES[state] ?? "ready",
     FIXTURE_FAILURE,
     detail,
-    edited !== undefined && state === "no-labels"
-      ? withoutLabel(edited)
-      : edited
+    edited
   );
 };

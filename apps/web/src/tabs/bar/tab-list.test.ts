@@ -119,10 +119,10 @@ describe("settings tab", () => {
   test("stays one tab that follows the open section", () => {
     const tabs = openTab(
       [tab("a"), settingsTab("profile")],
-      settingsTab("labels")
+      settingsTab("drafts")
     );
-    expect(tabs).toEqual([tab("a"), settingsTab("labels")]);
-    expect(tabGroup(settingsTab("labels"))).toBe("Settings");
+    expect(tabs).toEqual([tab("a"), settingsTab("drafts")]);
+    expect(tabGroup(settingsTab("drafts"))).toBe("Settings");
   });
 });
 

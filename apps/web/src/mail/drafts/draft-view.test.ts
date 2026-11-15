@@ -6,7 +6,7 @@ import {
 } from "@/components/dev/design/design-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail/fixtures/mail-fixture-builders";
 import { DRAFTING } from "@/components/dev/mail/fixtures/mail-fixtures-drafting";
-import { WAITING } from "@/components/dev/mail/fixtures/mail-fixtures-elsewhere";
+import { OTHER } from "@/components/dev/mail/fixtures/mail-fixtures-elsewhere";
 import { NEEDS_REPLY } from "@/components/dev/mail/fixtures/mail-fixtures-needs-reply";
 import {
   canAskForReply,
@@ -20,7 +20,7 @@ import { draftsToReview } from "@/mail/reader/reader-intro";
 
 const [maya, daniel] = NEEDS_REPLY;
 const [nina, omar] = DRAFTING;
-const [tom] = WAITING;
+const [tom] = OTHER;
 
 const later = (ms: number) => new Date(FIXTURE_NOW.getTime() + ms);
 
@@ -175,9 +175,7 @@ test("names the reply a stale draft missed", () => {
 
 test("counts ready and stale drafts for review", () => {
   expect(
-    draftsToReview(
-      [...NEEDS_REPLY, ...DRAFTING, ...WAITING].map((d) => d.thread)
-    )
+    draftsToReview([...NEEDS_REPLY, ...DRAFTING].map((d) => d.thread))
   ).toBe(4);
 });
 

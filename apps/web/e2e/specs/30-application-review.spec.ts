@@ -5,7 +5,6 @@ const UNSAFE_FILENAME = /[^a-z0-9]+/gi;
 const screens = [
   "/",
   "/?tab=needs_reply",
-  "/?tab=waiting",
   "/?tab=updates",
   "/?tab=other",
   "/calendar",
@@ -33,9 +32,7 @@ const screens = [
     "profile",
     "appearance",
     "mailboxes",
-    "senders",
     "drafts",
-    "labels",
     "scheduling",
     "members",
     "organization",

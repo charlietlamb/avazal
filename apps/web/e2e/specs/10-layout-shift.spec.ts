@@ -14,26 +14,21 @@ import { emailFrame, serveRemoteImages, type Tab, threadRow } from "../support";
 import { holdRequests } from "../transitions";
 
 const MORE_MESSAGES = /more messages/;
-const WAITING_LIST = /\/v1\/mail\/threads\?tab=waiting/;
+const UPDATES_LIST = /\/v1\/mail\/threads\?tab=updates/;
 const THREAD_DETAIL = /\/v1\/mail\/threads\/[^/?]+$/;
 const THREAD_ACTION = /\/v1\/mail\/threads\/[^/?]+\/actions$/;
-const LABEL_LINK = "a[href*='label=']";
 const OPENS_TAB = { opensTab: true } as const;
 const VIEWS: readonly string[] = [
   "/inbox?tab=needs_reply",
-  "/inbox?tab=waiting",
   "/inbox?tab=updates",
   "/inbox?tab=other",
   "/inbox?folder=drafts",
-  "/inbox?folder=rescue",
   "/inbox?folder=scheduled",
   "/settings/profile",
   "/settings/organization",
   "/settings/members",
   "/settings/mailboxes",
-  "/settings/labels",
   "/settings/drafts",
-  "/settings/senders",
 ];
 
 const tabLink = (page: Page, label: string) =>
@@ -63,13 +58,6 @@ for (const path of VIEWS) {
   });
 }
 
-test("first load of a label view does not shift", async ({ page }) => {
-  await page.goto("/inbox?tab=needs_reply");
-  const href = await page.locator(LABEL_LINK).first().getAttribute("href");
-  expect(href).not.toBeNull();
-  await expectFirstLoadStill(page, href ?? "");
-});
-
 test("the landing page does not shift", async ({ browser }) => {
   const context = await browser.newContext({
     reducedMotion: "reduce",
@@ -84,15 +72,15 @@ test("the landing page does not shift", async ({ browser }) => {
 test("switching to a tab that is still loading keeps the list in place", async ({
   page,
 }) => {
-  const release = await holdRequests(page, WAITING_LIST);
+  const release = await holdRequests(page, UPDATES_LIST);
   await page.goto("/inbox?tab=needs_reply");
   await expect(listOf(page, "needs_reply")).toBeVisible();
   await expectNoShift(page, "cold tab switch", async () => {
-    await syntheticClick(tabLink(page, "Waiting"));
+    await syntheticClick(tabLink(page, "Updates"));
     await expect(page.locator("ul[data-pending]")).toBeVisible();
     await expect(page.locator("[data-skeleton]")).toHaveCount(0);
     release();
-    await expect(listOf(page, "waiting")).toBeVisible();
+    await expect(listOf(page, "updates")).toBeVisible();
   });
 });
 
@@ -104,7 +92,6 @@ test("switching between visited tabs neither shifts nor shows a skeleton", async
   await settle(page);
   await takeSkeletons(page);
   for (const [label, tab] of [
-    ["Waiting", "waiting"],
     ["Updates", "updates"],
     ["Other", "other"],
     ["Needs reply", "needs_reply"],

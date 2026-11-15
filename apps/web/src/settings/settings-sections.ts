@@ -60,12 +60,6 @@ const SETTINGS_GROUPS = [
         command: "Manage connected accounts",
         to: "/settings/mailboxes",
       },
-      {
-        id: "senders",
-        label: "Senders",
-        command: "Manage sender rules",
-        to: "/settings/senders",
-      },
     ],
   },
   {
@@ -87,12 +81,6 @@ const SETTINGS_GROUPS = [
         label: "Drafts",
         command: "Draft settings",
         to: "/settings/drafts",
-      },
-      {
-        id: "labels",
-        label: "Labels",
-        command: "Manage labels",
-        to: "/settings/labels",
       },
     ],
   },

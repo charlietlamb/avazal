@@ -43,7 +43,6 @@ const TABS: Record<string, OpenTab> = {
   calendar: sectionTab("calendar"),
   drafts: sectionTab("drafts"),
   scheduled: sectionTab("scheduled"),
-  rescue: sectionTab("rescue"),
   mailHome: MAIL_HOME_TAB,
   thread: {
     id: "thread_1",

@@ -263,11 +263,6 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
             intruder,
             seeded.threadId
           ),
-          override: yield* (yield* Inbox).setSenderOverride(
-            intruder,
-            "maya@fund.example",
-            { accountId: seeded.accountId, override: { _tag: "SkipInbox" } }
-          ),
         };
         const draft = yield* draftOf(seeded);
 
@@ -277,7 +272,6 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
           keep: "DraftNotFound",
           discard: "DraftNotFound",
           request: false,
-          override: false,
         });
         expect(yield* sentOn(seeded)).toBe(0);
         expect(draft?.status).toEqual({ _tag: "Ready", draft: READY_DRAFT });

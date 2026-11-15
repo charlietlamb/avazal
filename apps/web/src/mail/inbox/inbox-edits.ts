@@ -1,5 +1,4 @@
 import type {
-  SmartLabelId,
   ThreadAction,
   ThreadDetail,
   ThreadRow,
@@ -12,24 +11,11 @@ const more = (count: number) => count + 1;
 
 type Shift = (count: number) => number;
 
-const shiftLabels = (
-  counts: Readonly<Record<SmartLabelId, number>>,
-  row: ThreadRow,
-  shift: Shift
-): Record<SmartLabelId, number> =>
-  Object.fromEntries(
-    Object.entries(counts).map(([labelId, count]) => [
-      labelId,
-      row.labels.some((label) => label === labelId) ? shift(count) : count,
-    ])
-  );
-
 const shiftUnread = (page: InboxPage, row: ThreadRow, shift: Shift) => ({
   unreadCounts: {
     ...page.unreadCounts,
     [row.tab]: shift(page.unreadCounts[row.tab]),
   },
-  labelUnreadCounts: shiftLabels(page.labelUnreadCounts, row, shift),
 });
 
 export const withoutThread = (page: InboxPage, row: ThreadRow): InboxPage => ({
@@ -37,7 +23,6 @@ export const withoutThread = (page: InboxPage, row: ThreadRow): InboxPage => ({
   ...(row.unread ? shiftUnread(page, row, less) : {}),
   threads: page.threads.filter((thread) => thread.id !== row.id),
   counts: { ...page.counts, [row.tab]: less(page.counts[row.tab]) },
-  labelCounts: shiftLabels(page.labelCounts, row, less),
   drafts: hasDraftToReview(row) ? less(page.drafts) : page.drafts,
 });
 
@@ -62,11 +47,6 @@ export const PAGE_EDITS: Record<
   markUnread: withUnread(true),
   archive: withoutThread,
   unarchive: (page) => page,
-  notSpam: (page, row) => ({
-    ...page,
-    threads: page.threads.filter((thread) => thread.id !== row.id),
-    rescue: less(page.rescue),
-  }),
 };
 
 const UNREAD_AFTER: Partial<Record<ThreadAction, boolean>> = {

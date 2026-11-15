@@ -1,6 +1,5 @@
 export const FIXTURE_STATES = [
   "default",
-  "no-labels",
   "empty",
   "disconnected",
   "importing",
@@ -32,16 +31,6 @@ export const DRAFT_SETTINGS_STATES = [
   "save-error",
 ] as const;
 export type DraftSettingsFixture = (typeof DRAFT_SETTINGS_STATES)[number];
-
-export const LABEL_SETTINGS_STATES = [
-  "default",
-  "empty",
-  "editing",
-  "limit",
-  "loading",
-  "error",
-] as const;
-export type LabelSettingsState = (typeof LABEL_SETTINGS_STATES)[number];
 
 export const AGENTS_STATES = [
   "needs-you",

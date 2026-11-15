@@ -4,7 +4,7 @@ import {
   parseAddressList,
   senderName,
 } from "../src/mail/compose/recipients/addresses";
-import { listTime, messageTime, typicalReply } from "../src/mail/mail-time";
+import { listTime, messageTime } from "../src/mail/mail-time";
 
 const UTC = "UTC";
 
@@ -59,12 +59,4 @@ test("formats list and message times against today", () => {
   expect(messageTime(new Date("2026-10-19T09:12:00Z"), now, UTC)).toBe(
     "Today 9:12"
   );
-});
-
-test("describes typical reply habits", () => {
-  expect(typicalReply(null)).toBeNull();
-  expect(typicalReply(0.5)).toBe("usually replies within an hour");
-  expect(typicalReply(4)).toBe("usually replies within 4 hours");
-  expect(typicalReply(20)).toBe("usually replies within a day");
-  expect(typicalReply(60)).toBe("usually replies within 3 days");
 });

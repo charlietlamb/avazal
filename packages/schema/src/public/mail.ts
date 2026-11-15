@@ -8,15 +8,12 @@ import {
   Folder,
   InboxTab,
   ReplyRequest,
-  SmartLabel,
-  SmartLabelId,
   ThreadAction,
   ThreadRow,
 } from "../mail/ai";
 import { ComposeApi } from "../mail/api/compose";
 import { DraftsApi } from "../mail/api/drafts";
 import { InboxApi } from "../mail/api/inbox";
-import { LabelsApi } from "../mail/api/labels";
 import { SendOptions } from "../mail/sending/outbox";
 import { AgentAuthentication } from "./agent-authentication";
 import { endpointOf, rpcFrom, rpcList } from "./rpc";
@@ -30,11 +27,10 @@ export class PublicThreadsApi extends HttpApiGroup.make("threads")
       scope: "mail:read",
       summary: "List inbox threads",
       description:
-        "Threads in the shared inbox, newest message first. Filter by tab, smart label or folder.",
+        "Threads in the shared inbox, newest message first. Filter by tab or folder.",
       item: ThreadRow,
       filters: {
         tab: Schema.optional(InboxTab),
-        label: Schema.optional(SmartLabelId),
         folder: Schema.optional(Folder),
       },
     })
@@ -50,7 +46,7 @@ export class PublicThreadsApi extends HttpApiGroup.make("threads")
   .add(
     rpcFrom("threads", "update", endpointOf(InboxApi, "act"), {
       scope: "mail:write",
-      summary: "Archive, unarchive or mark a thread read, unread or not spam",
+      summary: "Archive, unarchive or mark a thread read or unread",
     }).setPayload(Schema.Struct({ ...ThreadRef.fields, action: ThreadAction }))
   )
   .add(
@@ -107,16 +103,5 @@ export class PublicDraftsApi extends HttpApiGroup.make("drafts")
       summary: "Send a new-message draft",
       description: "Set sendAt to schedule it instead of sending now.",
     }).setPayload(Schema.Struct({ ...DraftRef.fields, ...SendOptions.fields }))
-  )
-  .middleware(AgentAuthentication) {}
-
-export class PublicLabelsApi extends HttpApiGroup.make("labels")
-  .add(
-    rpcList("labels", "list", endpointOf(LabelsApi, "list"), {
-      scope: "mail:read",
-      summary: "List smart labels",
-      description: "Ordered by name.",
-      item: SmartLabel,
-    })
   )
   .middleware(AgentAuthentication) {}

@@ -7,17 +7,8 @@ describe("OP_LABELS", () => {
       addLabelIds: ["INBOX"],
       removeLabelIds: [],
     });
-  });
-
-  test("not spam is the one op that removes SPAM", () => {
-    expect(OP_LABELS.notSpam).toEqual({
-      addLabelIds: ["INBOX"],
-      removeLabelIds: ["SPAM"],
-    });
     expect(
-      Object.entries(OP_LABELS)
-        .filter(([, labels]) => labels.removeLabelIds.includes("SPAM"))
-        .map(([op]) => op)
-    ).toEqual(["notSpam"]);
+      Object.values(OP_LABELS).flatMap((labels) => labels.removeLabelIds)
+    ).not.toContain("SPAM");
   });
 });

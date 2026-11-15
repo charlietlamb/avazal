@@ -21,7 +21,7 @@ const NEIGHBOURS_BEHIND = 2;
 const NEIGHBOURS_AHEAD = 6;
 
 const isView = (target: MailTarget): target is MailView =>
-  ["tab", "label", "folder", "scheduled"].some((key) => key in target);
+  ["tab", "folder", "scheduled"].some((key) => key in target);
 
 const prefetchView = (queryClient: QueryClient, view: MailView) => {
   if (isScheduledView(view)) {

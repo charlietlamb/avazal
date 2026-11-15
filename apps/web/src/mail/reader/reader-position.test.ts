@@ -4,7 +4,7 @@ import { readerPosition } from "@/mail/reader/reader-position";
 
 const NOW = new Date(2026, 9, 21, 10, 15);
 
-const row = (id: string, day: number, waitingSince?: Date): ThreadRow => ({
+const row = (id: string, day: number): ThreadRow => ({
   id,
   accountId: "acc",
   subject: id,
@@ -14,11 +14,7 @@ const row = (id: string, day: number, waitingSince?: Date): ThreadRow => ({
   unread: false,
   lastMessageAt: new Date(2026, 9, day, 9),
   messageCount: 1,
-  tab: waitingSince ? "waiting" : "needs_reply",
-  labels: [],
-  ...(waitingSince
-    ? { waiting: { since: waitingSince, typicalReplyHours: 24 } }
-    : {}),
+  tab: "needs_reply",
 });
 
 describe("readerPosition", () => {
@@ -33,22 +29,6 @@ describe("readerPosition", () => {
         view: { tab: "all" },
       })
     ).toEqual({ index: 1, total: 3 });
-  });
-
-  test("the waiting view counts the longest wait first", () => {
-    expect(
-      readerPosition({
-        drafts: [],
-        id: "late",
-        now: NOW,
-        sends: [],
-        threads: [
-          row("early", 21, new Date(2026, 9, 17)),
-          row("late", 21, new Date(2026, 9, 16)),
-        ],
-        view: { tab: "waiting" },
-      })
-    ).toEqual({ index: 1, total: 2 });
   });
 
   test("a thread outside the list has no position", () => {

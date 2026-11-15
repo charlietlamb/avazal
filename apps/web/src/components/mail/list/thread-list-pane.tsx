@@ -1,12 +1,11 @@
-import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail/ai";
+import type { ComposeDraft } from "@avazal/schema/mail/ai";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
-import { FilterPills } from "@/components/mail/labels/filter-pills";
 import { InboxListBody } from "@/components/mail/list/inbox-list-body";
 import { ScheduledList } from "@/components/mail/sending/scheduled/scheduled-list";
+import { FilterPills } from "@/components/mail/tabs/filter-pills";
 import type { InboxState } from "@/mail/state/mail-state";
 import {
-  isLabelView,
   isScheduledView,
   isTabView,
   type MailView,
@@ -16,11 +15,10 @@ import {
   viewTitle,
 } from "@/mail/state/mail-view";
 
-const errorSubject = (view: MailView, label: SmartLabel | null) =>
+const errorSubject = (view: MailView) =>
   matchView(view, {
     tab: () => "your inbox",
-    label: () => viewTitle(view, label),
-    folder: () => viewTitle(view, label).toLowerCase(),
+    folder: () => viewTitle(view).toLowerCase(),
     scheduled: () => "scheduled sends",
   });
 
@@ -28,7 +26,6 @@ export function ThreadListPane({
   composeDrafts,
   countsPage,
   inbox,
-  label,
   now,
   scheduled,
   view,
@@ -36,17 +33,15 @@ export function ThreadListPane({
   readonly composeDrafts: readonly ComposeDraft[];
   readonly countsPage: InboxPage | null;
   readonly inbox: InboxState;
-  readonly label: SmartLabel | null;
   readonly now: Date;
   readonly scheduled: readonly ScheduledSend[] | null;
   readonly view: MailView;
 }) {
-  const empty = viewEmpty(view, label);
+  const empty = viewEmpty(view);
   const page = inbox.status === "ready" ? inbox.page : countsPage;
   return (
     <section className="flex min-w-0 flex-1 flex-col">
-      {(isTabView(view) || isLabelView(view)) &&
-      page?.mailboxes.length !== 0 ? (
+      {isTabView(view) && page?.mailboxes.length !== 0 ? (
         <FilterPills page={page} view={view} />
       ) : null}
       <div
@@ -66,7 +61,7 @@ export function ThreadListPane({
             empty={empty}
             inbox={inbox}
             now={now}
-            title={errorSubject(view, label)}
+            title={errorSubject(view)}
             view={view}
             viewKey={viewKey(view)}
           />

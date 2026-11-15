@@ -4,22 +4,16 @@ import { classifyFacts } from "../src/services/classification/classify-facts";
 import { JevLive, jevCostUsd } from "../src/services/jev/jev";
 import type { ClassifyCase } from "./classify-case";
 import { type CaseResult, scoreClassification } from "./classify-scorecard";
-import { type EvalLabelSet, loadLabelSet, NO_LABELS } from "./eval-labels";
-import { isLabelCase, labelBars, labelMissTable } from "./label-scorecard";
 import { loadClassifyCases } from "./load-cases";
 import { perfBars } from "./perf";
 import { barTable, printBars, writeReport } from "./report";
 
 const CONCURRENCY = 6;
 
-const runCase = (testCase: ClassifyCase, labelSet: EvalLabelSet) =>
+const runCase = (testCase: ClassifyCase) =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
-    const outcome = yield* classifyFacts(testCase.input, {
-      override: testCase.override ?? null,
-      labels: labelSet.labels,
-      labelOverrides: new Map(),
-    });
+    const outcome = yield* classifyFacts(testCase.input);
     const finished = yield* Clock.currentTimeMillis;
     return {
       case: testCase,
@@ -27,26 +21,9 @@ const runCase = (testCase: ClassifyCase, labelSet: EvalLabelSet) =>
       source: outcome.classification.source,
       fromPerson: outcome.classification.fromPerson,
       needsReply: outcome.classification.needsReply,
-      labels: outcome.assignments.map(({ labelId }) =>
-        labelSet.nameOf(labelId)
-      ),
-      labelScores: Object.fromEntries(
-        outcome.labels.map(({ labelId, probability }) => [
-          labelSet.nameOf(labelId),
-          probability,
-        ])
-      ),
       latencyMs: finished - started,
       costUsd: outcome.usage === null ? 0 : jevCostUsd(outcome.usage),
     } satisfies CaseResult;
-  });
-
-const runAll = (
-  cases: readonly ClassifyCase[],
-  labelsFor: (testCase: ClassifyCase) => EvalLabelSet
-) =>
-  Effect.forEach(cases, (testCase) => runCase(testCase, labelsFor(testCase)), {
-    concurrency: CONCURRENCY,
   });
 
 const formatScore = (value: number | null) =>
@@ -66,30 +43,15 @@ const missTable = (misses: readonly CaseResult[]) =>
 
 const program = Effect.gen(function* () {
   const cases = yield* loadClassifyCases;
-  const standard = yield* loadLabelSet("labels-standard");
-  const extended = yield* loadLabelSet("labels-extended");
-  const results = yield* runAll(cases, (testCase) =>
-    isLabelCase({ case: testCase }) ? standard : NO_LABELS
-  );
+  const results = yield* Effect.forEach(cases, runCase, {
+    concurrency: CONCURRENCY,
+  });
   const scorecard = scoreClassification(results);
-  const labels = labelBars(
-    results,
-    standard.labels.map((label) => label.name)
+  const perf = perfBars(
+    { title: "Classify", costPerThousandUsd: 0.1 },
+    results
   );
-  const withoutLabels = yield* runAll(cases, () => NO_LABELS);
-  const withTenLabels = yield* runAll(cases, () => extended);
-  const perf = [
-    ...perfBars({ title: "0 labels", costPerThousandUsd: 0.1 }, withoutLabels),
-    ...perfBars(
-      {
-        title: `${extended.labels.length} labels`,
-        costPerThousandUsd: 0.2,
-      },
-      withTenLabels
-    ),
-  ];
   yield* printBars("Classification golden set", scorecard.bars);
-  yield* printBars("Labels (labels-standard.json)", labels);
   yield* printBars("Perf", perf);
   const bySource = Object.entries(Object.groupBy(results, (r) => r.source)).map(
     ([source, group]) => `${source} ${group?.length ?? 0}`
@@ -99,21 +61,13 @@ const program = Effect.gen(function* () {
     [
       "# Classification golden set",
       "",
-      `${cases.length} synthetic cases from \`packages/ai/evals/classify/\`. Sources: ${bySource.join(", ")}. Label cases run with \`labels-standard.json\`; the rest with no labels.`,
+      `${cases.length} synthetic cases from \`packages/ai/evals/classify/\`. Sources: ${bySource.join(", ")}.`,
       "",
       "## Bars",
       "",
       barTable(scorecard.bars),
       "",
-      "## Labels",
-      "",
-      `${results.filter(isLabelCase).length} label cases.`,
-      "",
-      barTable(labels),
-      "",
       "## Perf",
-      "",
-      `Every case run twice: with no labels and with \`labels-extended.json\` (${extended.labels.length} labels).`,
       "",
       barTable(perf),
       "",
@@ -121,16 +75,9 @@ const program = Effect.gen(function* () {
       "",
       missTable(scorecard.misses),
       "",
-      "## Label misses",
-      "",
-      labelMissTable(results),
-      "",
     ].join("\n")
   );
-  const failed = [...scorecard.bars, ...labels, ...perf].some(
-    (bar) => !bar.pass
-  );
-  if (failed) {
+  if ([...scorecard.bars, ...perf].some((bar) => !bar.pass)) {
     process.exitCode = 1;
   }
 });

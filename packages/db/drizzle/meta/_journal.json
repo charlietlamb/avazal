@@ -589,6 +589,13 @@
       "when": 1794741210544,
       "tag": "0083_drop_deliverability",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1794766530106,
+      "tag": "0084_drop_labels",
+      "breakpoints": true
     }
   ]
 }

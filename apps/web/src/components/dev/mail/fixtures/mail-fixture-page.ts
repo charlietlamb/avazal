@@ -1,9 +1,4 @@
-import type {
-  SmartLabel,
-  Tab,
-  TabCounts,
-  ThreadDetail,
-} from "@avazal/schema/mail/ai";
+import type { Tab, TabCounts, ThreadDetail } from "@avazal/schema/mail/ai";
 import type { InboxMailbox, InboxPage } from "@avazal/schema/mail/api/inbox";
 import { ACCOUNT_ID } from "@/components/dev/mail/fixtures/mail-fixture-builders";
 import { draftsToReview, hasDraftToReview } from "@/mail/reader/reader-intro";
@@ -15,37 +10,15 @@ const countsOf = (details: readonly ThreadDetail[]): TabCounts => {
     details.filter((detail) => detail.thread.tab === tab).length;
   return {
     needs_reply: count("needs_reply"),
-    waiting: count("waiting"),
     updates: count("updates"),
     other: count("other"),
   };
 };
 
-const labelCountsOf = (
-  details: readonly ThreadDetail[],
-  labels: readonly SmartLabel[]
-) =>
-  Object.fromEntries(
-    labels.map((label) => [
-      label.id,
-      details.filter((detail) => detail.thread.labels.includes(label.id))
-        .length,
-    ])
-  );
-
 const inView = (view: MailView) => (detail: ThreadDetail) =>
   matchView(view, {
     tab: (tab) => tab === "all" || detail.thread.tab === tab,
-    label: (label) => detail.thread.labels.includes(label),
-    folder: (folder) => folder === "drafts" && hasDraftToReview(detail.thread),
-    scheduled: () => false,
-  });
-
-const isRescueView = (view: MailView) =>
-  matchView(view, {
-    tab: () => false,
-    label: () => false,
-    folder: (folder) => folder === "rescue",
+    folder: () => hasDraftToReview(detail.thread),
     scheduled: () => false,
   });
 
@@ -62,32 +35,21 @@ export const fixtureMailbox = (
 
 interface PageSources {
   readonly composeDrafts?: number;
-  readonly labels: readonly SmartLabel[];
   readonly mailboxes: readonly InboxMailbox[];
-  readonly rescue?: readonly ThreadDetail[];
 }
 
 export const pageFor = (
   view: MailView,
   details: readonly ThreadDetail[],
-  { composeDrafts = 0, labels, mailboxes, rescue = [] }: PageSources
-): InboxPage => {
-  const unread = details.filter((detail) => detail.thread.unread);
-  return {
-    mailboxes,
-    threads: (isRescueView(view) ? rescue : details.filter(inView(view))).map(
-      (detail) => detail.thread
-    ),
-    counts: countsOf(details),
-    unreadCounts: countsOf(unread),
-    labels,
-    labelCounts: labelCountsOf(details, labels),
-    labelUnreadCounts: labelCountsOf(unread, labels),
-    drafts:
-      draftsToReview(details.map((detail) => detail.thread)) + composeDrafts,
-    rescue: rescue.length,
-  };
-};
+  { composeDrafts = 0, mailboxes }: PageSources
+): InboxPage => ({
+  mailboxes,
+  threads: details.filter(inView(view)).map((detail) => detail.thread),
+  counts: countsOf(details),
+  unreadCounts: countsOf(details.filter((detail) => detail.thread.unread)),
+  drafts:
+    draftsToReview(details.map((detail) => detail.thread)) + composeDrafts,
+});
 
 export type ThreadMode = "error" | "loading" | "ready";
 

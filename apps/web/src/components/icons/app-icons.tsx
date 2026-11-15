@@ -120,16 +120,6 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
-export function MoreIcon(props: IconProps) {
-  return (
-    <svg aria-hidden="true" {...frame(props)}>
-      <circle cx="5" cy="12" fill="currentColor" r="1.6" />
-      <circle cx="12" cy="12" fill="currentColor" r="1.6" />
-      <circle cx="19" cy="12" fill="currentColor" r="1.6" />
-    </svg>
-  );
-}
-
 export function CloseIcon(props: IconProps) {
   return (
     <svg aria-hidden="true" {...frame({ height: 10, width: 10, ...props })}>

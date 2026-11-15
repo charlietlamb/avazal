@@ -1,4 +1,3 @@
-import type { SmartLabel } from "@avazal/schema/mail/ai";
 import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useEffectEvent, useMemo } from "react";
@@ -21,7 +20,6 @@ import type { MailView } from "@/mail/state/mail-view";
 
 export function ThreadList({
   empty,
-  labels,
   loaded,
   now,
   pending,
@@ -30,7 +28,6 @@ export function ThreadList({
   viewKey,
 }: {
   readonly empty: string;
-  readonly labels: readonly SmartLabel[];
   readonly loaded: number;
   readonly now: Date;
   readonly pending: boolean;
@@ -79,7 +76,6 @@ export function ThreadList({
         return (
           <ThreadRow
             key={item.id}
-            labels={labels}
             now={now}
             photo={photos.get(item.thread.fromEmail.toLowerCase()) ?? null}
             thread={item.thread}

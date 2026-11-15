@@ -1,4 +1,4 @@
-import { ConnectedMailbox, SenderRule } from "@avazal/schema/mail/settings";
+import { ConnectedMailbox } from "@avazal/schema/mail/settings";
 import {
   OrganizationSettings,
   RefreshedBrand,
@@ -24,9 +24,6 @@ export const fetchMailboxes = (signal?: AbortSignal) =>
   requestJson(Schema.Array(ConnectedMailbox), "/v1/mail/mailboxes", {
     signal,
   });
-
-export const fetchSenderRules = (signal?: AbortSignal) =>
-  requestJson(Schema.Array(SenderRule), "/v1/mail/senders", { signal });
 
 export const postReimport = async (mailboxId: string) => {
   await request(`/v1/mail/mailboxes/${mailboxId}/reimport`, {

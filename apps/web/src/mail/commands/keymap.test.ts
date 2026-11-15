@@ -230,7 +230,6 @@ describe("go-to sequences", () => {
 
   test.each([
     ["i", "go.inbox"],
-    ["w", "go.waiting"],
     ["u", "go.updates"],
     ["o", "go.other"],
     ["d", "go.drafts"],

@@ -1,4 +1,4 @@
-import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail/ai";
+import type { ComposeDraft } from "@avazal/schema/mail/ai";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
@@ -24,7 +24,6 @@ const mailboxEmail = (page: InboxPage | null, accountId: string | null) =>
 
 export function ReaderPane({
   composeDrafts,
-  label,
   now,
   page,
   scheduled,
@@ -33,7 +32,6 @@ export function ReaderPane({
   view,
 }: {
   readonly composeDrafts: readonly ComposeDraft[];
-  readonly label: SmartLabel | null;
   readonly now: Date;
   readonly page: InboxPage | null;
   readonly scheduled: readonly ScheduledSend[] | null;
@@ -41,7 +39,7 @@ export function ReaderPane({
   readonly thread: ThreadState;
   readonly view: MailView;
 }) {
-  const backLabel = viewTitle(view, label);
+  const backLabel = viewTitle(view);
   const positionOf = (id: string | null) =>
     readerPosition({
       drafts: composeDrafts,
@@ -71,15 +69,13 @@ export function ReaderPane({
         </ReaderNotice>
       );
     }
-    return (
-      <EmptyReader intro={viewIntro(view, label, page, scheduled?.length)} />
-    );
+    return <EmptyReader intro={viewIntro(view, page, scheduled?.length)} />;
   }
   switch (thread.status) {
     case "closed":
       return (
         <EmptyReader
-          intro={viewIntro(view, label, page, composeDrafts.length)}
+          intro={viewIntro(view, page, composeDrafts.length)}
           key={viewKey(view)}
         />
       );
