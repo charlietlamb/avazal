@@ -24,8 +24,8 @@ import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
 import { startAddAccount } from "@/errors/show-error-toast";
+import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 import { useDesktopAttention } from "@/lib/desktop/use-desktop-attention";
-import { keysFor } from "@/mail/commands/keymap";
 import { useRunCommand } from "@/mail/commands/use-run-command";
 import { inboxUnread } from "@/mail/inbox/inbox-unread";
 import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
@@ -38,6 +38,7 @@ export const MailSidebar = memo(function MailSidebar({
   view,
 }: MailSidebarProps) {
   const run = useRunCommand();
+  const composeKeys = useFirstKeysOf(["compose.open"]);
   const active = activeItem(view);
   const chatUnread = useChatRailUnread();
   useDesktopAttention(page?.counts.needs_reply);
@@ -67,7 +68,7 @@ export const MailSidebar = memo(function MailSidebar({
                     <ComposeIcon />
                   </SidebarItem.Icon>
                   <SidebarItem.Label>New email</SidebarItem.Label>
-                  <KbdKeys keys={[keysFor("compose.open")]} />
+                  <KbdKeys keys={composeKeys} />
                 </SidebarItem.Button>
               </SidebarItem>
               <MailNavItem

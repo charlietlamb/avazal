@@ -1,5 +1,8 @@
+import { isMac } from "@avazal/ui/lib/keyboard/platform";
+
 export interface KeyInput {
   readonly altKey: boolean;
+  readonly code?: string;
   readonly ctrlKey: boolean;
   readonly key: string;
   readonly metaKey: boolean;
@@ -14,17 +17,40 @@ const KEY_NAMES: Record<string, string> = {
   " ": "space",
   ArrowUp: "up",
   ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
 };
 
-export const keyToken = (input: KeyInput) => {
-  const key = KEY_NAMES[input.key] ?? input.key.toLowerCase();
+const PHYSICAL = /^(?:Key([A-Z])|Digit(\d))$/;
+
+const BRACKETS: Record<string, string> = {
+  BracketLeft: "[",
+  BracketRight: "]",
+};
+
+const keyName = (input: KeyInput) => {
+  const bracket = BRACKETS[input.code ?? ""];
+  if (bracket !== undefined) {
+    return bracket;
+  }
+  const physical = input.altKey ? PHYSICAL.exec(input.code ?? "") : null;
+  if (physical) {
+    return (physical[1] ?? physical[2] ?? "").toLowerCase();
+  }
+  return KEY_NAMES[input.key] ?? input.key.toLowerCase();
+};
+
+export const keyToken = (input: KeyInput, apple = isMac()) => {
   const modifiers = [
-    input.metaKey || input.ctrlKey ? "mod" : undefined,
+    input.metaKey || (input.ctrlKey && !apple) ? "mod" : undefined,
+    input.ctrlKey && apple ? "ctrl" : undefined,
     input.altKey ? "alt" : undefined,
     input.shiftKey ? "shift" : undefined,
   ].filter((modifier) => modifier !== undefined);
-  return [...modifiers, key].join("+");
+  return [...modifiers, keyName(input)].join("+");
 };
+
+export const MODIFIER_KEYS = new Set(["Meta", "Control", "Alt", "Shift"]);
 
 export interface FocusTarget {
   readonly closest: (selector: string) => unknown;

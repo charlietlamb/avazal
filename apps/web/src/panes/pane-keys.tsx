@@ -1,4 +1,4 @@
-import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
+import { useCommandKeys } from "@/keyboard/use-command-keys";
 import {
   focusedPane,
   paneLayout,
@@ -14,13 +14,12 @@ const zoom = () => {
   return true;
 };
 
-/* Window-wide pane keys: ⌥⌘← / ⌥⌘→ move focus, ⌘⇧↵ zooms the focused pane. */
 export function PaneKeys(): null {
-  useKeymap(
+  useCommandKeys(
     {
-      "mod+alt+arrowright": () => stepPaneFocus(1),
-      "mod+alt+arrowleft": () => stepPaneFocus(-1),
-      "mod+shift+enter": zoom,
+      "pane.focusNext": () => stepPaneFocus(1),
+      "pane.focusPrev": () => stepPaneFocus(-1),
+      "pane.zoom": zoom,
     },
     { anyPane: true, capture: true, stop: true }
   );

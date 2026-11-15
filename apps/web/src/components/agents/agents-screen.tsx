@@ -1,7 +1,6 @@
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
-import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { isUsable } from "@/agents/agent-labels";
@@ -20,6 +19,7 @@ import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
+import { useShortcutCommand } from "@/keyboard/use-command-keys";
 import { usePaneId } from "@/panes/pane-context";
 import { useEnsureTab } from "@/tabs/navigation/use-ensure-tab";
 import { AGENTS_HOME_TAB } from "@/tabs/store/tab-schema";
@@ -48,7 +48,7 @@ export function AgentsScreen({
   const ready = credentials.some(isUsable);
   const openNewRun = () => setNewRun(true);
   useEnsureTab(AGENTS_HOME_TAB, openInNewTab);
-  useShortcut("n", { disabled: !ready, onTrigger: openNewRun });
+  useShortcutCommand("agents.newRun", openNewRun, { disabled: !ready });
   return (
     <MailUiProvider>
       <SettingsCommands>

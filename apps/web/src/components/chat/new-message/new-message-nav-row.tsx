@@ -1,12 +1,14 @@
 import { KbdKeys } from "@avazal/ui/components/kbd";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
-import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { openNewMessage } from "@/chat/channels/new-message-dialog";
 import { NewMessageDialog } from "@/components/chat/new-message/new-message-dialog";
 import { ComposeIcon } from "@/components/icons/app-icons";
+import { useFirstKeysOf } from "@/keyboard/keyboard-store";
+import { useShortcutCommand } from "@/keyboard/use-command-keys";
 
 export function NewMessageNavRow() {
-  useShortcut("c", { onTrigger: openNewMessage });
+  useShortcutCommand("chat.newMessage", openNewMessage);
+  const keys = useFirstKeysOf(["chat.newMessage"]);
   return (
     <>
       <SidebarItem>
@@ -15,7 +17,7 @@ export function NewMessageNavRow() {
             <ComposeIcon />
           </SidebarItem.Icon>
           <SidebarItem.Label>New message</SidebarItem.Label>
-          <KbdKeys keys={["c"]} />
+          <KbdKeys keys={keys} />
         </SidebarItem.Button>
       </SidebarItem>
       <NewMessageDialog />

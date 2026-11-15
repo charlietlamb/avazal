@@ -1,4 +1,4 @@
-import { keyGlyphs, type ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
+import type { ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
 import {
   CalendarBlankIcon,
   ChatsCircleIcon,
@@ -6,6 +6,7 @@ import {
   EnvelopeSimpleIcon,
   FileTextIcon,
   GearSixIcon,
+  KeyboardIcon,
   PaletteIcon,
 } from "@phosphor-icons/react";
 import type { ComponentType } from "react";
@@ -18,7 +19,8 @@ import {
   type RailPath,
   type RailSpace,
 } from "@/components/shell/rail/rail-spaces";
-import { keysFor, labelFor } from "@/mail/commands/keymap";
+import { hintOf } from "@/keyboard/keyboard-store";
+import { type ShortcutId, shortcutOf } from "@/keyboard/shortcuts";
 import {
   SETTINGS_ENTRIES,
   type SettingsPath,
@@ -26,69 +28,60 @@ import {
 
 export type GlobalPath = RailPath | SettingsPath | "/settings";
 
-const SPACE_COMMANDS: Readonly<
-  Record<
-    RailSpace,
-    {
-      readonly icon: ComponentType<{ readonly className?: string }>;
-      readonly label: string;
-    }
-  >
-> = {
-  chat: { icon: ChatsCircleIcon, label: "Go to Slack" },
-  calendar: { icon: CalendarBlankIcon, label: "Go to Calendar" },
-  mail: { icon: EnvelopeSimpleIcon, label: "Go to Email" },
-  files: { icon: FileTextIcon, label: "Go to Files" },
-  agents: { icon: AgentsIcon, label: "Go to Agents" },
+type Icon = ComponentType<{ readonly className?: string }>;
+
+const SPACE_ICONS: Readonly<Record<RailSpace, Icon>> = {
+  chat: ChatsCircleIcon,
+  calendar: CalendarBlankIcon,
+  mail: EnvelopeSimpleIcon,
+  files: FileTextIcon,
+  agents: AgentsIcon,
 };
 
-const glyphs = (keys: string, mod: ModKey) => keyGlyphs(keys, mod).join(" ");
+const shortcutItem = (
+  id: ShortcutId,
+  mod: ModKey,
+  icon: Icon,
+  onSelect: () => void
+) =>
+  commandItem({
+    key: id,
+    label: shortcutOf(id).label,
+    icon: <CommandMenuIcon icon={icon} />,
+    hint: hintOf(id, mod),
+    onSelect,
+  });
 
 export const globalCommandGroups = ({
-  desktop,
   go,
   mod,
+  openShortcuts,
   selectTheme,
   toggleTheme,
 }: {
-  readonly desktop: boolean;
   readonly go: (to: GlobalPath) => void;
   readonly mod: ModKey;
+  readonly openShortcuts: () => void;
   readonly selectTheme: () => void;
   readonly toggleTheme: () => void;
 }): readonly CommandMenuGroup[] => [
   {
     heading: "Go to",
     items: [
-      ...RAIL_SPACES.map((space, index) =>
-        commandItem({
-          app: space.id,
-          key: `space:${space.id}`,
-          label: SPACE_COMMANDS[space.id].label,
-          icon: <CommandMenuIcon icon={SPACE_COMMANDS[space.id].icon} />,
-          hint: desktop ? glyphs(`mod+${index + 1}`, mod) : null,
-          onSelect: () => go(space.to),
-        })
-      ),
-      commandItem({
-        key: "settings.open",
-        label: labelFor("settings.open"),
-        icon: <CommandMenuIcon icon={GearSixIcon} />,
-        hint: glyphs(keysFor("settings.open"), mod),
-        onSelect: () => go("/settings"),
-      }),
+      ...RAIL_SPACES.map((space) => ({
+        ...shortcutItem(`go.${space.id}`, mod, SPACE_ICONS[space.id], () =>
+          go(space.to)
+        ),
+        app: space.id,
+        key: `space:${space.id}`,
+      })),
+      shortcutItem("settings.open", mod, GearSixIcon, () => go("/settings")),
     ],
   },
   {
     heading: "Actions",
     items: [
-      commandItem({
-        key: "theme.toggle",
-        label: labelFor("theme.toggle"),
-        icon: <CommandMenuIcon icon={CircleHalfIcon} />,
-        hint: glyphs(keysFor("theme.toggle"), mod),
-        onSelect: toggleTheme,
-      }),
+      shortcutItem("theme.toggle", mod, CircleHalfIcon, toggleTheme),
       commandItem({
         key: "theme.select",
         label: "Select theme",
@@ -97,6 +90,7 @@ export const globalCommandGroups = ({
         keepOpen: true,
         onSelect: selectTheme,
       }),
+      shortcutItem("help.toggle", mod, KeyboardIcon, openShortcuts),
     ],
   },
   {

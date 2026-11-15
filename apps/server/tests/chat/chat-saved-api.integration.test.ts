@@ -408,6 +408,8 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           sidebarFilter: "slack",
           sidebarSort: "slack",
           showTabs: true,
+          keybindings: {},
+          singleKeyShortcuts: true,
         },
       ]);
 

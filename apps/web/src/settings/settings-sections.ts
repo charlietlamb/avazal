@@ -15,6 +15,12 @@ const SETTINGS_GROUPS = [
         to: "/settings/appearance",
       },
       {
+        id: "keyboard",
+        label: "Keyboard shortcuts",
+        command: "Customize keyboard shortcuts",
+        to: "/settings/keyboard",
+      },
+      {
         id: "scheduling",
         label: "Scheduling",
         command: "Set scheduling preferences",

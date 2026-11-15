@@ -2,26 +2,19 @@ import type {
   MessageTarget,
   MessageUi,
 } from "@/chat/messages/message-ui-store";
-import { hasCommandModifier, type KeyPress } from "@/lib/input/modifier-keys";
 
-export type ChatKeyCommand = "react" | "thread" | "forward" | "save" | "escape";
+export const CHAT_KEY_COMMANDS = {
+  "chat.react": "react",
+  "chat.thread": "thread",
+  "chat.forward": "forward",
+  "chat.save": "save",
+} as const;
 
-const KEYMAP: Readonly<Record<string, ChatKeyCommand>> = {
-  a: "save",
-  e: "react",
-  f: "forward",
-  r: "react",
-  t: "thread",
-  escape: "escape",
-};
-
-export const chatCommand = (
-  press: Omit<KeyPress, "shiftKey">
-): ChatKeyCommand | null =>
-  hasCommandModifier(press) ? null : (KEYMAP[press.key.toLowerCase()] ?? null);
+export type ChatKeyCommand =
+  (typeof CHAT_KEY_COMMANDS)[keyof typeof CHAT_KEY_COMMANDS];
 
 export const commandTarget = (
-  command: Exclude<ChatKeyCommand, "escape">,
+  command: ChatKeyCommand,
   ui: MessageUi,
   newest: MessageTarget | null
 ): MessageTarget | null => {

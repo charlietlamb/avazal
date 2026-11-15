@@ -15,13 +15,13 @@ describe("reduceUi", () => {
       run({ type: "toggleOverlay", overlay: "move" }).overlay,
       run(
         { type: "toggleOverlay", overlay: "move" },
-        { type: "toggleOverlay", overlay: "help" }
+        { type: "toggleOverlay", overlay: "account" }
       ).overlay,
       run(
-        { type: "toggleOverlay", overlay: "help" },
-        { type: "toggleOverlay", overlay: "help" }
+        { type: "toggleOverlay", overlay: "account" },
+        { type: "toggleOverlay", overlay: "account" }
       ).overlay,
-    ]).toEqual(["move", "help", "none"]);
+    ]).toEqual(["move", "account", "none"]);
   });
 
   test("a created compose is adopted until the next compose starts", () => {

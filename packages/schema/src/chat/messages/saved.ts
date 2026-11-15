@@ -145,6 +145,12 @@ export const ClockTime = Schema.String.pipe(
   Schema.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)
 );
 
+export const Keybindings = Schema.Record({
+  key: Schema.String,
+  value: Schema.Array(Schema.String),
+});
+export type Keybindings = typeof Keybindings.Type;
+
 const preferenceFields = {
   desktopNotifications: Schema.Boolean,
   notifyAbout: NotifyAbout,
@@ -172,6 +178,10 @@ export const ChatPreferences = Schema.Struct({
     default: () => "slack",
   }),
   showTabs: Schema.optionalWith(Schema.Boolean, { default: () => true }),
+  keybindings: Schema.optionalWith(Keybindings, { default: () => ({}) }),
+  singleKeyShortcuts: Schema.optionalWith(Schema.Boolean, {
+    default: () => true,
+  }),
 });
 export type ChatPreferences = typeof ChatPreferences.Type;
 
@@ -194,6 +204,8 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   sidebarFilter: "slack",
   sidebarSort: "slack",
   showTabs: true,
+  keybindings: {},
+  singleKeyShortcuts: true,
 };
 
 export const ChatPreferencesPatch = Schema.partial(
@@ -202,6 +214,8 @@ export const ChatPreferencesPatch = Schema.partial(
     sidebarFilter: SidebarFilter,
     sidebarSort: SidebarSort,
     showTabs: Schema.Boolean,
+    keybindings: Keybindings,
+    singleKeyShortcuts: Schema.Boolean,
   })
 );
 export type ChatPreferencesPatch = typeof ChatPreferencesPatch.Type;

@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { KeyInput } from "@avazal/ui/lib/keyboard/key-chord";
-import { resolveTabKey, stepIndex } from "@/lib/input/tab-keys";
+import { type KeyInput, keyToken } from "@avazal/ui/lib/keyboard/key-chord";
+import { defaultKeysOf, matchKeys } from "@/keyboard/keybindings";
+import {
+  stepIndex,
+  TAB_COMMANDS,
+  type TabCommandId,
+  tabSelectOf,
+} from "@/lib/input/tab-keys";
 
 const press = (key: string, modifiers: Partial<KeyInput> = {}): KeyInput => ({
   altKey: false,
@@ -11,111 +17,81 @@ const press = (key: string, modifiers: Partial<KeyInput> = {}): KeyInput => ({
   ...modifiers,
 });
 
-describe("resolveTabKey", () => {
-  test("command T opens and command W closes a tab", () => {
-    expect(resolveTabKey(press("t", { metaKey: true }))).toEqual({
-      kind: "new",
-    });
-    expect(resolveTabKey(press("w", { metaKey: true }))).toEqual({
-      kind: "close",
-    });
+const IDS = Object.keys(TAB_COMMANDS) as TabCommandId[];
+
+const tabCommand = (input: KeyInput) => {
+  const match = matchKeys(keyToken(input, true), IDS, defaultKeysOf);
+  return match.kind === "command" ? match.id : null;
+};
+
+describe("tab commands", () => {
+  test("command T opens, command W closes and command shift T reopens", () => {
+    expect([
+      tabCommand(press("t", { metaKey: true })),
+      tabCommand(press("w", { metaKey: true })),
+      tabCommand(press("T", { metaKey: true, shiftKey: true })),
+    ]).toEqual(["tabs.new", "tabs.close", "tabs.reopen"]);
   });
 
-  test("option command W closes the other tabs", () => {
+  test("option command W closes the other tabs whatever the layout types", () => {
     expect(
-      resolveTabKey({
+      tabCommand({
         ...press("∑", { altKey: true, metaKey: true }),
         code: "KeyW",
       })
-    ).toEqual({ kind: "closeOthers" });
-    expect(resolveTabKey(press("w", { altKey: true, metaKey: true }))).toEqual({
-      kind: "closeOthers",
-    });
-    expect(
-      resolveTabKey(press("w", { altKey: true, ctrlKey: true }))
-    ).toBeNull();
-  });
-
-  test("command shift T reopens the last closed tab", () => {
-    expect(
-      resolveTabKey(press("T", { metaKey: true, shiftKey: true }))
-    ).toEqual({ kind: "reopen" });
-  });
-
-  test("control 1 to 8 select by position and 9 selects the last tab", () => {
-    expect(resolveTabKey(press("1", { ctrlKey: true }))).toEqual({
-      kind: "select",
-      index: 0,
-    });
-    expect(resolveTabKey(press("8", { ctrlKey: true }))).toEqual({
-      kind: "select",
-      index: 7,
-    });
-    expect(resolveTabKey(press("9", { ctrlKey: true }))).toEqual({
-      kind: "select",
-      index: "last",
-    });
-  });
-
-  test("command 1 to 5 switch between the rail spaces in order", () => {
-    expect(resolveTabKey(press("1", { metaKey: true }))).toEqual({
-      kind: "space",
-      to: "/chat",
-    });
-    expect(resolveTabKey(press("2", { metaKey: true }))).toEqual({
-      kind: "space",
-      to: "/calendar",
-    });
-    expect(resolveTabKey(press("3", { metaKey: true }))).toEqual({
-      kind: "space",
-      to: "/",
-    });
-    expect(resolveTabKey(press("4", { metaKey: true }))).toEqual({
-      kind: "space",
-      to: "/files",
-    });
-    expect(resolveTabKey(press("5", { metaKey: true }))).toEqual({
-      kind: "space",
-      to: "/agents",
-    });
-    expect(resolveTabKey(press("6", { metaKey: true }))).toBeNull();
+    ).toBe("tabs.closeOthers");
   });
 
   test("control tab and command shift brackets step through tabs", () => {
-    expect(resolveTabKey(press("Tab", { ctrlKey: true }))).toEqual({
-      kind: "step",
-      by: 1,
-    });
-    expect(
-      resolveTabKey(press("Tab", { ctrlKey: true, shiftKey: true }))
-    ).toEqual({ kind: "step", by: -1 });
-    expect(
-      resolveTabKey(press("}", { metaKey: true, shiftKey: true }))
-    ).toEqual({ kind: "step", by: 1 });
-    expect(
-      resolveTabKey(press("{", { metaKey: true, shiftKey: true }))
-    ).toEqual({ kind: "step", by: -1 });
+    expect([
+      tabCommand(press("Tab", { ctrlKey: true })),
+      tabCommand(press("Tab", { ctrlKey: true, shiftKey: true })),
+      tabCommand({
+        ...press("}", { metaKey: true, shiftKey: true }),
+        code: "BracketRight",
+      }),
+      tabCommand({
+        ...press("{", { metaKey: true, shiftKey: true }),
+        code: "BracketLeft",
+      }),
+    ]).toEqual(["tabs.next", "tabs.prev", "tabs.next", "tabs.prev"]);
   });
 
   test("command brackets go back and forward", () => {
-    expect(resolveTabKey(press("[", { metaKey: true }))).toEqual({
-      kind: "history",
-      by: -1,
-    });
-    expect(resolveTabKey(press("]", { metaKey: true }))).toEqual({
-      kind: "history",
-      by: 1,
-    });
+    expect([
+      tabCommand(press("[", { metaKey: true })),
+      tabCommand(press("]", { metaKey: true })),
+    ]).toEqual(["history.back", "history.forward"]);
   });
 
-  test("plain keys and other chords are ignored", () => {
-    expect(resolveTabKey(press("t"))).toBeNull();
-    expect(resolveTabKey(press("0", { metaKey: true }))).toBeNull();
-    expect(resolveTabKey(press("w", { ctrlKey: true }))).toBeNull();
-    expect(
-      resolveTabKey(press("1", { ctrlKey: true, shiftKey: true }))
-    ).toBeNull();
-    expect(resolveTabKey(press("k", { metaKey: true }))).toBeNull();
+  test("plain keys and control letters on a Mac are not tab commands", () => {
+    expect([
+      tabCommand(press("t")),
+      tabCommand(press("w", { ctrlKey: true })),
+      tabCommand(press("k", { metaKey: true })),
+    ]).toEqual([null, null, null]);
+  });
+});
+
+describe("tabSelectOf", () => {
+  test("control 1 to 8 select by position and 9 selects the last tab", () => {
+    expect([
+      tabSelectOf(press("1", { ctrlKey: true })),
+      tabSelectOf(press("8", { ctrlKey: true })),
+      tabSelectOf(press("9", { ctrlKey: true })),
+    ]).toEqual([
+      { kind: "select", index: 0 },
+      { kind: "select", index: 7 },
+      { kind: "select", index: "last" },
+    ]);
+  });
+
+  test("leaves command digits to the spaces and ignores other modifiers", () => {
+    expect([
+      tabSelectOf(press("1", { metaKey: true })),
+      tabSelectOf(press("1", { ctrlKey: true, shiftKey: true })),
+      tabSelectOf(press("0", { ctrlKey: true })),
+    ]).toEqual([null, null, null]);
   });
 });
 

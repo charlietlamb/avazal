@@ -48,6 +48,28 @@ describe("keyToken", () => {
       "shift+?",
     ]);
   });
+
+  test("on a Mac Control stays its own key so it never stands in for Command", () => {
+    expect([
+      keyToken(press("k", { ctrlKey: true }), true),
+      keyToken(press("k", { metaKey: true }), true),
+      keyToken(press("Tab", { ctrlKey: true, shiftKey: true }), true),
+    ]).toEqual(["ctrl+k", "mod+k", "ctrl+shift+tab"]);
+  });
+
+  test("Option chords and brackets read the physical key, not the typed symbol", () => {
+    expect([
+      keyToken({
+        ...press("∑", { altKey: true, metaKey: true }),
+        code: "KeyW",
+      }),
+      keyToken({ ...press("¡", { altKey: true }), code: "Digit1" }),
+      keyToken({
+        ...press("}", { metaKey: true, shiftKey: true }),
+        code: "BracketRight",
+      }),
+    ]).toEqual(["mod+alt+w", "alt+1", "mod+shift+]"]);
+  });
 });
 
 describe("isTypingIn", () => {

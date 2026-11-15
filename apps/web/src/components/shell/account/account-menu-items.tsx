@@ -5,7 +5,6 @@ import {
   DropdownMenuShortcut,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
-import { keyGlyphs } from "@avazal/ui/lib/keyboard/key-glyphs";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
 import type { ReactNode } from "react";
 import {
@@ -18,8 +17,8 @@ import {
 } from "@/components/shell/account/account-switcher";
 import { WorkspaceSwitcher } from "@/components/shell/account/workspace-switcher";
 import { startSignOut } from "@/errors/show-error-toast";
+import { hintOf } from "@/keyboard/keyboard-store";
 import { useDeviceAccounts } from "@/lib/auth/use-device-accounts";
-import { keysFor } from "@/mail/commands/keymap";
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 import { isSettingsTab, settingsTab } from "@/tabs/store/tab-schema";
 import { openTabs } from "@/tabs/store/tab-store";
@@ -53,7 +52,7 @@ export function AccountMenuItems({
           <AccountSlidersIcon />
           <span className="flex-1">Settings</span>
           <DropdownMenuShortcut>
-            {keyGlyphs(keysFor("settings.open"), mod).join("")}
+            {hintOf("settings.open", mod)}
           </DropdownMenuShortcut>
         </DropdownMenuItem>
         {shortcuts}

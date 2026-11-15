@@ -1,6 +1,8 @@
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { isTypingIn } from "@avazal/ui/lib/keyboard/key-chord";
 import { useEffect, useEffectEvent, useRef } from "react";
+import { SEQUENCE_TIMEOUT_MS } from "@/keyboard/key-sequence";
+import { useKeyboardSettings } from "@/keyboard/keyboard-store";
 import { desktop } from "@/lib/desktop/desktop";
 import { handledElsewhere } from "@/lib/input/owns-its-keys";
 import {
@@ -14,8 +16,6 @@ import {
 } from "@/mail/commands/keymap";
 import type { CommandVia } from "@/mail/commands/use-mail-commands";
 import { usePaneCommandGate } from "@/panes/use-pane-command-gate";
-
-const SEQUENCE_TIMEOUT_MS = 1000;
 
 const asElement = (target: EventTarget | null) =>
   target instanceof HTMLElement ? target : null;
@@ -58,6 +58,7 @@ export function useMailKeymap({
 
   const gate = usePaneCommandGate();
   const { ownsMenu } = gate;
+  const keyboard = useKeyboardSettings();
   const onMenuCommand = useEffectEvent((id: string) => {
     if (gate.claims(id)) {
       return;
@@ -101,7 +102,7 @@ export function useMailKeymap({
       desktop.invoke("setMenu", menuCommands());
     }
     return desktop.on("command", (id) => onMenuCommand(id));
-  }, [ownsMenu]);
+  }, [ownsMenu, keyboard]);
 
   useEffect(() => () => clearTimeout(timeout.current), []);
 }

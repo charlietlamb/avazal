@@ -4,9 +4,11 @@ import type {
   StoredTab,
 } from "@avazal/schema/mail/ai";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
-import { keyGlyphs, type ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
+import type { ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { type CommandId, keysFor, labelFor } from "@/mail/commands/keymap";
+import { hintOf } from "@/keyboard/keyboard-store";
+import { shortcutOf } from "@/keyboard/shortcuts";
+import type { CommandId } from "@/mail/commands/keymap";
 import { MOVE_TARGETS, TABS } from "@/mail/inbox/tabs";
 import { LISTED_VIEWS, type MailView, viewTitle } from "@/mail/state/mail-view";
 import { threadSender, threadSubject } from "@/mail/threads/thread-row-text";
@@ -20,7 +22,6 @@ export type ActionIcon =
   | "label"
   | "move"
   | "read"
-  | "shortcuts"
   | "view";
 
 type MenuEffect =
@@ -52,7 +53,6 @@ export interface ViewThreads {
 
 const MAIL_COMMANDS: readonly (readonly [CommandId, ActionIcon])[] = [
   ["compose.open", "compose"],
-  ["help.toggle", "shortcuts"],
   ["go.inbox", "view"],
   ["go.waiting", "view"],
   ["go.updates", "view"],
@@ -65,8 +65,8 @@ const commandItem =
   (mod: ModKey) =>
   ([id, icon]: readonly [CommandId, ActionIcon]): ActionItem => ({
     key: id,
-    label: labelFor(id),
-    hint: keyGlyphs(keysFor(id), mod).join(" "),
+    label: shortcutOf(id).label,
+    hint: hintOf(id, mod),
     icon,
     effect: { kind: "command", id },
   });

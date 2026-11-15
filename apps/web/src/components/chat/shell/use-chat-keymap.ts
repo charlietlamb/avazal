@@ -3,8 +3,8 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  CHAT_KEY_COMMANDS,
   type ChatKeyCommand,
-  chatCommand,
   commandTarget,
 } from "@/chat/commands/chat-keymap";
 import { useLater } from "@/chat/later/use-later";
@@ -21,6 +21,7 @@ import {
 } from "@/components/chat/message/message-actions-context";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { chatKeyBlocked } from "@/components/chat/shell/chat-key-blocked";
+import { useCommandKeys } from "@/keyboard/use-command-keys";
 import { usePaneId } from "@/panes/pane-context";
 import { closePane } from "@/panes/pane-store";
 import { useOpenThread } from "@/panes/use-open-thread";
@@ -55,7 +56,7 @@ export function useChatKeymap({
 
   const ACT: Readonly<
     Record<
-      Exclude<ChatKeyCommand, "escape">,
+      ChatKeyCommand,
       (target: MessageTarget, store: MessageUiStore) => boolean
     >
   > = {
@@ -95,37 +96,41 @@ export function useChatKeymap({
     },
   };
 
-  const run = (command: ChatKeyCommand, store: MessageUiStore): boolean => {
+  const dismiss = (store: MessageUiStore): boolean => {
     const ui = store.get();
-    if (command === "escape") {
-      if (ui.active !== null || ui.editing !== null) {
-        store.set({ active: null, editing: null });
-        return true;
-      }
-      if (threadOpen && paneId !== null) {
-        closePane(paneId);
-      } else if (threadOpen) {
-        go(null);
-      }
-      return threadOpen;
+    if (ui.active !== null || ui.editing !== null) {
+      store.set({ active: null, editing: null });
+      return true;
     }
+    if (threadOpen && paneId !== null) {
+      closePane(paneId);
+    } else if (threadOpen) {
+      go(null);
+    }
+    return threadOpen;
+  };
+
+  const run = (command: ChatKeyCommand, store: MessageUiStore): boolean => {
     const newest = newestReadable(messages);
     const target = commandTarget(
       command,
-      ui,
+      store.get(),
       newest === null ? null : { message: newest, place: "stream" }
     );
-    if (target === null) {
-      return false;
-    }
-    return ACT[command](target, store);
+    return target !== null && ACT[command](target, store);
   };
 
+  useCommandKeys(
+    Object.fromEntries(
+      Object.entries(CHAT_KEY_COMMANDS).map(([id, command]) => [
+        id,
+        () => value !== null && run(command, value.store),
+      ])
+    ),
+    { ignore: chatKeyBlocked }
+  );
   useKeymap(
-    (event) => {
-      const command = chatCommand(event);
-      return command !== null && value !== null && run(command, value.store);
-    },
+    { escape: () => value !== null && dismiss(value.store) },
     { ignore: chatKeyBlocked }
   );
 }

@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { MailCommandSource } from "@/components/mail/commands/mail-command-source";
 import { MailCommandsProvider } from "@/components/mail/commands/mail-commands-provider";
-import { ShortcutsSheet } from "@/components/mail/commands/shortcuts-sheet";
 import {
   MailFrame,
   type MailFrameProps,
@@ -67,7 +66,6 @@ export function MailScreen({ actions, children, ...frame }: MailScreenProps) {
               labels={page?.labels ?? []}
               threads={threads}
             />
-            <ShortcutsSheet />
             {children}
           </MailCommandsProvider>
         </AppSidebarProvider>

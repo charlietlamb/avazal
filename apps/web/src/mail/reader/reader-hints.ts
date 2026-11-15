@@ -1,11 +1,12 @@
 import type { Tab } from "@avazal/schema/mail/ai";
-import { type CommandId, keysFor } from "@/mail/commands/keymap";
+import type { ShortcutId } from "@/keyboard/shortcuts";
+import type { CommandId } from "@/mail/commands/keymap";
 import type { DraftState } from "@/mail/drafts/draft-view";
 
 export interface FooterHint {
   readonly command: CommandId | null;
-  readonly keys: readonly string[];
   readonly label: string;
+  readonly shortcuts: readonly ShortcutId[];
 }
 
 export interface FooterHints {
@@ -28,8 +29,8 @@ export type ReaderMode =
 
 const hint = (command: CommandId, label: string): FooterHint => ({
   command,
-  keys: [keysFor(command)],
   label,
+  shortcuts: [command],
 });
 
 const DONE = hint("thread.done", "Done");
@@ -41,8 +42,8 @@ const DISCARD = hint("draft.discard", "Discard");
 const FILL_GAP = hint("draft.nextGap", "Fill gap");
 const STEP: FooterHint = {
   command: null,
-  keys: [keysFor("thread.prev"), keysFor("thread.next")],
   label: "Previous / next",
+  shortcuts: ["thread.prev", "thread.next"],
 };
 const BACK = hint("thread.close", "Back");
 const CLOSE = hint("compose.close", "Close");

@@ -3,12 +3,11 @@ import {
   SidebarProvider,
   useSidebar,
 } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
-import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { type ComponentProps, useEffect, useEffectEvent } from "react";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
+import { useCommandKeys } from "@/keyboard/use-command-keys";
 import { desktop } from "@/lib/desktop/desktop";
-import { shellCommandFor } from "@/mail/commands/keymap";
 import { useShownBlankTab } from "@/tabs/store/tab-store";
 
 const SIDEBAR_TOGGLE = "sidebar.toggle";
@@ -22,12 +21,15 @@ function SidebarShortcut(): null {
   });
 
   const { inPane } = usePaneScope();
-  useKeymap((event) => shellCommandFor(event) === SIDEBAR_TOGGLE && toggle(), {
-    anyPane: true,
-    capture: true,
-    enabled: !inPane,
-    stop: true,
-  });
+  useCommandKeys(
+    { "sidebar.toggle": toggle },
+    {
+      anyPane: true,
+      capture: true,
+      enabled: !inPane,
+      stop: true,
+    }
+  );
 
   useEffect(
     () =>

@@ -3,7 +3,6 @@ import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { DesktopWindowTheme } from "@/components/layout/desktop-window-theme";
-import { ThemeShortcut } from "@/components/layout/theme-shortcut";
 
 export function RootDocument({ children }: { readonly children: ReactNode }) {
   /* A split pane renders the route tree again inside the page it already has. */
@@ -17,7 +16,6 @@ export function RootDocument({ children }: { readonly children: ReactNode }) {
       </head>
       <body>
         <Providers>
-          <ThemeShortcut />
           <DesktopWindowTheme />
           {children}
         </Providers>
