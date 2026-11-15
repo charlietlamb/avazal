@@ -18,7 +18,7 @@ export function RunCardPullRequest({
   return (
     <a
       className={cn(
-        "flex h-9.5 items-center gap-2.5 rounded-sm bg-alpha-4 pr-1.5 pl-2.5 outline-none ring-1 ring-border ring-inset hover:bg-alpha-8",
+        "relative z-10 flex h-9.5 items-center gap-2.5 rounded-sm bg-alpha-4 pr-1.5 pl-2.5 outline-none ring-1 ring-border ring-inset hover:bg-alpha-8",
         FOCUS_RING
       )}
       href={part.url}
