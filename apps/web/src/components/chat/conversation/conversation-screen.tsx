@@ -61,7 +61,10 @@ export function ConversationScreen({
   readonly thread: ThreadContent | null;
 }) {
   const authors = authorsOf(content.messages);
-  const { faces, listed } = useConversationMembers(conversation, authors);
+  const { faces, listed, peopleCount } = useConversationMembers(
+    conversation,
+    authors
+  );
   const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
   const search = useSearch({ strict: false });
   const panel = conversationPanel(search);
@@ -109,7 +112,7 @@ export function ConversationScreen({
         <WithMembers members={listed}>
           <Header
             conversation={conversation}
-            memberCount={content.memberCount}
+            memberCount={peopleCount ?? content.memberCount}
             memberIds={faces}
           />
         </WithMembers>

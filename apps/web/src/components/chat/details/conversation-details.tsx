@@ -3,11 +3,9 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
-import { useDirectoryBackend } from "@/chat/directory/directory-backend";
-import { conversationMembersQuery } from "@/chat/directory/directory-queries";
+import { useConversationMembers } from "@/chat/directory/conversation-members";
 import { detailsSearch } from "@/chat/search/chat-search-patches";
 import type { DetailsTab } from "@/chat/view/chat-view";
 import { useChatNavigate } from "@/chat/view/use-chat-navigate";
@@ -60,11 +58,8 @@ export function ConversationDetails({
   readonly tab: DetailsTab;
 }) {
   const navigate = useChatNavigate();
-  const backend = useDirectoryBackend();
   const session = useSlackSession();
-  const members = useQuery(
-    conversationMembersQuery(backend, conversation.workspaceId, conversation.id)
-  );
+  const { peopleCount } = useConversationMembers(conversation);
   const close = () => {
     navigate(detailsSearch(null));
   };
@@ -78,7 +73,7 @@ export function ConversationDetails({
     >
       <DetailsHeader conversation={conversation} onClose={close} />
       <DetailsTabs
-        memberCount={shown?.memberCount ?? members.data?.members.length ?? null}
+        memberCount={peopleCount ?? shown?.memberCount ?? null}
         tab={tab}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-1 [scrollbar-gutter:stable]">
