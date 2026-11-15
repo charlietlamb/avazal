@@ -31,12 +31,16 @@ import {
   uploadsInFlight,
 } from "@/chat/composer/editor/composer-state";
 import { useComposerEditor } from "@/chat/composer/editor/use-composer-editor";
-import { lapsedMention } from "@/chat/composer/mentions/autocomplete";
+import {
+  lapsedMention,
+  type Suggestion,
+} from "@/chat/composer/mentions/autocomplete";
 import {
   useComposerSuggestions,
   usePasteMentions,
   useTokenLabels,
 } from "@/chat/composer/mentions/use-composer-suggestions";
+import { useRecordMention } from "@/chat/composer/mentions/use-mention-signals";
 import type { ComposerSeed } from "@/chat/composer/sending/chat-write";
 
 const KEEPS_CONTENT: Readonly<Record<ComposerMode["kind"], boolean>> = {
@@ -116,7 +120,12 @@ export function useComposerEngine({
   const { labels, version } = useTokenLabels();
   const fileInput = useRef<HTMLInputElement>(null);
   const uploads = useComposerUploads(conversation.workspaceId, store);
-  const suggestions = useComposerSuggestions(state.autocomplete, conversation);
+  const suggestions = useComposerSuggestions(
+    state.autocomplete,
+    conversation,
+    mode.kind === "thread" ? mode.rootId : null
+  );
+  const recordMention = useRecordMention(conversation);
   const pasteMentions = usePasteMentions(conversation);
   const autocomplete = lapsedMention(state.autocomplete, suggestions.length)
     ? null
@@ -141,6 +150,11 @@ export function useComposerEngine({
     pasteMentions,
   });
   const ready = canSend(state, attachments);
+
+  const choose = (suggestion: Suggestion) => {
+    editor.choose(suggestion);
+    recordMention(suggestion);
+  };
 
   const reset = () => {
     editor.clear();
@@ -186,7 +200,7 @@ export function useComposerEngine({
       case "choose": {
         const choice = suggestions[state.autocomplete?.highlighted ?? 0];
         if (choice !== undefined) {
-          editor.choose(choice);
+          choose(choice);
         }
         return;
       }
@@ -263,7 +277,7 @@ export function useComposerEngine({
       attach: attachFiles,
       browse,
       cancel: () => onCancel?.(),
-      choose: editor.choose,
+      choose,
       highlight: (index) => dispatch({ type: "highlighted", index }),
       insertEmoji: editor.insertEmoji,
       insertTrigger: editor.insertTrigger,

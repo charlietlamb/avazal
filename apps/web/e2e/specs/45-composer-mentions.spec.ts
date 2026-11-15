@@ -29,21 +29,23 @@ const openChannel = async (page: Page, name: string) => {
 
 const people = (page: Page) => page.getByRole("listbox").getByRole("option");
 
-test("@ lists people in the channel, then the org, then external people", async ({
+test("@ leads with channel members who spoke, and @k prefers a first name over an external last name", async ({
   page,
 }, testInfo) => {
   const input = await openChannel(page, "leadership");
   await input.click();
-  await page.keyboard.type("@a");
+  await page.keyboard.type("@");
   const names = people(page);
-  await expect(names.first()).toContainText("Sarah");
+  await expect(names.first()).toContainText("Tom Becker");
   await page.screenshot({ path: testInfo.outputPath("mention-order.png") });
   const order = await names.allInnerTexts();
   const at = (name: string) => order.findIndex((label) => label.includes(name));
-  expect(at("Sarah")).toBe(0);
-  expect(at("Charlie")).toBe(1);
+  expect(at("Sarah")).toBeLessThan(3);
+  expect(at("Charlie")).toBeLessThan(3);
   expect(at("Maya")).toBeGreaterThan(at("Charlie"));
-  expect(at("Ana")).toBeGreaterThan(at("Maya"));
+  await page.keyboard.type("k");
+  await expect(names.first()).toContainText("Sarah Kim");
+  await expect(names.filter({ hasText: "Noor Khalil" })).toBeVisible();
 });
 
 test("a pasted @name links the person like Slack", async ({

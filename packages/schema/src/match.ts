@@ -1,13 +1,33 @@
 const WHITESPACE = /\s+/;
 const WORD_START = /[^\p{L}\p{N}]/u;
+const WORD = /\p{Lu}?[\p{Ll}\p{N}]+|\p{Lu}+(?![\p{Ll}])|\p{L}+/gu;
+const MARKS = /\p{M}/gu;
 
 interface MatchSpan {
   readonly end: number;
   readonly start: number;
 }
 
+export const MatchTier = {
+  none: 0,
+  infix: 1,
+  initials: 2,
+  word: 3,
+  prefix: 4,
+  exact: 5,
+} as const;
+export type MatchTier = (typeof MatchTier)[keyof typeof MatchTier];
+
+const fold = (text: string) =>
+  text.normalize("NFKD").replace(MARKS, "").toLowerCase();
+
 const words = (search: string) =>
   search.toLowerCase().trim().split(WHITESPACE).filter(Boolean);
+
+const labelWords = (text: string) =>
+  (text.normalize("NFKD").replace(MARKS, "").match(WORD) ?? []).map((word) =>
+    word.toLowerCase()
+  );
 
 export const matchesWords = (
   search: string,
@@ -38,15 +58,81 @@ export const matchSpan = (label: string, search: string): MatchSpan | null => {
   return first === null ? null : { start: first, end: first + needle.length };
 };
 
-export const labelRank = (label: string, search: string) => {
-  const span = matchSpan(label, search);
-  if (span === null) {
-    return 0;
+const everyTermStartsAWord = (
+  terms: readonly string[],
+  parts: readonly string[]
+) => {
+  const free = [...parts];
+  return terms.every((term) => {
+    const at = free.findIndex((part) => part.startsWith(term));
+    return at !== -1 && free.splice(at, 1).length === 1;
+  });
+};
+
+const spansWordStarts = (needle: string, parts: readonly string[]) => {
+  const walk = (offset: number, at: number, used: number): boolean => {
+    if (offset === needle.length) {
+      return used > 1;
+    }
+    const part = parts[at] ?? "";
+    for (
+      let length = 1;
+      length <= part.length &&
+      offset + length <= needle.length &&
+      part[length - 1] === needle[offset + length - 1];
+      length += 1
+    ) {
+      if (walk(offset + length, at + 1, used + 1)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return parts.some((_, start) => walk(0, start, 0));
+};
+
+export const labelRank = (label: string, search: string): MatchTier => {
+  const terms = labelWords(search);
+  if (terms.length === 0) {
+    return MatchTier.none;
   }
-  if (span.start === 0) {
-    return 3;
+  const parts = labelWords(label);
+  const needle = terms.join(" ");
+  const whole = parts.join(" ");
+  if (whole === needle) {
+    return MatchTier.exact;
   }
-  return startsWord(label, span.start) ? 2 : 1;
+  if (whole.startsWith(needle)) {
+    return MatchTier.prefix;
+  }
+  if (everyTermStartsAWord(terms, parts)) {
+    return MatchTier.word;
+  }
+  if (spansWordStarts(terms.join(""), parts)) {
+    return MatchTier.initials;
+  }
+  return fold(label).includes(fold(search.trim()))
+    ? MatchTier.infix
+    : MatchTier.none;
+};
+
+export const bestRank = (
+  labels: readonly (string | null | undefined)[],
+  search: string
+): MatchTier =>
+  labels.reduce<MatchTier>(
+    (best, label) =>
+      label ? (Math.max(best, labelRank(label, search)) as MatchTier) : best,
+    MatchTier.none
+  );
+
+export const withoutInfix = <T extends { readonly rank: MatchTier }>(
+  matches: readonly T[]
+): readonly T[] => {
+  const strong = matches.filter(({ rank }) => rank > MatchTier.infix);
+  return strong.length > 0
+    ? strong
+    : matches.filter(({ rank }) => rank === MatchTier.infix);
 };
 
 export const rankBy = <T>(
@@ -56,10 +142,12 @@ export const rankBy = <T>(
 ): readonly T[] =>
   search.trim() === ""
     ? [...items]
-    : [...items]
-        .map((item) => ({ item, label: labelOf(item) }))
-        .map((entry) => ({ ...entry, rank: labelRank(entry.label, search) }))
-        .filter(({ rank }) => rank > 0)
+    : withoutInfix(
+        [...items].map((item) => {
+          const label = labelOf(item);
+          return { item, label, rank: labelRank(label, search) };
+        })
+      )
         .toSorted(
           (left, right) =>
             right.rank - left.rank || left.label.length - right.label.length

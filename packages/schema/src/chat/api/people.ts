@@ -29,6 +29,12 @@ export const UsergroupPage = Schema.Struct({
 });
 export type UsergroupPage = typeof UsergroupPage.Type;
 
+export const Affinity = Schema.Struct({
+  key: Schema.String,
+  score: Schema.Number,
+});
+export type Affinity = typeof Affinity.Type;
+
 export const DndRequest = Schema.Struct({ until: Schema.NullOr(Schema.Date) });
 export type DndRequest = typeof DndRequest.Type;
 
@@ -122,6 +128,12 @@ export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
         })
       )
       .addSuccess(Schema.Array(Member))
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("affinity", "/v1/chat/workspaces/:workspaceId/affinity")
+      .setPath(WorkspacePath)
+      .addSuccess(Schema.Array(Affinity))
       .addError(HttpApiError.NotFound)
   )
   .add(

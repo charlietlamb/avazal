@@ -1,6 +1,7 @@
 import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
 import { ChatOperations } from "@avazal/chat/repositories/chat-operations";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import { ChatAffinity } from "@avazal/chat/repositories/members/affinity";
 import { ChatDirectory } from "@avazal/chat/repositories/members/chat-directory";
 import { ChatMe } from "@avazal/chat-sync/services/chat-me";
 import { ChatConnectInvites } from "@avazal/chat-sync/services/connections/chat-connect-invites";
@@ -24,6 +25,7 @@ export const ChatPeopleApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const lookups = yield* ChatLookups;
+      const affinity = yield* ChatAffinity;
       const directory = yield* ChatDirectory;
       const reads = yield* ChatReads;
       const resolver = yield* MemberResolve;
@@ -66,6 +68,14 @@ export const ChatPeopleApiLive = HttpApiBuilder.group(
             )
           ).pipe(
             Effect.withSpan("ChatPeopleApi.members"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("affinity", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(affinity.of(member, path.workspaceId))
+          ).pipe(
+            Effect.withSpan("ChatPeopleApi.affinity"),
             Effect.annotateLogs(path)
           )
         )

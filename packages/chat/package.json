@@ -28,6 +28,7 @@
     "./repositories/chat-reads": "./src/repositories/chat-reads.ts",
     "./repositories/chat-store": "./src/repositories/chat-store.ts",
     "./repositories/db/viewer": "./src/repositories/db/viewer.ts",
+    "./repositories/members/affinity": "./src/repositories/members/affinity.ts",
     "./repositories/members/chat-directory": "./src/repositories/members/chat-directory.ts",
     "./repositories/members/membership": "./src/repositories/members/membership.ts",
     "./repositories/members/presence": "./src/repositories/members/presence.ts",

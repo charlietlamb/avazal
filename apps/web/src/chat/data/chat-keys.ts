@@ -75,7 +75,7 @@ export const chatKeys = {
   activityDone: within("activity-done"),
   directory: (
     workspaceId: WorkspaceRef,
-    kind?: "channels" | "people" | "usergroups"
+    kind?: "affinity" | "channels" | "people" | "usergroups"
   ) => directory(workspaceId, kind),
   conversationMembers: within("conversation-members"),
   profile: within("profile"),

@@ -80,6 +80,7 @@ export const FIXTURE_DIRECTORY_BACKEND: DirectoryBackend = {
   actOnConversation: noop,
   resolveMembers: noop,
   createChannel: (_workspaceId, body) => Promise.resolve(created(body.name)),
+  fetchAffinity: () => Promise.resolve([]),
   fetchChannelDirectory: (_workspaceId, query) =>
     Promise.resolve({
       channels: board.conversations

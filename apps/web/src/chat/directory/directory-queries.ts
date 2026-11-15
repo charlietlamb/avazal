@@ -18,6 +18,7 @@ import type { DirectoryBackend } from "@/chat/directory/directory-backend";
 import { polled, STREAMED } from "@/data/policy";
 
 const SEARCH_STALE_MS = 60_000;
+const AFFINITY_STALE_MS = 300_000;
 
 export const channelDirectoryQuery = (
   backend: DirectoryBackend,
@@ -71,6 +72,16 @@ export const usergroupsQuery = (
       ? () => backend.fetchUsergroups(workspaceId)
       : skipToken,
     ...STREAMED,
+  });
+
+export const affinityQuery = (
+  backend: DirectoryBackend,
+  workspaceId: ChatWorkspaceId | null
+) =>
+  queryOptions({
+    queryKey: chatKeys.directory(workspaceId, "affinity"),
+    queryFn: workspaceId ? () => backend.fetchAffinity(workspaceId) : skipToken,
+    staleTime: AFFINITY_STALE_MS,
   });
 
 export const conversationMembersQuery = (

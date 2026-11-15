@@ -2,16 +2,6 @@ import type { Suggestion } from "@/chat/composer/mentions/autocomplete";
 
 type SuggestionKind = Suggestion["kind"];
 
-const ORDER: readonly SuggestionKind[] = [
-  "member",
-  "group",
-  "channel",
-  "object",
-  "run",
-  "emoji",
-  "broadcast",
-];
-
 const LABEL: Readonly<Record<SuggestionKind, string | null>> = {
   member: "People",
   group: "Groups",
@@ -32,13 +22,6 @@ export interface SuggestionGroup {
   readonly kind: SuggestionKind;
   readonly label: string | null;
 }
-
-export const orderSuggestions = (
-  suggestions: readonly Suggestion[]
-): readonly Suggestion[] =>
-  ORDER.flatMap((kind) =>
-    suggestions.filter((suggestion) => suggestion.kind === kind)
-  );
 
 export const suggestionGroups = (
   suggestions: readonly Suggestion[]
