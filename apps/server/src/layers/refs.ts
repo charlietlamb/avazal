@@ -1,3 +1,4 @@
+import { makeRunObjectKind } from "@avazal/agents/repositories/run-object-kind";
 import { makeCalendarObjectKind } from "@avazal/calendar/repositories/calendar-object-kind";
 import { makeChatObjectKind } from "@avazal/chat/repositories/chat-object-kind";
 import { makeDocumentObjectKind } from "@avazal/documents/repositories/document-object-kind";
@@ -13,6 +14,7 @@ const ObjectKindsLive = Layer.effect(
     makeCalendarObjectKind,
     makeChatObjectKind,
     makeDocumentObjectKind,
+    makeRunObjectKind,
   ])
 );
 

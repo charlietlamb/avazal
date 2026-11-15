@@ -1,11 +1,11 @@
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import {
   deliveryQuery,
   needsConfirmation,
 } from "@/chat/composer/outbox/delivery-query";
 import { landedCopy, type OutboxEntry } from "@/chat/composer/outbox/outbox";
-import { landEntry } from "@/chat/composer/outbox/outbox-landing";
+import { useLandEntry } from "@/chat/composer/outbox/use-land-entry";
 import {
   useChatWrite,
   useOutboxEntries,
@@ -19,7 +19,7 @@ export function useDeliveryConfirmation() {
   const entries = useOutboxEntries().filter(needsConfirmation);
   const { outbox } = useChatWrite();
   const { me } = useChatDirectory();
-  const client = useQueryClient();
+  const land = useLandEntry();
   const groups = [
     ...new Map(entries.map((entry) => [groupKey(entry), entry])).values(),
   ];
@@ -47,7 +47,7 @@ export function useDeliveryConfirmation() {
     .join(",");
   const landAll = useEffectEvent(() => {
     for (const { copy, entry } of landed) {
-      landEntry(client, entry, copy);
+      land(entry, copy);
       outbox.remove(entry.id);
     }
   });

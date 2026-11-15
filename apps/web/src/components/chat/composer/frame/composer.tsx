@@ -1,3 +1,6 @@
+import { ComposerAgentHeader } from "@/components/chat/composer/agent/composer-agent-header";
+import { ComposerSend } from "@/components/chat/composer/agent/composer-send";
+import { ComposerStatus } from "@/components/chat/composer/agent/composer-status";
 import { ComposerAttachments } from "@/components/chat/composer/attachments/composer-attachments";
 import { ComposerAlsoSend } from "@/components/chat/composer/composer-also-send";
 import { ComposerBody } from "@/components/chat/composer/frame/composer-body";
@@ -26,6 +29,7 @@ import { ComposerToolbar } from "@/components/chat/composer/toolbar/composer-too
 import { ComposerEditCard } from "@/components/chat/composer/variants/composer-edit-card";
 
 export const Composer = {
+  AgentHeader: ComposerAgentHeader,
   AlsoSend: ComposerAlsoSend,
   Attachments: ComposerAttachments,
   Body: ComposerBody,
@@ -46,8 +50,10 @@ export const Composer = {
   Save: ComposerSave,
   Schedule: ComposerSchedule,
   Scheduled: ComposerScheduled,
+  Send: ComposerSend,
   Snippet: ComposerSnippet,
   Spacer: ComposerSpacer,
+  Status: ComposerStatus,
   Submit: ComposerSubmit,
   Suggestions: ComposerSuggestions,
   Toolbar: ComposerToolbar,

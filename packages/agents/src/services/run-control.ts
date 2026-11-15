@@ -18,6 +18,7 @@ import type {
   FollowUp,
   RunAnswer,
   RunDraft,
+  RunSource,
   RunView,
 } from "@avazal/schema/agents/runs/run";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
@@ -35,6 +36,7 @@ import {
   viewOf,
 } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
+import { messageRunId } from "./run-ids";
 
 export interface RunSnapshotData {
   readonly events: readonly Envelope[];
@@ -83,6 +85,22 @@ export const titleFrom = (prompt: string) => {
     ? `${chars.slice(0, TITLE_LENGTH - 1).join("")}…`
     : chars.join("");
 };
+
+const runIdFor = (
+  organizationId: string,
+  credentialId: string,
+  source: RunSource
+) =>
+  source._tag === "ChatThread" && source.messageId !== undefined
+    ? Effect.succeed(
+        messageRunId(
+          organizationId,
+          source.conversationId,
+          source.messageId,
+          credentialId
+        )
+      )
+    : makeBrandedId(AgentRunId, "arun");
 
 const notFound = () =>
   new RunNotFound({ message: "No run with that id is yours." });
@@ -182,7 +200,7 @@ export const RunControlLive = Layer.effect(
     ) {
       const { view, client } = yield* keys.usable(member, draft.credentialId);
       const requester = yield* requesterOf(member);
-      const id = yield* makeBrandedId(AgentRunId, "arun");
+      const id = yield* runIdFor(member.organizationId, view.id, draft.source);
       const title = draft.title?.trim() || titleFrom(draft.prompt);
       const target =
         view.targets.find((candidate) => candidate.id === draft.targetId) ??
@@ -203,7 +221,14 @@ export const RunControlLive = Layer.effect(
         cursor: null,
       });
       if (Option.isNone(created)) {
-        return yield* Effect.die(new Error("run id collided"));
+        return yield* store.find(member, id).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.die(new Error("run id collided")),
+              onSome: (existing) => Effect.succeed(viewOf(existing)),
+            })
+          )
+        );
       }
       const row = created.value;
       yield* store.append(row, [

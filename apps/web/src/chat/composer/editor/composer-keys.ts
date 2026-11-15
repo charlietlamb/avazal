@@ -12,7 +12,10 @@ export interface ComposerKey {
   readonly shiftKey: boolean;
 }
 
+export type AgentKeys = "off" | "message" | "agent" | "picking";
+
 export interface KeyContext {
+  readonly agent: AgentKeys;
   readonly attachable: boolean;
   readonly blank: boolean;
   readonly cancellable: boolean;
@@ -22,7 +25,13 @@ export interface KeyContext {
   readonly withEditLast: boolean;
 }
 
+export type AgentIntent =
+  | { readonly kind: "mode" }
+  | { readonly kind: "agent"; readonly by: 1 | -1 }
+  | { readonly kind: "pick" };
+
 export type KeyIntent =
+  | AgentIntent
   | { readonly kind: "move"; readonly by: 1 | -1 }
   | { readonly kind: "choose" }
   | { readonly kind: "cancel" }
@@ -40,10 +49,38 @@ const SUGGESTION_KEYS: Readonly<Record<string, KeyIntent>> = {
   Tab: { kind: "choose" },
 };
 
-const escapeIntent = (context: KeyContext): KeyIntent =>
-  !context.open && context.cancellable
-    ? { kind: "cancel" }
-    : { kind: "escape" };
+const PICKING_KEYS: Readonly<Record<string, KeyIntent>> = {
+  ArrowDown: { kind: "agent", by: 1 },
+  ArrowUp: { kind: "agent", by: -1 },
+  Enter: { kind: "pick" },
+  Escape: { kind: "pick" },
+};
+
+const inAgentMode = (context: KeyContext) =>
+  context.agent === "agent" || context.agent === "picking";
+
+const tabIntent = (
+  event: ComposerKey,
+  context: KeyContext
+): KeyIntent | null => {
+  if (event.altKey || event.ctrlKey || event.metaKey) {
+    return null;
+  }
+  if (event.shiftKey) {
+    return inAgentMode(context) ? { kind: "agent", by: 1 } : null;
+  }
+  return context.agent === "off" ? null : { kind: "mode" };
+};
+
+const escapeIntent = (context: KeyContext): KeyIntent => {
+  if (context.open) {
+    return { kind: "escape" };
+  }
+  if (context.agent === "agent") {
+    return { kind: "mode" };
+  }
+  return context.cancellable ? { kind: "cancel" } : { kind: "escape" };
+};
 
 const modIntent = (
   event: ComposerKey,
@@ -62,15 +99,23 @@ const modIntent = (
   return event.key === "Enter" ? { kind: "send" } : null;
 };
 
+const overlayIntent = (event: ComposerKey, context: KeyContext) => {
+  if (context.agent === "picking") {
+    return PICKING_KEYS[event.key];
+  }
+  return context.suggesting ? SUGGESTION_KEYS[event.key] : undefined;
+};
+
 export const composerKey = (
   event: ComposerKey,
   context: KeyContext
 ): KeyIntent | null => {
-  const suggestion = context.suggesting
-    ? SUGGESTION_KEYS[event.key]
-    : undefined;
-  if (suggestion !== undefined) {
-    return suggestion;
+  const overlay = overlayIntent(event, context);
+  if (overlay !== undefined) {
+    return overlay;
+  }
+  if (event.key === "Tab") {
+    return tabIntent(event, context);
   }
   if (event.key === "Escape") {
     return escapeIntent(context);

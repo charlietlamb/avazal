@@ -9,9 +9,11 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 const DOTS = [0, 1, 2] as const;
 
 export function TypingIndicator({
+  className,
   conversationId,
   threadRootId,
 }: {
+  readonly className?: string;
   readonly conversationId: ConversationId;
   readonly threadRootId: ExternalId | null;
 }) {
@@ -26,7 +28,8 @@ export function TypingIndicator({
       aria-live="polite"
       className={cn(
         "pointer-events-none flex h-6 items-center gap-1.5 px-2 transition-opacity duration-150",
-        label === null && "opacity-0"
+        label === null && "opacity-0",
+        className
       )}
     >
       <span className="flex size-5 shrink-0 items-center justify-center gap-0.75">

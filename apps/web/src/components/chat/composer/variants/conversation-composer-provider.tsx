@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ReactNode } from "react";
+import { ComposerAgentContext } from "@/components/chat/composer/agent/composer-agent-context";
 import { BroadcastConfirmDialog } from "@/components/chat/composer/broadcast-confirm-dialog";
 import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
 import { ConversationComposerContext } from "@/components/chat/composer/variants/conversation-composer-context";
@@ -16,7 +17,7 @@ export function ConversationComposerProvider({
   readonly placeholder: string;
   readonly threadRootId: ExternalId | null;
 }) {
-  const { composer, held, release, sendHeld, value } =
+  const { agent, composer, held, release, sendHeld, value } =
     useConversationComposerSetup(options);
   return (
     <ComposerProvider
@@ -25,15 +26,17 @@ export function ConversationComposerProvider({
       state={composer.state}
     >
       <ConversationComposerContext value={value}>
-        {children}
-        {held === null ? null : (
-          <BroadcastConfirmDialog
-            conversation={options.conversation}
-            onCancel={release}
-            onConfirm={() => sendHeld(held)}
-            submission={held}
-          />
-        )}
+        <ComposerAgentContext value={agent}>
+          {children}
+          {held === null ? null : (
+            <BroadcastConfirmDialog
+              conversation={options.conversation}
+              onCancel={release}
+              onConfirm={() => sendHeld(held)}
+              submission={held}
+            />
+          )}
+        </ComposerAgentContext>
       </ConversationComposerContext>
     </ComposerProvider>
   );

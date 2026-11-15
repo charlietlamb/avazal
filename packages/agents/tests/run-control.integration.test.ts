@@ -1,11 +1,14 @@
 import { expect } from "bun:test";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option } from "effect";
 import { RunStore } from "../src/repositories/run-store";
 import { RunControl, titleFrom } from "../src/services/run-control";
 import {
   AgentsTestLive,
+  connectFake,
   startedRun,
+  startRun,
   tenancy,
 } from "./support/agents-test-live";
 
@@ -62,6 +65,49 @@ it.live(AgentsTestLive)("run control", (it) => {
       yield* control.answer(alice, run.id, reply);
       const twice = yield* Effect.flip(control.answer(alice, run.id, reply));
       expect(twice._tag).toBe("QuestionClosed");
+    })
+  );
+
+  it.effect(
+    "starting from the same chat message twice runs the agent once",
+    () =>
+      Effect.gen(function* () {
+        const { alice } = yield* tenancy("control-idempotent");
+        const store = yield* RunStore;
+        const control = yield* RunControl;
+        const { id: credentialId } = yield* connectFake(alice);
+        const draft = {
+          credentialId,
+          targetId: "demo",
+          prompt: "Check the readme",
+          source: {
+            _tag: "ChatThread" as const,
+            conversationId: ConversationId.make("chcv_idempotent"),
+            threadRootId: ExternalId.make("msg_root"),
+            messageId: ExternalId.make("msg_root"),
+            label: "# general",
+          },
+          bound: false,
+        };
+        const first = yield* control.start(alice, draft);
+        const second = yield* control.start(alice, draft);
+        expect(second.id).toBe(first.id);
+        expect(second.externalUrl).toBe(first.externalUrl);
+        expect(yield* store.list(alice)).toHaveLength(1);
+        const events = yield* store.events(alice.organizationId, first.id, 0);
+        expect(
+          events.filter(({ event }) => event._tag === "UserMessage")
+        ).toHaveLength(1);
+      })
+  );
+
+  it.effect("starts without a message each time", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("control-direct");
+      const { id } = yield* connectFake(alice);
+      const first = yield* startRun(alice, id);
+      const second = yield* startRun(alice, id);
+      expect(second.id).not.toBe(first.id);
     })
   );
 

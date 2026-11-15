@@ -1,17 +1,16 @@
-import { createHash } from "node:crypto";
 import { isFinal, type RunEvent } from "@avazal/schema/agents/runs/events";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
-import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
 import { makeId } from "@avazal/schema/ids/make-id";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import type { ExternalRun } from "../harness/harness";
 import { isRetryable } from "../harness/harness-error";
 import { HarnessKeys, type OpenedKey } from "../repositories/harness-keys";
 import { type RunRow, stateOf, viewOf } from "../repositories/run-rows";
 import { type NewRun, RunStore } from "../repositories/run-store";
 import { titleFrom } from "./run-control";
+import { hashedRunId } from "./run-ids";
 
 export interface SlackLink {
   readonly by: string;
@@ -56,17 +55,6 @@ export class RunLinks extends Context.Tag("@avazal/agents/RunLinks")<
   RunLinks,
   RunLinksShape
 >() {}
-
-const RUN_ID_LENGTH = 24;
-const decodeRunId = Schema.decodeSync(AgentRunId);
-
-const hashedRunId = (...parts: readonly string[]) =>
-  decodeRunId(
-    `arun_${createHash("sha256")
-      .update(parts.join(":"))
-      .digest("hex")
-      .slice(0, RUN_ID_LENGTH)}`
-  );
 
 export const linkedRunId = (
   organizationId: string,

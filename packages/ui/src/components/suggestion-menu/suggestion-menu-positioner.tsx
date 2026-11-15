@@ -4,10 +4,12 @@ import { Popover } from "@base-ui/react/popover";
 import type { ComponentProps, ReactNode } from "react";
 
 export function SuggestionMenuPositioner({
+  align = "start",
   anchor,
   children,
   className,
 }: {
+  readonly align?: ComponentProps<typeof Popover.Positioner>["align"];
   readonly anchor: ComponentProps<typeof Popover.Positioner>["anchor"];
   readonly children: ReactNode;
   readonly className?: string;
@@ -16,7 +18,7 @@ export function SuggestionMenuPositioner({
     <Popover.Root modal={false} open>
       <Popover.Portal>
         <Popover.Positioner
-          align="start"
+          align={align}
           anchor={anchor}
           className="z-50"
           collisionPadding={8}

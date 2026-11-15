@@ -1,7 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { Composer } from "@/components/chat/composer/frame/composer";
 import { ConversationComposerProvider } from "@/components/chat/composer/variants/conversation-composer-provider";
-import { TypingIndicator } from "@/components/chat/stream/typing-indicator";
 
 export function ChannelComposer({
   conversation,
@@ -32,14 +31,12 @@ export function ChannelComposer({
               <Composer.More />
               <Composer.Spacer />
               <Composer.Waiting />
-              <Composer.Submit>
-                <Composer.Schedule />
-              </Composer.Submit>
+              <Composer.Send />
             </Composer.Toolbar>
           </Composer.Body>
         </Composer.Card>
       </Composer.Frame>
-      <TypingIndicator conversationId={conversation.id} threadRootId={null} />
+      <Composer.Status conversationId={conversation.id} threadRootId={null} />
       <Composer.Snippet />
       <Composer.Link />
     </ConversationComposerProvider>

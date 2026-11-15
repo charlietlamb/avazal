@@ -17,6 +17,7 @@ import {
   LockSimpleIcon,
   NoteIcon,
   PaperclipIcon,
+  RobotIcon,
   UserIcon,
 } from "@phosphor-icons/react";
 import { localDateFromKey } from "@/calendar/layout/calendar-layout";
@@ -93,6 +94,12 @@ const OBJECT_KINDS: { readonly [T in Tag]: ObjectKind<T> } = {
   Person: {
     noun: "Person",
     icon: () => UserIcon,
+    label: ({ title }) => title,
+    detail: () => null,
+  },
+  Run: {
+    noun: "Agent run",
+    icon: () => RobotIcon,
     label: ({ title }) => title,
     detail: () => null,
   },

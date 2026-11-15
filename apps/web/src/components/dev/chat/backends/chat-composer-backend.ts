@@ -1,8 +1,11 @@
 import { tsOf } from "@avazal/fixtures/chat-board-builders";
+import { HarnessId } from "@avazal/schema/agents/runs/harness";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import { Schema } from "effect";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox/outbox";
 import type { ComposerBackend } from "@/chat/composer/sending/chat-write";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat/fixtures/chat-fixture-board";
@@ -15,6 +18,11 @@ const PROGRESS_STEPS = 5;
 const FAIL_WORD = "fail";
 
 const MINUTE_MS = 60_000;
+
+const harnessOf = (credentialId: string): HarnessId => {
+  const harness = credentialId.replace("acred_", "");
+  return Schema.is(HarnessId)(harness) ? harness : "fake";
+};
 
 export const fixtureBackend = ({
   me,
@@ -90,6 +98,28 @@ export const fixtureBackend = ({
     unschedule: async (_conversationId, scheduledId) => {
       await settle(undefined, DELAY_MS / 2);
       queue = queue.filter((item) => item.id !== scheduledId);
+    },
+    startRun: async (draft) => {
+      await settle(undefined, DELAY_MS);
+      const at = clock();
+      return {
+        id: AgentRunId.make(`arun_${at.getTime()}`),
+        harness: harnessOf(draft.credentialId),
+        credentialId: draft.credentialId,
+        title: draft.prompt.split("\n")[0] ?? draft.prompt,
+        target:
+          draft.targetId === null
+            ? null
+            : { id: draft.targetId, label: draft.targetId },
+        state: "queued",
+        externalUrl: null,
+        source: draft.source,
+        bound: draft.bound,
+        requesterId: "usr_preview",
+        lastSeq: 0,
+        createdAt: at,
+        updatedAt: at,
+      };
     },
     upload: async (_workspaceId, file, name, options) => {
       for (const step of Array.from({ length: PROGRESS_STEPS }, (_, i) => i)) {

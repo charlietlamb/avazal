@@ -42,9 +42,14 @@ const Text = Schema.Trim.pipe(
   Schema.maxLength(MAX_PROMPT)
 );
 
-export const RunDraft = Schema.Struct({
+export const AgentPick = Schema.Struct({
   credentialId: AgentCredentialId,
   targetId: Schema.NullOr(Schema.String),
+});
+export type AgentPick = typeof AgentPick.Type;
+
+export const RunDraft = Schema.Struct({
+  ...AgentPick.fields,
   prompt: Text,
   title: Schema.optional(Schema.Trim.pipe(Schema.maxLength(120))),
   source: RunSource,

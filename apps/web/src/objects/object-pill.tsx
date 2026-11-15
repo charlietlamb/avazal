@@ -10,7 +10,6 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
 import { Pill } from "@avazal/ui/components/pill/pill";
-import { pillClass } from "@avazal/ui/lib/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -19,10 +18,10 @@ import { ProviderMark } from "@/components/chat/sources/provider-mark";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { objectKind, providerNoun } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";
+import { OBJECT_PILL } from "@/objects/pill-class";
 import { refQuery } from "@/objects/ref-queries";
+import { RunChip } from "@/objects/runs/run-chip";
 import { chatSearchOf } from "@/objects/use-open-object-link";
-
-const PILL = pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]");
 
 function PillBody({
   detail,
@@ -47,6 +46,9 @@ function PillBody({
 }
 
 function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
+  if (summary._tag === "Run") {
+    return <RunChip summary={summary} />;
+  }
   const kind = objectKind(summary);
   const Icon = kind.icon(summary);
   const body = (
@@ -60,7 +62,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
   if (search !== null) {
     return (
       <Link
-        className={PILL}
+        className={OBJECT_PILL}
         data-object={summary._tag}
         search={search}
         title={kind.label(summary)}
@@ -73,7 +75,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
   if (!isPaneSummary(summary)) {
     return (
       <a
-        className={cn(PILL, "group/source")}
+        className={cn(OBJECT_PILL, "group/source")}
         data-object={summary._tag}
         href={summary.url}
         rel="noreferrer"
@@ -89,7 +91,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
       <TooltipTrigger
         render={
           <Link
-            className={PILL}
+            className={OBJECT_PILL}
             data-object={summary._tag}
             search={withPane(summary.id)}
             to="."
@@ -133,14 +135,14 @@ export function ObjectPill({
   const icon = providerIcon(objectRef) ?? fallbackIcon;
   if (query.isPending) {
     return (
-      <span aria-busy className={PILL} data-object="loading">
+      <span aria-busy className={OBJECT_PILL} data-object="loading">
         <PillBody detail={null} icon={icon} label={label} loading />
       </span>
     );
   }
   return (
     <a
-      className={cn(PILL, "group/source")}
+      className={cn(OBJECT_PILL, "group/source")}
       data-object="external"
       href={url}
       rel="noreferrer"
