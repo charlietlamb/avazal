@@ -21,6 +21,7 @@ Decisions the boards carry:
 | Pill, agent half | 14px mark, 12 / 16 medium name, caret, 5px gap |
 | Pill, hairline | 1 × 12px `border` |
 | Pill, Start half | "Start" 12 / 16 semibold, then "↵" in mono `ink-subtle` |
+| Project chip (G 7) | Left of the pill, 24px, 4px radius, 6px sides: folder icon, project in mono `2xs`, caret. A click opens the "<agent> projects" list above it; the choice is kept per agent. One project shows the chip without a caret. Settings live here, never as `project=` text in the prompt |
 | Motion | Pill fades in over 150ms; reduced motion shows it at once |
 
 ## Agent list (G 3, index 155)
@@ -46,6 +47,8 @@ Under the prompt, in the channel and on the thread root.
 | Starting | The card appears the moment the prompt is sent, before the server answers: status "Starting" with the elapsed time and a disabled Open run |
 | Settled body | 18px, one line `ink-muted`: the result, the question or the failure reason |
 | Footer | 32px, top `border`: Stop while live, Review PR when there is a pull request, Open run |
+| Needs you (G 6) | The footer leads with up to three answers as soft buttons, numbered 1–3; Open run drops to ghost. Answering shows Thinking… at once; the first answer, here or in the run, wins |
+| Notification | When a run you started needs you, finishes or fails, one notification (native, else in-app) titled "<agent> needs you / finished / failed" with the run title. Skipped while you are looking at its thread; opens the run |
 | Couldn't start | The same card position: "Couldn't start", the reason and Retry, which uses the same draft |
 
 The body keeps its height while the transcript loads, so the stream does not move.
@@ -76,7 +79,8 @@ The body keeps its height while the transcript loads, so the stream does not mov
 | Board | Reads | Writes |
 |---|---|---|
 | Agent mode, agent list | `GET /v1/agents/credentials` | Last agent in local storage (`avazal:last-agent:v1`) |
-| Run card | `GET /v1/agents/runs`, `GET /v1/agents/runs/:runId/events` | `POST /v1/agents/runs` (idempotent per message and agent), `POST /v1/agents/runs/:runId/cancel` |
+| Run card | `GET /v1/agents/runs`, `GET /v1/agents/runs/:runId/events` | `POST /v1/agents/runs` (idempotent per message and agent), `POST /v1/agents/runs/:runId/cancel`, `POST /v1/agents/runs/:runId/answers` |
+| Notification | `GET /v1/agents/runs` (state changes of your runs) | Shown ids in local storage; desktop via the `notify` bridge |
 | Pinned bar, steering | `GET /v1/agents/runs/:runId/events` | `POST /v1/agents/runs/:runId/messages`, `POST /v1/agents/runs/:runId/cancel` |
 | Run chips, hover card | `POST /v1/refs/resolve` (`arun` refs) | — |
 

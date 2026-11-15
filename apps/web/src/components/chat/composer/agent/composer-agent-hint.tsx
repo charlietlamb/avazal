@@ -6,7 +6,7 @@ import {
 } from "@/components/chat/composer/agent/composer-agent-context";
 
 function Hints({ agent }: { readonly agent: ComposerAgentValue }) {
-  const { active, keys, selected, steering } = agent.state;
+  const { active, keys, steering } = agent.state;
   if (keys === "targets") {
     return <AgentKey keys="←">agents</AgentKey>;
   }
@@ -28,7 +28,7 @@ function Hints({ agent }: { readonly agent: ComposerAgentValue }) {
   return (
     <>
       <span className="min-w-0 truncate text-ink-subtle text-xs">
-        {selected?.target?.label ?? "Agent mode"} · posts as you
+        Agent mode · posts as you
       </span>
       <AgentKey keys="⇥">message</AgentKey>
       <AgentKey keys="⇧⇥">agent</AgentKey>

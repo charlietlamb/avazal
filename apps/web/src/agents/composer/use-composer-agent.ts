@@ -12,6 +12,7 @@ import {
   agentOptions,
   choiceOf,
   IDLE_AGENT,
+  inTargets,
   optionChoice,
   remembered,
   selectedChoice,
@@ -38,14 +39,10 @@ const keysOf = (available: boolean, active: boolean, menu: AgentMenu) => {
   if (!active) {
     return "message";
   }
-  switch (menu) {
-    case "agents":
-      return "picking";
-    case "targets":
-      return "targets";
-    default:
-      return "agent";
+  if (menu === "agents") {
+    return "picking";
   }
+  return inTargets(menu) ? "targets" : "agent";
 };
 
 export interface ComposerAgentState {
@@ -63,6 +60,7 @@ export interface ComposerAgentActions {
   readonly choose: (pick: AgentPick) => void;
   readonly close: () => void;
   readonly open: () => void;
+  readonly projects: () => void;
   readonly toggle: () => void;
 }
 
@@ -90,21 +88,20 @@ export function useComposerAgent(
     if (steering !== undefined || selected === undefined) {
       return;
     }
-    const choice =
-      menu === "targets"
-        ? choiceOf(
+    const choice = inTargets(menu)
+      ? choiceOf(
+          selected,
+          stepped(
+            selected.targets,
+            (target) => target.id === selected.target?.id,
+            by
+          )?.id
+        )
+      : optionChoice(
+          stepped(options, (option) => option.id === selected.id, by) ??
             selected,
-            stepped(
-              selected.targets,
-              (target) => target.id === selected.target?.id,
-              by
-            )?.id
-          )
-        : optionChoice(
-            stepped(options, (option) => option.id === selected.id, by) ??
-              selected,
-            picks
-          );
+          picks
+        );
     dispatch({
       type: "chosen",
       pick: choice.pick,
@@ -125,7 +122,10 @@ export function useComposerAgent(
         case "targets":
           if (!intent.open) {
             browse("agents");
-          } else if ((selected?.targets.length ?? 0) > 1) {
+          } else if (
+            menu !== "projects" &&
+            (selected?.targets.length ?? 0) > 1
+          ) {
             browse("targets");
           }
           return;
@@ -154,6 +154,7 @@ export function useComposerAgent(
     choose: (pick) => dispatch({ type: "chosen", pick, menu: "closed" }),
     close,
     open: () => browse("agents"),
+    projects: () => browse(menu === "projects" ? "closed" : "projects"),
     toggle,
   };
 
