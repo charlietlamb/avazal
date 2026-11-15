@@ -14,7 +14,7 @@ const TASK_DETAIL = [
   "ml-5.5 flex min-w-0 flex-col gap-1 pt-0.5 pb-2 [overflow-wrap:anywhere]",
   "[&_pre]:max-h-60 [&_pre]:overflow-auto",
   "[&_[data-code-block]]:w-full [&_[data-code-block]]:bg-transparent [&_[data-code-block]]:p-0 [&_[data-code-block]]:shadow-none",
-  "[&_[data-code-header]]:hidden [&_[data-code-block]_pre]:text-label [&_[data-code-block]_pre]:leading-5 [&_[data-code-block]_pre_*]:text-ink-faint! [&_[data-code-block]_pre]:text-ink-faint",
+  "[&_[data-code-header]]:hidden [&_[data-code-block]_pre]:p-0 [&_[data-code-block]_code]:block [&_[data-line]]:block [&_[data-line]]:before:hidden [&_[data-code-block]_pre]:text-label [&_[data-code-block]_pre]:leading-5 [&_[data-code-block]_pre_*]:text-ink-faint! [&_[data-code-block]_pre]:text-ink-faint",
 ].join(" ");
 
 export function TaskRow({ task }: { readonly task: AppTask }) {
