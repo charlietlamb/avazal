@@ -9,7 +9,6 @@ import {
 } from "@/panes/drag/drag-source";
 import { measureGrid } from "@/panes/drag/grid-geometry";
 import { landingZone } from "@/panes/drag/landing-zone";
-import { settle } from "@/panes/drag/pane-settle";
 import { tabZoneAt } from "@/panes/drag/tab-target";
 import { movePaneToTab, openInNewTab } from "@/panes/open-in-new-tab";
 import {
@@ -28,6 +27,7 @@ import {
   type PaneRoom,
   sameShape,
 } from "@/panes/pane-layout";
+import { animatePanes, interruptPaneMotion } from "@/panes/pane-motion";
 import { paneRoomOf } from "@/panes/pane-room";
 import { movePane, paneLayout } from "@/panes/pane-store";
 
@@ -148,7 +148,11 @@ export function PaneDrag() {
       ) {
         return;
       }
-      const source = sourceAt(event.target);
+      const source = sourceAt(
+        event.target === root && interruptPaneMotion()
+          ? document.elementFromPoint(event.clientX, event.clientY)
+          : event.target
+      );
       if (source !== null) {
         pending = {
           source,
@@ -197,7 +201,7 @@ export function PaneDrag() {
           : track(current.source, event.clientX, event.clientY);
       pending = null;
       if (final?.hit != null && final.hit.drop.kind !== "tab") {
-        settle(() => {
+        animatePanes(() => {
           commit(final);
           stop();
         });
@@ -235,7 +239,7 @@ export function PaneDrag() {
       event.stopPropagation();
       const source = sourceAt(event.target, true);
       if (source?.kind === "open") {
-        openSource(source, link);
+        animatePanes(() => openSource(source, link));
       }
     };
     const key = (event: KeyboardEvent) => {

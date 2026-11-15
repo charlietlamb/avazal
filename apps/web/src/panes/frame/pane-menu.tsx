@@ -11,6 +11,7 @@ import { PaneGlyph } from "@/components/tabs/tab-icons";
 import { SplitItems } from "@/panes/frame/split-items";
 import { movePaneToTab } from "@/panes/open-in-new-tab";
 import { MAIN_PANE } from "@/panes/pane-layout";
+import { animatePanes } from "@/panes/pane-motion";
 import { mainRouter } from "@/panes/pane-routers";
 import {
   closeOtherPanes,
@@ -30,11 +31,12 @@ export function PaneMenu({
   readonly id: string;
 }) {
   const zoomed = useZoomedPane() === id;
+  const close = () => animatePanes(() => closePane(id));
   const openInMain = () => {
     mainRouter()
       ?.navigate({ href })
       .catch(() => undefined);
-    closePane(id);
+    close();
   };
   return (
     <DropdownMenu>
@@ -44,13 +46,15 @@ export function PaneMenu({
         <PaneGlyph />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" data-design="pane-menu">
-        <SplitItems onSplit={(side) => splitPane(id, side)} />
+        <SplitItems
+          onSplit={(side) => animatePanes(() => splitPane(id, side))}
+        />
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => toggleZoom(id)}>
           {zoomed ? "Restore layout" : "Zoom pane"}
           <DropdownMenuShortcut>⌘⇧↵</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={evenOutPanes}>
+        <DropdownMenuItem onClick={() => animatePanes(evenOutPanes)}>
           Even out sizes
         </DropdownMenuItem>
         {id === MAIN_PANE ? null : (
@@ -58,16 +62,18 @@ export function PaneMenu({
             <DropdownMenuItem onClick={openInMain}>
               Open in main view
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => movePaneToTab(id)}>
+            <DropdownMenuItem
+              onClick={() => animatePanes(() => movePaneToTab(id))}
+            >
               Move to new tab
             </DropdownMenuItem>
           </>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => closePane(id)}>
-          Close pane
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => closeOtherPanes(id)}>
+        <DropdownMenuItem onClick={close}>Close pane</DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => animatePanes(() => closeOtherPanes(id))}
+        >
           Close other panes
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -14,6 +14,7 @@ import type { TabView } from "@/components/tabs/tab-views";
 import { SplitItems } from "@/panes/frame/split-items";
 import { openTabInPane } from "@/panes/open-tab-in-pane";
 import { MAIN_PANE, splitDrop } from "@/panes/pane-layout";
+import { animatePanes } from "@/panes/pane-motion";
 import { usePaneRoom } from "@/panes/pane-room";
 import { paneLayout, usePaneLayout } from "@/panes/pane-store";
 import type { TabActions } from "@/tabs/navigation/use-tab-actions";
@@ -68,17 +69,19 @@ export function TabContextMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={paneLimit}
-          onClick={() => openTabInPane(tab.id, href(tab))}
+          onClick={() => animatePanes(() => openTabInPane(tab.id, href(tab)))}
         >
           {active ? "Open in a new pane" : "Move to a new pane"}
           <DropdownMenuShortcut>⌥Click</DropdownMenuShortcut>
         </DropdownMenuItem>
         <SplitItems
           onSplit={(side) =>
-            openTabInPane(
-              tab.id,
-              href(tab),
-              splitDrop(paneLayout(), MAIN_PANE, side)
+            animatePanes(() =>
+              openTabInPane(
+                tab.id,
+                href(tab),
+                splitDrop(paneLayout(), MAIN_PANE, side)
+              )
             )
           }
         />
