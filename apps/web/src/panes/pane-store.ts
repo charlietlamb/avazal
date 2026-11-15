@@ -130,6 +130,8 @@ let placed: string | null = null;
 /* True for a pane placed a moment ago, so its slot can grow in rather than pop. */
 export const justPlaced = (id: string) => placed === id;
 
+export const placedPane = () => placed;
+
 const place = (id: string) => {
   placed = id;
   setTimeout(() => {
