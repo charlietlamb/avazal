@@ -56,7 +56,7 @@ export function AppPanel({
           <main
             className={cn(
               PANEL_SURFACE,
-              "min-w-0 flex-col transition-[border-color] duration-150",
+              "min-w-0 flex-col",
               PANEL_ALONE,
               split && focused && PANEL_FOCUSED
             )}
