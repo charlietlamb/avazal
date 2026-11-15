@@ -67,7 +67,7 @@ interface FixtureRun {
   readonly view: RunView;
 }
 
-const fixtureRun = (
+export const fixtureRun = (
   slug: string,
   harness: HarnessId,
   title: string,

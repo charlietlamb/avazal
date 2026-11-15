@@ -17,6 +17,7 @@ const press = (key: string, extra: Partial<ComposerKey> = {}): ComposerKey => ({
 });
 
 const CONTEXT: KeyContext = {
+  agent: "off",
   blank: false,
   cancellable: false,
   attachable: true,
@@ -56,6 +57,30 @@ describe("composerKey", () => {
     [press("u", { metaKey: true }), {}, { kind: "upload" }],
     [press("u", { metaKey: true }), { attachable: false }, null],
     [press("x"), {}, null],
+    [press("Tab"), {}, null],
+    [press("Tab"), { agent: "message" }, { kind: "mode" }],
+    [press("Tab"), { agent: "agent" }, { kind: "mode" }],
+    [press("Tab"), { agent: "message", suggesting: true }, { kind: "choose" }],
+    [press("Tab", { ctrlKey: true }), { agent: "message" }, null],
+    [press("Tab", { shiftKey: true }), { agent: "message" }, null],
+    [
+      press("Tab", { shiftKey: true }),
+      { agent: "agent" },
+      { kind: "agent", by: 1 },
+    ],
+    [
+      press("Tab", { shiftKey: true }),
+      { agent: "picking" },
+      { kind: "agent", by: 1 },
+    ],
+    [press("ArrowDown"), { agent: "picking" }, { kind: "agent", by: 1 }],
+    [press("ArrowUp"), { agent: "picking" }, { kind: "agent", by: -1 }],
+    [press("Enter"), { agent: "picking" }, { kind: "pick" }],
+    [press("Escape"), { agent: "picking" }, { kind: "pick" }],
+    [press("Enter"), { agent: "agent" }, { kind: "send" }],
+    [press("Escape"), { agent: "agent" }, { kind: "mode" }],
+    [press("Escape"), { agent: "agent", open: true }, { kind: "escape" }],
+    [press("Escape"), { agent: "message" }, { kind: "escape" }],
   ])("%o in %o is %o", (event, context, expected) => {
     expect(composerKey(event, { ...CONTEXT, ...context })).toEqual(expected);
   });

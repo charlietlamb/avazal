@@ -1,5 +1,8 @@
 import { isFinal, type RunState, type StepKind } from "./events";
-import type { Step, Transcript } from "./transcript";
+import type { Step, Transcript, TranscriptPart } from "./transcript";
+
+const STEPS_SHOWN = 3;
+const STEP_LENGTH = 60;
 
 const COUNTED: ReadonlyArray<readonly [StepKind, (count: number) => string]> = [
   ["read", (n) => `read ${n} ${n === 1 ? "file" : "files"}`],
@@ -66,19 +69,78 @@ export const STATE_LABEL: Readonly<Record<RunState, string>> = {
   cancelled: "Cancelled",
 };
 
-const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
+const CODE_FENCE = "```";
+
+const firstLine = (text: string) => {
+  let fenced = false;
+  let code = "";
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith(CODE_FENCE)) {
+      fenced = !fenced;
+    } else if (line !== "" && !fenced) {
+      return line;
+    } else if (code === "") {
+      code = line;
+    }
+  }
+  return code;
+};
+
+export const oneLine = (text: string, max: number) => {
+  const line = firstLine(text);
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+};
+
+export const isBusy = (state: RunState) =>
+  state === "queued" || state === "working";
+
+export const isLive = (state: RunState) =>
+  isBusy(state) || state === "needs_input";
+
+export const latestPart = <T extends TranscriptPart["_tag"]>(
+  transcript: Transcript,
+  tag: T
+) =>
+  transcript.parts.findLast(
+    (part): part is Extract<TranscriptPart, { _tag: T }> => part._tag === tag
+  );
+
+export const openQuestion = (transcript: Transcript) => {
+  const question = latestPart(transcript, "Question");
+  return question?.answer === null ? question : undefined;
+};
+
+export const stepText = (step: Step) =>
+  `${stepVerb(step)} ${oneLine(step.title, STEP_LENGTH)}`.trim();
+
+export const transcriptSteps = (transcript: Transcript) =>
+  transcript.parts.flatMap((part) => (part._tag === "Steps" ? part.steps : []));
+
+export const recentSteps = (transcript: Transcript) =>
+  transcriptSteps(transcript).slice(-STEPS_SHOWN);
 
 export const summaryLine = (transcript: Transcript) => {
   const question = isFinal(transcript.state)
     ? undefined
-    : transcript.parts.findLast(
-        (part) => part._tag === "Question" && part.answer === null
-      );
-  if (question?._tag === "Question") {
+    : openQuestion(transcript);
+  if (question !== undefined) {
     return firstLine(question.text);
   }
-  const text = transcript.parts.findLast((part) => part._tag === "Text");
-  return text?._tag === "Text"
-    ? firstLine(text.text)
-    : STATE_LABEL[transcript.state];
+  if (transcript.state !== "done" && transcript.reason !== null) {
+    return transcript.reason;
+  }
+  const text = latestPart(transcript, "Text");
+  return text === undefined
+    ? STATE_LABEL[transcript.state]
+    : firstLine(text.text);
+};
+
+export const liveLine = (transcript: Transcript) => {
+  const question = openQuestion(transcript);
+  if (question !== undefined) {
+    return oneLine(question.text, STEP_LENGTH);
+  }
+  const step = recentSteps(transcript).at(-1);
+  return step === undefined ? STATE_LABEL[transcript.state] : stepText(step);
 };

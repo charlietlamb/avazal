@@ -5,7 +5,7 @@ import {
   type OutboxDelivery,
   resendOnReconnect,
 } from "@/chat/composer/outbox/outbox-delivery";
-import { landEntry } from "@/chat/composer/outbox/outbox-landing";
+import { useLandEntry } from "@/chat/composer/outbox/use-land-entry";
 import { useChatWrite } from "@/chat/composer/sending/chat-write";
 import { sendFailureStatus } from "@/chat/composer/sending/send-failure";
 import { sendThroughSession } from "@/chat/composer/sending/session-send";
@@ -21,6 +21,7 @@ export function useOutboxDelivery(): OutboxDelivery {
   const { conversations } = useChatDirectory();
   const queryClient = useQueryClient();
   const service = useServiceName();
+  const land = useLandEntry();
   return createOutboxDelivery({
     outbox,
     isOnline: () => navigator.onLine,
@@ -47,7 +48,7 @@ export function useOutboxDelivery(): OutboxDelivery {
         }),
     }),
     landed: (entry, message) => {
-      landEntry(queryClient, entry, message);
+      land(entry, message);
       notifyManager.schedule(() => outbox.remove(entry.id));
     },
   });

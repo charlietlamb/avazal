@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { ChatData } from "@/chat/data/chat-data";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
 import { FIXTURE_MEMBERS } from "@/components/dev/chat/fixtures/chat-fixture-store";
+import { fixtureThreadRoot } from "@/components/dev/chat/fixtures/fixture-thread-root";
 import type { ChatMessageScene } from "@/components/dev/chat/scenes/chat-message-scenes";
 
 const AGENT_COUNT = new Map<ChatMessageScene | null, number>([
@@ -20,10 +21,7 @@ export function useFixtureAgents(
   scene: ChatMessageScene | null,
   data: ChatData
 ) {
-  const messages = data.messages.data?.messages ?? [];
-  const root = messages.find(
-    (message) => (message.thread?.replyCount ?? 0) > 0
-  );
+  const root = fixtureThreadRoot(data);
   const count = AGENT_COUNT.get(scene) ?? 0;
   const rootId = root?.id ?? null;
   const conversationId = root?.conversationId ?? null;

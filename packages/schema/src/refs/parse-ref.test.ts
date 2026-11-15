@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { refKey } from "./object-ref";
 import { parseRef } from "./parse-ref";
-import { objectUrl } from "./parsers/avazal";
+import { objectUrl, runUrl } from "./parsers/avazal";
 import { gmailMessageUrl } from "./parsers/gmail";
 import { googleEventUrl } from "./parsers/google-calendar";
 import {
@@ -231,6 +231,20 @@ describe("Avazal", () => {
       message: "1720000000.123456",
       thread: "1710000000.000001",
     });
+  });
+  test("reads agent run links and run ids", () => {
+    const run = {
+      _tag: "Avazal",
+      id: "arun_1",
+      message: null,
+      thread: null,
+    } as const;
+    expect(parseRef(runUrl("arun_1"))).toEqual(run);
+    expect(parseRef("https://app.avazal.com/agents?run=arun_1")).toEqual(run);
+    expect(parseRef("/agents?run=arun_1", "localhost:3015")).toEqual(run);
+    expect(parseRef(objectUrl("arun_1"))).toEqual(run);
+    expect(parseRef("https://www.avazal.com/agents")).toBeNull();
+    expect(parseRef("https://www.avazal.com/agents?run=acred_1")).toBeNull();
   });
   test("accepts the current host and app-relative paths, rejects others", () => {
     expect(

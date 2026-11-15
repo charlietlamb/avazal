@@ -1,3 +1,4 @@
+import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
 import {
   type ChatWorkspaceId,
@@ -29,6 +30,7 @@ export interface OutgoingMessage {
   readonly content: RichText;
   readonly conversationId: ConversationId;
   readonly files: readonly UploadedFile[];
+  readonly run?: AgentPick;
   readonly threadRootId: ExternalId | null;
 }
 

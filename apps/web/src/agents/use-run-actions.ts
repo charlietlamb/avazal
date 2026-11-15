@@ -1,5 +1,6 @@
 import type { Delivery } from "@avazal/schema/agents/runs/harness";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { FollowUp } from "@avazal/schema/agents/runs/run";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createContext, use } from "react";
 import { answerQuestion, cancelRun, sendFollowUp } from "@/agents/agents-api";
@@ -14,6 +15,13 @@ export interface RunActions {
 export const RunActionsOverride = createContext<
   ((runId: AgentRunId) => RunActions) | null
 >(null);
+
+export function useFollowUp() {
+  const override = use(RunActionsOverride);
+  return (runId: AgentRunId, input: FollowUp) =>
+    override?.(runId).send(input.text, input.delivery) ??
+    sendFollowUp(runId, input);
+}
 
 export function useRunActions(runId: AgentRunId): RunActions {
   const queryClient = useQueryClient();

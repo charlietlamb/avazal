@@ -16,6 +16,8 @@ import {
 import { useComposerUploads } from "@/chat/composer/attachments/use-composer-uploads";
 import type { ComposerContextValue } from "@/chat/composer/editor/composer-engine-types";
 import {
+  type AgentIntent,
+  type AgentKeys,
   composerKey,
   type KeyIntent,
 } from "@/chat/composer/editor/composer-keys";
@@ -52,7 +54,13 @@ export interface ComposerSubmission {
   readonly files: readonly UploadedFile[];
 }
 
+export interface AgentBinding {
+  readonly keys: AgentKeys;
+  readonly run: (intent: AgentIntent) => void;
+}
+
 export interface ComposerEngineOptions {
+  readonly agent?: AgentBinding;
   readonly attach: boolean;
   readonly attachments?: AttachmentStore;
   readonly autoFocus?: boolean;
@@ -77,6 +85,7 @@ export interface ComposerEngine extends ComposerContextValue {
 }
 
 export function useComposerEngine({
+  agent,
   attach,
   attachments: shared,
   autoFocus = false,
@@ -203,8 +212,11 @@ export function useComposerEngine({
       case "send":
         submit();
         return;
-      default:
+      case "editLast":
         onEditLast?.();
+        return;
+      default:
+        agent?.run(intent);
     }
   };
 
@@ -213,6 +225,7 @@ export function useComposerEngine({
       return;
     }
     const intent = composerKey(event, {
+      agent: agent?.keys ?? "off",
       blank: state.empty && attachments.length === 0,
       cancellable: onCancel !== undefined,
       attachable: attach,

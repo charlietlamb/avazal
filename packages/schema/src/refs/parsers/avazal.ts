@@ -17,6 +17,7 @@ const PARAM_BY_PATH: Readonly<Record<string, string>> = {
   "/calendar": "event",
   "/files": "document",
   "/chat": "conversation",
+  "/agents": "run",
 };
 
 export const objectUrl = (
@@ -25,6 +26,9 @@ export const objectUrl = (
   origin = APP_ORIGIN
 ) =>
   `${origin}/o/${id}${message === null ? "" : `?${new URLSearchParams({ message })}`}`;
+
+export const runUrl = (id: ObjectId, origin = APP_ORIGIN) =>
+  `${origin}/agents?${new URLSearchParams({ run: id })}`;
 
 const idIn = (url: URL) => {
   const fromPath = OBJECT_PATH.exec(url.pathname)?.[1];

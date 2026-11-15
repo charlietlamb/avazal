@@ -4,13 +4,22 @@ import type {
   RichTextBlock,
 } from "../../chat/messages/rich-text";
 import { HARNESS_INFO } from "./catalog";
-import { describeSteps, elapsed, STATE_LABEL, stepVerb } from "./describe";
+import {
+  describeSteps,
+  elapsed,
+  isBusy,
+  latestPart,
+  oneLine,
+  openQuestion,
+  recentSteps,
+  STATE_LABEL,
+  stepText,
+  transcriptSteps,
+} from "./describe";
 import { isFinal } from "./events";
 import type { HarnessId, Target } from "./harness";
-import type { Step, Transcript, TranscriptPart } from "./transcript";
+import type { Step, Transcript } from "./transcript";
 
-const STEPS_SHOWN = 3;
-const STEP_LENGTH = 60;
 const RESULT_LENGTH = 280;
 
 const OUTCOME_MARK: Readonly<Record<Step["outcome"], string>> = {
@@ -34,14 +43,6 @@ const section = (...inlines: readonly Inline[]): RichTextBlock => ({
   inlines,
 });
 
-const latest = <T extends TranscriptPart["_tag"]>(
-  transcript: Transcript,
-  tag: T
-) =>
-  transcript.parts.findLast(
-    (part): part is Extract<TranscriptPart, { _tag: T }> => part._tag === tag
-  );
-
 const statusLine = ({ transcript, target }: RunCardInput) => {
   const took =
     isFinal(transcript.state) &&
@@ -54,40 +55,23 @@ const statusLine = ({ transcript, target }: RunCardInput) => {
     .join(" · ");
 };
 
-const isActive = (transcript: Transcript) =>
-  transcript.state === "queued" || transcript.state === "working";
-
-const oneLine = (text: string, max: number) => {
-  const line = text.trim().split("\n")[0] ?? "";
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
-};
-
 const stepLine = (step: Step) =>
-  [OUTCOME_MARK[step.outcome], stepVerb(step), oneLine(step.title, STEP_LENGTH)]
-    .filter((part) => part !== "")
-    .join(" ");
+  `${OUTCOME_MARK[step.outcome]} ${stepText(step)}`;
 
 const quote = (text: string): RichTextBlock => ({
   _tag: "Quote",
   inlines: [{ _tag: "Text", text }],
 });
 
-const openQuestion = (transcript: Transcript) => {
-  const question = latest(transcript, "Question");
-  return question?.answer === null ? question : undefined;
-};
-
 const progressBlock = (
   transcript: Transcript,
   detailed: boolean
 ): readonly RichTextBlock[] => {
-  const steps = transcript.parts.flatMap((part) =>
-    part._tag === "Steps" ? part.steps : []
-  );
+  const steps = transcriptSteps(transcript);
   if (steps.length === 0) {
     return [];
   }
-  if (!(detailed && isActive(transcript))) {
+  if (!(detailed && isBusy(transcript.state))) {
     const summary = describeSteps(steps);
     return summary === ""
       ? []
@@ -103,9 +87,9 @@ const progressBlock = (
       _tag: "List",
       style: "bullet",
       indent: 0,
-      items: steps
-        .slice(-STEPS_SHOWN)
-        .map((step) => [{ _tag: "Text", text: stepLine(step) }]),
+      items: recentSteps(transcript).map((step) => [
+        { _tag: "Text", text: stepLine(step) },
+      ]),
     },
   ];
 };
@@ -116,8 +100,8 @@ const questionBlock = (transcript: Transcript): readonly RichTextBlock[] => {
 };
 
 const resultBlock = (transcript: Transcript): readonly RichTextBlock[] => {
-  const text = latest(transcript, "Text");
-  return isActive(transcript) ||
+  const text = latestPart(transcript, "Text");
+  return isBusy(transcript.state) ||
     openQuestion(transcript) !== undefined ||
     text === undefined
     ? []
@@ -125,7 +109,7 @@ const resultBlock = (transcript: Transcript): readonly RichTextBlock[] => {
 };
 
 const pullRequestBlock = (transcript: Transcript): readonly RichTextBlock[] => {
-  const pullRequest = latest(transcript, "PullRequest");
+  const pullRequest = latestPart(transcript, "PullRequest");
   return pullRequest === undefined
     ? []
     : [

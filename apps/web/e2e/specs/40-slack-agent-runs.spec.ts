@@ -1,27 +1,17 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
-  CHAT_STATE,
-  composer,
-  message,
-  prepareChat,
-  sidebarLink,
-  threadPane,
-} from "../chat";
-import {
-  disconnectSlack,
-  linkSlack,
-  SLACK,
-  SLACK_CONTROL,
-  SYNC_TIMEOUT_MS,
-  slackControl,
-  slackWorkspaceId,
-} from "../slack";
+  openGeneral as openAgentGeneral,
+  openRun,
+  prepareAgentChat,
+  runCard,
+} from "../agent-chat";
+import { CHAT_STATE, composer, message, threadPane } from "../chat";
+import { disconnectSlack, SLACK, SLACK_CONTROL, slackControl } from "../slack";
 
 const RUN = Date.now().toString(36);
 const AGENT_ID = "U0SCRIPTED";
 const AGENT_NAME = "Scripted";
 const SESSION_URL = "https://agents.avazal.test/runs";
-const OPEN_ATTEMPT_MS = 10_000;
 const LINK_TIMEOUT_MS = 60_000;
 const SHOTS = process.env.E2E_SHOTS_DIR;
 const EARLY_STATE = /Running|Queued|Ready for review/;
@@ -46,17 +36,7 @@ const shot = async (page: Page, name: string) => {
   }
 };
 
-const openGeneral = async (page: Page) => {
-  await expect(async () => {
-    await page.goto(`/chat?workspace=${workspaceId}`);
-    await expect(sidebarLink(page, "general")).toBeVisible({
-      timeout: OPEN_ATTEMPT_MS,
-    });
-  }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await sidebarLink(page, "general").click();
-  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
-  return composer(page, "Message #general");
-};
+const openGeneral = (page: Page) => openAgentGeneral(page, workspaceId);
 
 const mentionAgent = async (
   page: Page,
@@ -71,8 +51,6 @@ const mentionAgent = async (
   await box.pressSequentially(` ${text}`);
   await box.press("Enter");
 };
-
-const runLine = (row: Locator) => row.locator("[data-run-line]");
 
 const runPane = (page: Page) =>
   page.locator("[data-pane-surface]").filter({ hasText: "from Slack" });
@@ -107,38 +85,7 @@ test.beforeAll(async ({ browser }) => {
     reply: `${CLAUDE_REPLY}: ${CLAUDE_SESSION}`,
   });
   await slackControl("/join", { channel: SLACK.general, user: CLAUDE_ID });
-  await disconnectSlack(browser);
-  await prepareChat(browser);
-  const context = await browser.newContext({ storageState: CHAT_STATE });
-  const page = await context.newPage();
-  await linkSlack(page);
-  workspaceId = await slackWorkspaceId(page);
-  const imported = await page.evaluate(
-    async (id) =>
-      (
-        await fetch(`/v1/chat/workspaces/${id}/import`, {
-          method: "PUT",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ mode: "all" }),
-        })
-      ).status,
-    workspaceId
-  );
-  expect(imported).toBe(204);
-  const connected = await page.evaluate(
-    async () =>
-      (
-        await fetch("/v1/agents/credentials", {
-          method: "POST",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ key: "fake_e2e_key_1234", shared: false }),
-        })
-      ).status
-  );
-  expect(connected).toBe(201);
-  await context.close();
+  workspaceId = await prepareAgentChat(browser);
 });
 
 test.afterAll(async ({ browser }) => {
@@ -156,16 +103,13 @@ test("an @mention the agent answers in Slack shows its run under the message and
   const row = message(page, asked);
   await expect(row).toBeVisible();
 
-  const line = runLine(row);
-  await expect(line).toHaveCount(1, { timeout: LINK_TIMEOUT_MS });
-  await expect(line).toContainText(AGENT_NAME);
-  await expect(line).toContainText(EARLY_STATE);
-  await shot(page, "1-run-line");
+  const card = runCard(row);
+  await expect(card).toHaveCount(1, { timeout: LINK_TIMEOUT_MS });
+  await expect(card).toContainText(AGENT_NAME);
+  await expect(card).toContainText(EARLY_STATE);
+  await shot(page, "1-run-card");
 
-  await line.hover();
-  await expect(line.getByText("Open in Agents")).toBeVisible();
-  await shot(page, "2-run-line-hover");
-  await line.click();
+  await openRun(card).click();
   const pane = runPane(page);
   await expect(pane).toHaveCount(1);
   await expect(page).toHaveURL(CHAT_URL);
@@ -175,21 +119,20 @@ test("an @mention the agent answers in Slack shows its run under the message and
   await expect(pane.getByText(SCRIPTED_ANSWER).first()).toBeVisible({
     timeout: LINK_TIMEOUT_MS,
   });
-  await expect(line).toContainText("Ready for review", {
+  await expect(card).toContainText("Ready for review", {
     timeout: LINK_TIMEOUT_MS,
   });
   await shot(page, "3-run-beside-chat");
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.keyboard.press("Shift");
-  await line.focus();
-  await expect(line.getByText("Open in Agents")).toBeVisible();
+  await openRun(card).focus();
   await shot(page, "4-dark-focused");
   await page.keyboard.press("Enter");
   await expect(pane).toHaveCount(1);
   await page.emulateMedia({ colorScheme: "light" });
 
-  const runId = await line.getAttribute("data-run-line");
+  const runId = await card.getAttribute("data-run-card");
   await page.goto(`/agents?run=${runId}`);
   await expect(
     page.getByText("Started from this thread. Scripted replies there itself.")
@@ -197,7 +140,7 @@ test("an @mention the agent answers in Slack shows its run under the message and
   await page.locator("[data-source-link]").click();
   await expect(page).toHaveURL(CHAT_URL);
   await expect(message(page, asked)).toBeVisible();
-  await expect(runLine(message(page, asked))).toHaveCount(1);
+  await expect(runCard(message(page, asked))).toHaveCount(1);
   await shot(page, "5-back-to-message");
 });
 
@@ -221,7 +164,7 @@ test("asking again in the same session does not start a second run", async ({
     .toBeGreaterThanOrEqual(2);
   await page.waitForTimeout(8000);
   await page.reload();
-  await expect(runLine(message(page, again))).toHaveCount(0);
+  await expect(runCard(message(page, again))).toHaveCount(0);
   expect(await runsTitled(page, RUN)).toBe(1);
 });
 
@@ -241,11 +184,11 @@ test("a mention inside a thread links the run under that reply", async ({
   const reply = `check staging before we ship ${RUN}`;
   await mentionAgent(page, composer(page, "Reply…"), reply);
   const pane = threadPane(page);
-  await expect(runLine(message(pane, reply))).toHaveCount(1, {
+  await expect(runCard(message(pane, reply))).toHaveCount(1, {
     timeout: LINK_TIMEOUT_MS,
   });
-  await expect(runLine(message(pane, root))).toHaveCount(0);
-  await shot(page, "6-thread-run-line");
+  await expect(runCard(message(pane, root))).toHaveCount(0);
+  await shot(page, "6-thread-run-card");
 });
 
 test("a session the user's key cannot see is never linked", async ({
@@ -259,7 +202,7 @@ test("a session the user's key cannot see is never linked", async ({
   await page.waitForTimeout(10_000);
   await page.reload();
   await expect(message(page, asked)).toBeVisible();
-  await expect(runLine(message(page, asked))).toHaveCount(0);
+  await expect(runCard(message(page, asked))).toHaveCount(0);
   expect(await runsTitled(page, "billing bug")).toBe(0);
 });
 
@@ -270,15 +213,15 @@ test("a keyless agent's Slack thread is mirrored and follow-ups go back to Slack
   const asked = `tidy the onboarding copy ${RUN}`;
   await mentionAgent(page, box, asked, "Claude");
   const row = message(page, asked);
-  const line = runLine(row);
-  await expect(line).toHaveCount(1, { timeout: LINK_TIMEOUT_MS });
-  await expect(line).toContainText("Claude");
-  await expect(line).toContainText("Ready for review", {
+  const card = runCard(row);
+  await expect(card).toHaveCount(1, { timeout: LINK_TIMEOUT_MS });
+  await expect(card).toContainText("Claude");
+  await expect(card).toContainText("Ready for review", {
     timeout: LINK_TIMEOUT_MS,
   });
-  await shot(page, "7-mirrored-run-line");
+  await shot(page, "7-mirrored-run-card");
 
-  const runId = await line.getAttribute("data-run-line");
+  const runId = await card.getAttribute("data-run-card");
   await page.goto(`/agents?run=${runId}`);
   await expect(
     page.getByText(
@@ -307,6 +250,6 @@ test("a keyless agent's Slack thread is mirrored and follow-ups go back to Slack
 
   await page.locator("[data-source-link]").click();
   await expect(page).toHaveURL(CHAT_URL);
-  await expect(runLine(message(page, asked))).toHaveCount(1);
+  await expect(runCard(message(page, asked))).toHaveCount(1);
   expect(await runsTitled(page, "onboarding copy")).toBe(1);
 });

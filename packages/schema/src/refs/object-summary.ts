@@ -1,4 +1,8 @@
 import { Schema } from "effect";
+import { RunState } from "../agents/runs/events";
+import { HarnessId } from "../agents/runs/harness";
+import { AgentRunId } from "../agents/runs/ids";
+import { RunSource } from "../agents/runs/run";
 import { EventTime } from "../calendar/calendar";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
@@ -60,6 +64,18 @@ export const ObjectSummary = Schema.Union(
     ...Base,
     workspaceId: ChatWorkspaceId,
     memberId: ExternalId,
+  }),
+  Schema.TaggedStruct("Run", {
+    ...Base,
+    id: AgentRunId,
+    harness: HarnessId,
+    state: RunState,
+    target: Schema.NullOr(Schema.String),
+    requester: Schema.String,
+    source: RunSource,
+    step: Schema.NullOr(Schema.String),
+    startedAt: Schema.Date,
+    updatedAt: Schema.Date,
   })
 );
 export type ObjectSummary = typeof ObjectSummary.Type;

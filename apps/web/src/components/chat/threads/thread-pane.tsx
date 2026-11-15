@@ -2,7 +2,7 @@ import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useSearch } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { rowKey } from "@/chat/composer/outbox/outbox";
 import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
 import type { LoadFailure } from "@/chat/data/chat-data";
@@ -16,6 +16,10 @@ import {
   THREAD_ROOT_INSET,
 } from "@/components/chat/message/layout/message-inset";
 import { MessageLoading } from "@/components/chat/message/message-loading";
+import {
+  createRunSight,
+  RunSightContext,
+} from "@/components/chat/message/run-card/run-sight";
 import { ThreadReplyMessage } from "@/components/chat/message/threads/thread-reply-message";
 import { ThreadRootMessage } from "@/components/chat/message/threads/thread-root-message";
 import { RepliesImporting } from "@/components/chat/stream/lines/replies-importing";
@@ -27,6 +31,7 @@ import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
 import { ThreadPaneHeader } from "@/components/chat/threads/thread-pane-header";
+import { ThreadRunBar } from "@/components/chat/threads/thread-run-bar";
 import { InlineError } from "@/components/errors/inline-error";
 
 const threadTarget = (thread: ThreadPage, message: string | undefined) => {
@@ -57,6 +62,7 @@ export function ThreadPane({
   );
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const [sight] = useState(createRunSight);
   const search = useSearch({ strict: false });
   const replies = loading ? [] : thread.replies;
   const replyCount = loading ? 0 : replies.length + pending.messages.length;
@@ -125,51 +131,61 @@ export function ThreadPane({
           {composer}
         </>
       ) : (
-        <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
-          <div className="flex min-h-full shrink-0 flex-col pt-2" ref={content}>
-            {root}
-            <VirtualRows
-              linked={target}
-              renderRow={(row) => {
-                const reply = replies[row];
-                if (reply !== undefined) {
-                  return reply.deletedAt === null ? (
-                    <ThreadReplyMessage message={reply} />
-                  ) : (
-                    <DeletedMessage
-                      className={THREAD_REPLY_INSET}
-                      message={reply}
+        <RunSightContext value={sight}>
+          <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
+            <div
+              className="flex min-h-full shrink-0 flex-col pt-2"
+              ref={content}
+            >
+              <ThreadRunBar
+                conversationId={conversation.id}
+                rootId={thread.root.id}
+                sight={sight}
+              />
+              {root}
+              <VirtualRows
+                linked={target}
+                renderRow={(row) => {
+                  const reply = replies[row];
+                  if (reply !== undefined) {
+                    return reply.deletedAt === null ? (
+                      <ThreadReplyMessage message={reply} />
+                    ) : (
+                      <DeletedMessage
+                        className={THREAD_REPLY_INSET}
+                        message={reply}
+                      />
+                    );
+                  }
+                  const message = pending.messages[row - replies.length];
+                  const entry =
+                    message === undefined
+                      ? undefined
+                      : pending.entries.get(message.id);
+                  return message === undefined || entry === undefined ? null : (
+                    <OutboxMessage
+                      conversation={conversation}
+                      entry={entry}
+                      inset="reply"
+                      message={message}
                     />
                   );
-                }
-                const message = pending.messages[row - replies.length];
-                const entry =
-                  message === undefined
-                    ? undefined
-                    : pending.entries.get(message.id);
-                return message === undefined || entry === undefined ? null : (
-                  <OutboxMessage
-                    conversation={conversation}
-                    entry={entry}
-                    inset="reply"
-                    message={message}
-                  />
-                );
-              }}
-              stream={stream}
-            />
-            {loading ? null : (
-              <ThreadAgentStatus
-                conversationId={conversation.id}
-                latestReplyAt={
-                  thread.replies.at(-1)?.sentAt ?? thread.root.sentAt
-                }
-                rootId={thread.root.id}
+                }}
+                stream={stream}
               />
-            )}
-            <StreamFooter className="mt-auto">{composer}</StreamFooter>
-          </div>
-        </SidePane.Body>
+              {loading ? null : (
+                <ThreadAgentStatus
+                  conversationId={conversation.id}
+                  latestReplyAt={
+                    thread.replies.at(-1)?.sentAt ?? thread.root.sentAt
+                  }
+                  rootId={thread.root.id}
+                />
+              )}
+              <StreamFooter className="mt-auto">{composer}</StreamFooter>
+            </div>
+          </SidePane.Body>
+        </RunSightContext>
       )}
     </SidePane>
   );

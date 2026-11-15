@@ -25,6 +25,10 @@ import {
   isChatMessageScene,
 } from "@/components/dev/chat/scenes/chat-message-scenes";
 import {
+  isRunScene,
+  type RunScene,
+} from "@/components/dev/chat/scenes/chat-run-scenes";
+import {
   isSurfaceScene,
   type SurfaceScene,
 } from "@/components/dev/chat/scenes/chat-surface-scenes";
@@ -33,6 +37,7 @@ interface DevChatSearch extends ChatSearch {
   readonly composer?: ComposerScene;
   readonly dialog?: DialogScene;
   readonly dialogState?: DialogState;
+  readonly run?: RunScene;
   readonly scene?: ChatMessageScene;
   readonly state: ChatFixtureState;
   readonly surface?: SurfaceScene;
@@ -47,6 +52,7 @@ export const Route = createFileRoute("/dev/chat")({
       readonly composer?: unknown;
       readonly dialog?: unknown;
       readonly dialogState?: unknown;
+      readonly run?: unknown;
       readonly scene?: unknown;
       readonly state?: unknown;
       readonly surface?: unknown;
@@ -59,6 +65,7 @@ export const Route = createFileRoute("/dev/chat")({
         ? search.dialogState
         : "idle",
     ...(isChatMessageScene(search.scene) ? { scene: search.scene } : {}),
+    ...(isRunScene(search.run) ? { run: search.run } : {}),
     ...(isComposerScene(search.composer) ? { composer: search.composer } : {}),
     state: isState(search.state) ? search.state : "design",
     ...(isSurfaceScene(search.surface) ? { surface: search.surface } : {}),
@@ -73,8 +80,9 @@ function DevChatRoute() {
       composer={search.composer ?? null}
       dialog={search.dialog ?? null}
       dialogState={search.dialogState ?? "idle"}
-      key={`${search.state}:${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}:${search.dialog ?? ""}:${search.dialogState ?? ""}`}
+      key={`${search.state}:${search.run ?? ""}:${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}:${search.dialog ?? ""}:${search.dialogState ?? ""}`}
       panes={panesOf(search)}
+      run={search.run ?? null}
       scene={search.scene ?? null}
       state={search.state}
       surface={search.surface ?? null}

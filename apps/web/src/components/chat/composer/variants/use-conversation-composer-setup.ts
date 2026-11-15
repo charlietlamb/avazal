@@ -1,8 +1,13 @@
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import {
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useComposerAgent } from "@/agents/composer/use-composer-agent";
+import { useSteer } from "@/agents/composer/use-steer";
 import { useShareSnippet } from "@/chat/composer/attachments/use-share-snippet";
 import { useDraftSync } from "@/chat/composer/drafts/use-draft-sync";
 import {
@@ -24,6 +29,7 @@ import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const IGNORE = () => undefined;
+const STEER_PLACEHOLDER = "Steer the run…";
 
 const refusedSlashCommand = (content: RichText) => {
   const command = slashCommandOf(content);
@@ -60,17 +66,26 @@ export function useConversationComposerSetup({
   const draft = useDraftSync(conversation, threadRootId, restore);
   const typing = useTypingSignal(conversation, threadRootId);
   const [held, setHeld] = useState<ComposerSubmission | null>(null);
+  const agent = useComposerAgent(conversation.id, threadRootId);
+  const steer = useSteer();
   const deliver = (submission: ComposerSubmission) => {
+    const pick = agent.start?.pick;
     chat.send({
       conversationId: conversation.id,
       threadRootId,
       broadcast: submission.alsoSend,
       content: submission.content,
       files: submission.files,
+      ...(pick === undefined ? {} : { run: pick }),
     });
-    offerAbsentAgents(submission.content);
+    if (pick === undefined) {
+      offerAbsentAgents(submission.content);
+    } else {
+      agent.started(pick);
+    }
   };
   const composer = useComposerEngine({
+    agent: agent.binding,
     attach: true,
     attachments: ownSeed === null ? draft.attachments : undefined,
     autoFocus: threadRootId === null,
@@ -81,14 +96,27 @@ export function useConversationComposerSetup({
       threadRootId === null
         ? { kind: "new" }
         : { kind: "thread", rootId: threadRootId, alsoSend: false },
-    onBlur: draft.flush,
+    onBlur: () => {
+      draft.flush();
+      agent.actions.close();
+    },
     onChange: (content) => {
       draft.changed(content);
       typing(content);
+      agent.actions.close();
     },
     onEditLast,
     onSubmit: (submission) => {
       if (refusedSlashCommand(submission.content)) {
+        return "held";
+      }
+      if (agent.steer !== undefined) {
+        return steer(agent.steer, submission.content);
+      }
+      if (
+        agent.start !== undefined &&
+        plainText(submission.content).trim() === ""
+      ) {
         return "held";
       }
       if (broadcastsOf(submission.content).length > 0) {
@@ -98,7 +126,7 @@ export function useConversationComposerSetup({
       deliver(submission);
       return "sent";
     },
-    placeholder,
+    placeholder: agent.steer === undefined ? placeholder : STEER_PLACEHOLDER,
     seed: ownSeed,
   });
   useLayoutEffect(() => {
@@ -175,6 +203,7 @@ export function useConversationComposerSetup({
     },
   };
   return {
+    agent: { state: agent.state, actions: agent.actions },
     composer,
     held,
     release: () => setHeld(null),

@@ -1,3 +1,4 @@
+import type { RunDraft, RunView } from "@avazal/schema/agents/runs/run";
 import type { TypingRequest } from "@avazal/schema/chat/api/realtime";
 import type {
   RecordSentRequest,
@@ -12,6 +13,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { createContext, use, useSyncExternalStore } from "react";
+import { startRun } from "@/agents/agents-api";
 import {
   cancelScheduled,
   fetchScheduled,
@@ -46,6 +48,7 @@ export interface ComposerBackend {
     conversationId: ConversationId,
     body: SendBody
   ) => Promise<ChatMessage>;
+  readonly startRun: (draft: RunDraft) => Promise<RunView>;
   readonly typing: (body: TypingRequest) => Promise<void>;
   readonly unschedule: (
     conversationId: ConversationId,
@@ -79,6 +82,7 @@ const API_BACKEND: ComposerBackend = {
   schedule: scheduleMessage,
   scheduled: fetchScheduled,
   send: sendMessage,
+  startRun,
   typing: sendTyping,
   unschedule: cancelScheduled,
   upload: uploadFile,
