@@ -3,7 +3,7 @@ import { latestPart, summaryLine } from "@avazal/schema/agents/runs/describe";
 import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { Ref } from "react";
@@ -30,11 +30,18 @@ export function RunCardSettled({
       : latestPart(transcript, "PullRequest");
   return (
     <div
-      className="mt-2 flex max-w-xl flex-col gap-2.5 rounded-md bg-fill-card pt-3 pr-2.5 pb-2.5 pl-3.5 text-xs ring-1 ring-border ring-inset"
+      className="relative mt-2 flex max-w-xl flex-col gap-2.5 rounded-md bg-fill-card pt-3 pr-2.5 pb-2.5 pl-3.5 text-xs ring-1 ring-border ring-inset transition-[box-shadow,background-color] duration-150 hover:bg-alpha-4 hover:ring-line-strong"
       data-run-card={run.id}
       data-run-state={state}
       ref={ref}
     >
+      <Link
+        aria-label="Open run"
+        className={cn("absolute inset-0 rounded-md outline-none", FOCUS_RING)}
+        {...openRun}
+        search={{ run: run.id }}
+        to="/agents"
+      />
       {transcript === undefined ? null : (
         <p className="line-clamp-2 font-medium text-ink text-sm leading-5">
           {summaryLine(transcript)}
@@ -52,26 +59,12 @@ export function RunCardSettled({
           </span>
         )}
         <RunStatusLabel
-          className="text-ink-subtle"
+          className="ml-auto text-ink-subtle"
           from={transcript?.startedAt ?? run.createdAt}
           settledAt={transcript?.updatedAt ?? run.updatedAt}
           size={12}
           state={state}
         />
-        <Link
-          className={cn(
-            buttonVariants({
-              variant: pullRequest === undefined ? "soft" : "quiet",
-              size: "compact-xs",
-            }),
-            "ml-auto"
-          )}
-          {...openRun}
-          search={{ run: run.id }}
-          to="/agents"
-        >
-          Open run
-        </Link>
       </div>
     </div>
   );
