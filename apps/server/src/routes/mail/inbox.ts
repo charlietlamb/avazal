@@ -22,7 +22,6 @@ export const InboxApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, (member) =>
             inbox.page(member, {
               tab: urlParams.tab,
-              label: urlParams.label,
               folder: urlParams.folder,
               limit: Math.min(urlParams.limit, MAX_THREADS),
               after: urlParams.after,
@@ -65,19 +64,6 @@ export const InboxApiLive = HttpApiBuilder.group(
               threadId: path.threadId,
               action: payload.action,
             })
-          )
-        )
-        .handle("senderOverride", ({ path, payload }) =>
-          Effect.gen(function* () {
-            const saved = yield* inbox
-              .setSenderOverride(yield* CurrentMember, path.email, payload)
-              .pipe(Effect.orDie);
-            if (!saved) {
-              return yield* new HttpApiError.NotFound();
-            }
-          }).pipe(
-            Effect.withSpan("InboxApi.senderOverride"),
-            Effect.annotateLogs({ accountId: payload.accountId })
           )
         );
     })

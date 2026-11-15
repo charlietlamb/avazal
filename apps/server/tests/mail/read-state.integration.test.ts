@@ -21,7 +21,7 @@ interface Row {
   readonly unread: boolean;
 }
 
-const TABS = ["needs_reply", "waiting", "updates", "other"] as const;
+const TABS = ["needs_reply", "updates", "other"] as const;
 
 const act = (call: ApiCall, threadId: string, action: string) =>
   call(`/v1/mail/threads/${threadId}/actions`, {

@@ -9,10 +9,6 @@ import {
 } from "@avazal/schema/errors";
 import { NoMailbox } from "@avazal/schema/mail/api/compose";
 import { InvalidRecipients } from "@avazal/schema/mail/api/drafts";
-import {
-  LabelLimitReached,
-  LabelNameTaken,
-} from "@avazal/schema/mail/api/labels";
 import { AlreadySent } from "@avazal/schema/mail/api/outbox";
 import {
   AttachmentsTooLarge,
@@ -60,8 +56,6 @@ export const AppError = Schema.Union(
   plain("Network"),
   plain("ServerUnreachable"),
   plain("ServerError"),
-  plain("LabelLimitReached"),
-  plain("LabelNameTaken"),
   plain("DomainIneligible"),
   plain("DomainTaken"),
   plain("ChatRejected"),
@@ -92,8 +86,6 @@ const decodeKnown = Schema.decodeUnknownOption(
     InvalidSender,
     AttachmentsTooLarge,
     InvalidAttachment,
-    LabelLimitReached,
-    LabelNameTaken,
     DomainIneligible,
     DomainTaken,
     ChatRejected,

@@ -46,6 +46,6 @@ describe("globalCommandGroups", () => {
   });
 
   test("jumps to every settings section", () => {
-    expect(groups().map((item) => item.label)).toContain("Manage labels");
+    expect(groups().map((item) => item.label)).toContain("Draft settings");
   });
 });

@@ -13,7 +13,6 @@ export const sectionOf = (view: MailView | null): MailSection | null =>
     ? null
     : matchView<MailSection | null>(view, {
         tab: () => null,
-        label: () => null,
         folder: (folder) => folder,
         scheduled: () => "scheduled",
       });

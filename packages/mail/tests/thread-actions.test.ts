@@ -97,28 +97,6 @@ describe("unarchive", () => {
     expect([
       ACTION_EFFECTS.unarchive.remove,
       ACTION_EFFECTS.unarchive.op,
-      ACTION_EFFECTS.notSpam.op,
-    ]).toEqual([[], "unarchive", "notSpam"]);
-  });
-});
-
-describe("not spam", () => {
-  const spam = [
-    message("spam", 1, ["SPAM", "UNREAD"]),
-    message("other", 2, ["SPAM"]),
-  ];
-
-  test("targets every spam message and moves it to the inbox", () => {
-    expect(targets("notSpam", spam)).toEqual(["spam", "other"]);
-    expect(
-      withPendingActions(header(["SPAM", "UNREAD"]), ["notSpam"])
-    ).toMatchObject({ labelIds: ["UNREAD", "INBOX"] });
-  });
-
-  test("an echo of the provider's own change leaves the labels as they are", () => {
-    const moved = header(["UNREAD", "INBOX"]);
-    expect(withPendingActions(moved, ["notSpam"])).toMatchObject({
-      labelIds: ["UNREAD", "INBOX"],
-    });
+    ]).toEqual([[], "unarchive"]);
   });
 });

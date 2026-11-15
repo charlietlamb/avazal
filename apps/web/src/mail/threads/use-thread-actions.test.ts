@@ -132,9 +132,9 @@ describe("freshestRow", () => {
     const page = fixturePage(VIEW);
     const row = page.threads[0];
     const client = new QueryClient();
-    const labelView: MailView = { label: "slbl_customers" as never };
+    const otherView: MailView = { tab: "updates" };
     client.setQueryData(
-      inboxQuery(labelView).queryKey,
+      inboxQuery(otherView).queryKey,
       {
         ...page,
         threads: page.threads.map((thread) =>

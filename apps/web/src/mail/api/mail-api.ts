@@ -1,8 +1,4 @@
-import {
-  type SenderOverrideRequest,
-  type ThreadAction,
-  ThreadDetail,
-} from "@avazal/schema/mail/ai";
+import { type ThreadAction, ThreadDetail } from "@avazal/schema/mail/ai";
 import { InboxPage, ThreadDetails } from "@avazal/schema/mail/api/inbox";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/network/api";
@@ -15,7 +11,6 @@ const decodeThreadDetail = Schema.decodeUnknownSync(ThreadDetail);
 const viewParam = (view: MailView): [string, string] =>
   matchView<[string, string]>(view, {
     tab: (tab) => ["tab", tab],
-    label: (label) => ["label", label],
     folder: (folder) => ["folder", folder],
     scheduled: () => ["tab", DEFAULT_TAB],
   });
@@ -67,15 +62,5 @@ export const actOnThread = async ({
   await request(
     `/v1/mail/threads/${encodeURIComponent(threadId)}/actions`,
     jsonBody("POST", { action })
-  );
-};
-
-export const putSenderOverride = async (
-  email: string,
-  body: SenderOverrideRequest
-) => {
-  await request(
-    `/v1/mail/senders/${encodeURIComponent(email)}/override`,
-    jsonBody("PUT", body)
   );
 };

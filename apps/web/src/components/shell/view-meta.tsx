@@ -14,15 +14,7 @@ export function ViewMeta({
 }) {
   const text = matchView<string | null>(view, {
     tab: () => null,
-    label: () => null,
-    folder: (folder) => {
-      if (page === null) {
-        return null;
-      }
-      return folder === "drafts"
-        ? plural(page.drafts, "draft")
-        : `${page.rescue} found in spam`;
-    },
+    folder: () => (page === null ? null : plural(page.drafts, "draft")),
     scheduled: () =>
       scheduled === null ? null : `${scheduled.length} scheduled`,
   });

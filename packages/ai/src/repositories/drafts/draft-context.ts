@@ -10,11 +10,7 @@ import {
 import { latestInbound } from "@avazal/mail/domain/replies/reply";
 import { MailThreads } from "@avazal/mail/repositories/sealing/sealed-tables";
 import type { StoredTimeZones } from "@avazal/scheduling/preferences";
-import {
-  type AiSettings,
-  type LiveSend,
-  StoredTab,
-} from "@avazal/schema/mail/ai";
+import { type AiSettings, type LiveSend, Tab } from "@avazal/schema/mail/ai";
 import {
   type MailAccountId,
   toMailAccountId,
@@ -44,7 +40,7 @@ export interface DraftContext {
   readonly contactThreads: number;
   readonly draft: StoredDraft | undefined;
   readonly held: HeldReason | null;
-  readonly latestInboundTab: StoredTab | null;
+  readonly latestInboundTab: Tab | null;
   readonly messages: readonly ContextMessage[];
   readonly organizationId: string;
   readonly owner: { readonly email: string; readonly name: string };
@@ -75,7 +71,7 @@ const ownerFilter = (scope: ThreadScope) => {
 const scopeFilter = (scope: ThreadScope) =>
   and(eq(mailThread.id, scope.threadId), ownerFilter(scope));
 
-const decodeTab = Schema.decodeUnknownSync(StoredTab);
+const decodeTab = Schema.decodeUnknownSync(Tab);
 
 const latestTab = (db: Db, messageId: string) =>
   db

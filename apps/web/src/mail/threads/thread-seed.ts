@@ -21,7 +21,6 @@ const placeholderMessage =
 
 export const seedDetail = (row: ThreadRow): ThreadDetail => ({
   thread: row,
-  sender: { email: row.fromEmail, override: null, labelOverrides: [] },
   messages: Array.from({ length: Math.max(row.messageCount, 1) }, (_, index) =>
     placeholderMessage(row)(index)
   ),

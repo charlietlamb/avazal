@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { NO_EDITS } from "@/components/dev/mail/fixtures/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail/fixtures/mail-fixtures";
-import { FIXTURE_LABELS } from "@/components/dev/settings/label-fixtures";
 import {
   type ActionItem,
   menuActions,
@@ -18,50 +17,39 @@ const viewThreads = (view: MailView) => {
 };
 
 describe("menuActions", () => {
-  test("lists mail actions, views and labels with key hints when there is no thread to act on", () => {
-    expect(
-      rows(menuActions({ thread: null, labels: FIXTURE_LABELS, mod: "⌘" }))
-    ).toEqual([
+  test("lists mail actions and views with key hints when there is no thread to act on", () => {
+    expect(rows(menuActions({ thread: null, mod: "⌘" }))).toEqual([
       ["Compose", "C"],
       ["Go to inbox", "G I"],
-      ["View waiting", "G W"],
       ["Skim updates", "G U"],
       ["View other", "G O"],
       ["Go to drafts", "G D"],
       ["Go to scheduled", "G S"],
-      ["Go to Investors", null],
-      ["Go to Customers", null],
-      ["Go to Intros", null],
     ]);
   });
 
-  test("leads with Mark done, the read toggle, Forward and moving the sender when a thread is open or focused", () => {
+  test("leads with Mark done, the read toggle and Forward when a thread is open or focused", () => {
     const items = menuActions({
       thread: { unread: true },
-      labels: [],
       mod: "Ctrl",
     });
-    expect(rows(items).slice(0, 8)).toEqual([
+    expect(rows(items).slice(0, 5)).toEqual([
       ["Mark done", "E"],
       ["Mark as read", "⇧ I"],
       ["Forward", "F"],
-      ["Move sender to Needs reply", null],
-      ["Move sender to Updates", null],
-      ["Move sender to Other", null],
       ["Compose", "C"],
       ["Go to inbox", "G I"],
     ]);
-    expect(items.map((item) => item.effect).slice(0, 3)).toEqual([
-      { kind: "command", id: "thread.done" },
-      { kind: "command", id: "thread.read" },
-      { kind: "command", id: "thread.forward" },
+    expect(items.map((item) => item.id).slice(0, 3)).toEqual([
+      "thread.done",
+      "thread.read",
+      "thread.forward",
     ]);
   });
 
   test("offers Mark as unread for a read thread", () => {
     const items = menuActions({
       thread: { unread: false },
-      labels: [],
       mod: "⌘",
     });
     expect(rows(items)[1]).toEqual(["Mark as unread", "⇧U"]);
@@ -71,13 +59,15 @@ describe("menuActions", () => {
 describe("menuThreads", () => {
   test("lists each thread once with the view it was found in", () => {
     const items = menuThreads([
-      viewThreads({ tab: "waiting" }),
+      viewThreads({ tab: "updates" }),
       viewThreads({ folder: "drafts" }),
-      viewThreads({ tab: "waiting" }),
+      viewThreads({ tab: "updates" }),
     ]);
     expect(items.map((item) => [item.subject, item.meta])).toEqual([
-      ["Re: Usage-based pricing questions", "Tom Becker · Waiting"],
-      ["Data room access", "James Wu · Waiting"],
+      ["Payout of $18,420.00 is on the way", "Stripe · Updates"],
+      ["Weekly digest for Avazal", "Linear · Updates"],
+      ["Deployment ready for avazal", "Vercel · Updates"],
+      ["How the best teams run pricing", "Lenny's Newsletter · Updates"],
       ["Partner meeting next week?", "Maya Chen · Drafts"],
       ["Pilot contract redlines", "Daniel Ortiz · Drafts"],
       ["Intro: Avazal and Lumen Health", "Priya Raman · Drafts"],

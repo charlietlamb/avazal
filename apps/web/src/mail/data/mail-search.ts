@@ -1,9 +1,4 @@
-import {
-  ComposeDraftId,
-  Folder,
-  InboxTab,
-  SmartLabelId,
-} from "@avazal/schema/mail/ai";
+import { ComposeDraftId, Folder, InboxTab } from "@avazal/schema/mail/ai";
 import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
@@ -22,14 +17,12 @@ type MailFolder = typeof MailFolder.Type;
 export interface MailSearch {
   readonly compose?: ComposeTarget;
   readonly folder?: MailFolder;
-  readonly label?: SmartLabelId;
   readonly send?: OutboxId;
   readonly tab: InboxTab;
   readonly thread?: string;
 }
 
 const decodeTab = Schema.decodeUnknownOption(InboxTab);
-const decodeLabel = Schema.decodeUnknownOption(SmartLabelId);
 const decodeFolder = Schema.decodeUnknownOption(MailFolder);
 const decodeCompose = Schema.decodeUnknownOption(ComposeTarget);
 const decodeSend = Schema.decodeUnknownOption(OutboxId);
@@ -37,7 +30,6 @@ const decodeSend = Schema.decodeUnknownOption(OutboxId);
 export interface MailSearchInput extends SearchSchemaInput {
   readonly compose?: unknown;
   readonly folder?: unknown;
-  readonly label?: unknown;
   readonly send?: unknown;
   readonly tab?: unknown;
   readonly thread?: unknown;
@@ -48,7 +40,6 @@ const threadParam = (value: unknown) =>
 
 export const validateMailSearch = (search: MailSearchInput): MailSearch => {
   const tab = Option.getOrElse(decodeTab(search.tab), () => DEFAULT_TAB);
-  const label = Option.getOrUndefined(decodeLabel(search.label));
   const folder = Option.getOrUndefined(decodeFolder(search.folder));
   const compose = Option.getOrUndefined(decodeCompose(search.compose));
   const send =
@@ -58,7 +49,6 @@ export const validateMailSearch = (search: MailSearchInput): MailSearch => {
   const thread = threadParam(search.thread);
   return {
     tab,
-    ...(label ? { label } : {}),
     ...(folder ? { folder } : {}),
     ...(compose ? { compose } : {}),
     ...(thread && !compose ? { thread } : {}),
@@ -73,5 +63,5 @@ export const mailView = (search: MailSearch): MailView => {
   if (search.folder) {
     return { folder: search.folder };
   }
-  return search.label ? { label: search.label } : { tab: search.tab };
+  return { tab: search.tab };
 };

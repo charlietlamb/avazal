@@ -14,7 +14,6 @@ import {
   fetchComposeSenders,
   listComposeDrafts,
 } from "@/mail/api/compose-api";
-import { fetchLabels } from "@/mail/api/labels-api";
 import { fetchInboxPage, fetchThreadDetail } from "@/mail/api/mail-api";
 import { fetchDraftMeeting } from "@/mail/api/meetings-api";
 import { listScheduledSends } from "@/mail/api/outbox-api";
@@ -33,7 +32,6 @@ const importing = (page: InboxPage | undefined) =>
   ) ?? false;
 
 const MAIL_KEY = ["mail"] as const;
-const LABELS_KEY = ["labels"] as const;
 
 export const INBOX_KEY = [...MAIL_KEY, "inbox"] as const;
 export const isMailKey = (key: readonly unknown[]) => key[0] === MAIL_KEY[0];
@@ -101,22 +99,11 @@ export const scheduledQuery = () =>
     ...polled(SCHEDULED_STALE_MS),
   });
 
-export const labelsQuery = () =>
-  queryOptions({
-    queryKey: LABELS_KEY,
-    queryFn: ({ signal }) => fetchLabels(signal),
-    ...STREAMED,
-  });
-
 export const refreshMail = (
   queryClient: QueryClient,
   olderThan = Number.POSITIVE_INFINITY
 ) =>
-  Promise.all(
-    [MAIL_KEY, LABELS_KEY].map((queryKey) =>
-      queryClient.invalidateQueries({
-        queryKey,
-        predicate: (query) => query.state.dataUpdatedAt < olderThan,
-      })
-    )
-  );
+  queryClient.invalidateQueries({
+    queryKey: MAIL_KEY,
+    predicate: (query) => query.state.dataUpdatedAt < olderThan,
+  });

@@ -10,7 +10,6 @@ import {
   OWNER,
   thread,
 } from "@/components/dev/mail/fixtures/mail-fixture-builders";
-import { INVESTORS_ID } from "@/components/dev/settings/label-fixtures";
 
 export const DESIGN_NOW = new Date(2026, 9, 21, 10, 15);
 
@@ -257,7 +256,6 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
     subject: MAIL_SUBJECTS.partnerMeeting,
     tab: "needs_reply",
     unread: true,
-    labels: [INVESTORS_ID],
     draft: MAYA_DRAFT,
     messages: [
       outbound(
@@ -327,8 +325,7 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   thread("thr_design_rachel", {
     from: "Rachel Green, Sam Ito <rachel_green@harborproperty.com>",
     subject: "Harbor rollout timeline",
-    tab: "waiting",
-    waiting: { since: october(21, 7, 15), typicalReplyHours: null },
+    tab: "other",
     messages: [
       inbound(
         "msg_design_rachel_1",
@@ -397,8 +394,7 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   thread("thr_design_jordan", {
     from: JORDAN,
     subject: "Lumen Health demo",
-    tab: "waiting",
-    waiting: { since: october(20, 9, 30), typicalReplyHours: 48 },
+    tab: "other",
     messages: [
       inbound(
         "msg_design_jordan_1",
@@ -425,7 +421,6 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
     from: ANA,
     subject: MAIL_SUBJECTS.boardDeck,
     tab: "needs_reply",
-    labels: [INVESTORS_ID],
     messages: [
       inbound(
         "msg_design_ana_1",
@@ -453,7 +448,6 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
     from: BEN,
     subject: "Cohort numbers",
     tab: "needs_reply",
-    labels: [INVESTORS_ID],
     messages: [
       inbound(
         "msg_design_ben_1",
@@ -466,10 +460,8 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   thread("thr_design_owen", {
     from: OWEN,
     subject: "Pro-rata allocation",
-    tab: "waiting",
-    labels: [INVESTORS_ID],
+    tab: "needs_reply",
     draft: OWEN_DRAFT,
-    waiting: { since: october(17, 10, 5), typicalReplyHours: 24 },
     messages: [
       inbound(
         "msg_design_owen_1",
@@ -509,9 +501,8 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   thread("thr_design_nina", {
     from: "Nina Okafor, Ola Martins <okafor@greenleafliving.com>",
     subject: "Renewal pricing for 2027",
-    tab: "waiting",
+    tab: "needs_reply",
     draft: NINA_DRAFT,
-    waiting: { since: october(16, 14, 30), typicalReplyHours: 24 },
     messages: NINA_MESSAGES,
   }),
   thread("thr_design_attio", {
@@ -531,7 +522,6 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
     from: "Daniel Ortiz +2 <dortiz@seedfund.vc>",
     subject: "Seed round intro",
     tab: "other",
-    labels: [INVESTORS_ID],
     messages: [
       inbound(
         "msg_design_seed_1",
@@ -545,7 +535,6 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
     from: RACHEL,
     subject: MAIL_SUBJECTS.dataRoom,
     tab: "other",
-    labels: [INVESTORS_ID],
     messages: [
       inbound(
         "msg_design_dataroom_1",
@@ -559,7 +548,6 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
     from: OWEN,
     subject: "Pre-seed wire confirmation",
     tab: "updates",
-    labels: [INVESTORS_ID],
     messages: [
       inbound(
         "msg_design_owen_wire_1",

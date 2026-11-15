@@ -2,15 +2,12 @@ import type {
   DraftEditRequest,
   DraftId,
   ReplyRequest,
-  SenderOverride,
-  SmartLabelId,
   ThreadAction,
   ThreadDetail,
   ThreadRow,
 } from "@avazal/schema/mail/ai";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import type { DraftRequest } from "@/mail/drafts/draft-view";
-import type { LabelChoice } from "@/mail/threads/thread-labels";
 
 export type InboxState =
   | { readonly status: "loading" }
@@ -52,16 +49,6 @@ export interface MailActions {
   readonly act: (threadId: string, action: ThreadAction) => void;
   readonly connect: () => void;
   readonly drafts: DraftActions;
-  readonly overridePending: boolean;
   readonly retry: () => void;
-  readonly setLabel: (
-    detail: ThreadDetail,
-    labelId: SmartLabelId,
-    choice: LabelChoice
-  ) => void;
-  readonly setOverride: (
-    thread: ThreadRow,
-    override: SenderOverride | null
-  ) => void;
   readonly undoSend: UndoSend;
 }

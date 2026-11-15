@@ -59,7 +59,6 @@ const GMAIL_HTML_REPLY = `<div dir="ltr">Sent the photos over in a shared folder
 const launchThread: SeedThread = {
   subject: "Launch date and depot rollout",
   triage: "needs_reply",
-  labels: ["Customers"],
   messages: [
     { from: TEST_OWNER, to: [lena], ago: "6 days", text: LAUNCH_1 },
     {
@@ -135,7 +134,6 @@ const FORWARD_HTML = `<div dir="ltr">Charlie, see below. Worth a look before Thu
 const forwarded: SeedThread = {
   subject: "Fwd: Northwind diligence list",
   triage: "needs_reply",
-  labels: ["Investors"],
   messages: [
     {
       from: james,
@@ -153,7 +151,6 @@ const forwarded: SeedThread = {
 const withAttachments: SeedThread = {
   subject: "Pilot report and raw export",
   triage: "other",
-  labels: ["Customers"],
   messages: [
     {
       from: sam,

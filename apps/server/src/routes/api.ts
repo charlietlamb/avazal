@@ -37,7 +37,6 @@ import { DraftsApiLive } from "./mail/drafts";
 import { MailEventsApiLive } from "./mail/events";
 import { ImagesApiLive } from "./mail/images";
 import { InboxApiLive } from "./mail/inbox";
-import { LabelsApiLive } from "./mail/labels";
 import { OutboxApiLive } from "./mail/outbox";
 import { RefsApiLive } from "./refs";
 import { SchedulingApiLive } from "./scheduling";
@@ -53,7 +52,6 @@ const PUBLIC_PATH = /^\/v1\/(?:[a-z_]+\.[a-z_]+|openapi\.json|docs)$/;
 const GroupsLive = Layer.mergeAll(
   DocumentsApiLive,
   InboxApiLive,
-  LabelsApiLive,
   DraftsApiLive,
   ComposeApiLive,
   OutboxApiLive,

@@ -116,10 +116,8 @@ const SETTINGS = [
   ["members", "Members"],
   ["billing", "Billing"],
   ["mailboxes", "Connected accounts"],
-  ["senders", "Senders"],
   ["slack", "Slack"],
   ["drafts", "Drafts"],
-  ["labels", "Labels"],
   ["slack-import", "Slack import"],
 ] as const;
 
@@ -149,12 +147,6 @@ export const MAIL: readonly Interaction[] = [
     setup: (page) => open(page, NEEDS_REPLY, LIST),
     act: (page) => filter(page, "Updates").click({ timeout: STEP_MS }),
     target: { selector: "ul[data-view='tab:updates']" },
-  },
-  {
-    name: "mail go to waiting (g w)",
-    setup: (page) => open(page, NEEDS_REPLY, LIST),
-    act: chord("g", "w"),
-    target: { selector: "ul[data-view='tab:waiting']" },
   },
   {
     name: "mail open thread (Enter)",
@@ -270,8 +262,8 @@ export const MAIL: readonly Interaction[] = [
     target: { selector: "main h1" },
   },
   {
-    name: "settings → inbox (rail, from labels)",
-    setup: (page) => open(page, "/settings/labels", "main h1"),
+    name: "settings → inbox (rail, from drafts)",
+    setup: (page) => open(page, "/settings/drafts", "main h1"),
     act: (page) => rail(page, "Email").click({ timeout: STEP_MS }),
     target: { selector: LIST },
   },

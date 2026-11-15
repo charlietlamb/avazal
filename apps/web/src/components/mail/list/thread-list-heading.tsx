@@ -13,17 +13,10 @@ export function ThreadListHeading({
 }) {
   return (
     <List.Heading
-      className={cn(
-        "gap-1.5",
-        HEIGHTS[height],
-        heading.tone === "attention" ? "text-attention" : "text-ink-faint"
-      )}
+      className={cn("gap-1.5 text-ink-faint", HEIGHTS[height])}
       data-design="day-label"
     >
       <span>{heading.label}</span>
-      {heading.note ? (
-        <span className="font-normal text-ink-subtle">{heading.note}</span>
-      ) : null}
     </List.Heading>
   );
 }

@@ -2,8 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { stackQuery, toasts } from "../support";
 
 const MAILBOXES_URL = /\/settings\/mailboxes$/;
-const DELETE_LABEL = /^Delete label/;
-const LABELS_URL = /\/settings\/labels$/;
+const DRAFTS_URL = /\/settings\/drafts$/;
 const PROFILE_URL = /\/settings\/profile$/;
 const MEMBERS_URL = /\/settings\/members$/;
 const DISCARD = /^Discard/;
@@ -98,29 +97,6 @@ test("A session that lost its workspace still lists the member on Members", asyn
   await context.close();
 });
 
-test("A failed label delete keeps the confirm open and explains why", async ({
-  page,
-}) => {
-  await page.goto("/settings/labels");
-  await page.getByRole("button", { name: "Edit Intros" }).click();
-  await page.route("**/v1/mail/labels/**", (route) =>
-    route.request().method() === "DELETE"
-      ? route.fulfill({ status: 500, body: "" })
-      : route.continue()
-  );
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
-  const confirm = page.getByRole("dialog");
-  await confirm.getByRole("button", { name: DELETE_LABEL }).click();
-  await expect(confirm.getByRole("alert")).toContainText(
-    "Couldn't delete label"
-  );
-  await expect(toasts(page)).toHaveCount(0);
-  await expect(confirm).toBeVisible();
-  await expect(
-    confirm.getByRole("button", { name: DELETE_LABEL })
-  ).toBeEnabled();
-});
-
 test("A workspace rename that fails says so next to the field", async ({
   page,
 }) => {
@@ -183,9 +159,9 @@ test("The command menu opens from settings and jumps between sections", async ({
   await page.keyboard.press("ControlOrMeta+k");
   const menu = page.getByRole("dialog", { name: "Command menu" });
   await expect(menu).toBeVisible();
-  await menu.getByRole("combobox").fill("Manage labels");
+  await menu.getByRole("combobox").fill("Draft settings");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(LABELS_URL);
+  await expect(page).toHaveURL(DRAFTS_URL);
   await expect(menu).toHaveCount(0);
 });
 
@@ -270,44 +246,5 @@ test("Leaving a settings page with an unsaved edit asks first", async ({
 
   await nav.getByRole("link", { name: "Members" }).click();
   await confirm.getByRole("button", { name: DISCARD }).click();
-  await expect(page).toHaveURL(MEMBERS_URL);
-});
-
-test("A read that never answers gives up with a retry", async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.route("**/v1/mail/senders", () => new Promise(() => undefined));
-  await page.goto("/settings/senders");
-  await expect(
-    page.getByText("Couldn't load sender rules", { exact: true })
-  ).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-  await page.waitForTimeout(3500);
-  await expect(
-    page.getByText("Couldn't load sender rules", { exact: true })
-  ).toBeVisible();
-  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
-});
-
-test("Leaving labels with an unsaved label edit asks first, and Escape cancels the edit", async ({
-  page,
-}) => {
-  await page.goto("/settings/labels");
-  await page.getByRole("button", { name: "Edit Intros" }).click();
-  const name = page.getByLabel("Name", { exact: true });
-  await name.fill("Intros renamed");
-  const nav = page.getByRole("navigation", { name: "Settings" });
-  await nav.getByRole("link", { name: "Members" }).click();
-  const confirm = page.getByRole("dialog", { name: "Discard changes?" });
-  await expect(confirm).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(confirm).toHaveCount(0);
-  await expect(page).toHaveURL((url) => url.pathname === "/settings/labels");
-  await expect(name).toHaveValue("Intros renamed");
-
-  await name.press("Escape");
-  await expect(page.getByText("Intros renamed")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Edit Intros" })).toBeVisible();
-  await nav.getByRole("link", { name: "Members" }).click();
-  await expect(confirm).toHaveCount(0);
   await expect(page).toHaveURL(MEMBERS_URL);
 });

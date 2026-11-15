@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
-import type { ThreadDetail, ThreadMessage } from "@avazal/schema/mail/ai";
+import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { messageLayout } from "../src/mail/email/text/message-layout";
-import { readerFooter } from "../src/mail/reader/reader-footer";
 import { readerIntro } from "../src/mail/reader/reader-intro";
 
 const message = (id: string): ThreadMessage => ({
@@ -61,47 +60,8 @@ test("an unfolded thread shows every earlier message collapsed", () => {
   ).toEqual(["collapsed", "collapsed", "collapsed", "collapsed", "expanded"]);
 });
 
-const detail = (
-  tab: ThreadDetail["thread"]["tab"],
-  override: ThreadDetail["sender"]["override"] = null
-): ThreadDetail => ({
-  thread: {
-    id: "mthr_1",
-    accountId: "macc_1",
-    subject: "Payout",
-    snippet: "",
-    from: "Stripe <notifications@stripe.com>",
-    fromEmail: "notifications@stripe.com",
-    unread: false,
-    lastMessageAt: new Date("2026-10-19T08:31:00Z"),
-    messageCount: 0,
-    tab,
-    ...(tab === "waiting"
-      ? {
-          waiting: {
-            since: new Date("2026-10-16T09:00:00Z"),
-            typicalReplyHours: null,
-          },
-        }
-      : {}),
-  },
-  sender: { email: "notifications@stripe.com", override, labelOverrides: [] },
-  messages: [],
-  draft: null,
-});
-
-test("offers skip inbox only outside needs reply and waiting", () => {
-  expect(readerFooter(detail("needs_reply")).kind).toBe("none");
-  expect(readerFooter(detail("updates")).kind).toBe("noReply");
-  expect(readerFooter(detail("other")).kind).toBe("noReply");
-  expect(readerFooter(detail("waiting")).kind).toBe("waiting");
-  expect(readerFooter(detail("updates", { _tag: "SkipInbox" })).kind).toBe(
-    "skipped"
-  );
-});
-
 test("summarises the selected tab when nothing is open", () => {
-  const counts = { needs_reply: 4, waiting: 2, updates: 1, other: 0 };
+  const counts = { needs_reply: 4, updates: 1, other: 0 };
   const intro = readerIntro("needs_reply", counts);
   expect({
     title: intro.title,
@@ -109,7 +69,7 @@ test("summarises the selected tab when nothing is open", () => {
     hints: intro.hints.map((hint) => hint.label),
   }).toEqual({
     title: "4 need a reply",
-    subtitle: "2 waiting on others · 1 update needs no reply",
+    subtitle: "1 update needs no reply",
     hints: ["Open first", "Move down / up", "Compose", "Command menu"],
   });
   expect(readerIntro("other", counts).title).toBe("Nothing else here");

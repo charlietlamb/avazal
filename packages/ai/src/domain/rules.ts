@@ -1,7 +1,6 @@
-import { Option } from "effect";
 import type { MessageFacts } from "./facts/facts";
 
-export type RuleName =
+type RuleName =
   | "gmail_category"
   | "list_unsubscribe"
   | "list_id"
@@ -80,5 +79,5 @@ const RULES: readonly {
   },
 ];
 
-export const automatedRule = (facts: MessageFacts): Option.Option<RuleName> =>
-  Option.fromNullable(RULES.find((rule) => rule.matches(facts))?.name);
+export const automatedRule = (facts: MessageFacts): RuleName | undefined =>
+  RULES.find((rule) => rule.matches(facts))?.name;

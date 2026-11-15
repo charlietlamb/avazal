@@ -148,7 +148,6 @@ const APPLE_TEXT =
 const appleMail: SeedThread = {
   subject: "Signed pilot agreement",
   triage: "other",
-  labels: ["Customers"],
   messages: [
     {
       from: person("Ana Ruiz", "ana@northwind.vc"),
@@ -229,7 +228,6 @@ const OUTLOOK_TEXT =
 const outlook: SeedThread = {
   subject: "RE: Security questionnaire",
   triage: "needs_reply",
-  labels: ["Customers"],
   messages: [
     {
       from: sarah,

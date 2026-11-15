@@ -4,7 +4,7 @@ import { Client } from "pg";
 import { outboxMessages, sentMessages } from "./sealed-rows";
 import { visualLines } from "./visual-lines";
 
-export type Tab = "needs_reply" | "waiting" | "updates" | "other";
+export type Tab = "needs_reply" | "updates" | "other";
 
 const HERO_PNG = readFileSync(
   new URL("./fixtures/remote.png", import.meta.url)

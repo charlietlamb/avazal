@@ -1,6 +1,6 @@
 import { Duration } from "effect";
 import { attachment, mixed, plain } from "./mime";
-import { ana, maya, sam, TEST_OWNER, tom } from "./people";
+import { ana, maya, sam, TEST_OWNER } from "./people";
 import { type Person, person, type SeedThread } from "./seed-case";
 
 const NOTIFICATION = { "auto-submitted": "auto-generated" };
@@ -29,19 +29,6 @@ const update = (
   headers: NOTIFICATION,
   messages: [
     { from, to: [TEST_OWNER], ago, text: `${subject}. Nothing to do.` },
-  ],
-});
-
-const waiting = (
-  subject: string,
-  to: Person,
-  ago: Duration.DurationInput
-): SeedThread => ({
-  subject,
-  triage: "needs_reply",
-  messages: [
-    { from: to, to: [TEST_OWNER], ago: "3 days", text: "Can you send it?" },
-    { from: TEST_OWNER, to: [to], ago, text: "Sent, let me know." },
   ],
 });
 
@@ -144,7 +131,6 @@ export const EDGE_THREADS: readonly SeedThread[] = [
       },
     ],
   },
-  waiting("Following up on the proposal", tom, "6 hours"),
   update(
     "Your weekly report is ready",
     person("Acme", "noreply@acme.example"),
@@ -160,7 +146,6 @@ export const EDGE_THREADS: readonly SeedThread[] = [
     },
     false
   ),
-  inbound("Spam lookalike", maya, "Totally legit.", "9 hours", { spam: true }),
   inbound(
     "Already archived",
     sam,
@@ -174,7 +159,6 @@ export const EDGE_THREADS: readonly SeedThread[] = [
 export const CATEGORY_THREADS: readonly SeedThread[] = [
   inbound("Needs reply unread", sam, "Can you confirm?", "1 hour"),
   inbound("Needs reply read", maya, "Thoughts?", "2 hours", {}, false),
-  waiting("Waiting on Tom", tom, "3 hours"),
   update(
     "Payout sent",
     person("Stripe", "notifications@stripe.com"),
@@ -183,7 +167,6 @@ export const CATEGORY_THREADS: readonly SeedThread[] = [
   inbound("Other tab note", ana, "No need to reply.", "5 hours", {
     triage: "other",
   }),
-  inbound("Spam folder", maya, "Hello friend", "6 hours", { spam: true }),
   inbound(
     "Done thread",
     sam,

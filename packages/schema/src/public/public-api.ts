@@ -9,7 +9,7 @@ import {
 import { PublicContactsApi } from "./contacts";
 import { PublicDocumentsApi } from "./documents";
 import { PublicInboxApi } from "./inbox";
-import { PublicDraftsApi, PublicLabelsApi, PublicThreadsApi } from "./mail";
+import { PublicDraftsApi, PublicThreadsApi } from "./mail";
 import { PublicMeApi } from "./me";
 import { PublicSearchApi } from "./search";
 
@@ -25,7 +25,6 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicSearchApi)
   .add(PublicThreadsApi)
   .add(PublicDraftsApi)
-  .add(PublicLabelsApi)
   .add(PublicWorkspacesApi)
   .add(PublicConversationsApi)
   .add(PublicMessagesApi)

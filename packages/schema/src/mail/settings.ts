@@ -7,7 +7,6 @@ import {
 import { Schema } from "effect";
 import { Authentication } from "../principal";
 import { Capability, GrantState } from "../providers/capability";
-import { SenderOverride } from "./ai";
 
 export const MailboxConnection = Schema.Struct({
   providerId: Schema.String,
@@ -26,15 +25,6 @@ export const ConnectedMailbox = Schema.Struct({
 });
 export type ConnectedMailbox = typeof ConnectedMailbox.Type;
 
-export const SenderRule = Schema.Struct({
-  accountId: Schema.String,
-  mailboxEmail: Schema.NullOr(Schema.String),
-  senderEmail: Schema.String,
-  override: SenderOverride,
-  updatedAt: Schema.Date,
-});
-export type SenderRule = typeof SenderRule.Type;
-
 export const PermissionRequest = Schema.Struct({
   accountId: Schema.optional(Schema.String),
   capability: Capability,
@@ -52,11 +42,6 @@ export class MailSettingsApi extends HttpApiGroup.make("mailSettings")
       .setPath(Schema.Struct({ mailboxId: Schema.String }))
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
-  )
-  .add(
-    HttpApiEndpoint.get("senders", "/v1/mail/senders").addSuccess(
-      Schema.Array(SenderRule)
-    )
   )
   .add(
     HttpApiEndpoint.post("requestPermission", "/v1/mail/permissions")

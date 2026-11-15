@@ -15,7 +15,7 @@ const withThreads = (threads: readonly SeedThread[]): SeedCases => ({
 
 const SCENARIOS: Readonly<Record<string, () => SeedCases>> = {
   canonical: () => SEED_CASES,
-  empty: () => ({ threads: [], compose: [], senderOverrides: [] }),
+  empty: () => ({ threads: [], compose: [] }),
   three: () => withThreads(CATEGORY_THREADS.slice(0, 3)),
   categories: () => withThreads(CATEGORY_THREADS),
   edge: () => withThreads(EDGE_THREADS),

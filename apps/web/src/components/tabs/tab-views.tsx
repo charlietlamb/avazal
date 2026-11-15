@@ -1,9 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
-import {
-  FileTextIcon,
-  MagnifyingGlassIcon,
-  ShieldCheckIcon,
-} from "@phosphor-icons/react";
+import { FileTextIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { searchFor } from "@/chat/search/chat-search-patches";
@@ -62,10 +58,6 @@ const SECTIONS: Record<
 > = {
   drafts: { icon: <DraftsIcon />, label: "Drafts" },
   scheduled: { icon: <ScheduledIcon />, label: "Scheduled" },
-  rescue: {
-    icon: <ShieldCheckIcon weight="fill" />,
-    label: "Possibly not spam",
-  },
   calendar: { icon: <CalendarIcon />, label: "Calendar" },
 };
 

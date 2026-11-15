@@ -70,7 +70,7 @@ const threadHints = (
       end: [LEAVE],
     };
   }
-  if (mode.draft === "none" || mode.tab === "waiting") {
+  if (mode.draft === "none") {
     return browsing(noDraft(mode.tab));
   }
   const last = mode.inDrafts ? DISCARD : DONE;

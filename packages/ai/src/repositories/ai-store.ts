@@ -1,13 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { tracedQuery } from "@avazal/db/traced-query";
-import { MailMessages } from "@avazal/mail/repositories/sealing/sealed-tables";
-import {
-  DraftId,
-  SenderOverride,
-  SmartLabelId,
-  StoredTab,
-} from "@avazal/schema/mail/ai";
+import { DraftId, Tab } from "@avazal/schema/mail/ai";
 import { draftSummary } from "@avazal/schema/mail/content/draft-summary";
 import {
   type MailAccountId,
@@ -18,10 +12,13 @@ import {
 import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Schema } from "effect";
-import type { StoredClassification } from "../domain/drafts/supersedes";
-import type { SpamCandidateRow } from "../domain/labels/spam-rescue";
 import type { MailboxSortCounts } from "../domain/sort-progress";
 import type { ThreadFacts } from "../domain/thread-rows";
+import {
+  type ClassificationWrite,
+  writeClassification,
+} from "./classifications/classification-writes";
+import { storedSource } from "./classifications/stored-source";
 import {
   knownContactThreads,
   type StoredFacts,
@@ -33,23 +30,8 @@ import {
   inboxThreadFacts,
   oneThreadFacts,
   type ThreadFactsRow,
-  type ThreadWindows,
-  threadFactsIn,
 } from "./facts/thread-facts";
 import { inboxMailboxes } from "./inbox-mailboxes";
-import {
-  type ClassificationWrite,
-  writeClassification,
-} from "./labels/classification-writes";
-import {
-  accountOrganization,
-  latestInboundFromSender,
-  type OverrideWrite,
-  overrideAction,
-  writeOverride,
-} from "./labels/sender-overrides";
-import { spamCandidates } from "./labels/spam-candidates";
-import { storedClassification } from "./labels/stored-classification";
 import {
   recentInbound,
   type SweepWindow,
@@ -67,41 +49,25 @@ export interface MailboxRow extends MailboxSortCounts {
 }
 
 export interface AiStoreShape {
-  readonly accountOrganization: (
-    owner: Session,
-    accountId: string
-  ) => Effect.Effect<string | undefined>;
-  readonly classification: (
+  readonly classificationSource: (
     messageId: string
-  ) => Effect.Effect<StoredClassification | undefined>;
+  ) => Effect.Effect<Awaited<ReturnType<typeof storedSource>>>;
   readonly facts: (
     accountId: MailAccountId,
     messageId: MailMessageId
   ) => Effect.Effect<LoadedFacts | undefined>;
   readonly inboxThreads: (
     viewer: Session,
-    windows: ThreadWindows
+    sortSince: Date
   ) => Effect.Effect<readonly ThreadFacts[]>;
-  readonly latestInboundFromSender: (
-    accountId: string,
-    senderEmail: string
-  ) => Effect.Effect<readonly MailMessageId[]>;
   readonly mailboxes: (
     viewer: Session,
     sortSince: Date
   ) => Effect.Effect<readonly MailboxRow[]>;
-  readonly override: (
-    accountId: string,
-    senderEmail: string
-  ) => Effect.Effect<SenderOverride | null>;
   readonly recentInbound: (
     accountId: MailAccountId,
     since: Date
   ) => Effect.Effect<readonly MailMessageId[]>;
-  readonly spamCandidates: (
-    viewer: Session,
-    since: Date
-  ) => Effect.Effect<readonly SpamCandidateRow[]>;
   readonly thread: (
     viewer: Session,
     threadId: string,
@@ -110,11 +76,6 @@ export interface AiStoreShape {
   readonly threadMessages: (
     threadId: string
   ) => Effect.Effect<readonly StoredMessage[]>;
-  readonly threadsIn: (
-    viewer: Session,
-    threadIds: readonly string[],
-    sortSince: Date
-  ) => Effect.Effect<readonly ThreadFacts[]>;
   readonly unclassifiedReady: (
     window: SweepWindow
   ) => Effect.Effect<
@@ -123,7 +84,6 @@ export interface AiStoreShape {
   readonly writeClassification: (
     write: ClassificationWrite
   ) => Effect.Effect<boolean>;
-  readonly writeOverride: (write: OverrideWrite) => Effect.Effect<void>;
 }
 
 export class AiStore extends Context.Tag("@avazal/ai/AiStore")<
@@ -131,10 +91,8 @@ export class AiStore extends Context.Tag("@avazal/ai/AiStore")<
   AiStoreShape
 >() {}
 
-const decodeOverride = Schema.decodeUnknownSync(SenderOverride);
-const decodeTab = Schema.decodeUnknownSync(StoredTab);
+const decodeTab = Schema.decodeUnknownSync(Tab);
 const decodeDraftId = Schema.decodeUnknownSync(DraftId);
-const decodeLabelIds = Schema.decodeUnknownSync(Schema.Array(SmartLabelId));
 
 const draftOf = (row: ThreadFactsRow) =>
   row.draft_id === null || row.draft_status === null
@@ -155,15 +113,10 @@ const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
   unread: row.unread,
   lastMessageAt: new Date(row.last_message_at),
   messageCount: Number(row.message_count),
-  ownerSentLastAt:
-    row.owner_sent_last_at === null ? null : new Date(row.owner_sent_last_at),
+  ownerSentLast: row.owner_sent_last,
   latestInboundTab:
     row.classified_tab === null ? null : decodeTab(row.classified_tab),
-  override:
-    row.override_action === null ? null : decodeOverride(row.override_action),
-  labels: decodeLabelIds(row.label_ids),
   sorting: row.sorting,
-  typicalReplyHours: row.typical_reply_hours,
 });
 
 export const AiStoreLive = Layer.effect(
@@ -191,8 +144,8 @@ export const AiStoreLive = Layer.effect(
           Effect.withSpan("AiStore.facts"),
           Effect.annotateLogs({ accountId, messageId })
         ),
-      classification: (messageId) =>
-        query("classification")(() => storedClassification(db, messageId)).pipe(
+      classificationSource: (messageId) =>
+        query("classificationSource")(() => storedSource(db, messageId)).pipe(
           Effect.annotateLogs({ messageId })
         ),
       writeClassification: (write) =>
@@ -202,48 +155,10 @@ export const AiStoreLive = Layer.effect(
             messageId: write.classification.messageId,
           })
         ),
-      override: (accountId, senderEmail) =>
-        overrideAction(db, sealed, accountId, senderEmail).pipe(
-          Effect.withSpan("AiStore.override"),
-          Effect.map((action) =>
-            action === undefined ? null : decodeOverride(action)
-          ),
-          Effect.annotateLogs({ accountId })
-        ),
-      accountOrganization: (owner, accountId) =>
-        query("accountOrganization")(() =>
-          accountOrganization(db, owner, accountId)
-        ).pipe(Effect.annotateLogs({ accountId })),
-      writeOverride: (write) =>
-        writeOverride(db, sealed, write).pipe(
-          Effect.withSpan("AiStore.writeOverride"),
-          Effect.annotateLogs({ accountId: write.accountId })
-        ),
-      latestInboundFromSender: (accountId, senderEmail) =>
-        sealed.lookup(MailMessages, "fromLookup", accountId, senderEmail).pipe(
-          Effect.flatMap((fromSender) =>
-            query("latestInboundFromSender")(() =>
-              latestInboundFromSender(db, fromSender, accountId)
-            )
-          ),
-          Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
-          Effect.annotateLogs({ accountId })
-        ),
-      inboxThreads: (viewer, windows) =>
-        inboxThreadFacts(db, sealed, viewer, windows).pipe(
+      inboxThreads: (viewer, sortSince) =>
+        inboxThreadFacts(db, sealed, viewer, sortSince).pipe(
           Effect.withSpan("AiStore.inboxThreads"),
           Effect.map((rows) => rows.map(toThreadFacts)),
-          Effect.annotateLogs({ organizationId: viewer.organizationId })
-        ),
-      spamCandidates: (viewer, since) =>
-        spamCandidates(db, sealed, viewer, since).pipe(
-          Effect.withSpan("AiStore.spamCandidates"),
-          Effect.annotateLogs({ organizationId: viewer.organizationId })
-        ),
-      threadsIn: (viewer, threadIds, sortSince) =>
-        threadFactsIn(db, sealed, viewer, threadIds, sortSince).pipe(
-          Effect.map((rows) => rows.map(toThreadFacts)),
-          Effect.withSpan("AiStore.threadsIn"),
           Effect.annotateLogs({ organizationId: viewer.organizationId })
         ),
       thread: (viewer, threadId, sortSince) =>

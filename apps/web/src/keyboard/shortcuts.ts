@@ -88,7 +88,6 @@ const SHORTCUTS = {
   "tab.next": mail("Next open thread", ["l"]),
   "tab.prev": mail("Previous open thread", ["h"]),
   "go.inbox": mail("Go to inbox", ["g i"]),
-  "go.waiting": mail("View waiting", ["g w"]),
   "go.updates": mail("Skim updates", ["g u"]),
   "go.other": mail("View other", ["g o"]),
   "go.drafts": mail("Go to drafts", ["g d"]),

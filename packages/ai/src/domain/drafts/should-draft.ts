@@ -1,5 +1,5 @@
 import { latestInbound } from "@avazal/mail/domain/replies/reply";
-import type { StoredTab } from "@avazal/schema/mail/ai";
+import type { Tab } from "@avazal/schema/mail/ai";
 import { parseAddressList } from "@avazal/schema/mail/sending/recipient";
 import { Data } from "effect";
 
@@ -18,7 +18,7 @@ export interface DraftFacts {
   readonly contactThreads: number;
   readonly currentDraftMessageId: string | null;
   readonly draftsEnabled: boolean;
-  readonly latestInboundTab: StoredTab | null;
+  readonly latestInboundTab: Tab | null;
   readonly messages: readonly DraftFactsMessage[];
   readonly ownerEmails: readonly string[];
   readonly trigger: DraftTrigger;

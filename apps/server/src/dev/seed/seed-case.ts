@@ -1,5 +1,5 @@
 import type { MessagePart } from "@avazal/gmail/transport/wire";
-import type { Gap, SenderOverride } from "@avazal/schema/mail/ai";
+import type { Gap } from "@avazal/schema/mail/ai";
 import type { Duration } from "effect";
 import type { InlineImage } from "./mime";
 
@@ -12,8 +12,6 @@ export const person = (name: string, email: string): Person => ({
   name,
   email,
 });
-
-export type SeedLabel = "Investors" | "Customers" | "Intros";
 
 export type Triage = "needs_reply" | "other" | "automated";
 
@@ -50,16 +48,9 @@ export interface SeedThread {
   readonly archived?: boolean;
   readonly draft?: SeedDraft;
   readonly headers?: Readonly<Record<string, string>>;
-  readonly labels?: readonly SeedLabel[];
   readonly messages: readonly SeedMessage[];
-  readonly spam?: boolean;
   readonly subject: string;
   readonly triage: Triage;
-}
-
-interface SeedSenderOverride {
-  readonly action: SenderOverride;
-  readonly email: string;
 }
 
 export interface SeedCompose {
@@ -70,6 +61,5 @@ export interface SeedCompose {
 
 export interface SeedCases {
   readonly compose: readonly SeedCompose[];
-  readonly senderOverrides: readonly SeedSenderOverride[];
   readonly threads: readonly SeedThread[];
 }

@@ -7,7 +7,6 @@ export type AiLane = typeof AiLane.Type;
 const ClassifyJob = Schema.TaggedStruct("Classify", {
   accountId: MailAccountId,
   messageId: MailMessageId,
-  labelsOnly: Schema.optional(Schema.Boolean),
   lane: Schema.optional(AiLane),
 });
 export type ClassifyJob = typeof ClassifyJob.Type;

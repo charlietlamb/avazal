@@ -2,11 +2,7 @@ import type { ThreadRow } from "@avazal/schema/mail/ai";
 import type { ReactNode } from "react";
 import { ThreadRowFace } from "@/components/mail/list/rows/thread-row-face";
 import { MailRow } from "@/components/mail/shell/mail-row";
-import {
-  rowSender,
-  threadPreview,
-  threadSubject,
-} from "@/mail/threads/thread-row-text";
+import { threadSender, threadSubject } from "@/mail/threads/thread-row-text";
 
 export function ThreadMailRow({
   children,
@@ -23,7 +19,7 @@ export function ThreadMailRow({
   readonly sender?: string;
   readonly thread: ThreadRow;
 }) {
-  const name = sender ?? rowSender(thread);
+  const name = sender ?? threadSender(thread);
   return (
     <MailRow
       go={{ thread: thread.id }}
@@ -34,7 +30,7 @@ export function ThreadMailRow({
       {leading}
       <ThreadRowFace
         photo={photo}
-        preview={preview ?? threadPreview(thread)}
+        preview={preview ?? thread.snippet}
         sender={name}
         thread={thread}
       />

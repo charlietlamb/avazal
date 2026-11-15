@@ -26,7 +26,6 @@ import { DraftsApi } from "../mail/api/drafts";
 import { MailEventsApi } from "../mail/api/events";
 import { ImagesApi } from "../mail/api/images";
 import { InboxApi } from "../mail/api/inbox";
-import { LabelsApi } from "../mail/api/labels";
 import { LinkTitlesApi } from "../mail/api/link-titles";
 import { OutboxApi } from "../mail/api/outbox";
 import { WebhooksApi } from "../mail/api/webhooks";
@@ -37,7 +36,6 @@ import { RefsApi } from "../refs/refs-api";
 export class AvazalApi extends HttpApi.make("avazal")
   .add(DocumentsApi)
   .add(InboxApi)
-  .add(LabelsApi)
   .add(DraftsApi)
   .add(ComposeApi)
   .add(OutboxApi)

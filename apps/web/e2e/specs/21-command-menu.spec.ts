@@ -55,8 +55,8 @@ test("mail: ⌘K toggles the menu with mail actions, threads and the spaces", as
   ]) {
     await expect(option(menu, label)).toHaveCount(1);
   }
-  await menu.getByRole("combobox").fill("Manage labels");
-  await expect(option(menu, "Manage labels")).toBeVisible();
+  await menu.getByRole("combobox").fill("Draft settings");
+  await expect(option(menu, "Draft settings")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   await expect(menu).toHaveCount(0);
 });

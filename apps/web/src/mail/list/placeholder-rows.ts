@@ -58,5 +58,4 @@ export const PLACEHOLDER_THREAD: ThreadRow = {
   lastMessageAt: EPOCH,
   messageCount: 2,
   tab: "needs_reply",
-  labels: [],
 };

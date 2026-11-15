@@ -83,16 +83,6 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     clearsArchive: true,
     targets: (messages) => messages.filter(archivedReceived),
   },
-  notSpam: {
-    field: "inbox",
-    add: ["INBOX"],
-    remove: ["SPAM"],
-    op: "notSpam",
-    readiesMessages: true,
-    stampsArchive: false,
-    clearsArchive: false,
-    targets: (messages) => messages.filter(labelled("SPAM")),
-  },
 };
 
 const labelsAfter = (

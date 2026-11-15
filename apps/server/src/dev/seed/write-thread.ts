@@ -11,9 +11,7 @@ import {
   Draft,
   DraftId,
   type DraftStatus,
-  type LabelProbability,
   Probability,
-  type SmartLabelId,
 } from "@avazal/schema/mail/ai";
 import { MailMessageId } from "@avazal/schema/mail/events";
 import { Duration, Effect } from "effect";
@@ -21,7 +19,6 @@ import { type SeedBody, seedBody } from "./seed-body";
 import type {
   Person,
   SeedDraft,
-  SeedLabel,
   SeedMessage,
   SeedThread,
   Triage,
@@ -29,7 +26,6 @@ import type {
 
 export interface SeedMailbox {
   readonly account: AccountSyncState;
-  readonly labels: ReadonlyMap<SeedLabel, SmartLabelId>;
   readonly now: Date;
   readonly owner: Person;
 }
@@ -44,8 +40,6 @@ interface WrittenMessage {
 }
 
 const SEED_MODEL = "seed";
-const ASSIGNED = Probability.make(0.92);
-const NOT_ASSIGNED = Probability.make(0.04);
 
 const CLASSIFIED: Record<
   Triage,
@@ -82,9 +76,6 @@ const providerLabels = (thread: SeedThread, written: WrittenMessage) => {
   if (written.fromOwner) {
     return ["SENT"];
   }
-  if (thread.spam === true) {
-    return ["SPAM", ...(written.message.unread === true ? ["UNREAD"] : [])];
-  }
   return [
     ...(thread.archived === true ? [] : ["INBOX"]),
     ...(written.message.unread === true ? ["UNREAD"] : []),
@@ -119,17 +110,6 @@ const toHeader = (
     },
   };
 };
-
-const labelProbabilities = (
-  mailbox: SeedMailbox,
-  thread: SeedThread
-): readonly LabelProbability[] =>
-  thread.triage === "automated"
-    ? []
-    : [...mailbox.labels].map(([name, labelId]) => ({
-        labelId,
-        probability: thread.labels?.includes(name) ? ASSIGNED : NOT_ASSIGNED,
-      }));
 
 const draftStatus = (draft: SeedDraft): DraftStatus => {
   if (draft._tag === "Failed") {
@@ -193,20 +173,14 @@ const classify = (
 ) =>
   Effect.gen(function* () {
     const ai = yield* AiStore;
-    const labels = labelProbabilities(mailbox, thread);
-    const assigned = labels.filter(
-      ({ probability }) => probability === ASSIGNED
-    );
-    yield* Effect.forEach(inbound, (written, index) =>
+    yield* Effect.forEach(inbound, (written) =>
       ai.writeClassification({
         accountId: mailbox.account.accountId,
         organizationId: mailbox.account.organizationId,
         classification: new Classification({
           messageId: written.messageId,
-          labels,
           ...CLASSIFIED[thread.triage],
         }),
-        assignments: index === inbound.length - 1 ? assigned : [],
         model: thread.triage === "automated" ? null : SEED_MODEL,
         now: mailbox.now,
       })

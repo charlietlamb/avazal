@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { Option } from "effect";
 import { automatedRule } from "../../src/domain/rules";
 import { factsWith, personFacts } from "../facts/facts-fixture";
 
 const ruleFor = (changes: Parameters<typeof factsWith>[0]) =>
-  Option.getOrNull(automatedRule(factsWith(changes)));
+  automatedRule(factsWith(changes)) ?? null;
 
 const withHeader = (name: string, value: string) => ({
   headers: { ...personFacts.headers, [name]: value },
@@ -12,7 +11,7 @@ const withHeader = (name: string, value: string) => ({
 
 describe("automatedRule", () => {
   test("a person's email hits no rule", () => {
-    expect(Option.getOrNull(automatedRule(personFacts))).toBeNull();
+    expect(automatedRule(personFacts)).toBeUndefined();
   });
 
   test("Gmail automated categories are rule hits, personal is not", () => {

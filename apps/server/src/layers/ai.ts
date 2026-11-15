@@ -1,9 +1,7 @@
 import { AiStoreLive } from "@avazal/ai/repositories/ai-store";
 import { ComposeStoreLive } from "@avazal/ai/repositories/compose/compose-store";
 import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
-import { LabelStoreLive } from "@avazal/ai/repositories/labels/label-store";
 import { ClassifierLive } from "@avazal/ai/services/classification/classify";
-import { SmartLabelsLive } from "@avazal/ai/services/classification/smart-labels";
 import { ComposeLive } from "@avazal/ai/services/compose/compose";
 import { ForwardComposeLive } from "@avazal/ai/services/compose/forward-compose";
 import { ReplySenderLive } from "@avazal/ai/services/compose/send-reply";
@@ -42,7 +40,6 @@ import { SchedulingLive } from "./scheduling";
 
 export const AiServicesLive = Layer.mergeAll(
   InboxLive,
-  SmartLabelsLive,
   DraftReplyLive,
   ProposalChecksLive,
   DraftsLive,
@@ -67,7 +64,6 @@ export const AiServicesLive = Layer.mergeAll(
     Layer.mergeAll(
       OutboxRepositoryLive,
       AiStoreLive,
-      LabelStoreLive,
       DraftStoreLive,
       ComposeStoreLive,
       SendAsLive,

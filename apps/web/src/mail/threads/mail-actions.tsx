@@ -20,5 +20,3 @@ export function useMailActions() {
   }
   return actions;
 }
-
-export const useOptionalMailActions = () => use(MailActionsContext);

@@ -13,18 +13,18 @@ describe("settings sections", () => {
   });
 
   test("a section knows the group it belongs to", () => {
-    expect(settingsSection("labels")).toEqual({
-      id: "labels",
-      label: "Labels",
-      command: "Manage labels",
-      to: "/settings/labels",
+    expect(settingsSection("drafts")).toEqual({
+      id: "drafts",
+      label: "Drafts",
+      command: "Draft settings",
+      to: "/settings/drafts",
       group: "AI",
     });
   });
 
   test("the current path resolves to its section", () => {
     expect(sectionAtPath("/settings/members")?.id).toBe("members");
-    expect(sectionAtPath("/settings/labels?edit=new")?.id).toBe("labels");
+    expect(sectionAtPath("/settings/drafts?edit=new")?.id).toBe("drafts");
     expect(sectionAtPath("/settings/slack")?.id).toBe("slack");
     expect(sectionAtPath("/settings/slack-import")?.id).toBe("slack-import");
     expect(sectionAtPath("/settings")).toBeNull();

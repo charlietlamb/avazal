@@ -46,7 +46,6 @@ import {
   type DraftStore,
   DraftStoreLive,
 } from "../../src/repositories/drafts/draft-store";
-import { LabelStoreLive } from "../../src/repositories/labels/label-store";
 import {
   type Classifier,
   ClassifierLive,
@@ -180,7 +179,6 @@ export const pipelineHarness = <E>(
         OutboxNow,
         AiStoreLive,
         ContactProjectionLive,
-        LabelStoreLive,
         DraftStoreLive,
         ComposeStoreLive,
         model.layer,

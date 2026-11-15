@@ -51,9 +51,6 @@ const SEEDED_TABLES = [
   "member_settings",
   "mail_drafts",
   "mail_compose_drafts",
-  "sender_overrides",
-  "smart_labels",
-  "smart_label_overrides",
   "contacts",
   "contact_emails",
   "contact_interactions",
@@ -267,29 +264,6 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
             instructions: canary("instructions"),
           }),
         });
-        const label = yield* call("/v1/mail/labels", {
-          method: "POST",
-          body: JSON.stringify({
-            name: canary("labelname"),
-            description: canary("labeldescription"),
-            color: "teal",
-          }),
-        });
-        const senderOverride = yield* call(
-          `/v1/mail/senders/${encodeURIComponent(sender)}/override`,
-          {
-            method: "PUT",
-            body: JSON.stringify({
-              accountId,
-              override: { _tag: "SkipInbox" },
-            }),
-          }
-        );
-        const labelOverride = yield* call(
-          `/v1/mail/threads/${threadId}/labels/${label.body?.id}`,
-          { method: "PUT", body: JSON.stringify({ apply: true }) }
-        );
-
         const draftId = DraftId.make("mdrf_canary");
         const slotStart = inDays(3, 16);
         yield* (yield* DraftStore).writeGenerated({
@@ -422,9 +396,6 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
         expect({
           put: put.status,
           aiSettings: aiSettings.status,
-          label: label.status,
-          senderOverride: senderOverride.status,
-          labelOverride: labelOverride.status,
           draftEdit: draftEdit.status,
           nickname: nickname.status,
           scheduled: scheduled.status,
@@ -436,9 +407,6 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
         }).toEqual({
           put: 204,
           aiSettings: 200,
-          label: 201,
-          senderOverride: 204,
-          labelOverride: 204,
           draftEdit: 204,
           nickname: 204,
           scheduled: 202,

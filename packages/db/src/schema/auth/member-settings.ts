@@ -10,7 +10,6 @@ export const memberSettings = pgTable(
     userId: text("user_id").notNull(),
     aiDraftsEnabled: boolean("ai_drafts_enabled").notNull().default(false),
     aiInstructions: sealed("ai_instructions"),
-    aiLabelsSeededAt: instant("ai_labels_seeded_at"),
     chatPreferences: sealed("chat_preferences"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),

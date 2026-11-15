@@ -39,7 +39,7 @@ const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
 
 export const LOADS: readonly Load[] = [
   { name: "inbox", path: "/", target: LIST },
-  { name: "inbox waiting", path: "/?tab=waiting", target: LIST },
+  { name: "inbox updates", path: "/?tab=updates", target: LIST },
   { name: "chat", path: "/chat", target: CHAT_SIDEBAR },
   { name: "settings/profile", path: "/settings/profile", target: "main h1" },
   { name: "settings/members", path: "/settings/members", target: "main h1" },
@@ -117,14 +117,14 @@ export const openMenu = async (page: Page) => {
 
 export const INTERACTIONS: readonly Interaction[] = [
   {
-    name: "inbox → waiting tab",
+    name: "inbox → updates tab",
     setup: (page) => open(page, "/?tab=needs_reply", LIST),
-    act: (page) => filter(page, "Waiting").click({ timeout: STEP_MS }),
-    target: { selector: "ul[data-view='tab:waiting']" },
+    act: (page) => filter(page, "Updates").click({ timeout: STEP_MS }),
+    target: { selector: "ul[data-view='tab:updates']" },
   },
   {
-    name: "waiting → needs reply tab",
-    setup: (page) => open(page, "/?tab=waiting", LIST),
+    name: "updates → needs reply tab",
+    setup: (page) => open(page, "/?tab=updates", LIST),
     act: (page) => filter(page, "Needs reply").click({ timeout: STEP_MS }),
     target: { selector: "ul[data-view='tab:needs_reply']" },
   },

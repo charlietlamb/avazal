@@ -14,16 +14,13 @@ export interface SettingsOwner {
   readonly userId: string;
 }
 
-export const ownSettings = (owner: SettingsOwner) =>
+const ownSettings = (owner: SettingsOwner) =>
   and(
     eq(memberSettings.organizationId, owner.organizationId),
     eq(memberSettings.userId, owner.userId)
   );
 
-export const settingsTarget = [
-  memberSettings.organizationId,
-  memberSettings.userId,
-];
+const settingsTarget = [memberSettings.organizationId, memberSettings.userId];
 
 const settingsColumns = {
   organizationId: memberSettings.organizationId,

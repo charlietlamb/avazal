@@ -9,11 +9,5 @@ export const threadSender = (thread: ThreadRow) =>
 
 export const toSender = (thread: ThreadRow) => `To ${threadSender(thread)}`;
 
-export const rowSender = (thread: ThreadRow) =>
-  thread.waiting ? toSender(thread) : threadSender(thread);
-
 export const threadSubject = (thread: ThreadRow) =>
   displaySubject(thread.subject);
-
-export const threadPreview = (thread: ThreadRow) =>
-  thread.waiting ? `You: ${thread.snippet}` : thread.snippet;

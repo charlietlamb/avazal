@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Draft, StoredTab } from "@avazal/schema/mail/ai";
+import { Draft, Tab } from "@avazal/schema/mail/ai";
 import { Arbitrary, Either, FastCheck, Schema } from "effect";
 import {
   type DraftFacts,
@@ -25,7 +25,7 @@ const automaticFacts = FastCheck.record({
   answerableSince: FastCheck.constant(null),
   ownerEmails: FastCheck.constant([OWNER]),
   draftsEnabled: FastCheck.boolean(),
-  latestInboundTab: FastCheck.option(Arbitrary.make(StoredTab), { nil: null }),
+  latestInboundTab: FastCheck.option(Arbitrary.make(Tab), { nil: null }),
   contactThreads: FastCheck.nat(5),
   currentDraftMessageId: FastCheck.option(FastCheck.constantFrom("m1", "m2"), {
     nil: null,

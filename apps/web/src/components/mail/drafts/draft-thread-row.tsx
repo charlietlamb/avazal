@@ -6,10 +6,9 @@ import { ThreadMailRow } from "@/components/mail/list/rows/thread-mail-row";
 import { rowChip } from "@/mail/list/row-chip";
 import { rowTime } from "@/mail/mail-time";
 import type { ThreadRowProps } from "@/mail/threads/thread-row-props";
-import { threadPreview, toSender } from "@/mail/threads/thread-row-text";
+import { toSender } from "@/mail/threads/thread-row-text";
 
 export const DraftThreadRow = memo(function DraftThreadRow({
-  labels,
   now,
   photo,
   thread,
@@ -19,11 +18,11 @@ export const DraftThreadRow = memo(function DraftThreadRow({
     <ThreadMailRow
       leading={<RowSquare tab={null} />}
       photo={photo}
-      preview={thread.draft?.preview ?? threadPreview(thread)}
+      preview={thread.draft?.preview ?? thread.snippet}
       sender={thread.draft ? toSender(thread) : undefined}
       thread={thread}
     >
-      <RowChip chip={rowChip(thread, view, labels, now)} />
+      <RowChip chip={rowChip(thread, view)} />
       <RowTime>{rowTime(thread.lastMessageAt, now)}</RowTime>
     </ThreadMailRow>
   );

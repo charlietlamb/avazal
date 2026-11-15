@@ -6,11 +6,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ComposePane } from "@/components/mail/compose/compose-pane";
 import { ThreadListPane } from "@/components/mail/list/thread-list-pane";
 import { ReaderPane } from "@/components/mail/reader/reader-pane";
-import { ThreadMoreMenu } from "@/components/mail/reader/thread/thread-more-menu";
 import { MailTabBar } from "@/components/mail/shell/mail-tab-bar";
 import { MailSidebar } from "@/components/mail/sidebar/mail-sidebar";
 import { SyncStatus } from "@/components/mail/sidebar/sync-status";
-import { TabChipMenu } from "@/components/mail/tabs/tab-chip-menu";
+import { TabChip } from "@/components/mail/tabs/tab-chip";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { ViewMeta } from "@/components/shell/view-meta";
@@ -18,7 +17,7 @@ import { inboxQuery } from "@/mail/data/mail-queries";
 import type { ComposeTarget } from "@/mail/data/mail-search";
 import { sectionOf } from "@/mail/inbox/section-tabs";
 import type { InboxState, ThreadState } from "@/mail/state/mail-state";
-import { type MailView, viewLabel, viewTitle } from "@/mail/state/mail-view";
+import { type MailView, viewTitle } from "@/mail/state/mail-view";
 import { useMailTabs } from "@/mail/state/use-mail-tabs";
 import { MAIL_HOME_TAB } from "@/tabs/store/tab-schema";
 
@@ -62,10 +61,10 @@ export function MailFrame({
   const page = inbox.status === "ready" ? inbox.page : null;
   const countsPage =
     page ?? queryClient.getQueryData(inboxQuery(ALL_VIEW).queryKey) ?? null;
-  const label = viewLabel(view, page?.labels ?? []);
   const readerOpen = compose !== null || threadId !== null || sendId !== null;
   const section = sectionOf(view);
-  useMailTabs({ readerOpen, row: openRow(thread) ?? null, section });
+  const row = openRow(thread);
+  useMailTabs({ readerOpen, row, section });
   const activeId = readerOpen ? threadId : (section ?? MAIL_HOME_TAB.id);
   const openSend = scheduled?.find((send) => send.id === sendId) ?? null;
   return (
@@ -82,28 +81,17 @@ export function MailFrame({
                   <SyncStatus mailboxes={page.mailboxes} />
                 )}
                 <div className="flex w-32 justify-end">
-                  {openRow(thread) === null ? (
+                  {row === null ? (
                     <ViewMeta
                       page={countsPage}
                       scheduled={scheduled}
                       view={view}
                     />
                   ) : (
-                    <TabChipMenu
-                      detail={thread.status === "ready" ? thread.detail : null}
-                      row={openRow(thread)}
-                    />
+                    <TabChip row={row} />
                   )}
                 </div>
               </>
-            }
-            more={
-              thread.status === "ready" ? (
-                <ThreadMoreMenu
-                  detail={thread.detail}
-                  labels={countsPage?.labels ?? []}
-                />
-              ) : undefined
             }
             section={section}
             send={
@@ -124,7 +112,6 @@ export function MailFrame({
             {compose === null ? (
               <ReaderPane
                 composeDrafts={composeDrafts}
-                label={label}
                 now={now}
                 page={page}
                 scheduled={scheduled}
@@ -134,7 +121,7 @@ export function MailFrame({
               />
             ) : (
               <ComposePane
-                backLabel={viewTitle(view, label)}
+                backLabel={viewTitle(view)}
                 compose={compose}
                 sender={user}
               />
@@ -145,7 +132,6 @@ export function MailFrame({
             composeDrafts={composeDrafts}
             countsPage={countsPage}
             inbox={inbox}
-            label={label}
             now={now}
             scheduled={scheduled}
             view={view}
