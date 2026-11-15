@@ -88,8 +88,8 @@ type HookContext = Parameters<
 
 const rejectLink = (error: unknown): never => {
   throw new APIError("UNPROCESSABLE_ENTITY", {
-    code: error instanceof LinkRejected ? error.code : "mailbox_not_created",
-    message: "The mailbox could not be set up",
+    code: error instanceof LinkRejected ? error.code : "setup_failed",
+    message: "The connection could not be set up",
   });
 };
 

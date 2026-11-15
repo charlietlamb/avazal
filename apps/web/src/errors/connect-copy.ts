@@ -26,7 +26,7 @@ const CONNECT_COPY: Record<ConnectFailure, ErrorCopy> &
     description: "Sign in again, or ask a teammate to invite you.",
     action: "signIn",
   },
-  mailbox_not_created: {
+  setup_failed: {
     title: "Gmail connected, but setup failed",
     description: "Try connecting again.",
     action: "connect",
