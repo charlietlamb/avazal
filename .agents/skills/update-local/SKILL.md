@@ -81,15 +81,15 @@ If it does, deploy main first when main carries those changes. Branch-only serve
 `desktop:update` leaves a running app on the old build. Restart it in the background so focus stays put.
 
 ```bash
-restart() {
-  local binary="/Applications/$1.app/Contents/MacOS/$1"
-  pgrep -qf "^$binary" || return 0
+binary=/Applications/Avazal.app/Contents/MacOS/Avazal
+if pgrep -qf "^$binary"; then
   pkill -TERM -f "^$binary"
   while pgrep -qf "^$binary"; do sleep 0.5; done
-  open -g "/Applications/$1.app"
-}
-restart "Avazal"
+  open -g /Applications/Avazal.app
+fi
 ```
+
+For Avazal Dev, swap in `/Applications/Avazal Dev.app/Contents/MacOS/Avazal Dev`. Don't write this as a function taking positional parameters: skill arguments substitute into them.
 
 Never `open` without `-g`, and never activate or focus the app.
 
