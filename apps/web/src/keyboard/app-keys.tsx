@@ -6,7 +6,6 @@ import { RAIL_SPACES } from "@/components/shell/rail/rail-spaces";
 import { stepFocusArea } from "@/keyboard/focus-areas";
 import { isSingleKey } from "@/keyboard/keybindings";
 import { useSyncKeyboard } from "@/keyboard/keyboard-store";
-import { toggleShortcutsSheet } from "@/keyboard/shortcuts-sheet-state";
 import {
   type CommandHandlers,
   useCommandKeys,
@@ -75,8 +74,7 @@ export function AppKeys(): null {
         toggleCommandMenu();
         return true;
       case "help.toggle":
-        toggleShortcutsSheet();
-        return true;
+        return go("/settings/keyboard");
       case "settings.open":
         return go("/settings");
       case "theme.toggle":

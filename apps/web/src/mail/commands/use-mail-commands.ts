@@ -1,7 +1,6 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { useQueryClient } from "@tanstack/react-query";
 import { closeCommandMenu } from "@/command-menu/command-menu-state";
-import { closeShortcutsSheet } from "@/keyboard/shortcuts-sheet-state";
 import type { CommandId } from "@/mail/commands/keymap";
 import { useForwardMessage } from "@/mail/compose/use-forward-message";
 import { prefetchTarget } from "@/mail/data/mail-prefetch";
@@ -162,7 +161,6 @@ export function useMailCommands({
   const commands: Record<CommandId, (via?: CommandVia) => void> = {
     ...readerCommands,
     "menu.close": closeCommandMenu,
-    "help.close": closeShortcutsSheet,
     /* Esc goes back to the list in the same tab; ⌘W from the menu closes it. */
     "thread.close": (via) => {
       if (threadId !== null && pane === null) {

@@ -1,6 +1,6 @@
 # Keyboard spec
 
-Source: Paper file "Charlie 2", page "Avazal run", section 21: Keyboard shortcuts settings (150, 151), Shortcuts sheet (152), Keyboard model and default keymap (153). Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code.
+Source: Paper file "Charlie 2", page "Avazal run", section 21: Keyboard shortcuts settings (150, 151), Keyboard model and default keymap (153). Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code.
 
 References: Superhuman (single letters, G sequences, `?` sheet, the command menu teaches keys), Linear (`?`, `⌘K`), herdr (prefix sequences, `/` filters the key list, keys as lists), paradev (Settings page to rebind, disable and reset; `⌘B`, `⌘1–9`).
 
@@ -43,9 +43,9 @@ The same key in two spaces is not a conflict (`E` in Mail and Chat, `T` in Chat 
 | Conflict | Only when both work in the same place or either is General or Navigation. Replace moves the key and leaves the other command its remaining keys. |
 | Refused | `⌘Q ⌘H ⌘M ⌘C ⌘V ⌘X ⌘A ⌘Z`, and Tab, Esc or Enter on their own, with the reason. |
 
-## Shortcuts sheet (152)
+## `?` opens Settings, Keyboard
 
-`?` toggles a `SidePanel` from every space; also "Keyboard shortcuts" in `⌘K` and the account menu. The current space's section comes first. Focus starts in the filter, `/` returns to it; it filters by name and key text. Rows show the user's keys in muted ink at 28px; commands that are off are left out. Section names stick to the top while scrolling and a hairline separates sections. Sequences are two key tiles with no "then" (screen readers still hear it). No match reads "No shortcuts match". Footer "Customize shortcuts", in muted ink, opens Settings, Keyboard.
+There is no separate sheet: `?`, "Keyboard shortcuts" in `⌘K` and the account menu all open Settings, Keyboard (150), which lists every command with search and key search. The sheet board (152) is superseded.
 
 ## Composition
 
@@ -58,7 +58,6 @@ The same key in two spaces is not a conflict (`E` in Mail and Chat, `T` in Chat 
 | Handlers: `useCommandKeys`, `useShortcutCommand`; app-wide `AppKeys` | `apps/web/src/keyboard/use-command-keys.ts`, `app-keys.tsx` |
 | Desktop menu entries | `apps/web/src/keyboard/menu-commands.ts` |
 | Settings page | `apps/web/src/components/settings/keyboard/`, editor state in `apps/web/src/keyboard/use-keyboard-editor.ts` |
-| Sheet | `apps/web/src/components/keyboard/shortcuts-sheet.tsx` |
 | Key tokens and glyphs | `packages/ui/src/lib/keyboard/key-chord.ts`, `key-glyphs.ts`, `KbdSequence` in `packages/ui/src/components/kbd.tsx` |
 
 ## Data

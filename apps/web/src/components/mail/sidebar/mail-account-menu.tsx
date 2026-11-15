@@ -10,6 +10,7 @@ import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { KeyboardIcon } from "@phosphor-icons/react";
+import { useNavigate } from "@tanstack/react-router";
 import {
   AccountMenuItems,
   type SidebarUserInfo,
@@ -17,7 +18,7 @@ import {
 import { UserMenuHeader } from "@/components/shell/account/user-menu-header";
 import { RailAvatar } from "@/components/shell/rail/rail-avatar";
 import { hintOf } from "@/keyboard/keyboard-store";
-import { toggleShortcutsSheet } from "@/keyboard/shortcuts-sheet-state";
+
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/state/use-mail-ui";
 
 export function MailAccountMenu({
@@ -26,6 +27,7 @@ export function MailAccountMenu({
   readonly user: SidebarUserInfo | null;
 }) {
   const mod = useMetaKeyLabel();
+  const navigate = useNavigate();
   const open = useMailUiSelect(
     (state) => state.overlay === "account" || state.overlay === "accounts"
   );
@@ -55,7 +57,11 @@ export function MailAccountMenu({
         <UserMenuHeader user={user} />
         <AccountMenuItems
           shortcuts={
-            <DropdownMenuItem onClick={toggleShortcutsSheet}>
+            <DropdownMenuItem
+              onClick={() => {
+                navigate({ to: "/settings/keyboard" }).catch(() => undefined);
+              }}
+            >
               <KeyboardIcon className={MENU_ICON} />
               <span className="flex-1">Keyboard shortcuts</span>
               <DropdownMenuShortcut>

@@ -55,13 +55,11 @@ const shortcutItem = (
 export const globalCommandGroups = ({
   go,
   mod,
-  openShortcuts,
   selectTheme,
   toggleTheme,
 }: {
   readonly go: (to: GlobalPath) => void;
   readonly mod: ModKey;
-  readonly openShortcuts: () => void;
   readonly selectTheme: () => void;
   readonly toggleTheme: () => void;
 }): readonly CommandMenuGroup[] => [
@@ -90,7 +88,9 @@ export const globalCommandGroups = ({
         keepOpen: true,
         onSelect: selectTheme,
       }),
-      shortcutItem("help.toggle", mod, KeyboardIcon, openShortcuts),
+      shortcutItem("help.toggle", mod, KeyboardIcon, () =>
+        go("/settings/keyboard")
+      ),
     ],
   },
   {

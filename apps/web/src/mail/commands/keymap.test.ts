@@ -12,7 +12,6 @@ const LIST: KeyContext = {
   composing: false,
   draftOpen: false,
   gapPending: false,
-  helpOpen: false,
   menuOpen: false,
   onControl: false,
   scheduledOpen: false,
@@ -65,7 +64,6 @@ describe("resolveKey", () => {
     ["Escape", COMPOSE, "compose.close"],
     ["Meta+Enter", { ...COMPOSE, sendable: true }, "draft.send"],
     ["Escape", MENU, "menu.close"],
-    ["Escape", { ...LIST, helpOpen: true }, "help.close"],
   ] as const)("%s resolves to its command", (shortcut, context, expected) => {
     expect(command(shortcut, context)).toBe(expected);
   });

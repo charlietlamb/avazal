@@ -1,6 +1,5 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { closeCommandMenu } from "@/command-menu/command-menu-state";
-import { closeShortcutsSheet } from "@/keyboard/shortcuts-sheet-state";
 import type { CommandId } from "@/mail/commands/keymap";
 import { type MailTarget, patchSearch } from "@/mail/state/mail-navigation";
 import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
@@ -33,7 +32,6 @@ export function useSettingsCommands(): (id: CommandId) => void {
     }
   };
   const local: Partial<Record<CommandId, () => void>> = {
-    "help.close": closeShortcutsSheet,
     "menu.close": closeCommandMenu,
     "tab.next": () => switchTab(1),
     "tab.prev": () => switchTab(-1),
