@@ -93,6 +93,7 @@ export const fixtureRun = (
       target: target === null ? null : { id: target, label: target },
       state: foldAll(emptyTranscript, events).state,
       externalUrl: `https://agent.test/${slug}`,
+      replyId: null,
       source,
       bound,
       requesterId: "usr_charlie",

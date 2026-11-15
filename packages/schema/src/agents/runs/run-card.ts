@@ -29,12 +29,10 @@ const OUTCOME_MARK: Readonly<Record<Step["outcome"], string>> = {
 };
 
 export interface RunCardInput {
-  readonly by: string;
   readonly externalUrl: string | null;
   readonly harness: HarnessId;
   readonly runUrl: string;
   readonly target: Target | null;
-  readonly title: string;
   readonly transcript: Transcript;
 }
 
@@ -149,16 +147,17 @@ export const runCard = (input: RunCardInput): RichText => {
   const detailed = !HARNESS_INFO[input.harness].privateThreads;
   return {
     blocks: [
-      section({ _tag: "Text", text: input.title, style: { bold: true } }),
-      section({ _tag: "Text", text: statusLine(input) }),
+      section(
+        {
+          _tag: "Text",
+          text: HARNESS_INFO[input.harness].name,
+          style: { bold: true },
+        },
+        { _tag: "Text", text: ` · ${statusLine(input)}` }
+      ),
       ...progressBlock(input.transcript, detailed),
       ...(detailed ? contentBlocks(input.transcript) : []),
       linksBlock(input),
-      section({
-        _tag: "Text",
-        text: `Started by ${input.by} from Avazal`,
-        style: { italic: true },
-      }),
     ],
   };
 };

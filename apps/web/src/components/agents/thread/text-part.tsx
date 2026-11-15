@@ -1,4 +1,5 @@
 import type { TextPart as Text } from "@avazal/schema/agents/runs/transcript";
+import { useSmoothText } from "@/agents/use-smooth-text";
 import { Markdown } from "@/components/agents/thread/markdown";
 
 function Caret() {
@@ -12,13 +13,14 @@ function Caret() {
 }
 
 export function TextPart({ part }: { readonly part: Text }) {
+  const text = useSmoothText(part.text, part.streaming);
   const caret = part.streaming ? <Caret /> : undefined;
   return (
     <div className="flex flex-col gap-2.5 text-ink-body text-label leading-5.5">
-      {part.text.trim() === "" ? (
+      {text.trim() === "" ? (
         <p>{caret}</p>
       ) : (
-        <Markdown tail={caret} text={part.text} />
+        <Markdown tail={caret} text={text} />
       )}
     </div>
   );

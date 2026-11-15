@@ -3,6 +3,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useSearch } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { useRunReplies } from "@/agents/use-run-replies";
 import { rowKey } from "@/chat/composer/outbox/outbox";
 import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
 import type { LoadFailure } from "@/chat/data/chat-data";
@@ -34,11 +35,14 @@ import { ThreadPaneHeader } from "@/components/chat/threads/thread-pane-header";
 import { ThreadRunBar } from "@/components/chat/threads/thread-run-bar";
 import { InlineError } from "@/components/errors/inline-error";
 
-const threadTarget = (thread: ThreadPage, message: string | undefined) => {
+const threadTarget = (
+  replies: ThreadPage["replies"],
+  message: string | undefined
+) => {
   if (message === undefined) {
     return;
   }
-  const index = thread.replies.findIndex((reply) => reply.id === message);
+  const index = replies.findIndex((reply) => reply.id === message);
   return index === -1 ? undefined : index;
 };
 
@@ -64,7 +68,10 @@ export function ThreadPane({
   const content = useRef<HTMLDivElement>(null);
   const [sight] = useState(createRunSight);
   const search = useSearch({ strict: false });
-  const replies = loading ? [] : thread.replies;
+  const runReplies = useRunReplies(conversation.id);
+  const replies = loading
+    ? []
+    : thread.replies.filter((reply) => !runReplies.has(reply.id));
   const replyCount = loading ? 0 : replies.length + pending.messages.length;
   const stream = useStreamVirtualizer({
     keys: [...replies, ...pending.messages].map((message) =>
@@ -72,7 +79,7 @@ export function ThreadPane({
     ),
     scroller,
   });
-  const target = threadTarget(thread, search.message);
+  const target = threadTarget(replies, search.message);
   const stick = useStickToBottom({
     content,
     loading,
