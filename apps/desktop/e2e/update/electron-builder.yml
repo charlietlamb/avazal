@@ -9,3 +9,4 @@ electronFuses:
   enableNodeCliInspectArguments: true
 mac:
   target: zip
+  icon: icons/icon-legacy.icns
