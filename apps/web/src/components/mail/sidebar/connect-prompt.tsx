@@ -1,5 +1,6 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { GoogleReviewNote } from "@/components/onboarding/google-review-note";
 import { InboxArt } from "@/components/shell/empty-art";
 import { useMailActions } from "@/mail/threads/mail-actions";
 
@@ -22,6 +23,7 @@ export function ConnectPrompt() {
           Connect Gmail
         </Button>
       </EmptyState.Actions>
+      <GoogleReviewNote className="max-w-80 text-center" />
     </EmptyState>
   );
 }

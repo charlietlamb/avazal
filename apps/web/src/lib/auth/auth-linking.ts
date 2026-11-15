@@ -57,10 +57,10 @@ const startLinkHop = async (providerId: string, link: ProviderLink) => {
 export const linkAcrossOrigins = (providerId: string, link: ProviderLink) =>
   desktop ? linkProvider(providerId, link) : startLinkHop(providerId, link);
 
-export const connectGmail = () =>
+export const connectGmail = (callbackPath = currentPath()) =>
   linkProvider(GMAIL_PROVIDER_ID, {
     scopes: GOOGLE_CAPABILITIES,
-    callbackPath: currentPath(),
+    callbackPath,
     errorPath: CONNECT_RESULT_PATH,
   });
 

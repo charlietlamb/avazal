@@ -5,15 +5,16 @@ import { presentToast, startChatConnect } from "@/errors/show-error-toast";
 
 export function useChatConnectResult(
   error: string | undefined,
-  clear: () => void
+  clear: () => void,
+  callbackPath?: string
 ) {
   useEffect(() => {
     if (error === undefined) {
       return;
     }
     presentToast(chatConnectToast(error, PROVIDER_LABEL[CONNECTABLE]), () =>
-      startChatConnect(CONNECTABLE)
+      startChatConnect(CONNECTABLE, callbackPath)
     );
     clear();
-  }, [clear, error]);
+  }, [callbackPath, clear, error]);
 }
