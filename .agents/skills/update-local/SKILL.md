@@ -1,64 +1,84 @@
 ---
 name: update-local
-description: Pull main and rebuild the installed Avazal and Avazal Dev apps for local testing, or build a remote branch into Avazal Dev against production. Use for /update-local, "pull main and rebuild", "update my local app", "get the latest build so I can test", "/update-local from <branch>", "rebuild that branch again", or after a ship when the installed apps need the new code.
+description: Pull main, rebuild the installed Avazal app and deploy main to production, or build a remote branch into Avazal Dev against production. Use for /update-local, "pull main and rebuild", "update my local app", "get the latest build so I can test", "/update-local from <branch>", "rebuild that branch again", or after a ship when the installed app needs the new code.
 ---
 
-# Update the local apps
+# Update the local app
 
 Runs the whole sequence without check-in questions. Reference for the build itself: `docs/development/local-desktop.md`.
 
+By default this updates **Avazal** only (pointed at `api.avazal.com`) and always deploys main to production. Avazal Dev and the local API on 3008 are left alone unless Charlie asks for them.
+
 ## Preflight
 
-Run everything from the main checkout, `~/Documents/avazal/core`, never a worktree. Containers are shared, and worktree compose runs wipe the dev KMS key.
+Run everything from the main checkout, `~/Documents/avazal/core`, never a worktree.
 
 ```bash
 cd ~/Documents/avazal/core
 git branch --show-current
 git status --porcelain --untracked-files=no
-docker ps --filter name=avazal-postgres --format '{{.Status}}'
 ```
 
-Stop and report if the branch is not `main`. Tracked changes are fine when `git pull --ff-only` still succeeds; stop and report only if they block it. Don't stash, switch branches or discard anything. If Postgres is down, run `bun run db:up` here.
+Stop and report if the branch is not `main`. Tracked changes are fine when `git pull --ff-only` still succeeds. Don't stash, switch branches or discard anything. If the pull is blocked by an untracked file that main now adds (usually a plan draft in `docs/plans`), move it to `~/Documents/avazal/local-backups/<name>.local-draft.md`, pull again and say where it went.
 
 ## Update
 
-Run in order and stop at the first failure. Use the background for `desktop:update`; a cold build takes about a minute and an incremental one a few seconds.
+Run in order and stop at the first failure.
 
 ```bash
 git pull --ff-only origin main
 bun install
-bun run db:migrate
-bun desktop:update
+bun desktop:update avazal
 ```
 
-`db:migrate` is not optional: the dev server does not migrate on boot, so skipping it 500s on new columns.
+`desktop:update avazal` builds and installs only Avazal. Plain `bun desktop:update` builds both apps and the local API; use it only when Charlie asks for Avazal Dev, and run `bun run db:migrate` first.
+
+## Deploy
+
+Always deploy main to production; Charlie's standing OK covers it, including data-loss migrations once backed up. Skip only when `/healthz/deep` already reports the main commit.
+
+```bash
+curl -s https://api.avazal.com/healthz/deep
+cd ~/Documents/avazal/core-land-155
+git fetch -q origin && git checkout -q --detach origin/main
+bun install
+bun run typecheck
+(cd apps/server && bun run test)
+(cd packages/agents && bun run test)
+```
+
+Use `bun run test`, never plain `bun test` (it runs integration tests and hangs). Stop if typecheck or tests fail. Then:
+
+```bash
+perl -e 'alarm 30; exec @ARGV' sh -c 'aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin 758193219257.dkr.ecr.us-east-2.amazonaws.com'
+bash infra/deploy-server.sh
+```
+
+The deploy runs pending migrations against production. If a new migration is listed in `packages/db/drizzle/data-loss.json`, back up what it drops first with `psql "$URL" -c "\copy (select * from public.<table>) to '<file>.csv' csv header"` per dropped table and `select id, <column> from public.<table>` per dropped column, into `~/Documents/avazal/local-backups/prod-<migration>-<date>/`. Qualify tables with `public.`: the pooler connection has an empty search_path. Local `pg_dump` is too old for the Postgres 18 server. The connection string is in Secrets Manager `avazal/server/core/DATABASE_URL`; never print it. Report row counts lost.
 
 ## Testing a branch
 
-When Charlie names a branch ("update local from `<branch>`", "rebuild that branch again"), skip the Update steps and run, from the main checkout:
+When Charlie names a branch ("update local from `<branch>`", "rebuild that branch again"), skip Update and run, from the main checkout:
 
 ```bash
 bun desktop:branch <branch>
 bun desktop:branch
 ```
 
-The first form switches to a branch; the bare form pulls the last branch picked and rebuilds. It builds in `~/Library/Caches/Avazal/branch-app/checkout`, installs only **Avazal Dev** pointed at production (`api.avazal.com`), and restarts it in the background with its session kept. Avazal itself stays on its last `desktop:update` build. Renderer-only changes (`apps/web`, `packages/ui`, `docs`) take a fast path; anything else repackages. If macOS rejects the fast swap, delete `~/Library/Caches/Avazal/branch-app/built` and rerun.
+The first form switches to a branch; the bare form pulls the last branch picked and rebuilds. It installs only **Avazal Dev** pointed at production and restarts it in the background. If macOS rejects the fast swap, delete `~/Library/Caches/Avazal/branch-app/built` and rerun.
 
-The branch runs against the deployed API. Before building, check whether it changes the server beyond production:
+The branch runs against the deployed API. Check whether it changes the server beyond production:
 
 ```bash
-curl -s https://api.avazal.com/healthz/deep
 git fetch -q origin
 git diff --name-only <production revision>...origin/<branch> -- apps/server packages ':!packages/ui'
 ```
 
-If it does, say so, and deploy main first when main carries those changes. Branch-only server changes need the branch merged or a local server, not a production deploy from the branch.
-
-`bun desktop:update` puts Avazal Dev back on the local API. Report the branch commit installed and whether production needed a deploy.
+If it does, deploy main first when main carries those changes. Branch-only server changes can't go to production.
 
 ## Relaunch
 
-`desktop:update` leaves running apps on the old build; `desktop:branch` restarts Avazal Dev itself. Restart whichever installed apps are running, in the background so focus stays put. Matching the full path leaves `apps/desktop/.dev-app` alone.
+`desktop:update` leaves a running app on the old build. Restart it in the background so focus stays put.
 
 ```bash
 restart() {
@@ -68,19 +88,11 @@ restart() {
   while pgrep -qf "^$binary"; do sleep 0.5; done
   open -g "/Applications/$1.app"
 }
-restart "Avazal Dev"
 restart "Avazal"
 ```
 
-Never `open` without `-g`, and never activate or focus either app.
+Never `open` without `-g`, and never activate or focus the app.
 
-## Verify
+## Report
 
-```bash
-curl -f http://127.0.0.1:3008/healthz/deep
-git log -1 --format='%h %s'
-```
-
-Report the commit now installed, the commits pulled, any migrations applied and which apps restarted.
-
-Avazal Dev uses the stable API on 3008, which has the worker and Slack socket mode off, and the web app on 3005. Say so in the report if the dev worker or port 3005 is not running, since mail and Slack sync or OAuth won't work until they are.
+The commit installed, the commits pulled, the production revision after deploy, any migrations applied (with backup path and rows lost for data-loss ones) and whether Avazal restarted.

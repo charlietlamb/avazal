@@ -82,20 +82,30 @@ update_app() {
   printf '%s' "$key" >"$build/$kind/installed.key"
 }
 
+kinds=(local dev)
+if [[ ${1:-} == avazal ]]; then kinds=(local); fi
+has_dev=$([[ " ${kinds[*]} " == *" dev "* ]] && echo 1 || true)
+
 pids=()
-if [[ "$dev_api_url" == "http://127.0.0.1:3008" ]]; then
+if [[ -n $has_dev && "$dev_api_url" == "http://127.0.0.1:3008" ]]; then
   AVAZAL_TRACE_LANE=4 span local-api bash scripts/local-api.sh & pids+=($!)
 fi
-AVAZAL_TRACE_LANE=2 span main:local main_build local & pids+=($!)
-AVAZAL_TRACE_LANE=3 span main:dev main_build dev & pids+=($!)
+lane=2
+for kind in "${kinds[@]}"; do
+  AVAZAL_TRACE_LANE=$lane span "main:$kind" main_build "$kind" & pids+=($!)
+  lane=$((lane + 1))
+done
 span renderer renderer_build
 for pid in "${pids[@]}"; do wait "$pid"; done
-span shell:local shell_build local
-span shell:dev shell_build dev
-update_app local 1 & pids=($!)
-rm -f "$branch_state/built"
-update_app dev 2 & pids+=($!)
+for kind in "${kinds[@]}"; do span "shell:$kind" shell_build "$kind"; done
+pids=()
+lane=1
+for kind in "${kinds[@]}"; do
+  if [[ $kind == dev ]]; then rm -f "$branch_state/built"; fi
+  update_app "$kind" "$lane" & pids+=($!)
+  lane=$((lane + 1))
+done
 for pid in "${pids[@]}"; do wait "$pid"; done
 trace_end
-echo "Updated Avazal and Avazal Dev in $((SECONDS - started))s. Session files retained."
+if [[ -n $has_dev ]]; then echo "Updated Avazal and Avazal Dev in $((SECONDS - started))s. Session files retained."; else echo "Updated Avazal in $((SECONDS - started))s. Session files retained."; fi
 echo "Quit and reopen any running app to load the new build. Previous bundles: $backup"
