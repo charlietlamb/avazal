@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { labelRank, matchesWords, matchSpan, rankBy } from "./match";
+import {
+  bestRank,
+  labelRank,
+  MatchTier,
+  matchesWords,
+  matchSpan,
+  rankBy,
+} from "./match";
 
 describe("matchesWords", () => {
   test("matches when every search word appears in any order", () => {
@@ -39,25 +46,50 @@ describe("matchSpan", () => {
 });
 
 describe("labelRank", () => {
-  test("ranks a prefix over a word start over any match", () => {
-    expect([
-      labelRank("design", "des"),
-      labelRank("Team design", "des"),
-      labelRank("Undesigned", "des"),
-      labelRank("Activity", "des"),
-    ]).toEqual([3, 2, 1, 0]);
+  test.each<[string, string, MatchTier]>([
+    ["Design", "design", MatchTier.exact],
+    ["Maya Chen", "maya chen", MatchTier.exact],
+    ["design", "des", MatchTier.prefix],
+    ["Maya Chen", "maya c", MatchTier.prefix],
+    ["Team design", "des", MatchTier.word],
+    ["Charlie Lamb", "la cha", MatchTier.word],
+    ["dev-webapp", "devweb", MatchTier.initials],
+    ["Charlie Lamb", "cl", MatchTier.initials],
+    ["devWebApp", "dwa", MatchTier.initials],
+    ["Pull request web app", "wa", MatchTier.initials],
+    ["Your October invoice is available", "ya", MatchTier.none],
+    ["Maya Chen", "ya", MatchTier.infix],
+    ["José Álvarez", "alv", MatchTier.word],
+    ["Undesigned", "des", MatchTier.infix],
+    ["Activity", "des", MatchTier.none],
+    ["anything", "  ", MatchTier.none],
+  ])("%p for %p", (label, search, tier) => {
+    expect(labelRank(label, search)).toBe(tier);
+  });
+});
+
+describe("bestRank", () => {
+  test("takes the best label and skips empty ones", () => {
+    expect(bestRank(["Maurice", null, "Mo"], "mo")).toBe(MatchTier.exact);
+    expect(bestRank([null], "mo")).toBe(MatchTier.none);
   });
 });
 
 describe("rankBy", () => {
-  test("keeps matches only, prefix first, then word start, then shorter", () => {
+  test("drops matches inside a word when better ones exist", () => {
     expect(
       rankBy(
         ["Undesigned", "Team design", "design review", "design", "Activity"],
         (label) => label,
         "des"
       )
-    ).toEqual(["design", "design review", "Team design", "Undesigned"]);
+    ).toEqual(["design", "design review", "Team design"]);
+  });
+
+  test("falls back to matches inside a word when nothing else matches", () => {
+    expect(rankBy(["Undesigned", "Activity"], (label) => label, "des")).toEqual(
+      ["Undesigned"]
+    );
   });
 
   test("keeps every item in order for an empty search", () => {

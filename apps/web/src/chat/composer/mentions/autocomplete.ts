@@ -7,12 +7,8 @@ import type {
 } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { BroadcastRange } from "@avazal/schema/chat/messages/rich-text";
-import { labelRank, rankBy } from "@avazal/schema/match";
-import {
-  isPaneSummary,
-  type ObjectSummary,
-  type PaneSummary,
-} from "@avazal/schema/refs/object-summary";
+import { rankBy } from "@avazal/schema/match";
+import type { PaneSummary } from "@avazal/schema/refs/object-summary";
 import { runUrl } from "@avazal/schema/refs/parsers/avazal";
 import { plainSpaces } from "@/chat/composer/editor/chars";
 import type { ComposerToken } from "@/chat/composer/editor/composer-tokens";
@@ -33,9 +29,6 @@ const TRIGGER = /(?:^|[\s(])([@#:])([\w.'+-]*)$/;
 const SPACED_MENTION = /(?:^|[\s(])(@)((?:[\w.'+-]+ ){1,3}[\w.'+-]*)$/;
 const MIN_EMOJI_QUERY = 2;
 const LIMIT = 8;
-const GROUP_LIMIT = 3;
-const RECENT_RUNS = 3;
-const RUN_LIMIT = 5;
 
 const isTrigger = (value: string | undefined): value is Trigger =>
   TRIGGERS.some((trigger) => trigger === value);
@@ -67,7 +60,11 @@ export const lapsedMention = (
 ) => match !== null && suggestionCount === 0 && match.query.includes(" ");
 
 export type Suggestion =
-  | { readonly kind: "member"; readonly member: Member }
+  | {
+      readonly kind: "member";
+      readonly member: Member;
+      readonly outside: boolean;
+    }
   | { readonly kind: "group"; readonly group: Usergroup }
   | { readonly kind: "broadcast"; readonly range: BroadcastRange }
   | { readonly kind: "channel"; readonly conversation: Conversation }
@@ -83,14 +80,6 @@ export const broadcastRanges = (
   conversation.kind === "channel" || conversation.kind === "private"
     ? BROADCASTS
     : [];
-
-export const broadcastSuggestions = (
-  query: string,
-  conversation: Conversation
-): readonly Suggestion[] =>
-  broadcastRanges(conversation)
-    .filter((range) => range === query.toLowerCase())
-    .map((range) => ({ kind: "broadcast", range }));
 
 export type MemberPriority = (member: Member) => number;
 
@@ -110,78 +99,9 @@ export const mentionPriority =
     return isExternal(member, orgs) ? 4 : 2;
   };
 
-interface MemberMatch {
-  readonly label: string;
-  readonly member: Member;
-  readonly rank: number;
-  readonly strength: number;
-}
-
-const memberLabels = (member: Member) =>
-  [...new Set([member.name, member.displayName])].filter(
-    (label): label is string => Boolean(label)
-  );
-
-const matchStrength = (label: string, needle: string, rank: number) => {
-  if (label.toLowerCase() === needle) {
-    return 2;
-  }
-  return rank > 1 ? 1 : 0;
-};
-
-const memberMatch = (member: Member, query: string): MemberMatch | null => {
-  const needle = query.trim().toLowerCase();
-  const matches = memberLabels(member)
-    .map((label) => {
-      const rank = labelRank(label, query);
-      return {
-        label,
-        member,
-        rank,
-        strength: matchStrength(label, needle, rank),
-      };
-    })
-    .filter(({ rank }) => rank > 0)
-    .toSorted(
-      (left, right) => right.strength - left.strength || right.rank - left.rank
-    );
-  return matches.at(0) ?? null;
-};
-
-export const memberSuggestions = (
-  members: readonly Member[],
-  query: string,
-  priority: MemberPriority = () => 0
-): readonly Suggestion[] =>
-  members
-    .filter((member) => !member.deleted)
-    .flatMap((member) => {
-      if (query.trim() === "") {
-        return [{ label: "", member, rank: 0, strength: 0 }];
-      }
-      return memberMatch(member, query) ?? [];
-    })
-    .toSorted(
-      (left, right) =>
-        right.strength - left.strength ||
-        priority(left.member) - priority(right.member) ||
-        right.rank - left.rank ||
-        left.label.length - right.label.length
-    )
-    .slice(0, LIMIT)
-    .map(({ member }) => ({ kind: "member", member }));
-
-export const groupSuggestions = (
-  groups: readonly Usergroup[],
-  query: string
-): readonly Suggestion[] =>
-  rankBy(
-    groups.filter((group) => !group.disabled),
-    (group) => group.handle,
-    query
-  )
-    .slice(0, GROUP_LIMIT)
-    .map((group) => ({ kind: "group", group }));
+export const isChannel = (conversation: Conversation) =>
+  (conversation.kind === "channel" || conversation.kind === "private") &&
+  !conversation.archived;
 
 export const channelSuggestions = (
   conversations: Iterable<Conversation>,
@@ -189,11 +109,7 @@ export const channelSuggestions = (
   limit = LIMIT
 ): readonly Suggestion[] =>
   rankBy(
-    [...conversations].filter(
-      (conversation) =>
-        (conversation.kind === "channel" || conversation.kind === "private") &&
-        !conversation.archived
-    ),
+    [...conversations].filter(isChannel),
     (conversation) => conversation.name ?? "",
     query
   )
@@ -209,23 +125,6 @@ export const emojiSuggestions = (
     .slice(0, 25)
     .map((name) => ({ kind: "emoji", name, custom: custom.has(name) }));
 };
-
-export const objectSuggestions = (
-  summaries: readonly ObjectSummary[]
-): readonly Suggestion[] =>
-  summaries
-    .filter(isPaneSummary)
-    .slice(0, LIMIT)
-    .map((summary) => ({ kind: "object", summary }));
-
-export const runSuggestions = (
-  runs: readonly RunView[],
-  query: string
-): readonly Suggestion[] =>
-  (query.trim() === ""
-    ? runs.slice(0, RECENT_RUNS)
-    : rankBy(runs, ({ title }) => title, query).slice(0, RUN_LIMIT)
-  ).map((run) => ({ kind: "run", run }));
 
 export const suggestionToken = (suggestion: Suggestion): ComposerToken => {
   switch (suggestion.kind) {

@@ -2,6 +2,7 @@ import { createContext, use } from "react";
 import {
   actOnConversation,
   createChannel,
+  fetchAffinity,
   fetchChannelDirectory,
   fetchConversationMembers,
   fetchDirectoryMembers,
@@ -24,6 +25,7 @@ import {
 export const API_DIRECTORY_BACKEND = {
   actOnConversation,
   createChannel,
+  fetchAffinity,
   fetchChannelDirectory,
   fetchConversationMembers,
   fetchDirectoryMembers,

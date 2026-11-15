@@ -8,7 +8,8 @@ import {
   absentNotice,
   listNames,
 } from "@/chat/composer/mentions/absent-mentions";
-import { memberSuggestions } from "@/chat/composer/mentions/autocomplete";
+import { mentionCandidates } from "@/chat/composer/mentions/mention-candidates";
+import { rankMentions } from "@/chat/composer/mentions/mention-rank";
 import {
   fixtureConversation,
   fixtureMembers,
@@ -122,9 +123,27 @@ describe("absentNotice", () => {
 describe("the @ menu", () => {
   test("offers bots and apps alongside people", () => {
     const offered = (query: string) =>
-      memberSuggestions([...people, devin, linear], query).flatMap(
-        (suggestion) =>
-          suggestion.kind === "member" ? [suggestion.member.name] : []
+      rankMentions(
+        mentionCandidates(
+          {
+            broadcasts: [],
+            channels: [],
+            groups: [],
+            members: [...people, devin, linear],
+            objects: [],
+            runs: [],
+          },
+          {
+            affinity: new Map(),
+            band: () => 0,
+            now: 0,
+            outside: () => false,
+            speakers: new Map(),
+          }
+        ),
+        query
+      ).flatMap((suggestion) =>
+        suggestion.kind === "member" ? [suggestion.member.name] : []
       );
     expect(offered("dev")).toContain("Devin");
     expect(offered("linear")).toContain("Linear");

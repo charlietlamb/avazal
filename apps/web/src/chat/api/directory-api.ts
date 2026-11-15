@@ -6,6 +6,7 @@ import {
   type UpdateConversationRequest,
 } from "@avazal/schema/chat/api/channels";
 import {
+  Affinity,
   DndRequest,
   type PresenceRequest,
   type ProfileRequest,
@@ -126,6 +127,9 @@ export const fetchDirectoryMembers = async (
 
 export const fetchUsergroups = async (workspaceId: ChatWorkspaceId) =>
   requestJson(UsergroupPage, `${workspacePath(workspaceId)}/usergroups`);
+
+export const fetchAffinity = async (workspaceId: ChatWorkspaceId) =>
+  requestJson(Schema.Array(Affinity), `${workspacePath(workspaceId)}/affinity`);
 
 export const resolveMembers = async (
   workspaceId: ChatWorkspaceId,

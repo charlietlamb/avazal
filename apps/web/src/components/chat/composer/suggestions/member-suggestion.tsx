@@ -9,11 +9,16 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function MemberSuggestion({
   query,
-  suggestion: { member },
+  suggestion: { member, outside },
 }: SuggestionProps<"member">) {
   const { now, orgs } = useChatDirectory();
   const presence = presenceLook(useLivePresence(member.externalId), now);
-  const detail = externalOrg(member, orgs)?.name ?? member.title;
+  const detail = [
+    externalOrg(member, orgs)?.name ?? member.title,
+    outside ? "Not in channel" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <>
       <SuggestionMenu.Lead>

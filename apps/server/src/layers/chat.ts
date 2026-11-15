@@ -5,6 +5,7 @@ import { ChatLookupsLive } from "@avazal/chat/repositories/chat-lookups";
 import { ChatOperationsLive } from "@avazal/chat/repositories/chat-operations";
 import { ChatPreferencesStoreLive } from "@avazal/chat/repositories/chat-preferences";
 import { ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
+import { ChatAffinityLive } from "@avazal/chat/repositories/members/affinity";
 import { ChatDirectoryLive } from "@avazal/chat/repositories/members/chat-directory";
 import { ChatDraftsLive } from "@avazal/chat/repositories/messages/chat-drafts";
 import { ChatLaterLive } from "@avazal/chat/repositories/messages/chat-later";
@@ -75,6 +76,7 @@ const ChatWritesWithContextLive = Layer.mergeAll(
 
 export const ChatLive = Layer.mergeAll(
   ChatReadsLive,
+  ChatAffinityLive,
   ChatEventsLive,
   ChatHintsLive,
   ChatRealtimeLive,

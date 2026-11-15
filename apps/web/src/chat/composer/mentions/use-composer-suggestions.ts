@@ -1,5 +1,7 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { isPaneSummary } from "@avazal/schema/refs/object-summary";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { runsQuery } from "@/agents/agents-queries";
@@ -10,23 +12,20 @@ import {
 } from "@/chat/composer/editor/composer-tokens";
 import {
   broadcastRanges,
-  broadcastSuggestions,
   channelSuggestions,
   emojiSuggestions,
-  groupSuggestions,
   type MemberPriority,
-  memberSuggestions,
   mentionPriority,
-  objectSuggestions,
-  runSuggestions,
   type Suggestion,
 } from "@/chat/composer/mentions/autocomplete";
+import { mentionCandidates } from "@/chat/composer/mentions/mention-candidates";
+import { rankMentions } from "@/chat/composer/mentions/mention-rank";
 import {
   type Mentionable,
   type PastePiece,
   pasteMentions,
 } from "@/chat/composer/mentions/paste-mentions";
-import { orderSuggestions } from "@/chat/composer/mentions/suggestion-groups";
+import { useMentionSignals } from "@/chat/composer/mentions/use-mention-signals";
 import { memberName } from "@/chat/directory/chat-directory";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory/directory-queries";
@@ -35,8 +34,8 @@ import { emojiGlyph } from "@/chat/emoji/emoji";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useObjectSearch } from "@/search/use-object-search";
 
-const MENTION_CHANNELS = 3;
 const MENTION_OBJECTS = 8;
+const MIN_OBJECT_QUERY = 2;
 const NO_MEMBERS: readonly Member[] = [];
 const NO_RUNS: readonly RunView[] = [];
 
@@ -85,6 +84,7 @@ function useMentionDirectory(conversation: Conversation) {
     ).data?.members ?? NO_MEMBERS;
   return {
     groups,
+    listed,
     people: distinctMembers([...listed, ...(people ?? members.values())]),
     priority: mentionPriority(
       new Set(listed.map((member) => member.externalId)),
@@ -133,25 +133,37 @@ export function usePasteMentions(
 
 export function useComposerSuggestions(
   autocomplete: Autocomplete | null,
-  conversation: Conversation
+  conversation: Conversation,
+  rootId: ExternalId | null
 ): readonly Suggestion[] {
   const { conversations, emoji } = useChatDirectory();
-  const { groups, people, priority } = useMentionDirectory(conversation);
+  const { groups, listed, people } = useMentionDirectory(conversation);
   const mentioning = autocomplete?.trigger === "@";
   const query = autocomplete?.query ?? "";
-  const objects = useObjectSearch(query, MENTION_OBJECTS, mentioning);
+  const objects = useObjectSearch(
+    query,
+    MENTION_OBJECTS,
+    mentioning && query.trim().length >= MIN_OBJECT_QUERY
+  );
   const runs =
     useQuery({ ...runsQuery(), enabled: mentioning }).data ?? NO_RUNS;
+  const signals = useMentionSignals(conversation, listed, rootId, mentioning);
   switch (autocomplete?.trigger) {
     case "@":
-      return orderSuggestions([
-        ...memberSuggestions(people, query, priority),
-        ...groupSuggestions(groups, query),
-        ...channelSuggestions(conversations.values(), query, MENTION_CHANNELS),
-        ...objectSuggestions(objects),
-        ...runSuggestions(runs, query),
-        ...broadcastSuggestions(query, conversation),
-      ]);
+      return rankMentions(
+        mentionCandidates(
+          {
+            broadcasts: broadcastRanges(conversation),
+            channels: conversations.values(),
+            groups,
+            members: people,
+            objects: objects.filter(isPaneSummary),
+            runs,
+          },
+          signals
+        ),
+        query
+      );
     case "#":
       return channelSuggestions(conversations.values(), query);
     case ":":
