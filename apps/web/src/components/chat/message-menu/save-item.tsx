@@ -19,7 +19,7 @@ export function SaveItem() {
       onSelect={() =>
         saved ? later.remove(messageKeyOf(message)) : later.save(message)
       }
-      shortcut="a"
+      shortcut="s"
     >
       <MessageMenuIcon>
         <SaveForLaterIcon />
@@ -27,7 +27,7 @@ export function SaveItem() {
       <MessageMenuLabel>
         {saved ? "Remove from Later" : "Save for later"}
       </MessageMenuLabel>
-      <DropdownMenuShortcut>A</DropdownMenuShortcut>
+      <DropdownMenuShortcut>S</DropdownMenuShortcut>
     </MessageMenuItem>
   );
 }

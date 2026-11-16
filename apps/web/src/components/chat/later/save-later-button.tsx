@@ -23,7 +23,7 @@ export function SaveLaterButton({
     <MessageBarTooltip
       hint={syncsWithSlack ? "Syncs with Slack" : "Only in Avazal"}
       label={label}
-      shortcut="A"
+      shortcut="S"
     >
       <button
         aria-label={label}

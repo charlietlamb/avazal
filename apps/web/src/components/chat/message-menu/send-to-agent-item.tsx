@@ -10,13 +10,13 @@ export function SendToAgentItem() {
   return (
     <MessageMenuItem
       onSelect={() => actions?.setOverlay("agent", true)}
-      shortcut="n"
+      shortcut="a"
     >
       <MessageMenuIcon>
         <AgentsIcon className="size-3.5" />
       </MessageMenuIcon>
       <MessageMenuLabel>Send to agent…</MessageMenuLabel>
-      <DropdownMenuShortcut>N</DropdownMenuShortcut>
+      <DropdownMenuShortcut>A</DropdownMenuShortcut>
     </MessageMenuItem>
   );
 }
