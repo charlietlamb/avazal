@@ -1,7 +1,9 @@
+import type { RunImage } from "@avazal/schema/agents/runs/run";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Stream } from "effect";
 import type { Framed, Harness, HarnessClient, Requester } from "../harness";
 import { harnessError, unlessHidden } from "../harness-error";
+import { imageBytes } from "../image-blob";
 import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
 import { capyDecoder } from "./capy-events";
@@ -9,6 +11,7 @@ import {
   CapyProjects,
   CapyThread,
   CapyThreadPage,
+  CapyUploads,
   CapyUsers,
 } from "./capy-frames";
 
@@ -89,13 +92,63 @@ const threadFrames = (api: VendorHttp, threadId: string, asking: boolean) =>
     Effect.orElseSucceed(() => [])
   );
 
-const capyClient = (api: VendorHttp): HarnessClient => {
+const uploadImages = (
+  api: VendorHttp,
+  http: HttpClient.HttpClient,
+  images: readonly RunImage[]
+) =>
+  Effect.gen(function* () {
+    if (images.length === 0) {
+      return [];
+    }
+    const bytes = images.map(imageBytes);
+    const { targets } = yield* api.json(
+      HttpClientRequest.post("/files").pipe(
+        HttpClientRequest.bodyUnsafeJson({
+          files: images.map((image, index) => ({
+            name: image.name,
+            mediaType: image.mimeType,
+            sizeBytes: bytes[index]?.length ?? 0,
+          })),
+        })
+      ),
+      CapyUploads
+    );
+    return yield* Effect.forEach(targets, (target, index) =>
+      http
+        .execute(
+          HttpClientRequest.put(target.url).pipe(
+            HttpClientRequest.bodyUint8Array(
+              bytes[index] ?? new Uint8Array(),
+              images[index]?.mimeType
+            )
+          )
+        )
+        .pipe(
+          Effect.filterOrFail((response) => response.status < 300),
+          Effect.mapError(() =>
+            harnessError("unavailable", "Capy image upload failed")
+          ),
+          Effect.scoped,
+          Effect.as({
+            fileId: target.fileId,
+            name: images[index]?.name ?? "image",
+          })
+        )
+    );
+  });
+
+const capyClient = (
+  api: VendorHttp,
+  http: HttpClient.HttpClient
+): HarnessClient => {
   const start: HarnessClient["start"] = Effect.fn("Capy.start")(
     function* (input) {
       if (input.targetId === null) {
         return yield* harnessError("rejected", "Pick a Capy project.");
       }
       const authorId = yield* memberOf(api, input.requester);
+      const files = yield* uploadImages(api, http, input.images);
       const created = yield* api.json(
         HttpClientRequest.post("/threads").pipe(
           HttpClientRequest.bodyUnsafeJson({
@@ -123,6 +176,17 @@ const capyClient = (api: VendorHttp): HarnessClient => {
         return yield* harnessError(
           "rejected",
           "Capy did not keep the thread private, so it was archived."
+        );
+      }
+      if (files.length > 0) {
+        yield* api.send(
+          HttpClientRequest.post(`${threadPath(thread.id)}/message`).pipe(
+            HttpClientRequest.bodyUnsafeJson({
+              text: "Images attached to the request above.",
+              files,
+              delivery: "steer",
+            })
+          )
         );
       }
       return { id: thread.id, url: null };
@@ -225,7 +289,8 @@ export const capy: Harness = {
           vendor: "Capy",
           baseUrl: BASE_URL,
           headers: { authorization: `Bearer ${Redacted.value(key)}` },
-        })
+        }),
+        http
       )
     ),
 };

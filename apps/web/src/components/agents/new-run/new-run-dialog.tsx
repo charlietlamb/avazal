@@ -9,7 +9,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { isUsable } from "@/agents/agent-labels";
 import { credentialsQuery } from "@/agents/agents-queries";
-import type { RunContext } from "@/agents/use-new-run";
+import type { RunContext } from "@/agents/use-run-context";
 import { NewRunConnect } from "@/components/agents/new-run/new-run-connect";
 import { NewRunPrompt } from "@/components/agents/new-run/new-run-prompt";
 

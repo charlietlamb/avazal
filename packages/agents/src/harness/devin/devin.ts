@@ -2,6 +2,7 @@ import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Schema } from "effect";
 import type { Harness, HarnessClient } from "../harness";
 import { type HarnessError, unlessHidden } from "../harness-error";
+import { imageBlob } from "../image-blob";
 import { polled } from "../polled";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
 import {
@@ -23,6 +24,8 @@ const DevinSelf = Schema.Struct({
 const DevinRepositories = Schema.Struct({
   items: Schema.Array(Schema.Struct({ repo_path: Schema.String })),
 });
+
+const DevinAttachment = Schema.Struct({ url: Schema.String });
 
 const devinSessionId = (id: string) =>
   id.startsWith("devin-") ? id : `devin-${id}`;
@@ -90,10 +93,21 @@ const devinClient = (
     }),
     start: Effect.fn("Devin.start")(function* (input) {
       const org = yield* orgPath;
+      const attachments = yield* Effect.forEach(input.images, (image) => {
+        const form = new FormData();
+        form.append("file", imageBlob(image), image.name);
+        return api.json(
+          HttpClientRequest.post(`${org}/attachments`).pipe(
+            HttpClientRequest.bodyFormData(form)
+          ),
+          DevinAttachment
+        );
+      });
       const session = yield* api.json(
         HttpClientRequest.post(`${org}/sessions`).pipe(
           HttpClientRequest.bodyUnsafeJson({
             prompt: input.prompt,
+            attachment_urls: attachments.map(({ url }) => url),
             title: input.title,
             repos: input.targetId === null ? [] : [input.targetId],
             tags: ["avazal"],

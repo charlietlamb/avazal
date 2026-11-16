@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useMessageSource } from "@/agents/use-message-source";
-import type { RunContext } from "@/agents/use-new-run";
+import type { RunContext } from "@/agents/use-run-context";
 import { conversationWithId } from "@/chat/directory/chat-directory";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 

@@ -1,3 +1,4 @@
+import type { RunImage } from "@avazal/schema/agents/runs/run";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Redacted, Schema, Stream } from "effect";
 import type { Harness, HarnessClient } from "../harness";
@@ -35,9 +36,15 @@ const Created = Schema.Struct({ id: Schema.String });
 const sessionPath = (sessionId: string) =>
   `/sessions/${encodeURIComponent(sessionId)}`;
 
-const userMessage = (text: string) => ({
+const userMessage = (text: string, images: readonly RunImage[] = []) => ({
   type: "user.message",
-  content: [{ type: "text", text }],
+  content: [
+    ...images.map(({ data, mimeType }) => ({
+      type: "image",
+      source: { type: "base64", media_type: mimeType, data },
+    })),
+    { type: "text", text },
+  ],
 });
 
 const history = (
@@ -151,7 +158,9 @@ const claudeClient = (
       ),
       Created
     );
-    yield* postEvents(api, session.id, [userMessage(input.prompt)]);
+    yield* postEvents(api, session.id, [
+      userMessage(input.prompt, input.images),
+    ]);
     return { id: session.id, url: null };
   }),
   find: (sessionId) =>

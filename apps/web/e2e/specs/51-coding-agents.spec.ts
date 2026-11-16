@@ -85,6 +85,59 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator("[data-credential]")).toHaveCount(0);
   });
 
+  test(`images dropped on New run reach the agent · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/agents");
+    await removeAllKeys(page);
+    await page.goto("/settings/coding-agents");
+    await page.getByRole("button", { name: "Connect agent" }).click();
+    const connect = page.getByRole("dialog");
+    await connect.getByLabel("API key").fill("fake_e2e_key_1234");
+    await connect.getByRole("button", { name: "Connect" }).click();
+    await expect(connect).toHaveCount(0);
+
+    await page.goto("/agents");
+    await page
+      .getByRole("list", { name: "Agents" })
+      .getByRole("button", { name: "New run" })
+      .click();
+    const prompt = page.locator("#prompt");
+    await expect(prompt).toBeFocused();
+    const drop = await page.evaluateHandle(async () => {
+      const canvas = new OffscreenCanvas(64, 40);
+      const context = canvas.getContext("2d");
+      if (context !== null) {
+        context.fillStyle = "#7c5cff";
+        context.fillRect(0, 0, 64, 40);
+      }
+      const blob = await canvas.convertToBlob({ type: "image/png" });
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], "mock.png", { type: "image/png" }));
+      return transfer;
+    });
+    const form = page.locator("form").filter({ has: prompt });
+    await form.dispatchEvent("dragover", { dataTransfer: drop });
+    await expect(page.getByText("Drop files to attach")).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`drop-over-${theme}.png`) });
+    await form.dispatchEvent("drop", { dataTransfer: drop });
+    await expect(
+      page.getByRole("button", { name: "Remove mock.png" })
+    ).toBeAttached();
+    await prompt.fill("fix the layout in this mock");
+    await page.screenshot({
+      path: info.outputPath(`new-run-image-${theme}.png`),
+    });
+
+    await prompt.press("Enter");
+    await expect(
+      page.getByText("fix the layout in this mock with 1 image").first()
+    ).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`run-image-${theme}.png`) });
+    await removeAllKeys(page);
+  });
+
   test(`identity actions live in the row menu · ${theme}`, async ({
     page,
   }, info) => {

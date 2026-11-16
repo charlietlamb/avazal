@@ -3,11 +3,15 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { pickerKeyDown } from "@/agents/composer/picker-keys";
 import { runPrompt } from "@/agents/run-prompt";
-import { type RunContext, useNewRun } from "@/agents/use-new-run";
+import { useNewRun } from "@/agents/use-new-run";
+import type { RunContext } from "@/agents/use-run-context";
+import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dropzone";
 import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
+import { NewRunImages } from "@/components/agents/new-run/new-run-images";
 import { NewRunMessage } from "@/components/agents/new-run/new-run-message";
 import { NewRunReply } from "@/components/agents/new-run/new-run-reply";
 import { ComposerAgentSubmit } from "@/components/chat/composer/agent/composer-agent-submit";
+import { ComposerDropOverlay } from "@/components/chat/composer/attachments/composer-drop-overlay";
 
 export function NewRunPrompt({
   context,
@@ -16,22 +20,23 @@ export function NewRunPrompt({
   readonly context: RunContext | undefined;
   readonly onStarted: (run: RunView) => void;
 }) {
-  const { agent, failure, form, quote, submit, submitting } = useNewRun({
-    context,
-    onStarted,
-  });
+  const { agent, attach, failure, form, quote, submit, submitting } = useNewRun(
+    { context, onStarted }
+  );
+  const drop = useComposerDropzone(true, attach, false);
   const filled = useStore(
     form.store,
     (state) => runPrompt(state.values.prompt, quote) !== ""
   );
   return (
     <form
-      className="flex flex-col"
+      className="relative flex flex-col rounded-[inherit]"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
+      ref={drop.ref}
     >
       {context === undefined ? null : (
         <NewRunMessage message={context.message} />
@@ -45,6 +50,13 @@ export function NewRunPrompt({
             onBlur={field.handleBlur}
             onChange={(event) => field.handleChange(event.target.value)}
             onKeyDown={pickerKeyDown(agent.binding, submit)}
+            onPaste={(event) => {
+              const files = [...event.clipboardData.files];
+              if (files.length > 0) {
+                event.preventDefault();
+                attach(files);
+              }
+            }}
             placeholder={
               context === undefined
                 ? "Tell an agent what to do…"
@@ -54,6 +66,7 @@ export function NewRunPrompt({
           />
         )}
       </form.Field>
+      <NewRunImages form={form} />
       {failure === null ? null : (
         <p className="px-4 pt-2 text-destructive text-xs" role="alert">
           Couldn't start the run. {failure}
@@ -71,6 +84,9 @@ export function NewRunPrompt({
           ready={filled && !submitting}
         />
       </div>
+      {drop.dragging ? (
+        <ComposerDropOverlay label="Images go to the agent with your prompt" />
+      ) : null}
     </form>
   );
 }

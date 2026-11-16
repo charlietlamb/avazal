@@ -1,6 +1,6 @@
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
-import type { FollowUp } from "@avazal/schema/agents/runs/run";
+import type { FollowUp, RunImage } from "@avazal/schema/agents/runs/run";
 import type { HttpClient } from "@effect/platform";
 import type { Effect, Option, Redacted, Stream } from "effect";
 import type { HarnessError } from "./harness-error";
@@ -16,6 +16,7 @@ export interface Requester {
 }
 
 export interface StartInput {
+  readonly images: readonly RunImage[];
   readonly prompt: string;
   readonly requester: Requester;
   readonly requestId: string;
