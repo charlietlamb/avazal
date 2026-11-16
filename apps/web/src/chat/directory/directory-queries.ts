@@ -16,6 +16,7 @@ import { matchesMember } from "@/chat/channels/channel-admin";
 import { chatKeys } from "@/chat/data/chat-keys";
 import type { DirectoryBackend } from "@/chat/directory/directory-backend";
 import { polled, STREAMED } from "@/data/policy";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const SEARCH_STALE_MS = 60_000;
 const AFFINITY_STALE_MS = 300_000;
@@ -85,7 +86,7 @@ export const affinityQuery = (
   });
 
 export const conversationMembersQuery = (
-  backend: DirectoryBackend,
+  backend: Pick<DirectoryBackend, "fetchConversationMembers">,
   workspaceId: ChatWorkspaceId | null,
   conversationId: ConversationId | null
 ) =>
@@ -95,6 +96,7 @@ export const conversationMembersQuery = (
       ? () => backend.fetchConversationMembers(conversationId)
       : skipToken,
     ...STREAMED,
+    meta: INLINE_ERRORS,
   });
 
 export const profileQuery = (

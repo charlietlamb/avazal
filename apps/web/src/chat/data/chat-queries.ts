@@ -27,10 +27,10 @@ import { withLatest } from "@/chat/messages/message-window";
 import { noteWorkspaces } from "@/chat/realtime/workspace-arrivals";
 import { isImporting, isSyncing } from "@/chat/workspace/workspace-state";
 import { polled, STREAMED } from "@/data/policy";
-import type { ErrorMeta } from "@/errors/error-policy";
+import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
 import { seedRefs } from "@/objects/ref-queries";
 
-const SCHEDULED_STALE_MS = 30_000;
+const SCHEDULED_STALE_MS = 300_000;
 const SYNC_POLL_MS = 2000;
 const IMPORT_POLL_MS = 15_000;
 const sortedBySendAt = (list: readonly ScheduledMessage[]) =>
@@ -183,6 +183,7 @@ export const scheduledQuery = (
     queryFn: workspaceId ? () => list(workspaceId) : skipToken,
     select: sortedBySendAt,
     ...polled(SCHEDULED_STALE_MS),
+    meta: INLINE_ERRORS,
   });
 
 export const refreshWorkspace = (
