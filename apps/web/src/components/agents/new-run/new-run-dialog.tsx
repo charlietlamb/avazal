@@ -38,7 +38,7 @@ export function NewRunDialog({
       <DialogContent
         className={cn(
           PALETTE_PANEL,
-          "flex w-150 flex-col p-0 sm:max-w-150",
+          "top-1/2 flex w-150 flex-col p-0 sm:max-w-150",
           SCRIM_BACKDROP
         )}
         initialFocus={() => document.getElementById("prompt")}
