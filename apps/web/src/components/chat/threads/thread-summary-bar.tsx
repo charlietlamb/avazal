@@ -7,6 +7,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useMessageRuns } from "@/agents/use-message-runs";
+import { useThreadPrefetch } from "@/chat/channels/use-thread-prefetch";
 import { replyStamp } from "@/chat/chat-time";
 import { replierSpeaker } from "@/chat/directory/chat-directory";
 import { ThreadSummaryAgents } from "@/components/chat/agent-status/thread-summary-agents";
@@ -98,13 +99,17 @@ function ThreadLink({
   readonly run: RunView | undefined;
   readonly thread: ChatMessage["thread"];
 }) {
+  const rootId = thread?.rootId ?? message.id;
+  const warm = useThreadPrefetch(message.conversationId, rootId);
   return run === undefined ? (
     <ChatLink
       className={LINK}
+      onFocus={warm}
+      onPointerEnter={warm}
       to={{
         kind: "conversation",
         conversationId: message.conversationId,
-        threadId: thread?.rootId ?? message.id,
+        threadId: rootId,
       }}
     >
       {children}

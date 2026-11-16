@@ -1,10 +1,13 @@
+import { Logo } from "@avazal/ui/components/brand/logo";
+
 export function MessageLoading() {
   return (
     <div
-      className="px-6 py-10 text-center text-ink-faint text-label"
+      aria-label="Loading messages"
+      className="flex flex-1 items-center justify-center py-10"
       role="status"
     >
-      Loading messages…
+      <Logo aria-hidden className="size-8 text-ink-faint" />
     </div>
   );
 }

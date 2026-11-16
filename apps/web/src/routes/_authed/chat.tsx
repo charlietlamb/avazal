@@ -8,7 +8,11 @@ import {
   warmWorkspaceOnce,
 } from "@/chat/channels/conversation-prefetch";
 import { useChatConnectResult } from "@/chat/connect/use-chat-connect-result";
-import { chatProvidersQuery, workspacesQuery } from "@/chat/data/chat-queries";
+import {
+  chatProvidersQuery,
+  repliesQuery,
+  workspacesQuery,
+} from "@/chat/data/chat-queries";
 import { validateChatSearch } from "@/chat/search/chat-search";
 import { panesOf } from "@/chat/view/chat-panes";
 import { chatView } from "@/chat/view/chat-view";
@@ -23,10 +27,22 @@ export const Route = createFileRoute("/_authed/chat")({
   loaderDeps: ({ search }) => ({
     workspace: search.workspace,
     conversation: search.conversation,
+    thread: search.thread,
   }),
   loader: async ({ context, deps, preload }) => {
     if (context.session !== "signedIn") {
       return;
+    }
+    if (
+      deps.workspace !== undefined &&
+      deps.conversation !== undefined &&
+      deps.thread !== undefined
+    ) {
+      queryClient
+        .prefetchQuery(
+          repliesQuery(deps.workspace, deps.conversation, deps.thread)
+        )
+        .catch(() => undefined);
     }
     if (!preload) {
       warmOpenedConversation(queryClient, deps);

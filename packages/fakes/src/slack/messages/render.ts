@@ -16,6 +16,7 @@ export interface FakeUserInput {
   readonly isGuest?: boolean;
   readonly name: string;
   readonly realName: string;
+  readonly team?: string;
   readonly title?: string;
   readonly tz?: string;
 }
@@ -39,7 +40,7 @@ export const userJson = (
   const displayName = input.displayName ?? input.name;
   return {
     id: input.id,
-    team_id: team.id,
+    team_id: input.team ?? team.id,
     name: input.name,
     deleted: input.deleted ?? false,
     color: "9f69e7",
@@ -75,7 +76,7 @@ export const userJson = (
       ...avatars(input.id),
       first_name: input.realName.split(" ")[0] ?? input.realName,
       last_name: input.realName.split(" ").slice(1).join(" "),
-      team: team.id,
+      team: input.team ?? team.id,
     },
   };
 };

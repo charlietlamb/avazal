@@ -48,6 +48,14 @@ test("jobs group per workspace so one workspace never applies concurrently", () 
   );
   expect(
     chatGroupOf({
+      _tag: "ChatFetchReplies",
+      workspaceId,
+      conversationId: ExternalId.make("C0GENERAL"),
+      rootId: ExternalId.make("1700000000.000100"),
+    })
+  ).toBe("chat:chws_autumn:replies");
+  expect(
+    chatGroupOf({
       _tag: "ChatReconcile",
       workspaceId,
       conversationId: ConversationId.make("chcv_parity"),

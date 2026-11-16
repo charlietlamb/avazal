@@ -1,7 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
-import { fileTitle } from "@/chat/media/file-kinds";
+import { fileTitle, inlineImageVariant } from "@/chat/media/file-kinds";
 import { MEDIA_FRAME } from "@/components/chat/media/media-frame";
 import { FileImage } from "@/components/chat/surfaces/file-image";
 
@@ -42,6 +42,7 @@ export function ImageFrame({
         }
         preview
         retry
+        variant={inlineImageVariant(file)}
       />
       {children}
     </div>

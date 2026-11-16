@@ -93,6 +93,10 @@ export const fileTitle = (file: ChatFile) => file.title ?? file.name;
 export const isImageFile = (file: ChatFile) =>
   file.mimeType?.startsWith("image/") === true && file.deletedAt === null;
 
+/* Inline images draw in a box a few hundred pixels wide, so they load the provider's thumbnail; GIFs keep the original to stay animated. */
+export const inlineImageVariant = (file: ChatFile) =>
+  file.mimeType === "image/gif" ? "full" : "thumb";
+
 export const isVideoFile = (file: ChatFile) =>
   file.mimeType?.startsWith("video/") === true;
 

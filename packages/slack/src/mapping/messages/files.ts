@@ -55,6 +55,11 @@ export const fileUpserted = (
   file: chatFile(id, file, seenAt),
   source: {
     url: file.url_private ?? file.url_private_download ?? null,
-    thumbUrl: file.thumb_480 ?? file.thumb_360 ?? file.thumb_video ?? null,
+    thumbUrl:
+      file.thumb_720 ??
+      file.thumb_480 ??
+      file.thumb_360 ??
+      file.thumb_video ??
+      null,
   },
 });
