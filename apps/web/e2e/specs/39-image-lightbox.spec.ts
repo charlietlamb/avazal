@@ -1,9 +1,10 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { expectHydrated } from "../hydration";
 
 const SCENE = "/dev/chat?state=types&conversation=chcv_c0types";
 
 const SINGLE = "Final pricing hero:";
+const DOWNLOAD = /download=1/;
 const GRID = "And the exploration rounds:";
 
 const openScene = async (page: Page) => {
@@ -49,6 +50,30 @@ test("a single image opens in the lightbox instead of downloading", async ({
   await expect(lightbox.locator("[data-lightbox-step]")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(lightbox).toHaveCount(0);
+});
+
+test("the header shows the sender and keeps its actions clickable over the desktop drag strip", async ({
+  page,
+}) => {
+  await openScene(page);
+  const lightbox = await openImage(page, SINGLE, "pricing-hero.png");
+  const header = lightbox.locator("[data-lightbox-header]");
+  await expect(header.getByRole("heading")).toHaveText("Sarah Kim");
+  const download = header.getByRole("link", {
+    name: "Download pricing-hero.png",
+  });
+  await expect(download).toHaveAttribute("href", DOWNLOAD);
+  await page.evaluate(() =>
+    document.documentElement.setAttribute("data-desktop", "")
+  );
+  const region = (target: Locator) =>
+    target.evaluate((node) =>
+      getComputedStyle(node).getPropertyValue("app-region")
+    );
+  expect(await region(header)).toBe("drag");
+  for (const action of await header.locator("a, button").all()) {
+    expect(await region(action)).toBe("no-drag");
+  }
 });
 
 test("pressing the image keeps the lightbox; pressing outside it closes", async ({
