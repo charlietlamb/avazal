@@ -413,6 +413,12 @@ test("panes zoom, resize, close and come back after a reload", async ({
   await resizer.hover();
   await pause(page, 300);
   const handle = await center(resizer);
+  const nub = resizer.locator("span").last();
+  await expect(nub).toHaveCSS("opacity", "1");
+  await page.mouse.move(handle.x, handle.y - 150);
+  await expect
+    .poll(async () => Math.round((await center(nub)).y))
+    .toBe(Math.round(handle.y - 150));
   await startDrag(page, handle, { x: handle.x - 120, y: handle.y });
   await finishDrag(page);
   const after = (await pane(page, "general").boundingBox())?.width ?? 0;
