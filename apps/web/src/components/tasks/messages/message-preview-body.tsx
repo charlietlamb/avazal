@@ -1,7 +1,7 @@
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
-import { previewText } from "@avazal/schema/chat/messages/rich-text";
 import { memberName, memberSpeaker } from "@/chat/directory/chat-directory";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
+import { PreviewText } from "@/components/chat/rich/inline/preview-text";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { formatTaskDate, isoDayOf } from "@/tasks/cells/task-date";
@@ -32,7 +32,7 @@ export function MessagePreviewBody({
         </span>
       </div>
       <p className="line-clamp-3 text-ink-body text-label leading-4.5">
-        {previewText(message.content) ?? ""}
+        <PreviewText content={message.content} />
       </p>
       <span className="text-ink-faint text-xs leading-4">
         Go to message · ⌘ click for a new tab

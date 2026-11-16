@@ -117,7 +117,7 @@ export const textSection = (text: string): RichText => ({
 export const plainRichText = (text: string): RichText =>
   text === "" ? EMPTY_RICH_TEXT : textSection(text);
 
-const inlineText = (inline: Inline): string => {
+export const inlineText = (inline: Inline): string => {
   switch (inline._tag) {
     case "Text":
       return inline.text;
