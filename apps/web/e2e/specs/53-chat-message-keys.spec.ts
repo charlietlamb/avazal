@@ -1,0 +1,88 @@
+import { expect, type Page, test } from "@playwright/test";
+import {
+  CHAT_STATE,
+  composer,
+  message,
+  openChat,
+  prepareChat,
+  sidebarLink,
+} from "../chat";
+import { channelScroller } from "../stream-scroll";
+
+const MAX_STEPS = 40;
+const MIN_STEPS = 3;
+const SENT = 12;
+
+test.use({
+  storageState: CHAT_STATE,
+  viewport: { width: 1280, height: 560 },
+});
+
+test.beforeAll(async ({ browser }) => {
+  await prepareChat(browser);
+});
+
+const selected = (page: Page) => page.locator("article:has([data-hover-bar])");
+
+const selectedId = (page: Page) => selected(page).getAttribute("data-message");
+
+const expectInView = async (page: Page) => {
+  const view = await channelScroller(page).boundingBox();
+  const footer = await page.locator("[data-stream-footer]").boundingBox();
+  const row = await selected(page).boundingBox();
+  if (view === null || row === null) {
+    throw new Error("no selected row in the stream");
+  }
+  const bottom = footer === null ? view.y + view.height : footer.y;
+  expect(row.y).toBeGreaterThanOrEqual(view.y);
+  expect(row.y + Math.min(row.height, bottom - view.y)).toBeLessThanOrEqual(
+    bottom + 1
+  );
+};
+
+const walk = async (page: Page, key: "j" | "k") => {
+  let steps = 0;
+  for (; steps < MAX_STEPS; steps += 1) {
+    const before = await selectedId(page);
+    await page.keyboard.press(key);
+    await expect(selected(page)).toHaveCount(1);
+    await expectInView(page);
+    if ((await selectedId(page)) === before) {
+      break;
+    }
+  }
+  return steps;
+};
+
+test("Escape leaves the message box, then J and K step through messages in view", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "general").click();
+  const box = composer(page, "Message #general");
+  const stamp = Date.now();
+  for (let index = 0; index < SENT; index += 1) {
+    const text = `step-${stamp}-${index}`;
+    await box.click();
+    await page.keyboard.insertText(text);
+    await box.press("Enter");
+    await expect(message(page, text)).toBeVisible();
+  }
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("k");
+  await expect(selected(page)).toHaveCount(1);
+  await expectInView(page);
+  const newest = await selectedId(page);
+  const scroller = channelScroller(page);
+  const top = await scroller.evaluate((element) => element.scrollTop);
+  const up = await walk(page, "k");
+  expect(up).toBeGreaterThanOrEqual(MIN_STEPS);
+  expect(await scroller.evaluate((element) => element.scrollTop)).toBeLessThan(
+    top
+  );
+  await page.screenshot({ path: test.info().outputPath("stepped-up.png") });
+  await walk(page, "j");
+  await expect(selected(page)).toHaveAttribute("data-message", newest ?? "");
+  await page.screenshot({ path: test.info().outputPath("stepped-down.png") });
+});

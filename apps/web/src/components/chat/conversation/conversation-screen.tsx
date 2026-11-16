@@ -156,6 +156,7 @@ export function ConversationScreen({
               autoRead={canMarkRead(messageId, content.loading, panel.kind)}
               content={content}
               conversation={conversation}
+              messageKeys
               targetMessage={search.thread ?? messageId}
             />
           </>

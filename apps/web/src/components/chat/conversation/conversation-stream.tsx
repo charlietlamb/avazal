@@ -40,12 +40,14 @@ export function ConversationStream({
   autoRead,
   content,
   conversation,
+  messageKeys,
   targetMessage,
 }: {
   readonly authors: readonly ExternalId[];
   readonly autoRead: boolean;
   readonly content: ConversationContent;
   readonly conversation: Conversation;
+  readonly messageKeys?: boolean;
   readonly targetMessage?: string;
 }) {
   const { me, members, now, orgs, plan } = useChatDirectory();
@@ -122,6 +124,7 @@ export function ConversationStream({
         content.hasOlder
       )}
       loading={content.loading}
+      messageKeys={messageKeys}
       older={content.older}
       pending={pending.entries}
       provider={provider}

@@ -115,6 +115,8 @@ const SHORTCUTS = {
     "mod+backspace",
     "draft.discard"
   ),
+  "chat.next": chat("Next message", ["j"]),
+  "chat.prev": chat("Previous message", ["k"]),
   "chat.react": chat("React", ["e", "r"]),
   "chat.thread": chat("Open thread", ["t"]),
   "chat.forward": chat("Forward", ["f"]),

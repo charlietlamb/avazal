@@ -203,6 +203,7 @@ export function useComposerEditor({
         }
         changed(root);
       }),
+    blur: () => withRoot((root) => root.blur()),
     focus: () => withRoot((root) => root.focus()),
     choose: (suggestion: Suggestion) =>
       withRoot((root) => {

@@ -54,10 +54,8 @@ export function MessageProvider({
             }
           },
           hover: (on) => {
-            if (on) {
-              value.store.set({ hovered: target });
-            } else if (isTarget(value.store.get().hovered, key)) {
-              value.store.set({ hovered: null });
+            if (on !== isTarget(value.store.get().hovered, key)) {
+              value.store.set({ hovered: on ? target : null });
             }
           },
           setOverlay: (next, open) =>

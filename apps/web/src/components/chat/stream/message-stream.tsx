@@ -21,6 +21,7 @@ import { useReadLine } from "@/components/chat/stream/reading/use-read-line";
 import { useUnreadLine } from "@/components/chat/stream/reading/use-unread-line";
 import { useWatchedArrivals } from "@/components/chat/stream/reading/use-watched-arrivals";
 import { StreamFooter } from "@/components/chat/stream/stream-footer";
+import { useMessageKeys } from "@/components/chat/stream/use-message-keys";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
@@ -64,6 +65,7 @@ export function MessageStream({
   intro,
   items: arrived,
   loading = false,
+  messageKeys = false,
   older,
   pending = NO_PENDING,
   provider,
@@ -79,6 +81,7 @@ export function MessageStream({
   readonly intro: ReactNode;
   readonly items: readonly StreamItem[];
   readonly loading?: boolean;
+  readonly messageKeys?: boolean;
   readonly older: OlderMessages;
   readonly pending?: PendingEntries;
   readonly provider: string | null;
@@ -100,6 +103,12 @@ export function MessageStream({
     anchorTo: "end",
     keys: items.map((item) => item.key),
     scroller,
+  });
+  useMessageKeys({
+    enabled: messageKeys,
+    items,
+    scroller,
+    virtualizer: stream.virtualizer,
   });
   const target = targetIndex(items, targetMessage);
   const stick = useStickToBottom({

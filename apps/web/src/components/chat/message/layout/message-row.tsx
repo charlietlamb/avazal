@@ -17,12 +17,17 @@ export function MessageRow({
       return;
     }
     const enter = () => actions.hover(true);
+    const move = (event: MouseEvent) => {
+      if (event.movementX !== 0 || event.movementY !== 0) {
+        enter();
+      }
+    };
     const leave = () => actions.hover(false);
-    node.addEventListener("mouseenter", enter);
+    node.addEventListener("mousemove", move);
     node.addEventListener("focusin", enter);
     node.addEventListener("mouseleave", leave);
     return () => {
-      node.removeEventListener("mouseenter", enter);
+      node.removeEventListener("mousemove", move);
       node.removeEventListener("focusin", enter);
       node.removeEventListener("mouseleave", leave);
     };
