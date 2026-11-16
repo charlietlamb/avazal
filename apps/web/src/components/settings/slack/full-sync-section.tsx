@@ -12,6 +12,7 @@ import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { SettingsNotice } from "@/components/settings/layout/settings-notice";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
+import { HomeChannelRow } from "@/components/settings/slack/home-channel-row";
 import { ResetSidebarRow } from "@/components/settings/slack/reset-sidebar-row";
 import { desktop } from "@/lib/desktop/desktop";
 import { fullSyncRowView } from "@/settings/slack-import/full-sync-row";
@@ -113,9 +114,12 @@ export function FullSyncSection() {
   };
   return (
     <SettingsSection
-      description="Full sync signs in to Slack on this computer to bring in your history. Turning it off stops reading and keeps Slack connected."
+      description="Choose where Slack opens. Full sync signs in to Slack on this computer to bring in your history; turning it off stops reading and keeps Slack connected."
       section="slack"
     >
+      <SettingsCard>
+        <HomeChannelRow />
+      </SettingsCard>
       {body()}
     </SettingsSection>
   );

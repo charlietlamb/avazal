@@ -44,8 +44,8 @@ export function PickerList<Id extends string>({
         placeholder={placeholder}
         value={needle}
       />
-      <div className="my-1 h-px shrink-0 bg-border" />
-      <div className="flex max-h-72 flex-col overflow-y-auto">
+      <div className="-mx-1 my-1 h-px shrink-0 bg-border" />
+      <div className="no-scrollbar flex max-h-60 flex-col overflow-y-auto overscroll-contain">
         {shown.length === 0 ? (
           <p className="flex h-7.5 items-center px-2 text-ink-subtle text-xs">
             No matches
