@@ -26,6 +26,12 @@ export const fibonacciSequence = (count: number): bigint[] => {
 console.log(fibonacci(10)); // 55n
 console.log(fibonacciSequence(10)); // [0n, 1n, 1n, 2n, 3n, 5n, 8n, 13n, 21n, 34n]`;
 
+const PLAIN_SAMPLE = `Thanks Alec, this was really useful. You found two bugs on our side, and we're fixing both.
+
+1. Yes, the credit pool with threshold_billing { threshold: 50 } is the supported setup, and each $50 invoice should land within a few seconds.
+
+2. Yes, the credit pool is the native way to combine chat, generation and compute into one $50 collection.`;
+
 const LANGUAGE = "ts";
 
 const FLOATING = [
@@ -73,6 +79,12 @@ export function CodeBlockVariants() {
         note="Hairline header with language and copy; muted line numbers below."
       >
         <CodeBlock code={SAMPLE} language={LANGUAGE} />
+      </Variant>
+      <Variant
+        name="A · Plain text"
+        note="Untagged or text blocks drop line numbers; only code gets them."
+      >
+        <CodeBlock code={PLAIN_SAMPLE} language={null} />
       </Variant>
       {FLOATING.map((variant) => (
         <Variant key={variant.name} name={variant.name} note={variant.note}>
