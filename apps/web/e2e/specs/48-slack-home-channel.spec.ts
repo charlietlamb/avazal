@@ -10,13 +10,14 @@ test.beforeAll(async ({ browser }) => {
   await prepareChat(browser);
 });
 
-const chooseHome = async (page: Page, option: string) => {
+const chooseHome = async (page: Page, search: string, shown: string) => {
   await page.goto("/settings/appearance");
-  const select = page.getByRole("combobox", { name: "Open Slack to" });
-  await expect(select).toBeEnabled();
-  await select.click();
-  await page.getByRole("option", { name: option, exact: true }).click();
-  await expect(select).toContainText(option);
+  const trigger = page.getByRole("button", { name: "Open Slack to" });
+  await expect(trigger).toBeEnabled();
+  await trigger.click();
+  await page.getByRole("textbox", { name: "Find a channel" }).fill(search);
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveText(shown);
 };
 
 const goToSlack = async (page: Page, landing: RegExp) => {
@@ -34,10 +35,10 @@ const goToSlack = async (page: Page, landing: RegExp) => {
 test("g s opens the channel chosen in settings, or Activity by default", async ({
   page,
 }) => {
-  await chooseHome(page, "#design");
+  await chooseHome(page, "desi", "#design");
   await goToSlack(page, CONVERSATION_URL);
   await expect(composer(page, "Message #design")).toBeVisible();
 
-  await chooseHome(page, "Activity");
+  await chooseHome(page, "Activity", "Activity");
   await goToSlack(page, ACTIVITY_URL);
 });
