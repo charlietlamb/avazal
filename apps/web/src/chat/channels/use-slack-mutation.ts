@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { askSlack, type DesktopCaller } from "@/lib/desktop/ask-slack";
 
 export interface SlackSession {
@@ -32,6 +33,7 @@ export function useSlackMutation<Vars>(
       ...optimistic,
       run: (vars) => askSlack(session.call, request(vars)),
     }),
+    meta: INLINE_ERRORS,
     onError: (error) =>
       showChatFailure(
         failure.id,

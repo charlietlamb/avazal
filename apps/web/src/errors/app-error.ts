@@ -20,6 +20,7 @@ import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { Option, Schema } from "effect";
 import { fromStatus, type Received } from "@/errors/app-error-status";
 import { AuthRequestError } from "@/lib/auth/auth-result";
+import { slackFailureLine } from "@/lib/desktop/ask-slack";
 import { ApiError } from "@/lib/network/api";
 
 const Context = {
@@ -163,6 +164,10 @@ export const toAppError = (error: unknown): AppError => {
   }
   if (error instanceof AuthRequestError) {
     return fromStatus(error.status, { message: error.message, traceId: null });
+  }
+  const slack = slackFailureLine(error);
+  if (slack !== null) {
+    return { _tag: "ChatRejected", message: slack, traceId: null };
   }
   if (error instanceof DOMException && error.name === "TimeoutError") {
     return { _tag: "Network", message: error.message, traceId: null };

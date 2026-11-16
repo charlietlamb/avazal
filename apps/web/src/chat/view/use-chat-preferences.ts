@@ -14,6 +14,7 @@ import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { preferencesQuery } from "@/chat/saved/saved-queries";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const preferencesMutation = (
   queryClient: QueryClient,
@@ -40,6 +41,7 @@ export function useChatPreferences() {
   const optimistic = preferencesMutation(queryClient, backend.setPreferences);
   const save = useMutation({
     ...optimistic,
+    meta: INLINE_ERRORS,
     onError: (error, patch, snapshot) => {
       optimistic.onError(error, patch, snapshot);
       showChatFailure("chat-preferences", "Couldn't save your preferences");
