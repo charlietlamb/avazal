@@ -8,6 +8,7 @@ const thread = (
   kind: "thread",
   composing: false,
   draft: "none",
+  followUp: false,
   inDrafts: false,
   tab: "needs_reply",
   ...overrides,
@@ -54,6 +55,13 @@ describe("footerHints", () => {
   test("an automated email offers Done and Forward", () => {
     expect(read(thread({ tab: "updates" }))).toEqual([
       ["e Done", "f Forward"],
+      BROWSE,
+    ]);
+  });
+
+  test("a thread waiting on a reply offers Reply in any tab", () => {
+    expect(read(thread({ tab: "other", followUp: true }))).toEqual([
+      ["e Done", "r Reply"],
       BROWSE,
     ]);
   });

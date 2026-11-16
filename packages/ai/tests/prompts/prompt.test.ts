@@ -33,6 +33,28 @@ describe("draftPrompt", () => {
     expect(prompt.user).toContain("Today is Tuesday 21 October 2025.");
   });
 
+  test("asks for a follow-up when the owner sent the latest email", () => {
+    const prompt = draftPrompt({
+      owner: { email: "olive@acme.test", name: "Olive Owner" },
+      instructions: "",
+      examples: [],
+      thread: [
+        ...thread,
+        {
+          at: new Date("2026-10-20T09:00:00.000Z"),
+          from: "Olive Owner",
+          fromOwner: true,
+          text: "Signed, see attached.",
+        },
+      ],
+      today: new Date("2026-10-23T09:00:00.000Z"),
+      timeZone: "Europe/London",
+    });
+    expect(prompt.user).toContain(
+      "Olive Owner sent the latest email and has had no answer. Write Olive Owner's short follow-up to Maya 'M' Chen asking for a reply to it."
+    );
+  });
+
   test("renders the per-email part in order: instructions, style-only examples, cleaned thread, task", () => {
     const prompt = draftPrompt({
       owner: { email: "olive@acme.test", name: "Olive Owner" },

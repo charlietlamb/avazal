@@ -20,7 +20,7 @@ export type DraftRequest =
 
 export type DraftView =
   | { readonly kind: "none" }
-  | { readonly kind: "write" }
+  | { readonly kind: "write"; readonly followUp: boolean }
   | { readonly kind: "writing" }
   | { readonly kind: "slow" }
   | { readonly kind: "failed" }
@@ -51,6 +51,16 @@ const requestView = (request: DraftRequest, now: Date): DraftView => {
     : { kind: "slow" };
 };
 
+const ownerSentLast = (detail: ThreadDetail) =>
+  detail.messages.at(-1)?.fromOwner === true;
+
+const idleView = (detail: ThreadDetail, offerWrite: boolean): DraftView => {
+  if (ownerSentLast(detail)) {
+    return { kind: "write", followUp: true };
+  }
+  return offerWrite ? { kind: "write", followUp: false } : { kind: "none" };
+};
+
 export const draftView = (
   detail: ThreadDetail,
   request: DraftRequest | undefined,
@@ -62,7 +72,7 @@ export const draftView = (
   }
   const offerWrite = detail.thread.tab === "needs_reply";
   if (draft === null) {
-    return offerWrite ? { kind: "write" } : { kind: "none" };
+    return idleView(detail, offerWrite);
   }
   if (draft.sending !== undefined) {
     return { kind: "none" };
@@ -81,9 +91,9 @@ export const draftView = (
     case "Failed":
       return { kind: "failed" };
     case "Discarded":
-      return offerWrite ? { kind: "write" } : { kind: "none" };
+      return idleView(detail, offerWrite);
     default:
-      return { kind: "none" };
+      return idleView(detail, false);
   }
 };
 

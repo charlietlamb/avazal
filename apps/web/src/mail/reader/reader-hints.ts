@@ -19,6 +19,7 @@ export type ReaderMode =
       readonly kind: "thread";
       readonly composing: boolean;
       readonly draft: DraftState;
+      readonly followUp: boolean;
       readonly inDrafts: boolean;
       readonly tab: Tab;
     }
@@ -71,7 +72,7 @@ const threadHints = (
     };
   }
   if (mode.draft === "none") {
-    return browsing(noDraft(mode.tab));
+    return browsing(mode.followUp ? [DONE, REPLY] : noDraft(mode.tab));
   }
   const last = mode.inDrafts ? DISCARD : DONE;
   return browsing(
