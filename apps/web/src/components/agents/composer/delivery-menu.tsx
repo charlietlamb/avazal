@@ -22,14 +22,13 @@ export function DeliveryMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Delivery"
+        aria-label={`Delivery: ${DELIVERY_LABEL[value].name}`}
         className={cn(
-          "flex h-6 items-center gap-1 rounded-sm px-1.5 font-medium text-ink-muted text-xs outline-none hover:bg-chip hover:text-ink data-popup-open:bg-chip data-popup-open:text-ink",
+          "flex h-6 w-5.5 items-center justify-center rounded-r-sm outline-none hover:bg-primary-foreground/8 data-popup-open:bg-primary-foreground/12",
           FOCUS_RING
         )}
       >
-        {DELIVERY_LABEL[value].name}
-        <CaretDownIcon aria-hidden="true" className="size-2.5" />
+        <CaretDownIcon aria-hidden="true" className="size-2.5" weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" side="top">
         {options.map((option) => (

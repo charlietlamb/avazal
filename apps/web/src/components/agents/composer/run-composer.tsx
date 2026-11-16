@@ -2,11 +2,11 @@ import { deliveriesOf, HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { isFinal, type RunState } from "@avazal/schema/agents/runs/events";
 import type { Delivery } from "@avazal/schema/agents/runs/harness";
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import { Kbd } from "@avazal/ui/components/kbd";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { ArrowUpIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
-import { composerPlaceholder } from "@/agents/run-format";
+import { composerPlaceholder, DELIVERY_LABEL } from "@/agents/run-format";
 import { useRunActions } from "@/agents/use-run-actions";
 import { DeliveryMenu } from "@/components/agents/composer/delivery-menu";
 import {
@@ -67,35 +67,58 @@ export function RunComposer({
             />
           )}
         </form.Field>
-        <div className="flex h-9 items-center justify-end gap-1 px-1.5">
-          <form.Field name="delivery">
-            {(field) => (
-              <DeliveryMenu
-                onChange={field.handleChange}
-                options={options}
-                value={field.state.value}
-              />
-            )}
-          </form.Field>
+        <div className="flex h-9 items-center justify-end px-1.5">
           <form.Subscribe
-            selector={(state) => state.values.text.trim() !== "" && !ended}
+            selector={(state) => ({
+              delivery: state.values.delivery,
+              ready: state.values.text.trim() !== "" && !ended,
+            })}
           >
-            {(ready) => (
-              <button
-                aria-keyshortcuts="Enter"
-                aria-label="Send"
+            {({ delivery, ready }) => (
+              <span
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-sm outline-none transition-colors",
-                  FOCUS_RING,
+                  "flex h-6 shrink-0 items-center rounded-sm transition-colors duration-150",
                   ready
                     ? "bg-brand text-primary-foreground"
                     : "bg-disabled text-disabled-foreground"
                 )}
-                disabled={!ready}
-                type="submit"
               >
-                <ArrowUpIcon className="size-3" weight="bold" />
-              </button>
+                <button
+                  aria-keyshortcuts="Enter"
+                  className={cn(
+                    "group/button flex h-6 items-center gap-1.5 px-2 font-medium text-xs outline-none disabled:cursor-default",
+                    options.length > 1 ? "rounded-l-sm" : "rounded-sm",
+                    FOCUS_RING
+                  )}
+                  disabled={!ready}
+                  type="submit"
+                >
+                  {DELIVERY_LABEL[delivery].name}
+                  <Kbd aria-hidden variant="brand-tile">
+                    ↵
+                  </Kbd>
+                </button>
+                {options.length > 1 ? (
+                  <>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "h-3 w-px shrink-0",
+                        ready ? "bg-brand-key" : "bg-border"
+                      )}
+                    />
+                    <form.Field name="delivery">
+                      {(field) => (
+                        <DeliveryMenu
+                          onChange={field.handleChange}
+                          options={options}
+                          value={field.state.value}
+                        />
+                      )}
+                    </form.Field>
+                  </>
+                ) : null}
+              </span>
             )}
           </form.Subscribe>
         </div>
