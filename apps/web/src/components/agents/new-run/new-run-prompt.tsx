@@ -1,56 +1,75 @@
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { pickerKeyDown } from "@/agents/composer/picker-keys";
 import { runPrompt } from "@/agents/run-prompt";
-import type { NewRun, RunContext } from "@/agents/use-new-run";
-import {
-  PROMPT_CARD,
-  PROMPT_INPUT,
-} from "@/components/agents/composer/prompt-card";
+import { type RunContext, useNewRun } from "@/agents/use-new-run";
+import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
 import { NewRunQuote } from "@/components/agents/new-run/new-run-quote";
+import { NewRunReply } from "@/components/agents/new-run/new-run-reply";
 import { ComposerAgentSubmit } from "@/components/chat/composer/agent/composer-agent-submit";
 
 export function NewRunPrompt({
   context,
-  run,
+  onStarted,
 }: {
   readonly context: RunContext | undefined;
-  readonly run: NewRun;
+  readonly onStarted: (run: RunView) => void;
 }) {
-  const { agent, form, submit, submitting } = run;
+  const { agent, failure, form, submit, submitting } = useNewRun({
+    context,
+    onStarted,
+  });
   const quote = context?.quote ?? "";
   const filled = useStore(
     form.store,
     (state) => runPrompt(state.values.prompt, quote) !== ""
   );
   return (
-    <div className={PROMPT_CARD}>
+    <form
+      className="flex flex-col"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      {context === undefined ? null : <NewRunQuote context={context} />}
       <form.Field name="prompt">
         {(field) => (
           <textarea
             aria-label="Prompt"
-            className={cn(PROMPT_INPUT, "max-h-60 min-h-24")}
+            className={cn(PROMPT_INPUT, "max-h-80 min-h-20 px-4 pt-3.5")}
             id="prompt"
             onBlur={field.handleBlur}
             onChange={(event) => field.handleChange(event.target.value)}
             onKeyDown={pickerKeyDown(agent.binding, submit)}
             placeholder={
               context === undefined
-                ? "Tell the agent what to do…"
+                ? "Tell an agent what to do…"
                 : "What should the agent do with this?"
             }
             value={field.state.value}
           />
         )}
       </form.Field>
-      {context === undefined ? null : <NewRunQuote context={context} />}
-      <div className="flex h-9 items-center justify-end px-1.5">
+      {failure === null ? null : (
+        <p className="px-4 pt-2 text-destructive text-xs" role="alert">
+          Couldn't start the run. {failure}
+        </p>
+      )}
+      <div className="flex h-11 items-center gap-2 px-2.5">
+        <span className="min-w-0 flex-1">
+          {context?.source._tag === "ChatThread" ? (
+            <NewRunReply form={form} />
+          ) : null}
+        </span>
         <ComposerAgentSubmit
           agent={agent}
           onSubmit={submit}
           ready={filled && !submitting}
         />
       </div>
-    </div>
+    </form>
   );
 }

@@ -1,64 +1,17 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@avazal/ui/components/ui/dialog/dialog";
+import { PALETTE_PANEL, SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { isUsable } from "@/agents/agent-labels";
 import { credentialsQuery } from "@/agents/agents-queries";
-import { type RunContext, useNewRun } from "@/agents/use-new-run";
+import type { RunContext } from "@/agents/use-new-run";
+import { NewRunConnect } from "@/components/agents/new-run/new-run-connect";
 import { NewRunPrompt } from "@/components/agents/new-run/new-run-prompt";
-import { NewRunReply } from "@/components/agents/new-run/new-run-reply";
-
-function NewRunForm({
-  context,
-  onStarted,
-}: {
-  readonly context: RunContext | undefined;
-  readonly onStarted: (run: RunView) => void;
-}) {
-  const run = useNewRun({ context, onStarted });
-  return (
-    <form
-      className="flex flex-col gap-3"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        run.submit();
-      }}
-    >
-      <NewRunPrompt context={context} run={run} />
-      {context?.source._tag === "ChatThread" ? (
-        <NewRunReply form={run.form} />
-      ) : null}
-      {run.failure === null ? null : (
-        <DialogFrame.Failure
-          reason={run.failure}
-          title="Couldn't start the run"
-        />
-      )}
-    </form>
-  );
-}
-
-function ConnectFirst({ onClose }: { readonly onClose: () => void }) {
-  const navigate = useNavigate();
-  return (
-    <>
-      <DialogFrame.Note>
-        No coding agent is connected yet. Connect Devin, Capy or Claude, then
-        start the run.
-      </DialogFrame.Note>
-      <DialogFooter
-        label="Connect an agent"
-        onCancel={onClose}
-        onConfirm={() => {
-          onClose();
-          navigate({ to: "/settings/coding-agents" }).catch(() => undefined);
-        }}
-      />
-    </>
-  );
-}
 
 export function NewRunDialog({
   context,
@@ -73,26 +26,31 @@ export function NewRunDialog({
 }) {
   const query = useQuery(credentialsQuery());
   const connected = (query.data ?? []).some(isUsable);
-  const body =
-    query.isSuccess && !connected ? (
-      <ConnectFirst onClose={onClose} />
-    ) : (
-      <NewRunForm context={context} onStarted={onStarted} />
-    );
   return (
-    <DialogFrame
-      initialFocus={() => document.getElementById("prompt")}
-      onClose={onClose}
+    <Dialog
+      onOpenChange={(next) => {
+        if (!next) {
+          onClose();
+        }
+      }}
       open={open}
-      width="form"
     >
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>New run</DialogFrame.Title>
-        </DialogFrame.Heading>
-        <DialogFrame.Close />
-      </DialogFrame.Header>
-      {open ? body : null}
-    </DialogFrame>
+      <DialogContent
+        className={cn(
+          PALETTE_PANEL,
+          "flex w-150 flex-col p-0 sm:max-w-150",
+          SCRIM_BACKDROP
+        )}
+        initialFocus={() => document.getElementById("prompt")}
+        showCloseButton={false}
+      >
+        <DialogTitle className="sr-only">New run</DialogTitle>
+        {query.isSuccess && !connected ? (
+          <NewRunConnect onClose={onClose} />
+        ) : (
+          <NewRunPrompt context={context} onStarted={onStarted} />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

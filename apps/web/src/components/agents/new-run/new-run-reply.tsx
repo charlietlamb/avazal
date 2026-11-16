@@ -6,17 +6,17 @@ export function NewRunReply({ form }: { readonly form: NewRun["form"] }) {
     <form.Field name="bound">
       {(field) => (
         <label
-          className="flex items-center justify-end gap-2 text-ink-secondary text-xs"
+          className="flex w-fit items-center gap-2 px-1.5 text-ink-secondary text-xs"
           htmlFor={field.name}
           title="The agent posts updates and questions in the thread, and replies there reach it."
         >
-          Reply in thread
           <Switch
             checked={field.state.value}
             id={field.name}
             onCheckedChange={field.handleChange}
             size="sm"
           />
+          Reply in thread
         </label>
       )}
     </form.Field>
