@@ -4,7 +4,7 @@ import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { messagesQuery } from "@/chat/data/chat-queries";
+import { messagesQuery, repliesQuery } from "@/chat/data/chat-queries";
 import { validateChatSearch } from "@/chat/search/chat-search";
 import type { ChatSearchInput } from "@/chat/view/chat-view";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -31,6 +31,20 @@ const storedAround = (
     .then(
       (page) => page.messages.some((message) => message.id === messageId),
       () => false
+    );
+
+const threadRootOf = (
+  queryClient: QueryClient,
+  conversation: Conversation,
+  messageId: ExternalId
+) =>
+  queryClient
+    .fetchQuery(
+      repliesQuery(conversation.workspaceId, conversation.id, messageId)
+    )
+    .then(
+      (page) => page.root.thread?.rootId ?? messageId,
+      () => null
     );
 
 const PENDING_MS = 300;
@@ -84,25 +98,31 @@ export function useJumpToMessage() {
       unavailable(ref);
       return;
     }
-    const anchor = threadId ?? messageId;
+    const linked = threadId ?? messageId;
+    const located = async () => {
+      const root = await threadRootOf(queryClient, conversation, linked);
+      return root !== null &&
+        (await storedAround(queryClient, conversation, root))
+        ? root
+        : null;
+    };
     const reachable = async () =>
-      (await storedAround(queryClient, conversation, anchor)) ||
-      ((await importLinkedMessage(conversation, anchor)) &&
-        (await storedAround(queryClient, conversation, anchor)));
+      (await located()) ??
+      ((await importLinkedMessage(conversation, linked)) ? located() : null);
     const pending = setTimeout(
       () => showTodoToast({ id: "todo:message", title: "Opening message…" }),
       PENDING_MS
     );
     reachable()
-      .then((stored) => {
+      .then((anchor) => {
         clearTimeout(pending);
-        if (stored) {
+        if (anchor !== null) {
           panelToasts.dismiss("todo:message");
           open(
             {
               conversation: conversation.id,
               message: anchor,
-              ...(threadId === null ? {} : { thread: threadId }),
+              ...(anchor === messageId ? {} : { thread: anchor }),
             },
             newTab,
             onLeave
