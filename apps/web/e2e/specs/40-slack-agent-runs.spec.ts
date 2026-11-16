@@ -14,7 +14,7 @@ const AGENT_NAME = "Scripted";
 const SESSION_URL = "https://agents.avazal.test/runs";
 const LINK_TIMEOUT_MS = 60_000;
 const SHOTS = process.env.E2E_SHOTS_DIR;
-const EARLY_STATE = /Running|Queued|Ready for review/;
+const EARLY_STATE = /Running|Queued|Idle/;
 const CHAT_URL = /\/chat\?.*conversation=/;
 const SCRIPTED_ANSWER = "Everything checks out.";
 const CLAUDE_ID = "U0CLAUDE";
@@ -119,7 +119,7 @@ test("an @mention the agent answers in Slack shows its run under the message and
   await expect(pane.getByText(SCRIPTED_ANSWER).first()).toBeVisible({
     timeout: LINK_TIMEOUT_MS,
   });
-  await expect(card).toContainText("Ready for review", {
+  await expect(card).toContainText("Idle", {
     timeout: LINK_TIMEOUT_MS,
   });
   await shot(page, "3-run-beside-chat");
@@ -216,7 +216,7 @@ test("a keyless agent's Slack thread is mirrored and follow-ups go back to Slack
   const card = runCard(row);
   await expect(card).toHaveCount(1, { timeout: LINK_TIMEOUT_MS });
   await expect(card).toContainText("Claude");
-  await expect(card).toContainText("Ready for review", {
+  await expect(card).toContainText("Idle", {
     timeout: LINK_TIMEOUT_MS,
   });
   await shot(page, "7-mirrored-run-card");

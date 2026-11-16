@@ -118,8 +118,26 @@ describe("capy decoder, on unusual frames", () => {
     );
     expect(Array.isArray(steps) && steps.map(({ event }) => event)).toEqual([
       { _tag: "StepStarted", stepId: "c1", kind: "run", title: "bash" },
-      { _tag: "StepFinished", stepId: "c1", outcome: "ok" },
+      { _tag: "StepFinished", stepId: "c1", outcome: "ok", title: "bash" },
     ]);
+  });
+
+  test("a blank live summary falls back to the tool and the committed entry names it", () => {
+    const live = decode(
+      "tool_call",
+      '{"callId":"c2","name":"bash","text":" "}'
+    );
+    const committed = decode(
+      "transcript",
+      '{"id":"c2","source":"tool","tool":"bash","text":"Listing open PRs"}'
+    );
+    expect(Array.isArray(live) && live[0]?.event).toMatchObject({
+      title: "bash",
+    });
+    expect(Array.isArray(committed) && committed[1]?.event).toMatchObject({
+      _tag: "StepFinished",
+      title: "Listing open PRs",
+    });
   });
 
   test.each([

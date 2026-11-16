@@ -63,8 +63,8 @@ export const STATE_LABEL: Readonly<Record<RunState, string>> = {
   queued: "Starting",
   working: "Running",
   needs_input: "Needs you",
-  review: "Ready for review",
-  done: "Done",
+  review: "Idle",
+  done: "Archived",
   failed: "Failed",
   cancelled: "Cancelled",
 };

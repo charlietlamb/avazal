@@ -181,7 +181,7 @@ describe("fold", () => {
       { _tag: "Asked", questionId: "q1", text: "Ship it?", options: [] },
       { _tag: "StateChanged", state: "done" },
     ]);
-    expect(summaryLine(transcript)).toBe("Done");
+    expect(summaryLine(transcript)).toBe("Archived");
   });
 
   test("a step started twice stays one step", () => {

@@ -39,6 +39,9 @@ const decodeAssistant = json(AssistantFrame);
 const decodeToolCall = json(ToolCallFrame);
 const decodeError = json(ErrorFrame);
 
+const stepTitle = (text: string | undefined, tool: string) =>
+  text?.trim() || tool;
+
 const framed = (
   event: Framed["event"],
   key: string | null,
@@ -65,18 +68,14 @@ const fromTranscript = (
   if (entry.source === "tool") {
     const tool = entry.tool ?? "tool";
     const stepId = entry.callId ?? entry.id;
+    const title = stepTitle(entry.text, tool);
     return [
       framed(
-        {
-          _tag: "StepStarted",
-          stepId,
-          kind: stepKind(tool),
-          title: entry.text ?? tool,
-        },
+        { _tag: "StepStarted", stepId, kind: stepKind(tool), title },
         `s:${stepId}`
       ),
       framed(
-        { _tag: "StepFinished", stepId, outcome: "ok" },
+        { _tag: "StepFinished", stepId, outcome: "ok", title },
         `f:${stepId}`,
         cursor
       ),
@@ -123,7 +122,7 @@ export const capyDecoder = () => {
                 _tag: "StepStarted",
                 stepId: callId,
                 kind: stepKind(name),
-                title: text,
+                title: stepTitle(text, name),
               },
               `s:${callId}`
             ),

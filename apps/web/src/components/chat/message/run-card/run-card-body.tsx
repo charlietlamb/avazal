@@ -7,7 +7,7 @@ import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 import { cn } from "@avazal/ui/lib/utils";
 import { RunStepRow } from "@/components/chat/message/run-card/run-step-row";
 
-const BODY = "box-content pt-0.5 pr-2.5 pb-2.5 pl-8.5";
+const BODY = "box-content pt-0.5 pr-3 pb-2.5 pl-8";
 const LIVE_HEIGHT = "h-15";
 const STEPS_BESIDE_ACTIVITY = -2;
 

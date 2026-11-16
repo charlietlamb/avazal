@@ -27,9 +27,6 @@ function Hints({ agent }: { readonly agent: ComposerAgentValue }) {
   }
   return (
     <>
-      <span className="min-w-0 truncate text-ink-subtle text-xs">
-        Agent mode · posts as you
-      </span>
       <AgentKey keys="⇥">message</AgentKey>
       <AgentKey keys="⇧⇥">agent</AgentKey>
     </>

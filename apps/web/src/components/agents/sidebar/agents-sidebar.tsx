@@ -53,7 +53,7 @@ export function AgentsSidebar({
         <AgentsNav canStart={canStart} onNewRun={onNewRun} toFix={toFix} />
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
           {sections.map((section) =>
-            section.id === "done" ? (
+            section.id === "archived" ? (
               <CollapsedRunSection
                 key={section.id}
                 onSelect={onSelect}
