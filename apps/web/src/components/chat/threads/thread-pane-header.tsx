@@ -43,14 +43,16 @@ export function ThreadPaneHeader({
       >
         Thread
       </HeaderBar.Title>
-      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-ink-subtle text-label">
+      <span className="flex min-w-0 flex-1 items-center gap-1 text-ink-faint text-message tracking-control">
         in
-        <ConversationIcon
-          className="size-3 shrink-0 text-ink-faint"
-          conversation={conversation}
-        />
-        <span className="truncate font-medium text-ink-faint">
-          {conversationTitle(conversation, members)}
+        <span className="flex min-w-0 items-center gap-0.5 text-ink-subtle">
+          <ConversationIcon
+            className="size-3.5 shrink-0"
+            conversation={conversation}
+          />
+          <span className="truncate font-medium">
+            {conversationTitle(conversation, members)}
+          </span>
         </span>
       </span>
       {loading ? null : (
