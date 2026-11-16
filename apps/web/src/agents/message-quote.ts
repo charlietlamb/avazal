@@ -69,3 +69,18 @@ export const messageQuote = (message: ChatMessage) =>
   ]
     .filter((part) => part !== null && part.trim() !== "")
     .join("\n\n");
+
+export const threadQuote = (
+  messages: readonly ChatMessage[],
+  nameOf: (message: ChatMessage) => string
+) => {
+  const live = messages.filter((message) => message.deletedAt === null);
+  if (live.length <= 1) {
+    return live[0] === undefined ? "" : messageQuote(live[0]);
+  }
+  return live
+    .map((message) => ({ message, quote: messageQuote(message) }))
+    .filter(({ quote }) => quote.trim() !== "")
+    .map(({ message, quote }) => `${nameOf(message)}:\n${quote}`)
+    .join("\n\n");
+};
