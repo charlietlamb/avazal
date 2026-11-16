@@ -11,7 +11,11 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadFollowButton } from "@/components/chat/threads/thread-follow-button";
 import { ThreadSourceMark } from "@/components/chat/threads/thread-source-mark";
 import { CloseIcon } from "@/components/icons/app-icons";
-import { PANE_BAR, PaneControls, PaneNav } from "@/panes/frame/pane-header";
+import {
+  PANE_BAR_COMPACT,
+  PaneControls,
+  PaneNav,
+} from "@/panes/frame/pane-header";
 import { usePaneHeaderClaim, usePaneId } from "@/panes/pane-context";
 
 export function ThreadPaneHeader({
@@ -27,13 +31,16 @@ export function ThreadPaneHeader({
   const paneId = usePaneHeaderClaim(usePaneId() !== null);
   return (
     <SidePane.Header
-      className={cn("pl-2.5", paneId !== null && PANE_BAR)}
+      className={cn("pl-2.5", paneId !== null && PANE_BAR_COMPACT)}
       data-pane-drag={paneId ?? undefined}
       size="pane"
     >
       {paneId === null ? null : <PaneNav />}
       <ThreadSourceMark root={root} />
-      <HeaderBar.Title data-pane-title={paneId === null ? undefined : ""}>
+      <HeaderBar.Title
+        className="text-message tracking-control"
+        data-pane-title={paneId === null ? undefined : ""}
+      >
         Thread
       </HeaderBar.Title>
       <span className="flex min-w-0 flex-1 items-center gap-1.5 text-ink-subtle text-label">

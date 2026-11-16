@@ -500,6 +500,12 @@ test("a thread opens beside the channel it came from and stays where it is dragg
   expect(await right(thread)).toBeLessThanOrEqual(
     ((await eng.boundingBox())?.x ?? 0) + 1
   );
+  const headerBox = (card: Locator) =>
+    card.locator("[data-pane-drag]").first().boundingBox();
+  const threadHeader = await headerBox(thread);
+  const channelHeader = await headerBox(mainCard(page));
+  expect(threadHeader?.height).toBe(channelHeader?.height);
+  expect(threadHeader?.y).toBe(channelHeader?.y);
   await page.screenshot({ path: test.info().outputPath("thread-beside.png") });
 
   const engBox = await eng.boundingBox();
