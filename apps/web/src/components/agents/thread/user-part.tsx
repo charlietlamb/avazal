@@ -4,6 +4,7 @@ import type { UserPart as User } from "@avazal/schema/agents/runs/transcript";
 import { sourceLabel } from "@/agents/agent-labels";
 import { viaLabel } from "@/agents/run-format";
 import type { UserRole } from "@/agents/thread-roles";
+import { UserImages } from "@/components/agents/thread/user-images";
 
 const captionOf = (part: User, role: UserRole, run: RunView) => {
   if (role === "prompt") {
@@ -39,6 +40,7 @@ export function UserPart({
   const caption = captionOf(part, role, run);
   return (
     <div className="flex flex-col items-end gap-1">
+      {part.images.length === 0 ? null : <UserImages images={part.images} />}
       <p className="max-w-4/5 whitespace-pre-wrap break-words rounded-lg bg-chip px-3 py-2 text-ink-body text-label leading-5">
         {part.text}
       </p>

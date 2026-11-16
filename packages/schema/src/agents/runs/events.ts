@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { Delivery } from "./harness";
 import { AgentRunId } from "./ids";
+import { RunImage } from "./image";
 
 export const RunState = Schema.Literal(
   "queued",
@@ -92,6 +93,7 @@ export const UserMessage = Schema.TaggedStruct("UserMessage", {
   by: Schema.String,
   via: MessageVia,
   delivery: Schema.optional(Delivery),
+  images: Schema.optional(Schema.Array(RunImage)),
 });
 
 export const StateChanged = Schema.TaggedStruct("StateChanged", {

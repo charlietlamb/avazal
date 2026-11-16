@@ -1,4 +1,4 @@
-import type { RunImage } from "@avazal/schema/agents/runs/run";
+import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { Either, Encoding } from "effect";
 
 export const imageBytes = (image: RunImage) =>

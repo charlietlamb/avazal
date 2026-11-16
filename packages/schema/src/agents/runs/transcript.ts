@@ -7,6 +7,7 @@ import type {
   StepOutcome,
 } from "./events";
 import type { Delivery } from "./harness";
+import type { RunImage } from "./image";
 
 export interface Step {
   readonly detail: string | null;
@@ -24,6 +25,7 @@ export interface UserPart {
   readonly by: string;
   readonly delivery: Delivery | null;
   readonly id: string;
+  readonly images: readonly RunImage[];
   readonly text: string;
   readonly via: MessageVia;
 }

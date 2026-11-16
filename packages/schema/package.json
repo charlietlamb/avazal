@@ -14,6 +14,7 @@
     "./agents/runs/transcript": "./src/agents/runs/transcript.ts",
     "./agents/runs/runs-api": "./src/agents/runs/runs-api.ts",
     "./agents/runs/run": "./src/agents/runs/run.ts",
+    "./agents/runs/image": "./src/agents/runs/image.ts",
     "./agents/runs/ids": "./src/agents/runs/ids.ts",
     "./agents/runs/harness": "./src/agents/runs/harness.ts",
     "./agents/runs/fold": "./src/agents/runs/fold.ts",

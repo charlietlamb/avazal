@@ -1,4 +1,4 @@
-import type { RunImage } from "@avazal/schema/agents/runs/run";
+import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Stream } from "effect";
 import type { Framed, Harness, HarnessClient, Requester } from "../harness";
@@ -8,6 +8,7 @@ import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
 import { capyDecoder } from "./capy-events";
 import {
+  CapyMessages,
   CapyProjects,
   CapyThread,
   CapyThreadPage,
@@ -179,12 +180,18 @@ const capyClient = (
         );
       }
       if (files.length > 0) {
+        const opening = yield* api.json(
+          HttpClientRequest.get(`${threadPath(thread.id)}/messages`).pipe(
+            HttpClientRequest.setUrlParam("limit", "1")
+          ),
+          CapyMessages
+        );
         yield* api.send(
           HttpClientRequest.post(`${threadPath(thread.id)}/message`).pipe(
             HttpClientRequest.bodyUnsafeJson({
-              text: "Images attached to the request above.",
+              text: input.prompt,
               files,
-              delivery: "steer",
+              editOf: opening.items.find((item) => item.source === "user")?.id,
             })
           )
         );

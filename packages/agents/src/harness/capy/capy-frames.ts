@@ -80,6 +80,12 @@ export const CapyUsers = Schema.Struct({
   ),
 });
 
+export const CapyMessages = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({ id: Schema.String, source: Schema.String })
+  ),
+});
+
 export const CapyUploads = Schema.Struct({
   targets: Schema.Array(
     Schema.Struct({ fileId: Schema.String, url: Schema.String })
