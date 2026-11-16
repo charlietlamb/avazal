@@ -15,13 +15,13 @@ Decisions the boards carry:
 | Part | Value |
 |---|---|
 | Footer, message mode | 12 / 16 `ink-subtle`, "⇥ agent mode" on the right |
-| Footer, agent mode | "Agent mode · posts as you" on the left, "⇥ message" and "⇧⇥ agent" on the right |
+| Footer, agent mode | "⇥ message" and "⇧⇥ agent" on the right, nothing else (Paper "Agents · composer + run preview v3", 1 · A) |
 | Key cap | 16px tall, 4px sides, 3px radius, 10 / 16 mono |
 | Agent pill | 24px tall, 4px radius, `selected` fill, 1px inset `border` ring |
 | Pill, agent half | 14px mark, 12 / 16 medium name, caret, 5px gap |
 | Pill, hairline | 1 × 12px `border` |
 | Pill, Start half | "Start" 12 / 16 semibold, then "↵" in mono `ink-subtle` |
-| Project chip (G 7) | Left of the pill, 24px, 4px radius, 6px sides: folder icon, project in mono `2xs`, caret. A click opens the "<agent> projects" list above it; the choice is kept per agent. One project shows the chip without a caret. Settings live here, never as `project=` text in the prompt |
+| Project chip (G 7) | Left of the pill, 24px, 4px radius, 6px sides: the project as plain 12px `ink-muted` text and a caret, no icon, no mono; fill only on hover or while its list is open. A click opens the "<agent> projects" list above it; the choice is kept per agent. One project shows the chip without a caret. Settings live here, never as `project=` text in the prompt |
 | Motion | Pill fades in over 150ms; reduced motion shows it at once |
 
 ## Agent list (G 3, index 155)
@@ -42,11 +42,13 @@ Under the prompt, in the channel and on the thread root.
 | Part | Value |
 |---|---|
 | Card | Up to 576px wide, 6px radius, `fill-card`, 1px inset `border` ring, 8px above |
-| Header | 36px, 10px sides, 8px gap: mark, name (`label` semibold), repo in mono `2xs` `ink-subtle`, status and elapsed time on the right |
+| Header | 36px, 12px sides, 6px gap: mark, name (medium `ink-secondary`), repo in `ink-subtle`, status and elapsed time on the right. Shared by live and settled cards |
+| Slack | One reply, posted once and never edited: "<agent> thread started in Avazal", linking to the prompt message in Avazal (v3 · 3) |
+| Steps | Every step is named: the agent's summary, else the tool name; the committed transcript entry replaces a blank live title |
 | Live body | 60px reserved: the last steps, each 16px with 6px gaps, then a shimmering activity line (Starting…, Thinking…, or the text being written) whenever no step is running; or, while the run needs you, the open question in medium `ink`, three lines at most |
 | Starting | The card appears the moment the prompt is sent, before the server answers: status "Starting" with the elapsed time and a disabled Open run |
 | Footer | 32px, top `border`: Stop, Open run |
-| Settled (H · chosen B + C) | Once a run finishes, fails or is cancelled the header and footer go. 12px top, 14px left, 10px gap: the result (or failure reason) as the headline in medium `sm` `ink`, two lines at most; the pull request, when there is one, as a 38px row (state-tinted icon, title, mono number, Review as the one bright button); then a 22px meta line: mark, name, repo, status and elapsed time on the right. The whole card opens the run (hover lifts the fill and ring; one focus ring around the card); the PR row stays its own link |
+| Settled (v3 · 2 · A, reply-shaped) | Once a run settles the footer goes and the header stays as on the live card (mark, name, repo, status and elapsed time on the right), so nothing jumps. Under it, 12px sides: the result (or failure reason) in regular `sm` `ink-body`, two lines at most; the pull request, when there is one, as a 38px row (state-tinted icon, title, mono number, Review as the one bright button). States use the agent's own words: Idle, Needs you, Failed, Archived. The whole card opens the run (hover lifts the fill and ring; one focus ring around the card); the PR row stays its own link |
 | Needs you (G 6) | The footer leads with up to three answers as soft buttons, numbered 1–3; Open run drops to ghost. Answering shows Thinking… at once; the first answer, here or in the run, wins |
 | Notification | When a run you started needs you, finishes or fails, one notification (native, else in-app) titled "<agent> needs you / finished / failed" with the run title. Skipped while you are looking at its thread; opens the run |
 | Couldn't start | The same card position: "Couldn't start", the reason and Retry, which uses the same draft |

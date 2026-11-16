@@ -16,11 +16,13 @@ test("groups runs by state in board order, newest first, dropping empty sections
     run("arun_b", "working", 2),
     run("arun_c", "queued", 5),
     run("arun_d", "needs_input", 3),
+    run("arun_e", "review", 4),
   ]);
   expect(sections.map((section) => section.id)).toEqual([
     "needs",
     "running",
-    "done",
+    "idle",
+    "archived",
   ]);
   expect(sections[1]?.runs.map((r) => String(r.id))).toEqual([
     "arun_c",

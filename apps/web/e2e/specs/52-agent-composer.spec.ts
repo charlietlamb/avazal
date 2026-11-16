@@ -53,7 +53,7 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await box.press("Tab");
   const submit = page.locator("[data-agent-submit]");
   await expect(submit).toContainText("Scripted");
-  await expect(page.getByText("posts as you")).toBeVisible();
+  await expect(page.getByText("posts as you")).toHaveCount(0);
   expect((await frame.boundingBox())?.height).toBe(height);
   await shot(page, "1-agent-mode");
 

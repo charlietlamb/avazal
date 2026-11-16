@@ -152,11 +152,12 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
         ...step,
         output: tail(step.output + chunk),
       })),
-    StepFinished: ({ stepId, outcome, summary }) =>
+    StepFinished: ({ stepId, outcome, summary, title }) =>
       updateStep(parts, stepId, (step) => ({
         ...step,
         outcome,
         summary: summary ?? step.summary,
+        title: title ?? step.title,
       })),
     Asked: ({ questionId, text, options }) =>
       append(

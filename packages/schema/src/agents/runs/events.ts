@@ -71,6 +71,7 @@ export const StepFinished = Schema.TaggedStruct("StepFinished", {
   stepId: Schema.String,
   outcome: StepOutcome,
   summary: Schema.optional(Schema.String),
+  title: Schema.optional(Schema.String),
 });
 
 export const Asked = Schema.TaggedStruct("Asked", {

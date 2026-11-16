@@ -6,13 +6,11 @@ import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
 import { picturePath } from "@avazal/schema/agents/identity";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { AgentRejected } from "@avazal/schema/agents/runs/errors";
-import { isFinal } from "@avazal/schema/agents/runs/events";
-import { foldAll } from "@avazal/schema/agents/runs/fold";
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import { runCard } from "@avazal/schema/agents/runs/run-card";
-import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
+import { runStarted } from "@avazal/schema/agents/runs/run-card";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { type Agent, AgentId } from "@avazal/schema/principal";
+import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { Effect, Layer, Option, Schema } from "effect";
 
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
@@ -47,29 +45,20 @@ export const RunSlackLive = Layer.effect(
     const store = yield* RunStore;
     const writes = yield* ChatWrites;
     const { url } = yield* AuthConfig;
-    const rendered = new Map<string, string>();
+    const synced = new Set<string>();
     const posting = yield* Effect.makeSemaphore(1);
 
     const sync = Effect.fn("RunSlack.sync")(function* (row: RunRow) {
       const run = viewOf(row);
       const source = run.source;
-      if (!run.bound || source._tag !== "ChatThread") {
+      if (!run.bound || source._tag !== "ChatThread" || synced.has(run.id)) {
         return;
       }
-      const transcript = foldAll(
-        emptyTranscript,
-        yield* store.events(row.organizationId, row.id, 0)
+      const content = runStarted(
+        run.harness,
+        new URL(objectUrl(source.conversationId, source.threadRootId, ""), url)
+          .href
       );
-      const content = runCard({
-        harness: run.harness,
-        runUrl: new URL(`/agents?run=${run.id}`, url).href,
-        target: run.target,
-        transcript,
-      });
-      const fingerprint = JSON.stringify(content);
-      if (rendered.get(run.id) === fingerprint) {
-        return;
-      }
       const requester = {
         organizationId: row.organizationId,
         userId: row.requesterUserId,
@@ -114,11 +103,7 @@ export const RunSlackLive = Layer.effect(
           );
         yield* store.reply(row.id, posted);
       }
-      if (isFinal(transcript.state)) {
-        rendered.delete(run.id);
-      } else {
-        rendered.set(run.id, fingerprint);
-      }
+      synced.add(run.id);
     });
 
     const refresh = (runId: string) =>
