@@ -48,6 +48,13 @@ Pending: primary reads "Deleting…" / "Working…" at 60%, both disabled, Esc a
 | Forward | 520px. `RecipientField` "To" with channels, private channels, people and group DMs; `MessageQuote`; Message field "Add a message, if you'd like"; note "Sends a link. Slack shows the preview."; primary "Forward message". |
 | New message | 520px. `RecipientField` "To" with people then User groups ("Adds 6 people"). Note under the field: "Opens your direct messages with Maya." or "This starts a new group DM. Up to 8 people besides you." (`MAX_RECIPIENTS`). Primary names who you'll message ("Message Maya, Daniel, Priya"). Nothing picked: disabled primary, `left` "Pick someone to message". |
 
+## Send to agent (Paper "Agents · orchestration", E2)
+
+| Element | Value |
+|---|---|
+| Message chip | `new-run-message.tsx`. 24px, sized to its content, `rounded-sm`, `alpha-4` fill with an inset `hairline` ring, 4px left and 8px right padding, 6px gaps. A 16px `rounded-tile` `ChatAvatar`, the first name in 12 / 16 medium `ink-menu`, the message's preview text in `ink-muted` (truncates first), attachments, a 1×12px `hairline` rule and the place (`#channel` or the DM name) in `ink-subtle`. |
+| Attachments | `messageMedia` (`agents/message-media.ts`): up to two 16px `rounded-tile` image thumbnails overlapping by 4px with a 1.5px `menu` ring; with no images, the first file's type icon and name; then the remaining count as "+5" in 11px medium tabular `ink-muted`. |
+
 ## Create channel and Browse (91, 92)
 
 | Element | Value |

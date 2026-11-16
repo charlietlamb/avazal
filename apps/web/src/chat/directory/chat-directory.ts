@@ -120,3 +120,14 @@ export const conversationWithId = (
 
 export const isChannel = (conversation: Conversation | undefined) =>
   conversation?.kind === "channel" || conversation?.kind === "private";
+
+export const conversationPlace = (
+  conversation: Conversation | undefined,
+  members: Members
+) => {
+  if (conversation === undefined) {
+    return "Chat";
+  }
+  const title = conversationTitle(conversation, members);
+  return isChannel(conversation) ? `#${title}` : title;
+};
