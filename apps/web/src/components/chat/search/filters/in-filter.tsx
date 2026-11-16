@@ -7,11 +7,9 @@ import {
 } from "@/chat/directory/chat-directory";
 import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
-import {
-  PickerFilter,
-  type PickerOption,
-} from "@/components/chat/search/filters/picker-filter";
+import { PickerFilter } from "@/components/chat/search/filters/picker-filter";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import type { PickerOption } from "@/components/pickers/picker-list";
 
 const byKindThenName =
   (title: (conversation: Conversation) => string) =>

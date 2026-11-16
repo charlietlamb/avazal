@@ -2,11 +2,9 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { memberSpeaker, membersById } from "@/chat/directory/chat-directory";
 import { usePeople } from "@/chat/directory/use-directory-data";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
-import {
-  PickerFilter,
-  type PickerOption,
-} from "@/components/chat/search/filters/picker-filter";
+import { PickerFilter } from "@/components/chat/search/filters/picker-filter";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import type { PickerOption } from "@/components/pickers/picker-list";
 
 export function FromFilter({
   onChange,
