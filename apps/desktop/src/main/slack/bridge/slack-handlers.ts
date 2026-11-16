@@ -1,4 +1,5 @@
 import { channelHandlers } from "./channel-handlers";
+import { connectHandlers } from "./connect-handlers";
 import { listHandlers } from "./list-handlers";
 import { messageHandlers } from "./message-handlers";
 import { personalHandlers } from "./personal-handlers";
@@ -9,4 +10,5 @@ export const slackHandlers: SlackHandlers = {
   ...listHandlers,
   ...messageHandlers,
   ...channelHandlers,
+  ...connectHandlers,
 };

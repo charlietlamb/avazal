@@ -18,6 +18,7 @@ export interface FakeWorkspace {
   readonly apps?: readonly Readonly<Record<string, unknown>>[];
   readonly canConvert?: boolean;
   readonly channelPrefs?: Readonly<Record<string, unknown>>;
+  readonly connectInvites?: readonly Readonly<Record<string, unknown>>[];
   readonly triggers?: readonly Readonly<Record<string, unknown>>[];
 }
 
@@ -30,6 +31,8 @@ export const workspaceMethods = (
   "aiApps.list": () => ok({ apps: workspace.apps ?? [] }),
   "workflows.triggers.list": () => ok({ triggers: workspace.triggers ?? [] }),
   "conversations.listPrefs": () => ok({ prefs: workspace.channelPrefs ?? {} }),
+  "connectInvites.list": () =>
+    ok({ connect_invites: workspace.connectInvites ?? [] }),
   "subscriptions.thread.mark": (params) =>
     params.thread_ts === undefined || params.ts === undefined
       ? slackError("invalid_arguments")

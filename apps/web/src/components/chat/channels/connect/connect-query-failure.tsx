@@ -10,12 +10,14 @@ export function ConnectQueryFailure({
   refreshing,
   onInstall,
   onRefresh,
+  title = "Slack Connect unavailable",
 }: {
   readonly error: unknown;
   readonly installing: boolean;
   readonly refreshing: boolean;
   readonly onInstall: () => void;
   readonly onRefresh: () => void;
+  readonly title?: string;
 }) {
   const recovery = connectRecovery(error);
   const needsBot =
@@ -24,7 +26,7 @@ export function ConnectQueryFailure({
     <>
       <DialogFrame.Failure
         reason={failureReason(error, "Slack")}
-        title="Slack Connect unavailable"
+        title={title}
       />
       {needsBot ? (
         <>

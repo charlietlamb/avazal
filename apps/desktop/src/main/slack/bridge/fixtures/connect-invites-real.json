@@ -1,0 +1,98 @@
+[
+  {
+    "direction": "outgoing",
+    "status": "sent",
+    "invite_type": "channel",
+    "id": "I0CHWFSK4CD",
+    "date_created": 1794820925,
+    "date_invalid": 1796030525,
+    "inviting_team": {
+      "id": "T0CB9435L4X",
+      "name": "Avazal",
+      "domain": "avazal"
+    },
+    "inviting_user": {
+      "id": "U0CBQ8M13UN",
+      "name": "charlielambdev",
+      "profile": {
+        "real_name": "Parity Tester",
+        "display_name": "Parity Tester",
+        "email": "charlielambdev@gmail.com"
+      }
+    },
+    "recipient_email": "charlielambdev+connect@gmail.com",
+    "invite": {
+      "id": "I0CHWFSK4CD",
+      "date_created": 1794820925,
+      "date_invalid": 1796030525,
+      "inviting_team": {
+        "id": "T0CB9435L4X",
+        "name": "Avazal",
+        "domain": "avazal"
+      }
+    },
+    "invite_payload": {
+      "invite_type": "channel",
+      "is_sponsored": false,
+      "is_external_limited": true,
+      "channel": {
+        "id": "C0CFUMSSMCG",
+        "is_im": false,
+        "is_private": false,
+        "name": "sbprobe-read-3656"
+      }
+    },
+    "channel": {
+      "id": "C0CFUMSSMCG",
+      "name": "sbprobe-read-3656"
+    }
+  },
+  {
+    "direction": "outgoing",
+    "status": "revoked",
+    "invite_type": "channel",
+    "id": "I0CHLD6F8AK",
+    "date_created": 1794820899,
+    "date_invalid": 1794820915,
+    "inviting_team": {
+      "id": "T0CB9435L4X",
+      "name": "Avazal",
+      "domain": "avazal"
+    },
+    "inviting_user": {
+      "id": "U0CBQ8M13UN",
+      "name": "charlielambdev",
+      "profile": {
+        "real_name": "Parity Tester",
+        "display_name": "Parity Tester",
+        "email": "charlielambdev@gmail.com"
+      }
+    },
+    "link": "https://join.slack.com/share/redacted",
+    "invite": {
+      "id": "I0CHLD6F8AK",
+      "date_created": 1794820899,
+      "date_invalid": 1794820915,
+      "inviting_team": {
+        "id": "T0CB9435L4X",
+        "name": "Avazal",
+        "domain": "avazal"
+      }
+    },
+    "invite_payload": {
+      "invite_type": "channel",
+      "is_sponsored": false,
+      "is_external_limited": false,
+      "channel": {
+        "id": "C0CFUMSSMCG",
+        "is_im": false,
+        "is_private": false,
+        "name": "sbprobe-read-3656"
+      }
+    },
+    "channel": {
+      "id": "C0CFUMSSMCG",
+      "name": "sbprobe-read-3656"
+    }
+  }
+]

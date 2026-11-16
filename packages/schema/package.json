@@ -46,6 +46,7 @@
     "./chat/api/write": "./src/chat/api/write.ts",
     "./chat/chat": "./src/chat/chat.ts",
     "./chat/connections/connect": "./src/chat/connections/connect.ts",
+    "./chat/connections/connect-invitation": "./src/chat/connections/connect-invitation.ts",
     "./chat/connections/connection-ref": "./src/chat/connections/connection-ref.ts",
     "./chat/connections/import-settings": "./src/chat/connections/import-settings.ts",
     "./chat/featured-workflows": "./src/chat/featured-workflows.ts",
