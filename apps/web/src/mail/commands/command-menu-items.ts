@@ -38,7 +38,6 @@ const MAIL_COMMANDS: readonly (readonly [CommandId, ActionIcon])[] = [
   ["go.updates", "view"],
   ["go.other", "view"],
   ["go.drafts", "view"],
-  ["go.scheduled", "view"],
 ];
 
 const commandItem =

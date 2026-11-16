@@ -231,7 +231,6 @@ describe("go-to sequences", () => {
     ["u", "go.updates"],
     ["o", "go.other"],
     ["d", "go.drafts"],
-    ["s", "go.scheduled"],
   ] as const)("g then %s resolves to %s", (key, expected) => {
     expect(command(key, LIST, "g")).toBe(expected);
   });

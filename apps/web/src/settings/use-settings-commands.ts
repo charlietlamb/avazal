@@ -2,7 +2,6 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { closeCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandId } from "@/mail/commands/keymap";
 import { type MailTarget, patchSearch } from "@/mail/state/mail-navigation";
-import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
 import { stepTab } from "@/tabs/bar/tab-list";
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 import { openTabs } from "@/tabs/store/tab-store";
@@ -13,7 +12,6 @@ const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
   "go.updates": { tab: "updates" },
   "go.other": { tab: "other" },
   "go.drafts": { folder: "drafts" },
-  "go.scheduled": SCHEDULED_VIEW,
 };
 
 export function useSettingsCommands(): (id: CommandId) => void {
