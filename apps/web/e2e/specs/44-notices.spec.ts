@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
 import {
   disconnectSlack,
@@ -13,6 +13,7 @@ import {
 const DM = "D0ALICEBOB";
 const SHOWN_WITHIN_MS = 5000;
 const STREAM_OPEN_MS = 1000;
+const REPLY_TITLE = / replied in #general$/;
 
 interface ShownWindow {
   __shown?: { readonly body: string; readonly title: string }[];
@@ -66,9 +67,7 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
-test("a Slack DM shows one browser notification while you are on Email", async ({
-  page,
-}) => {
+const recordNotifications = async (page: Page) => {
   await page.addInitScript(() => {
     const store = window as ShownWindow;
     store.__shown = [];
@@ -86,13 +85,46 @@ test("a Slack DM shows one browser notification while you are on Email", async (
   await page.goto("/");
   await expect(page.locator("[data-design=sidebar]")).toBeVisible();
   await page.waitForTimeout(STREAM_OPEN_MS);
+};
+
+const shownNotices = (page: Page) =>
+  page.evaluate(() => (window as ShownWindow).__shown ?? []);
+
+test("a Slack DM shows one browser notification while you are on Email", async ({
+  page,
+}) => {
+  await recordNotifications(page);
   const text = `notice check ${Date.now()}`;
   await slackControl("/post", { channel: DM, user: SLACK.bob, text });
-  const bodies = () =>
-    page.evaluate(() =>
-      ((window as ShownWindow).__shown ?? []).map((shown) => shown.body)
-    );
+  const bodies = async () =>
+    (await shownNotices(page)).map((shown) => shown.body);
   await expect.poll(bodies, { timeout: SHOWN_WITHIN_MS }).toContain(text);
   await page.waitForTimeout(STREAM_OPEN_MS);
   expect((await bodies()).filter((body) => body === text)).toHaveLength(1);
+});
+
+test("a Slack reply in a thread you started shows a browser notification", async ({
+  page,
+}) => {
+  await recordNotifications(page);
+  const tag = Date.now();
+  const root = await slackControl<{ readonly ts: string }>("/post", {
+    channel: SLACK.general,
+    user: SLACK.alice,
+    text: `thread root ${tag}`,
+  });
+  const text = `thread reply ${tag}`;
+  await slackControl("/post", {
+    channel: SLACK.general,
+    user: SLACK.bob,
+    text,
+    threadTs: root.ts,
+  });
+  await expect
+    .poll(
+      async () =>
+        (await shownNotices(page)).find((shown) => shown.body === text)?.title,
+      { timeout: SHOWN_WITHIN_MS }
+    )
+    .toMatch(REPLY_TITLE);
 });

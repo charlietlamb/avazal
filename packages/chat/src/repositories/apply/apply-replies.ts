@@ -1,9 +1,13 @@
-import { chatMessage } from "@avazal/db/schema";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { chatMessage, chatThreadState } from "@avazal/db/schema";
+import {
+  type ConversationId,
+  type ExternalId,
+  toExternalId,
+} from "@avazal/schema/chat/ids";
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { IncomingMessage } from "../../domain/changes";
-import type { ApplyContext } from "./apply-context";
+import { type ApplyContext, accountsOf } from "./apply-context";
 
 export interface NewReply {
   readonly conversationId: ConversationId;
@@ -39,6 +43,46 @@ export const rootOf = (message: IncomingMessage): ExternalId | null =>
     ? null
     : message.thread.rootId;
 
+const followThread = async (
+  context: ApplyContext,
+  conversationId: ConversationId,
+  rootId: ExternalId,
+  memberIds: readonly (string | null)[]
+) => {
+  const accountIds = [
+    ...new Set(
+      memberIds.flatMap((memberId) =>
+        memberId === null ? [] : accountsOf(context, toExternalId(memberId))
+      )
+    ),
+  ];
+  if (accountIds.length === 0) {
+    return;
+  }
+  await context.tx
+    .insert(chatThreadState)
+    .values(
+      accountIds.map((accountId) => ({
+        accountId,
+        conversationId,
+        rootMessageId: rootId,
+        organizationId: context.organizationId,
+        following: true,
+        lastReadMessageId: null,
+        source: "avazal" as const,
+      }))
+    )
+    .onConflictDoUpdate({
+      target: [
+        chatThreadState.accountId,
+        chatThreadState.conversationId,
+        chatThreadState.rootMessageId,
+      ],
+      set: { following: true },
+      setWhere: eq(chatThreadState.source, "avazal"),
+    });
+};
+
 export const countReplies = async (
   context: ApplyContext,
   replies: readonly NewReply[]
@@ -48,7 +92,7 @@ export const countReplies = async (
     if (rootId === null) {
       continue;
     }
-    await context.tx
+    const [root] = await context.tx
       .update(chatMessage)
       .set({
         replyCount: sql`greatest(${chatMessage.replyCount}, (${context.tx.select({ count: sql`count(*)::int` }).from(reply).where(storedReplies(written.conversationId, rootId))}))`,
@@ -62,7 +106,12 @@ export const countReplies = async (
           eq(chatMessage.conversationId, written.conversationId),
           eq(chatMessage.externalId, rootId)
         )
-      );
+      )
+      .returning({ authorId: chatMessage.authorExternalId });
+    await followThread(context, written.conversationId, rootId, [
+      replierOf(written.message),
+      root?.authorId ?? null,
+    ]);
     context.emit({
       _tag: "message.upserted",
       conversationId: written.conversationId,

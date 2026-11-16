@@ -362,8 +362,8 @@ export const setThreadState = async (
         set: {
           following: change.following,
           lastReadMessageId: sql`coalesce(excluded.last_read_message_id, ${chatThreadState.lastReadMessageId})`,
-          /* Source records who set the follow; a read alone keeps it, so Slack can still unfollow. */
-          source: sql`case when ${chatThreadState.following} = excluded.following then ${chatThreadState.source} else excluded.source end`,
+          /* Source records who set the follow; a read alone keeps it, and Slack claims every follow it confirms so it can still unfollow. */
+          source: sql`case when excluded.source = 'avazal' and ${chatThreadState.following} = excluded.following then ${chatThreadState.source} else excluded.source end`,
         },
       });
   }

@@ -97,6 +97,50 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
       }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "Slack claims a thread Avazal followed for you, so unfollowing in Slack sticks",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, memberId, workspaceId } =
+          yield* connectSlack("chat-follow-claim");
+        const general = conversationOf(SLACK.general);
+        const rootId = yield* rootIn(general);
+        const db = yield* Database;
+        const put = (threads: readonly unknown[]) =>
+          call(`/v1/chat/workspaces/${workspaceId}/followed-threads`, {
+            method: "PUT",
+            body: JSON.stringify({ memberId, threads }),
+          });
+        const thread = {
+          conversationId: SLACK.general,
+          rootId,
+          lastReadId: null,
+        };
+
+        yield* put([thread]);
+        yield* Effect.promise(() =>
+          db
+            .update(chatThreadState)
+            .set({ source: "avazal" })
+            .where(eq(chatThreadState.conversationId, general))
+        );
+        yield* put([thread]);
+        const claimed = yield* threadRows(general);
+        const cleared = yield* put([]);
+        const after = yield* threadRows(general);
+
+        expect({ claimed, cleared: cleared.body, after }).toEqual({
+          claimed: [
+            { rootId, following: true, lastRead: null, source: "provider" },
+          ],
+          cleared: { following: 0, unfollowed: 1, fetching: 0, skipped: 0 },
+          after: [
+            { rootId, following: false, lastRead: null, source: "provider" },
+          ],
+        });
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("counts a thread listed twice in one snapshot once", () =>
     Effect.gen(function* () {
       const { call, conversationOf, memberId, workspaceId } =
