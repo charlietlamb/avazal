@@ -225,6 +225,7 @@ export const RunControlLive = Layer.effect(
         .start({
           requestId: id,
           prompt: draft.prompt,
+          images: draft.images ?? [],
           title,
           targetId: draft.targetId,
           requester,

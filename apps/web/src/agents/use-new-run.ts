@@ -1,51 +1,22 @@
-import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
-import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import {
+  MAX_RUN_IMAGES,
+  type RunImage,
+  type RunView,
+} from "@avazal/schema/agents/runs/run";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { startRun } from "@/agents/agents-api";
 import { runKeys } from "@/agents/agents-queries";
 import { useAgentPicker } from "@/agents/composer/use-composer-agent";
-import { threadQuote } from "@/agents/message-quote";
+import { runImageOf } from "@/agents/run-image";
 import { runPrompt } from "@/agents/run-prompt";
-import { repliesQuery } from "@/chat/data/chat-queries";
-import { speakerOf } from "@/chat/directory/chat-directory";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { type RunContext, useRunContext } from "@/agents/use-run-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
-export interface RunContext {
-  readonly message: ChatMessage;
-  readonly replyInThread: boolean;
-  readonly source: RunSource;
-}
-
 const IGNORE = () => undefined;
-
-function useContextQuote(context: RunContext | undefined) {
-  const { members, workspaceId } = useChatDirectory();
-  const rootId = context?.message.thread?.rootId ?? null;
-  const thread = useQuery(
-    repliesQuery(
-      workspaceId,
-      rootId === null ? null : (context?.message.conversationId ?? null),
-      rootId
-    )
-  );
-  if (context === undefined) {
-    return { loading: false, quote: "" };
-  }
-  const messages = thread.isSuccess
-    ? [thread.data.root, ...thread.data.replies]
-    : [context.message];
-  return {
-    loading: rootId !== null && thread.isPending,
-    quote: threadQuote(
-      messages,
-      (message) => speakerOf(message.author, members).name
-    ),
-  };
-}
+const NO_IMAGES: readonly RunImage[] = [];
 
 export function useNewRun({
   context,
@@ -56,7 +27,7 @@ export function useNewRun({
 }) {
   const queryClient = useQueryClient();
   const agent = useAgentPicker({ agentFirst: true, steering: undefined });
-  const { loading, quote } = useContextQuote(context);
+  const thread = useRunContext(context);
   const mutation = useMutation({
     mutationFn: startRun,
     meta: INLINE_ERRORS,
@@ -68,18 +39,20 @@ export function useNewRun({
   const form = useAppForm({
     defaultValues: {
       bound: context?.replyInThread ?? false,
+      images: NO_IMAGES,
       prompt: "",
     },
     onSubmit: ({ value }) => {
       const pick = agent.state.selected?.pick;
-      const prompt = runPrompt(value.prompt, quote);
-      if (pick === undefined || prompt === "" || loading) {
+      const prompt = runPrompt(value.prompt, thread.quote);
+      if (pick === undefined || prompt === "" || thread.loading) {
         return;
       }
       return mutation
         .mutateAsync({
           ...pick,
           prompt,
+          images: [...value.images, ...thread.images].slice(0, MAX_RUN_IMAGES),
           source: context?.source ?? { _tag: "Direct" },
           bound: value.bound && context?.source._tag === "ChatThread",
         })
@@ -87,15 +60,27 @@ export function useNewRun({
     },
   });
   const submitting = useStore(form.store, (state) => state.isSubmitting);
+  const attach = (files: readonly File[]) => {
+    Promise.all(files.map((file) => runImageOf(file, file.name))).then(
+      (added) =>
+        form.setFieldValue("images", (images) =>
+          [...images, ...added.filter((image) => image !== null)].slice(
+            0,
+            MAX_RUN_IMAGES
+          )
+        )
+    );
+  };
   return {
     agent,
+    attach,
     failure: mutation.isError ? failureMessage(mutation.error) : null,
     form,
-    quote,
+    quote: thread.quote,
     submit: () => {
       form.handleSubmit().catch(IGNORE);
     },
-    submitting: submitting || loading,
+    submitting: submitting || thread.loading,
   };
 }
 

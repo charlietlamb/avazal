@@ -12,6 +12,7 @@ export const runKeys = {
   list: () => [...ALL, "list"] as const,
   detail: (id: AgentRunId) => [...ALL, id] as const,
   credentials: () => ["agent-credentials"] as const,
+  images: (fileIds: readonly string[]) => ["run-images", ...fileIds] as const,
 };
 
 export const runsQuery = () =>

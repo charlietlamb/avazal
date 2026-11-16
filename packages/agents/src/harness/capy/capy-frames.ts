@@ -79,3 +79,9 @@ export const CapyUsers = Schema.Struct({
     })
   ),
 });
+
+export const CapyUploads = Schema.Struct({
+  targets: Schema.Array(
+    Schema.Struct({ fileId: Schema.String, url: Schema.String })
+  ),
+});

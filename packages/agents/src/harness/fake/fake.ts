@@ -95,7 +95,11 @@ export const fakeHarness = (): Harness => {
     start: (input) =>
       Effect.sync(() => {
         const id = `fake_${input.requestId}`;
-        turns.set(id, [input.prompt]);
+        turns.set(id, [
+          input.images.length === 0
+            ? input.prompt
+            : `${input.prompt} with ${input.images.length} image`,
+        ]);
         return { id, url: null };
       }),
     find: (id) =>

@@ -86,7 +86,17 @@ const cursorClient = (api: VendorHttp): HarnessClient => {
         .json(
           HttpClientRequest.post("/agents").pipe(
             HttpClientRequest.bodyUnsafeJson({
-              prompt: { text: input.prompt },
+              prompt: {
+                text: input.prompt,
+                ...(input.images.length === 0
+                  ? {}
+                  : {
+                      images: input.images.map(({ data, mimeType }) => ({
+                        data,
+                        mimeType,
+                      })),
+                    }),
+              },
               name: input.title.slice(0, 100),
               repos: input.targetId === null ? [] : [{ url: input.targetId }],
               autoCreatePR: input.targetId !== null,
