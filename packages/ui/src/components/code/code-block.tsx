@@ -3,6 +3,11 @@ import { CodeText } from "@avazal/ui/components/code/code-text";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
+const PLAIN_LANGUAGES = new Set(["text", "txt", "plain", "plaintext"]);
+
+const isCode = (language: string | null) =>
+  language !== null && !PLAIN_LANGUAGES.has(language.toLowerCase());
+
 export function CodeBlock({
   children,
   className,
@@ -24,7 +29,7 @@ export function CodeBlock({
     >
       <CodeBlockHeader code={code} language={language} />
       <CodeText
-        className="code-lines px-3 py-2.5"
+        className={cn("px-3 py-2.5", isCode(language) && "code-lines")}
         code={code}
         language={language}
       >
