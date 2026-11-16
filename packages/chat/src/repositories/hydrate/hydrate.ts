@@ -29,6 +29,7 @@ import {
   loadFiles,
   loadFollowing,
   loadReactions,
+  loadReplyApps,
   loadRootPreviews,
 } from "./hydrate-loaders";
 
@@ -135,17 +136,24 @@ export const hydrateMessages = (
     if (rows.length === 0) {
       return [];
     }
-    const [{ opened, replyCounts }, reactions, files, following, rootPreviews] =
-      yield* Effect.all(
-        [
-          openWithShareReplyCounts(db, sealed, rows),
-          Effect.promise(() => loadReactions(db, rows)),
-          loadFiles(db, sealed, rows),
-          Effect.promise(() => loadFollowing(db, accountId, rows)),
-          loadRootPreviews(db, sealed, rows),
-        ],
-        { concurrency: "unbounded" }
-      );
+    const [
+      { opened, replyCounts },
+      reactions,
+      files,
+      following,
+      rootPreviews,
+      replyApps,
+    ] = yield* Effect.all(
+      [
+        openWithShareReplyCounts(db, sealed, rows),
+        Effect.promise(() => loadReactions(db, rows)),
+        loadFiles(db, sealed, rows),
+        Effect.promise(() => loadFollowing(db, accountId, rows)),
+        loadRootPreviews(db, sealed, rows),
+        loadReplyApps(db, sealed, rows),
+      ],
+      { concurrency: "unbounded" }
+    );
     return opened.map((row): ChatMessage => {
       const fields = messageFieldsFromRow(row);
       const key = messageKey(row.conversationId, row.externalId);
@@ -172,6 +180,7 @@ export const hydrateMessages = (
                     : (rootPreviews.get(
                         messageKey(row.conversationId, broadcastRoot)
                       ) ?? null),
+                replyApps: replyApps.get(key) ?? [],
               },
         files: files.get(key) ?? [],
         reactions: reactions.get(key) ?? [],

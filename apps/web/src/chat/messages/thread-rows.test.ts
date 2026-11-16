@@ -28,6 +28,7 @@ const followed = (
       locked: false,
       following: true,
       rootPreview: null,
+      replyApps: [],
     },
   };
   return { root, replies: [], members: [], newReplies };

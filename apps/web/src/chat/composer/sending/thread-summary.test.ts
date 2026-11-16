@@ -43,6 +43,7 @@ const thread = (fields: Partial<NonNullable<Thread>> = {}): Thread => ({
   locked: false,
   following: true,
   rootPreview: null,
+  replyApps: [],
   ...fields,
 });
 
@@ -70,6 +71,7 @@ describe("withPendingReplies", () => {
       locked: false,
       following: true,
       rootPreview: null,
+      replyApps: [],
     });
   });
 
@@ -114,6 +116,25 @@ describe("withLandedReply", () => {
       latestReplyAt: later,
     });
     expect(withLandedReply(next, rootId, landed)).toBe(next);
+  });
+
+  test("an app reply keeps the face it posted with", () => {
+    const persona = {
+      appId: ExternalId.make("A0CAPY"),
+      name: "kumiko",
+      iconUrl: "https://example.com/kumiko.png",
+      iconEmoji: null,
+      memberId: ExternalId.make("U0CAPYBOT"),
+    };
+    const page = { messages: [root()] } as unknown as MessagePage;
+    const next = withLandedReply(page, rootId, {
+      ...landed,
+      author: { _tag: "App", ...persona },
+    });
+    expect(next.messages[0]?.thread).toMatchObject({
+      replyMemberIds: [persona.memberId],
+      replyApps: [persona],
+    });
   });
 
   test("a root missing from the page leaves the page alone", () => {

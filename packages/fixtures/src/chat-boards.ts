@@ -376,6 +376,12 @@ const billingMessages = (clock: ReturnType<typeof clockOf>) => {
             plain("Approved. Rolling out now."),
             { rootAt: deployAt }
           ),
+          say(
+            clock.minutesAgo(135),
+            AUTUMN_BILLING,
+            plain("Rollout started."),
+            { rootAt: deployAt }
+          ),
         ]
       ),
     ],

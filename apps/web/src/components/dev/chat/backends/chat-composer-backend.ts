@@ -74,6 +74,7 @@ export const fixtureBackend = ({
                 locked: false,
                 following: true,
                 rootPreview: null,
+                replyApps: [],
               },
       };
       sent.set([...sent.get(), message]);

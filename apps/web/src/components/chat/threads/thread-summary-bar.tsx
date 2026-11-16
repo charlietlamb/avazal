@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useMessageRuns } from "@/agents/use-message-runs";
 import { replyStamp } from "@/chat/chat-time";
-import { memberSpeaker } from "@/chat/directory/chat-directory";
+import { replierSpeaker } from "@/chat/directory/chat-directory";
 import { ThreadSummaryAgents } from "@/components/chat/agent-status/thread-summary-agents";
 import type { AgentStatusView } from "@/components/chat/agent-status/use-agent-status-views";
 import { ChevronRightIcon } from "@/components/chat/chat-icons";
@@ -51,7 +51,7 @@ export function ThreadSummaryBar({
               <ChatAvatar
                 key={memberId}
                 size="sm"
-                speaker={memberSpeaker(members, memberId)}
+                speaker={replierSpeaker(members, thread, memberId)}
               />
             ))}
           </Avatar.Stack>

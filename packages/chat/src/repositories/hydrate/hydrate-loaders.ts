@@ -7,9 +7,13 @@ import {
   chatThreadState,
 } from "@avazal/db/schema";
 import { type ChatAccountId, ExternalId } from "@avazal/schema/chat/ids";
-import type { ChatFile, Reaction } from "@avazal/schema/chat/messages/message";
+import type {
+  AppAuthor,
+  ChatFile,
+  Reaction,
+} from "@avazal/schema/chat/messages/message";
 import { previewText } from "@avazal/schema/chat/messages/rich-text";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect, Schema } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
@@ -158,6 +162,67 @@ export const loadFollowing = async (
     found.map((row) => messageKey(row.conversationId, row.rootMessageId))
   );
 };
+
+export const loadReplyApps = (
+  db: Db,
+  sealed: typeof SealedTables.Service,
+  rows: readonly MessageRow[]
+) =>
+  Effect.gen(function* () {
+    const roots = rows.filter(
+      (row) => row.threadRootId === row.externalId && row.replyCount > 0
+    );
+    if (roots.length === 0) {
+      return new Map<string, AppAuthor[]>();
+    }
+    const found = yield* Effect.promise(() =>
+      db
+        .selectDistinctOn(
+          [
+            chatMessage.conversationId,
+            chatMessage.threadRootId,
+            chatMessage.authorExternalId,
+          ],
+          {
+            workspaceId: chatMessage.workspaceId,
+            conversationId: chatMessage.conversationId,
+            externalId: chatMessage.externalId,
+            threadRootId: chatMessage.threadRootId,
+            appProfile: chatMessage.appProfile,
+          }
+        )
+        .from(chatMessage)
+        .where(
+          and(
+            keyedMessages(
+              chatMessage.conversationId,
+              chatMessage.threadRootId,
+              roots
+            ),
+            ne(chatMessage.externalId, chatMessage.threadRootId),
+            isNotNull(chatMessage.appExternalId),
+            isNotNull(chatMessage.authorExternalId),
+            isNull(chatMessage.deletedAt)
+          )
+        )
+        .orderBy(
+          chatMessage.conversationId,
+          chatMessage.threadRootId,
+          chatMessage.authorExternalId,
+          desc(chatMessage.sentAt)
+        )
+    );
+    const opened = yield* sealed.open(ChatMessages, found);
+    const apps = new Map<string, AppAuthor[]>();
+    for (const row of opened) {
+      if (row.appProfile === null || row.threadRootId === null) {
+        continue;
+      }
+      const key = messageKey(row.conversationId, row.threadRootId);
+      apps.set(key, [...(apps.get(key) ?? []), row.appProfile]);
+    }
+    return apps;
+  });
 
 export const broadcastRootOf = (
   row: Pick<MessageRow, "externalId" | "isBroadcast" | "threadRootId">
