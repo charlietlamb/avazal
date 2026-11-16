@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { ReadAgentMembers } from "@avazal/schema/desktop/slack/slack-channel-requests";
 import { AlreadySent } from "@avazal/schema/mail/api/outbox";
 import { toAppError } from "@/errors/app-error";
 import { AuthRequestError } from "@/lib/auth/auth-result";
+import { askSlack } from "@/lib/desktop/ask-slack";
 import { ApiError } from "@/lib/network/api";
 
 const failed = (status: number, body: unknown = null, traceId?: string) =>
@@ -21,6 +23,18 @@ describe("toAppError", () => {
       _tag: "ReconnectRequired",
       message: "Gmail needs reconnecting",
       traceId: "trace-1",
+    });
+  });
+
+  test("a refusal from the desktop Slack session keeps Slack's reason", async () => {
+    const refusal = await askSlack(
+      () => Promise.reject(new Error("bridge closed")),
+      new ReadAgentMembers({ workspaceId: "chws_1" })
+    ).catch((error: unknown) => error);
+    expect(toAppError(refusal)).toEqual({
+      _tag: "ChatRejected",
+      message: "The desktop app couldn't reach Slack",
+      traceId: null,
     });
   });
 

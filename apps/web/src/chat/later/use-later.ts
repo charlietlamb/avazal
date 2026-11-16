@@ -26,6 +26,7 @@ import { laterQuery } from "@/chat/saved/saved-queries";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { askSlack } from "@/lib/desktop/ask-slack";
 
 const SLACK_ONLY_ON_DESKTOP =
@@ -128,6 +129,7 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
   );
   const mutation = useMutation({
     ...optimistic,
+    meta: INLINE_ERRORS,
     onError: (error, request, snapshot) => {
       optimistic.onError(error, request, snapshot);
       showChatFailure(

@@ -17,6 +17,7 @@ import { draftsQuery, sentQuery } from "@/chat/saved/saved-queries";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import { showChatNotice } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function useSavedLists(
   workspaceId: ChatWorkspaceId | null,
@@ -56,6 +57,7 @@ export function useSavedLists(
     showChatNotice(`chat-saved-${title}`, title);
 
   const removeDraft = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: async (key: DraftKey) => {
       await slackDraft(key, null);
       await saved.deleteDraft(key);
@@ -72,6 +74,7 @@ export function useSavedLists(
   });
 
   const cancel = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (item: ScheduledMessage) =>
       backend.unschedule(item.conversationId, item.id),
     onSuccess: (_result, item) => dropScheduled(item),
@@ -79,6 +82,7 @@ export function useSavedLists(
   });
 
   const edit = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: async (item: ScheduledMessage) => {
       await backend.unschedule(item.conversationId, item.id);
       const key = {
@@ -109,6 +113,7 @@ export function useSavedLists(
   });
 
   const sendNow = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: async (item: ScheduledMessage) => {
       await backend.unschedule(item.conversationId, item.id);
       return backend.send(item.conversationId, {
