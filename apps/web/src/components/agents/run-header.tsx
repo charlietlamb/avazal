@@ -32,7 +32,7 @@ export function RunHeader({
       {paneId === null ? null : <PaneNav />}
       <AgentMark harness={run.harness} />
       <h2
-        className="min-w-0 truncate font-semibold text-ink text-label"
+        className="min-w-0 truncate font-medium text-ink text-label"
         data-pane-title={paneId === null ? undefined : ""}
       >
         {run.title}

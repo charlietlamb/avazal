@@ -84,7 +84,7 @@ export function PaneHeader({ id }: { readonly id: string }) {
         {view?.mark}
       </span>
       <h2
-        className="min-w-0 flex-1 truncate font-semibold text-ink text-title tracking-[-0.01em]"
+        className="min-w-0 flex-1 truncate font-medium text-ink text-title tracking-[-0.01em]"
         data-pane-title=""
         dir="auto"
       >
