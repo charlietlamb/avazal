@@ -1,6 +1,7 @@
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { RunControl } from "@avazal/agents/services/run-control";
 import { RunFeed } from "@avazal/agents/services/run-feed";
+import { RunImports } from "@avazal/agents/services/run-imports";
 import { encodeEnvelope, RUN_EVENT } from "@avazal/schema/agents/runs/events";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
@@ -32,10 +33,13 @@ export const AgentRunsApiLive = HttpApiBuilder.group(
       const control = yield* RunControl;
       const store = yield* RunStore;
       const feed = yield* RunFeed;
+      const imports = yield* RunImports;
 
       return handlers
         .handle("list", () =>
-          Effect.flatMap(CurrentMember, store.list).pipe(
+          CurrentMember.pipe(
+            Effect.tap((member) => Effect.forkDaemon(imports.discover(member))),
+            Effect.flatMap(store.list),
             Effect.withSpan("AgentRunsApi.list")
           )
         )

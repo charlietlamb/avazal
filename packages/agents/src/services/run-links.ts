@@ -62,6 +62,21 @@ export const linkedRunId = (
   externalId: string
 ) => hashedRunId(organizationId, harness, externalId);
 
+export const externalRun = (
+  holder: Session,
+  spec: Pick<NewRun, "harness" | "title" | "source">,
+  fields: Pick<NewRun, "id" | "credentialId" | "externalId" | "externalUrl">
+): NewRun => ({
+  ...spec,
+  ...fields,
+  organizationId: holder.organizationId,
+  requesterUserId: holder.userId,
+  target: null,
+  state: "queued",
+  bound: false,
+  cursor: null,
+});
+
 export const threadRunId = (agent: ThreadAgent) =>
   hashedRunId(
     agent.organizationId,
@@ -146,18 +161,16 @@ export const RunLinksLive = Layer.effect(
       holder: Session,
       link: SlackLink,
       fields: Pick<NewRun, "id" | "credentialId" | "externalId" | "externalUrl">
-    ): NewRun => ({
-      ...fields,
-      organizationId: holder.organizationId,
-      requesterUserId: holder.userId,
-      harness: link.harness,
-      title: titleFrom(link.prompt),
-      target: null,
-      state: "queued",
-      source: link.source,
-      bound: false,
-      cursor: null,
-    });
+    ) =>
+      externalRun(
+        holder,
+        {
+          harness: link.harness,
+          title: titleFrom(link.prompt),
+          source: link.source,
+        },
+        fields
+      );
 
     const adopt = Effect.fn("RunLinks.adopt")(function* (
       holder: Session,

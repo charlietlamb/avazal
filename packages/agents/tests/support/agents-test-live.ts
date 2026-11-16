@@ -18,6 +18,7 @@ import { RunStoreLive } from "../../src/repositories/run-store";
 import { Harnesses, harnessesOf } from "../../src/services/harnesses";
 import { RunControl, RunControlLive } from "../../src/services/run-control";
 import { RunFeedLive } from "../../src/services/run-feed";
+import { RunImportsLive } from "../../src/services/run-imports";
 import { RunLinksLive } from "../../src/services/run-links";
 
 export const refreshedRuns: string[] = [];
@@ -46,6 +47,7 @@ const Repositories = Layer.mergeAll(RunStoreLive, HarnessKeysLive).pipe(
 export const AgentsTestLive = Layer.mergeAll(
   RunControlLive,
   RunFeedLive,
+  RunImportsLive,
   RunLinksLive
 ).pipe(
   Layer.provideMerge(Repositories),

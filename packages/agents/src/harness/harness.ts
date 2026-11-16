@@ -29,6 +29,10 @@ export interface ExternalRun {
   readonly url: string | null;
 }
 
+export interface ExternalSession extends ExternalRun {
+  readonly title: string;
+}
+
 export interface Framed {
   readonly cursor: Option.Option<string>;
   readonly end?: true;
@@ -46,6 +50,9 @@ export interface HarnessClient {
     sessionId: string
   ) => Effect.Effect<Option.Option<ExternalRun>, HarnessError>;
   readonly probe: Effect.Effect<Probe, HarnessError>;
+  readonly recent?: (
+    requester: Requester
+  ) => Effect.Effect<readonly ExternalSession[], HarnessError>;
   readonly send: (
     externalId: string,
     message: FollowUp

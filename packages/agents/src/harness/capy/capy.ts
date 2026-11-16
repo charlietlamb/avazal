@@ -5,10 +5,18 @@ import { harnessError, unlessHidden } from "../harness-error";
 import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
 import { capyDecoder } from "./capy-events";
-import { CapyProjects, CapyThread, CapyUsers } from "./capy-frames";
+import {
+  CapyProjects,
+  CapyThread,
+  CapyThreadPage,
+  CapyUsers,
+} from "./capy-frames";
 
 const BASE_URL = "https://api.capy.ai/api/v1";
 const SILENCE = "45 seconds";
+const PAGE = 50;
+const RECENT = 10;
+const PROJECTS_AT_ONCE = 4;
 
 const memberOf = (api: VendorHttp, requester: Requester) =>
   api.json(HttpClientRequest.get("/users"), CapyUsers).pipe(
@@ -121,13 +129,41 @@ const capyClient = (api: VendorHttp): HarnessClient => {
     }
   );
 
+  const projects = api.json(HttpClientRequest.get("/projects"), CapyProjects);
+
+  const recent = Effect.fn("Capy.recent")(function* (requester: Requester) {
+    const authorId = yield* memberOf(api, requester);
+    const pages = yield* Effect.forEach(
+      (yield* projects).items,
+      ({ id }) =>
+        api.json(
+          HttpClientRequest.get("/threads").pipe(
+            HttpClientRequest.setUrlParams({ projectId: id, limit: PAGE })
+          ),
+          CapyThreadPage
+        ),
+      { concurrency: PROJECTS_AT_ONCE }
+    );
+    return pages
+      .flatMap(({ items }) => items)
+      .filter((thread) => thread.authorId === authorId && !thread.archived)
+      .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, RECENT)
+      .map((thread) => ({
+        id: thread.id,
+        url: null,
+        title: thread.title ?? "Capy thread",
+      }));
+  });
+
   return {
-    probe: api.json(HttpClientRequest.get("/projects"), CapyProjects).pipe(
+    probe: projects.pipe(
       Effect.map(({ items }) => ({
         principal: "Capy API key",
         targets: items.map(({ id, name }) => ({ id, label: name })),
       }))
     ),
+    recent,
     start,
     find: (threadId) =>
       unlessHidden(
