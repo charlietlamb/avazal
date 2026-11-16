@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
 import { it } from "@avazal/testing/effect-test";
 import {
@@ -118,6 +119,17 @@ const collect = (
     )
   );
 
+const inThread = (rootId: ExternalId) => ({
+  thread: {
+    rootId,
+    replyCount: 0,
+    replyMemberIds: [],
+    latestReplyAt: null,
+    broadcast: false,
+    locked: false,
+  },
+});
+
 const notices = (envelopes: readonly NoticeEnvelope[]): readonly Notice[] =>
   envelopes.map((envelope) => envelope.notice);
 
@@ -229,6 +241,56 @@ it.live(Harness, 60_000)("Notices", (it) => {
         notices(yield* Fiber.join(received)).map((notice) => notice.body)
       ).toEqual(["after"]);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "replies notify in threads I started or joined, unless I unfollowed",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_threads");
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 2);
+        yield* Effect.sleep("200 millis");
+        const mine = { author: { _tag: "Member", memberId: ME } } as const;
+        const started = yield* fresh("my question", mine);
+        const joined = yield* fresh("maya question");
+        const unfollowed = yield* fresh("old question", mine);
+        yield* setup.apply([
+          upsert(started, GENERAL),
+          upsert(joined, GENERAL),
+          upsert(unfollowed, GENERAL),
+          upsert(
+            yield* fresh("my answer", { ...mine, ...inThread(joined.id) }),
+            GENERAL
+          ),
+          {
+            _tag: "ThreadStateSet",
+            conversationId: GENERAL,
+            rootId: unfollowed.id,
+            memberId: ME,
+            following: false,
+            lastReadMessageId: null,
+            source: "provider",
+          },
+        ]);
+        yield* setup.apply([
+          upsert(yield* fresh("ignored", inThread(unfollowed.id)), GENERAL),
+          upsert(yield* fresh("first reply", inThread(started.id)), GENERAL),
+          upsert(yield* fresh("joined reply", inThread(joined.id)), GENERAL),
+        ]);
+        const shown = notices(yield* Fiber.join(received));
+        expect(shown.map((notice) => notice.body)).toEqual([
+          "first reply",
+          "joined reply",
+        ]);
+        expect(shown[0]).toMatchObject({
+          reason: "reply",
+          title: "Maya Chen replied in #c0general",
+        });
+      }).pipe(Effect.scoped)
   );
 
   it.effect(
