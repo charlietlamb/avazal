@@ -109,6 +109,11 @@ const changed = (
   userIds: audienceOf(workspace, conversation),
 });
 
+const withoutBotProfile = (extra: JsonObject = {}): JsonObject =>
+  Object.fromEntries(
+    Object.entries(extra).filter(([key]) => key !== "bot_profile")
+  );
+
 export const postMessage = (
   workspace: WorkspaceState,
   now: number,
@@ -122,7 +127,7 @@ export const postMessage = (
   const ts = input.ts ?? nextTs(workspace, now);
   const broadcast = root !== undefined && input.broadcast === true;
   const message: SlackMessageJson = {
-    ...input.extra,
+    ...(broadcast ? withoutBotProfile(input.extra) : input.extra),
     user: input.user,
     type: "message",
     ts,

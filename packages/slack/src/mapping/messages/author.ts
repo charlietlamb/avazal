@@ -22,22 +22,23 @@ const largestIcon = (icons: Readonly<Record<string, string>>): string | null =>
   ICON_SIZES.map((size) => nonEmpty(icons[size])).find((url) => url !== null) ??
   null;
 
+const rootProfile = (message: SlackMessage) => {
+  const profile = message.root?.bot_profile;
+  return profile?.id === message.bot_id ? profile : undefined;
+};
+
 const appAuthor = (message: SlackMessage): MessageAuthor | null => {
-  const appId = toId(
-    message.app_id ?? message.bot_profile?.app_id ?? message.bot_id
-  );
+  const profile = message.bot_profile ?? rootProfile(message);
+  const appId = toId(message.app_id ?? profile?.app_id ?? message.bot_id);
   if (appId === null) {
     return null;
   }
   const icons = message.icons ?? {};
-  const profileIcons = message.bot_profile?.icons ?? {};
+  const profileIcons = profile?.icons ?? {};
   return {
     _tag: "App",
     appId,
-    name:
-      nonEmpty(message.username) ??
-      nonEmpty(message.bot_profile?.name) ??
-      APP_NAME,
+    name: nonEmpty(message.username) ?? nonEmpty(profile?.name) ?? APP_NAME,
     iconUrl: largestIcon(icons) ?? largestIcon(profileIcons),
     iconEmoji: nonEmpty(icons.emoji),
     memberId: toId(message.user),

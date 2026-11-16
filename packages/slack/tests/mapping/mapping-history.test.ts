@@ -285,6 +285,47 @@ describe("messageChanges on hand-made messages", () => {
     expect(message.thread?.rootId).toBe(id("1792900000.000100"));
   });
 
+  test("a bot thread_broadcast without bot_profile takes its identity from its own root", () => {
+    const profile = {
+      id: "B0CEGE88VKQ",
+      app_id: "A0CEF0ZJKQE",
+      name: "The Riddler",
+      icons: { image_72: "https://avatars.slack-edge.com/riddler_72.png" },
+    };
+    const broadcast = {
+      type: "message",
+      subtype: "thread_broadcast",
+      ts: "1794854720.656559",
+      thread_ts: "1794854720.567029",
+      user: "U0CBM391DGD",
+      bot_id: "B0CEGE88VKQ",
+      app_id: "A0CEF0ZJKQE",
+      text: "Blue/green swap completed",
+      root: {
+        ts: "1794854720.567029",
+        user: "U0CBM391DGD",
+        bot_id: "B0CEGE88VKQ",
+        bot_profile: profile,
+      },
+    };
+    const authorOf = (raw: unknown) =>
+      upserted(mapOne(raw), broadcast.ts).author;
+    expect(authorOf(broadcast)).toEqual({
+      _tag: "App",
+      appId: id("A0CEF0ZJKQE"),
+      name: "The Riddler",
+      iconUrl: "https://avatars.slack-edge.com/riddler_72.png",
+      iconEmoji: null,
+      memberId: id("U0CBM391DGD"),
+    });
+    expect(
+      authorOf({
+        ...broadcast,
+        root: { ...broadcast.root, bot_profile: { ...profile, id: "B0OTHER" } },
+      })
+    ).toMatchObject({ name: "App", iconUrl: null });
+  });
+
   test("file_share upserts each distinct file before the message", () => {
     const all = mapOne(human.fileShare);
     expect(all.slice(0, 5)).toEqual([
