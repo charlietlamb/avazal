@@ -11,6 +11,7 @@ import {
   skipToken,
 } from "@tanstack/react-query";
 import { Schema } from "effect";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { jsonBody, requestJson } from "@/lib/network/api";
 import { refBatcher } from "@/objects/ref-batch";
 
@@ -32,6 +33,7 @@ export const refQuery = (url: string, ref: ObjectRef) => {
     queryKey: ["ref", key],
     queryFn: () => resolveBatched(key, url),
     staleTime: REF_STALE_MS,
+    meta: INLINE_ERRORS,
   });
 };
 
