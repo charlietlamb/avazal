@@ -62,7 +62,7 @@ export function KeyboardToolbar({
           onClick={() => onFilter({ ...filter, edited: true })}
         >
           Edited
-          <Tabs.Count>{edited}</Tabs.Count>
+          {edited > 0 ? <Tabs.Count>{edited}</Tabs.Count> : null}
         </Tabs.Tab>
       </Tabs>
     </div>
