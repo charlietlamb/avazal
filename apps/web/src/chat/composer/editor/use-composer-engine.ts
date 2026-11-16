@@ -208,7 +208,11 @@ export function useComposerEngine({
         onCancel?.();
         return;
       case "escape":
-        dispatch({ type: "escaped" });
+        if (state.autocomplete === null && state.menu === "none") {
+          editor.blur();
+        } else {
+          dispatch({ type: "escaped" });
+        }
         return;
       case "format":
         if (intent.command === "link") {
