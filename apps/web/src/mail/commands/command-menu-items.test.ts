@@ -24,7 +24,6 @@ describe("menuActions", () => {
       ["Skim updates", "G U"],
       ["View other", "G O"],
       ["Go to drafts", "G D"],
-      ["Go to scheduled", "G S"],
     ]);
   });
 

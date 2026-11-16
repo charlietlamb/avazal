@@ -65,6 +65,9 @@ export const isApiPath = (pathname: string) =>
 export const apiCacheControl = (pathname: string, upstream: string | null) =>
   upstream !== null && CHAT_FILE.test(pathname) ? upstream : NO_STORE;
 
+export const isBundleAsset = (pathname: string) =>
+  pathname.startsWith("/assets/");
+
 export const resolveAsset = (root: string, pathname: string) => {
   const decoded = decodeURIComponent(pathname);
   if (decoded.includes("\0")) {
@@ -207,6 +210,9 @@ const fileResponse = async (root: string, pathname: string, csp: string) => {
   const asset = resolveAsset(root, pathname);
   const found =
     asset && (await stat(asset).catch(() => null))?.isFile() ? asset : null;
+  if (found === null && isBundleAsset(pathname)) {
+    return new Response(null, { status: 404 });
+  }
   if (found === null || extname(found) === ".html") {
     return htmlResponse(
       await readFile(found ?? join(root, SHELL), "utf8"),
@@ -216,9 +222,7 @@ const fileResponse = async (root: string, pathname: string, csp: string) => {
   return new Response(await readFile(found), {
     headers: {
       "content-type": TYPES[extname(found)] ?? "application/octet-stream",
-      ...(pathname.startsWith("/assets/")
-        ? { "cache-control": IMMUTABLE }
-        : {}),
+      ...(isBundleAsset(pathname) ? { "cache-control": IMMUTABLE } : {}),
     },
   });
 };

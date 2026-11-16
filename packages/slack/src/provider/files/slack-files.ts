@@ -81,7 +81,8 @@ export const makeFiles = ({ apiUrl, call, http, token }: FileDeps) => {
     Effect.map(call("files.info", { file: fileId }, FileInfo), ({ result }) =>
       Option.fromNullable(
         variant === "thumb"
-          ? (result.file.thumb_480 ??
+          ? (result.file.thumb_720 ??
+              result.file.thumb_480 ??
               result.file.thumb_360 ??
               result.file.thumb_video ??
               result.file.url_private)

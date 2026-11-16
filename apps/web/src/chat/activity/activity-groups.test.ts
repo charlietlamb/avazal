@@ -98,9 +98,36 @@ describe("activityGroups", () => {
       entry.conversation.name === "general" ? { ...entry, unread: 0 } : entry
     );
     const listed = (tab: Parameters<typeof activityGroups>[0]) =>
-      names(shownRows(activityGroups(tab, read, scope), FOLDED_BY_DEFAULT));
+      names(
+        shownRows(
+          activityGroups(tab, read, { members, threaded: new Set() }),
+          FOLDED_BY_DEFAULT
+        )
+      );
     expect(listed("unread")).not.toContain("general");
     expect(listed("all")).toContain("general");
+  });
+
+  test("unread lists new thread replies even in read or muted channels", () => {
+    const quiet = [
+      row("alerts", {}, { muted: true }),
+      row("team", {}),
+      row("ops", {}),
+    ];
+    const replied = {
+      members,
+      threaded: new Set(
+        ["alerts", "team"].map((name) => ConversationId.make(`chcv_${name}`))
+      ),
+    };
+    expect(
+      activityGroups("unread", quiet, replied).map((group) => [
+        group.kind,
+        names(group.rows),
+      ])
+    ).toEqual([["channels", ["alerts", "team"]]]);
+    expect(tabCount("unread", quiet, replied)).toBe(2);
+    expect(tabCount("threads", quiet, replied)).toBe(2);
   });
 
   test("counts conversations per tab, leaving muted out of unread", () => {

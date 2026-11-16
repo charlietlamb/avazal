@@ -29,7 +29,7 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { usePaneId } from "@/panes/pane-context";
 
 const EMPTY_COPY: Record<ShownActivityTab, string> = {
-  unread: "Unread channels, DMs and apps show up here.",
+  unread: "Unread channels, DMs, apps and thread replies show up here.",
   mentions: "Conversations where someone mentions you show up here.",
   dms: "Direct messages with something new show up here.",
   threads: "Conversations with new replies in threads you follow show up here.",

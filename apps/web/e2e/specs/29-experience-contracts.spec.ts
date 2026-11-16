@@ -223,9 +223,7 @@ test("a cold conversation keeps the composer still without inventing message row
     }
   );
   await page.reload();
-  const loading = page
-    .getByRole("status")
-    .filter({ hasText: "Loading messages…" });
+  const loading = page.getByRole("status", { name: "Loading messages" });
   await expect(loading).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
   const composer = page.getByRole("textbox", { name: "Message #design" });

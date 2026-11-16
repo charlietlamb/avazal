@@ -19,6 +19,7 @@ export function RailLink({
   children,
   hint,
   label,
+  search,
   showHint,
   to,
   unread,
@@ -27,6 +28,7 @@ export function RailLink({
   readonly children: ReactNode;
   readonly hint: number;
   readonly label: string;
+  readonly search?: object;
   readonly showHint: boolean;
   readonly to: RailPath;
   readonly unread: number;
@@ -51,6 +53,7 @@ export function RailLink({
           aria-label={label}
           className={cn(RAIL_TILE, active && ACTIVE_TILE)}
           preload="viewport"
+          search={search}
           to={to}
         >
           <span

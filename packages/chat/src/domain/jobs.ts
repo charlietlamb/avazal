@@ -80,8 +80,9 @@ export const chatGroupOf = (job: ChatJob) => {
       return CHAT_SCHEDULE_GROUP;
     case "ChatBackfill":
       return `chat:${job.workspaceId}:search`;
-    case "ChatHistoryStep":
     case "ChatFetchReplies":
+      return `chat:${job.workspaceId}:replies`;
+    case "ChatHistoryStep":
     case "ChatReconcile":
       return `chat:${job.workspaceId}:history`;
     case "ChatPollPresence":

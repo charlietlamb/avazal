@@ -64,20 +64,32 @@ export interface ComposerAgentActions {
   readonly toggle: () => void;
 }
 
-export function useComposerAgent(
+export const useComposerAgent = (
   conversationId: ConversationId,
   threadRootId: ExternalId | null
-) {
+) =>
+  useAgentPicker({
+    agentFirst: false,
+    steering: useThreadRun(conversationId, threadRootId),
+  });
+
+export function useAgentPicker({
+  agentFirst,
+  steering,
+}: {
+  readonly agentFirst: boolean;
+  readonly steering: RunView | undefined;
+}) {
   const options =
     useQuery({ ...credentialsQuery(), select: agentOptions }).data ??
     NO_OPTIONS;
-  const steering = useThreadRun(conversationId, threadRootId);
   const recent = useStore(lastPicks);
   const [mode, dispatch] = useReducer(agentModeReducer, IDLE_AGENT);
   const picks = mode.pick === null ? recent : remembered(recent, mode.pick);
   const selected = selectedChoice(options, picks);
   const available = steering !== undefined || selected !== undefined;
-  const active = available && (mode.active ?? steering !== undefined);
+  const active =
+    available && (mode.active ?? (agentFirst || steering !== undefined));
   const menu = active && steering === undefined ? mode.menu : "closed";
   const keys = keysOf(available, active, menu);
   const browse = (next: AgentMenu) => dispatch({ type: "browsed", menu: next });

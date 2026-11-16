@@ -87,7 +87,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
             Effect.annotateLogs({ conversationId: path.conversationId })
           )
         )
-        .handle("replies", ({ path }) =>
+        .handle("replies", ({ path, urlParams }) =>
           Effect.gen(function* () {
             const page = yield* found(
               reads.replies(
@@ -96,7 +96,9 @@ export const ChatReadApiLive = HttpApiBuilder.group(
                 path.messageId
               )
             );
-            yield* nudge.afterThread(page);
+            if (urlParams.warm !== true) {
+              yield* nudge.afterThread(page);
+            }
             return page;
           }).pipe(
             withRefs((page) => messageUrls([page.root, ...page.replies])),

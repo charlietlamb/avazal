@@ -3,7 +3,11 @@ import type { ReactNode } from "react";
 import type { LinkTarget } from "@/chat/connect/provider-links";
 import { useConversationBarTabs } from "@/components/chat/conversation-bar/conversation-bar-tabs";
 import { ChatSourceMark } from "@/components/chat/sources/chat-source-mark";
-import { PANE_BAR, PaneControls, PaneNav } from "@/panes/frame/pane-header";
+import {
+  PANE_BAR_COMPACT,
+  PaneControls,
+  PaneNav,
+} from "@/panes/frame/pane-header";
 import { usePaneHeaderClaim } from "@/panes/pane-context";
 
 export interface HeaderSource {
@@ -37,8 +41,7 @@ export function ConversationBarRoot({
     <header
       className={cn(
         "@container/conversation-bar flex shrink-0 items-center",
-        PANE_BAR,
-        "h-8 gap-1 pr-1.5 pl-1.5 shadow-[inset_0_-1px_0_var(--color-border)]"
+        PANE_BAR_COMPACT
       )}
       data-pane-drag={pane}
     >

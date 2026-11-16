@@ -1,6 +1,7 @@
 import { keyToken } from "@avazal/ui/lib/keyboard/key-chord";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
+import { useSpaceSearch } from "@/chat/view/use-chat-home";
 import { toggleCommandMenu } from "@/command-menu/command-menu-state";
 import { RAIL_SPACES } from "@/components/shell/rail/rail-spaces";
 import { stepFocusArea } from "@/keyboard/focus-areas";
@@ -58,10 +59,11 @@ const blocked = (event: KeyboardEvent) =>
 export function AppKeys(): null {
   const router = useRouter();
   const { toggle: toggleTheme } = useToggleTheme();
+  const spaceSearch = useSpaceSearch();
   useSyncKeyboard();
 
-  const go = (to: string) => {
-    router.navigate({ to }).catch(() => undefined);
+  const go = (to: string, search?: object) => {
+    router.navigate({ to, search }).catch(() => undefined);
     return true;
   };
 
@@ -88,7 +90,7 @@ export function AppKeys(): null {
         return stepFocusArea(document, -1);
       default: {
         const space = spaceOf(id);
-        return space !== undefined && go(space.to);
+        return space !== undefined && go(space.to, spaceSearch(space.id));
       }
     }
   };

@@ -9,6 +9,8 @@ export interface FakeMediaInput {
   readonly name: string;
   readonly preview?: FakePreview;
   readonly text?: string;
+  readonly threadTs?: string;
+  readonly ts?: string;
   readonly user: string;
 }
 
@@ -55,6 +57,8 @@ export const shareMedia = (
     channel: input.channel,
     user: input.user,
     text: input.text ?? "",
+    ...(input.threadTs === undefined ? {} : { threadTs: input.threadTs }),
+    ...(input.ts === undefined ? {} : { ts: input.ts }),
     extra: { upload: true, files: [fileJson(workspace, origin, file)] },
   };
   const posted = postMessage(workspace, now, post);

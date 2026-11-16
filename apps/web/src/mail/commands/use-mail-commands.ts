@@ -12,7 +12,6 @@ import { revealRow } from "@/mail/reader/reveal-row";
 import { useReaderCommands } from "@/mail/reader/use-reader-commands";
 import { type MailTarget, useMailNavigate } from "@/mail/state/mail-navigation";
 import { useMailRoute } from "@/mail/state/mail-route";
-import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
 import { returnToList } from "@/mail/state/use-mail-tabs";
 import { useDraftEditor, useMailUiStore } from "@/mail/state/use-mail-ui";
 import { useMailActions } from "@/mail/threads/mail-actions";
@@ -191,7 +190,6 @@ export function useMailCommands({
     "go.updates": () => go({ tab: "updates" }),
     "go.other": () => go({ tab: "other" }),
     "go.drafts": () => go({ folder: "drafts" }),
-    "go.scheduled": () => go(SCHEDULED_VIEW),
     "thread.done": markDone,
     "thread.read": markRead,
     "thread.unread": markUnread,

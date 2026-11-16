@@ -20,7 +20,9 @@ export const usersMethods: MethodFamily = {
   }),
   "users.list": userMethod(({ state, params, now }) => {
     const page = pageOf(
-      [...state.workspace.users.values()],
+      [...state.workspace.users.values()].filter(
+        (user) => user.team_id === state.workspace.team.id
+      ),
       (user) => user.id,
       params,
       0

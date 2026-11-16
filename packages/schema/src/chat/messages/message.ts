@@ -250,6 +250,7 @@ export const ChatMessage = Schema.Struct({
       ...MessageThread.fields,
       following: Schema.Boolean,
       rootPreview: Schema.NullOr(Schema.String),
+      replyApps: Schema.Array(AppAuthor),
     })
   ),
   files: Schema.Array(ChatFile),

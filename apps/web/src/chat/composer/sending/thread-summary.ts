@@ -1,6 +1,10 @@
 import type { MessagePage } from "@avazal/schema/chat/api/read";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type {
+  AppAuthor,
+  ChatMessage,
+  MessageAuthor,
+} from "@avazal/schema/chat/messages/message";
 import {
   type OutboxEntry,
   type OutboxStatus,
@@ -21,19 +25,39 @@ const counts = (thread: Thread, at: Date) =>
   thread.latestReplyAt !== null &&
   thread.latestReplyAt.getTime() >= at.getTime();
 
+const replierOf = (author: MessageAuthor): ExternalId | null => {
+  if (author._tag === "Member") {
+    return author.memberId;
+  }
+  return author._tag === "App" ? author.memberId : null;
+};
+
+const withApp = (
+  apps: readonly AppAuthor[],
+  author: MessageAuthor
+): readonly AppAuthor[] => {
+  if (author._tag !== "App" || author.memberId === null) {
+    return apps;
+  }
+  const { _tag, ...app } = author;
+  return [...apps.filter((known) => known.memberId !== app.memberId), app];
+};
+
 const withOneMore = (
   thread: Thread,
   rootId: ExternalId,
-  memberId: ExternalId | null,
+  author: MessageAuthor,
   at: Date
 ): NonNullable<Thread> => {
   const members = thread?.replyMemberIds ?? [];
+  const memberId = replierOf(author);
   return {
     rootId,
     broadcast: thread?.broadcast ?? false,
     locked: thread?.locked ?? false,
     following: thread?.following ?? true,
     rootPreview: thread?.rootPreview ?? null,
+    replyApps: withApp(thread?.replyApps ?? [], author),
     replyCount: (thread?.replyCount ?? 0) + 1,
     replyMemberIds:
       memberId === null || members.includes(memberId)
@@ -55,7 +79,13 @@ export const withPendingReplies = (
         !counts(message.thread, entry.createdAt)
     )
     .reduce<Thread>(
-      (thread, entry) => withOneMore(thread, message.id, me, entry.createdAt),
+      (thread, entry) =>
+        withOneMore(
+          thread,
+          message.id,
+          me === null ? { _tag: "Unknown" } : { _tag: "Member", memberId: me },
+          entry.createdAt
+        ),
       message.thread
     );
 
@@ -68,12 +98,7 @@ export const withLandedReply = (
   if (root === undefined || counts(root.thread, reply.sentAt)) {
     return page;
   }
-  const thread = withOneMore(
-    root.thread,
-    rootId,
-    reply.author._tag === "Member" ? reply.author.memberId : null,
-    reply.sentAt
-  );
+  const thread = withOneMore(root.thread, rootId, reply.author, reply.sentAt);
   return {
     ...page,
     messages: page.messages.map((message) =>

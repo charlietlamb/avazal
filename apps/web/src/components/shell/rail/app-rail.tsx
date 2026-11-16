@@ -4,6 +4,7 @@ import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { FileTextIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { useSpaceSearch } from "@/chat/view/use-chat-home";
 import {
   RailCalendarIcon,
   RailMailIcon,
@@ -38,6 +39,7 @@ export function AppRail({
 }) {
   const { toggle } = useToggleTheme();
   const commandHeld = useCommandHeld();
+  const spaceSearch = useSpaceSearch();
   const icons: Readonly<Record<RailSpace, ReactNode>> = {
     chat: <ProviderMark provider={provider} />,
     calendar: <RailCalendarIcon day={now.getDate()} />,
@@ -60,6 +62,7 @@ export function AppRail({
             hint={index + 1}
             key={space.id}
             label={space.label}
+            search={spaceSearch(space.id)}
             showHint={commandHeld}
             to={space.to}
             unread={unread[space.id] ?? 0}

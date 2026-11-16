@@ -43,18 +43,24 @@ const isApp = (row: SidebarRow, members: Members) => {
   return kind !== undefined && kind !== "person";
 };
 
-const kindOf = (row: SidebarRow, members: Members): ActivityGroupKind => {
-  if (isApp(row, members)) {
+const hasNewReplies = (row: SidebarRow, { threaded }: ActivityScope) =>
+  threaded.has(row.conversation.id);
+
+const kindOf = (row: SidebarRow, scope: ActivityScope): ActivityGroupKind => {
+  if (isApp(row, scope.members)) {
     return "apps";
   }
   if (row.mentions > 0 || isDirect(row.conversation)) {
     return "direct";
   }
-  return row.muted ? "muted" : "channels";
+  return row.muted && !hasNewReplies(row, scope) ? "muted" : "channels";
 };
 
 export const isUnreadRow = (row: SidebarRow) =>
   row.mentions > 0 || (row.unread > 0 && !(row.muted || row.closed));
+
+const needsAttention = (row: SidebarRow, scope: ActivityScope) =>
+  isUnreadRow(row) || hasNewReplies(row, scope);
 
 const isListed = (row: SidebarRow) =>
   !(row.conversation.archived || (isDirect(row.conversation) && row.closed));
@@ -64,14 +70,15 @@ const FILTERS: Record<
   ShownActivityTab,
   (row: SidebarRow, scope: ActivityScope) => boolean
 > = {
-  unread: (row) => isUnreadRow(row) || (row.unread > 0 && row.muted),
+  unread: (row, scope) =>
+    needsAttention(row, scope) || (row.unread > 0 && row.muted),
   mentions: (row) => row.mentions > 0,
   dms: (row, { members }) =>
     isDirect(row.conversation) &&
     !isApp(row, members) &&
     row.unread > 0 &&
     !row.closed,
-  threads: (row, { threaded }) => threaded.has(row.conversation.id),
+  threads: hasNewReplies,
   all: isListed,
 };
 
@@ -92,7 +99,7 @@ export const tabCount = (
   if (tab === "all") {
     return null;
   }
-  const counted = tab === "unread" ? isUnreadRow : FILTERS[tab];
+  const counted = tab === "unread" ? needsAttention : FILTERS[tab];
   return rows.filter((row) => counted(row, scope)).length;
 };
 
@@ -110,7 +117,7 @@ export const activityGroups = (
     .filter((row) => FILTERS[tab](row, scope))
     .toSorted(newestFirst);
   return ORDER.flatMap((kind) => {
-    const grouped = listed.filter((row) => kindOf(row, scope.members) === kind);
+    const grouped = listed.filter((row) => kindOf(row, scope) === kind);
     return grouped.length === 0 ? [] : [{ kind, rows: grouped }];
   });
 };

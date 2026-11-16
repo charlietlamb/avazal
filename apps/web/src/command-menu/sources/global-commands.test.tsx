@@ -28,7 +28,7 @@ describe("globalCommandGroups", () => {
       "/settings",
     ]);
     expect(items.slice(0, 7).map((item) => [item.label, item.hint])).toEqual([
-      ["Go to Slack", "G C"],
+      ["Go to Slack", "G S"],
       ["Go to Calendar", "G L"],
       ["Go to Email", "G M"],
       ["Go to Files", "G F"],

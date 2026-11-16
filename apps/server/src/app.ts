@@ -6,6 +6,7 @@ import { Context, Effect, Layer, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
+import { PerfTracerLive } from "./dev/perf-tracer";
 import { unhandledResponse } from "./http/error-envelope";
 import { AppLive } from "./layers/app";
 import { type DevRoutes, route } from "./routes";
@@ -82,5 +83,5 @@ export const main = Layer.launch(
 ).pipe(
   Effect.provide(AppLive),
   Effect.scoped,
-  Effect.provide(RedactedLoggerLive)
+  Effect.provide(Layer.merge(RedactedLoggerLive, PerfTracerLive))
 );

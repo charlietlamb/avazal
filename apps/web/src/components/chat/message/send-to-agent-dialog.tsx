@@ -1,7 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { useNavigate } from "@tanstack/react-router";
-import { useMessageSource } from "@/agents/use-message-source";
+import { useMessageContext } from "@/agents/use-message-context";
 import { NewRunDialog } from "@/components/agents/new-run/new-run-dialog";
 
 export function SendToAgentDialog({
@@ -11,13 +10,14 @@ export function SendToAgentDialog({
   readonly message: ChatMessage | null;
   readonly onClose: () => void;
 }) {
-  const sourceOf = useMessageSource();
+  const contextOf = useMessageContext();
   const navigate = useNavigate();
   if (message === null) {
     return null;
   }
   return (
     <NewRunDialog
+      context={contextOf(message)}
       onClose={onClose}
       onStarted={(run) => {
         onClose();
@@ -26,8 +26,6 @@ export function SendToAgentDialog({
         );
       }}
       open
-      prompt={plainText(message.content)}
-      source={sourceOf(message)}
     />
   );
 }

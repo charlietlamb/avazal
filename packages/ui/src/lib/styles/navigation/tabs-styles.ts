@@ -60,10 +60,10 @@ export const TABS_LOOK = {
   segmented: {
     md: {
       list: "flex h-7 items-center gap-0.5 rounded-control bg-alpha-4 p-0.5",
-      tab: `h-6 rounded-item px-2.5 font-medium text-label leading-4 outline-none ${FOCUS_RING}`,
+      tab: `flex h-6 items-center gap-1.5 rounded-item px-2.5 font-medium text-label leading-4 outline-none ${FOCUS_RING}`,
       active: "bg-panel text-ink shadow-xs",
       idle: "text-ink-muted hover:text-ink",
-      count: NONE,
+      count: { active: "text-ink-faint", idle: "text-ink-subtle" },
       label: NONE,
     },
   },
