@@ -9,6 +9,10 @@ import { useForm } from "@tanstack/react-form";
 import { composerPlaceholder } from "@/agents/run-format";
 import { useRunActions } from "@/agents/use-run-actions";
 import { DeliveryMenu } from "@/components/agents/composer/delivery-menu";
+import {
+  PROMPT_CARD,
+  PROMPT_INPUT,
+} from "@/components/agents/composer/prompt-card";
 
 export function RunComposer({
   run,
@@ -39,17 +43,12 @@ export function RunComposer({
         form.handleSubmit().catch(() => undefined);
       }}
     >
-      <div
-        className={cn(
-          "flex flex-col rounded-lg bg-raised ring-1 ring-border ring-inset transition-[box-shadow] duration-150 focus-within:ring-edge",
-          ended && "opacity-60"
-        )}
-      >
+      <div className={cn(PROMPT_CARD, ended && "opacity-60")}>
         <form.Field name="text">
           {(field) => (
             <textarea
               aria-label="Message the agent"
-              className="field-sizing-content max-h-40 min-h-11 w-full resize-none bg-transparent px-3 pt-2.5 text-ink text-label leading-5 outline-none placeholder:text-ink-subtle"
+              className={cn(PROMPT_INPUT, "max-h-40 min-h-11")}
               disabled={ended}
               onChange={(event) => field.handleChange(event.target.value)}
               onKeyDown={(event) => {

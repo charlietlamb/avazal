@@ -6,7 +6,6 @@ import type { ComposerAgentValue } from "@/components/chat/composer/agent/compos
 import { ComposerAgentMenu } from "@/components/chat/composer/agent/composer-agent-menu";
 import { ComposerProjectChip } from "@/components/chat/composer/agent/composer-project-chip";
 import { keepFocus } from "@/components/chat/composer/agent/keep-focus";
-import { useComposer } from "@/components/chat/composer/frame/composer-context";
 import { CaretDownIcon } from "@/components/chat/composer/frame/composer-icons";
 
 const HALF =
@@ -14,10 +13,13 @@ const HALF =
 
 export function ComposerAgentSubmit({
   agent,
+  onSubmit,
+  ready,
 }: {
   readonly agent: ComposerAgentValue;
+  readonly onSubmit: () => void;
+  readonly ready: boolean;
 }) {
-  const { actions, state } = useComposer();
   const pill = useRef<HTMLSpanElement>(null);
   const { menu, selected } = agent.state;
   const picking = menu === "agents" || menu === "targets";
@@ -55,8 +57,8 @@ export function ComposerAgentSubmit({
             HALF,
             "rounded-r-sm pr-1.5 pl-2 hover:bg-alpha-4 disabled:text-ink-faint disabled:hover:bg-transparent"
           )}
-          disabled={!state.ready}
-          onClick={actions.submit}
+          disabled={!ready}
+          onClick={onSubmit}
           onMouseDown={keepFocus}
           type="button"
         >
@@ -65,7 +67,7 @@ export function ComposerAgentSubmit({
             ↵
           </Kbd>
         </button>
-        <ComposerAgentMenu anchor={pill} />
+        <ComposerAgentMenu agent={agent} anchor={pill} />
       </span>
     </span>
   );
