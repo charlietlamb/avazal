@@ -405,7 +405,8 @@
 }
 
 @utility code-inline {
-  padding: 1px 5px;
+  padding: 0 5px 2px;
+  vertical-align: 1px;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   line-height: 18px;
