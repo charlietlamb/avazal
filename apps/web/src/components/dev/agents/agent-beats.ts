@@ -1,5 +1,7 @@
 import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { RunImage } from "@avazal/schema/agents/runs/image";
+import { SCREENSHOT } from "@/components/dev/agents/agent-images";
 
 export type Beat = readonly [seconds: number, event: RunEvent];
 
@@ -16,9 +18,13 @@ export const envelopes = (
     event,
   }));
 
-const prompt = (text: string, by = "Charlie"): Beat => [
+const prompt = (
+  text: string,
+  images: readonly RunImage[] = [],
+  by = "Charlie"
+): Beat => [
   0,
-  { _tag: "UserMessage", messageId: "m1", text, by, via: "avazal" },
+  { _tag: "UserMessage", messageId: "m1", text, images, by, via: "avazal" },
 ];
 
 const step = (
@@ -69,7 +75,7 @@ export const INVITE_BEATS: readonly Beat[] = [
 ];
 
 export const STREAM_BEATS: readonly Beat[] = [
-  prompt("Make invite matching case-insensitive and add a test."),
+  prompt("Make invite matching case-insensitive and add a test.", [SCREENSHOT]),
   [1, { _tag: "StateChanged", state: "working" }],
   ...step(5, "s1", "read", "apps/server/src/invites.ts", "212 lines"),
   ...step(10, "s2", "read", "apps/server/src/members.ts", "88 lines"),

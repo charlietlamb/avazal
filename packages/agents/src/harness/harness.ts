@@ -1,6 +1,7 @@
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
-import type { FollowUp, RunImage } from "@avazal/schema/agents/runs/run";
+import type { RunImage } from "@avazal/schema/agents/runs/image";
+import type { FollowUp } from "@avazal/schema/agents/runs/run";
 import type { HttpClient } from "@effect/platform";
 import type { Effect, Option, Redacted, Stream } from "effect";
 import type { HarnessError } from "./harness-error";

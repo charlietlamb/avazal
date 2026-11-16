@@ -215,6 +215,7 @@ export const RunControlLive = Layer.effect(
             _tag: "UserMessage",
             messageId: yield* makeId("arev"),
             text: draft.prompt,
+            images: draft.images,
             by: requester.name,
             via: "avazal",
           },

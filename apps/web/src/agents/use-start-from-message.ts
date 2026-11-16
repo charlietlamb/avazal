@@ -7,7 +7,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { runKeys } from "@/agents/agents-queries";
-import { messageQuote } from "@/agents/message-quote";
+import { messageQuote, withoutImages } from "@/agents/message-quote";
 import { recordStart } from "@/agents/run-starts";
 import { useChatImages } from "@/agents/use-chat-images";
 import { useMessageSource } from "@/agents/use-message-source";
@@ -29,7 +29,9 @@ export function useStartFromMessage() {
       .then((images) =>
         backend.startRun({
           ...pick,
-          prompt: messageQuote(message),
+          prompt:
+            (images.length > 0 && messageQuote(withoutImages(message))) ||
+            messageQuote(message),
           images: images.slice(0, MAX_RUN_IMAGES),
           source: sourceOf(message),
           bound: true,

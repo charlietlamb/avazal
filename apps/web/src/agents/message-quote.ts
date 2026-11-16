@@ -70,6 +70,11 @@ export const messageQuote = (message: ChatMessage) =>
     .filter((part) => part !== null && part.trim() !== "")
     .join("\n\n");
 
+export const withoutImages = (message: ChatMessage): ChatMessage => ({
+  ...message,
+  files: message.files.filter((file) => !file.mimeType?.startsWith("image/")),
+});
+
 export const threadQuote = (
   messages: readonly ChatMessage[],
   nameOf: (message: ChatMessage) => string

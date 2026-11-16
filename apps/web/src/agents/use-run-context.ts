@@ -2,7 +2,7 @@ import type { RunSource } from "@avazal/schema/agents/runs/run";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useQuery } from "@tanstack/react-query";
 import { runKeys } from "@/agents/agents-queries";
-import { threadQuote } from "@/agents/message-quote";
+import { threadQuote, withoutImages } from "@/agents/message-quote";
 import { useChatImages } from "@/agents/use-chat-images";
 import { repliesQuery } from "@/chat/data/chat-queries";
 import { speakerOf } from "@/chat/directory/chat-directory";
@@ -37,14 +37,16 @@ export function useRunContext(context: RunContext | undefined) {
     enabled: files.length > 0,
     staleTime: Number.POSITIVE_INFINITY,
   });
+  const attached = images.data ?? [];
+  const nameOf = (message: ChatMessage) =>
+    speakerOf(message.author, members).name;
   return {
-    images: images.data ?? [],
+    images: attached,
     loading:
       (rootId !== null && thread.isPending) ||
       (files.length > 0 && images.isPending),
-    quote: threadQuote(
-      live,
-      (message) => speakerOf(message.author, members).name
-    ),
+    quote:
+      (attached.length > 0 && threadQuote(live.map(withoutImages), nameOf)) ||
+      threadQuote(live, nameOf),
   };
 }

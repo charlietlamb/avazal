@@ -1,4 +1,4 @@
-import type { RunImage } from "@avazal/schema/agents/runs/run";
+import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Redacted, Schema, Stream } from "effect";
 import type { Harness, HarnessClient } from "../harness";

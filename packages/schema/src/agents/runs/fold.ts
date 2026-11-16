@@ -170,13 +170,14 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
         ...part,
         answer: { text: answer, by },
       })) ?? parts,
-    UserMessage: ({ messageId, text, by, via, delivery }) =>
+    UserMessage: ({ messageId, text, by, via, delivery, images }) =>
       append(
         settle(parts, at, "working"),
         {
           _tag: "User",
           id: messageId,
           text,
+          images: images ?? [],
           by,
           via,
           delivery: delivery ?? null,

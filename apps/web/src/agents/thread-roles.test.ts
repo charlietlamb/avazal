@@ -6,6 +6,7 @@ const user = (id: string, delivery: "queue" | null): TranscriptPart => ({
   _tag: "User",
   id,
   text: id,
+  images: [],
   by: "Maya",
   via: "slack",
   delivery,
