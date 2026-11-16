@@ -370,7 +370,7 @@ Compact chat controls share one base (`flex`, medium, `FOCUS_RING`) and pair a v
 
 ### Inputs
 
-`packages/ui/src/components/inputs/input.tsx` and `packages/ui/src/lib/field.ts`: `control` fill, `--shadow-control` outline, `rounded-md`, a focus ring in `ring`. Forms use TanStack Form fields from `packages/ui/src/components/form/*`; `TextField` and `SelectField` both mark a shown error with `aria-invalid` and point `aria-describedby` at it; select option labels may be rich nodes (the agent pickers show `AgentLabel`, a 16px logo and a truncated name). `SwitchField` is the bordered `rounded-lg` row with a 13px medium label, a 12px muted note and a trailing `Switch` (Share with the team, Active, Keep in this Slack thread). Inline settings edits use `apps/web/src/components/settings/forms/inline-text-row.tsx`: a 224px input, a `line` Save button and a caption note.
+`packages/ui/src/components/inputs/input.tsx` and `packages/ui/src/lib/field.ts`: `control` fill, `--shadow-control` outline, `rounded-md`, a focus ring in `ring`. Forms use TanStack Form fields from `packages/ui/src/components/form/*`; `TextField` and `SelectField` both mark a shown error with `aria-invalid` and point `aria-describedby` at it; select option labels may be rich nodes (the agent pickers show `AgentLabel`, a 16px logo and a truncated name). `SwitchField` is the bordered `rounded-lg` row with a 13px medium label, a 12px muted note and a trailing `Switch` (Share with the team, Active). Inline settings edits use `apps/web/src/components/settings/forms/inline-text-row.tsx`: a 224px input, a `line` Save button and a caption note.
 
 ### Tags and chips
 

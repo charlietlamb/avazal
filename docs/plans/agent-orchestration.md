@@ -149,7 +149,7 @@ Every exported method is an `Effect.fn("Service.method")`, and logs are annotate
 - `RunThread` renders through a part registry: `UserPart`, `TextPart` (streamed, with a caret), `StepGroup` (collapsed into one line with a live row while running), `QuestionPart` (numbered options, keys 1 to 9) and `PullRequestPart`.
 - `RunComposer` composes the shared `Composer` parts and shows the delivery menu only from `capabilities.delivery`.
 - `RunPane` reuses `SidePane`, showing status, agent and key, repo, PR, Slack binding, context sent, Avazal access, Hand off and Cancel.
-- `NewRunDialog` (and later `SendToAgentDialog`) is one dialog with a TanStack Form: agent and key, target, prompt, context chips and "Keep in this Slack thread".
+- `NewRunDialog` (also behind `SendToAgentDialog`) is a composer-style dialog: one prompt box with the quoted message, the composer's own project chip and agent pill (shared picker, keys and remembered pick), and a "Reply in thread" switch that starts off in external channels.
 - `/dev/agents?state=` has fixtures for every board state, built by folding recorded `RunEvent` scripts.
 
 ## Data

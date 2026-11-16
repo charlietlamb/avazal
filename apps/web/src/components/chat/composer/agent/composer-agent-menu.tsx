@@ -4,23 +4,20 @@ import { CaretRightIcon } from "@phosphor-icons/react";
 import { type RefObject, useState } from "react";
 import { optionChoice } from "@/agents/composer/agent-choices";
 import { AgentMark } from "@/components/agents/agent-mark";
-import { useComposerAgentContext } from "@/components/chat/composer/agent/composer-agent-context";
+import type { ComposerAgentValue } from "@/components/chat/composer/agent/composer-agent-context";
 import { ComposerTargetMenu } from "@/components/chat/composer/agent/composer-target-menu";
 
 const IGNORE = () => undefined;
 
 export function ComposerAgentMenu({
+  agent,
   anchor,
 }: {
+  readonly agent: ComposerAgentValue;
   readonly anchor: RefObject<HTMLElement | null>;
 }) {
-  const agent = useComposerAgentContext();
   const [row, setRow] = useState<HTMLElement | null>(null);
-  if (
-    agent === null ||
-    agent.state.menu === "closed" ||
-    agent.state.menu === "projects"
-  ) {
+  if (agent.state.menu === "closed" || agent.state.menu === "projects") {
     return null;
   }
   const { menu, options, picks, selected } = agent.state;
