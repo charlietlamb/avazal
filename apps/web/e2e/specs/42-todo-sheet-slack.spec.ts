@@ -54,17 +54,19 @@ let message: Posted = { channel: "", ts: "" };
 const permalink = (posted: Posted) =>
   `https://fake.slack.com/archives/${posted.channel}/p${posted.ts.replace(".", "")}`;
 
+const TODO_SCHEMA = [
+  { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+  { id: "Col1", name: "Done", type: "todo_completed" },
+  { id: "Col2", name: "Assignee", type: "todo_assignee" },
+  { id: "Col3", name: "Due date", type: "todo_due_date" },
+  { id: "Col4", name: "Message", type: "message" },
+];
+
 const seedList = (posted: Posted) =>
   slackControl<SeededList>("/list", {
     title: "Todo",
     user: SLACK.bob,
-    schema: [
-      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
-      { id: "Col1", name: "Done", type: "todo_completed" },
-      { id: "Col2", name: "Assignee", type: "todo_assignee" },
-      { id: "Col3", name: "Due date", type: "todo_due_date" },
-      { id: "Col4", name: "Message", type: "message" },
-    ],
+    schema: TODO_SCHEMA,
     items: [
       {
         fields: {
@@ -372,6 +374,83 @@ test("the pane shows the linked message as a card that opens it", async ({
   await expect(card).toContainText(PINNED_TEXT, { timeout: SYNC_TIMEOUT_MS });
   await expect(card).toContainText("# general");
   await card.getByRole("button", { name: "Go to message" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`message=(%22)?${message.ts.replace(".", "\\.")}`)
+  );
+});
+
+const SLOW_LIST_MS = 4000;
+const SHIP_THE_SHEET = /Ship the sheet/;
+
+const shareItem = async (itemId: string) => {
+  const cells = (await cellsOf(itemId)) ?? {};
+  const url = `https://fake.slack.com/lists/T0FAKE/${list.id}?record_id=${itemId}`;
+  return slackControl<Posted>("/post", {
+    channel: SLACK.general,
+    text: "One for you",
+    user: SLACK.bob,
+    extra: {
+      attachments: [
+        {
+          from_url: url,
+          original_url: url,
+          file_id: list.id,
+          author_name: "Todo",
+          list_record: {
+            record: {
+              record_id: itemId,
+              fields: Object.entries(cells).map(([column, cell]) => ({
+                column_id: column,
+                key: column,
+                ...cell,
+              })),
+            },
+            schema: TODO_SCHEMA,
+          },
+        },
+      ],
+    },
+  });
+};
+
+test("a shared item opens its pane at once and its message chip opens the message", async ({
+  page,
+}) => {
+  const [itemId = ""] = list.itemIds;
+  const shared = await shareItem(itemId);
+  await page.route(`**/lists/${list.id}`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, SLOW_LIST_MS));
+    await route.continue();
+  });
+  await page.goto(
+    `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${shared.ts}`
+  );
+  const card = page
+    .locator('[data-design="message"], article, li')
+    .filter({ hasText: "Item in Todo" })
+    .last();
+  await expect(card.getByText("Item in Todo")).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await page.screenshot({ path: test.info().outputPath("shared-card.png") });
+  const opened = Date.now();
+  await card.getByRole("link", { name: SHIP_THE_SHEET }).click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
+    "Ship the sheet",
+    { timeout: SLOW_LIST_MS / 4 }
+  );
+  await expect(pane.locator('[data-design="todo-pane-fields"]')).toContainText(
+    "Assignee"
+  );
+  await expect(pane.locator("[data-skeleton]")).toHaveCount(0);
+  test.info().annotations.push({
+    type: "pane ready ms",
+    description: String(Date.now() - opened),
+  });
+  await page.screenshot({ path: test.info().outputPath("shared-pane.png") });
+  await page.unroute(`**/lists/${list.id}`);
+  await card.locator('button:has([data-design="todo-ref"])').click();
   await expect(page).toHaveURL(
     new RegExp(`message=(%22)?${message.ts.replace(".", "\\.")}`)
   );

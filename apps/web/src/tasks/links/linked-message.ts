@@ -12,5 +12,9 @@ export const linkedMessage = (
     conversation:
       link?.channel == null ? undefined : conversations.get(link.channel),
     messageId: link?.message == null ? null : ExternalId.make(link.message),
+    threadId:
+      link?.thread == null || link.thread === link.message
+        ? null
+        : ExternalId.make(link.thread),
   };
 };

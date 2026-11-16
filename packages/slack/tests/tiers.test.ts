@@ -18,12 +18,18 @@ test("unlisted history and replies each get one call a minute", () => {
 test("listed apps use the published tier per method", () => {
   expect(budgetOf("conversations.history", true)).toEqual({
     bucket: "tier3:conversations.history",
+    burst: 5,
     interval: Duration.millis(1200),
   });
   expect(budgetOf("users.list", true)).toEqual({
     bucket: "tier2:users.list",
+    burst: 3,
     interval: Duration.seconds(3),
   });
+});
+
+test("unlisted history never bursts past one call a minute", () => {
+  expect(budgetOf("conversations.history", false).burst).toBe(1);
 });
 
 test("unlisted history pages are capped at 15 messages", () => {

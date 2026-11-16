@@ -20,6 +20,7 @@ import {
   Context,
   Duration,
   Effect,
+  FiberRef,
   Layer,
   Option,
   Redacted,
@@ -65,6 +66,7 @@ const RATE_LIMITED_ERROR = "ratelimited";
 
 export const REQUEST_TIMEOUT = Duration.seconds(30);
 const MAX_BUDGET_WAIT = Duration.seconds(10);
+export const budgetWait = FiberRef.unsafeMake(MAX_BUDGET_WAIT);
 const RATE_LIMIT_FALLBACK = Duration.seconds(30);
 const RATE_LIMIT_RETRIES = 2;
 const TRANSIENT_RETRIES = 3;
@@ -145,7 +147,11 @@ export const SlackWireLive = Layer.effect(
     const http = yield* HttpClient.HttpClient;
     const budgets = yield* RateBudgets;
 
-    const reserve = (method: SlackMethod, teamId: string | null) => {
+    const reserve = (
+      method: SlackMethod,
+      teamId: string | null,
+      maxWait: Duration.Duration
+    ) => {
       if (teamId === null) {
         return Effect.void;
       }
@@ -158,7 +164,8 @@ export const SlackWireLive = Layer.effect(
             bucket: budget.bucket,
           },
           budget.interval,
-          MAX_BUDGET_WAIT
+          maxWait,
+          budget.burst
         )
         .pipe(Effect.flatMap((wait) => Effect.sleep(wait)));
     };
@@ -167,19 +174,23 @@ export const SlackWireLive = Layer.effect(
       method: SlackMethod,
       teamId: string | null,
       wait: Duration.Duration
-    ) =>
-      teamId === null
-        ? Effect.void
-        : Effect.flatMap(Clock.currentTimeMillis, (now) =>
-            budgets.penalize(
-              {
-                provider: SLACK_PROVIDER_ID,
-                workspaceExternalId: teamId,
-                bucket: budgetOf(method, config.appListed).bucket,
-              },
-              new Date(now + Duration.toMillis(wait))
-            )
-          );
+    ) => {
+      if (teamId === null) {
+        return Effect.void;
+      }
+      const budget = budgetOf(method, config.appListed);
+      const allowance = (budget.burst - 1) * Duration.toMillis(budget.interval);
+      return Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        budgets.penalize(
+          {
+            provider: SLACK_PROVIDER_ID,
+            workspaceExternalId: teamId,
+            bucket: budget.bucket,
+          },
+          new Date(now + Duration.toMillis(wait) + allowance)
+        )
+      );
+    };
 
     const requestOf = (
       method: SlackMethod,
@@ -210,10 +221,11 @@ export const SlackWireLive = Layer.effect(
       params: Params,
       schema: Schema.Schema<A, I>,
       caller: Caller,
+      maxWait: Duration.Duration,
       multipart?: FormData
     ): Effect.Effect<A, WireError> =>
       Effect.gen(function* () {
-        yield* reserve(method, caller.teamId);
+        yield* reserve(method, caller.teamId, maxWait);
         const request = requestOf(method, params, multipart).pipe(
           HttpClientRequest.bearerToken(Redacted.value(caller.token))
         );
@@ -272,22 +284,25 @@ export const SlackWireLive = Layer.effect(
       caller: Caller,
       multipart?: FormData
     ) =>
-      once(method, params, schema, caller, multipart).pipe(
-        (attempt) =>
-          retriesSafely(method)
-            ? Effect.retry(attempt, {
-                schedule: transientBackoff(TRANSIENT_RETRIES),
-                while: (error) => error._tag === "Transient",
-              })
-            : Effect.mapError(attempt, (error) =>
-                ambiguousOutcome(method, error)
-              ),
-        Effect.retry({
-          schedule: rateLimitRetry(caller),
-          while: (error) =>
-            error._tag === "RateLimited" &&
-            Duration.lessThanOrEqualTo(error.retryAfter, MAX_BUDGET_WAIT),
-        }),
+      Effect.flatMap(FiberRef.get(budgetWait), (maxWait) =>
+        once(method, params, schema, caller, maxWait, multipart).pipe(
+          (attempt) =>
+            retriesSafely(method)
+              ? Effect.retry(attempt, {
+                  schedule: transientBackoff(TRANSIENT_RETRIES),
+                  while: (error) => error._tag === "Transient",
+                })
+              : Effect.mapError(attempt, (error) =>
+                  ambiguousOutcome(method, error)
+                ),
+          Effect.retry({
+            schedule: rateLimitRetry(caller),
+            while: (error) =>
+              error._tag === "RateLimited" &&
+              Duration.lessThanOrEqualTo(error.retryAfter, maxWait),
+          })
+        )
+      ).pipe(
         Effect.withSpan("SlackWire.call", { attributes: { method } }),
         Effect.annotateLogs({ method, teamId: caller.teamId ?? "" })
       );

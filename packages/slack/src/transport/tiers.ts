@@ -120,17 +120,35 @@ const UNLISTED_METHODS: ReadonlySet<SlackMethod> = new Set([
 
 const UNLISTED_PAGE_LIMIT = 15;
 
+const TIER_BURSTS: Readonly<Record<Tier, number>> = {
+  tier1: 1,
+  tier2: 3,
+  tier3: 5,
+  tier4: 5,
+  special: 1,
+  none: 1,
+};
+
 interface Budget {
   readonly bucket: string;
+  readonly burst: number;
   readonly interval: Duration.Duration;
 }
 
 export const budgetOf = (method: SlackMethod, listed: boolean): Budget => {
   if (!listed && UNLISTED_METHODS.has(method)) {
-    return { bucket: `unlisted:${method}`, interval: Duration.seconds(60) };
+    return {
+      bucket: `unlisted:${method}`,
+      burst: 1,
+      interval: Duration.seconds(60),
+    };
   }
   const { tier } = SLACK_METHODS[method];
-  return { bucket: `${tier}:${method}`, interval: TIER_INTERVALS[tier] };
+  return {
+    bucket: `${tier}:${method}`,
+    burst: TIER_BURSTS[tier],
+    interval: TIER_INTERVALS[tier],
+  };
 };
 
 export const pageLimit = (
