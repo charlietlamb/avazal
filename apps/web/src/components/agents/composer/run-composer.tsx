@@ -85,7 +85,7 @@ export function RunComposer({
                 aria-keyshortcuts="Enter"
                 aria-label="Send"
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full outline-none transition-colors",
+                  "flex size-6 items-center justify-center rounded-sm outline-none transition-colors",
                   FOCUS_RING,
                   ready
                     ? "bg-brand text-primary-foreground"
