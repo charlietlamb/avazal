@@ -5,7 +5,7 @@ import { pickerKeyDown } from "@/agents/composer/picker-keys";
 import { runPrompt } from "@/agents/run-prompt";
 import { type RunContext, useNewRun } from "@/agents/use-new-run";
 import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
-import { NewRunQuote } from "@/components/agents/new-run/new-run-quote";
+import { NewRunMessage } from "@/components/agents/new-run/new-run-message";
 import { NewRunReply } from "@/components/agents/new-run/new-run-reply";
 import { ComposerAgentSubmit } from "@/components/chat/composer/agent/composer-agent-submit";
 
@@ -16,11 +16,10 @@ export function NewRunPrompt({
   readonly context: RunContext | undefined;
   readonly onStarted: (run: RunView) => void;
 }) {
-  const { agent, failure, form, submit, submitting } = useNewRun({
+  const { agent, failure, form, quote, submit, submitting } = useNewRun({
     context,
     onStarted,
   });
-  const quote = context?.quote ?? "";
   const filled = useStore(
     form.store,
     (state) => runPrompt(state.values.prompt, quote) !== ""
@@ -34,7 +33,9 @@ export function NewRunPrompt({
         submit();
       }}
     >
-      {context === undefined ? null : <NewRunQuote context={context} />}
+      {context === undefined ? null : (
+        <NewRunMessage message={context.message} />
+      )}
       <form.Field name="prompt">
         {(field) => (
           <textarea

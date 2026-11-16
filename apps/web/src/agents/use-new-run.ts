@@ -1,4 +1,5 @@
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,11 +7,12 @@ import { failureMessage } from "@/agents/agent-failure";
 import { startRun } from "@/agents/agents-api";
 import { runKeys } from "@/agents/agents-queries";
 import { useAgentPicker } from "@/agents/composer/use-composer-agent";
+import { messageQuote } from "@/agents/message-quote";
 import { runPrompt } from "@/agents/run-prompt";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export interface RunContext {
-  readonly quote: string;
+  readonly message: ChatMessage;
   readonly replyInThread: boolean;
   readonly source: RunSource;
 }
@@ -26,7 +28,7 @@ export function useNewRun({
 }) {
   const queryClient = useQueryClient();
   const agent = useAgentPicker({ agentFirst: true, steering: undefined });
-  const quote = context?.quote ?? "";
+  const quote = context === undefined ? "" : messageQuote(context.message);
   const mutation = useMutation({
     mutationFn: startRun,
     meta: INLINE_ERRORS,
@@ -61,6 +63,7 @@ export function useNewRun({
     agent,
     failure: mutation.isError ? failureMessage(mutation.error) : null,
     form,
+    quote,
     submit: () => {
       form.handleSubmit().catch(IGNORE);
     },
