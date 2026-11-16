@@ -2,13 +2,16 @@ import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { startRun } from "@/agents/agents-api";
 import { runKeys } from "@/agents/agents-queries";
 import { useAgentPicker } from "@/agents/composer/use-composer-agent";
-import { messageQuote } from "@/agents/message-quote";
+import { threadQuote } from "@/agents/message-quote";
 import { runPrompt } from "@/agents/run-prompt";
+import { repliesQuery } from "@/chat/data/chat-queries";
+import { speakerOf } from "@/chat/directory/chat-directory";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export interface RunContext {
@@ -19,6 +22,31 @@ export interface RunContext {
 
 const IGNORE = () => undefined;
 
+function useContextQuote(context: RunContext | undefined) {
+  const { members, workspaceId } = useChatDirectory();
+  const rootId = context?.message.thread?.rootId ?? null;
+  const thread = useQuery(
+    repliesQuery(
+      workspaceId,
+      rootId === null ? null : (context?.message.conversationId ?? null),
+      rootId
+    )
+  );
+  if (context === undefined) {
+    return { loading: false, quote: "" };
+  }
+  const messages = thread.isSuccess
+    ? [thread.data.root, ...thread.data.replies]
+    : [context.message];
+  return {
+    loading: rootId !== null && thread.isPending,
+    quote: threadQuote(
+      messages,
+      (message) => speakerOf(message.author, members).name
+    ),
+  };
+}
+
 export function useNewRun({
   context,
   onStarted,
@@ -28,7 +56,7 @@ export function useNewRun({
 }) {
   const queryClient = useQueryClient();
   const agent = useAgentPicker({ agentFirst: true, steering: undefined });
-  const quote = context === undefined ? "" : messageQuote(context.message);
+  const { loading, quote } = useContextQuote(context);
   const mutation = useMutation({
     mutationFn: startRun,
     meta: INLINE_ERRORS,
@@ -45,7 +73,7 @@ export function useNewRun({
     onSubmit: ({ value }) => {
       const pick = agent.state.selected?.pick;
       const prompt = runPrompt(value.prompt, quote);
-      if (pick === undefined || prompt === "") {
+      if (pick === undefined || prompt === "" || loading) {
         return;
       }
       return mutation
@@ -67,7 +95,7 @@ export function useNewRun({
     submit: () => {
       form.handleSubmit().catch(IGNORE);
     },
-    submitting,
+    submitting: submitting || loading,
   };
 }
 

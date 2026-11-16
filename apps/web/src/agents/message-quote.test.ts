@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { messageQuote } from "@/agents/message-quote";
+import { messageQuote, threadQuote } from "@/agents/message-quote";
 
 const message = (fields: Partial<ChatMessage>): ChatMessage => ({
   conversationId: ConversationId.make("chcv_team"),
@@ -87,6 +87,41 @@ describe("messageQuote", () => {
         "Image: chart.png",
         "File: spec.pdf",
       ].join("\n\n")
+    );
+  });
+});
+
+describe("threadQuote", () => {
+  const said = (id: string, text: string, deleted = false) =>
+    message({
+      id: ExternalId.make(id),
+      author: { _tag: "Member", memberId: ExternalId.make(id) },
+      content: {
+        blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }],
+      },
+      deletedAt: deleted ? new Date(0) : null,
+    });
+  const nameOf = (entry: ChatMessage) => `Person ${entry.id}`;
+
+  test("quotes a lone message without a speaker", () => {
+    expect(threadQuote([said("a", "swap the plans")], nameOf)).toBe(
+      "swap the plans"
+    );
+  });
+
+  test("quotes every live message in a thread with its speaker", () => {
+    expect(
+      threadQuote(
+        [
+          said("a", "swap the plans"),
+          said("b", "both at once?"),
+          said("c", "never mind", true),
+          said("a", "paid one on claude-code"),
+        ],
+        nameOf
+      )
+    ).toBe(
+      "Person a:\nswap the plans\n\nPerson b:\nboth at once?\n\nPerson a:\npaid one on claude-code"
     );
   });
 });
