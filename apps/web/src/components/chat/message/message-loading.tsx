@@ -7,7 +7,7 @@ export function MessageLoading() {
       className="flex flex-1 items-center justify-center py-10"
       role="status"
     >
-      <Logo aria-hidden className="size-8 text-ink-faint" />
+      <Logo aria-hidden className="size-16 text-ink-faint" />
     </div>
   );
 }
