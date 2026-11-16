@@ -1,107 +1,50 @@
-import type {
-  ConnectCommand,
-  ConnectInvite,
-} from "@avazal/schema/chat/connections/connect";
-import { Button } from "@avazal/ui/components/buttons/button";
+import type { ConnectInvitation } from "@avazal/schema/chat/connections/connect-invitation";
+import type { ExternalId } from "@avazal/schema/chat/ids";
+import { List } from "@avazal/ui/components/list/list";
+import { ConnectInvitationRow } from "@/components/chat/channels/connect/connect-invitation-row";
 
-const invitationStatus = (invite: ConnectInvite) => {
-  if (invite.pendingTeams.length > 0) {
-    return "Awaiting approval";
-  }
-  if (invite.canAccept) {
-    return "Invitation received";
-  }
-  if (invite.direction === "outgoing" && invite.status === "sent") {
-    return "Invitation sent";
-  }
-  return "Awaiting confirmation from Slack";
-};
+const GROUPS = [
+  { direction: "incoming", label: "Received" },
+  { direction: "outgoing", label: "Sent" },
+] as const;
 
 export function ConnectInvitationList({
-  invites,
-  canInvite,
-  onReview,
+  invitations,
+  onOpen,
 }: {
-  readonly invites: readonly ConnectInvite[];
-  readonly canInvite: boolean;
-  readonly onReview: (command: ConnectCommand, summary: string) => void;
+  readonly invitations: readonly ConnectInvitation[];
+  readonly onOpen: (id: ExternalId) => void;
 }) {
+  const now = new Date();
+  if (invitations.length === 0) {
+    return (
+      <p className="text-ink-subtle text-label">
+        No Slack Connect invitations yet
+      </p>
+    );
+  }
   return (
-    <section aria-label="Pending invitations" className="flex flex-col gap-3">
-      <h3 className="font-medium text-ink text-label">Pending invitations</h3>
-      {invites.length === 0 ? (
-        <p className="text-ink-subtle text-label">No pending invitations</p>
-      ) : null}
-      {invites.map((invite) => (
-        <div
-          className="flex flex-col gap-2 border-border border-b pb-3"
-          key={invite.id}
-        >
-          <p className="text-ink text-label">
-            {invite.invitingTeamName}
-            {invite.channelName ? ` · #${invite.channelName}` : ""}
-          </p>
-          <p className="text-ink-subtle text-xs">{invitationStatus(invite)}</p>
-          {invite.canAccept && canInvite ? (
-            <Button
-              onClick={() =>
-                onReview(
-                  {
-                    _tag: "Accept",
-                    inviteId: invite.id,
-                    channelName: invite.channelName ?? "",
-                    isPrivate: true,
-                  },
-                  `Accept invitation from ${invite.invitingTeamName}`
-                )
-              }
-              size="mail"
-              variant="line"
-            >
-              Review acceptance
-            </Button>
-          ) : null}
-          {invite.pendingTeams.map((team) => (
-            <div className="flex flex-wrap items-center gap-2" key={team.id}>
-              <span className="mr-auto text-ink-subtle text-xs">
-                {team.name} · Awaiting approval
-              </span>
-              <Button
-                onClick={() =>
-                  onReview(
-                    {
-                      _tag: "Decline",
-                      inviteId: invite.id,
-                      targetTeam: team.id,
-                    },
-                    `Decline ${team.name} for #${invite.channelName ?? "channel"}`
-                  )
-                }
-                size="mail"
-                variant="line"
-              >
-                Decline
-              </Button>
-              <Button
-                onClick={() =>
-                  onReview(
-                    {
-                      _tag: "Approve",
-                      inviteId: invite.id,
-                      targetTeam: team.id,
-                    },
-                    `Approve ${team.name} for #${invite.channelName ?? "channel"}`
-                  )
-                }
-                size="mail"
-                variant="brand"
-              >
-                Approve
-              </Button>
-            </div>
-          ))}
-        </div>
-      ))}
+    <section aria-label="Invitations" className="flex flex-col gap-3">
+      {GROUPS.map(({ direction, label }) => {
+        const rows = invitations.filter(
+          (invitation) => invitation.direction === direction
+        );
+        return rows.length === 0 ? null : (
+          <div className="flex flex-col gap-1.5" key={direction}>
+            <h3 className="font-medium text-ink-subtle text-xs">{label}</h3>
+            <List aria-label={`${label} invitations`} density="card">
+              {rows.map((invitation) => (
+                <ConnectInvitationRow
+                  invitation={invitation}
+                  key={invitation.id}
+                  now={now}
+                  onOpen={() => onOpen(invitation.id)}
+                />
+              ))}
+            </List>
+          </div>
+        );
+      })}
     </section>
   );
 }

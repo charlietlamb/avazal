@@ -3,10 +3,14 @@ import {
   ConnectInvites,
   ConnectResult,
 } from "@avazal/schema/chat/connections/connect";
+import type { ConnectInvitation } from "@avazal/schema/chat/connections/connect-invitation";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { ReadConnectInvitations } from "@avazal/schema/desktop/slack/slack-connect-requests";
 import { Schema } from "effect";
 import { workspacePath } from "@/chat/api/chat-http";
 import { linkAcrossOrigins } from "@/lib/auth/auth-linking";
+import { askSlack, type DesktopCaller } from "@/lib/desktop/ask-slack";
+import { desktop } from "@/lib/desktop/desktop";
 import { requestJson } from "@/lib/network/api";
 import { operationRequest } from "./operation-request";
 
@@ -23,8 +27,21 @@ const writeConnectInvite = (id: ChatWorkspaceId, command: ConnectCommand) =>
     command,
     Schema.decodeUnknownSync(ConnectResult)
   );
+const readInvitations =
+  (call: DesktopCaller) =>
+  (id: ChatWorkspaceId): Promise<readonly ConnectInvitation[]> =>
+    askSlack(call, new ReadConnectInvitations({ workspaceId: id }));
 
-export const liveConnectBackend = {
+export interface ConnectBackend {
+  readonly install: () => Promise<void>;
+  readonly invitations:
+    | ((id: ChatWorkspaceId) => Promise<readonly ConnectInvitation[]>)
+    | null;
+  readonly read: typeof fetchConnectInvites;
+  readonly write: typeof writeConnectInvite;
+}
+
+export const liveConnectBackend: ConnectBackend = {
   read: fetchConnectInvites,
   write: writeConnectInvite,
   install: async () => {
@@ -33,5 +50,5 @@ export const liveConnectBackend = {
       errorPath: "/chat",
     });
   },
+  invitations: desktop?.call ? readInvitations(desktop.call) : null,
 };
-export type ConnectBackend = typeof liveConnectBackend;
