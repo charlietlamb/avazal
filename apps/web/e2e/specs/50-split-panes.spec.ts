@@ -506,6 +506,13 @@ test("a thread opens beside the channel it came from and stays where it is dragg
   const channelHeader = await headerBox(mainCard(page));
   expect(threadHeader?.height).toBe(channelHeader?.height);
   expect(threadHeader?.y).toBe(channelHeader?.y);
+  for (const card of [thread, mainCard(page)]) {
+    const top = (await card.boundingBox())?.y ?? 0;
+    const bar = await headerBox(card);
+    const back = await center(card.getByRole("button", { name: "Back" }));
+    const rule = (bar?.y ?? 0) + (bar?.height ?? 0);
+    expect(Math.abs(back.y - top - (rule - back.y))).toBeLessThan(1.5);
+  }
   await page.screenshot({ path: test.info().outputPath("thread-beside.png") });
 
   const engBox = await eng.boundingBox();

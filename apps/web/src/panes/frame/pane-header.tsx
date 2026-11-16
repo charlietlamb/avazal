@@ -16,7 +16,7 @@ export const PANE_BAR =
 
 export const PANE_BAR_COMPACT = cn(
   PANE_BAR,
-  "h-8 gap-1 border-b-0 pr-1.5 pl-1.5 shadow-[inset_0_-1px_0_var(--color-border)]"
+  "mt-0 h-9 gap-1 border-b-0 pr-1.5 pl-1.5 shadow-[inset_0_-1px_0_var(--color-border)]"
 );
 
 const NAV_BUTTON = "h-7 w-6";
