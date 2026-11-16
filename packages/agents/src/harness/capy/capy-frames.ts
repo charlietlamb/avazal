@@ -51,6 +51,18 @@ export const CapyThread = Schema.Struct({
 });
 export type CapyThread = typeof CapyThread.Type;
 
+export const CapyThreadPage = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      authorId: Schema.NullOr(Schema.String),
+      title: Schema.NullOr(Schema.String),
+      archived: Schema.Boolean,
+      updatedAt: Schema.String,
+    })
+  ),
+});
+
 export const CapyProjects = Schema.Struct({
   items: Schema.Array(
     Schema.Struct({ id: Schema.String, name: Schema.String })

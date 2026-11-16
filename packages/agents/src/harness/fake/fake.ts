@@ -1,6 +1,11 @@
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import { Effect, Option, Schedule, Stream } from "effect";
-import type { Framed, Harness, HarnessClient } from "../harness";
+import type {
+  ExternalSession,
+  Framed,
+  Harness,
+  HarnessClient,
+} from "../harness";
 import { harnessError } from "../harness-error";
 
 const TICK = "120 millis";
@@ -19,6 +24,14 @@ const FAKE_TARGETS = [
 const ADOPTED_PROMPT = "the request from Slack";
 const ADOPTED_URL = "https://agents.avazal.test/runs";
 export const HIDDEN = "hidden";
+
+const elsewhere = new Map<string, ExternalSession[]>();
+
+export const startElsewhere = (email: string, id: string, title: string) =>
+  elsewhere.set(email, [
+    { id, url: `${ADOPTED_URL}/${id}`, title },
+    ...(elsewhere.get(email) ?? []),
+  ]);
 
 const scriptFor = (turn: number, text: string): readonly RunEvent[] => {
   const step = `s${turn}`;
@@ -94,6 +107,16 @@ export const fakeHarness = (): Harness => {
           turns.set(id, [ADOPTED_PROMPT]);
         }
         return Option.some({ id, url: `${ADOPTED_URL}/${id}` });
+      }),
+    recent: (requester) =>
+      Effect.sync(() => {
+        const sessions = elsewhere.get(requester.email) ?? [];
+        for (const { id, title } of sessions) {
+          if (!turns.has(id)) {
+            turns.set(id, [title]);
+          }
+        }
+        return sessions;
       }),
     events: (id, cursor) => {
       const texts = turns.get(id) ?? [];

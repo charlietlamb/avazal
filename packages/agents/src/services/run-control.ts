@@ -1,5 +1,4 @@
 import { Database } from "@avazal/db/client";
-import { user } from "@avazal/db/schema";
 import { deliveriesOf, isMirrored } from "@avazal/schema/agents/runs/catalog";
 import {
   AgentRejected,
@@ -23,12 +22,11 @@ import type {
 } from "@avazal/schema/agents/runs/run";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { eq } from "drizzle-orm";
-import { Array as Arr, Context, Effect, Layer, Option } from "effect";
-import type { Requester } from "../harness/harness";
+import { Context, Effect, Layer, Option } from "effect";
 import { isRetryable } from "../harness/harness-error";
 import { RunReplies } from "../ports/run-replies";
 import { HarnessKeys, rejected } from "../repositories/harness-keys";
+import { requesterOf } from "../repositories/requesters";
 import {
   harnessOf,
   type RunRow,
@@ -125,20 +123,6 @@ export const RunControlLive = Layer.effect(
     const keys = yield* HarnessKeys;
     const replies = yield* RunReplies;
 
-    const requesterOf = (member: Member) =>
-      Effect.promise(() =>
-        db
-          .select({ name: user.name, email: user.email })
-          .from(user)
-          .where(eq(user.id, member.userId))
-          .limit(1)
-      ).pipe(
-        Effect.map(Arr.head),
-        Effect.map(
-          Option.getOrElse((): Requester => ({ name: "Someone", email: "" }))
-        )
-      );
-
     const owned = (member: Member, runId: AgentRunId) =>
       store.find(member, runId).pipe(
         Effect.flatMap(
@@ -193,7 +177,7 @@ export const RunControlLive = Layer.effect(
       draft: RunDraft
     ) {
       const { view, client } = yield* keys.usable(member, draft.credentialId);
-      const requester = yield* requesterOf(member);
+      const requester = yield* requesterOf(db, member);
       const id = yield* runIdFor(member.organizationId, view.id, draft.source);
       const title = draft.title?.trim() || titleFrom(draft.prompt);
       const target =
@@ -287,7 +271,7 @@ export const RunControlLive = Layer.effect(
         ? message.delivery
         : deliveries[0];
       yield* deliver({ ...message, delivery });
-      const requester = yield* requesterOf(member);
+      const requester = yield* requesterOf(db, member);
       yield* record(row, {
         _tag: "UserMessage",
         messageId: yield* makeId("arev"),
@@ -317,7 +301,7 @@ export const RunControlLive = Layer.effect(
         text: reply.answer,
         delivery: deliveriesOf(harnessOf(row), row.credentialId)[0],
       });
-      const requester = yield* requesterOf(member);
+      const requester = yield* requesterOf(db, member);
       yield* record(row, {
         _tag: "Answered",
         questionId: reply.questionId,
