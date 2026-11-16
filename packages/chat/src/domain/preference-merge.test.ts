@@ -23,6 +23,7 @@ const DEFAULTS: ChatPreferences = {
   showTabs: true,
   keybindings: {},
   singleKeyShortcuts: true,
+  homeChannel: null,
 };
 
 describe("resolvePreferences", () => {

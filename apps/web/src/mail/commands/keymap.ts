@@ -66,7 +66,6 @@ const KEYMAP = {
   "go.updates": { group: "Navigate", when: idle },
   "go.other": { group: "Navigate", when: idle },
   "go.drafts": { group: "Navigate", when: idle },
-  "go.scheduled": { group: "Navigate", when: idle },
   "thread.done": { group: "Thread", when: idle },
   "thread.read": { group: "Thread", when: idle },
   "thread.unread": { group: "Thread", when: idle },

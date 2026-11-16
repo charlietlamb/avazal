@@ -182,6 +182,9 @@ export const ChatPreferences = Schema.Struct({
   singleKeyShortcuts: Schema.optionalWith(Schema.Boolean, {
     default: () => true,
   }),
+  homeChannel: Schema.optionalWith(Schema.NullOr(Schema.String), {
+    default: () => null,
+  }),
 });
 export type ChatPreferences = typeof ChatPreferences.Type;
 
@@ -206,6 +209,7 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   showTabs: true,
   keybindings: {},
   singleKeyShortcuts: true,
+  homeChannel: null,
 };
 
 export const ChatPreferencesPatch = Schema.partial(
@@ -216,6 +220,7 @@ export const ChatPreferencesPatch = Schema.partial(
     showTabs: Schema.Boolean,
     keybindings: Keybindings,
     singleKeyShortcuts: Schema.Boolean,
+    homeChannel: Schema.NullOr(Schema.String),
   })
 );
 export type ChatPreferencesPatch = typeof ChatPreferencesPatch.Type;
