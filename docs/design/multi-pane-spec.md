@@ -36,7 +36,7 @@ Decisions the boards carry:
 | Minimums | Main 360px, pane 280px wide, 160px tall in a stack. |
 | Cap | Main plus 3 panes (`MAX_PANES`). At the cap, or when another 280px column can't fit, Open in new pane is disabled and a drag shows "3 panes max" and drops nothing. |
 | Focus | The focused card's hairline steps up to foreground at 17% (`#FFFFFF2B` dark). ⌥⌘← / ⌥⌘→ move focus. |
-| Resizers | Hidden until hover (`line-strong`); while dragging, brand at 60% (`#1200FF99`), like the Activity divider. |
+| Resizers | Paper "Multi-pane · resize handle", board RH, option H3 (`9OLN-0`). Nothing at rest. On hover or keyboard focus a full-length 1px `border-subtle` hairline marks the seam (150ms fade) and a 4 × 24 `ink-muted` nub sits where the pointer crosses it, kept 16px from either end; focus without a pointer centres it. While dragging the nub grows to 32px in `brand-text` (100ms ease-out). Stacked panes use the same nub turned sideways. The hit area stays 14px; double-click evens out, arrow keys nudge 32px. |
 | Close | The panes left in a column, and the columns left in the grid, scale back up to fill the space. |
 | Zoom (MP4) | ⌘⇧↵ fills the grid with the focused pane. Its header gains a "2 of 3" pane picker and "Restore ⌘⇧↵" before the pane menu (v3a2 · 10, `9EAR-1`). |
 | Narrow (MP7) | Below 1180px, or whenever the open columns no longer fit side by side, one pane shows at a time; the same header picker switches panes. |
