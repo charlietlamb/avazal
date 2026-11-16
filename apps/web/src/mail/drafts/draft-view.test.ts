@@ -60,6 +60,7 @@ describe("draftView", () => {
   test("offers a draft on a needs reply thread without one", () => {
     expect(omar ? draftView(omar, undefined, FIXTURE_NOW) : null).toEqual({
       kind: "write",
+      followUp: false,
     });
   });
 
@@ -69,9 +70,10 @@ describe("draftView", () => {
     });
   });
 
-  test("shows nothing once the reply is sent", () => {
+  test("offers a follow-up once the reply is sent", () => {
     expect(tom ? draftView(tom, undefined, FIXTURE_NOW) : null).toEqual({
-      kind: "none",
+      kind: "write",
+      followUp: true,
     });
   });
 
@@ -104,7 +106,7 @@ describe("draftView", () => {
 });
 
 describe("canAskForReply", () => {
-  test("asks for a reply to inbound mail in any tab, not to the owner's own last word", () => {
+  test("asks for a reply or a follow-up in any tab", () => {
     const asked = [omar, tom].map((detail) => {
       if (detail === undefined) {
         return null;
@@ -118,7 +120,7 @@ describe("canAskForReply", () => {
         draftView(elsewhere, undefined, FIXTURE_NOW)
       );
     });
-    expect(asked).toEqual([true, false]);
+    expect(asked).toEqual([true, true]);
   });
 });
 
@@ -144,7 +146,7 @@ describe("closing and failing drafts", () => {
     expect(draftView(failed, request, later(1000)).kind).toBe("compose");
   });
 
-  test("an owner reply sent from Gmail closes the draft", () => {
+  test("an owner reply sent from Gmail closes the draft and offers a follow-up", () => {
     const draft = tom?.draft;
     if (!(tom && draft)) {
       throw new Error("missing fixture");
@@ -155,7 +157,8 @@ describe("closing and failing drafts", () => {
     };
 
     expect(draftView(superseded, undefined, FIXTURE_NOW)).toEqual({
-      kind: "none",
+      kind: "write",
+      followUp: true,
     });
   });
 });

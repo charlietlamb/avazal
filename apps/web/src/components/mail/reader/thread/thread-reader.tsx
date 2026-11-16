@@ -62,15 +62,15 @@ export function ThreadReader({
     offeredDay(times, timeZone) ??
     mentionedDay(shown.messages.at(-1)?.text ?? "", now, timeZone) ??
     today;
-  const fallback = draftState(
-    draftView(detail, drafts.requests[detail.thread.id], now)
-  );
+  const drafting = draftView(detail, drafts.requests[detail.thread.id], now);
+  const fallback = draftState(drafting);
   const mode: ReaderMode = loading
     ? { kind: "loading", tab: detail.thread.tab }
     : {
         kind: "thread",
         composing: presence?.focused ?? false,
         draft: liveDraftState(presence, fallback),
+        followUp: drafting.kind === "write" && drafting.followUp,
         inDrafts: isInFolder(view, "drafts"),
         tab: detail.thread.tab,
       };

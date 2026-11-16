@@ -17,7 +17,11 @@ export function DraftPanel({
   const request = () => drafts.request(detail);
   switch (view.kind) {
     case "write":
-      return (
+      return view.followUp ? (
+        <DraftNotice action="Write a follow-up" onAction={request}>
+          Waiting on a reply
+        </DraftNotice>
+      ) : (
         <DraftNotice action="Write a draft" onAction={request}>
           No draft yet
         </DraftNotice>

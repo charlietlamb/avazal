@@ -58,7 +58,7 @@ const ownerInTo = (facts: DraftFacts, inbound: DraftFactsMessage) => {
 const RULES: readonly Rule[] = [
   {
     reason: "owner_sent_last",
-    triggers: EVERY_TRIGGER,
+    triggers: AUTOMATIC_ONLY,
     blocks: (facts) => facts.messages.at(-1)?.fromOwner === true,
   },
   {
@@ -101,6 +101,10 @@ const RULES: readonly Rule[] = [
 ];
 
 export const shouldDraft = (facts: DraftFacts): DraftDecision => {
+  const last = facts.messages.at(-1);
+  if (facts.trigger === "requested" && last?.fromOwner === true) {
+    return DraftDecision.Write({ messageId: last.id });
+  }
   const inbound = latestInbound(facts.messages);
   if (inbound === undefined) {
     return DraftDecision.Skip({ reason: "no_inbound" });

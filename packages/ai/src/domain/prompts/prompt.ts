@@ -115,7 +115,8 @@ const offeredTimes = (times: readonly string[]) =>
 
 export const draftPrompt = (input: PromptInput): DraftPrompt => {
   const latest = input.thread.findLast((message) => !message.fromOwner);
-  const sender = latest?.from ?? "the sender";
+  const sender = latest?.from ?? "the recipient";
+  const followUp = input.thread.at(-1)?.fromOwner === true;
   const instructions = input.instructions.trim();
   return {
     system: DRAFT_SYSTEM,
@@ -125,10 +126,12 @@ export const draftPrompt = (input: PromptInput): DraftPrompt => {
       `<thread>\n${renderThread(input.thread)}\n</thread>`,
       [
         "<task>",
-        `Write ${input.owner.name}'s reply to the latest email from ${asAttribute(sender)}.`,
+        followUp
+          ? `${input.owner.name} sent the latest email and has had no answer. Write ${input.owner.name}'s short follow-up to ${asAttribute(sender)} asking for a reply to it. Do not repeat it.`
+          : `Write ${input.owner.name}'s reply to the latest email from ${asAttribute(sender)}.`,
         ...styleLines(replyStyle(input.examples), sender),
         DECISIONS,
-        `Write in ${detectLanguage(latest?.text ?? "")}.`,
+        `Write in ${detectLanguage((latest ?? input.thread.at(-1))?.text ?? "")}.`,
         `Today is ${localDay(input.today, input.timeZone)}.`,
         ...offeredTimes(input.offeredTimes ?? []),
         "</task>",

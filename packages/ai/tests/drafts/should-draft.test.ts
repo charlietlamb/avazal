@@ -109,17 +109,21 @@ describe("shouldDraft", () => {
     ]);
   });
 
-  test("an explicit request still skips when the owner sent last", () => {
-    expect(
+  test("an explicit request after the owner's own last email writes a follow-up to it", () => {
+    const followUp = [
+      { id: "m3", fromOwner: true, to: "maya@fund.example" },
+    ] as const;
+    expect([
       shouldDraft(
         facts({
           trigger: "requested",
-          messages: [
-            ...facts().messages,
-            { id: "m3", fromOwner: true, to: "maya@fund.example" },
-          ],
+          messages: [...facts().messages, ...followUp],
         })
-      )
-    ).toEqual({ _tag: "Skip", reason: "owner_sent_last" });
+      ),
+      shouldDraft(facts({ trigger: "requested", messages: followUp })),
+    ]).toEqual([
+      { _tag: "Write", messageId: "m3" },
+      { _tag: "Write", messageId: "m3" },
+    ]);
   });
 });
