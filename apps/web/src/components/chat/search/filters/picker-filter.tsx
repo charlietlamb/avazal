@@ -36,7 +36,10 @@ export function PickerFilter<Id extends string>({
         trigger={PopoverTrigger}
         value={value === null ? null : `${label} ${picked?.label ?? "…"}`}
       />
-      <PopoverContent align="start" className="flex w-60 flex-col p-1">
+      <PopoverContent
+        align="start"
+        className="flex w-60 flex-col overflow-hidden p-1"
+      >
         <PickerList
           onPick={(id) => {
             onChange(id);

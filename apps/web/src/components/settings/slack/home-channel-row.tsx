@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { sidebarQuery, workspacesQuery } from "@/chat/data/chat-queries";
 import { channelKey, homeChannels } from "@/chat/view/chat-home";
+import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { selectConnection } from "@/chat/workspace/workspace-state";
 import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
 import {
@@ -29,13 +30,10 @@ const ACTIVITY_OPTION: PickerOption<string> = {
   leading: <BellMark className="size-3.5 text-ink-subtle" />,
 };
 
-export function HomeChannelRow({
-  onChange,
-  value,
-}: {
-  readonly onChange: (homeChannel: string | null) => void;
-  readonly value: string | null;
-}) {
+export function HomeChannelRow() {
+  const { preferences, set } = useChatPreferences();
+  const value = preferences.homeChannel;
+  const onChange = (homeChannel: string | null) => set({ homeChannel });
   const [open, setOpen] = useState(false);
   const workspaces = useQuery(workspacesQuery);
   const workspaceId =
@@ -96,7 +94,10 @@ export function HomeChannelRow({
             </span>
             <CaretDownIcon className="pointer-events-none" />
           </PopoverTrigger>
-          <PopoverContent align="end" className="flex w-56 flex-col p-1">
+          <PopoverContent
+            align="end"
+            className="flex w-56 flex-col overflow-hidden p-1"
+          >
             <PickerList
               onPick={pick}
               options={options}

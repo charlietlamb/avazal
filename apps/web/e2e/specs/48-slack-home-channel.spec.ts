@@ -11,7 +11,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 const chooseHome = async (page: Page, search: string, shown: string) => {
-  await page.goto("/settings/appearance");
+  await page.goto("/settings/slack");
   const trigger = page.getByRole("button", { name: "Open Slack to" });
   await expect(trigger).toBeEnabled();
   await trigger.click();
