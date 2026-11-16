@@ -119,6 +119,7 @@ const SHORTCUTS = {
   "chat.thread": chat("Open thread", ["t"]),
   "chat.forward": chat("Forward", ["f"]),
   "chat.save": chat("Save for later", ["a"]),
+  "chat.agent": chat("Send to agent", ["n"]),
   "chat.newMessage": {
     ...chat("New message", ["c"]),
     desktopKeys: ["mod+n"],

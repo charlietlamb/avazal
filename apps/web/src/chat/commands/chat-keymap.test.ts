@@ -35,6 +35,7 @@ describe("commandTarget", () => {
     "react",
     "forward",
     "save",
+    "agent",
   ] as const)("runs %s only on a message the pointer is on", (command) => {
     expect(commandTarget(command, EMPTY_MESSAGE_UI, newest)).toBe(null);
     expect(
