@@ -110,17 +110,46 @@ const blockNodes = (
         .join("");
       return [pre];
     }
-    default: {
-      const list = doc.createElement(block.style === "ordered" ? "ol" : "ul");
-      if (block.indent > 0) {
-        list.setAttribute("data-indent", String(block.indent));
-      }
-      for (const item of block.items) {
-        list.append(fill(doc, doc.createElement("li"), item, labels));
-      }
-      return [list];
-    }
+    default:
+      return listNodes(doc, block, labels);
   }
+};
+
+type ListBlock = Extract<RichTextBlock, { readonly _tag: "List" }>;
+
+const listElement = (doc: Document, block: ListBlock, offset: number) => {
+  const list = doc.createElement(block.style === "ordered" ? "ol" : "ul");
+  if (block.indent > 0) {
+    list.setAttribute("data-indent", String(block.indent));
+  }
+  if (block.style === "ordered" && offset > 0) {
+    list.setAttribute("start", String(offset + 1));
+  }
+  return list;
+};
+
+const listNodes = (
+  doc: Document,
+  block: ListBlock,
+  labels: TokenLabels
+): readonly Node[] => {
+  const nodes: Node[] = [];
+  let list: Element | null = null;
+  block.items.forEach((item, index) => {
+    const [first = [], ...rest] = splitLines(item);
+    if (list === null) {
+      list = listElement(doc, block, (block.offset ?? 0) + index);
+      nodes.push(list);
+    }
+    list.append(fill(doc, doc.createElement("li"), first, labels));
+    if (rest.length > 0) {
+      nodes.push(
+        ...rest.map((line) => fill(doc, doc.createElement("div"), line, labels))
+      );
+      list = null;
+    }
+  });
+  return nodes;
 };
 
 export const writeRichText = (

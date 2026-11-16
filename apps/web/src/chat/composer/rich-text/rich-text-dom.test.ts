@@ -225,6 +225,41 @@ describe("writeRichText", () => {
   test("reading what it wrote gives the same content back", () => {
     expect(roundTrip(content).read).toEqual(content);
   });
+
+  test("lines after a list item open below the list like Slack's editor", () => {
+    const list: RichText = {
+      blocks: [
+        {
+          _tag: "List",
+          style: "ordered",
+          indent: 0,
+          items: [[text("one")], [text("two\n\nLow")], [text("three")]],
+        },
+      ],
+    };
+    const result = roundTrip(list);
+    expect(result.html).toBe(
+      '<ol><li>one</li><li>two</li></ol><div><br></div><div>Low</div><ol start="3"><li>three</li></ol>'
+    );
+    expect(result.read).toEqual({
+      blocks: [
+        {
+          _tag: "List",
+          style: "ordered",
+          indent: 0,
+          items: [[text("one")], [text("two")]],
+        },
+        { _tag: "Section", inlines: [text("Low")] },
+        {
+          _tag: "List",
+          style: "ordered",
+          indent: 0,
+          offset: 2,
+          items: [[text("three")]],
+        },
+      ],
+    });
+  });
 });
 
 test("emoji skin tones survive rendering and draft round trips", () => {

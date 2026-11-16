@@ -11,6 +11,9 @@ const TOKENS =
 const BLOCKS =
   "[&_a]:text-ink [&_a]:underline [&_a]:decoration-ink-faint [&_a]:underline-offset-2 [&_b]:font-semibold [&_b]:text-ink [&_blockquote]:border-edge [&_blockquote]:border-l-2 [&_blockquote]:pl-2.5 [&_blockquote]:text-ink-muted [&_code]:code-inline [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:my-0.5 [&_pre]:code-block [&_ul]:list-disc [&_ul]:pl-5";
 
+const NESTED_LISTS =
+  "[&_[data-indent='1']]:pl-10 [&_[data-indent='2']]:pl-15 [&_[data-indent='3']]:pl-20 [&_ol[data-indent='1']]:list-[lower-alpha] [&_ol[data-indent='2']]:list-[lower-roman] [&_ul[data-indent='1']]:list-[circle] [&_ul[data-indent='2']]:list-[square]";
+
 export function ComposerInput({ className }: { readonly className?: string }) {
   const { actions, meta, state } = useComposer();
   const { ref, ...handlers } = meta.editor;
@@ -50,6 +53,7 @@ export function ComposerInput({ className }: { readonly className?: string }) {
           "max-h-[40vh] min-h-5 overflow-y-auto whitespace-pre-wrap break-words text-ink-body text-sm caret-ink outline-none",
           TOKENS,
           BLOCKS,
+          NESTED_LISTS,
           className
         )}
         contentEditable

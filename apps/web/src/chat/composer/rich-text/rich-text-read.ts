@@ -144,10 +144,21 @@ const readInlines = (node: Node) => {
 const readList = (list: Element, indent: number, blocks: RichTextBlock[]) => {
   const style = list.tagName.toUpperCase() === "OL" ? "ordered" : "bullet";
   const level = Math.max(indent, Number(list.getAttribute("data-indent")) || 0);
+  let offset =
+    style === "ordered"
+      ? Math.max(0, (Number(list.getAttribute("start")) || 1) - 1)
+      : 0;
   let items: Inline[][] = [];
   const flush = () => {
     if (items.length > 0) {
-      blocks.push({ _tag: "List", style, indent: level, items });
+      blocks.push({
+        _tag: "List",
+        style,
+        indent: level,
+        items,
+        ...(offset === 0 ? {} : { offset }),
+      });
+      offset += items.length;
     }
     items = [];
   };
