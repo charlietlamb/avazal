@@ -91,6 +91,7 @@ export const matchMessage = (
           locked: false,
           following: false,
           rootPreview: null,
+          replyApps: [],
         },
   editedAt: null,
   restricted: null,

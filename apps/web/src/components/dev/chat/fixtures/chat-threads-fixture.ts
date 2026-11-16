@@ -114,6 +114,7 @@ const followed = (
     locked: false,
     following: true,
     rootPreview: null,
+    replyApps: [],
   };
   const message = (
     id: ExternalId,

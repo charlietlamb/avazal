@@ -141,6 +141,20 @@ const rootPreviewOf = (entry: BoardConversation, message: BoardMessage) => {
   return root === undefined ? null : previewText(root.content);
 };
 
+const replyAppsOf = (entry: BoardConversation, message: BoardMessage) =>
+  [
+    ...new Map(
+      entry.messages.flatMap((reply) =>
+        reply.thread?.rootId === message.id &&
+        reply.id !== message.id &&
+        reply.author._tag === "App" &&
+        reply.author.memberId !== null
+          ? [[reply.author.memberId, reply.author] as const]
+          : []
+      )
+    ).values(),
+  ].map(({ _tag, ...app }) => app);
+
 export const fixtureMessage = (
   entry: BoardConversation,
   message: BoardMessage
@@ -154,6 +168,7 @@ export const fixtureMessage = (
           ...message.thread,
           following: entry.following.includes(message.thread.rootId),
           rootPreview: rootPreviewOf(entry, message),
+          replyApps: replyAppsOf(entry, message),
         },
   reactions: message.reactions.map((reaction) => ({
     emoji: reaction.emoji,

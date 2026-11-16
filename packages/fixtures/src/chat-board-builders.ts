@@ -219,9 +219,11 @@ export const withReplies = (
         replyCount: replies.length,
         replyMemberIds: [
           ...new Set(
-            replies.flatMap((reply) =>
-              reply.author._tag === "Member" ? [reply.author.memberId] : []
-            )
+            replies.flatMap((reply) => {
+              const memberId =
+                reply.author._tag === "Unknown" ? null : reply.author.memberId;
+              return memberId === null ? [] : [memberId];
+            })
           ),
         ],
         latestReplyAt: latest?.sentAt ?? null,

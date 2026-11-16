@@ -1,7 +1,10 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type { MessageAuthor } from "@avazal/schema/chat/messages/message";
+import type {
+  AppAuthor,
+  MessageAuthor,
+} from "@avazal/schema/chat/messages/message";
 
 export type Members = ReadonlyMap<string, Member>;
 
@@ -59,6 +62,17 @@ export const speakerOf = (author: MessageAuthor, members: Members): Speaker => {
 
 export const memberSpeaker = (members: Members, memberId: ExternalId) =>
   speakerOf({ _tag: "Member", memberId }, members);
+
+export const replierSpeaker = (
+  members: Members,
+  thread: { readonly replyApps: readonly AppAuthor[] },
+  memberId: ExternalId
+) => {
+  const app = thread.replyApps.find((known) => known.memberId === memberId);
+  return app === undefined
+    ? memberSpeaker(members, memberId)
+    : speakerOf({ _tag: "App", ...app }, members);
+};
 
 export const conversationTitle = (
   conversation: Conversation,

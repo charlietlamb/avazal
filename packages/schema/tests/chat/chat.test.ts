@@ -109,6 +109,7 @@ test("an app message with Block Kit, a file and a thread round-trips", () => {
       locked: false,
       following: true,
       rootPreview: "Refund request: Northwind Ltd",
+      replyApps: [],
     },
     editedAt: null,
     restricted: null,

@@ -88,4 +88,46 @@ it.layer(ChatTestLive)("message previews", (it) => {
         ]);
       })
   );
+
+  it.effect("thread roots carry the latest face each app replied with", () =>
+    Effect.gen(function* () {
+      const { owner, accountId, apply } = yield* setUpWorkspace("reply-apps");
+      const persona = (name: string) => ({
+        _tag: "App" as const,
+        appId: x("A0CAPY"),
+        name,
+        iconUrl: `https://example.com/${name}.png`,
+        iconEmoji: null,
+        memberId: x("U0CAPYBOT"),
+      });
+      yield* apply([conversation(CHANNEL), joined(CHANNEL)]);
+      yield* apply(
+        [
+          message("400", "captain=kumiko"),
+          message("401", "Sent to captain.", {
+            author: persona("captain"),
+            thread: replyTo("400", false),
+          }),
+          message("402", "Sent to kumiko.", {
+            author: persona("kumiko"),
+            thread: replyTo("400", false),
+          }),
+          message("403", "thanks", { thread: replyTo("400", false) }),
+        ].map((incoming) => upsert(incoming, CHANNEL))
+      );
+      const ids = yield* (yield* ChatLookups).conversationIds(accountId, [
+        CHANNEL,
+      ]);
+      const conversationId = Option.getOrThrow(
+        Option.fromNullable(ids.get(CHANNEL))
+      );
+      const page = Option.getOrThrow(
+        yield* (yield* ChatReads).messages(owner, conversationId, {})
+      );
+      const { _tag, ...kumiko } = persona("kumiko");
+      expect(page.messages.map((entry) => entry.thread?.replyApps)).toEqual([
+        [kumiko],
+      ]);
+    })
+  );
 });
