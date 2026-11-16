@@ -8,6 +8,7 @@ export const CHAT_KEY_COMMANDS = {
   "chat.thread": "thread",
   "chat.forward": "forward",
   "chat.save": "save",
+  "chat.agent": "agent",
 } as const;
 
 export type ChatKeyCommand =

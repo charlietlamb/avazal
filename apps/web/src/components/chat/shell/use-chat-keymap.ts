@@ -60,6 +60,10 @@ export function useChatKeymap({
       (target: MessageTarget, store: MessageUiStore) => boolean
     >
   > = {
+    agent: (target, store) => {
+      setOverlay(store, target, "agent", true);
+      return true;
+    },
     forward: (target, store) => {
       setOverlay(store, target, "forward", true);
       return true;

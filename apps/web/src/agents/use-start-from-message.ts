@@ -1,9 +1,9 @@
 import type { AgentPick, RunView } from "@avazal/schema/agents/runs/run";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { runKeys } from "@/agents/agents-queries";
+import { messageQuote } from "@/agents/message-quote";
 import { recordStart } from "@/agents/run-starts";
 import { useMessageSource } from "@/agents/use-message-source";
 import { useChatWrite } from "@/chat/composer/sending/chat-write";
@@ -22,7 +22,7 @@ export function useStartFromMessage() {
     backend
       .startRun({
         ...pick,
-        prompt: plainText(message.content).trim(),
+        prompt: messageQuote(message),
         source: sourceOf(message),
         bound: true,
       })
