@@ -270,6 +270,7 @@ test("Go to message opens the message and Back to Todo returns to the row", asyn
 
 const OLDER_TEXT = "Kickoff notes from the first week";
 const ARCHIVED_TEXT = "Kickoff notes from last year";
+const THREAD_REPLY_TEXT = "Done, transfer will do this in one step";
 const NEWER_COUNT = 60;
 const DAY_SECONDS = 86_400;
 const ARCHIVED_DAYS = 400;
@@ -336,6 +337,33 @@ test("Go to message opens a message far above the latest window in view, without
     new RegExp(`message=(%22)?${older.ts.replace(".", "\\.")}`)
   );
   await expect(page.getByText("This message is unavailable.")).toHaveCount(0);
+});
+
+test("Go to message opens the thread of a reply linked without its thread", async ({
+  page,
+}) => {
+  const root = await slackControl<Posted>("/post", {
+    channel: SLACK.general,
+    text: "Where are we on the transfer tooling?",
+    user: SLACK.alice,
+  });
+  const reply = await slackControl<Posted>("/post", {
+    channel: SLACK.general,
+    text: THREAD_REPLY_TEXT,
+    user: SLACK.bob,
+    threadTs: root.ts,
+  });
+  const sheet = await seedMessageList("Reply todo", reply);
+  await openList(page, sheet.id);
+  await expect(async () => {
+    await syntheticClick(page.locator(PILL).first());
+    await expect(page).toHaveURL(
+      new RegExp(`thread=(%22)?${root.ts.replace(".", "\\.")}`),
+      { timeout: 2000 }
+    );
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await expect(page.getByText(THREAD_REPLY_TEXT).first()).toBeVisible();
+  await expect(page.getByText("That message isn't available")).toHaveCount(0);
 });
 
 test("in a browser a message Avazal never imported stays on the sheet and offers Slack, without shifting", async ({
