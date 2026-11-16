@@ -25,7 +25,15 @@ const placeCaretAtEnd = (input: HTMLElement) => {
   selection?.collapseToEnd();
 };
 
-export const togglePrimaryInput = (document: Document) => {
+const lastVisibleIn = (root: ParentNode) =>
+  [...root.querySelectorAll<HTMLElement>(PRIMARY_INPUT)]
+    .filter(isVisible)
+    .at(-1);
+
+export const togglePrimaryInput = (
+  document: Document,
+  preferred: ParentNode = document
+) => {
   const active = document.activeElement as HTMLElement | null;
   if (active?.matches(PRIMARY_INPUT)) {
     if (formatsText(active) && hasSelectedText(active)) {
@@ -34,9 +42,7 @@ export const togglePrimaryInput = (document: Document) => {
     active.blur();
     return true;
   }
-  const input = [...document.querySelectorAll<HTMLElement>(PRIMARY_INPUT)]
-    .filter(isVisible)
-    .at(-1);
+  const input = lastVisibleIn(preferred) ?? lastVisibleIn(document);
   if (input === undefined) {
     return false;
   }

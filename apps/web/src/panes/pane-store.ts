@@ -105,6 +105,8 @@ export const usePaneTabs = () => useStore(tabsStore);
 const cardOf = (id: string) =>
   document.querySelector<HTMLElement>(`[data-pane-card="${id}"]`);
 
+export const focusedPaneCard = () => cardOf(focusedStore.get());
+
 export const focusPane = (id: string, moveFocus = false) => {
   focusedStore.set(id);
   if (moveFocus) {
