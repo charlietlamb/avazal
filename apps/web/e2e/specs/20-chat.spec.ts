@@ -272,18 +272,18 @@ test("each Activity tab lists its rows", async ({ page }) => {
   await openChat(page);
   const main = page.getByRole("main");
   const tabs = main.getByRole("navigation", { name: "Activity" });
-  await expect(main).toContainText("🙌 on “Call notes attached”");
-  await tabs.getByRole("link", { name: "DMs" }).click();
-  await expect(main).toContainText(
-    "Harbor wants the export by Friday. Is that realistic?"
-  );
-  await expect(main).not.toContainText("Call notes attached");
+  const list = main.getByRole("navigation", {
+    name: "Activity conversations",
+  });
+  const listed = (name: string) => list.getByRole("link", { name });
+  await expect(listed("customers")).toBeVisible();
+  await expect(listed("billing-approvals")).toBeVisible();
   await tabs.getByRole("link", { name: "Mentions" }).click();
-  await expect(main).toContainText("new inbox layout — thoughts?");
-  await expect(main).not.toContainText("Harbor wants the export by Friday");
+  await expect(listed("design")).toBeVisible();
+  await expect(listed("customers")).toBeHidden();
   await tabs.getByRole("link", { name: "Threads" }).click();
-  await expect(main).toContainText("Approved. Rolling out now.");
-  await expect(main).not.toContainText("new inbox layout — thoughts?");
+  await expect(listed("billing-approvals")).toBeVisible();
+  await expect(listed("design")).toBeHidden();
 });
 
 test("search finds a seeded message and opens it", async ({ page }) => {

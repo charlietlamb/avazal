@@ -16,8 +16,12 @@ test("a thread read only to its root counts every reply from others", () => {
   expect(newRepliesAfter(replies, "1", "1", "ME")).toBe(3);
 });
 
-test("a thread never read or read past a missing reply has no new replies", () => {
-  expect(newRepliesAfter(replies, "1", null, "ME")).toBe(0);
+test("a thread never read counts replies from others after my last reply", () => {
+  expect(newRepliesAfter(replies, "1", null, "ME")).toBe(2);
+  expect(newRepliesAfter(replies, "1", null, "SOMEONE")).toBe(4);
+});
+
+test("a thread read past a missing reply or to its end has no new replies", () => {
   expect(newRepliesAfter(replies, "1", "gone", "ME")).toBe(0);
   expect(newRepliesAfter(replies, "1", "5", "ME")).toBe(0);
 });
