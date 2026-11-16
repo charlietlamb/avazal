@@ -1,10 +1,12 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { fieldWithRole } from "@avazal/schema/tasks/tasks";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { XIcon } from "@phosphor-icons/react";
 import type { TaskItem } from "@/chat/surfaces/task-item";
+import { seededTaskPreview } from "@/chat/surfaces/task-preview";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TasksContext } from "@/components/tasks/tasks-context";
@@ -43,8 +45,34 @@ export function TaskItemPane({
 }) {
   const tab = useTasksTab(conversation, item.fileId, 0);
   const [placeholder] = tab.context.source.tasks;
+  const seeded = seededTaskPreview(item);
   if (!tab.enabled) {
     return <UnavailableItem onClose={tab.close} />;
+  }
+  if (tab.loading && tab.error === null && seeded !== undefined) {
+    const source = {
+      ...tab.context.source,
+      title: seeded.sourceTitle ?? tab.context.source.title,
+      fields: seeded.fields,
+      tasks: [seeded.task],
+      capabilities: { create: false, comments: "native" as const },
+    };
+    return (
+      <TasksContext
+        value={{
+          ...tab.context,
+          doneField: fieldWithRole(seeded.fields, "done"),
+          source,
+        }}
+      >
+        <TaskPane
+          onClose={tab.close}
+          onStep={STAY}
+          position={{ first: true, label: source.title, last: true }}
+          task={seeded.task}
+        />
+      </TasksContext>
+    );
   }
   if (tab.loading && tab.error === null && placeholder !== undefined) {
     return (

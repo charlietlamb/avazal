@@ -1,11 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import { OutcomeUnknown } from "@avazal/chat/domain/errors";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import { Effect, Fiber, Schema, TestClock, TestContext } from "effect";
+import {
+  Duration,
+  Effect,
+  Fiber,
+  FiberRef,
+  Schema,
+  TestClock,
+  TestContext,
+} from "effect";
 import {
   makeSurfaces,
   type SurfaceDeps,
 } from "../../src/provider/reads/slack-surfaces";
+import { budgetWait } from "../../src/transport/wire";
 import comments from "../fixtures/list-record-comments.json";
 
 const list = ExternalId.make("F0CDU18FCTF");
@@ -30,10 +39,12 @@ type History = Effect.Effect<unknown, OutcomeUnknown>;
 
 const surfacesWith = (history: History) => {
   const channels: unknown[] = [];
+  const waits: number[] = [];
   const call: SurfaceDeps["call"] = (method, params, schema) =>
     Effect.gen(function* () {
       if (method === "conversations.history") {
         channels.push(params.channel);
+        waits.push(Duration.toMillis(yield* FiberRef.get(budgetWait)));
       }
       const response =
         method === "conversations.history"
@@ -53,16 +64,20 @@ const surfacesWith = (history: History) => {
     download: () => Effect.succeed(""),
     listed: false,
   });
-  return { channels, surfaces };
+  return { channels, surfaces, waits };
 };
 
 const countsWith = (history: History) =>
   Effect.gen(function* () {
-    const { surfaces, channels } = surfacesWith(history);
+    const { surfaces, channels, waits } = surfacesWith(history);
     const fiber = yield* Effect.fork(surfaces.tasks(list));
     yield* TestClock.adjust("3 seconds");
     const content = yield* Fiber.join(fiber);
-    return { channels, counts: content.tasks.map((task) => task.comments) };
+    return {
+      channels,
+      counts: content.tasks.map((task) => task.comments),
+      waits,
+    };
   }).pipe(Effect.provide(TestContext.TestContext), Effect.runPromise);
 
 describe("Slack list comment counts", () => {
@@ -89,6 +104,13 @@ describe("Slack list comment counts", () => {
       Effect.fail(new OutcomeUnknown({ reason: "ratelimited" }))
     );
     expect(counts).toEqual([null, null]);
+  });
+
+  test("never queue for the shared history budget", async () => {
+    const { waits } = await countsWith(
+      Effect.succeed({ messages: [], has_more: false })
+    );
+    expect(waits).toEqual([0]);
   });
 
   test("never wait on a slow history read", async () => {

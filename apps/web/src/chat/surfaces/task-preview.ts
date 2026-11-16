@@ -6,7 +6,7 @@ import type {
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { fieldWithRole } from "@avazal/schema/tasks/tasks";
 import { validateChatSearch } from "@/chat/search/chat-search";
-import { taskItemParam } from "@/chat/surfaces/task-item";
+import { type TaskItem, taskItemParam } from "@/chat/surfaces/task-item";
 import type { ChatSearchInput } from "@/chat/view/chat-view";
 
 const UNTITLED = "Untitled";
@@ -31,6 +31,17 @@ export const taskPreviewSearch =
         : { workspace: prev.workspace, conversation, item }
     );
   };
+
+const seeds = new Map<string, TaskPreview>();
+
+export const seedTaskPreview = (preview: TaskPreview) =>
+  seeds.set(
+    taskItemParam({ fileId: preview.sourceId, itemId: preview.task.id }),
+    preview
+  );
+
+export const seededTaskPreview = (item: TaskItem) =>
+  seeds.get(taskItemParam(item));
 
 export const taskPreviewsOf = (
   attachments: readonly Attachment[]

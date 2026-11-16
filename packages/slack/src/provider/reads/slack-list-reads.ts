@@ -71,8 +71,11 @@ export const makeListReads = (call: SessionCall<ChatWriteError>) => {
 
   const listContent = (fileId: ExternalId) =>
     Effect.gen(function* () {
-      const list = yield* listColumns(fileId);
-      return { ...list, items: yield* listItems(fileId) };
+      const [list, items] = yield* Effect.all(
+        [listColumns(fileId), Effect.either(listItems(fileId))],
+        { concurrency: 2 }
+      );
+      return { ...list, items: yield* items };
     });
 
   return { fileInfo, findItem, listColumns, listContent };

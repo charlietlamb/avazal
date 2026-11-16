@@ -4,10 +4,8 @@ import { Pill } from "@avazal/ui/components/pill/pill";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { ListChecksIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import {
-  taskPreviewSearch,
-  taskPreviewTitle,
-} from "@/chat/surfaces/task-preview";
+import { taskPreviewTitle } from "@/chat/surfaces/task-preview";
+import { useTaskPreviewLink } from "@/components/chat/blocks/use-task-preview-link";
 
 export function TaskLinkPill({
   conversation,
@@ -19,9 +17,8 @@ export function TaskLinkPill({
   return (
     <Link
       className={pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]")}
-      search={taskPreviewSearch(conversation, preview)}
       title={preview.url}
-      to="."
+      {...useTaskPreviewLink(conversation, preview)}
     >
       <Pill.Icon render={<ListChecksIcon weight="bold" />} />
       <Pill.Label>{taskPreviewTitle(preview)}</Pill.Label>

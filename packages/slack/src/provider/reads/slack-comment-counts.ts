@@ -8,12 +8,12 @@ import {
 } from "../../mapping/tasks/task-comments";
 import { CommentRoots } from "../../schemas/lists/list-comments";
 import { pageLimit } from "../../transport/tiers";
-import type { SessionCall } from "../../transport/wire";
+import { budgetWait, type SessionCall } from "../../transport/wire";
 
 const COUNT_PAGE = 200;
 const COUNT_WAIT = Duration.seconds(2);
 
-/* Unlisted apps get one history call a minute, so counts are best-effort. */
+/* Unlisted apps get one history call a minute, so counts are best-effort and never queue for that budget. */
 export const listCommentCounts =
   (call: SessionCall<ChatWriteError>, listed: boolean) =>
   (fileId: ExternalId): Effect.Effect<CommentCounts | null> => {
@@ -29,6 +29,7 @@ export const listCommentCounts =
       },
       CommentRoots
     ).pipe(
+      Effect.locally(budgetWait, Duration.zero),
       Effect.map(({ result }) =>
         commentCounts(result.messages, result.has_more !== true)
       ),

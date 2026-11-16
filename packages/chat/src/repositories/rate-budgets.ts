@@ -15,7 +15,8 @@ export interface RateBudgetsShape {
   readonly reserve: (
     key: BudgetKey,
     interval: Duration.Duration,
-    maxWait: Duration.Duration
+    maxWait: Duration.Duration,
+    burst?: number
   ) => Effect.Effect<Duration.Duration, RateLimited>;
 }
 
@@ -42,11 +43,13 @@ export const RateBudgetsLive = Layer.effect(
     const reserve = (
       key: BudgetKey,
       interval: Duration.Duration,
-      maxWait: Duration.Duration
+      maxWait: Duration.Duration,
+      burst = 1
     ) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
         const step = Duration.toMillis(interval);
+        const allowance = (burst - 1) * step;
         const [reserved] = yield* Effect.promise(() =>
           db
             .insert(chatRateBudget)
@@ -60,13 +63,16 @@ export const RateBudgetsLive = Layer.effect(
               set: {
                 nextAt: sql`greatest(${chatRateBudget.nextAt}, ${now}::timestamptz) + ${step}::integer * interval '1 millisecond'`,
               },
-              setWhere: sql`${chatRateBudget.nextAt} <= ${plusMillis(now, Duration.toMillis(maxWait))}::timestamptz`,
+              setWhere: sql`${chatRateBudget.nextAt} <= ${plusMillis(now, Duration.toMillis(maxWait) + allowance)}::timestamptz`,
             })
             .returning({ nextAt: chatRateBudget.nextAt })
         );
         if (reserved !== undefined) {
           return Duration.millis(
-            Math.max(0, reserved.nextAt.getTime() - step - now.getTime())
+            Math.max(
+              0,
+              reserved.nextAt.getTime() - step - allowance - now.getTime()
+            )
           );
         }
         const [current] = yield* Effect.promise(() =>
@@ -77,7 +83,10 @@ export const RateBudgetsLive = Layer.effect(
         );
         return yield* new RateLimited({
           retryAfter: Duration.millis(
-            Math.max(step, (current?.nextAt.getTime() ?? 0) - now.getTime())
+            Math.max(
+              step,
+              (current?.nextAt.getTime() ?? 0) - allowance - now.getTime()
+            )
           ),
         });
       }).pipe(
