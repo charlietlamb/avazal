@@ -513,6 +513,20 @@ test("a thread opens beside the channel it came from and stays where it is dragg
     const rule = (bar?.y ?? 0) + (bar?.height ?? 0);
     expect(Math.abs(back.y - top - (rule - back.y))).toBeLessThan(1.5);
   }
+  const titleGap = await threadPane(page)
+    .locator("[data-pane-title]")
+    .evaluate((title) => {
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const word = range.getBoundingClientRect();
+      const inWord = title.nextElementSibling?.firstChild;
+      if (!inWord) {
+        return -1;
+      }
+      range.selectNodeContents(inWord);
+      return range.getBoundingClientRect().left - word.right;
+    });
+  expect(titleGap).toBeGreaterThanOrEqual(5.5);
   await page.screenshot({ path: test.info().outputPath("thread-beside.png") });
 
   const engBox = await eng.boundingBox();
