@@ -24,23 +24,36 @@ export function DeliveryMenu({
       <DropdownMenuTrigger
         aria-label="Delivery"
         className={cn(
-          "flex h-6 items-center gap-1 rounded-sm px-1.5 text-ink-muted text-xs outline-none hover:text-ink data-popup-open:text-ink",
+          "flex h-6 items-center gap-1 rounded-sm px-1.5 font-medium text-ink-muted text-xs outline-none hover:bg-chip hover:text-ink data-popup-open:bg-chip data-popup-open:text-ink",
           FOCUS_RING
         )}
       >
         {DELIVERY_LABEL[value].name}
         <CaretDownIcon aria-hidden="true" className="size-2.5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56" side="top">
+      <DropdownMenuContent align="end" className="w-60" side="top">
         {options.map((option) => (
-          <DropdownMenuItem key={option} onClick={() => onChange(option)}>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span>{DELIVERY_LABEL[option].name}</span>
-              <span className="text-ink-faint text-xs">
+          <DropdownMenuItem
+            className="h-auto items-start py-1.5"
+            key={option}
+            onClick={() => onChange(option)}
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-ink leading-4">
+                {DELIVERY_LABEL[option].name}
+              </span>
+              <span className="text-2xs text-ink-faint leading-3.5">
                 {DELIVERY_LABEL[option].note}
               </span>
             </span>
-            {option === value ? <CheckIcon className="size-3" /> : null}
+            <CheckIcon
+              aria-hidden="true"
+              className={cn(
+                "mt-0.5 size-3 text-ink",
+                option !== value && "invisible"
+              )}
+              weight="bold"
+            />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
