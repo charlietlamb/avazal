@@ -3,6 +3,7 @@ import {
   apiCacheControl,
   contentSecurityPolicy,
   isApiPath,
+  isBundleAsset,
   resolveAsset,
 } from "./protocol";
 
@@ -28,6 +29,11 @@ describe("app protocol", () => {
       "no-store"
     );
     expect(apiCacheControl("/v1/chat/sidebar", immutable)).toBe("no-store");
+  });
+
+  test("only hashed bundle files 404 when missing", () => {
+    expect(isBundleAsset("/assets/emoji-picker-panel-abc.js")).toBe(true);
+    expect(isBundleAsset("/chat/team")).toBe(false);
   });
 
   test("serves files inside the bundle only", () => {
