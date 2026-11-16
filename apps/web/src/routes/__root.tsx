@@ -6,7 +6,12 @@ import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
 import { RootDocument } from "@/components/layout/root-document";
 import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
+import { reloadOnStaleChunk } from "@/lib/stale-chunk-reload";
 import "../styles/globals.css";
+
+if (typeof window !== "undefined") {
+  reloadOnStaleChunk(window);
+}
 
 export const Route = createRootRouteWithContext<{
   isInitialLoad: () => boolean;
