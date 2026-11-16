@@ -39,6 +39,19 @@ describe("togglePrimaryInput", () => {
     expect(togglePrimaryInput(document)).toBe(true);
   });
 
+  test("prefers the focused pane, falling back to the page", () => {
+    const document = page(
+      '<section id="left"><textarea data-primary-input id="a"></textarea></section><section id="right"><textarea data-primary-input id="b"></textarea></section><section id="empty"></section>'
+    );
+    const left = document.querySelector("#left") ?? document;
+    expect(togglePrimaryInput(document, left)).toBe(true);
+    expect(document.activeElement?.id).toBe("a");
+    document.querySelector<HTMLElement>("#a")?.blur();
+    const empty = document.querySelector("#empty") ?? document;
+    expect(togglePrimaryInput(document, empty)).toBe(true);
+    expect(document.activeElement?.id).toBe("b");
+  });
+
   test("does nothing without a primary input", () => {
     expect(togglePrimaryInput(page("<p>Hi</p>"))).toBe(false);
   });
