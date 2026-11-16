@@ -3,10 +3,9 @@ import type {
   ChatMessage,
 } from "@avazal/schema/chat/messages/message";
 import { formatSize } from "@avazal/schema/mail/content/attachment";
-import { Button } from "@avazal/ui/components/buttons/button";
-import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { Lightbox } from "@avazal/ui/components/lightbox/lightbox";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
+import { MEDIA_GLYPH } from "@avazal/ui/lib/media/video-player-styles";
 import { ArrowSquareOutIcon, ChatCircleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { speakerOf } from "@/chat/directory/chat-directory";
@@ -15,6 +14,7 @@ import { fileDay, fileTitle } from "@/chat/media/file-kinds";
 import { fileLinkAttributes } from "@/chat/media/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
+import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { useMessageActions } from "@/components/chat/message/message-actions-context";
 import {
   useChatDirectory,
@@ -75,22 +75,30 @@ export function MediaLightbox({
   }
   const href = fileHref(file, "full");
   const service = useServiceLabel();
+  const title = fileTitle(file);
+  const speaker = message === null ? null : speakerOf(message.author, members);
   const meta = [
-    message === null ? null : speakerOf(message.author, members).name,
+    speaker === null ? null : title,
     message === null ? null : fileDay(message.sentAt, now),
     file.size === null ? null : formatSize(file.size),
   ].filter((part) => part !== null);
   return (
-    <Lightbox label={fileTitle(file)} onClose={onClose} open={open}>
+    <Lightbox label={title} onClose={onClose} open={open}>
       <Lightbox.Header>
-        <Lightbox.Title meta={meta.join(" · ")}>
-          {fileTitle(file)}
+        <Lightbox.Title
+          leading={
+            speaker === null ? null : (
+              <ChatAvatar size="message" speaker={speaker} />
+            )
+          }
+          meta={meta.join(" · ")}
+        >
+          {speaker?.name ?? title}
         </Lightbox.Title>
         <Lightbox.Count index={index} total={files.length} />
         {message === null ? null : (
-          <Button
-            className="text-xs"
-            nativeButton={false}
+          <Lightbox.Action
+            label="Go to message"
             onClick={onClose}
             render={
               <ChatLink
@@ -102,40 +110,32 @@ export function MediaLightbox({
                 }}
               />
             }
-            size="mail"
-            variant="quiet"
           >
-            <ChatCircleIcon aria-hidden="true" className="size-3.5" />
-            Go to message
-          </Button>
+            <ChatCircleIcon aria-hidden="true" className={MEDIA_GLYPH} />
+          </Lightbox.Action>
         )}
         {href === null ? null : (
-          <IconButton
-            aria-label={`Download ${fileTitle(file)}`}
-            nativeButton={false}
+          <Lightbox.Action
+            label={`Download ${title}`}
             render={
               <a
                 href={downloadHref(href)}
                 {...fileLinkAttributes("download", file.name)}
               />
             }
-            size="lg"
-            variant="toolbar"
           >
-            <DownloadIcon />
-          </IconButton>
+            <DownloadIcon className={MEDIA_GLYPH} />
+          </Lightbox.Action>
         )}
         {message === null ||
         messageActions === null ||
         service === null ? null : (
-          <IconButton
-            aria-label={`Open in ${service}`}
+          <Lightbox.Action
+            label={`Open in ${service}`}
             onClick={() => messageActions.actions.openInProvider(message)}
-            size="lg"
-            variant="toolbar"
           >
-            <ArrowSquareOutIcon weight="bold" />
-          </IconButton>
+            <ArrowSquareOutIcon className={MEDIA_GLYPH} />
+          </Lightbox.Action>
         )}
         <Lightbox.Close />
       </Lightbox.Header>

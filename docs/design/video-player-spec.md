@@ -122,7 +122,7 @@ Failure block, board 54 values: `fill-card`, 1px `border` inset, `rounded-md`, 6
 |---|---|
 | Open | Expand, F, a grid tile, or a press on an inline image. Images never download or open a tab from the message; Download lives in the header. |
 | Stage | Whole window, black in both themes. Video fits within 64px sides and 57px top and bottom. |
-| Header | 48px, `panel`, `border` rule. Name 13 / 20 medium `ink`, meta 12 / 16 `ink-subtle`. Right: count 12 / 16 `ink-faint`, Go to message (`quiet`), Download, Open in Slack, Close (28px). 84px left padding clears the macOS window controls in Electron; 20px on the web. |
+| Header | **Changed in build (16 Nov):** like Slack's media viewer. 56px `media-scrim` bar in both themes. Left: 32px sender avatar, sender 13 / 20 semibold `media-ink`, then "file name · day · size" 12 / 16 `media-ink` 60% (the file name is the title when there is no message). Right: count, then 28px `media-ink` icon actions with tooltips: Go to message, Download, Open in Slack, a divider, Close. On desktop the bar is a window drag region and its links and buttons are `no-drag`; it sits over the tab strip's drag region, which otherwise swallowed clicks on Download. 84px left padding clears the macOS window controls in Electron; 16px on the web. |
 | Previous and next | 36px `rounded-full` `media-scrim`, `ring-edge`, 14px from the edges, vertically centred. Only with several items, hidden at the ends. ← → move between items unless the player has focus. |
 | Bar | The inline bar with Expand swapped for Fullscreen. |
 | Fullscreen | OS fullscreen of the player `Container` from the lightbox. Letterboxed, no header, exit glyph. Esc leaves fullscreen first, then the lightbox. |

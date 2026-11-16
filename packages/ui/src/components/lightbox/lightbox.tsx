@@ -1,3 +1,4 @@
+import { LightboxAction } from "@avazal/ui/components/lightbox/lightbox-action";
 import { LightboxClose } from "@avazal/ui/components/lightbox/lightbox-close";
 import { LightboxCount } from "@avazal/ui/components/lightbox/lightbox-count";
 import { LightboxHeader } from "@avazal/ui/components/lightbox/lightbox-header";
@@ -7,6 +8,7 @@ import { LightboxStep } from "@avazal/ui/components/lightbox/lightbox-step";
 import { LightboxTitle } from "@avazal/ui/components/lightbox/lightbox-title";
 
 export const Lightbox = Object.assign(LightboxRoot, {
+  Action: LightboxAction,
   Close: LightboxClose,
   Count: LightboxCount,
   Header: LightboxHeader,
