@@ -9,7 +9,7 @@ export function ThreadSourceMark({ root }: { readonly root: ChatMessage }) {
   }
   return (
     <ProviderSourceMark
-      className="size-7"
+      className="size-6 rounded-sm"
       label={(service) => `Open thread in ${service}`}
       markClassName="size-3.5"
       onOpen={() => value.actions.openInProvider(root)}
