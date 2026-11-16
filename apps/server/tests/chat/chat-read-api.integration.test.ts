@@ -354,6 +354,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         ["mention", "U0DANIEL", null],
         ["mention", "U0PRIYA", null],
         ["reply", "U0DANIEL", null],
+        ["reply", "U0AUTUMNBILL", null],
         ["reply", "U0SARAH", null],
         ["mention", "U0TOM", null],
         ["dm", "U0DANIEL", null],
@@ -372,6 +373,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       expect(yield* tab("threads")).toEqual([
         ["reply", "U0PRIYA", null],
         ["reply", "U0DANIEL", null],
+        ["reply", "U0AUTUMNBILL", null],
         ["reply", "U0SARAH", null],
       ]);
       expect(yield* tab("reactions")).toEqual([
@@ -398,7 +400,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         )
       ).toEqual([
         ["Northwind signed page is live", 3],
-        ["Deploy approval: billing-api v2.14 to production", 1],
+        ["Deploy approval: billing-api v2.14 to production", 2],
       ]);
       const emoji = yield* call(`/v1/chat/workspaces/${workspaceId}/emoji`);
       expect(emoji.body).toEqual([

@@ -178,7 +178,7 @@ it.live(Live)("chat seed", (it) => {
         ])
       ).toEqual([
         ["Northwind signed page is live", 3],
-        ["Deploy approval: billing-api v2.14 to production", 1],
+        ["Deploy approval: billing-api v2.14 to production", 2],
       ]);
       const emoji = Option.getOrThrow(yield* reads.emoji(owner, workspaceId));
       expect(emoji.map((entry) => entry.name)).toEqual(["autumn", "shipit"]);
