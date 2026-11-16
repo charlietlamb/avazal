@@ -30,10 +30,12 @@ export function useChatKeymap({
   conversation,
   messages,
   threadOpen,
+  threadRoot,
 }: {
   readonly conversation: Conversation;
   readonly messages: readonly ChatMessage[];
   readonly threadOpen: boolean;
+  readonly threadRoot: ChatMessage | null;
 }) {
   const value = useMessageActions();
   const navigate = useNavigate();
@@ -116,11 +118,11 @@ export function useChatKeymap({
 
   const run = (command: ChatKeyCommand, store: MessageUiStore): boolean => {
     const newest = newestReadable(messages);
-    const target = commandTarget(
-      command,
-      store.get(),
-      newest === null ? null : { message: newest, place: "stream" }
-    );
+    const target = commandTarget(command, store.get(), {
+      newest: newest === null ? null : { message: newest, place: "stream" },
+      threadRoot:
+        threadRoot === null ? null : { message: threadRoot, place: "thread" },
+    });
     return target !== null && ACT[command](target, store);
   };
 

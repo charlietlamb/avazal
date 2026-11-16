@@ -58,13 +58,13 @@ test("each action names itself and its key in a tooltip", async ({ page }) => {
   await expect(tooltip(page, "Forward message", "F")).toBeVisible();
 });
 
-test("A saves and unsaves the hovered message", async ({ page }) => {
+test("S saves and unsaves the hovered message", async ({ page }) => {
   const { bar } = await hoveredBar(page);
-  await page.keyboard.press("a");
+  await page.keyboard.press("s");
   await expect(
     bar.getByRole("button", { name: "Remove from Later" })
   ).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("a");
+  await page.keyboard.press("s");
   await expect(
     bar.getByRole("button", { name: "Save for later" })
   ).toHaveAttribute("aria-pressed", "false");

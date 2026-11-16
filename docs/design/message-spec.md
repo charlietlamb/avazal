@@ -150,7 +150,7 @@ Paper Charlie 2 → "Message hover toolbar": H1 options, H2 states, H3 in the ap
 | Order | Add reaction, Reply to thread, Forward message, Save for later, Open in Slack, More. Icons only. No quick emoji: the picker's Frequently used row covers them. |
 | Slot | `MESSAGE_BAR_BUTTON`: 28px `rounded-control`, 16px glyph `icon`. Open in Slack's solid mark is 14px. |
 | States | Hover and focus `menu-selected` + `ink`; focus adds `FOCUS_RING_INSET`. Pressed and open (`aria-expanded`) `alpha-8` + `ink`. Saved is a solid `ink` bookmark with no tile. |
-| Tooltip | `MessageBarTooltip`: the shared `TooltipContent` on top, name, then `<Kbd>`. "Add reaction" R, "Reply to thread" T, "Forward message" F, "Save for later" / "Remove from Later" A, "Open in Slack", "More actions". "Only in Avazal" is gone from Save. |
+| Tooltip | `MessageBarTooltip`: the shared `TooltipContent` on top, name, then `<Kbd>`. "Add reaction" R, "Reply to thread" T, "Forward message" F, "Save for later" / "Remove from Later" S, "Open in Slack", "More actions". "Only in Avazal" is gone from Save. |
 | Keys | `chat-keymap.ts`, on the hovered message: R or E opens the picker, T opens the thread (the newest thread when nothing is hovered), F forwards, A saves or unsaves. R used to open threads; it now matches Slack. |
 | Variants | Own and app messages show the same six; Edit and Delete stay in More. Thread pane drops Reply (148px). Archived drops Add reaction and Reply (120px). |
 | Narrow | Under 360px of row (`hover-bar-fit.ts`) the bar is Add reaction, Reply, More (92px); Forward and Save move to the top of More. |

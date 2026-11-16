@@ -14,11 +14,25 @@ export const CHAT_KEY_COMMANDS = {
 export type ChatKeyCommand =
   (typeof CHAT_KEY_COMMANDS)[keyof typeof CHAT_KEY_COMMANDS];
 
+interface Fallbacks {
+  readonly newest: MessageTarget | null;
+  readonly threadRoot: MessageTarget | null;
+}
+
+const fallbackOf = (command: ChatKeyCommand, fallbacks: Fallbacks) => {
+  switch (command) {
+    case "thread":
+      return fallbacks.newest;
+    case "agent":
+      return fallbacks.threadRoot;
+    default:
+      return null;
+  }
+};
+
 export const commandTarget = (
   command: ChatKeyCommand,
   ui: MessageUi,
-  newest: MessageTarget | null
-): MessageTarget | null => {
-  const pointed = ui.hovered ?? ui.active;
-  return command === "thread" ? (pointed ?? newest) : pointed;
-};
+  fallbacks: Fallbacks
+): MessageTarget | null =>
+  ui.hovered ?? ui.active ?? fallbackOf(command, fallbacks);

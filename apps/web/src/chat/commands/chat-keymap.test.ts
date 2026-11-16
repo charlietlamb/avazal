@@ -30,23 +30,35 @@ const target = (id: string): MessageTarget => ({
 describe("commandTarget", () => {
   const newest = target("newest");
   const hovered = target("hovered");
+  const threadRoot = target("root");
+  const fallbacks = { newest, threadRoot };
+  const none = { newest: null, threadRoot: null };
 
   test.each([
     "react",
     "forward",
     "save",
-    "agent",
   ] as const)("runs %s only on a message the pointer is on", (command) => {
-    expect(commandTarget(command, EMPTY_MESSAGE_UI, newest)).toBe(null);
+    expect(commandTarget(command, EMPTY_MESSAGE_UI, fallbacks)).toBe(null);
     expect(
-      commandTarget(command, { ...EMPTY_MESSAGE_UI, hovered }, newest)
+      commandTarget(command, { ...EMPTY_MESSAGE_UI, hovered }, fallbacks)
+    ).toBe(hovered);
+  });
+
+  test("sends the open thread to an agent when nothing is hovered", () => {
+    expect(commandTarget("agent", EMPTY_MESSAGE_UI, fallbacks)).toBe(
+      threadRoot
+    );
+    expect(commandTarget("agent", EMPTY_MESSAGE_UI, none)).toBe(null);
+    expect(
+      commandTarget("agent", { ...EMPTY_MESSAGE_UI, hovered }, fallbacks)
     ).toBe(hovered);
   });
 
   test("opens the newest thread when nothing is hovered", () => {
-    expect(commandTarget("thread", EMPTY_MESSAGE_UI, newest)).toBe(newest);
+    expect(commandTarget("thread", EMPTY_MESSAGE_UI, fallbacks)).toBe(newest);
     expect(
-      commandTarget("thread", { ...EMPTY_MESSAGE_UI, hovered }, newest)
+      commandTarget("thread", { ...EMPTY_MESSAGE_UI, hovered }, fallbacks)
     ).toBe(hovered);
   });
 });

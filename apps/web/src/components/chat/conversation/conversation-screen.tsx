@@ -80,6 +80,7 @@ export function ConversationScreen({
     conversation,
     messages: content.messages,
     threadOpen: thread !== null,
+    threadRoot: thread === null || thread.loading ? null : thread.page.root,
   });
   const threadPane =
     thread === null ? null : (
