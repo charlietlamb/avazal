@@ -14,6 +14,11 @@ import { useSoloPane } from "@/panes/use-solo-pane";
 export const PANE_BAR =
   "mt-1 h-11 cursor-grab select-none gap-1.5 pr-2.5 pl-2 active:cursor-grabbing";
 
+export const PANE_BAR_COMPACT = cn(
+  PANE_BAR,
+  "h-8 gap-1 border-b-0 pr-1.5 pl-1.5 shadow-[inset_0_-1px_0_var(--color-border)]"
+);
+
 const NAV_BUTTON = "h-7 w-6";
 
 /* The pane's own back and forward, on its private history. */
