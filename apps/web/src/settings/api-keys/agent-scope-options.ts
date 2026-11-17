@@ -76,6 +76,16 @@ export const SCOPE_AREAS: readonly ScopeArea[] = [
     description: "Search across everything",
     levels: [NONE, { label: "Read", scopes: ["search:read"] }],
   },
+  {
+    area: "runs",
+    label: "Agent runs",
+    description: "Find, start and steer runs",
+    levels: [
+      NONE,
+      { label: "Read", scopes: ["runs:read"] },
+      { label: "Control", scopes: ["runs:read", "runs:write"] },
+    ],
+  },
 ];
 
 const inArea = (area: ScopeArea, scope: AgentScope) =>

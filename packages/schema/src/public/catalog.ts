@@ -63,7 +63,7 @@ const ANNOTATIONS = annotationsOf();
 export const REQUIRED_SCOPES: ReadonlyMap<string, AgentScope | null> =
   ANNOTATIONS.scopes;
 
-const REACHES_PEOPLE = new Set(["send", "reply"]);
+const REACHES_PEOPLE = new Set(["send", "reply", "start", "answer"]);
 
 export const operationName = (path: string) =>
   path.replace("/v1/", "").replace(".", "_");

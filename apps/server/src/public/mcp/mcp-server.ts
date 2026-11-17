@@ -38,6 +38,7 @@ const INSTRUCTIONS = [
   "Each tool is one call to the Avazal API (POST /v1/<resource>.<action>) and acts as the member who created the API key, limited to the key's scopes.",
   "Start with search_query to find anything by keyword, or threads_list, conversations_list and documents_list to browse. Ids carry a prefix such as mthr_, chcv_ or doc_.",
   "List tools return items and nextCursor. Pass nextCursor back as cursor for the next page; null means the last page.",
+  "Use runs_list to discover visible runs and harness credentials, and runs_start to start one. Starters steer with runs_send; teammates can answer open questions with runs_answer. Capy threads stay private. agents_list finds addressable identities in a shared channel; agents_send prompts one without impersonating it. All access stays within your reach.",
   "Records are also readable as resources, for example avazal://threads/{threadId} or avazal://documents/{id}.",
   "Writes that reach other people (threads_reply, drafts_send, messages_send) send immediately; confirm with the user first.",
 ].join("\n");

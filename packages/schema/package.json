@@ -118,6 +118,7 @@
     "./providers/oauth-scope": "./src/providers/oauth-scope.ts",
     "./providers/retry": "./src/providers/retry.ts",
     "./public/agent-authentication": "./src/public/agent-authentication.ts",
+    "./public/agents": "./src/public/agents.ts",
     "./public/catalog": "./src/public/catalog.ts",
     "./public/chat": "./src/public/chat.ts",
     "./public/me": "./src/public/me.ts",

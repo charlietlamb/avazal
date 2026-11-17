@@ -33,12 +33,34 @@ describe("public api", () => {
       "react",
       "respond",
       "edit",
+      "start",
+      "answer",
     ];
     for (const [path, scope] of REQUIRED_SCOPES) {
       const action = path.split(".")[1] ?? "";
       if (writes.includes(action)) {
         expect(scope?.endsWith(":read")).toBe(false);
       }
+    }
+  });
+
+  test("runs and agent addressing are in the shared MCP/CLI catalog", () => {
+    const operations = [
+      ["runs.list", "runs:read"],
+      ["runs.get", "runs:read"],
+      ["runs.start", "runs:write"],
+      ["runs.send", "runs:write"],
+      ["runs.answer", "runs:write"],
+      ["agents.list", "chat:read"],
+      ["agents.send", "chat:write"],
+    ] as const;
+    for (const [name, scope] of operations) {
+      const operation = PUBLIC_OPERATIONS.find(
+        (entry) => entry.path === `/v1/${name}`
+      );
+      expect(operation?.scope).toBe(scope);
+      expect(operation?.name).toBe(name?.replace(".", "_"));
+      expect(operation?.readOnly).toBe(scope?.endsWith(":read"));
     }
   });
 

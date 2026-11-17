@@ -1,5 +1,6 @@
 import { HttpApi, OpenApi } from "@effect/platform";
 import { withAgentSecurity } from "./agent-authentication";
+import { PublicAgentsApi } from "./agents";
 import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
 import {
   PublicConversationsApi,
@@ -11,6 +12,7 @@ import { PublicDocumentsApi } from "./documents";
 import { PublicInboxApi } from "./inbox";
 import { PublicDraftsApi, PublicThreadsApi } from "./mail";
 import { PublicMeApi } from "./me";
+import { PublicRunsApi } from "./runs";
 import { PublicSearchApi } from "./search";
 
 export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST /v1/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
@@ -22,6 +24,8 @@ The MCP server at \`/mcp\` exposes the same operations as tools.`;
 export class PublicApi extends HttpApi.make("avazal")
   .add(PublicMeApi)
   .add(PublicInboxApi)
+  .add(PublicAgentsApi)
+  .add(PublicRunsApi)
   .add(PublicSearchApi)
   .add(PublicThreadsApi)
   .add(PublicDraftsApi)

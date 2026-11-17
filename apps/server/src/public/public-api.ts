@@ -9,6 +9,7 @@ import {
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { AgentAuthenticationLive } from "./agent-authentication";
+import { PublicAgentsLive } from "./handlers/agents";
 import {
   PublicConversationsLive,
   PublicMessagesLive,
@@ -16,6 +17,7 @@ import {
 } from "./handlers/chat";
 import { PublicInboxLive } from "./handlers/inbox";
 import { PublicDraftsLive, PublicThreadsLive } from "./handlers/mail";
+import { PublicRunsLive } from "./handlers/runs";
 import {
   PublicCalendarsLive,
   PublicContactsLive,
@@ -29,6 +31,8 @@ import { internalApiLayer } from "./internal-api";
 const GroupsLive = Layer.mergeAll(
   PublicMeLive,
   PublicInboxLive,
+  PublicAgentsLive,
+  PublicRunsLive,
   PublicSearchLive,
   PublicThreadsLive,
   PublicDraftsLive,

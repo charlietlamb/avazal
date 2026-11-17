@@ -34,6 +34,7 @@ import {
   Option,
 } from "effect";
 import type { ThreadReply } from "../ports/run-replies";
+import { visibleRuns } from "./run-access";
 import { nextState, type RunRow, stateOf, viewOf } from "./run-rows";
 import { SealedRunEvents, SealedRuns } from "./sealed-rows";
 
@@ -340,20 +341,32 @@ export const RunStoreLive = Layer.effect(
     return RunStore.of({
       create,
       list: (member) =>
-        rows(
-          and(
-            eq(agentRun.organizationId, member.organizationId),
-            eq(agentRun.requesterUserId, member.userId)
-          )
-        ).pipe(Effect.map(Arr.map(viewOf)), Effect.withSpan("RunStore.list")),
+        Effect.gen(function* () {
+          const visible = yield* visibleRuns(db, member);
+          const found = yield* rows(
+            and(
+              eq(agentRun.organizationId, member.organizationId),
+              member.agent === undefined
+                ? eq(agentRun.requesterUserId, member.userId)
+                : or(
+                    eq(agentRun.requesterUserId, member.userId),
+                    eq(agentRun.bound, true)
+                  )
+            )
+          );
+          return found.filter(visible).map(viewOf);
+        }).pipe(Effect.withSpan("RunStore.list")),
       find: (member, runId) =>
-        one(
-          and(
-            eq(agentRun.organizationId, member.organizationId),
-            eq(agentRun.requesterUserId, member.userId),
-            eq(agentRun.id, runId)
-          )
-        ).pipe(Effect.withSpan("RunStore.find")),
+        Effect.gen(function* () {
+          const visible = yield* visibleRuns(db, member);
+          const found = yield* one(
+            and(
+              eq(agentRun.organizationId, member.organizationId),
+              eq(agentRun.id, runId)
+            )
+          );
+          return Option.filter(found, visible);
+        }).pipe(Effect.withSpan("RunStore.find")),
       row: (runId) =>
         one(eq(agentRun.id, runId)).pipe(Effect.withSpan("RunStore.row")),
       linked: (organizationId, harness, externalId) =>

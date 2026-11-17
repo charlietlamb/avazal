@@ -13,6 +13,8 @@ export const AGENT_SCOPES = [
   "contacts:read",
   "contacts:write",
   "search:read",
+  "runs:read",
+  "runs:write",
 ] as const;
 
 export const AgentScope = Schema.Literal(...AGENT_SCOPES).annotations({

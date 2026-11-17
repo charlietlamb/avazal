@@ -133,9 +133,16 @@ export const RunControlLive = Layer.effect(
         )
       );
 
-    const live = (member: Member, runId: AgentRunId) =>
+    const live = (
+      member: Member,
+      runId: AgentRunId,
+      action: "steer" | "answer"
+    ) =>
       Effect.gen(function* () {
         const row = yield* owned(member, runId);
+        if (action === "steer" && row.requesterUserId !== member.userId) {
+          return yield* notFound();
+        }
         const externalId = row.externalId;
         if (isFinal(stateOf(row)) || externalId === null) {
           return yield* finished();
@@ -267,7 +274,7 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       message: FollowUp
     ) {
-      const { row, deliver } = yield* live(member, runId);
+      const { row, deliver } = yield* live(member, runId, "steer");
       const deliveries = deliveriesOf(harnessOf(row), row.credentialId);
       const delivery = deliveries.includes(message.delivery)
         ? message.delivery
@@ -289,7 +296,7 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       reply: RunAnswer
     ) {
-      const { row, deliver } = yield* live(member, runId);
+      const { row, deliver } = yield* live(member, runId, "answer");
       const events = yield* store.events(row.organizationId, row.id, 0);
       const has = (tag: "Asked" | "Answered") =>
         events.some(
@@ -317,6 +324,9 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId
     ) {
       const row = yield* owned(member, runId);
+      if (row.requesterUserId !== member.userId) {
+        return yield* notFound();
+      }
       if (isFinal(stateOf(row))) {
         return;
       }
