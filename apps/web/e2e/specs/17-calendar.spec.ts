@@ -192,10 +192,10 @@ test.beforeAll(async ({ browser }) => {
     },
   });
   expect(signedUp.status()).toBe(200);
-  const link = await page.request.post("/api/auth/oauth2/link", {
+  const link = await page.request.post("/api/auth/link-social", {
     headers: { origin },
     data: {
-      providerId: "gmail",
+      provider: "gmail",
       scopes: [...scopesFor(["mail", "calendar"])],
       callbackURL: `${origin}/`,
     },

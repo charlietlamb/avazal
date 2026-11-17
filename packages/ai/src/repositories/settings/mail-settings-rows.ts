@@ -24,7 +24,7 @@ const storedMailboxes = (db: Db, owner: Session) =>
       statusReason: mailAccount.statusReason,
       scope: mailAccount.scope,
       providerId: account.providerId,
-      providerAccountId: account.accountId,
+      providerAccountId: account.id,
     })
     .from(mailAccount)
     .leftJoin(account, eq(account.id, mailAccount.authAccountId))

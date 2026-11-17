@@ -91,7 +91,12 @@ export const startLink = (
   >
 ) =>
   Effect.promise(async () =>
-    (await session.post("/api/auth/oauth2/link", body)).json()
+    (
+      await session.post("/api/auth/link-social", {
+        ...body,
+        provider: body.providerId,
+      })
+    ).json()
   ).pipe(
     Effect.flatMap(Schema.decodeUnknown(LinkStarted)),
     Effect.map(({ url }) => new URL(url)),
@@ -108,7 +113,7 @@ export const linkGmail = (
     (authorize) =>
       Effect.promise(() =>
         session.get(
-          `/api/auth/oauth2/callback/gmail?code=${code}&state=${authorize.searchParams.get("state") ?? ""}`
+          `/api/auth/callback/gmail?code=${code}&state=${authorize.searchParams.get("state") ?? ""}`
         )
       )
   );

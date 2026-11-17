@@ -1,6 +1,5 @@
 import { ac, roles } from "@avazal/schema/access/org-permissions";
 import {
-  genericOAuthClient,
   multiSessionClient,
   organizationClient,
 } from "better-auth/client/plugins";
@@ -18,11 +17,7 @@ const throughAppProtocol = (
 };
 
 export const authClient = createAuthClient({
-  plugins: [
-    organizationClient({ ac, roles }),
-    genericOAuthClient(),
-    multiSessionClient(),
-  ],
+  plugins: [organizationClient({ ac, roles }), multiSessionClient()],
   ...(desktop
     ? {
         baseURL: DESKTOP_AUTH_BASE,

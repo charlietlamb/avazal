@@ -79,11 +79,11 @@ export const signIn = async (context: BrowserContext, firstImage: string) => {
   }
   await page.goto("/", { timeout: STEP_MS });
   const started = await page.evaluate(async () => {
-    const response = await fetch("/api/auth/oauth2/link", {
+    const response = await fetch("/api/auth/link-social", {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "slack", callbackURL: "/chat" }),
+      body: JSON.stringify({ provider: "slack", callbackURL: "/chat" }),
     });
     return (await response.json()) as { readonly url: string };
   });

@@ -59,9 +59,16 @@ const traced =
     );
 
 const fromAuthApi =
+  (auth: Pick<AuthInstance, "$context">) =>
   (run: (ref: ConnectionRef) => Promise<{ accessToken?: string }>) =>
   (ref: ConnectionRef) =>
-    Effect.tryPromise({ try: () => run(ref), catch: failureOf }).pipe(
+    ownedAccount(auth, ref).pipe(
+      Effect.flatMap(({ stored }) =>
+        Effect.tryPromise({
+          try: () => run({ ...ref, accountId: stored.id }),
+          catch: failureOf,
+        })
+      ),
       Effect.flatMap((tokens) =>
         tokens.accessToken
           ? Effect.succeed(Redacted.make(tokens.accessToken))
@@ -86,20 +93,29 @@ const unreadable =
       )
     );
 
+const ownedAccount = (
+  auth: Pick<AuthInstance, "$context">,
+  ref: ConnectionRef
+) =>
+  Effect.gen(function* () {
+    const context = yield* unreadable("context")(() => auth.$context);
+    const stored = yield* unreadable("lookup")(() =>
+      context.internalAdapter.findAccountByKey({
+        accountId: ref.accountId,
+        providerId: ref.providerId,
+      })
+    );
+    if (stored === null || stored.userId !== ref.userId) {
+      return yield* new ConnectionNotFound();
+    }
+    return { context, stored };
+  });
+
 export const fromStoredRefreshToken =
   (auth: Pick<AuthInstance, "$context">): TokenRequest =>
   (ref) =>
     Effect.gen(function* () {
-      const context = yield* unreadable("context")(() => auth.$context);
-      const stored = yield* unreadable("lookup")(() =>
-        context.internalAdapter.findAccountByProviderId(
-          ref.accountId,
-          ref.providerId
-        )
-      );
-      if (stored === null || stored.userId !== ref.userId) {
-        return yield* new ConnectionNotFound();
-      }
+      const { context, stored } = yield* ownedAccount(auth, ref);
       const sealed = stored.refreshToken;
       if (!sealed) {
         return yield* new TokenUnavailable({ reason: "no refresh token" });
@@ -116,11 +132,19 @@ export const ConnectionsLive = Layer.effect(
     Connections.of({
       accessToken: traced(
         "accessToken",
-        fromAuthApi((ref) => auth.api.getAccessToken({ body: ref }))
+        fromAuthApi(auth)((ref) =>
+          auth.api.getAccessToken({
+            body: { accountId: ref.accountId, userId: ref.userId },
+          })
+        )
       ),
       refreshAccessToken: traced(
         "refreshAccessToken",
-        fromAuthApi((ref) => auth.api.refreshToken({ body: ref }))
+        fromAuthApi(auth)((ref) =>
+          auth.api.refreshToken({
+            body: { accountId: ref.accountId, userId: ref.userId },
+          })
+        )
       ),
       refreshToken: traced("refreshToken", fromStoredRefreshToken(auth)),
     })

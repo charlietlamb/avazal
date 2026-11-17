@@ -303,7 +303,7 @@ export const ChatAccountsLive = Layer.effect(
       Effect.promise(() =>
         db
           .select({
-            accountId: account.accountId,
+            accountId: account.id,
             providerId: account.providerId,
           })
           .from(chatAccount)

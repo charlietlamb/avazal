@@ -15,7 +15,7 @@ const CONNECT_CALENDAR = "Connect Google Calendar";
 
 const googleReturned = (page: Page) =>
   page.waitForResponse((response) =>
-    response.url().includes("/oauth2/callback/gmail")
+    response.url().includes("/callback/gmail")
   );
 
 const connectRow = (page: Page) =>

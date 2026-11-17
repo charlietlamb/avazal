@@ -36,8 +36,8 @@ const NOT_ID = /[^A-Z0-9]/g;
 
 export const linkSlack = (session: Session) =>
   Effect.promise(async () => {
-    const started = await session.post("/api/auth/oauth2/link", {
-      providerId: "slack",
+    const started = await session.post("/api/auth/link-social", {
+      provider: "slack",
       callbackURL: "http://localhost:3005/chat",
     });
     const { url }: { readonly url: string } = await started.json();

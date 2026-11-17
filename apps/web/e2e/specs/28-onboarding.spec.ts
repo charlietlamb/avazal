@@ -63,7 +63,7 @@ test("a fresh account opens on mail home with one way forward: Connect Gmail", a
 test("Connect Gmail runs the Google consent, returns home and the first thread arrives", async () => {
   await gmailControl("/sign-in-as", { email: GMAIL });
   const returned = page.waitForResponse((response) =>
-    response.url().includes("/oauth2/callback/gmail")
+    response.url().includes("/callback/gmail")
   );
   const consent = page.waitForRequest((request) =>
     request.url().includes("/o/oauth2/v2/auth")

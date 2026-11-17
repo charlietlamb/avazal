@@ -167,7 +167,7 @@ export const desktopLink = ({
             ctx.request === undefined
               ? ctx.context.baseURL
               : `${reachedOrigin(ctx.request, ctx.context.baseURL)}${new URL(ctx.context.baseURL).pathname}`;
-          const response = await fetch(`${self}/oauth2/link`, {
+          const response = await fetch(`${self}/link-social`, {
             method: "POST",
             headers: {
               cookie,
@@ -175,7 +175,7 @@ export const desktopLink = ({
               "content-type": "application/json",
             },
             body: JSON.stringify({
-              providerId: ticket.providerId,
+              provider: ticket.providerId,
               ...(scopes ? { scopes } : {}),
               callbackURL: returnUrl(ticket, appOrigin, callbackPath),
               errorCallbackURL: returnUrl(ticket, appOrigin, errorPath),

@@ -90,8 +90,8 @@ it.live(ChatApiHarness, 120_000)("slack identity", (it) => {
 
         const attacker = yield* routedSession;
         const started = yield* Effect.promise(() =>
-          attacker.post("/api/auth/sign-in/oauth2", {
-            providerId: "slack",
+          attacker.post("/api/auth/sign-in/social", {
+            provider: "slack",
             callbackURL: CALLBACK_URL,
           })
         );
@@ -123,8 +123,8 @@ it.live(ChatApiHarness, 120_000)("slack identity", (it) => {
         yield* addSlackUser("U0GUEST", email, { guest: true });
 
         const started = yield* Effect.promise(() =>
-          session.post("/api/auth/oauth2/link", {
-            providerId: "slack",
+          session.post("/api/auth/link-social", {
+            provider: "slack",
             callbackURL: CALLBACK_URL,
           })
         );

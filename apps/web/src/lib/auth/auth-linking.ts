@@ -27,8 +27,8 @@ const linkProvider = (providerId: string, link: ProviderLink) =>
   desktop
     ? desktop.invoke("link", { providerId, ...link }).then(announceLinkStarted)
     : unwrap(
-        authClient.oauth2.link({
-          providerId,
+        authClient.linkSocial({
+          provider: providerId,
           ...(link.scopes ? { scopes: [...link.scopes] } : {}),
           callbackURL: link.callbackPath,
           errorCallbackURL: link.errorPath,

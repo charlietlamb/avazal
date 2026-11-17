@@ -32,11 +32,14 @@ const verifiedSignIn = (email: string, emailVerified: boolean) =>
     const auth = yield* Auth;
     const context = yield* Effect.promise(() => auth.$context);
     const created = yield* Effect.promise(async () => {
-      const signedIn = await context.internalAdapter.createUser({
-        email,
-        name: email.split("@")[0] ?? email,
-        emailVerified,
-      });
+      const signedIn = await context.internalAdapter.createUser(
+        {
+          email,
+          name: email.split("@")[0] ?? email,
+          emailVerified,
+        },
+        { method: "email-password" }
+      );
       await context.internalAdapter.createSession(signedIn.id);
       return signedIn;
     });

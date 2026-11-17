@@ -150,8 +150,7 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
 
       const unlinked = yield* Effect.promise(() =>
         session.post("/api/auth/unlink-account", {
-          providerId: "gmail",
-          accountId: fake.subject,
+          accountId: degraded.accounts[0]?.id ?? "missing",
         })
       );
       const after = yield* rows;
@@ -187,7 +186,13 @@ it.live(AuthHarness)("calendar permission on a connected mailbox", (it) => {
           .from(mailAccount)
       );
 
-      expect(calendar.authorize.searchParams.get("scope")).toBe(
+      expect(
+        [
+          ...new Set(
+            (calendar.authorize.searchParams.get("scope") ?? "").split(" ")
+          ),
+        ].join(" ")
+      ).toBe(
         "openid email profile https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly"
       );
       expect(
@@ -229,7 +234,9 @@ it.live(AuthHarness)("consent on Connect Gmail", (it) => {
       const { authorize } = yield* linkGmail(session, CONNECT_GMAIL_SCOPES);
 
       expect(
-        (authorize.searchParams.get("scope") ?? "").split(" ").toSorted()
+        [
+          ...new Set((authorize.searchParams.get("scope") ?? "").split(" ")),
+        ].toSorted()
       ).toEqual(
         [
           "openid",

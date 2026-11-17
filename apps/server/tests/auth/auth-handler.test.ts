@@ -27,6 +27,30 @@ test("a failed gmail callback lands on mailboxes with its error code", async () 
   );
 });
 
+test("legacy callbacks are forwarded to the core callback endpoint", async () => {
+  const response = await handleAuth(callback, {
+    handler: (request) => {
+      expect(request.url).toBe(
+        `${API}/api/auth/callback/gmail?code=granted&state=abc`
+      );
+      return Promise.resolve(
+        Response.redirect("http://localhost:3005/inbox", 302)
+      );
+    },
+  });
+  expect(response.status).toBe(302);
+});
+
+test("core callback failures retain the connection error redirect", async () => {
+  const response = await handleAuth(
+    new Request(`${API}/api/auth/callback/gmail?code=granted&state=abc`),
+    answering(Response.json({ code: "no_organization" }, { status: 422 }))
+  );
+  expect(response.headers.get("location")).toBe(
+    "/settings/mailboxes?error=no_organization"
+  );
+});
+
 test("a callback failure without a code is reported as setup_failed", async () => {
   const response = await handleAuth(
     callback,

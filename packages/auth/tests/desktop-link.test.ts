@@ -59,7 +59,7 @@ const oauthProvider = (providerId: string) =>
         authorizationUrl: `${origin}/fake/authorize`,
         tokenUrl: `${origin}/fake/token`,
         userInfoUrl: `${origin}/fake/userinfo`,
-        redirectURI: `${tunnel}/api/auth/oauth2/callback/tunneled`,
+        redirectURI: `${tunnel}/api/auth/callback/tunneled`,
         scopes: ["identity"],
       }
     : {
@@ -216,7 +216,7 @@ test("a link hopped to another origin returns to the app origin", async () => {
   const started = await fetch(locationOf(hop), { redirect: "manual" });
   expect(started.status).toBe(302);
   const state = locationOf(started).searchParams.get("state") ?? "";
-  const callback = new URL(`${tunnel}/api/auth/oauth2/callback/tunneled`);
+  const callback = new URL(`${tunnel}/api/auth/callback/tunneled`);
   callback.searchParams.set("code", "fake-code");
   callback.searchParams.set("state", state);
   const finished = await fetch(callback, {
@@ -244,7 +244,7 @@ test("a web link hopped to another origin returns to the page that started it", 
   const hop = await openLink(ticket);
   const started = await fetch(locationOf(hop), { redirect: "manual" });
   const state = locationOf(started).searchParams.get("state") ?? "";
-  const callback = new URL(`${tunnel}/api/auth/oauth2/callback/tunneled`);
+  const callback = new URL(`${tunnel}/api/auth/callback/tunneled`);
   callback.searchParams.set("code", "fake-code");
   callback.searchParams.set("state", state);
   const finished = await fetch(callback, {

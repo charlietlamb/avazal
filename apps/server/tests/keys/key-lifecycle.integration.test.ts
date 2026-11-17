@@ -78,8 +78,17 @@ it.live(ApiHarness, 180_000)("key lifecycle", (it) => {
         const keyring = yield* Keyring;
         const before = (yield* keyring.forScope(scope)).current.id;
 
+        const db = yield* Database;
+        const [mailbox] = yield* Effect.promise(() =>
+          db
+            .select({ authAccountId: mailAccount.authAccountId })
+            .from(mailAccount)
+            .where(eq(mailAccount.id, accountId))
+        );
         const unlinked = yield* Effect.promise(() =>
-          session.post("/api/auth/unlink-account", { providerId: "gmail" })
+          session.post("/api/auth/unlink-account", {
+            accountId: mailbox?.authAccountId ?? "missing",
+          })
         );
         const reload = yield* Effect.either(keyring.forScope(scope));
 

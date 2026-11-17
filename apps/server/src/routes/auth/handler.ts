@@ -6,7 +6,8 @@ import {
 } from "@avazal/schema/errors";
 import { Option, Schema } from "effect";
 
-const OAUTH_CALLBACK_PREFIX = "/api/auth/oauth2/callback/";
+const OAUTH_CALLBACK_PREFIX = "/api/auth/callback/";
+const LEGACY_CALLBACK_PREFIX = "/api/auth/oauth2/callback/";
 const UNKNOWN_FAILURE: ConnectFailure = "setup_failed";
 
 const decodeFailureCode = Schema.decodeUnknownOption(
@@ -81,6 +82,12 @@ export const handleAuth = async (
   errorUrlOf: ErrorUrlOf = async () => undefined
 ) => {
   const url = new URL(request.url);
+  if (url.pathname.startsWith(LEGACY_CALLBACK_PREFIX)) {
+    url.pathname = url.pathname.replace(
+      LEGACY_CALLBACK_PREFIX,
+      OAUTH_CALLBACK_PREFIX
+    );
+  }
   if (!url.pathname.startsWith(OAUTH_CALLBACK_PREFIX)) {
     return auth.handler(request);
   }
@@ -89,7 +96,7 @@ export const handleAuth = async (
   if (refused) {
     return refused;
   }
-  const outcome = await auth.handler(request).then(
+  const outcome = await auth.handler(new Request(url, request)).then(
     (response) => ({ response }),
     (error: unknown) => ({ error })
   );

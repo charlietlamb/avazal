@@ -91,11 +91,11 @@ const connectCalendar = async (page: Page) => {
   await control("/sign-in-as", { email: "perf.calendar@northwind.example" });
   const url = await page.evaluate(
     async (scopes) => {
-      const response = await fetch("/api/auth/oauth2/link", {
+      const response = await fetch("/api/auth/link-social", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          providerId: "gmail",
+          provider: "gmail",
           scopes,
           callbackURL: `${location.origin}/`,
         }),

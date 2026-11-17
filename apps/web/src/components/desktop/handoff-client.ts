@@ -42,10 +42,10 @@ export const connectGoogle = async () => {
   }
   const { url } = await decodeLinkRedirect(
     await unwrap(
-      handoffClient.$fetch<unknown>("/oauth2/link", {
+      handoffClient.$fetch<unknown>("/link-social", {
         method: "POST",
         body: {
-          providerId: GMAIL_PROVIDER_ID,
+          provider: GMAIL_PROVIDER_ID,
           scopes: [...GOOGLE_CAPABILITIES],
           callbackURL: DESKTOP_RETURN_PATH,
           errorCallbackURL: DESKTOP_RETURN_PATH,

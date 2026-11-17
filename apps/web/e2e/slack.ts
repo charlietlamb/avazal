@@ -30,11 +30,11 @@ export const slackControl = async <A>(
 export const linkSlack = async (page: Page) => {
   await page.goto("/");
   const started = await page.evaluate(async () => {
-    const response = await fetch("/api/auth/oauth2/link", {
+    const response = await fetch("/api/auth/link-social", {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "slack", callbackURL: "/chat" }),
+      body: JSON.stringify({ provider: "slack", callbackURL: "/chat" }),
     });
     return { status: response.status, body: await response.text() };
   });

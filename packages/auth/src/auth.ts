@@ -12,7 +12,11 @@ import { scopesFor } from "@avazal/schema/providers/capability";
 import { apiKey } from "@better-auth/api-key";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { electron } from "@better-auth/electron";
-import { type BetterAuthOptions, betterAuth } from "better-auth";
+import {
+  type BetterAuthOptions,
+  betterAuth,
+  getAuthStateVerificationIdentifier,
+} from "better-auth";
 import { APIError } from "better-auth/api";
 import {
   genericOAuth,
@@ -168,6 +172,8 @@ const makeAuth = Effect.gen(function* () {
     account: {
       encryptOAuthTokens: true,
       accountLinking: {
+        trustedProviders: [...CHAT_PROVIDER_IDS],
+        disableImplicitLinking: true,
         allowDifferentEmails: true,
         updateUserInfoOnLink: true,
       },
@@ -323,7 +329,9 @@ export const consentErrorUrl = async (
   state: string
 ) => {
   const context = await auth.$context;
-  const stored = await context.internalAdapter.findVerificationValue(state);
+  const stored = await context.internalAdapter.findVerificationValue(
+    getAuthStateVerificationIdentifier(state)
+  );
   return stored
     ? Option.getOrUndefined(
         Schema.decodeUnknownOption(StoredState)(stored.value)
