@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { memberSettings } from "@avazal/db/schema";
+import { LocalRunMembersInvalid } from "@avazal/schema/agents/local-run-settings-api";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -27,13 +28,46 @@ it.live(TestLive)("local run settings", (it) => {
         );
         const other = yield* seedOrganization("local-runs-other");
         const settings = yield* LocalRunSettingsRepository;
-        expect(yield* settings.get(owner)).toEqual({ access: "everyone" });
-        yield* settings.put(owner, { access: "only_me" });
-        expect(yield* settings.get(owner)).toEqual({ access: "only_me" });
-        expect(yield* settings.get(teammate)).toEqual({ access: "everyone" });
-        expect(yield* settings.get(other)).toEqual({ access: "everyone" });
-        yield* settings.put(owner, { access: "everyone" });
-        expect(yield* settings.get(owner)).toEqual({ access: "everyone" });
+        expect(yield* settings.get(owner)).toEqual({
+          access: "everyone",
+          members: [],
+        });
+        yield* settings.put(owner, { access: "only_me", members: [] });
+        expect(yield* settings.get(owner)).toEqual({
+          access: "only_me",
+          members: [],
+        });
+        expect(yield* settings.get(teammate)).toEqual({
+          access: "everyone",
+          members: [],
+        });
+        expect(yield* settings.get(other)).toEqual({
+          access: "everyone",
+          members: [],
+        });
+        const chosen = {
+          access: "chosen" as const,
+          members: [teammate.userId],
+        };
+        expect(
+          yield* settings.put(owner, {
+            access: "chosen",
+            members: [owner.userId, teammate.userId, teammate.userId],
+          })
+        ).toEqual(chosen);
+        expect(yield* settings.get(owner)).toEqual(chosen);
+        for (const id of ["unknown", other.userId]) {
+          const error = yield* Effect.flip(
+            settings.put(owner, { access: "chosen", members: [id] })
+          );
+          expect(error).toBeInstanceOf(LocalRunMembersInvalid);
+          expect(yield* settings.get(owner)).toEqual(chosen);
+        }
+        yield* settings.put(owner, { access: "everyone", members: [] });
+        expect(yield* settings.get(owner)).toEqual({
+          access: "everyone",
+          members: [],
+        });
         const db = yield* Database;
         const rows = yield* Effect.promise(() =>
           db.select().from(memberSettings)
@@ -57,7 +91,7 @@ it.live(TestLive)("local run settings", (it) => {
         })
       );
       const settings = yield* LocalRunSettingsRepository;
-      yield* settings.put(owner, { access: "only_me" });
+      yield* settings.put(owner, { access: "only_me", members: [] });
       const [row] = yield* Effect.promise(() =>
         db
           .select()

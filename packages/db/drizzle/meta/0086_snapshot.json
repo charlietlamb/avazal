@@ -1,5 +1,5 @@
 {
-  "id": "835c6989-f8fa-43de-8e52-182496cca325",
+  "id": "e65bb5bf-1ab4-46fd-b44c-5b0d01a85f6c",
   "prevId": "843a4898-666e-43fd-836a-cd7f85a5c437",
   "version": "7",
   "dialect": "postgresql",
@@ -1212,6 +1212,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'everyone'"
+        },
+        "local_run_members": {
+          "name": "local_run_members",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "ai_instructions": {
           "name": "ai_instructions",

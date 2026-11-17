@@ -59,6 +59,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "member_settings.organization_id": ID,
   "member_settings.user_id": ID,
   "member_settings.local_run_access": ENUM,
+  "member_settings.local_run_members": "user ids allowed to start local runs",
   "calendar_calendars.id": ID,
   "calendar_calendars.organization_id": ID,
   "calendar_calendars.account_id": ID,

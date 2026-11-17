@@ -1,0 +1,2 @@
+ALTER TABLE "member_settings" ADD COLUMN "local_run_access" text DEFAULT 'everyone' NOT NULL;--> statement-breakpoint
+ALTER TABLE "member_settings" ADD COLUMN "local_run_members" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -1,1 +1,0 @@
-ALTER TABLE "member_settings" ADD COLUMN "local_run_access" text DEFAULT 'everyone' NOT NULL;

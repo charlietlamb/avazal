@@ -87,7 +87,7 @@ Change requests (`apps/server/src/change-requests`) move onto the same registry 
 
 - Desktop main process detects installed, signed-in CLIs (`claude`, `codex`, `cursor-agent`, `capy dock`) and git checkouts, maps them to GitHub repos, and reports a `Device` record (no secrets).
 - Runs targeted at a device are queued server-side; the desktop claims them over the existing realtime channel, spawns the CLI in a fresh git worktree on `avazal/<runId>`, streams JSON events up, and pushes the branch.
-- The device owner's per-member `local_run_access` setting defaults to `everyone`: teammates can start runs there. `only_me` restricts starts to the owner. The runner checks `mayStartLocalRun` before claiming a run. Local runs remain team-visible; only the starter steers or cancels, while teammates can answer. Slack content in the prompt is marked as quoted data.
+- The device owner's per-member `local_run_access` setting defaults to `everyone`: teammates can start runs there. `chosen` allows only the owner and the workspace members in `local_run_members`; an empty list allows only the owner. `only_me` restricts starts to the owner. The runner checks `mayStartLocalRun({ access, members, ownerId, requesterId })` before claiming a run. Local runs remain team-visible; only the starter steers or cancels, while teammates can answer. Slack content in the prompt is marked as quoted data.
 - Offline device: run waits, or the composer offers the user's cloud lane.
 
 ### Codex sandbox (hosted lane)
@@ -186,7 +186,7 @@ Each phase leaves `bun run check`, `bun run typecheck` and tests green, and ship
 - Done when: a teammate in plain Slack sees the run move (A7).
 
 **P5 · This Mac**
-- Desktop detection, device record, run claiming gated by `mayStartLocalRun` and the owner's member setting (default `everyone`, `only_me` restricts to owner), worktree runner for `claude`, `codex`, `cursor-agent`, `capy dock`.
+- Desktop detection, device record, run claiming gated by `mayStartLocalRun` and the owner's member setting (default `everyone`, `chosen` allows selected workspace members plus the owner, `only_me` restricts to owner), worktree runner for `claude`, `codex`, `cursor-agent`, `capy dock`.
 - Done when: a Codex run on this Mac goes from the composer to a pushed branch with live steps.
 
 **P6 · Codex hosted**

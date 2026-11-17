@@ -94,7 +94,7 @@ Palette limits: Ayu Light, Everforest Light and Rosé Pine Dawn needed most acce
 
 ### Agents · local runs
 
-Settings → Agents → Coding agents includes an always-visible **Local runs** card on web and desktop, independent of the desktop-only **This computer** MCP card. Its `ChoiceRow`, **Who can start runs on this computer**, offers **Everyone** (default) and **Only me**. Everyone lets teammates start runs; Only me restricts starts to the device owner. Runs remain team-visible; only the starter steers or cancels, while teammates can answer. This saves the member preference; the device runner is not built yet.
+Settings → Agents → Coding agents includes an always-visible **Local runs** card on web and desktop, independent of the desktop-only **This computer** MCP card. Its `ChoiceRow`, **Who can start runs on this computer**, offers **Everyone** (default), **Chosen members** and **Only me**. Everyone lets teammates start runs; Chosen members shows a searchable workspace member picker below the row, reusing `PickerList`, and allows the selected members plus the owner; Only me restricts starts to the device owner. The chosen list defaults to empty (owner only), excludes the owner and is validated against organization membership on save. Edits save optimistically. Runs remain team-visible; only the starter steers or cancels, while teammates can answer. This saves the member preference; the device runner is not built yet.
 
 | Data | Route |
 |---|---|
