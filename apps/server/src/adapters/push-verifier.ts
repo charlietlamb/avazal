@@ -19,12 +19,8 @@ const pushVerifierConfig = Config.all({
   jwksUrl: Config.string("GMAIL_PUSH_JWKS_URL").pipe(
     Config.withDefault("https://www.googleapis.com/oauth2/v3/certs")
   ),
-  audience: Config.string("GMAIL_PUSH_AUDIENCE").pipe(
-    Config.withDefault("https://api.avazal.com/webhooks/gmail")
-  ),
-  serviceAccount: Config.string("GMAIL_PUSH_SERVICE_ACCOUNT").pipe(
-    Config.withDefault("gmail-push-invoker@avazal-prod.iam.gserviceaccount.com")
-  ),
+  audience: Config.nonEmptyString("GMAIL_PUSH_AUDIENCE"),
+  serviceAccount: Config.nonEmptyString("GMAIL_PUSH_SERVICE_ACCOUNT"),
 });
 
 export type PushVerifierConfig = Config.Config.Success<

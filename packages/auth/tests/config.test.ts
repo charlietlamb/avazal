@@ -2,35 +2,61 @@ import { expect, test } from "bun:test";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { AuthConfig, AuthConfigLive } from "../src/config";
 
-const trustedOriginsFrom = (env: ReadonlyMap<string, string>) =>
+const configFrom = (env: ReadonlyMap<string, string>) =>
   Effect.runPromise(
-    Effect.map(AuthConfig, (config) => config.trustedOrigins).pipe(
+    AuthConfig.pipe(
       Effect.provide(
         AuthConfigLive.pipe(
-          Layer.provide(Layer.setConfigProvider(ConfigProvider.fromMap(env)))
+          Layer.provide(
+            Layer.setConfigProvider(ConfigProvider.fromMap(new Map(env)))
+          )
         )
       )
     )
   );
 
-const SECRET: ReadonlyMap<string, string> = new Map([
+const ENV = new Map([
   ["BETTER_AUTH_SECRET", "config-test-secret-config-test-secret"],
+  ["BETTER_AUTH_URL", "https://app.avazal.com"],
+  ["AUTH_TRUSTED_ORIGINS", "https://avazal.com, https://app.avazal.com"],
 ]);
 
-test("without AUTH_TRUSTED_ORIGINS the web app and desktop renderer are trusted", async () => {
-  expect(await trustedOriginsFrom(SECRET)).toEqual([
-    "http://localhost:3005",
-    "http://localhost:3007",
+test("configured auth values have no implicit local origins", async () => {
+  const config = await configFrom(ENV);
+  expect(config.url).toBe("https://app.avazal.com");
+  expect(config.trustedOrigins).toEqual([
+    "https://avazal.com",
+    "https://app.avazal.com",
   ]);
 });
 
-test("AUTH_TRUSTED_ORIGINS replaces the local defaults", async () => {
-  const env = new Map(SECRET).set(
-    "AUTH_TRUSTED_ORIGINS",
-    "https://avazal.com, https://app.avazal.com"
+test("missing or blank auth settings fail in every environment", async () => {
+  for (const environment of ["development", "test", "production"]) {
+    for (const key of ["BETTER_AUTH_URL", "AUTH_TRUSTED_ORIGINS"]) {
+      const env = new Map(ENV).set("NODE_ENV", environment);
+      env.delete(key);
+      await expect(configFrom(env)).rejects.toThrow(key);
+      env.set(key, "  ");
+      await expect(configFrom(env)).rejects.toThrow(key);
+    }
+  }
+  await expect(
+    configFrom(new Map(ENV).set("AUTH_TRUSTED_ORIGINS", " , , "))
+  ).rejects.toThrow("AUTH_TRUSTED_ORIGINS");
+});
+
+test("explicit local origins support web and desktop development", async () => {
+  const config = await configFrom(
+    new Map(ENV)
+      .set("BETTER_AUTH_URL", "http://localhost:3005")
+      .set(
+        "AUTH_TRUSTED_ORIGINS",
+        "http://localhost:3005,http://localhost:3007"
+      )
   );
-  expect(await trustedOriginsFrom(env)).toEqual([
-    "https://avazal.com",
-    "https://app.avazal.com",
+  expect(config.url).toBe("http://localhost:3005");
+  expect(config.trustedOrigins).toEqual([
+    "http://localhost:3005",
+    "http://localhost:3007",
   ]);
 });

@@ -16,6 +16,8 @@ const connectableFrom = (env: ReadonlyMap<string, string>) =>
 
 const SECRET: ReadonlyMap<string, string> = new Map([
   ["BETTER_AUTH_SECRET", "chat-providers-test-secret-chat-providers"],
+  ["BETTER_AUTH_URL", "http://localhost:3005"],
+  ["AUTH_TRUSTED_ORIGINS", "http://localhost:3005,http://localhost:3007"],
 ]);
 
 const withSlack = (clientId: string, clientSecret: string) =>

@@ -1,5 +1,11 @@
 import { Config, Option, Redacted } from "effect";
 
+export const AppEnvironment = Config.literal(
+  "development",
+  "test",
+  "production"
+)("NODE_ENV");
+
 const filled = (value: string) => value.trim().length > 0;
 
 export const optionalString = (name: string) =>

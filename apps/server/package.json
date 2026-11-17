@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --env-file=../../.env --env-file=../../.env.local --watch run src/server.ts",
+    "dev": "bun --env-file=../../.env --env-file=../../.env.local --preload ./scripts/dev-env.ts --watch run src/server.ts",
     "dev:desktop": "bun run dev",
     "start": "bun --env-file=../../.env --env-file=../../.env.local run src/server.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit",

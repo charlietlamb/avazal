@@ -2,11 +2,6 @@ import { optionalRedacted, optionalString } from "@avazal/config";
 import { slackApiUrl } from "@avazal/slack/config";
 import { Config, Context, Layer, Option, type Redacted } from "effect";
 
-const DEV_ORIGINS: readonly string[] = [
-  "http://localhost:3005",
-  "http://localhost:3007",
-];
-
 const oauthProvider = (prefix: string) =>
   Config.all({
     clientId: optionalString(`${prefix}_CLIENT_ID`),
@@ -76,7 +71,11 @@ export const AuthConfigLive = Layer.effect(
   Config.all({
     secret: Config.redacted("BETTER_AUTH_SECRET"),
     url: Config.string("BETTER_AUTH_URL").pipe(
-      Config.withDefault("http://localhost:3005")
+      Config.map((value) => value.trim()),
+      Config.validate({
+        message: "BETTER_AUTH_URL must not be blank",
+        validation: (value) => value.length > 0,
+      })
     ),
     trustedOrigins: Config.string("AUTH_TRUSTED_ORIGINS").pipe(
       Config.map((value) =>
@@ -85,7 +84,10 @@ export const AuthConfigLive = Layer.effect(
           .map((origin) => origin.trim())
           .filter((origin) => origin.length > 0)
       ),
-      Config.withDefault(DEV_ORIGINS)
+      Config.validate({
+        message: "AUTH_TRUSTED_ORIGINS must include at least one origin",
+        validation: (origins) => origins.length > 0,
+      })
     ),
     github: oauthProvider("GITHUB").pipe(Config.map(Option.getOrUndefined)),
     google: oauthProvider("GOOGLE").pipe(Config.map(Option.getOrUndefined)),

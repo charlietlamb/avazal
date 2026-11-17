@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { ConfigProvider, Effect, Option, Redacted } from "effect";
-import { awsClient, optionalRedacted, optionalString } from "../src/config";
+import {
+  AppEnvironment,
+  awsClient,
+  optionalRedacted,
+  optionalString,
+} from "../src/config";
 
 const load = <A>(
   config: Effect.Effect<A, unknown>,
@@ -15,6 +20,20 @@ const load = <A>(
   );
 
 describe("config", () => {
+  test("the app environment must be explicit and recognized", () => {
+    for (const NODE_ENV of ["development", "test", "production"] as const) {
+      expect(load(AppEnvironment, { NODE_ENV })).toBe(NODE_ENV);
+    }
+    const invalidEnvironments: Record<string, string>[] = [
+      {},
+      { NODE_ENV: "" },
+      { NODE_ENV: "prod" },
+    ];
+    for (const env of invalidEnvironments) {
+      expect(() => load(AppEnvironment, env)).toThrow();
+    }
+  });
+
   test("blank optional values read as none", () => {
     expect(load(optionalString("A"), { A: "  " })).toEqual(Option.none());
     expect(load(optionalString("A"), {})).toEqual(Option.none());

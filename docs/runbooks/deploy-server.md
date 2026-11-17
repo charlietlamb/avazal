@@ -33,4 +33,6 @@ Vercel builds every push to `main`. Production stays on whatever deployment was 
 
 ## Configuration
 
+The server requires `NODE_ENV` to be `development`, `test` or `production`; the Docker image sets `production`. Before deploying the fail-closed configuration change, confirm that App Runner has nonblank `BETTER_AUTH_URL` and `AUTH_TRUSTED_ORIGINS`, plus `GMAIL_PUSH_AUDIENCE` and `GMAIL_PUSH_SERVICE_ACCOUNT`, either as environment variables or Secrets Manager references. Missing settings now stop startup rather than selecting another environment's identity. The previous Gmail push values were `https://api.avazal.com/webhooks/gmail` and `gmail-push-invoker@avazal-prod.iam.gserviceaccount.com`; set them explicitly only if they match the subscription's configured audience and service account. Local development defaults belong only in the dev launcher or `.env.example`.
+
 App Runner runs as `AppRunnerAvazalInstanceRole`. Provision or reconcile its KMS, SQS, S3 and schedule permissions with `TASK_ROLE=AppRunnerAvazalInstanceRole TASK_ROLE_SERVICE=tasks.apprunner.amazonaws.com SKIP_COMPUTE=1 bash infra/server.sh` (preview with `DRY_RUN=1`). Never set `AWS_ENDPOINT_URL*` in production; they point the SDKs at LocalStack.

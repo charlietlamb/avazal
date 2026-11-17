@@ -1,3 +1,4 @@
+import { AppEnvironment } from "@avazal/config";
 import { Config, Context, Effect, Layer } from "effect";
 
 export interface DevSandboxShape {
@@ -15,9 +16,7 @@ export const DevSandboxLive = Layer.effect(
     const requested = yield* Config.boolean("DEV_SANDBOX").pipe(
       Config.withDefault(false)
     );
-    const environment = yield* Config.string("NODE_ENV").pipe(
-      Config.withDefault("development")
-    );
+    const environment = yield* AppEnvironment;
     if (requested && environment === "production") {
       yield* Effect.logError("DEV_SANDBOX refused in production");
       return { enabled: false };

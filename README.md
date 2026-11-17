@@ -12,9 +12,11 @@ bun dev
 
 `bun dev` starts the API on `http://127.0.0.1:3003` and the web app on `http://localhost:3005`.
 
-`bun run dev:desktop` starts the API, the desktop renderer on `http://localhost:3007` and the Avazal Dev app. It also starts the web app on `http://localhost:3005`, because Google OAuth callbacks and `BETTER_AUTH_URL` point there and the browser hand-off pages (`/desktop/sign-in`, `/desktop/return`) are served from it. When `AUTH_TRUSTED_ORIGINS` is unset, both local origins are trusted.
+`bun run dev:desktop` starts the API, the desktop renderer on `http://localhost:3007` and the Avazal Dev app. It also starts the web app on `http://localhost:3005`, because Google OAuth callbacks and `BETTER_AUTH_URL` point there and the browser hand-off pages (`/desktop/sign-in`, `/desktop/return`) are served from it. The server's dev launcher supplies local auth origins and Gmail push settings when unset; explicit environment values take precedence.
 
 The checked-in `.env.example` is for Docker Postgres on port 5433. A local `.env.local` can point at another Postgres instance; it is ignored by Git.
+
+Outside the dev launcher, the server requires `NODE_ENV` (`development`, `test` or `production`), `BETTER_AUTH_URL`, `AUTH_TRUSTED_ORIGINS`, `GMAIL_PUSH_AUDIENCE` and `GMAIL_PUSH_SERVICE_ACCOUNT`. Auth origins are a nonempty comma-separated list. Production deployments must set these to their deployed web origins and Gmail Pub/Sub push identity; do not copy the local `.env.example` into production. The server Docker image already sets `NODE_ENV=production`.
 
 ### Test org
 

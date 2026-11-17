@@ -65,6 +65,7 @@ eval "$AWS_ENV"
 LOCALSTACK="$LOCALSTACK_URL"
 
 export DATABASE_URL="$DB_URL"
+export NODE_ENV=test
 export BETTER_AUTH_SECRET="e2e-secret-e2e-secret-e2e-secret-e2e"
 WEB_HOST="${E2E_WEB_HOST:-127.0.0.1}"
 export BETTER_AUTH_URL="http://$WEB_HOST:$WEB_PORT"
@@ -74,6 +75,8 @@ export GOOGLE_CLIENT_ID=e2e GOOGLE_CLIENT_SECRET=e2e
 export ANTHROPIC_API_KEY=e2e-unused TYPESAFE_API_KEY=e2e-unused
 export TYPESAFE_API_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT/jev/v1/systemone"
 export GMAIL_PUBSUB_TOPIC=projects/e2e/topics/gmail
+export GMAIL_PUSH_AUDIENCE="http://127.0.0.1:$SERVER_PORT/webhooks/gmail"
+export GMAIL_PUSH_SERVICE_ACCOUNT=gmail-push@e2e.iam.gserviceaccount.com
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-2
 export AWS_ENDPOINT_URL_SQS="$LOCALSTACK" MAIL_QUEUE_URL AI_QUEUE_URL
 export AI_BACKFILL_QUEUE_URL OUTBOX_QUEUE_URL
