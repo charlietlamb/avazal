@@ -5,9 +5,9 @@ import {
 } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { type ComponentProps, useEffect, useEffectEvent } from "react";
-import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { useCommandKeys } from "@/keyboard/use-command-keys";
 import { desktop } from "@/lib/desktop/desktop";
+import { useShowTabs } from "@/tabs/bar/use-show-tabs";
 import { useShownBlankTab } from "@/tabs/store/tab-store";
 
 const SIDEBAR_TOGGLE = "sidebar.toggle";
@@ -51,7 +51,7 @@ export function AppSidebarProvider({
   ...props
 }: ComponentProps<typeof SidebarProvider>) {
   const blank = useShownBlankTab();
-  const { showTabs } = useChatPreferences().preferences;
+  const showTabs = useShowTabs();
   return (
     <SidebarProvider data-tabs-hidden={showTabs ? undefined : ""} {...props}>
       <SidebarShortcut />

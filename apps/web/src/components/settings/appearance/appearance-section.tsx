@@ -9,6 +9,7 @@ import { useThemeChoice } from "@/components/settings/appearance/use-theme-choic
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
+import { tabsAvailable } from "@/tabs/bar/use-show-tabs";
 
 export function AppearanceSection() {
   const { loaded, preferences, set } = useChatPreferences();
@@ -30,22 +31,24 @@ export function AppearanceSection() {
             <ThemeSelect />
           </SettingsLane>
         </List.Row>
-        <List.Row>
-          <List.Content>
-            <List.Title>Show tabs</List.Title>
-            <List.Description>
-              Open tabs appear in the bar at the top of the window.
-            </List.Description>
-          </List.Content>
-          <SettingsLane kind="control">
-            <Switch
-              aria-label="Show tabs"
-              checked={preferences.showTabs}
-              disabled={!loaded}
-              onCheckedChange={(showTabs) => set({ showTabs })}
-            />
-          </SettingsLane>
-        </List.Row>
+        {tabsAvailable ? (
+          <List.Row>
+            <List.Content>
+              <List.Title>Show tabs</List.Title>
+              <List.Description>
+                Open tabs appear in the bar at the top of the window.
+              </List.Description>
+            </List.Content>
+            <SettingsLane kind="control">
+              <Switch
+                aria-label="Show tabs"
+                checked={preferences.showTabs}
+                disabled={!loaded}
+                onCheckedChange={(showTabs) => set({ showTabs })}
+              />
+            </SettingsLane>
+          </List.Row>
+        ) : null}
       </SettingsCard>
       <SkeletonScope loading={!loaded}>
         <ChatAppearanceCard onChange={set} preferences={preferences} />
