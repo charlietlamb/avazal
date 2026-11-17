@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { memberSettings } from "@avazal/db/schema";
+import { member, memberSettings } from "@avazal/db/schema";
 import { LocalRunMembersInvalid } from "@avazal/schema/agents/local-run-settings-api";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import {
   LocalRunSettingsRepository,
@@ -100,6 +100,49 @@ it.live(TestLive)("local run settings", (it) => {
       );
       expect(row?.aiDraftsEnabled).toBe(true);
       expect(row?.localRunAccess).toBe("only_me");
+    })
+  );
+
+  it.effect("drops previously chosen members who left the organization", () =>
+    Effect.gen(function* () {
+      const owner = yield* seedOrganization("local-runs-departed");
+      const first = yield* seedMember(
+        owner.organizationId,
+        "local-runs-departed-first"
+      );
+      const second = yield* seedMember(
+        owner.organizationId,
+        "local-runs-departed-second"
+      );
+      const members = [first.userId, second.userId];
+      const settings = yield* LocalRunSettingsRepository;
+      yield* settings.put(owner, { access: "chosen", members });
+      const db = yield* Database;
+      yield* Effect.promise(() =>
+        db
+          .delete(member)
+          .where(inArray(member.id, [first.memberId, second.memberId]))
+      );
+      expect(yield* settings.get(owner)).toEqual({
+        access: "chosen",
+        members: [],
+      });
+      expect(
+        yield* settings.put(owner, { access: "only_me", members })
+      ).toEqual({ access: "only_me", members: [] });
+      const [row] = yield* Effect.promise(() =>
+        db
+          .select()
+          .from(memberSettings)
+          .where(eq(memberSettings.userId, owner.userId))
+      );
+      expect(row?.localRunMembers).toEqual([]);
+      expect(row?.localRunAccess).toBe("only_me");
+      expect(
+        yield* Effect.flip(
+          settings.put(owner, { access: "chosen", members: [first.userId] })
+        )
+      ).toBeInstanceOf(LocalRunMembersInvalid);
     })
   );
 });
