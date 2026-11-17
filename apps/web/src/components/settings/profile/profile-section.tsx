@@ -9,6 +9,7 @@ import {
 import { authClient } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
 import { useInlineTextForm } from "@/settings/forms/use-inline-text-form";
+import { DeleteAccountSection } from "./delete-account-section";
 
 const FORM_ID = "profile-form";
 
@@ -51,11 +52,14 @@ export function ProfileSection() {
   const session = authClient.useSession();
   const user = session.data?.user;
   return (
-    <ProfileForm
-      key={user?.id ?? "loading"}
-      loading={user === undefined}
-      onSaved={() => session.refetch()}
-      user={user ?? PLACEHOLDER_USER}
-    />
+    <div className="flex flex-col gap-6">
+      <ProfileForm
+        key={user?.id ?? "loading"}
+        loading={user === undefined}
+        onSaved={() => session.refetch()}
+        user={user ?? PLACEHOLDER_USER}
+      />
+      <DeleteAccountSection email={user?.email ?? ""} />
+    </div>
   );
 }

@@ -22,7 +22,9 @@ import {
   organizationSettingsQuery,
 } from "@/settings/api/settings-queries";
 import { brandDomain } from "@/settings/brand/brand-refresh";
+import { canDeleteWorkspace } from "@/settings/deletion/deletion-copy";
 import { useInlineTextForm } from "@/settings/forms/use-inline-text-form";
+import { DeleteWorkspaceSection } from "./delete-workspace-section";
 
 const FORM_ID = "organization-form";
 
@@ -105,10 +107,18 @@ export function OrganizationSection() {
       ? "loading"
       : (organization.data?.id ?? "none");
   return (
-    <GeneralForm
-      key={formKey}
-      organization={organization}
-      settings={settings}
-    />
+    <div className="flex flex-col gap-6">
+      <GeneralForm
+        key={formKey}
+        organization={organization}
+        settings={settings}
+      />
+      {canDeleteWorkspace(settings.data?.role) && organization.data ? (
+        <DeleteWorkspaceSection
+          key={organization.data.id}
+          name={organization.data.name}
+        />
+      ) : null}
+    </div>
   );
 }
