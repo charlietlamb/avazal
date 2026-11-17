@@ -332,16 +332,14 @@ export const makeJobQueue = (
 
       const settleBatch = (batch: readonly Message[]) =>
         Effect.gen(function* () {
-          const beats = new Map<
-            Message,
-            Fiber.RuntimeFiber<never, JobQueueError>
-          >();
-          for (const message of batch) {
-            beats.set(
-              message,
-              yield* Effect.forkScoped(Effect.interruptible(heartbeat(message)))
-            );
-          }
+          const beats = new Map(
+            yield* Effect.forEach(batch, (message) =>
+              Effect.map(
+                Effect.forkScoped(Effect.interruptible(heartbeat(message))),
+                (beat) => [message, beat] as const
+              )
+            )
+          );
           yield* Effect.forEach(
             Object.values(Arr.groupBy(batch, groupOfMessage)),
             (group) => settleGroup(group, beats),

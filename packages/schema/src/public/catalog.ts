@@ -4,11 +4,18 @@ import type { AgentScope } from "../agents/agent-scopes";
 import { PublicApi } from "./public-api";
 import { Paginated, RequiredScope } from "./rpc";
 
+export interface ObjectSchema {
+  readonly properties?: Readonly<Record<string, unknown>>;
+  readonly required?: readonly string[];
+  readonly type: "object";
+  readonly [key: string]: unknown;
+}
+
 export interface PublicOperation {
   readonly description: string;
-  readonly inputSchema: Record<string, unknown>;
+  readonly inputSchema: ObjectSchema;
   readonly name: string;
-  readonly outputSchema: Record<string, unknown> | undefined;
+  readonly outputSchema: ObjectSchema | undefined;
   readonly paginated: boolean;
   readonly path: string;
   readonly reachesPeople: boolean;
@@ -31,7 +38,7 @@ interface Operation {
 }
 
 const COMPONENT_REF = /#\/components\/schemas\//g;
-const EMPTY_INPUT = { type: "object", properties: {} };
+const EMPTY_INPUT: ObjectSchema = { type: "object", properties: {} };
 
 const annotationsOf = () => {
   const scopes = new Map<string, AgentScope | null>();
@@ -64,12 +71,11 @@ export const operationName = (path: string) =>
 const isReadOnly = (scope: AgentScope | null) =>
   scope === null || scope.endsWith(":read");
 
-const standalone = (schema: object, definitions: unknown) => {
-  const inlined = JSON.parse(
-    JSON.stringify(schema).replace(COMPONENT_REF, "#/$defs/")
-  ) as Record<string, unknown>;
-  return { ...inlined, $defs: definitions };
-};
+const standalone = (schema: object, definitions: unknown): ObjectSchema => ({
+  ...JSON.parse(JSON.stringify(schema).replace(COMPONENT_REF, "#/$defs/")),
+  type: "object",
+  $defs: definitions,
+});
 
 const inputSchemaOf = (operation: Operation, definitions: unknown) => {
   const schema = operation.requestBody?.content?.["application/json"]?.schema;
@@ -78,9 +84,9 @@ const inputSchemaOf = (operation: Operation, definitions: unknown) => {
 
 /* MCP structured results must be objects, so only object responses get an output schema. */
 const outputSchemaOf = (operation: Operation, definitions: unknown) => {
-  const schema = operation.responses?.["200"]?.content?.["application/json"]
-    ?.schema as { readonly type?: unknown } | undefined;
-  return schema?.type === "object"
+  const schema =
+    operation.responses?.["200"]?.content?.["application/json"]?.schema;
+  return schema !== undefined && "type" in schema && schema.type === "object"
     ? standalone(schema, definitions)
     : undefined;
 };

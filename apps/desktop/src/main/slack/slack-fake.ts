@@ -13,7 +13,7 @@ import type { SlackDraftsSnapshot } from "@avazal/schema/chat/messages/slack-dra
 import type { SlackSavedSnapshot } from "@avazal/schema/chat/messages/slack-saved";
 import type { FollowedThreadsSnapshot } from "@avazal/schema/chat/sidebar/followed-threads";
 import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { ImportApi } from "./import/import-api";
 import { ImportRejected } from "./import/import-api-errors";
 import {
@@ -81,6 +81,23 @@ export interface FakeSlackOptions {
   readonly users?: readonly Readonly<Record<string, unknown>>[];
   readonly workspace?: FakeWorkspace;
 }
+
+const decodeDestinations = Schema.decodeUnknownSync(
+  Schema.parseJson(
+    Schema.Array(
+      Schema.Struct({
+        channel_id: Schema.String,
+        thread_ts: Schema.optional(Schema.String),
+      })
+    )
+  )
+);
+const decodeBlocks = Schema.decodeUnknownSync(
+  Schema.parseJson(Schema.Array(Schema.Unknown))
+);
+const decodePrefs = Schema.decodeUnknownSync(
+  Schema.parseJson(Schema.Array(Schema.Struct({ value: Schema.String })))
+);
 
 const asMessages = (tsList: readonly string[], user: string, thread?: string) =>
   tsList.map((messageTs) => ({
@@ -158,10 +175,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     );
   /* Mirrors Slack as probed: one draft per destination, millisecond conflict stamps, tombstones stay listed. */
   const draftCreate = (params: Record<string, string>) => {
-    const [destination] = JSON.parse(params.destinations ?? "[]") as {
-      channel_id: string;
-      thread_ts?: string;
-    }[];
+    const [destination] = decodeDestinations(params.destinations ?? "[]");
     if (destination === undefined || !channels.has(destination.channel_id)) {
       return slackError("invalid_channel");
     }
@@ -176,7 +190,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
       ...(destination.thread_ts === undefined
         ? {}
         : { thread: destination.thread_ts }),
-      blocks: JSON.parse(params.blocks ?? "[]"),
+      blocks: decodeBlocks(params.blocks ?? "[]"),
       deleted: false,
       updated: draftClock,
     };
@@ -203,7 +217,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     if (draft === undefined) {
       return error;
     }
-    draft.blocks = JSON.parse(params.blocks ?? "[]");
+    draft.blocks = decodeBlocks(params.blocks ?? "[]");
     return ok({ draft: draftWire(draft) });
   };
   const draftDelete = (params: Record<string, string>) => {
@@ -219,7 +233,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     channels.get(params.channel ?? "")?.threads?.[params.thread_ts ?? ""];
 
   const setNotifications = (params: Record<string, string>) => {
-    const [pref] = JSON.parse(params.prefs ?? "[]") as { value: string }[];
+    const [pref] = decodePrefs(params.prefs ?? "[]");
     for (const id of (params.channel_ids ?? "").split(",")) {
       if (pref?.value === "true") {
         muted.add(id);
