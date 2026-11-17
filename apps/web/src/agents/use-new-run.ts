@@ -35,7 +35,6 @@ export function useNewRun({
   });
   const form = useAppForm({
     defaultValues: {
-      bound: context?.replyInThread ?? false,
       images: NO_IMAGES,
       prompt: "",
     },
@@ -51,7 +50,6 @@ export function useNewRun({
           prompt,
           images: [...value.images, ...thread.images].slice(0, MAX_RUN_IMAGES),
           source: context?.source ?? { _tag: "Direct" },
-          bound: value.bound && context?.source._tag === "ChatThread",
         })
         .then(() => agent.started(pick), IGNORE);
     },

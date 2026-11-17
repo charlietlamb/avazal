@@ -11,7 +11,6 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export interface RunContext {
   readonly message: ChatMessage;
-  readonly replyInThread: boolean;
   readonly source: RunSource;
 }
 

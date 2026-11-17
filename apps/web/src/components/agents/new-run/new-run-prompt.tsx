@@ -9,7 +9,6 @@ import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dr
 import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
 import { NewRunImages } from "@/components/agents/new-run/new-run-images";
 import { NewRunMessage } from "@/components/agents/new-run/new-run-message";
-import { NewRunReply } from "@/components/agents/new-run/new-run-reply";
 import { ComposerAgentSubmit } from "@/components/chat/composer/agent/composer-agent-submit";
 import { ComposerDropOverlay } from "@/components/chat/composer/attachments/composer-drop-overlay";
 
@@ -73,11 +72,7 @@ export function NewRunPrompt({
         </p>
       )}
       <div className="flex h-11 items-center gap-2 px-2.5">
-        <span className="min-w-0 flex-1">
-          {context?.source._tag === "ChatThread" ? (
-            <NewRunReply form={form} />
-          ) : null}
-        </span>
+        <span className="min-w-0 flex-1" />
         <ComposerAgentSubmit
           agent={agent}
           onSubmit={submit}

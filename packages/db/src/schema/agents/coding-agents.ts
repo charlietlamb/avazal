@@ -68,8 +68,6 @@ export const agentRun = pgTable(
     externalId: text("external_id"),
     externalUrl: text("external_url"),
     source: sealed("source").notNull(),
-    bound: boolean("bound").notNull(),
-    reply: jsonb("reply").$type<unknown>(),
     cursor: text("cursor"),
     lastSeq: integer("last_seq").notNull().default(0),
     watch: boolean("watch").notNull().default(true),

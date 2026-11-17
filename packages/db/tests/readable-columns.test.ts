@@ -48,7 +48,6 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_runs.external_id": "vendor session id",
   "agent_runs.external_url": "vendor session link",
   "agent_runs.cursor": CURSOR,
-  "agent_runs.reply": "Slack message ts of the run card and who posted it",
   "agent_runs.lease_owner": "worker id holding the watch lease",
   "agent_run_events.id": ID,
   "agent_run_events.organization_id": ID,

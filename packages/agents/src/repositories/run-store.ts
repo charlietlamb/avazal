@@ -33,7 +33,6 @@ import {
   Layer,
   Option,
 } from "effect";
-import type { ThreadReply } from "../ports/run-replies";
 import { nextState, type RunRow, stateOf, viewOf } from "./run-rows";
 import { SealedRunEvents, SealedRuns } from "./sealed-rows";
 
@@ -46,13 +45,7 @@ export interface Appended {
 
 export type NewRun = Omit<
   RunRow,
-  | "lastSeq"
-  | "watch"
-  | "leaseOwner"
-  | "leaseUntil"
-  | "createdAt"
-  | "updatedAt"
-  | "reply"
+  "lastSeq" | "watch" | "leaseOwner" | "leaseUntil" | "createdAt" | "updatedAt"
 >;
 
 export interface RunStoreShape {
@@ -96,7 +89,6 @@ export interface RunStoreShape {
     owner: string,
     lease: Duration.Duration
   ) => Effect.Effect<boolean>;
-  readonly reply: (runId: string, reply: ThreadReply) => Effect.Effect<void>;
   readonly row: (runId: string) => Effect.Effect<Option.Option<RunRow>>;
   readonly stop: (runId: string) => Effect.Effect<void>;
   readonly wake: (runId: string) => Effect.Effect<void>;
@@ -143,7 +135,6 @@ export const RunStoreLive = Layer.effect(
         watch: true,
         leaseOwner: "starting",
         leaseUntil: yield* later(START_GRACE),
-        reply: null,
         createdAt: at,
         updatedAt: at,
       };
@@ -382,10 +373,6 @@ export const RunStoreLive = Layer.effect(
             .set({ externalId: external.id, externalUrl: external.url })
             .where(eq(agentRun.id, runId))
         ).pipe(Effect.asVoid, Effect.withSpan("RunStore.attach")),
-      reply: (runId, reply) =>
-        Effect.promise(() =>
-          db.update(agentRun).set({ reply }).where(eq(agentRun.id, runId))
-        ).pipe(Effect.asVoid, Effect.withSpan("RunStore.reply")),
       stop: (runId) =>
         Effect.promise(() =>
           db

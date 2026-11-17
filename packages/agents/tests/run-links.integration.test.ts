@@ -49,7 +49,6 @@ it.live(AgentsTestLive)("run links", (it) => {
           _tag: "ChatThread",
           messageId: "1794581316.041549",
         });
-        expect(run.bound).toBe(false);
         expect(run.externalUrl).toBe(
           "https://agents.avazal.test/runs/s-visible"
         );

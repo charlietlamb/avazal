@@ -34,7 +34,6 @@ export function useStartFromMessage() {
             messageQuote(message),
           images: images.slice(0, MAX_RUN_IMAGES),
           source: sourceOf(message),
-          bound: true,
         })
       )
       .then(

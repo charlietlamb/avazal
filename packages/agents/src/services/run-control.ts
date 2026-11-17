@@ -195,7 +195,6 @@ export const RunControlLive = Layer.effect(
         externalId: null,
         externalUrl: null,
         source: draft.source,
-        bound: draft.bound,
         cursor: null,
       });
       if (Option.isNone(created)) {

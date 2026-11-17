@@ -27,9 +27,7 @@ export const RunView = Schema.Struct({
   target: Schema.NullOr(Target),
   state: RunState,
   externalUrl: Schema.NullOr(Schema.String),
-  replyId: Schema.NullOr(Schema.String),
   source: RunSource,
-  bound: Schema.Boolean,
   requesterId: Schema.String,
   lastSeq: Schema.Int,
   createdAt: Schema.Date,
@@ -60,7 +58,6 @@ export const RunDraft = Schema.Struct({
     Schema.Array(RunImage).pipe(Schema.maxItems(MAX_RUN_IMAGES))
   ),
   source: RunSource,
-  bound: Schema.Boolean,
 });
 export type RunDraft = typeof RunDraft.Type;
 

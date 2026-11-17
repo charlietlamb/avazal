@@ -9,9 +9,9 @@ import { RunStore } from "../src/repositories/run-store";
 import { makeRunWatcher } from "../src/services/run-watcher";
 import {
   AgentsTestLive,
+  askedRuns,
   connectFake,
   expireLease,
-  refreshedRuns,
   startedRun,
   tenancy,
 } from "./support/agents-test-live";
@@ -51,7 +51,6 @@ const createUnstarted = (member: Member) =>
       externalId: null,
       externalUrl: null,
       source: { _tag: "Direct" },
-      bound: false,
       cursor: null,
     });
     return Option.getOrThrow(created);
@@ -118,9 +117,7 @@ it.live(AgentsTestLive)("run watcher", (it) => {
           _tag: "StateChanged",
           state: "review",
         });
-        expect(
-          refreshedRuns.filter((id) => id === run.id).length
-        ).toBeGreaterThanOrEqual(2);
+        expect(askedRuns.filter(({ runId }) => runId === run.id)).toEqual([]);
       })
   );
 });

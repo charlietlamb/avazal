@@ -87,7 +87,6 @@ it.live(AgentsTestLive)("run control", (it) => {
             messageId: ExternalId.make("msg_root"),
             label: "# general",
           },
-          bound: false,
         };
         const first = yield* control.start(alice, draft);
         const second = yield* control.start(alice, draft);
