@@ -121,7 +121,9 @@ export const ChatReadApiLive = HttpApiBuilder.group(
         )
         .handle("threads", ({ urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            found(reads.threads(member, urlParams.workspaceId))
+            found(
+              reads.threads(member, urlParams.workspaceId, urlParams.limit)
+            )
           ).pipe(
             Effect.withSpan("ChatReadApi.threads"),
             Effect.annotateLogs({ workspaceId: urlParams.workspaceId })

@@ -82,12 +82,15 @@ export const PLACEHOLDER_CONVERSATION: Conversation = {
   latestMessageAt: null,
 };
 
-export const placeholderActivity = (now: Date): ActivityPage => ({
+export const placeholderActivity = (
+  now: Date,
+  count = ACTIVITY_PLACEHOLDERS
+): ActivityPage => ({
   counts: { all: 0, dms: 0, mentions: 0, threads: 0 },
   items: placeholderMessages(
     PLACEHOLDER_CONVERSATION,
     now,
-    ACTIVITY_PLACEHOLDERS
+    count
   ).map((message, index) => ({
     kind: "mention",
     at: message.sentAt,

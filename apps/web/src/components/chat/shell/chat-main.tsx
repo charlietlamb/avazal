@@ -16,7 +16,11 @@ import { LaterScreen } from "@/components/chat/later/later-screen";
 import { SearchScreen } from "@/components/chat/search/search-screen";
 import { ThreadsScreen } from "@/components/chat/threads/threads-screen";
 
-const EMPTY_THREADS = { threads: [], conversations: [] } as const;
+const EMPTY_THREADS = {
+  threads: [],
+  conversations: [],
+  hasMore: false,
+} as const;
 
 export function ChatMain({
   conversation,
@@ -67,6 +71,7 @@ export function ChatMain({
         <ThreadsScreen
           failure={data.threads.failure}
           loading={data.threads.data === null}
+          onMore={data.moreThreads}
           page={data.threads.data ?? EMPTY_THREADS}
         />
       );
