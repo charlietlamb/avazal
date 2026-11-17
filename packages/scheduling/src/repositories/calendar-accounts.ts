@@ -4,17 +4,19 @@ import {
   calendarEvent,
   mailAccount,
 } from "@avazal/db/schema";
+import { connectedViewerAccountIds } from "@avazal/mail/repositories/viewer";
 import {
   type MailAccountId,
   toMailAccountId,
 } from "@avazal/schema/mail/events";
+import type { Session } from "@avazal/schema/principal";
 import { hasCapability } from "@avazal/schema/providers/capability";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 
 type Db = typeof Database.Service;
 
-const readGmailAccounts = (db: Db, userId: string) =>
+const readGmailAccounts = (db: Db, viewer: Session) =>
   db
     .select({
       id: mailAccount.id,
@@ -24,9 +26,8 @@ const readGmailAccounts = (db: Db, userId: string) =>
     .from(mailAccount)
     .where(
       and(
-        eq(mailAccount.userId, userId),
-        eq(mailAccount.provider, "gmail"),
-        ne(mailAccount.status, "Disconnected")
+        inArray(mailAccount.id, connectedViewerAccountIds(db, viewer)),
+        eq(mailAccount.provider, "gmail")
       )
     );
 
@@ -41,7 +42,7 @@ interface CalendarAccounts {
 }
 
 export type CalendarAccountOf = (
-  userId: string
+  viewer: Session
 ) => Effect.Effect<CalendarAccounts>;
 
 export const calendarAccountOf: Effect.Effect<
@@ -50,8 +51,8 @@ export const calendarAccountOf: Effect.Effect<
   Database
 > = Effect.map(
   Database,
-  (db) => (userId) =>
-    Effect.promise(() => readGmailAccounts(db, userId)).pipe(
+  (db) => (viewer) =>
+    Effect.promise(() => readGmailAccounts(db, viewer)).pipe(
       Effect.map((rows) =>
         rows.map((row) => ({ ...row, id: toMailAccountId(row.id) }))
       ),

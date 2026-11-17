@@ -158,5 +158,5 @@ export const seedCalendarDraft = (
       slug,
       toAddress: calendarId,
     });
-    return { accountId, calendarId, draftId, userId };
+    return { accountId, calendarId, draftId, userId, organizationId };
   });

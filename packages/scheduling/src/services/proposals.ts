@@ -5,6 +5,7 @@ import type {
 } from "@avazal/schema/calendar/meeting";
 import type { SlotRequest, TimeZone } from "@avazal/schema/calendar/scheduling";
 import type { ProposedSlot } from "@avazal/schema/mail/ai";
+import type { Session } from "@avazal/schema/principal";
 import { addDays, parseLocalDate } from "@avazal/schema/time/zoned-time";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { DAY, MINUTE } from "../domain/interval";
@@ -18,12 +19,12 @@ const MAX_DAYS = 31;
 
 export interface ProposalsShape {
   readonly propose: (
-    userId: string,
+    viewer: Session,
     request: MeetingRequest,
     ownerZone: TimeZone
   ) => Effect.Effect<Option.Option<ProposedSlots>>;
   readonly recheck: (
-    userId: string,
+    viewer: Session,
     proposed: Pick<ProposedSlots, "request" | "slots">
   ) => Effect.Effect<readonly ProposedSlot[]>;
 }
@@ -54,7 +55,7 @@ export const makeProposals = ({
   hasCalendar,
 }: {
   readonly availability: AvailabilityShape;
-  readonly hasCalendar: (userId: string) => Effect.Effect<boolean>;
+  readonly hasCalendar: (viewer: Session) => Effect.Effect<boolean>;
 }): ProposalsShape => {
   const slotRequest = (
     request: MeetingRequest,
@@ -71,14 +72,14 @@ export const makeProposals = ({
   });
 
   return {
-    propose: (userId, request, ownerZone) =>
+    propose: (viewer, request, ownerZone) =>
       Effect.gen(function* () {
         const window = windowOf(request.window, ownerZone);
-        if (window.end <= window.start || !(yield* hasCalendar(userId))) {
+        if (window.end <= window.start || !(yield* hasCalendar(viewer))) {
           return Option.none<ProposedSlots>();
         }
         const { slots } = yield* availability.suggest(
-          userId,
+          viewer,
           slotRequest(
             request,
             window,
@@ -102,13 +103,13 @@ export const makeProposals = ({
           computedAt: yield* DateTime.nowAsDate,
         });
       }).pipe(Effect.withSpan("Proposals.propose")),
-    recheck: (userId, proposed) =>
+    recheck: (viewer, proposed) =>
       Effect.forEach(
         proposed.slots,
         (slot) =>
           availability
             .suggest(
-              userId,
+              viewer,
               slotRequest(
                 proposed.request,
                 { start: slot.start.getTime(), end: slot.end.getTime() },
@@ -134,8 +135,8 @@ export const ProposalsLive = Layer.effect(
     return Proposals.of(
       makeProposals({
         availability: yield* Availability,
-        hasCalendar: (userId) =>
-          Effect.map(accountsOf(userId), ({ calendar }) =>
+        hasCalendar: (viewer) =>
+          Effect.map(accountsOf(viewer), ({ calendar }) =>
             Option.isSome(calendar)
           ),
       })

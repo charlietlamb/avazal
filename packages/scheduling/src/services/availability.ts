@@ -8,6 +8,7 @@ import type {
   Suggestion,
 } from "@avazal/schema/calendar/scheduling";
 import type { MailAccountId } from "@avazal/schema/mail/events";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { splitAttendees } from "../domain/attendees";
 import { type Busy, busyOf } from "../domain/busy";
@@ -21,7 +22,7 @@ const SUGGESTION_LIMIT = 3;
 
 export interface AvailabilityShape {
   readonly suggest: (
-    userId: string,
+    viewer: Session,
     request: SlotRequest
   ) => Effect.Effect<Suggestion>;
 }
@@ -70,14 +71,14 @@ export const AvailabilityLive = Layer.effect(
             );
 
     return Availability.of({
-      suggest: (userId, request) =>
+      suggest: (viewer, request) =>
         Effect.gen(function* () {
           const [rules, { accounts, calendar: calendarAccount }, local, now] =
             yield* Effect.all(
               [
-                preferences.get(userId, Option.none()),
-                accountsOf(userId),
-                busyFor(userId, request.window),
+                preferences.get(viewer.userId, Option.none()),
+                accountsOf(viewer),
+                busyFor(viewer, request.window),
                 Clock.currentTimeMillis,
               ],
               { concurrency: "unbounded" }
@@ -121,7 +122,10 @@ export const AvailabilityLive = Layer.effect(
           Effect.withSpan("Availability.suggest", {
             attributes: { attendees: request.attendees.length },
           }),
-          Effect.annotateLogs({ userId })
+          Effect.annotateLogs({
+            userId: viewer.userId,
+            organizationId: viewer.organizationId,
+          })
         ),
     });
   })

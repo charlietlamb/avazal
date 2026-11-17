@@ -134,10 +134,10 @@ describe("ConfirmMeeting", () => {
   test(
     "Send invite books the picked slot with a Meet link and invites the guests",
     Effect.gen(function* () {
-      const { accountId, calendarId, draftId, userId } =
+      const { accountId, calendarId, draftId, ...viewer } =
         yield* accepted("confirm-basic");
       const meeting = yield* (yield* ConfirmMeeting).confirm(
-        userId,
+        viewer,
         invite(draftId)
       );
       expect(meeting).toEqual({ start: PICKED?.start, end: PICKED?.end });
@@ -159,17 +159,17 @@ describe("ConfirmMeeting", () => {
   test(
     "clicking Send invite twice sends exactly one invite",
     Effect.gen(function* () {
-      const { accountId, calendarId, draftId, userId } =
+      const { accountId, calendarId, draftId, ...viewer } =
         yield* accepted("confirm-twice");
       const confirm = yield* ConfirmMeeting;
       yield* Effect.all(
         [
-          confirm.confirm(userId, invite(draftId)),
-          confirm.confirm(userId, invite(draftId)),
+          confirm.confirm(viewer, invite(draftId)),
+          confirm.confirm(viewer, invite(draftId)),
         ],
         { concurrency: 2 }
       );
-      yield* confirm.confirm(userId, invite(draftId));
+      yield* confirm.confirm(viewer, invite(draftId));
       expect(yield* liveEvents(accountId, calendarId)).toHaveLength(1);
       expect(yield* (yield* GmailFake).calendar.invites()).toHaveLength(1);
     })
@@ -178,12 +178,12 @@ describe("ConfirmMeeting", () => {
   test(
     "a second recipient on Cc is invited too",
     Effect.gen(function* () {
-      const { draftId, userId } = yield* accepted("confirm-cc", [
+      const { draftId, ...viewer } = yield* accepted("confirm-cc", [
         MAYA,
         "sam@fund.example",
       ]);
       yield* (yield* ConfirmMeeting).confirm(
-        userId,
+        viewer,
         invite(draftId, false, [MAYA, "Sam <sam@fund.example>"])
       );
       const [sent] = yield* (yield* GmailFake).calendar.invites();
@@ -194,11 +194,11 @@ describe("ConfirmMeeting", () => {
   test(
     "only the attendees the user kept get the Google invite",
     Effect.gen(function* () {
-      const { draftId, userId } = yield* accepted("confirm-edited", [
+      const { draftId, ...viewer } = yield* accepted("confirm-edited", [
         MAYA,
         "sam@fund.example",
       ]);
-      yield* (yield* ConfirmMeeting).confirm(userId, invite(draftId));
+      yield* (yield* ConfirmMeeting).confirm(viewer, invite(draftId));
       const [sent] = yield* (yield* GmailFake).calendar.invites();
       expect(sent?.attendees).toEqual([MAYA]);
     })
@@ -207,16 +207,16 @@ describe("ConfirmMeeting", () => {
   test(
     "a slot booked since the reply refuses to send until forced",
     Effect.gen(function* () {
-      const { accountId, draftId, userId } =
+      const { accountId, draftId, ...viewer } =
         yield* accepted("confirm-conflict");
       yield* book(accountId, "ccal_confirm-conflict", "booked");
       const confirm = yield* ConfirmMeeting;
       const refused = yield* Effect.flip(
-        confirm.confirm(userId, invite(draftId))
+        confirm.confirm(viewer, invite(draftId))
       );
       expect(refused.reason).toBe("Conflict");
       expect(yield* (yield* GmailFake).calendar.invites()).toHaveLength(0);
-      const forced = yield* confirm.confirm(userId, invite(draftId, true));
+      const forced = yield* confirm.confirm(viewer, invite(draftId, true));
       expect(forced.start).toEqual(PICKED?.start);
       expect(yield* (yield* GmailFake).calendar.invites()).toHaveLength(1);
     })
@@ -225,19 +225,22 @@ describe("ConfirmMeeting", () => {
   test(
     "a draft reads as booked once its invite has synced back",
     Effect.gen(function* () {
-      const { accountId, draftId, userId } = yield* accepted("confirm-synced");
+      const { accountId, draftId, ...viewer } =
+        yield* accepted("confirm-synced");
       const confirm = yield* ConfirmMeeting;
-      expect(yield* confirm.meeting(userId, draftId)).toBeNull();
+      expect(yield* confirm.meeting(viewer, draftId)).toBeNull();
       yield* book(
         accountId,
         "ccal_confirm-synced",
         meetingEventId(draftId, PICKED?.start ?? new Date(NOW))
       );
-      expect(yield* confirm.meeting(userId, draftId)).toEqual({
+      expect(yield* confirm.meeting(viewer, draftId)).toEqual({
         start: PICKED?.start,
         end: PICKED?.end,
       });
-      expect(yield* confirm.meeting("someone-else", draftId)).toBeNull();
+      expect(
+        yield* confirm.meeting({ ...viewer, userId: "someone-else" }, draftId)
+      ).toBeNull();
     })
   );
 });

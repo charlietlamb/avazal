@@ -76,7 +76,7 @@ export const proposeTimes = (
     }
     const request = meeting.value;
     const proposed = yield* (yield* Proposals).propose(
-      context.userId,
+      context,
       request,
       timeZone
     );

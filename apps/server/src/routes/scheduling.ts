@@ -34,18 +34,18 @@ export const SchedulingApiLive = HttpApiBuilder.group(
           ).pipe(Effect.withSpan("SchedulingApi.rememberTimeZone"))
         )
         .handle("suggest", ({ payload }) =>
-          Effect.flatMap(currentUser, (userId) =>
-            availability.suggest(userId, payload)
+          Effect.flatMap(CurrentMember, (viewer) =>
+            availability.suggest(viewer, payload)
           ).pipe(Effect.withSpan("SchedulingApi.suggest"))
         )
         .handle("confirm", ({ payload }) =>
-          Effect.flatMap(currentUser, (userId) =>
-            meetings.confirm(userId, payload)
+          Effect.flatMap(CurrentMember, (viewer) =>
+            meetings.confirm(viewer, payload)
           ).pipe(Effect.withSpan("SchedulingApi.confirm"))
         )
         .handle("meeting", ({ urlParams }) =>
-          Effect.flatMap(currentUser, (userId) =>
-            meetings.meeting(userId, urlParams.draftId)
+          Effect.flatMap(CurrentMember, (viewer) =>
+            meetings.meeting(viewer, urlParams.draftId)
           ).pipe(Effect.withSpan("SchedulingApi.meeting"))
         );
     })

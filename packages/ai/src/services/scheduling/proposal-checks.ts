@@ -23,10 +23,7 @@ export const ProposalChecksLive = Layer.effect(
 
     const check = (draft: OpenProposal) =>
       Effect.gen(function* () {
-        const taken = yield* proposals.recheck(
-          draft.userId,
-          draft.proposedSlots
-        );
+        const taken = yield* proposals.recheck(draft, draft.proposedSlots);
         if (labels(taken) === labels(draft.proposedSlots.taken)) {
           return false;
         }

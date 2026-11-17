@@ -77,7 +77,7 @@ export const acceptSlotReply = (
     });
     const slot = acceptedSlot(acceptance, offered);
     if (slot !== undefined) {
-      const taken = yield* (yield* Proposals).recheck(context.userId, {
+      const taken = yield* (yield* Proposals).recheck(context, {
         request: offered.request,
         slots: [slot],
       });

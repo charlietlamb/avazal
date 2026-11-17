@@ -63,7 +63,11 @@ describe("Proposals", () => {
   it("asks Availability for the request's days in the owner's zone and labels both zones", async () => {
     const { requests, run } = harness([open("2026-10-28T15:00:00Z")]);
     const proposed = await run((proposals) =>
-      proposals.propose("user", request, LONDON)
+      proposals.propose(
+        { userId: "user", organizationId: "org" },
+        request,
+        LONDON
+      )
     );
     expect(requests).toEqual([
       {
@@ -95,14 +99,26 @@ describe("Proposals", () => {
   it("proposes nothing when Availability finds no free time", async () => {
     const { run } = harness([]);
     expect(
-      await run((proposals) => proposals.propose("user", request, LONDON))
+      await run((proposals) =>
+        proposals.propose(
+          { userId: "user", organizationId: "org" },
+          request,
+          LONDON
+        )
+      )
     ).toEqual(Option.none());
   });
 
   it("proposes nothing, without asking Availability, when no calendar is granted", async () => {
     const { requests, run } = harness([open("2026-10-28T15:00:00Z")], false);
     expect(
-      await run((proposals) => proposals.propose("user", request, LONDON))
+      await run((proposals) =>
+        proposals.propose(
+          { userId: "user", organizationId: "org" },
+          request,
+          LONDON
+        )
+      )
     ).toEqual(Option.none());
     expect(requests).toEqual([]);
   });
@@ -126,7 +142,9 @@ describe("Proposals", () => {
     };
     const { requests, run } = harness([open("2026-10-28T15:00:00Z")]);
     expect(
-      await run((proposals) => proposals.recheck("user", proposed))
+      await run((proposals) =>
+        proposals.recheck({ userId: "user", organizationId: "org" }, proposed)
+      )
     ).toEqual([thursday]);
     expect(requests.map(({ window }) => window)).toEqual([
       { start: wednesday.start.getTime(), end: wednesday.end.getTime() },
