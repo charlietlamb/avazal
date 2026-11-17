@@ -108,7 +108,10 @@ Desktop bridge writes (trust plan T1) report through the server later as `actor:
 
 ### A7 · Alarms
 
-In `infra/server.sh`, one idempotent `ensure_alarm` helper in the style of `ensure_schedule`, all publishing to one SNS topic `avazal-alerts` with an email subscription (these stay inside the CloudWatch and SNS free tiers). Axiom monitors cover the application side (error rate per route, job failures) and notify Slack and email:
+- [x] Provisioned in code: SNS email topic, CloudTrail to CloudWatch Logs, tenant-key change/unexpected Decrypt/failure alarms, server 5xx rate and all four DLQ depth alarms (`infra/server-alarms.sh`, called by `infra/server.sh`). Production apply and notification confirmation remain operator steps; see `docs/runbooks/incidents.md`.
+- [ ] Deep-health probe, agent rejection/sign-in spikes and Axiom application monitors remain to implement.
+
+In `infra/server.sh`, one idempotent `ensure_alarm` helper (sourced from `infra/server-alarms.sh`), all publishing to one SNS topic `avazal-alerts` with an optional email subscription. CloudWatch, CloudTrail and SNS usage may incur charges; verify pricing and account-wide free-tier usage. Axiom monitors cover the application side (error rate per route, job failures) and notify Slack and email:
 
 - App Runner 5xx rate over 2% for 5 minutes, and `/healthz/deep` failing.
 - Any message in any SQS dead-letter queue.

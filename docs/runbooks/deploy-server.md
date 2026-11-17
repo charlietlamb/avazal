@@ -33,4 +33,6 @@ Vercel builds every push to `main`. Production stays on whatever deployment was 
 
 ## Configuration
 
+AWS alarms, SNS subscription confirmation, monitoring-only provisioning and alert response are covered in [the incident runbook](incidents.md). Monitoring can be reconciled without deploying the application.
+
 App Runner runs as `AppRunnerAvazalInstanceRole`. Provision or reconcile its KMS, SQS, S3 and schedule permissions with `TASK_ROLE=AppRunnerAvazalInstanceRole TASK_ROLE_SERVICE=tasks.apprunner.amazonaws.com SKIP_COMPUTE=1 bash infra/server.sh` (preview with `DRY_RUN=1`). Never set `AWS_ENDPOINT_URL*` in production; they point the SDKs at LocalStack.

@@ -28,6 +28,8 @@ TASK_MEMORY=1024
 LOG_GROUP="/ecs/${APP}"
 SKIP_COMPUTE="${SKIP_COMPUTE:-0}"
 DRY_RUN="${DRY_RUN:-0}"
+MONITORING_ONLY="${MONITORING_ONLY:-0}"
+source "$(dirname "${BASH_SOURCE[0]}")/server-alarms.sh"
 CHANGE_LOG="$(mktemp)"
 trap 'rm -f "$CHANGE_LOG"' EXIT
 
@@ -454,6 +456,12 @@ main() {
   account="$(account_id)"
   task_role_arn="arn:aws:iam::${account}:role/${TASK_ROLE}"
 
+  if [ "$MONITORING_ONLY" = 1 ]; then
+    data_key_arn="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.Arn --output text)"
+    ensure_monitoring "$account" "$data_key_arn"
+    return
+  fi
+
   ensure_role "$TASK_ROLE" "$TASK_ROLE_SERVICE"
   ensure_key_admin_role "$account"
   data_key_arn="$(ensure_kms_key "$DATA_KEY_ALIAS" "Avazal data master key: wraps per-scope data keys" \
@@ -540,6 +548,8 @@ main() {
       "arn:aws:iam::${account}:role/${APP}-execution" "$task_role_arn" \
       "$ATTACHMENTS_BUCKET" "$data_key_arn"
   fi
+
+  ensure_monitoring "$account" "$data_key_arn"
 
   echo "queue: $queue_url" >&2
   echo "ai queue: $ai_queue_url" >&2
