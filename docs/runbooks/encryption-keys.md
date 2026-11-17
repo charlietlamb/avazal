@@ -69,14 +69,16 @@ Limits to know:
 
 ## Restore drill (quarterly)
 
-1. Restore the latest database snapshot into a scratch instance. Never into production.
+Follow [Backups and restore drills](backups.md#full-restore-drill-quarterly) for retention verification, isolation, database validation, timing and cleanup. This section records only the key-decryption part of that full procedure.
+
+1. Restore Postgres to an isolated Neon branch at a recorded point in time. Never restore over production.
 2. Point a one-off server task at it with the production `DATA_KMS_KEY_ID` and a read-only database user.
 3. Run `bun run --cwd apps/server keys:restore-drill`. For every scope in `data_keys` it unwraps each live data key through KMS and opens up to 20 rows of every sealed table of that scope, cell by cell. It prints a table of opened, destroyed and failed values per table, then the number of scopes, destroyed scopes, keys unwrapped, values opened and failures, and the time taken. Values of destroyed scopes count as destroyed, not failed. Any failure (a value that does not open, or a scope whose keys KMS refuses) is listed and the script exits non-zero.
-4. Record the date, snapshot id, counts and time taken in the drill log below, then delete the scratch instance.
+4. Record the date, branch id/restore point, counts and time taken in the drill log below; link this result from the full drill log in `backups.md`, then follow that procedure through cleanup.
 
 Drill log:
 
-| Date | Snapshot | Keys unwrapped | Values opened | Failures | Time |
+| Date | Branch / restore point | Keys unwrapped | Values opened | Failures | Time |
 |---|---|---|---|---|---|
 
 ## Cost

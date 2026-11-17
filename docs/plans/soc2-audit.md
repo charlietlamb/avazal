@@ -68,13 +68,13 @@ The engineering foundations are strong. Content is sealed per scope under KMS, a
 
 ### 5. Incident response (CC7.3–7.5): Gap
 
-There is no incident response plan, severity levels, on-call, status page, breach-notification procedure or post-mortem template. The runbooks cover deploy, encryption keys and the change-request routine only.
+`docs/runbooks/incidents.md` now defines the response plan, severity levels, default roles, alert response, breach-notification assessment and post-mortem template. Org: Charlie must confirm contacts, legal timelines and out-of-hours cover and run the first tabletop. No staffed on-call rota or status page is verified; A7 alarms remain planned.
 
 ### 6. Availability, backups and DR (A1): Gap
 
 - The only backup in the repo is `infra/backup-data-loss.sh`: CSV exports of tables a risky migration drops, written to a laptop. Neon point-in-time recovery and retention are unverified.
 - The restore drill exists (`packages/crypto/src/rotation/restore-drill.ts`), but its log in the runbook is empty.
-- RPO and RTO are not defined. KMS is single-region (us-east-2).
+- `docs/runbooks/backups.md` now proposes RPO/RTO targets and documents PITR verification and quarterly full restore drills; targets need Charlie's confirmation. First full drill and live PITR/retention verification remain pending Org actions; no successful restore is claimed. KMS is single-region (us-east-2).
 - **Met:** every SQS queue has a DLQ, health checks gate deploys, and S3 has public access blocked with SSE-S3.
 
 ### 7. Encryption and transport (CC6.1, CC6.7): Met, with Partials
