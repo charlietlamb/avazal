@@ -26,6 +26,7 @@ export const dataKey = pgTable(
     createdAt: instant("created_at").notNull(),
     retiredAt: instant("retired_at"),
     destroyedAt: instant("destroyed_at"),
+    purgedAt: instant("purged_at"),
   },
   (table) => [
     unique("data_keys_scope_version_key").on(table.scope, table.version),

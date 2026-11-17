@@ -18,6 +18,16 @@ const memoryBackend = (
       onSome: Effect.succeed,
     });
   return {
+    deletePrefix: (prefix, limit) =>
+      Effect.sync(() => {
+        const keys = [...objects.keys()]
+          .filter((key) => key.startsWith(prefix))
+          .slice(0, limit);
+        for (const key of keys) {
+          objects.delete(key);
+        }
+        return keys.length;
+      }),
     head: (key) =>
       Effect.sync(() =>
         Option.map(Option.fromNullable(objects.get(key)), (object) => ({

@@ -162,7 +162,11 @@ const Infrastructure = Layer.mergeAll(
   TestOutboxQueue,
   TestAttachmentStore,
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
-  KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
+  KeyLifecycleLive.pipe(
+    Layer.provide(TestJobQueue),
+    Layer.provide(TestAttachmentStore),
+    Layer.provide(TestDocumentContentStore)
+  ),
   OrganizationDeletionLive,
   ContactProjectionLive
 ).pipe(

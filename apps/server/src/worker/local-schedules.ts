@@ -49,6 +49,10 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
       Schedule.spaced(INTERVALS.keySweep),
       keys.enqueue({ _tag: "SweepKeys" })
     );
+    yield* every(
+      Schedule.spaced(INTERVALS.purge),
+      keys.enqueue({ _tag: "PurgeDestroyedScopes" })
+    );
     yield* Effect.logInfo("local mail schedules running");
   })
 );

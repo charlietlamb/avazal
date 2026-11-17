@@ -1,3 +1,4 @@
+import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { Database } from "@avazal/db/client";
 import { dataKey } from "@avazal/db/schema";
 import { isUniqueViolation } from "@avazal/db/unique-violation";
@@ -44,10 +45,21 @@ export const DataKeyStoreLive = Layer.effect(
         Effect.promise(() =>
           db.select().from(dataKey).where(eq(dataKey.id, id)).limit(1)
         ).pipe(Effect.map((rows) => Option.fromNullable(rows[0]))),
-      insertCurrent: (key) => conflictAsFalse(() => insertRow(db, key)),
+      insertCurrent: (key) =>
+        conflictAsFalse(() =>
+          db.transaction(async (tx) => {
+            await advisoryXactLock(
+              tx,
+              `scope:${key.scope}`,
+              "hashtextextended"
+            );
+            await insertRow(tx, key);
+          })
+        ),
       rotate: (scope, retiredAt, next) =>
         conflictAsFalse(() =>
           db.transaction(async (tx) => {
+            await advisoryXactLock(tx, `scope:${scope}`, "hashtextextended");
             await tx
               .update(dataKey)
               .set({ retiredAt })

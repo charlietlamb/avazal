@@ -10,6 +10,7 @@ import { Clock, Duration, Effect, Layer, Match, Schema } from "effect";
 import { INTERVALS } from "@/worker/intervals";
 import { encodeKeyJob, type KeyJob, keyGroupOf } from "../jobs";
 import { KeyLifecycle } from "../key-lifecycle";
+import { ScopePurge, ScopePurgeLive } from "./scope-purge";
 import { SealedTablesRegistry } from "./sealed-registry";
 
 const BATCH_ROWS = 200;
@@ -25,6 +26,7 @@ const KeyLifecycleImplLive = Layer.effect(
   Effect.gen(function* () {
     const rotation = yield* KeyRotation;
     const queue = yield* JobQueue;
+    const purge = yield* ScopePurge;
 
     const enqueue = (job: KeyJob, deduplicationId: string) =>
       queue.send({
@@ -89,6 +91,8 @@ const KeyLifecycleImplLive = Layer.effect(
 
     const handle = (job: KeyJob) =>
       Match.valueTags(job, {
+        PurgeDestroyedScopes: () => purge.sweep,
+        PurgeScope: ({ scope }) => purge.run(scope),
         RotateScopeKey: (payload) =>
           decodeTicket(payload).pipe(
             Effect.matchEffect({
@@ -132,5 +136,6 @@ const KeyLifecycleImplLive = Layer.effect(
 );
 
 export const KeyLifecycleLive = KeyLifecycleImplLive.pipe(
-  Layer.provide(KeyRotationLive(SealedTablesRegistry))
+  Layer.provide(KeyRotationLive(SealedTablesRegistry)),
+  Layer.provide(ScopePurgeLive)
 );

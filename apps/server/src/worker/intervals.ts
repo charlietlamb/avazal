@@ -1,6 +1,7 @@
 import { Duration } from "effect";
 
 export const INTERVALS = {
+  purge: Duration.days(1),
   documentRecovery: Duration.seconds(2),
   documentRefresh: Duration.seconds(30),
   documentRevisionSweep: Duration.hours(1),

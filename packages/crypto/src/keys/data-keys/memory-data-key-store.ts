@@ -24,6 +24,7 @@ export const MemoryDataKeyStoreLive = Layer.sync(DataKeyStore, () => {
       version: (existing.at(-1)?.version ?? 0) + 1,
       retiredAt: null,
       destroyedAt: null,
+      purgedAt: null,
     });
     return true;
   };

@@ -8,6 +8,7 @@
     "./account-hooks": "./src/account-hooks.ts",
     "./agents/agent-access": "./src/agents/agent-access.ts",
     "./agents/agent-credentials": "./src/agents/agent-credentials.ts",
+    "./agents/agent-key-rows": "./src/agents/agent-key-rows.ts",
     "./agents/agent-refinement": "./src/agents/agent-refinement.ts",
     "./agents/identity-refinement": "./src/agents/identity-refinement.ts",
     "./agents/pictures/render-picture": "./src/agents/pictures/render-picture.ts",

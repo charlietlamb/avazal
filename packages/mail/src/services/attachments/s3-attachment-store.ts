@@ -4,6 +4,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   NoSuchKey,
   NotFound,
   PutObjectCommand,
@@ -37,6 +38,30 @@ const missingAs = (key: AttachmentKey) => (cause: unknown) =>
     : Effect.die(cause);
 
 const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
+  deletePrefix: (prefix, limit) =>
+    Effect.gen(function* () {
+      const page = yield* s3(() =>
+        client.send(
+          new ListObjectsV2Command({
+            Bucket: bucket,
+            Prefix: prefix,
+            MaxKeys: limit,
+          })
+        )
+      ).pipe(Effect.orDie);
+      const keys = (page.Contents ?? []).flatMap((object) =>
+        object.Key === undefined ? [] : [object.Key]
+      );
+      yield* Effect.forEach(
+        keys,
+        (key) =>
+          s3(() =>
+            client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
+          ).pipe(Effect.orDie),
+        { discard: true }
+      );
+      return keys.length;
+    }),
   head: (key) =>
     s3(() =>
       client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))

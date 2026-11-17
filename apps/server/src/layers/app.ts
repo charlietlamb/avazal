@@ -3,6 +3,7 @@ import { OrganizationSettingsLive } from "@avazal/auth/organizations/organizatio
 import { AutumnBillingLive } from "@avazal/billing/services/autumn-billing";
 import { AutumnConfigLive } from "@avazal/billing/services/autumn-config";
 import { DocumentContentStoreLive } from "@avazal/documents/repositories/content-store";
+import { AttachmentStoreLive } from "@avazal/mail/services/attachments/s3-attachment-store";
 import { Layer } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { ServerConfigLive } from "../config";
@@ -15,7 +16,10 @@ import { MailProviderLive } from "./mail";
 export const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
-  KeyLifecycleLive,
+  KeyLifecycleLive.pipe(
+    Layer.provide(DocumentContentStoreLive),
+    Layer.provide(AttachmentStoreLive)
+  ),
   FeaturesLive.pipe(
     Layer.provide(DocumentContentStoreLive),
     Layer.provideMerge(AiLive),

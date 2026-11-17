@@ -4,7 +4,7 @@ import { OrganizationId } from "@avazal/schema/principal";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { Option, Schema } from "effect";
 
-type Db = typeof Database.Service;
+type Db = Pick<typeof Database.Service, "select" | "delete">;
 
 const KeyMetadata = Schema.Struct({
   organizationId: OrganizationId,

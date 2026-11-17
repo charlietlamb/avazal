@@ -11,6 +11,10 @@ export class DocumentContentStore extends Context.Tag(
 )<
   DocumentContentStore,
   {
+    readonly purgeOrganization: (
+      organizationId: string,
+      limit: number
+    ) => Effect.Effect<number, DocumentStorageFailed>;
     readonly put: (
       organizationId: string,
       key: string,
@@ -52,6 +56,26 @@ export const makeDocumentContentStore = (
   Effect.gen(function* () {
     const cipher = yield* Cipher;
     return DocumentContentStore.of({
+      purgeOrganization: (organizationId, limit) =>
+        Effect.tryPromise({
+          try: async (signal) => {
+            const keys: string[] = [];
+            for await (const file of files.listAll({
+              prefix: `org/${organizationId}/documents/`,
+              signal,
+            })) {
+              keys.push(file.key);
+              if (keys.length >= limit) {
+                break;
+              }
+            }
+            for (const key of keys) {
+              await files.delete(key, { signal, retries: 0 });
+            }
+            return keys.length;
+          },
+          catch: failed,
+        }).pipe(Effect.withSpan("DocumentContentStore.purgeOrganization")),
       put: (organizationId, key, markdown) =>
         Effect.gen(function* () {
           const bytes = yield* cipher.seal(

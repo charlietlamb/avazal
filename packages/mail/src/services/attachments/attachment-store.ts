@@ -31,6 +31,10 @@ export interface ObjectBody extends StoredObject {
 
 export interface ObjectBackend {
   readonly delete: (key: AttachmentKey) => Effect.Effect<void>;
+  readonly deletePrefix: (
+    prefix: string,
+    limit: number
+  ) => Effect.Effect<number>;
   readonly get: (
     key: AttachmentKey
   ) => Effect.Effect<Uint8Array, AttachmentMissing>;
@@ -78,6 +82,10 @@ export interface AttachmentStoreShape {
     actor: Session,
     request: AttachmentUploadRequest
   ) => Effect.Effect<AttachmentUpload, AttachmentsOverLimit>;
+  readonly purgeOrganization: (
+    organizationId: string,
+    limit: number
+  ) => Effect.Effect<number>;
   readonly put: (
     actor: Session,
     file: ProviderAttachment
@@ -201,6 +209,10 @@ export const makeAttachmentStore = ({
   }, byOrganization);
 
   return {
+    purgeOrganization: (organizationId, limit) =>
+      backend
+        .deletePrefix(`org/${organizationId}/att_`, limit)
+        .pipe(Effect.withSpan("AttachmentStore.purgeOrganization")),
     presignUpload,
     upload,
     head,
