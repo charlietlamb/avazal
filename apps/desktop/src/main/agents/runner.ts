@@ -24,8 +24,16 @@ export const runDevice = async (
   const prompt = `Requested by ${run.requesterName ?? "a teammate"} in Avazal\n\n${run.prompt}`;
   const args =
     run.harness === "claude"
-      ? ["-p", prompt, "--output-format", "stream-json", "--verbose"]
-      : ["exec", "--json", prompt];
+      ? [
+          "-p",
+          prompt,
+          "--permission-mode",
+          "acceptEdits",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+        ]
+      : ["exec", "--full-auto", "--json", prompt];
   const child = spawn(command, args, {
     cwd,
     env: { ...process.env, PATH: path },

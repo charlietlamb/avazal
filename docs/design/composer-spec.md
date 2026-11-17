@@ -109,6 +109,8 @@ Precedence: sending paused, then archived, then admins only.
 
 ### Device agent choices
 
+Each local run executes in its own git worktree. Claude uses `--permission-mode acceptEdits`; Codex uses `exec --full-auto` with the workspace-write sandbox. These modes permit edits in the run's worktree without permission-bypass flags.
+
 The agent picker retains its Cloud group and adds Computers for devices the caller may use, with detected Claude Code / Codex agents and shared folders. Own choices read “This computer · Claude Code”; teammates' choices use the owner's first name. Each harness remembers its last shared folder. Offline computers stay selectable and dimmed, labelled “Offline · queues”; their runs queue until the desktop is online. Devices without shared folders are not offered.
 
 | Surface | Reads | Writes |

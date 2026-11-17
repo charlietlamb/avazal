@@ -59,7 +59,12 @@ test("runs argv in a separate worktree, delivers text and retries stable event k
       throw new Error("Missing text");
     }
     expect(JSON.parse(text.text)).toEqual({
-      args: ["exec", "--json", `Requested by Sam in Avazal\n\n${run.prompt}`],
+      args: [
+        "exec",
+        "--full-auto",
+        "--json",
+        `Requested by Sam in Avazal\n\n${run.prompt}`,
+      ],
       cwd: await realpath(join(root, ".avazal", "worktrees", run.runId)),
     });
     expect(
