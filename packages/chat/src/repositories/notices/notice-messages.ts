@@ -7,7 +7,10 @@ import {
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import {
+  mentionTargets,
+  plainText,
+} from "@avazal/schema/chat/messages/rich-text";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
@@ -24,7 +27,7 @@ import {
   authorIdOf,
   followedRoots,
   type MessageRef,
-  mentionedKeys,
+  mentionKinds,
   speakerName,
 } from "./notice-lookups";
 
@@ -34,6 +37,7 @@ export interface NoticeMessage {
   readonly facts: NoticeFacts;
   readonly message: ChatMessage;
   readonly place: string;
+  readonly preview: string;
 }
 
 const DIRECT_KINDS = new Set(["dm", "group", "self"]);
@@ -89,7 +93,7 @@ export const loadNoticeMessages = (
     );
     const [mentioned, followed, opened] = yield* Effect.all(
       [
-        Effect.promise(() => mentionedKeys(db, refs, targets)),
+        Effect.promise(() => mentionKinds(db, refs, targets)),
         Effect.promise(() => followedRoots(db, viewer, messages)),
         sealed.open(
           ChatConversations,
@@ -110,6 +114,7 @@ export const loadNoticeMessages = (
       toWorkspaceId(viewer.workspace.id),
       [
         ...messages.flatMap((message) => authorIdOf(message) ?? []),
+        ...messages.flatMap((message) => mentionTargets(message.content)),
         ...conversations.flatMap(
           (conversation) => conversation.dmMemberId ?? []
         ),
@@ -137,24 +142,34 @@ export const loadNoticeMessages = (
           ? (conversation.name ?? "Conversation")
           : (names.get(conversation.dmMemberId) ?? "Someone");
       const author = speakerName(message, names);
+      const reply =
+        message.thread !== null && message.thread.rootId !== message.id;
       return [
         {
           author,
           conversation,
           message,
           place: direct ? title : `#${title}`,
+          preview: plainText(message.content, (memberId) =>
+            names.get(memberId)
+          ),
           facts: {
             authorId,
+            conversationId: conversation.externalId,
             deleted: message.deletedAt !== null,
             direct,
-            mentioned: mentioned.has(key),
+            edited: message.editedAt !== null,
+            mention: mentioned.get(key) ?? null,
             followedReply:
-              message.thread !== null &&
-              message.thread.rootId !== message.id &&
+              reply &&
               followed.has(
-                messageKey(message.conversationId, message.thread.rootId)
+                messageKey(
+                  message.conversationId,
+                  message.thread?.rootId ?? message.id
+                )
               ),
             muted: mutedIn.get(message.conversationId) ?? false,
+            reply,
             text: plainText(message.content),
           },
         },

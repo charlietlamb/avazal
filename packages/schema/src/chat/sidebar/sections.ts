@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { ConversationId, ExternalId } from "../ids";
 import {
   SlackConversationActivity,
+  SlackNotificationSettings,
   SlackSectionSort,
   SlackSidebarFilter,
   SlackSidebarPrefs,
@@ -109,6 +110,15 @@ export const SlackSidebarSnapshot = Schema.Struct({
   activity: Schema.optional(
     Schema.Array(SlackConversationActivity).pipe(
       Schema.maxItems(SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS)
+    )
+  ),
+  notifications: Schema.optional(
+    SlackNotificationSettings.pipe(
+      Schema.filter(
+        (settings) =>
+          settings.channels.length <= SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS ||
+          `Expected at most ${SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS} channel levels`
+      )
     )
   ),
 });

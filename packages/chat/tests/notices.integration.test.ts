@@ -1,7 +1,9 @@
 import { expect } from "bun:test";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
 import { it } from "@avazal/testing/effect-test";
+import { seedOrganization } from "@avazal/testing/fixtures";
 import {
   Chunk,
   Clock,
@@ -22,6 +24,7 @@ import type { NoticeEnvelope } from "../src/services/notice-steps";
 import { Notices, NoticesLive } from "../src/services/notices";
 import {
   ChatTestLive,
+  connectWorkspace,
   conversation,
   joined,
   MAYA,
@@ -81,9 +84,9 @@ const fresh = (text: string, extra: Parameters<typeof message>[2] = {}) =>
     );
   });
 
-const workspace = (slug: string) =>
+const workspace = (slug: string, connect = setUpWorkspace(slug)) =>
   Effect.gen(function* () {
-    const setup = yield* setUpWorkspace(slug);
+    const setup = yield* connect;
     yield* setup.apply([
       maya,
       conversation(DM, { kind: "dm", dmMemberId: MAYA }),
@@ -157,6 +160,24 @@ it.live(Harness, 60_000)("Notices", (it) => {
       });
       expect(notice?.path).toContain(`workspace=${setup.workspaceId}`);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a workspace connected after the stream opened still notifies",
+    () =>
+      Effect.gen(function* () {
+        const owner = yield* seedOrganization("notices_late");
+        const stream = yield* (yield* Notices).stream(owner, Option.none());
+        const received = yield* collect(stream, 1);
+        yield* Effect.sleep("200 millis");
+        const setup = yield* workspace(
+          "notices_late",
+          connectWorkspace(owner, "notices_late")
+        );
+        yield* setup.apply([upsert(yield* fresh("first ping"), DM)]);
+        const [notice] = notices(yield* Fiber.join(received));
+        expect(notice).toMatchObject({ reason: "dm", body: "first ping" });
+      }).pipe(Effect.scoped)
   );
 
   it.effect("my own messages, muted chatter and edits never notify", () =>
@@ -290,6 +311,103 @@ it.live(Harness, 60_000)("Notices", (it) => {
           reason: "reply",
           title: "Maya Chen replied in #c0general",
         });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a mention in a thread root or reply follows the thread, as Slack does",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_thread_mentions");
+        yield* setup.apply([
+          {
+            ...maya,
+            member: { ...maya.member, externalId: ME, name: "Charlie Lamb" },
+          },
+        ]);
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 4);
+        yield* Effect.sleep("200 millis");
+        const mentioning = (value: string): RichText => ({
+          blocks: [
+            {
+              _tag: "Section",
+              inlines: [
+                { _tag: "MemberMention", memberId: ME },
+                { _tag: "Text", text: ` ${value}` },
+              ],
+            },
+          ],
+        });
+        const mentionedRoot = yield* fresh("unused");
+        const plainRoot = yield* fresh("plain root");
+        const unrelated = yield* fresh("unrelated root");
+        yield* setup.apply([
+          upsert({ ...mentionedRoot, content: mentioning("root") }, GENERAL),
+          upsert(plainRoot, GENERAL),
+          upsert(unrelated, GENERAL),
+        ]);
+        yield* setup.apply([
+          upsert(
+            {
+              ...(yield* fresh("unused", inThread(plainRoot.id))),
+              content: mentioning("reply"),
+            },
+            GENERAL
+          ),
+        ]);
+        yield* setup.apply([
+          upsert(
+            yield* fresh("after root mention", inThread(mentionedRoot.id)),
+            GENERAL
+          ),
+          upsert(
+            yield* fresh("after reply mention", inThread(plainRoot.id)),
+            GENERAL
+          ),
+          upsert(yield* fresh("not mine", inThread(unrelated.id)), GENERAL),
+        ]);
+        const shown = notices(yield* Fiber.join(received));
+        expect(
+          shown.map((notice) => [notice.reason, notice.body.trim()])
+        ).toEqual([
+          ["mention", "@Charlie Lamb root"],
+          ["mention", "@Charlie Lamb reply"],
+          ["reply", "after root mention"],
+          ["reply", "after reply mention"],
+        ]);
+        expect(yield* nothingWithin(stream)).toBe(true);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a reply that arrives before my thread root still notifies once",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_late_root");
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 1);
+        yield* Effect.sleep("200 millis");
+        const root = yield* fresh("my late root", {
+          author: { _tag: "Member", memberId: ME },
+        });
+        const early = yield* fresh("early reply", inThread(root.id));
+        yield* setup.apply([upsert(early, GENERAL)]);
+        yield* setup.apply([upsert(root, GENERAL)]);
+        yield* setup.apply([upsert(root, GENERAL)]);
+        expect(
+          notices(yield* Fiber.join(received)).map((notice) => [
+            notice.reason,
+            notice.body,
+          ])
+        ).toEqual([["reply", "early reply"]]);
+        expect(yield* nothingWithin(stream)).toBe(true);
       }).pipe(Effect.scoped)
   );
 

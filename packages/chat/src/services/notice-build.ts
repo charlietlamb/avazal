@@ -23,14 +23,13 @@ const threadRootOf = (message: ChatMessage) =>
     ? message.thread.rootId
     : null;
 
-const previewOf = (message: ChatMessage) =>
-  shortcodeText(plainText(message.content)).trim();
+const previewOf = (text: string) => shortcodeText(text).trim();
 
 const reminderBody = (message: ChatMessage | null) => {
   if (message === null || message.deletedAt !== null) {
     return GONE;
   }
-  const text = previewOf(message);
+  const text = previewOf(plainText(message.content));
   const [file] = message.files;
   return text !== "" || file === undefined ? text : (file.title ?? file.name);
 };
@@ -58,7 +57,7 @@ export const messageNotice = (
     ...noticeText({
       author: found.author,
       place: found.place,
-      preview: previewOf(message),
+      preview: previewOf(found.preview),
       reason,
       showPreview: rules.showPreview,
     }),

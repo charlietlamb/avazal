@@ -3,12 +3,16 @@ set -euo pipefail
 
 E2E="$(cd "$(dirname "$0")" && pwd)"
 DESKTOP="$(cd "$E2E/.." && pwd)"
+if [[ "$(uname -s)" = Linux && -z "${E2E_DESKTOP_DISPLAY:-}" ]] && ! command -v xvfb-run >/dev/null; then
+  export E2E_DESKTOP_DISPLAY=headless
+  export E2E_DESKTOP_VISIBLE="${E2E_DESKTOP_VISIBLE-1}"
+fi
 if [[ "$(uname -s)" = Linux && -z "${E2E_DESKTOP_DISPLAY:-}" ]]; then
   export E2E_DESKTOP_DISPLAY=xvfb
   export E2E_DESKTOP_VISIBLE="${E2E_DESKTOP_VISIBLE-1}"
   exec xvfb-run -a --server-args="-screen 0 1920x1080x24" bash "$0" "$@"
 fi
-if [[ -n "${E2E_DESKTOP_VISIBLE:-}" && -z "${NSC_INSTANCE_ID:-}" && "${E2E_DESKTOP_DISPLAY:-}" != xvfb ]]; then
+if [[ -n "${E2E_DESKTOP_VISIBLE:-}" && -z "${NSC_INSTANCE_ID:-}" && "${E2E_DESKTOP_DISPLAY:-}" != xvfb && "${E2E_DESKTOP_DISPLAY:-}" != headless ]]; then
   echo "Visible Electron QA is disabled on this shared desktop. Run hidden tests instead." >&2
   exit 1
 fi

@@ -1,8 +1,13 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import type { SlackNotificationSettings } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import type { Viewer } from "../db/viewer";
+import {
+  ChatSidebarStore,
+  ChatSidebarStoreLive,
+} from "../sidebar/chat-sidebar-store";
 import { dndUntilOf, type MessageRef } from "./notice-lookups";
 import { loadNoticeMessages, type NoticeMessage } from "./notice-messages";
 import { type DueReminder, dueReminders, viewersFor } from "./notice-reminders";
@@ -18,6 +23,9 @@ export interface NoticeReadsShape {
     after: Date,
     now: Date
   ) => Effect.Effect<readonly DueReminder[]>;
+  readonly slackSettings: (
+    viewer: Viewer
+  ) => Effect.Effect<Option.Option<SlackNotificationSettings>>;
   readonly viewers: (session: Session) => Effect.Effect<readonly Viewer[]>;
 }
 
@@ -31,7 +39,18 @@ export const NoticeReadsLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
+    const sidebar = yield* ChatSidebarStore;
     return NoticeReads.of({
+      slackSettings: (viewer) =>
+        sidebar
+          .snapshot(viewer.accountId)
+          .pipe(
+            Effect.map(
+              Option.flatMap((snapshot) =>
+                Option.fromNullable(snapshot.notifications)
+              )
+            )
+          ),
       dndUntil: (viewer) =>
         Effect.promise(() => dndUntilOf(db, viewer)).pipe(
           Effect.withSpan("NoticeReads.dndUntil")
@@ -50,4 +69,4 @@ export const NoticeReadsLive = Layer.effect(
         ),
     });
   })
-);
+).pipe(Layer.provide(ChatSidebarStoreLive));
