@@ -11,6 +11,8 @@ export type FormatCommand =
   | "link"
   | "bullet"
   | "ordered"
+  | "indent"
+  | "outdent"
   | "quote"
   | "codeBlock";
 
@@ -112,6 +114,10 @@ export const runFormat = (
   const doc = root.ownerDocument;
   const selection = doc.getSelection();
   if (selection === null) {
+    return;
+  }
+  if (command === "indent" || command === "outdent") {
+    exec(doc, command);
     return;
   }
   const native = EXEC[command];
