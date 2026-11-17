@@ -3,7 +3,7 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Duration, Effect, flow, Schema, type Scope } from "effect";
+import { Clock, Duration, Effect, flow, Schema, type Scope } from "effect";
 import { type HarnessError, harnessError, statusError } from "./harness-error";
 
 const CALL_TIMEOUT = Duration.seconds(30);
@@ -53,7 +53,11 @@ export const vendorHttp = (
       Effect.filterOrElse(
         (response) => response.status < 300,
         (response) =>
-          Effect.fail(statusError(vendor, response.status, response.headers))
+          Effect.flatMap(Clock.currentTimeMillis, (now) =>
+            Effect.fail(
+              statusError(vendor, response.status, response.headers, now)
+            )
+          )
       ),
       Effect.tapError((error) =>
         Effect.logWarning("vendor call failed").pipe(

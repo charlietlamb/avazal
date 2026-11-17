@@ -34,8 +34,8 @@ export const writeClassification = (db: Db, write: ClassificationWrite) =>
     if (!message) {
       return false;
     }
-    const existing = await storedSource(tx, classification.messageId);
-    if (isDecided(existing)) {
+    const [existing] = await storedSource(tx, classification.messageId);
+    if (isDecided(existing?.source)) {
       return false;
     }
     const values = {

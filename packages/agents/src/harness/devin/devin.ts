@@ -1,6 +1,7 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Schema } from "effect";
 import type { Harness, HarnessClient } from "../harness";
+import { vendorSetting } from "../harness-config";
 import { type HarnessError, unlessHidden } from "../harness-error";
 import { imageBlob } from "../image-blob";
 import { polled } from "../polled";
@@ -13,7 +14,6 @@ import {
   sessionEvents,
 } from "./devin-events";
 
-const BASE_URL = "https://api.devin.ai/v3";
 const POLL = { every: "10 seconds", max: "2 minutes" } as const;
 
 const DevinSelf = Schema.Struct({
@@ -153,7 +153,10 @@ export const devin: Harness = {
     Effect.gen(function* () {
       const api = vendorHttp(yield* HttpClient.HttpClient, {
         vendor: "Devin",
-        baseUrl: BASE_URL,
+        baseUrl: yield* vendorSetting(
+          "DEVIN_API_URL",
+          "https://api.devin.ai/v3"
+        ),
         headers: { authorization: `Bearer ${Redacted.value(key)}` },
       });
       const orgPath = yield* Effect.cached(

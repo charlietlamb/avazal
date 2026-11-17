@@ -15,11 +15,21 @@ export class PushVerifier extends Context.Tag("@avazal/server/PushVerifier")<
   PushVerifierShape
 >() {}
 
-export interface PushVerifierConfig {
-  readonly audience: string;
-  readonly jwksUrl: string;
-  readonly serviceAccount: string;
-}
+const pushVerifierConfig = Config.all({
+  jwksUrl: Config.string("GMAIL_PUSH_JWKS_URL").pipe(
+    Config.withDefault("https://www.googleapis.com/oauth2/v3/certs")
+  ),
+  audience: Config.string("GMAIL_PUSH_AUDIENCE").pipe(
+    Config.withDefault("https://api.avazal.com/webhooks/gmail")
+  ),
+  serviceAccount: Config.string("GMAIL_PUSH_SERVICE_ACCOUNT").pipe(
+    Config.withDefault("gmail-push-invoker@avazal-prod.iam.gserviceaccount.com")
+  ),
+});
+
+export type PushVerifierConfig = Config.Config.Success<
+  typeof pushVerifierConfig
+>;
 
 export const makePushVerifier = (config: PushVerifierConfig) => {
   const keys = createRemoteJWKSet(new URL(config.jwksUrl));
@@ -54,17 +64,5 @@ export const makePushVerifier = (config: PushVerifierConfig) => {
 
 export const PushVerifierLive = Layer.effect(
   PushVerifier,
-  Config.all({
-    jwksUrl: Config.string("GMAIL_PUSH_JWKS_URL").pipe(
-      Config.withDefault("https://www.googleapis.com/oauth2/v3/certs")
-    ),
-    audience: Config.string("GMAIL_PUSH_AUDIENCE").pipe(
-      Config.withDefault("https://api.avazal.com/webhooks/gmail")
-    ),
-    serviceAccount: Config.string("GMAIL_PUSH_SERVICE_ACCOUNT").pipe(
-      Config.withDefault(
-        "gmail-push-invoker@avazal-prod.iam.gserviceaccount.com"
-      )
-    ),
-  }).pipe(Effect.map(makePushVerifier))
+  pushVerifierConfig.pipe(Effect.map(makePushVerifier))
 );

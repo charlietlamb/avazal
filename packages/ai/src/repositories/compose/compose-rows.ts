@@ -114,11 +114,7 @@ export const listComposeDrafts = (
   ).pipe(Effect.flatMap((rows) => openDrafts(sealed, rows)));
 
 export const countComposeDrafts = (db: Db, owner: Session) =>
-  db
-    .select({ total: count() })
-    .from(mailComposeDraft)
-    .where(listed(owner))
-    .then(([row]) => row?.total ?? 0);
+  db.select({ total: count() }).from(mailComposeDraft).where(listed(owner));
 
 export const findComposeDraft = (
   db: Db,
@@ -152,15 +148,17 @@ export const senderMailbox = (
       )
     )
     .orderBy(asc(mailAccount.createdAt), asc(mailAccount.id))
-    .limit(1)
-    .then(([row]) =>
-      row === undefined
-        ? undefined
-        : decodeSender({
-            id: row.id,
-            address: { email: row.email, name: row.name },
-          })
-    );
+    .limit(1);
+
+export const toSender = (row: {
+  readonly id: string;
+  readonly email: string | null;
+  readonly name: string;
+}) =>
+  decodeSender({
+    id: row.id,
+    address: { email: row.email, name: row.name },
+  });
 
 export const insertComposeDraft = (
   db: Db,
@@ -235,5 +233,4 @@ export const removeComposeDraft = (
   db
     .delete(mailComposeDraft)
     .where(ownedCompose(owner, id))
-    .returning({ id: mailComposeDraft.id })
-    .then((rows) => rows.length > 0);
+    .returning({ id: mailComposeDraft.id });
