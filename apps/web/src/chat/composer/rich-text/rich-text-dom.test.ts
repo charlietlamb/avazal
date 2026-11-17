@@ -7,6 +7,7 @@ import {
   type TokenLabels,
   tokenElement,
 } from "@/chat/composer/editor/composer-tokens";
+import { parseMarkup } from "@/chat/composer/rich-text/markup";
 import { readRichText } from "@/chat/composer/rich-text/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text/rich-text-write";
 
@@ -224,6 +225,15 @@ describe("writeRichText", () => {
 
   test("reading what it wrote gives the same content back", () => {
     expect(roundTrip(content).read).toEqual(content);
+  });
+
+  test("pasted ordered-list continuation survives the editor round trip", () => {
+    const pasted = parseMarkup("1. alpha\n  1. beta\n2. gamma\n3. delta");
+    const result = roundTrip(pasted);
+    expect(result.html).toBe(
+      '<ol><li>alpha</li></ol><ol data-indent="1"><li>beta</li></ol><ol start="2"><li>gamma</li><li>delta</li></ol>'
+    );
+    expect(result.read).toEqual(pasted);
   });
 
   test("lines after a list item open below the list like Slack's editor", () => {

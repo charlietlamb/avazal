@@ -104,4 +104,57 @@ describe("parseMarkup", () => {
     expect(hasFormatting(parseMarkup("hi *maya*"))).toBe(true);
     expect(hasFormatting(parseMarkup("> hi"))).toBe(true);
   });
+
+  test.each([
+    ["1. alpha\n  1. beta\n2. gamma", [0, 0, 1]],
+    ["3) alpha\n  5) beta\n4) gamma", [2, 4, 3]],
+    ["7. alpha\n8. beta", [6]],
+    ["1. alpha\n1. beta", [0]],
+    ["1. alpha\n  - beta\n2. gamma", [0, 0, 1]],
+    ["9. alpha\n\n1. beta", [8, 0]],
+    ["0. alpha", [0]],
+    ["9007199254740992. alpha", [0]],
+  ] as const)("preserves starting numbers in %p", (input, offsets) => {
+    const lists = parseMarkup(input).blocks.filter(
+      (block) => block._tag === "List"
+    );
+    expect(lists.map((list) => list.offset ?? 0)).toEqual([...offsets]);
+  });
+
+  test("an ordered list resumes at each depth after nested items", () => {
+    expect(
+      parseMarkup("1. alpha\n  1. beta\n    1. deep\n  2. delta\n2. gamma")
+    ).toEqual({
+      blocks: [
+        { _tag: "List", style: "ordered", indent: 0, items: [[text("alpha")]] },
+        { _tag: "List", style: "ordered", indent: 1, items: [[text("beta")]] },
+        { _tag: "List", style: "ordered", indent: 2, items: [[text("deep")]] },
+        {
+          _tag: "List",
+          style: "ordered",
+          indent: 1,
+          offset: 1,
+          items: [[text("delta")]],
+        },
+        {
+          _tag: "List",
+          style: "ordered",
+          indent: 0,
+          offset: 1,
+          items: [[text("gamma")]],
+        },
+      ],
+    });
+  });
+
+  test("consecutive items continue from the resumed list's starting number", () => {
+    const lists = parseMarkup("1. alpha\n  1. beta\n2. gamma\n3. delta").blocks;
+    expect(lists.at(-1)).toEqual({
+      _tag: "List",
+      style: "ordered",
+      indent: 0,
+      offset: 1,
+      items: [[text("gamma")], [text("delta")]],
+    });
+  });
 });

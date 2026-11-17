@@ -21,7 +21,7 @@ export const blockShortcut = (lineBeforeCaret: string): BlockKind | null =>
   )?.[1] ?? null;
 
 const FENCE = "```";
-const LIST_ITEM = /^( *)(?:([-*•])|\d+[.)])\s+(.*)$/;
+const LIST_ITEM = /^( *)(?:([-*•])|(\d+)[.)])\s+(.*)$/;
 const QUOTE_LINE = /^>\s?(.*)$/;
 const INDENT_WIDTH = 2;
 const NEWLINE: Inline = { _tag: "Text", text: "\n" };
@@ -33,11 +33,15 @@ const lineBlock = (line: string): RichTextBlock => {
   }
   const item = LIST_ITEM.exec(line);
   if (item !== null) {
+    const start = Number(item[3]);
     return {
       _tag: "List",
       style: item[2] === undefined ? "ordered" : "bullet",
       indent: Math.floor((item[1] ?? "").length / INDENT_WIDTH),
-      items: [parseInlines(item[3] ?? "")],
+      items: [parseInlines(item[4] ?? "")],
+      ...(Number.isSafeInteger(start) && start > 1
+        ? { offset: start - 1 }
+        : {}),
     };
   }
   return { _tag: "Section", inlines: parseInlines(line) };
