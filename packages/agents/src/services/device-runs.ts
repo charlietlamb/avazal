@@ -75,6 +75,11 @@ const make = Effect.gen(function* () {
           return yield* missing();
         }
         if (!isFinal(stateOf(row))) {
+          yield* devices.acknowledge(
+            member.organizationId,
+            row.deviceId,
+            runId
+          );
           yield* store.append(row, update.events);
           yield* replies.refresh(row.id);
         }

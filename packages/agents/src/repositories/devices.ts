@@ -1,17 +1,19 @@
 import { Database } from "@avazal/db/client";
-import { agentDevice, agentRun, agentRunEvent, user } from "@avazal/db/schema";
+import { agentDevice, user } from "@avazal/db/schema";
 import type { AgentDeviceId } from "@avazal/schema/agents/device-id";
 import { DeviceReport } from "@avazal/schema/agents/devices";
 import { DeviceNotFound } from "@avazal/schema/agents/devices-api";
 import type { Session } from "@avazal/schema/principal";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { and, eq } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { makeDeviceQueue } from "./device-queue";
 
 const missing = () =>
   new DeviceNotFound({ message: "No computer with that id is yours." });
 
 const make = Effect.gen(function* () {
   const db = yield* Database;
+  const queue = yield* makeDeviceQueue;
   const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
   const list = (organizationId: string) =>
     Effect.promise(() =>
@@ -47,6 +49,7 @@ const make = Effect.gen(function* () {
       )
     );
   return {
+    ...queue,
     list: (organizationId: string) =>
       list(organizationId).pipe(Effect.withSpan("Devices.list")),
     get: (organizationId: string, deviceId: string) =>
@@ -94,35 +97,6 @@ const make = Effect.gen(function* () {
         );
         return device;
       }).pipe(Effect.withSpan("Devices.heartbeat")),
-    claim: (deviceId: string, organizationId: string) =>
-      Effect.gen(function* () {
-        const queued = and(
-          eq(agentRun.organizationId, organizationId),
-          eq(agentRun.deviceId, deviceId),
-          eq(agentRun.state, "queued"),
-          isNull(agentRun.externalId)
-        );
-        const candidate = db
-          .select({ id: agentRun.id })
-          .from(agentRun)
-          .where(
-            and(
-              queued,
-              sql`exists (select 1 from ${agentRunEvent} where ${agentRunEvent.runId} = ${agentRun.id} and ${agentRunEvent.key} = 'prompt')`
-            )
-          )
-          .orderBy(asc(agentRun.createdAt), asc(agentRun.id))
-          .limit(1)
-          .for("update", { skipLocked: true });
-        const rows = yield* Effect.promise(() =>
-          db
-            .update(agentRun)
-            .set({ externalId: sql`${agentRun.id}` })
-            .where(and(queued, inArray(agentRun.id, candidate)))
-            .returning({ id: agentRun.id })
-        );
-        return Option.fromNullable(rows[0]?.id);
-      }).pipe(Effect.withSpan("Devices.claim")),
   };
 });
 
