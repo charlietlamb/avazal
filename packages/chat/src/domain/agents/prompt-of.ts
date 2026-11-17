@@ -11,7 +11,7 @@ const callsFor = (target: PromptTarget) => {
   const handle = escapeRegex(target.handle);
   const name = escapeRegex(target.name);
   return [
-    new RegExp(`(^|\\s)@${handle}\\b[,:]?\\s*`, "i"),
+    new RegExp(`(^|\\s)@${handle}(?![\\w-])[,:]?\\s*`, "i"),
     new RegExp(`^(${handle}|${name})[,:]\\s*`, "i"),
   ];
 };

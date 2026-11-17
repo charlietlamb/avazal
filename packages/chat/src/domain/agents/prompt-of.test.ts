@@ -33,6 +33,26 @@ describe("promptOf", () => {
     expect(promptOf(own, "@claude again", target)).toBeNull();
   });
 
+  test.each([
+    "review-bot",
+    "review-",
+    "review--",
+  ])("routes the complete %s handle without matching a prefix", (handle) => {
+    const addressed = { handle, name: "Reviewer" };
+    expect(promptOf(member, `@${handle} check this`, addressed)).toBe(
+      "check this"
+    );
+    expect(promptOf(member, `@${handle}, check this`, addressed)).toBe(
+      "check this"
+    );
+    expect(
+      promptOf(member, `@${handle} check this`, {
+        handle: "review",
+        name: "Review",
+      })
+    ).toBeNull();
+  });
+
   test("deleted messages never prompt", () => {
     const gone = message(
       { _tag: "Member", memberId: "U0ALICE" } as never,
