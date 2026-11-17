@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { ExternalId } from "../ids";
+import { NotifyAbout } from "../messages/saved";
 
 export const SlackSidebarFilter = Schema.Literal(
   "all",
@@ -30,5 +31,23 @@ export const SlackConversationActivity = Schema.Struct({
   latestAt: Schema.Date,
 });
 export type SlackConversationActivity = typeof SlackConversationActivity.Type;
+
+export const SLACK_KEYWORDS_MAX = 100;
+
+export const SlackChannelNotify = Schema.Struct({
+  conversationId: ExternalId,
+  notifyAbout: NotifyAbout,
+});
+export type SlackChannelNotify = typeof SlackChannelNotify.Type;
+
+export const SlackNotificationSettings = Schema.Struct({
+  notifyAbout: NotifyAbout,
+  threadReplies: Schema.Boolean,
+  keywords: Schema.Array(Schema.String).pipe(
+    Schema.maxItems(SLACK_KEYWORDS_MAX)
+  ),
+  channels: Schema.Array(SlackChannelNotify),
+});
+export type SlackNotificationSettings = typeof SlackNotificationSettings.Type;
 
 export const SLACK_ACTIVE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;

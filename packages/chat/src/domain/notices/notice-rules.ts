@@ -1,20 +1,29 @@
-import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
+import type {
+  ChatPreferences,
+  NotifyAbout,
+} from "@avazal/schema/chat/messages/saved";
 import type { NoticeReason } from "@avazal/schema/chat/notices/notice";
+import type { SlackNotificationSettings } from "@avazal/schema/chat/sidebar/slack-sidebar";
+import { Option } from "effect";
 
 type MessageReason = Exclude<NoticeReason, "reminder" | "mail" | "agent">;
 
 export interface NoticeFacts {
   readonly authorId: string | null;
+  readonly conversationId: string;
   readonly deleted: boolean;
   readonly direct: boolean;
+  readonly edited: boolean;
   readonly followedReply: boolean;
-  readonly mentioned: boolean;
+  readonly mention: "direct" | "broadcast" | null;
   readonly muted: boolean;
+  readonly reply: boolean;
   readonly text: string;
 }
 
 export interface NoticeRules {
   readonly dndUntil: Date | null;
+  readonly levels: ReadonlyMap<string, NotifyAbout>;
   readonly me: string;
   readonly now: Date;
   readonly prefs: Pick<
@@ -43,32 +52,75 @@ export const keywordHit = (text: string, keywords: readonly string[]) =>
       );
     });
 
-const paused = (rules: NoticeRules) =>
+export const followSlack = (
+  prefs: NoticeRules["prefs"],
+  slack: Option.Option<SlackNotificationSettings>
+): Pick<NoticeRules, "levels" | "prefs"> =>
+  Option.match(slack, {
+    onNone: () => ({ prefs, levels: new Map() }),
+    onSome: (settings) => ({
+      prefs: {
+        ...prefs,
+        notifyAbout: settings.notifyAbout,
+        threadReplies: settings.threadReplies,
+        keywords: settings.keywords,
+      },
+      levels: new Map(
+        settings.channels.map((channel) => [
+          channel.conversationId,
+          channel.notifyAbout,
+        ])
+      ),
+    }),
+  });
+
+const levelOf = (facts: NoticeFacts, rules: NoticeRules) =>
+  rules.levels.get(facts.conversationId) ?? rules.prefs.notifyAbout;
+
+const silent = (facts: NoticeFacts, rules: NoticeRules) =>
   !rules.prefs.desktopNotifications ||
-  rules.prefs.notifyAbout === "nothing" ||
-  (rules.dndUntil !== null && rules.dndUntil > rules.now);
+  (rules.dndUntil !== null && rules.dndUntil > rules.now) ||
+  facts.deleted ||
+  facts.edited ||
+  facts.authorId === rules.me ||
+  levelOf(facts, rules) === "nothing";
+
+const replyReason = (
+  facts: NoticeFacts,
+  rules: NoticeRules
+): MessageReason | null => {
+  if (!facts.followedReply) {
+    return null;
+  }
+  if (rules.prefs.threadReplies) {
+    return "reply";
+  }
+  return keywordHit(facts.text, rules.prefs.keywords) ? "keyword" : null;
+};
 
 export const noticeReason = (
   facts: NoticeFacts,
   rules: NoticeRules
 ): MessageReason | null => {
-  if (paused(rules) || facts.deleted || facts.authorId === rules.me) {
+  if (silent(facts, rules)) {
     return null;
   }
   if (facts.direct) {
-    return "dm";
+    return facts.muted ? null : "dm";
   }
-  if (facts.mentioned) {
+  if (
+    facts.mention === "direct" ||
+    (facts.mention === "broadcast" && !facts.muted)
+  ) {
     return "mention";
   }
-  const keyword = keywordHit(facts.text, rules.prefs.keywords);
-  if (facts.followedReply && rules.prefs.threadReplies) {
-    return "reply";
+  if (facts.reply) {
+    return replyReason(facts, rules);
   }
-  if (keyword) {
+  if (keywordHit(facts.text, rules.prefs.keywords)) {
     return "keyword";
   }
-  return rules.prefs.notifyAbout === "all" && !facts.muted ? "message" : null;
+  return levelOf(facts, rules) === "all" && !facts.muted ? "message" : null;
 };
 
 const PREVIEW_LIMIT = 140;

@@ -98,8 +98,16 @@ export const joined = (conversationId: ExternalId): ChatChange => ({
 });
 
 export const setUpWorkspace = (slug: string, name = slug) =>
+  Effect.flatMap(seedOrganization(slug), (owner) =>
+    connectWorkspace(owner, slug, name)
+  );
+
+export const connectWorkspace = (
+  owner: Effect.Effect.Success<ReturnType<typeof seedOrganization>>,
+  slug: string,
+  name = slug
+) =>
   Effect.gen(function* () {
-    const owner = yield* seedOrganization(slug);
     const accounts = yield* ChatAccounts;
     const workspaceId = yield* accounts.upsertWorkspace({
       organizationId: owner.organizationId,

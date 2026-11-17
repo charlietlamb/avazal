@@ -16,7 +16,7 @@ import {
   type Located,
   replaceDerived,
 } from "./apply-derived";
-import { countReplies, rootOf } from "./apply-replies";
+import { adoptEarlyReplies, countReplies, rootOf } from "./apply-replies";
 
 const CHUNK = 1000;
 
@@ -418,6 +418,7 @@ export const glimpseMessages = async (
     context,
     inserted.filter((row) => rootOf(row.message) !== null)
   );
+  await adoptEarlyReplies(context, inserted);
   await bumpLatest(context, inserted);
   emitWritten(context, inserted);
 };
@@ -445,14 +446,14 @@ export const upsertMessages = async (
   }
   await writeMessages(context, byMerge.write);
   await replaceDerived(context, byMerge.write);
+  const firstWrites = byMerge.write.filter(
+    (row) => !stored.has(messageKey(row.conversationId, row.message.id))
+  );
   await countReplies(
     context,
-    byMerge.write.filter(
-      (row) =>
-        rootOf(row.message) !== null &&
-        !stored.has(messageKey(row.conversationId, row.message.id))
-    )
+    firstWrites.filter((row) => rootOf(row.message) !== null)
   );
+  await adoptEarlyReplies(context, firstWrites);
   for (const row of byMerge.metadata) {
     await updateMetadata(context, row);
   }

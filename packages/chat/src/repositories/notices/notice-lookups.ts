@@ -12,7 +12,15 @@ export interface MessageRef {
   readonly messageId: ExternalId;
 }
 
-export const mentionedKeys = async (
+const BROADCASTS: ReadonlySet<string> = new Set([
+  "here",
+  "channel",
+  "everyone",
+]);
+
+export type MentionKind = "direct" | "broadcast";
+
+export const mentionKinds = async (
   db: Db,
   refs: readonly MessageRef[],
   targets: readonly string[]
@@ -21,6 +29,7 @@ export const mentionedKeys = async (
     .select({
       conversationId: chatMention.conversationId,
       messageId: chatMention.messageId,
+      target: chatMention.target,
     })
     .from(chatMention)
     .where(
@@ -32,9 +41,14 @@ export const mentionedKeys = async (
         )
       )
     );
-  return new Set(
-    rows.map((row) => messageKey(row.conversationId, row.messageId))
-  );
+  const kinds = new Map<string, MentionKind>();
+  for (const row of rows) {
+    const key = messageKey(row.conversationId, row.messageId);
+    if (kinds.get(key) !== "direct") {
+      kinds.set(key, BROADCASTS.has(row.target) ? "broadcast" : "direct");
+    }
+  }
+  return kinds;
 };
 
 export const followedRoots = async (

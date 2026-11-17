@@ -45,7 +45,7 @@ export const stats = (values: readonly number[]) =>
 export const noticeTimes = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as NoticeStore).__notices ?? []);
 
-const watchNotices = (app: ElectronApplication) =>
+export const watchNotices = (app: ElectronApplication) =>
   app.evaluate(({ Notification }) => {
     const store = globalThis as NoticeStore;
     if (store.__notices !== undefined) {

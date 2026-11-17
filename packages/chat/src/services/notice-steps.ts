@@ -8,6 +8,7 @@ import {
   type NoticeCursor,
 } from "../domain/notices/notice-cursor";
 import type { NoticeLog } from "../domain/notices/notice-log";
+import { followSlack } from "../domain/notices/notice-rules";
 import type { ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
@@ -87,9 +88,10 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
     if (upserts.length === 0) {
       return [];
     }
-    const [prefs, dndUntil, now, loaded] = yield* Effect.all(
+    const [prefs, slack, dndUntil, now, loaded] = yield* Effect.all(
       [
         deps.preferences.get(deps.session),
+        deps.reads.slackSettings(viewer),
         deps.reads.dndUntil(viewer),
         Clock.currentTimeMillis,
         deps.reads.messages(
@@ -100,7 +102,7 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
       { concurrency: "unbounded" }
     );
     const rules = {
-      prefs,
+      ...followSlack(prefs, slack),
       showPreview: prefs.showPreview,
       dndUntil,
       me: viewer.memberId,

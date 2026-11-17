@@ -40,7 +40,8 @@ export const launchDesktop = async (
 ): Promise<Desktop> => {
   const isolatedDisplay =
     Boolean(process.env.NSC_INSTANCE_ID) ||
-    process.env.E2E_DESKTOP_DISPLAY === "xvfb";
+    process.env.E2E_DESKTOP_DISPLAY === "xvfb" ||
+    process.env.E2E_DESKTOP_DISPLAY === "headless";
   if (process.env.E2E_DESKTOP_VISIBLE && !isolatedDisplay) {
     throw new Error(
       "Visible Electron QA is disabled on this shared desktop. Run hidden tests instead."
@@ -68,6 +69,9 @@ export const launchDesktop = async (
       ...(process.platform === "linux" ? ["--password-store=basic"] : []),
       ...(process.platform === "linux" && process.getuid?.() === 0
         ? ["--no-sandbox"]
+        : []),
+      ...(process.env.E2E_DESKTOP_DISPLAY === "headless"
+        ? ["--ozone-platform=headless", "--no-sandbox"]
         : []),
       ...(process.env.E2E_DESKTOP_DEBUG_PORT
         ? [`--remote-debugging-port=${process.env.E2E_DESKTOP_DEBUG_PORT}`]

@@ -85,18 +85,36 @@ export const NoticesLive = Layer.effect(
       Effect.gen(function* () {
         const signals = yield* hints.subscribe(session.organizationId);
         const now = yield* Clock.currentTimeMillis;
-        const viewers = yield* reads.viewers(session);
+        const opened = yield* reads.viewers(session);
+        const viewers = yield* Ref.make(opened);
         const deps: NoticeStepDeps = {
-          cursor: yield* Ref.make(startCursor(resume, viewers, now)),
+          cursor: yield* Ref.make(startCursor(resume, opened, now)),
           events,
           log: makeNoticeLog(),
           preferences,
           reads,
           session,
         };
-        const inWorkspaces = (matches: (viewer: Viewer) => boolean) =>
+        const joined = Effect.gen(function* () {
+          const latest = yield* reads.viewers(session);
+          yield* Ref.set(viewers, latest);
+          yield* Ref.update(deps.cursor, (cursor) => ({
+            ...cursor,
+            seqs: {
+              ...Object.fromEntries(
+                latest.map((viewer) => [viewer.workspace.id, 0])
+              ),
+              ...cursor.seqs,
+            },
+          }));
+          return latest;
+        });
+        const noticesIn = (
+          current: readonly Viewer[],
+          matches: (viewer: Viewer) => boolean
+        ) =>
           Effect.map(
-            Effect.forEach(viewers.filter(matches), (viewer) =>
+            Effect.forEach(current.filter(matches), (viewer) =>
               messageNotices(deps, viewer)
             ),
             (found) => found.flat()
@@ -104,13 +122,23 @@ export const NoticesLive = Layer.effect(
         const step = (trigger: Trigger) => {
           switch (trigger._tag) {
             case "Reminders":
-              return reminderNotices(deps, viewers);
-            case "All":
-              return inWorkspaces(() => true);
-            default:
-              return inWorkspaces(
-                (viewer) => viewer.workspace.id === trigger.workspaceId
+              return Effect.flatMap(Ref.get(viewers), (known) =>
+                reminderNotices(deps, known)
               );
+            case "All":
+              return Effect.flatMap(joined, (current) =>
+                noticesIn(current, () => true)
+              );
+            default: {
+              const inTrigger = (viewer: Viewer) =>
+                viewer.workspace.id === trigger.workspaceId;
+              return Effect.flatMap(Ref.get(viewers), (known) =>
+                Effect.flatMap(
+                  known.some(inTrigger) ? Effect.succeed(known) : joined,
+                  (current) => noticesIn(current, inTrigger)
+                )
+              );
+            }
           }
         };
         const triggers = Stream.merge(

@@ -1,10 +1,11 @@
-import { chatMessage, chatThreadState } from "@avazal/db/schema";
+import { chatMention, chatMessage, chatThreadState } from "@avazal/db/schema";
 import {
   type ConversationId,
   type ExternalId,
   toExternalId,
 } from "@avazal/schema/chat/ids";
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
+import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { IncomingMessage } from "../../domain/changes";
 import { type ApplyContext, accountsOf } from "./apply-context";
@@ -83,6 +84,39 @@ const followThread = async (
     });
 };
 
+const LATE_ROOT_REPLIES = 50;
+
+export const adoptEarlyReplies = async (
+  context: ApplyContext,
+  roots: readonly NewReply[]
+) => {
+  for (const written of roots) {
+    if (rootOf(written.message) !== null) {
+      continue;
+    }
+    const replies = await context.tx
+      .select({ id: reply.externalId })
+      .from(reply)
+      .where(storedReplies(written.conversationId, written.message.id))
+      .orderBy(desc(reply.sentAt))
+      .limit(LATE_ROOT_REPLIES);
+    if (replies.length === 0) {
+      continue;
+    }
+    await followThread(context, written.conversationId, written.message.id, [
+      replierOf(written.message),
+      ...mentionTargets(written.message.content),
+    ]);
+    for (const early of replies) {
+      context.emit({
+        _tag: "message.upserted",
+        conversationId: written.conversationId,
+        messageId: toExternalId(early.id),
+      });
+    }
+  }
+};
+
 export const countReplies = async (
   context: ApplyContext,
   replies: readonly NewReply[]
@@ -108,9 +142,20 @@ export const countReplies = async (
         )
       )
       .returning({ authorId: chatMessage.authorExternalId });
+    const rootMentions = await context.tx
+      .select({ target: chatMention.target })
+      .from(chatMention)
+      .where(
+        and(
+          eq(chatMention.conversationId, written.conversationId),
+          eq(chatMention.messageId, rootId)
+        )
+      );
     await followThread(context, written.conversationId, rootId, [
       replierOf(written.message),
       root?.authorId ?? null,
+      ...mentionTargets(written.message.content),
+      ...rootMentions.map((mention) => mention.target),
     ]);
     context.emit({
       _tag: "message.upserted",

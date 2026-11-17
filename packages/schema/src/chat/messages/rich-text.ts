@@ -117,8 +117,14 @@ export const textSection = (text: string): RichText => ({
 export const plainRichText = (text: string): RichText =>
   text === "" ? EMPTY_RICH_TEXT : textSection(text);
 
-export const inlineText = (inline: Inline): string => {
+export type MemberNameOf = (memberId: ExternalId) => string | undefined;
+
+export const inlineText = (inline: Inline, nameOf?: MemberNameOf): string => {
   switch (inline._tag) {
+    case "MemberMention": {
+      const name = nameOf?.(inline.memberId);
+      return name === undefined ? "" : `@${name}`;
+    }
     case "Text":
       return inline.text;
     case "Link":
@@ -136,20 +142,20 @@ export const inlineText = (inline: Inline): string => {
   }
 };
 
-const inlinesText = (inlines: readonly Inline[]) =>
-  inlines.map(inlineText).join("");
+const inlinesText = (inlines: readonly Inline[], nameOf?: MemberNameOf) =>
+  inlines.map((inline) => inlineText(inline, nameOf)).join("");
 
-const blockText = (block: RichTextBlock) => {
+const blockText = (block: RichTextBlock, nameOf?: MemberNameOf) => {
   switch (block._tag) {
     case "List":
-      return block.items.map(inlinesText).join("\n");
+      return block.items.map((item) => inlinesText(item, nameOf)).join("\n");
     default:
-      return inlinesText(block.inlines);
+      return inlinesText(block.inlines, nameOf);
   }
 };
 
-export const plainText = (content: RichText) =>
-  content.blocks.map(blockText).join("\n");
+export const plainText = (content: RichText, nameOf?: MemberNameOf) =>
+  content.blocks.map((block) => blockText(block, nameOf)).join("\n");
 
 const PREVIEW_LENGTH = 200;
 const WHITESPACE = /\s+/g;
