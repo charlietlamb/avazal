@@ -597,8 +597,7 @@ export const messageTypesConversation = (
       by("U0PRIYA"),
       {
         blocks: [
-          ...plain("Good talk on usage pricing, and see Maya's note below")
-            .blocks,
+          ...plain("Good talk on usage pricing").blocks,
           {
             _tag: "Section",
             inlines: [
@@ -606,6 +605,7 @@ export const messageTypesConversation = (
                 _tag: "Link",
                 url: "https://autumn.slack.com/archives/C0DESIGN/p1792310400000100",
               },
+              { _tag: "Text", text: " and see Maya's note too 🙃" },
             ],
           },
         ],
