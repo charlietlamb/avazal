@@ -6,6 +6,7 @@ import { TestAiQueue } from "@avazal/ai/services/queue/test-ai-queue";
 import { Auth } from "@avazal/auth";
 import { AgentAccessLive } from "@avazal/auth/agents/agent-access";
 import { AuthConfig } from "@avazal/auth/config";
+import { AccountDeletionLive } from "@avazal/auth/deletion/account-deletion";
 import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
 import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
 import { OrganizationSettingsLive } from "@avazal/auth/organizations/organization-settings";
@@ -54,6 +55,8 @@ import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
+import { OrganizationRemoverLive } from "../../src/accounts/deletion-live";
+import { AccountJobsLive } from "../../src/accounts/jobs";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
@@ -230,7 +233,10 @@ export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service
 ) =>
-  TestFeaturesLive.pipe(
+  AccountJobsLive.pipe(
+    Layer.provideMerge(AccountDeletionLive),
+    Layer.provide(OrganizationRemoverLive),
+    Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(aiHarness(outbox)),
     Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(AgentsLive),
@@ -242,6 +248,12 @@ export const servicesHarness = (
 
 export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
+    Layer.provideMerge(
+      AccountJobsLive.pipe(
+        Layer.provideMerge(AccountDeletionLive),
+        Layer.provide(OrganizationRemoverLive)
+      )
+    ),
     Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(
       ContactReadyMessages.pipe(

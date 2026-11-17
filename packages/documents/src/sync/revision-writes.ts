@@ -22,7 +22,7 @@ export type DraftMode = "edit" | "resolve";
 
 const nextDraftGeneration = async (
   tx: DocumentTransaction,
-  revision: typeof documentRevision.$inferInsert,
+  revision: typeof documentRevision.$inferInsert & { actorId: string },
   draft: typeof documentDraft.$inferSelect | undefined
 ) => {
   if (draft) {
@@ -80,7 +80,7 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
         .where(nodeWhere(org, id));
     }),
   draft: (
-    revision: typeof documentRevision.$inferInsert,
+    revision: typeof documentRevision.$inferInsert & { actorId: string },
     baseRevisionId: string,
     expectedGeneration: number,
     mode: DraftMode = "edit"

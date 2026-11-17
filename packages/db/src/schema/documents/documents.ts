@@ -61,9 +61,9 @@ export const documentRevision = pgTable(
     documentId: text("document_id").notNull(),
     organizationId: text("organization_id").notNull(),
     parentRevisionId: text("parent_revision_id"),
-    actorId: text("actor_id")
-      .notNull()
-      .references(() => user.id),
+    actorId: text("actor_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
     origin: text("origin").$type<DocumentRevisionOrigin>().notNull(),
     bytes: integer("bytes").notNull(),
     createdAt: instant("created_at").notNull(),

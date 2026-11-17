@@ -5,6 +5,7 @@ import { MailJobs } from "@avazal/mail/services/mail-jobs";
 import type { Transient } from "@avazal/schema/providers/errors";
 import { Config, Duration, Effect, Layer, Schedule } from "effect";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
+import { AccountJobs } from "../accounts/jobs";
 import { INTERVALS } from "./intervals";
 
 export const LocalSchedulesLive = Layer.scopedDiscard(
@@ -22,6 +23,7 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     const calendar = yield* CalendarJobs;
     const chat = yield* ChatJobs;
     const keys = yield* KeyLifecycle;
+    const accounts = yield* AccountJobs;
     const every = (
       interval: Schedule.Schedule<unknown>,
       enqueue: Effect.Effect<void, Transient | JobQueueError>
@@ -52,6 +54,10 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     yield* every(
       Schedule.spaced(INTERVALS.purge),
       keys.enqueue({ _tag: "PurgeDestroyedScopes" })
+    );
+    yield* every(
+      Schedule.spaced(INTERVALS.accountDeletion),
+      accounts.enqueue({ _tag: "SweepAccountDeletions" })
     );
     yield* Effect.logInfo("local mail schedules running");
   })

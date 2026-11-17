@@ -21,6 +21,11 @@ export class EmailSendFailed extends Schema.TaggedError<EmailSendFailed>()(
 ) {}
 
 export interface EmailShape {
+  readonly sendAccountDeletionScheduled: (input: {
+    readonly email: string;
+    readonly deletionDate: string;
+    readonly url: string;
+  }) => Effect.Effect<void, EmailSendFailed>;
   readonly sendInvitation: (
     input: InvitationEmail
   ) => Effect.Effect<void, EmailSendFailed>;
@@ -115,6 +120,14 @@ export const EmailLive = Layer.effect(
           );
 
     return {
+      sendAccountDeletionScheduled: ({ email, deletionDate, url }) =>
+        send({
+          kind: "account deletion",
+          to: email,
+          subject: `Your ${config.appName} account is scheduled for deletion`,
+          text: `Your account will be deleted on ${deletionDate}. Cancel from your profile settings: ${url}`,
+          html: `<p>Your account will be deleted on ${escapeHtml(deletionDate)}.</p><p><a href="${escapeHtml(url)}">Cancel in profile settings</a></p>`,
+        }).pipe(Effect.withSpan("Email.sendAccountDeletionScheduled")),
       sendMagicLink: (input) =>
         send(magicLinkMessage(config.appName, input)).pipe(
           Effect.withSpan("Email.sendMagicLink")

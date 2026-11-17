@@ -1,3 +1,4 @@
+import { requireFreshSession } from "@avazal/auth/deletion/fresh-session";
 import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
 import {
   Billing,
@@ -8,12 +9,12 @@ import { organization, session } from "@avazal/db/schema";
 import { permits } from "@avazal/schema/access/org-permissions";
 import {
   OrganizationConfirmationMismatch,
-  ReauthenticationRequired,
+  type ReauthenticationRequired,
 } from "@avazal/schema/organization";
 import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
-import { and, eq, gt } from "drizzle-orm";
-import { Clock, Context, Duration, Effect, Layer } from "effect";
+import { eq } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
 
 type RemovalError = BillingUnavailable | HttpApiError.NotFound;
 type RequestError =
@@ -83,30 +84,9 @@ export const OrganizationRemovalLive = Layer.effect(
         ) {
           return yield* new HttpApiError.Forbidden();
         }
-        const now = yield* Clock.currentTimeMillis;
-        const sessionId = member.sessionId;
-        if (!sessionId) {
-          return yield* new ReauthenticationRequired();
-        }
-        const [fresh] = yield* Effect.promise(() =>
-          db
-            .select()
-            .from(session)
-            .where(
-              and(
-                eq(session.id, sessionId),
-                eq(session.userId, member.userId),
-                gt(
-                  session.createdAt,
-                  new Date(now - Duration.toMillis(Duration.days(1)))
-                ),
-                gt(session.expiresAt, new Date(now))
-              )
-            )
+        yield* requireFreshSession(member).pipe(
+          Effect.provideService(Database, db)
         );
-        if (!fresh) {
-          return yield* new ReauthenticationRequired();
-        }
         const found = yield* find(member.organizationId);
         if (confirmation !== found.name) {
           return yield* new OrganizationConfirmationMismatch();

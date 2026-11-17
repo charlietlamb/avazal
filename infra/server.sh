@@ -530,6 +530,7 @@ main() {
   retire_schedule "${APP}-release-expired-holds"
   ensure_schedule "${APP}-sweep-keys" "rate(1 hour)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-purge-destroyed-scopes" "rate(1 day)" PurgeDestroyedScopes "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-account-deletions" "rate(1 hour)" SweepAccountDeletions "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-chat-sweep" "rate(5 minutes)" ChatSweep "$queue_arn_value" "$scheduler_role_arn"
 
   ensure_log_group

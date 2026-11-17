@@ -15,7 +15,9 @@ import {
 } from "../repository";
 export type BindingRow = typeof documentBinding.$inferSelect;
 export type OperationRow = typeof documentSyncOperation.$inferSelect;
-export type RevisionInsert = typeof documentRevision.$inferInsert;
+export type RevisionInsert = typeof documentRevision.$inferInsert & {
+  actorId: string;
+};
 const idle = (db: DocumentDatabase) =>
   notExists(
     db

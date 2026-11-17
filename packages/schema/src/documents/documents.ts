@@ -70,7 +70,7 @@ export type Document = typeof Document.Type;
 export const DocumentRevision = Schema.Struct({
   id: DocumentRevisionId,
   parentRevisionId: Schema.NullOr(DocumentRevisionId),
-  actorId: Schema.String,
+  actorId: Schema.NullOr(Schema.String),
   origin: DocumentRevisionOrigin,
   createdAt: Schema.String,
 });

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./account": "./src/account.ts",
     "./access/org-permissions": "./src/access/org-permissions.ts",
     "./agents/agent-keys": "./src/agents/agent-keys.ts",
     "./agents/agent-scopes": "./src/agents/agent-scopes.ts",

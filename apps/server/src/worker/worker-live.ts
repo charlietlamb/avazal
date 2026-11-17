@@ -19,6 +19,7 @@ import { Config, Duration, Effect, Layer, Match, Option, Schema } from "effect";
 import { SlackLinksLive } from "@/agents/slack-links";
 import { KeyJob, keyGroupOf } from "@/keys/jobs";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
+import { AccountJob, AccountJobs } from "../accounts/jobs";
 import { CanvasChangesLive } from "../adapters/canvas-changes";
 import { AiWorkerLive } from "./ai-worker-live";
 import { attemptEach } from "./attempt-each";
@@ -32,7 +33,8 @@ const WorkerJob = Schema.Union(
   ContactJob,
   CalendarJob,
   ChatJob,
-  KeyJob
+  KeyJob,
+  AccountJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const tagOfBody = Schema.decodeUnknownOption(
@@ -54,8 +56,11 @@ const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
 const isChatJob = Schema.is(ChatJob);
 const isKeyJob = Schema.is(KeyJob);
+const isAccountJob = Schema.is(AccountJob);
 
-const groupOfJob = (job: Exclude<typeof WorkerJob.Type, KeyJob>) => {
+const groupOfJob = (
+  job: Exclude<typeof WorkerJob.Type, KeyJob | AccountJob>
+) => {
   if (isChatJob(job)) {
     return chatGroupOf(job);
   }
@@ -78,9 +83,13 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const proposalChecks = yield* ProposalChecks;
     const chatSync = yield* ChatSync;
     const keys = yield* KeyLifecycle;
+    const accounts = yield* AccountJobs;
 
     const handle = (job: typeof WorkerJob.Type) =>
       Effect.gen(function* () {
+        if (isAccountJob(job)) {
+          return yield* accounts.handle(job);
+        }
         if (isKeyJob(job)) {
           return yield* keys
             .handle(job)

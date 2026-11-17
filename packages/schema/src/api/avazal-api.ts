@@ -1,4 +1,5 @@
 import { HttpApi } from "@effect/platform";
+import { AccountApi } from "../account";
 import { AgentKeysApi } from "../agents/agent-keys";
 import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
 import { AgentCredentialsApi } from "../agents/runs/credentials-api";
@@ -34,6 +35,7 @@ import { OrganizationApi } from "../organization";
 import { RefsApi } from "../refs/refs-api";
 
 export class AvazalApi extends HttpApi.make("avazal")
+  .add(AccountApi)
   .add(DocumentsApi)
   .add(InboxApi)
   .add(DraftsApi)

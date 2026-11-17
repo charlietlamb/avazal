@@ -36,6 +36,22 @@ const respondWith = (response: () => Response) => {
 
 const accepted = () => Response.json({ id: "email_1" });
 
+test("account deletion email includes the scheduled date and cancellation settings link", async () => {
+  const sent = respondWith(accepted);
+  await Effect.runPromise(
+    Effect.flatMap(Email, (email) =>
+      email.sendAccountDeletionScheduled({
+        email: RECIPIENT,
+        deletionDate: "2026-01-08T00:00:00Z",
+        url: "https://avazal.test/settings/profile",
+      })
+    ).pipe(Effect.provide(EmailLive), Effect.provide(ConfigWithKey))
+  );
+  expect(sent[0]?.subject).toContain("scheduled for deletion");
+  expect(sent[0]?.html).toContain("2026-01-08T00:00:00Z");
+  expect(sent[0]?.html).toContain("https://avazal.test/settings/profile");
+});
+
 const sendInvitation = (inviterName: string, organizationName: string) =>
   Effect.flatMap(Email, (email) =>
     email.sendInvitation({

@@ -12,6 +12,7 @@ const PLACEHOLDER_ROWS = [1, 2, 3, 4, 5].map((index) => ({
   id: DocumentRevisionId.make(`drev_placeholder${index.toString()}`),
   createdAt: new Date(Date.UTC(2026, 9, 29, 9, index * 7)).toISOString(),
   origin: "native" as const,
+  actorId: "placeholder",
 }));
 
 export function DocumentHistoryList({
