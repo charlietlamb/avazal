@@ -1,4 +1,4 @@
-import { expect } from "bun:test";
+import { expect, spyOn } from "bun:test";
 import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import {
@@ -116,6 +116,51 @@ const verifyEmail = (email: string) =>
   );
 
 it.live(ApiHarness, 60_000)("membership", (it) => {
+  it.effect("email verification succeeds when domain auto-join fails", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const auth = yield* Auth;
+      const boss = yield* owned("boss@failed-join.test");
+      yield* Effect.promise(() =>
+        db
+          .update(organization)
+          .set({ autoJoinDomain: "failed-join.test" })
+          .where(eq(organization.id, boss.organizationId))
+      );
+      const guest = yield* authSession;
+      const email = "guest@failed-join.test";
+      yield* signUpAndOpen(guest, email);
+      const userId = yield* userIdOf(email);
+      const before = yield* membershipsOf(userId);
+      const context = yield* Effect.promise(() => auth.$context);
+      const token = yield* Effect.promise(() =>
+        createEmailVerificationToken(context.secret, email)
+      );
+      const addMember = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          spyOn(auth.api, "addMember").mockRejectedValue(
+            new Error("workspace member limit reached")
+          )
+        ),
+        (mock) => Effect.sync(() => mock.mockRestore())
+      );
+
+      const verified = yield* Effect.promise(() =>
+        guest.get(`/api/auth/verify-email?token=${token}`)
+      );
+      const [stored] = yield* Effect.promise(() =>
+        db
+          .select({ emailVerified: user.emailVerified })
+          .from(user)
+          .where(eq(user.id, userId))
+      );
+      expect(addMember).toHaveBeenCalledTimes(1);
+      expect(verified.status).toBe(200);
+      expect(stored?.emailVerified).toBe(true);
+      expect(yield* membershipsOf(userId)).toEqual(before);
+    }).pipe(Effect.scoped)
+  );
+
   it.effect("only auto-joins a domain workspace after email verification", () =>
     Effect.gen(function* () {
       const db = yield* Database;

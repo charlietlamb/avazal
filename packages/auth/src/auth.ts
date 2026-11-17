@@ -181,7 +181,15 @@ const makeAuth = Effect.gen(function* () {
         update: {
           after: async (user) => {
             if (user.emailVerified) {
-              await joinVerifiedEmail(user.id);
+              await run(
+                Effect.tryPromise(() => joinVerifiedEmail(user.id)).pipe(
+                  Effect.catchAll(() =>
+                    Effect.logWarning("verified email auto-join failed").pipe(
+                      Effect.annotateLogs({ userId: user.id })
+                    )
+                  )
+                )
+              );
             }
           },
         },
