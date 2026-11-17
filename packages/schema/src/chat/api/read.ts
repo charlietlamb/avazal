@@ -143,9 +143,20 @@ export const FollowedThread = Schema.Struct({
 });
 export type FollowedThread = typeof FollowedThread.Type;
 
+export const THREADS_PAGE = 30;
+
+export const ThreadsQuery = Schema.Struct({
+  ...WorkspaceQuery.fields,
+  limit: Schema.optionalWith(
+    Schema.NumberFromString.pipe(Schema.int(), Schema.between(1, 500)),
+    { default: () => THREADS_PAGE }
+  ),
+});
+
 export const ThreadsPage = Schema.Struct({
   threads: Schema.Array(FollowedThread),
   conversations: Schema.Array(Conversation),
+  hasMore: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 });
 export type ThreadsPage = typeof ThreadsPage.Type;
 
@@ -240,7 +251,7 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
   )
   .add(
     HttpApiEndpoint.get("threads", "/v1/chat/threads")
-      .setUrlParams(WorkspaceQuery)
+      .setUrlParams(ThreadsQuery)
       .addSuccess(ThreadsPage)
       .addError(HttpApiError.NotFound)
   )

@@ -1,4 +1,8 @@
-import type { ActivityTab, MessagePage } from "@avazal/schema/chat/api/read";
+import {
+  type ActivityTab,
+  type MessagePage,
+  THREADS_PAGE,
+} from "@avazal/schema/chat/api/read";
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type {
   ChatWorkspaceId,
@@ -156,13 +160,17 @@ export const activityQuery = (
     placeholderData: keepPreviousData,
   });
 
-export const threadsQuery = (workspaceId: ChatWorkspaceId | null) =>
+export const threadsQuery = (
+  workspaceId: ChatWorkspaceId | null,
+  limit = THREADS_PAGE
+) =>
   queryOptions({
-    queryKey: chatKeys.threads(workspaceId),
+    queryKey: chatKeys.threads(workspaceId, limit),
     queryFn: workspaceId
-      ? ({ signal }) => fetchThreads(workspaceId, signal)
+      ? ({ signal }) => fetchThreads(workspaceId, limit, signal)
       : skipToken,
     ...STREAMED,
+    placeholderData: keepPreviousData,
   });
 
 export const emojiQuery = (workspaceId: ChatWorkspaceId | null) =>
