@@ -63,10 +63,14 @@ const reachedOrigin = (request: Request, baseURL: string) => {
   return url.origin;
 };
 
-const StartedLink = z.object({
-  url: z.string().optional(),
-  message: z.string().optional(),
-});
+const decodeStartedLink = Schema.decodeUnknownOption(
+  Schema.parseJson(
+    Schema.Struct({
+      url: Schema.optional(Schema.String),
+      message: Schema.optional(Schema.String),
+    })
+  )
+);
 
 const parseJson = Schema.decodeUnknownOption(Schema.parseJson());
 
@@ -177,10 +181,9 @@ export const desktopLink = ({
               errorCallbackURL: returnUrl(ticket, appOrigin, errorPath),
             }),
           });
-          const reply = StartedLink.safeParse(
-            await response.json().catch(() => null)
+          const started = Option.getOrNull(
+            decodeStartedLink(await response.text())
           );
-          const started = reply.success ? reply.data : null;
           if (!(response.ok && started?.url)) {
             throw new APIError("BAD_REQUEST", {
               message: started?.message ?? "Could not start linking.",

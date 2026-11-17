@@ -9,7 +9,7 @@ import {
 } from "../domain/notices/notice-cursor";
 import type { NoticeLog } from "../domain/notices/notice-log";
 import { followSlack } from "../domain/notices/notice-rules";
-import type { ChatEventsShape } from "../repositories/chat-events";
+import { EVENT_PAGE, type ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
 import type { NoticeReadsShape } from "../repositories/notices/notice-reads";
@@ -32,7 +32,6 @@ export interface NoticeStepDeps {
 type Upserted = Extract<ChatFeedEvent, { _tag: "message.upserted" }>;
 type StoredUpsert = StoredChatEvent & { readonly event: Upserted };
 
-const EVENT_PAGE = 500;
 const MAX_PAGES = 10;
 
 export const isUpsert = (stored: StoredChatEvent): stored is StoredUpsert =>
@@ -44,22 +43,29 @@ export const eventsAfter = (
   viewer: Viewer,
   after: number
 ) =>
-  Effect.gen(function* () {
-    const found: StoredChatEvent[] = [];
-    let last = after;
-    for (let page = 0; page < MAX_PAGES; page += 1) {
-      const batch = Option.getOrElse(
-        yield* events.list(session, toWorkspaceId(viewer.workspace.id), last),
-        () => []
-      );
-      found.push(...batch);
-      last = batch.at(-1)?.seq ?? last;
-      if (batch.length < EVENT_PAGE) {
-        break;
-      }
+  Effect.iterate(
+    {
+      found: [] as readonly StoredChatEvent[],
+      last: after,
+      pages: 0,
+      more: true,
+    },
+    {
+      while: ({ more, pages }) => more && pages < MAX_PAGES,
+      body: (state) =>
+        events
+          .list(session, toWorkspaceId(viewer.workspace.id), state.last)
+          .pipe(
+            Effect.map(Option.getOrElse((): readonly StoredChatEvent[] => [])),
+            Effect.map((batch) => ({
+              found: [...state.found, ...batch],
+              last: batch.at(-1)?.seq ?? state.last,
+              pages: state.pages + 1,
+              more: batch.length >= EVENT_PAGE,
+            }))
+          ),
     }
-    return { found, last };
-  });
+  ).pipe(Effect.map(({ found, last }) => ({ found, last })));
 
 const envelope = (
   deps: NoticeStepDeps,

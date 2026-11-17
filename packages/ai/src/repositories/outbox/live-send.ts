@@ -12,7 +12,7 @@ import { Effect, Schema } from "effect";
 
 type Db = typeof Database.Service;
 
-const decodeLiveSend = Schema.decodeUnknownSync(
+export const decodeLiveSend = Schema.decodeUnknownSync(
   Schema.Struct({ ...LiveSend.fields, sendAt: Schema.DateFromSelf })
 );
 
@@ -32,8 +32,7 @@ export const liveSend = (db: Db, source: OutboxSource, sourceId: string) =>
       )
     )
     .orderBy(desc(mailOutbox.createdAt))
-    .limit(1)
-    .then(([row]) => (row === undefined ? undefined : decodeLiveSend(row)));
+    .limit(1);
 
 export const heldSend = (
   db: Db,
