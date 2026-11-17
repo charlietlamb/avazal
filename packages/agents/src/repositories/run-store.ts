@@ -123,15 +123,15 @@ export const RunStoreLive = Layer.effect(
         (at) => new Date(at.getTime() + Duration.toMillis(lease))
       );
 
-    const rows = (where: SQL | undefined, limit = MAX_LIST) =>
-      Effect.promise(() =>
-        db
+    const rows = (where: SQL | undefined, limit?: number) =>
+      Effect.promise(() => {
+        const query = db
           .select()
           .from(agentRun)
           .where(where)
-          .orderBy(desc(agentRun.updatedAt))
-          .limit(limit)
-      ).pipe(Effect.flatMap((found) => sealed.open(SealedRuns, found)));
+          .orderBy(desc(agentRun.updatedAt));
+        return limit === undefined ? query : query.limit(limit);
+      }).pipe(Effect.flatMap((found) => sealed.open(SealedRuns, found)));
 
     const one = (where: SQL | undefined) =>
       Effect.map(rows(where, 1), Arr.head);
@@ -352,7 +352,8 @@ export const RunStoreLive = Layer.effect(
                     eq(agentRun.requesterUserId, member.userId),
                     eq(agentRun.bound, true)
                   )
-            )
+            ),
+            member.agent === undefined ? MAX_LIST : undefined
           );
           return found.filter(visible).map(viewOf);
         }).pipe(Effect.withSpan("RunStore.list")),
