@@ -435,6 +435,24 @@ describe("sections", () => {
     ]);
   });
 
+  test("people lead even when a channel matches better", () => {
+    expect(
+      labels(
+        ranked("a", {
+          members: [person("alaxic smith"), person("Tanvir Ahmed")],
+          channels: [channel("agents"), channel("approvals-lab")],
+          runs: [run("a")],
+        })
+      )
+    ).toEqual([
+      "alaxic smith",
+      "Tanvir Ahmed",
+      "run:a",
+      "#agents",
+      "#approvals-lab",
+    ]);
+  });
+
   test("each section is capped", () => {
     const many = Array.from({ length: 10 }, (_, index) =>
       person(`Max ${String.fromCharCode(65 + index)}`)

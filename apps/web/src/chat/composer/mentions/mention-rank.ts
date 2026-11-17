@@ -40,6 +40,14 @@ const SECTION_BIAS: Readonly<Record<Kind, number>> = {
 
 const BAND_PENALTY = 0.5;
 
+const PINNED: readonly Kind[] = ["broadcast", "member"];
+
+const pinOf = (section: readonly Ranked[]) => {
+  const top = section[0];
+  const pin = top === undefined ? -1 : PINNED.indexOf(kindOf(top));
+  return pin === -1 ? PINNED.length : pin;
+};
+
 interface Ranked extends Candidate {
   readonly label: string;
   readonly rank: MatchTier;
@@ -109,6 +117,8 @@ export const rankMentions = (
       )
     : suggestionsOf(
         sections(searched(candidates, query), CAP).toSorted(
-          (left, right) => sectionScore(right) - sectionScore(left)
+          (left, right) =>
+            pinOf(left) - pinOf(right) ||
+            sectionScore(right) - sectionScore(left)
         )
       );
