@@ -63,7 +63,9 @@ export const ingestFollowUps = Effect.gen(function* () {
       for (const account of accounts) {
         const page = yield* access.asAccount(workspace, account.id, fetch).pipe(
           Effect.catchTag("Transient", "ConversationRefused", (error) => {
-            unreachable = Option.some(error);
+            if (error._tag === "Transient" || Option.isNone(unreachable)) {
+              unreachable = Option.some(error);
+            }
             return Effect.logWarning("chat follow-up fetch failed").pipe(
               Effect.annotateLogs({
                 accountId: account.id,
