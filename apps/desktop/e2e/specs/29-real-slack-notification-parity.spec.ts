@@ -1,4 +1,5 @@
 import { writeFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "@playwright/test";
 import { stackQuery } from "../../../web/e2e/support";
 import { launchDesktop, signInDesktop } from "../desktop";
@@ -420,6 +421,86 @@ test("@real-slack notifications and Activity match Slack for the same messages",
           )
         )
       );
+    });
+
+    await test.step("the dock badge counts what Slack's does", async () => {
+      const slackBadge = async () => {
+        const badges = (
+          (await slackCall("client.counts", {}, tester)) as unknown as {
+            channel_badges: Record<string, number>;
+          }
+        ).channel_badges;
+        return {
+          channels: badges.channels ?? 0,
+          dms: (badges.dms ?? 0) + (badges.app_dms ?? 0),
+          threadMentions: badges.thread_mentions ?? 0,
+          threadUnreads: badges.thread_unreads ?? 0,
+        };
+      };
+      const avazalBadge = () =>
+        desktop.window.evaluate(async (id) => {
+          const page = (await (
+            await fetch(`/v1/chat/sidebar?workspaceId=${id}`)
+          ).json()) as {
+            rows: {
+              conversation: { kind: string };
+              mentions: number;
+              muted: boolean;
+              unread: number;
+            }[];
+            threads: { mentions: number; unread: number };
+          };
+          const direct = page.rows.filter((row) =>
+            ["dm", "group", "self"].includes(row.conversation.kind)
+          );
+          return {
+            channels: page.rows
+              .filter((row) => !direct.includes(row))
+              .reduce((total, row) => total + row.mentions, 0),
+            dms: direct
+              .filter((row) => !row.muted)
+              .reduce(
+                (total, row) => total + Math.max(row.unread, row.mentions),
+                0
+              ),
+            threadMentions: page.threads.mentions,
+            threadUnreads: page.threads.unread,
+          };
+        }, workspaceId);
+      const dump = async (name: string) =>
+        writeFileSync(
+          test.info().outputPath(name),
+          JSON.stringify(
+            await stackQuery(
+              `select c.external_id as channel, c.import_enabled, w.import_mode, t.root_message_id, t.last_read_message_id,
+                r0.reply_count, r0.external_id is not null as has_root,
+                (select count(*) from chat_messages r where r.conversation_id = t.conversation_id and r.thread_root_id = t.root_message_id
+                  and r.external_id <> t.root_message_id and r.deleted_at is null) as stored
+               from chat_thread_states t
+               join chat_conversations c on c.id = t.conversation_id
+               join chat_workspaces w on w.id = c.workspace_id
+               left join chat_messages r0 on r0.conversation_id = t.conversation_id and r0.external_id = t.root_message_id
+               where t.following`
+            ),
+            null,
+            1
+          )
+        );
+      await dump("threads-before.json");
+      await expect
+        .poll(
+          async () => {
+            const [slack, avazal] = await Promise.all([
+              slackBadge(),
+              avazalBadge(),
+            ]);
+            return isDeepStrictEqual(slack, avazal)
+              ? "same"
+              : JSON.stringify({ slack, avazal });
+          },
+          { timeout: SLACK_TIMEOUT_MS, intervals: [3000] }
+        )
+        .toBe("same");
     });
   } finally {
     relay?.close();

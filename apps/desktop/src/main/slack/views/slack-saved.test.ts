@@ -42,7 +42,7 @@ const run = (items: readonly FakeSaved[], memberId?: string) => {
         )
       )
     ),
-    Layer.provide(server.layer)
+    Layer.provide([server.layer, server.imports])
   );
   return Effect.runPromise(
     Effect.flatMap(SlackSnapshotSync, (sync) => sync.syncNow).pipe(

@@ -5,18 +5,12 @@ import { and, eq, inArray } from "drizzle-orm";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
 import type { Db } from "../db/tx";
-import type { Viewer } from "../db/viewer";
+import { BROADCASTS, type Viewer } from "../db/viewer";
 
 export interface MessageRef {
   readonly conversationId: ConversationId;
   readonly messageId: ExternalId;
 }
-
-const BROADCASTS: ReadonlySet<string> = new Set([
-  "here",
-  "channel",
-  "everyone",
-]);
 
 export type MentionKind = "direct" | "broadcast";
 

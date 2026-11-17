@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { ExternalId } from "@avazal/schema/chat/ids";
+import type { FollowedThreadKey } from "@avazal/schema/chat/sidebar/followed-threads";
 import {
   Duration,
   Effect,
@@ -26,6 +28,7 @@ const followed = [{ channel: "C1", root: "1.1" }];
 
 const setup = (
   options: {
+    readonly behind?: readonly FollowedThreadKey[];
     readonly enterpriseId?: string;
     readonly serverMember?: string;
     readonly serverTeam?: string;
@@ -47,6 +50,7 @@ const setup = (
     channels: [],
     memberId: options.serverMember ?? "U1",
     ...(options.serverTeam === undefined ? {} : { teamId: options.serverTeam }),
+    ...(options.behind === undefined ? {} : { behind: options.behind }),
   });
   const web = SlackWebLive.pipe(
     Layer.provide(slack.transport),
@@ -56,7 +60,7 @@ const setup = (
   );
   const layer = slackSnapshotSyncLayer(
     options.tasks ?? [followedThreadsTask]
-  ).pipe(Layer.provide(web), Layer.provide(server.layer));
+  ).pipe(Layer.provide(web), Layer.provide([server.layer, server.imports]));
   const run = <A, E>(program: Effect.Effect<A, E, SlackSnapshotSync>) =>
     Effect.runPromise(
       program.pipe(
@@ -100,6 +104,15 @@ describe("slack snapshot sync", () => {
         threads: [{ conversationId: "C1", rootId: "1.1", lastReadId: null }],
       },
     ]);
+  });
+
+  test("imports the replies of followed threads the server is missing", async () => {
+    const behind = [
+      { conversationId: ExternalId.make("C1"), rootId: ExternalId.make("1.1") },
+    ];
+    const { server, run } = setup({ behind });
+    await run(syncNow);
+    expect(server.threadImports).toEqual([behind]);
   });
 
   test("skips a signed-out session and a different Slack account", async () => {

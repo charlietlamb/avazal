@@ -17,8 +17,11 @@ import { signedInAs } from "../../session/slack-account";
 import type { SlackWebError } from "../../transport/slack-errors";
 import { syncErrorReason } from "../../transport/sync-error";
 import { SlackWeb } from "../../transport/web-api";
+import type { SlackImport } from "../import";
 import { ImportApi } from "../import-api";
 import type { ImportApiError, ImportRejected } from "../import-api-errors";
+
+type SnapshotEnv = ImportApi | SlackImport;
 
 export interface SnapshotReader<A> {
   readonly every: Duration.Duration;
@@ -27,7 +30,7 @@ export interface SnapshotReader<A> {
     workspaceId: string,
     memberId: string,
     data: A
-  ) => Effect.Effect<unknown, ImportApiError | ImportRejected, ImportApi>;
+  ) => Effect.Effect<unknown, ImportApiError | ImportRejected, SnapshotEnv>;
   readonly read: (teamId: string) => Effect.Effect<A, SlackWebError, SlackWeb>;
 }
 
@@ -38,7 +41,7 @@ export interface SnapshotTask {
   readonly name: string;
   readonly run: (
     connection: SlackConnectionRef
-  ) => Effect.Effect<SnapshotOutcome, never, SlackWeb | ImportApi>;
+  ) => Effect.Effect<SnapshotOutcome, never, SlackWeb | SnapshotEnv>;
 }
 
 export const snapshotTask = <A>(reader: SnapshotReader<A>): SnapshotTask => ({
@@ -111,7 +114,7 @@ export const slackSnapshotSyncLayer = (tasks: readonly SnapshotTask[]) =>
   Layer.scoped(
     SlackSnapshotSync,
     Effect.gen(function* () {
-      const context = yield* Effect.context<SlackWeb | ImportApi>();
+      const context = yield* Effect.context<SlackWeb | SnapshotEnv>();
       const api = yield* ImportApi;
       const connections = api.connections.pipe(
         Effect.tapError((error) =>

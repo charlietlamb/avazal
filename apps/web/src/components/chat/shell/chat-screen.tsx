@@ -14,7 +14,6 @@ import {
   conversationSpeaker,
   conversationTitle,
   membersById,
-  unreadTotal,
 } from "@/chat/directory/chat-directory";
 import { emojiSet } from "@/chat/emoji/emoji";
 import type { MessageActions } from "@/chat/messages/message-mutations";
@@ -47,6 +46,7 @@ import { OutboxReconnect } from "@/components/chat/stream/outbox/outbox-reconnec
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
+import type { RailUnread } from "@/components/shell/rail/rail-spaces";
 
 const NO_PREVIEW_TABS: readonly ConversationId[] = [];
 const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
@@ -55,11 +55,11 @@ export interface ChatScreenProps {
   readonly actions: MessageActions;
   readonly children?: ReactNode;
   readonly data: ChatData;
-  readonly mailUnread?: number;
   readonly messageUi?: MessageUi;
   readonly now: Date;
   readonly panes?: ChatPanes;
   readonly previewTabs?: readonly ConversationId[];
+  readonly railUnread: RailUnread;
   readonly user: SidebarUserInfo | null;
   readonly view: ChatView;
   readonly withFiles: boolean;
@@ -108,7 +108,7 @@ export function ChatScreen({
   actions,
   children,
   data,
-  mailUnread = 0,
+  railUnread,
   messageUi = EMPTY_MESSAGE_UI,
   now,
   panes = NO_PANES,
@@ -173,7 +173,7 @@ export function ChatScreen({
                   loading={data.connection.loading}
                   now={now}
                   provider={connection?.workspace.provider ?? CONNECTABLE}
-                  unread={{ chat: unreadTotal(rows), mail: mailUnread }}
+                  unread={railUnread}
                   user={user}
                 />
               }

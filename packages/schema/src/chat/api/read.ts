@@ -40,9 +40,20 @@ export type SidebarRow = typeof SidebarRow.Type;
 export const SidebarScope = Schema.Literal("imported", "all");
 export type SidebarScope = typeof SidebarScope.Type;
 
+export const SidebarThreads = Schema.Struct({
+  mentions: Schema.NonNegativeInt,
+  unread: Schema.NonNegativeInt,
+});
+export type SidebarThreads = typeof SidebarThreads.Type;
+
+export const NO_SIDEBAR_THREADS: SidebarThreads = { mentions: 0, unread: 0 };
+
 export const SidebarPage = Schema.Struct({
   workspace: Workspace,
   rows: Schema.Array(SidebarRow),
+  threads: Schema.optionalWith(SidebarThreads, {
+    default: () => NO_SIDEBAR_THREADS,
+  }),
   sections: Schema.optionalWith(Schema.Array(SidebarSection), {
     default: () => DEFAULT_SECTIONS,
   }),

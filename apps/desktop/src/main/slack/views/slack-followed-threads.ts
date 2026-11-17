@@ -7,6 +7,7 @@ import {
 } from "@avazal/slack/schemas/messages/thread-subscriptions";
 import { nextCursor } from "@avazal/slack/transport/cursor-stream";
 import { Duration, Effect, Option } from "effect";
+import { SlackImport } from "../import/import";
 import { ImportApi } from "../import/import-api";
 import { snapshotTask } from "../import/sync/snapshot-sync";
 import { SlackCallFailed } from "../transport/slack-errors";
@@ -48,7 +49,11 @@ export const followedThreadsTask = snapshotTask({
   every: Duration.minutes(15),
   read: followedThreads,
   push: (workspaceId, memberId, threads) =>
-    Effect.flatMap(ImportApi, (api) =>
-      api.importThreads(workspaceId, { memberId, threads })
-    ),
+    Effect.gen(function* () {
+      const { behind } = yield* (yield* ImportApi).importThreads(workspaceId, {
+        memberId,
+        threads,
+      });
+      yield* (yield* SlackImport).threads(workspaceId, behind);
+    }),
 });

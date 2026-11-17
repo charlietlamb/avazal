@@ -9,6 +9,7 @@ import type { SidebarUserInfo } from "@/components/shell/account/account-menu-it
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
+import { railCount } from "@/components/shell/rail/rail-spaces";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
@@ -42,7 +43,7 @@ export function SettingsSidebar({
             <RailPlusButton label="Add account" onClick={startAddAccount} />
           }
           provider={CONNECTABLE}
-          unread={{ chat: chatUnread, mail: inboxUnread(page) }}
+          unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
         <nav
           aria-label="Settings"

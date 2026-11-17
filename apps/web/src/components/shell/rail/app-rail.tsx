@@ -14,6 +14,7 @@ import { ProviderMark } from "@/components/chat/sources/provider-mark";
 import { AgentsIcon } from "@/components/icons/agents-icon";
 import { RailLink } from "@/components/shell/rail/rail-link";
 import {
+  NO_ATTENTION,
   RAIL_SPACES,
   type RailSpace,
   type RailUnread,
@@ -65,7 +66,7 @@ export function AppRail({
             search={spaceSearch(space.id)}
             showHint={commandHeld}
             to={space.to}
-            unread={unread[space.id] ?? 0}
+            unread={unread[space.id] ?? NO_ATTENTION}
           >
             {icons[space.id]}
           </RailLink>

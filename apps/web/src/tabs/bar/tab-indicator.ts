@@ -1,5 +1,6 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
 import { isDirect } from "@/chat/directory/chat-directory";
+import type { RailAttention } from "@/components/shell/rail/rail-spaces";
 
 export type TabIndicator =
   | { readonly kind: "count"; readonly count: number }
@@ -28,10 +29,26 @@ export const chatUnreadOf = (row: SidebarRow): ChatUnread => ({
 });
 
 export const chatAttention = (row: ChatUnread) => {
-  if (row.muted) {
-    return 0;
+  if (!row.direct) {
+    return row.mentions;
   }
-  return row.direct ? Math.max(row.unread, row.mentions) : row.mentions;
+  return row.muted ? 0 : Math.max(row.unread, row.mentions);
+};
+
+const pageAttention = (page: SidebarPage) =>
+  page.rows.reduce(
+    (total, row) => total + chatAttention(chatUnreadOf(row)),
+    page.threads.mentions + page.threads.unread
+  );
+
+const pageChatter = (page: SidebarPage) =>
+  page.rows.some((row) => !row.muted && row.unread > 0);
+
+export const chatRailAttention = (
+  pages: readonly SidebarPage[]
+): RailAttention => {
+  const count = pages.reduce((total, page) => total + pageAttention(page), 0);
+  return { count, unread: count > 0 || pages.some(pageChatter) };
 };
 
 export const chatIndicator = (

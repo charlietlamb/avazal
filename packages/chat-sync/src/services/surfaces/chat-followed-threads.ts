@@ -63,24 +63,7 @@ export const ChatFollowedThreadsLive = Layer.effect(
         );
         const wanted = new Set(threads.map(keyOf));
         const previous = yield* lookups.providerFollowed(accountId);
-        const before = new Set(previous.map(keyOf));
         const dropped = previous.filter((thread) => !wanted.has(keyOf(thread)));
-        const added = threads.filter((thread) => !before.has(keyOf(thread)));
-        yield* Effect.forEach(
-          added,
-          (thread) =>
-            jobs.enqueue({
-              _tag: "ChatFetchReplies",
-              workspaceId: writer.workspaceId,
-              conversationId: thread.conversationId,
-              rootId: thread.rootId,
-            }),
-          { concurrency: 8, discard: true }
-        ).pipe(
-          Effect.mapError(
-            () => new Rejected({ reason: "Thread replies not queued" })
-          )
-        );
         const changes: ChatChange[] = [
           ...threads.map(
             (thread): ChatChange => ({
@@ -108,10 +91,35 @@ export const ChatFollowedThreadsLive = Layer.effect(
         if (changes.length > 0) {
           yield* store.apply(writer.workspaceId, changes);
         }
+        const behind = (yield* lookups.providerFollowed(accountId)).flatMap(
+          (thread) =>
+            thread.missingReplies
+              ? [
+                  {
+                    conversationId: toExternalId(thread.conversationId),
+                    rootId: toExternalId(thread.rootId),
+                  },
+                ]
+              : []
+        );
+        yield* Effect.forEach(
+          behind,
+          (thread) =>
+            jobs.enqueue({
+              _tag: "ChatFetchReplies",
+              workspaceId: writer.workspaceId,
+              ...thread,
+            }),
+          { concurrency: 8, discard: true }
+        ).pipe(
+          Effect.mapError(
+            () => new Rejected({ reason: "Thread replies not queued" })
+          )
+        );
         return {
           following: threads.length,
           unfollowed: dropped.length,
-          fetching: added.length,
+          behind,
           skipped: unique.length - threads.length,
         };
       }

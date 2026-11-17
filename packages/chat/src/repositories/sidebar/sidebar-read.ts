@@ -8,7 +8,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { forViewer } from "../db/read-viewer";
 import { conversationFromRow, workspaceFromRow } from "../db/rows";
-import { mentionTargetsFor, viewerIn } from "../db/viewer";
+import { mentionTargetsFor, personalTargets, viewerIn } from "../db/viewer";
 import { loadMembers } from "../hydrate/hydrate";
 import { channelOrgIds } from "../members/channel-orgs";
 import { groupMemberIds } from "../members/group-members";
@@ -18,6 +18,7 @@ import { workspaceOrgs } from "../messages/conversation-detail";
 import { ChatConversations, ChatWorkspaces } from "../sealing/sealed-tables";
 import { sidebarSectionsOf } from "./sidebar-sections";
 import { laterOf, slackSidebarOf } from "./sidebar-slack";
+import { sidebarThreads } from "./sidebar-threads";
 import { activeAtOf, mentionedIn, unreadOf } from "./sidebar-unread";
 
 export const sidebarRead = (
@@ -49,7 +50,9 @@ export const sidebarRead = (
                 muted: chatMembership.muted,
                 closed: chatMembership.closed,
                 unread: unreadOf(viewer),
-                mentioned: unreadOf(viewer, mentionedIn(targets)),
+                mentioned: sql<number>`case when ${chatMembership.muted}
+                    then ${unreadOf(viewer, mentionedIn(personalTargets(targets)))}
+                    else ${unreadOf(viewer, mentionedIn(targets))} end`,
                 activeAt: activeAtOf(viewer),
               })
               .from(chatMembership)
@@ -91,8 +94,12 @@ export const sidebarRead = (
             ...[...groupMembers.values()].flat(),
           ]);
           const slack = yield* slackSidebarOf(db, sealed, viewer.accountId);
+          const threads = yield* Effect.promise(() =>
+            sidebarThreads(db, viewer, targets)
+          );
           return Option.some<SidebarPage>({
             workspace: workspaceFromRow(workspace),
+            threads,
             slackSidebar: slack.prefs,
             rows: opened.flatMap(({ membership }, index) => {
               const conversation = conversations[index];
