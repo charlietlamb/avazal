@@ -1,4 +1,4 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { SidebarRow, SidebarThreads } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
@@ -26,6 +26,7 @@ export function ChatSidebar({
   rows,
   sections,
   slackSidebar,
+  threads,
   view,
 }: {
   readonly connection: WorkspaceConnection | null;
@@ -36,6 +37,7 @@ export function ChatSidebar({
   readonly rows: readonly SidebarRow[] | null;
   readonly sections: readonly SidebarSection[];
   readonly slackSidebar: SlackSidebarPrefs | null;
+  readonly threads: SidebarThreads;
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
@@ -94,6 +96,7 @@ export function ChatSidebar({
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <ChatSidebarNav
                 rows={rows ?? []}
+                threads={threads}
                 view={view}
                 workspaceId={connection.workspace.id}
               />

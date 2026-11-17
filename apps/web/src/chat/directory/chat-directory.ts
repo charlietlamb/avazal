@@ -1,4 +1,3 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type {
@@ -88,9 +87,6 @@ export const isDirect = (conversation: Conversation) =>
   conversation.kind === "dm" ||
   conversation.kind === "group" ||
   conversation.kind === "self";
-
-export const unreadTotal = (rows: readonly SidebarRow[]) =>
-  rows.reduce((total, row) => total + (row.muted ? 0 : row.mentions), 0);
 
 export const conversationSpeaker = (
   conversation: Conversation,

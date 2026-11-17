@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { isSidebarKey } from "@/chat/data/chat-keys";
 import { INBOX_KEY, inboxQueries } from "@/mail/data/mail-queries";
-import { inboxUnread } from "@/mail/inbox/inbox-unread";
+import { inboxNeedsReply } from "@/mail/inbox/inbox-needs-reply";
 import { chatRailAttention } from "@/tabs/bar/tab-indicator";
 
 export interface BadgeParts {
@@ -20,7 +20,7 @@ const latestNeedsReply = (queryClient: QueryClient) => {
   const latest = inboxQueries(queryClient.getQueryCache())
     .filter((query) => query.state.data !== undefined)
     .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0];
-  return latest === undefined ? null : inboxUnread(latest.state.data);
+  return latest === undefined ? null : inboxNeedsReply(latest.state.data);
 };
 
 const sidebarAttention = (queryClient: QueryClient) => {

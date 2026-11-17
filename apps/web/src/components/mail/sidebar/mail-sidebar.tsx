@@ -27,7 +27,7 @@ import { startAddAccount } from "@/errors/show-error-toast";
 import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 import { useDesktopAttention } from "@/lib/desktop/use-desktop-attention";
 import { useRunCommand } from "@/mail/commands/use-run-command";
-import { inboxUnread } from "@/mail/inbox/inbox-unread";
+import { inboxNeedsReply } from "@/mail/inbox/inbox-needs-reply";
 import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
 import { useChatRailUnread } from "@/tabs/unread/use-chat-rail-unread";
 
@@ -53,7 +53,7 @@ export const MailSidebar = memo(function MailSidebar({
             <RailPlusButton label="Add account" onClick={startAddAccount} />
           }
           provider={CONNECTABLE}
-          unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
+          unread={{ chat: chatUnread, mail: railCount(inboxNeedsReply(page)) }}
         />
         <div className={SIDEBAR_PANEL} data-design="sidebar">
           <SidebarBrand user={user} />

@@ -27,13 +27,13 @@ describe("sameSidebarProps", () => {
     expect(sameSidebarProps(props(page()), props(page()))).toBe(true);
   });
 
-  test("a change to the unread count alone re-renders the rail badge", () => {
+  test("a change to the needs-reply count re-renders the rail badge", () => {
     const before = page();
     const after: InboxPage = {
       ...before,
-      unreadCounts: {
-        ...before.unreadCounts,
-        needs_reply: before.unreadCounts.needs_reply + 1,
+      counts: {
+        ...before.counts,
+        needs_reply: before.counts.needs_reply + 1,
       },
     };
     expect(sameSidebarProps(props(before), props(after))).toBe(false);
