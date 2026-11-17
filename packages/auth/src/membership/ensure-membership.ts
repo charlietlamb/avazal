@@ -1,5 +1,6 @@
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
-import { Effect, Either } from "effect";
+import { Effect, Runtime } from "effect";
+import { runUnwrapped } from "../run-unwrapped";
 import {
   autoJoinOrganizationId,
   type Db,
@@ -43,11 +44,12 @@ const SLUG_SUFFIX_LENGTH = 6;
 const LOCK_HOLDERS = Effect.unsafeMakeSemaphore(3);
 
 const withLockSlot = <A>(work: () => Promise<A>): Promise<A> =>
-  Effect.runPromise(
+  runUnwrapped(
     LOCK_HOLDERS.withPermits(1)(
-      Effect.either(Effect.tryPromise({ try: work, catch: (cause) => cause }))
-    )
-  ).then(Either.getOrThrowWith((cause) => cause));
+      Effect.tryPromise({ try: work, catch: (cause) => cause })
+    ),
+    Runtime.defaultRuntime
+  );
 
 const settleMembership = async (
   tx: Reader,

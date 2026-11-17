@@ -34,16 +34,14 @@ export const makeDevSignIn = Effect.gen(function* () {
 
   return (request: Request) =>
     Runtime.runPromise(runtime)(
-      Effect.tryPromise(() =>
-        auth.$context.then((context) =>
-          signIn({
-            method: "POST",
-            request,
-            headers: request.headers,
-            asResponse: true,
-            context: { ...context },
-          })
-        )
+      Effect.tryPromise(async () =>
+        signIn({
+          method: "POST",
+          request,
+          headers: request.headers,
+          asResponse: true,
+          context: { ...(await auth.$context) },
+        })
       ).pipe(
         Effect.catchAllCause((cause) =>
           Effect.logError("dev sign-in failed", cause).pipe(

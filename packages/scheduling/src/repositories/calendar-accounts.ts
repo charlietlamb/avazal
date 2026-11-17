@@ -74,8 +74,7 @@ export const readPrimaryCalendarId = (db: Db, accountId: string) =>
         eq(calendarCalendar.primary, true)
       )
     )
-    .limit(1)
-    .then(([primary]) => primary?.googleId);
+    .limit(1);
 
 export const hasSyncedEvent = (db: Db, accountId: string, googleId: string) =>
   db
@@ -87,5 +86,4 @@ export const hasSyncedEvent = (db: Db, accountId: string, googleId: string) =>
         eq(calendarEvent.googleId, googleId)
       )
     )
-    .limit(1)
-    .then((rows) => rows.length > 0);
+    .limit(1);

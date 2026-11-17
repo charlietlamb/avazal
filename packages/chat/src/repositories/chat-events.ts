@@ -20,7 +20,7 @@ import type { Tx } from "./db/tx";
 export const CHAT_EVENTS_CHANNEL = "chat_events";
 
 const encodeNotice = Schema.encodeSync(ChatEventsNotice);
-const PAGE = 500;
+export const EVENT_PAGE = 500;
 
 const encodeEvent = Schema.encodeSync(ChatFeedEvent);
 const decodeEvent = Schema.decodeSync(ChatFeedEvent);
@@ -179,7 +179,7 @@ export const ChatEventsLive = Layer.effect(
               )
             )
             .orderBy(asc(chatEvent.seq))
-            .limit(PAGE)
+            .limit(EVENT_PAGE)
         );
         return Option.some(
           rows.map(

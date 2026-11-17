@@ -23,17 +23,24 @@ const memberColumns = {
   role: member.role,
 };
 
-const firstMember = (db: Reader, userId: string) =>
-  db
+const firstMember = async (
+  db: Reader,
+  userId: string
+): Promise<MemberRow | undefined> => {
+  const [row] = await db
     .select(memberColumns)
     .from(member)
     .where(eq(member.userId, userId))
     .orderBy(asc(member.createdAt))
-    .limit(1)
-    .then(([row]): MemberRow | undefined => row);
+    .limit(1);
+  return row;
+};
 
-const lastActiveMember = (db: Reader, userId: string) =>
-  db
+const lastActiveMember = async (
+  db: Reader,
+  userId: string
+): Promise<MemberRow | undefined> => {
+  const [row] = await db
     .select(memberColumns)
     .from(session)
     .innerJoin(
@@ -45,69 +52,75 @@ const lastActiveMember = (db: Reader, userId: string) =>
     )
     .where(eq(session.userId, userId))
     .orderBy(desc(session.updatedAt))
-    .limit(1)
-    .then(([row]): MemberRow | undefined => row);
+    .limit(1);
+  return row;
+};
 
-export const autoJoinOrganizationId = (
+export const autoJoinOrganizationId = async (
   db: Reader,
   userId: string,
   domain: string | null
-) =>
-  domain
-    ? db
-        .select({ id: organization.id })
-        .from(organization)
-        .leftJoin(
-          memberDeparture,
-          and(
-            eq(memberDeparture.organizationId, organization.id),
-            eq(memberDeparture.userId, userId)
-          )
-        )
-        .where(
-          and(
-            eq(organization.autoJoinDomain, domain),
-            isNull(memberDeparture.userId)
-          )
-        )
-        .then(([row]) => row?.id)
-    : Promise.resolve(undefined);
+) => {
+  if (!domain) {
+    return;
+  }
+  const [row] = await db
+    .select({ id: organization.id })
+    .from(organization)
+    .leftJoin(
+      memberDeparture,
+      and(
+        eq(memberDeparture.organizationId, organization.id),
+        eq(memberDeparture.userId, userId)
+      )
+    )
+    .where(
+      and(
+        eq(organization.autoJoinDomain, domain),
+        isNull(memberDeparture.userId)
+      )
+    );
+  return row?.id;
+};
 
-export const findUser = (db: Reader, userId: string) =>
-  db
+export const findUser = async (db: Reader, userId: string) => {
+  const [row] = await db
     .select({
       email: user.email,
       emailVerified: user.emailVerified,
       name: user.name,
     })
     .from(user)
-    .where(eq(user.id, userId))
-    .then(([row]) => row);
+    .where(eq(user.id, userId));
+  return row;
+};
 
-export const findMember = (
+export const findMember = async (
   db: Reader,
   userId: string,
   organizationId: string
-) =>
-  db
+): Promise<MemberRow | undefined> => {
+  const [row] = await db
     .select(memberColumns)
     .from(member)
     .where(
       and(eq(member.userId, userId), eq(member.organizationId, organizationId))
     )
-    .limit(1)
-    .then(([row]): MemberRow | undefined => row);
+    .limit(1);
+  return row;
+};
 
 export const existingMember = async (db: Reader, userId: string) =>
   (await lastActiveMember(db, userId)) ?? (await firstMember(db, userId));
 
-export const sessionOrganizationId = (
+export const sessionOrganizationId = async (
   db: Reader,
   token: string,
   userId: string
-) =>
-  db
+) => {
+  const [row] = await db
     .select({ organizationId: session.activeOrganizationId })
     .from(session)
-    .where(and(eq(session.token, token), eq(session.userId, userId)))
-    .then(([row]) => row?.organizationId);
+    .where(and(eq(session.token, token), eq(session.userId, userId)));
+  return row?.organizationId;
+};
