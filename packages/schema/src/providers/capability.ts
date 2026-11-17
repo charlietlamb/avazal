@@ -6,12 +6,26 @@ export type Capability = typeof Capability.Type;
 
 const IDENTITY_SCOPES = ["openid", "email", "profile"] as const;
 
+const GOOGLE_SCOPE = "https://www.googleapis.com/auth";
+const CALENDAR_READONLY = `${GOOGLE_SCOPE}/calendar.readonly`;
+
 const CAPABILITY_SCOPES: Record<Capability, readonly string[]> = {
-  mail: ["https://www.googleapis.com/auth/gmail.modify"],
+  mail: [`${GOOGLE_SCOPE}/gmail.modify`],
   calendar: [
-    "https://www.googleapis.com/auth/calendar.events",
-    "https://www.googleapis.com/auth/calendar.readonly",
+    `${GOOGLE_SCOPE}/calendar.events`,
+    `${GOOGLE_SCOPE}/calendar.calendarlist.readonly`,
+    `${GOOGLE_SCOPE}/calendar.events.freebusy`,
   ],
+};
+
+const LEGACY_COVER: Readonly<Record<string, string>> = {
+  [`${GOOGLE_SCOPE}/calendar.calendarlist.readonly`]: CALENDAR_READONLY,
+  [`${GOOGLE_SCOPE}/calendar.events.freebusy`]: CALENDAR_READONLY,
+};
+
+const holds = (granted: ReadonlySet<string>, required: string): boolean => {
+  const legacy = LEGACY_COVER[required];
+  return granted.has(required) || (legacy !== undefined && granted.has(legacy));
 };
 
 export const scopesFor = (
@@ -32,7 +46,7 @@ export const grantState = (
 ): GrantState => {
   const granted = scopeSet(scope);
   const needed = CAPABILITY_SCOPES[capability];
-  const held = needed.filter((required) => granted.has(required)).length;
+  const held = needed.filter((required) => holds(granted, required)).length;
   if (held === needed.length) {
     return "granted";
   }
