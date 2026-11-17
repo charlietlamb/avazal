@@ -36,12 +36,17 @@ export const auditedAdapter =
         use(drizzleAdapter(transaction, { provider: "pg", schema })(options))
       );
 
-    return {
+    const adapter: Adapter = {
       ...base,
+      /* Keep Drizzle's transaction:false semantics without bypassing attribution. */
+      transaction: (use) => use(adapter),
       create: (input) => mutate((adapter) => adapter.create(input)),
       update: (input) => mutate((adapter) => adapter.update(input)),
       updateMany: (input) => mutate((adapter) => adapter.updateMany(input)),
       delete: (input) => mutate((adapter) => adapter.delete(input)),
       deleteMany: (input) => mutate((adapter) => adapter.deleteMany(input)),
+      consumeOne: (input) => mutate((adapter) => adapter.consumeOne(input)),
+      incrementOne: (input) => mutate((adapter) => adapter.incrementOne(input)),
     };
+    return adapter;
   };
