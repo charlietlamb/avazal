@@ -1,12 +1,12 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Schema, Stream } from "effect";
 import type { Framed, Harness, HarnessClient } from "../harness";
+import { vendorSetting } from "../harness-config";
 import { harnessError, unlessHidden } from "../harness-error";
 import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
 import { CursorAgent, CursorRun, cursorDecoder } from "./cursor-events";
 
-const BASE_URL = "https://api.cursor.com/v1";
 const SILENCE = "90 seconds";
 
 const CursorMe = Schema.Struct({
@@ -172,13 +172,17 @@ const cursorClient = (api: VendorHttp): HarnessClient => {
 export const cursor: Harness = {
   id: "cursor",
   connect: (key) =>
-    Effect.map(HttpClient.HttpClient, (http) =>
-      cursorClient(
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient;
+      return cursorClient(
         vendorHttp(http, {
           vendor: "Cursor",
-          baseUrl: BASE_URL,
+          baseUrl: yield* vendorSetting(
+            "CURSOR_API_URL",
+            "https://api.cursor.com/v1"
+          ),
           headers: { authorization: `Bearer ${Redacted.value(key)}` },
         })
-      )
-    ),
+      );
+    }),
 };

@@ -58,16 +58,18 @@ const mentionsBy = (db: Db, viewer: Viewer, now: Date, since: Date) =>
         gt(chatMention.sentAt, since)
       )
     )
-    .groupBy(chatMention.target)
-    .then((rows) =>
-      rows
-        .filter(({ target }) => !isBroadcast(target))
-        .map(
-          ({ target, score }): Interaction => ({
-            key: target.startsWith("group:") ? target : `member:${target}`,
-            score: score * WEIGHT.mentioned,
-          })
-        )
+    .groupBy(chatMention.target);
+
+const mentionInteractions = (
+  rows: readonly { readonly target: string; readonly score: number }[]
+) =>
+  rows
+    .filter(({ target }) => !isBroadcast(target))
+    .map(
+      ({ target, score }): Interaction => ({
+        key: target.startsWith("group:") ? target : `member:${target}`,
+        score: score * WEIGHT.mentioned,
+      })
     );
 
 const mentionsOf = (db: Db, viewer: Viewer, now: Date, since: Date) =>
@@ -89,14 +91,16 @@ const mentionsOf = (db: Db, viewer: Viewer, now: Date, since: Date) =>
         gt(chatMention.sentAt, since)
       )
     )
-    .groupBy(chatMessage.authorExternalId)
-    .then((rows) =>
-      rows.flatMap(({ author, score }): Interaction[] =>
-        author === null
-          ? []
-          : [{ key: `member:${author}`, score: score * WEIGHT.heardFrom }]
-      )
-    );
+    .groupBy(chatMessage.authorExternalId);
+
+const heardInteractions = (
+  rows: readonly { readonly author: string | null; readonly score: number }[]
+) =>
+  rows.flatMap(({ author, score }): Interaction[] =>
+    author === null
+      ? []
+      : [{ key: `member:${author}`, score: score * WEIGHT.heardFrom }]
+  );
 
 const conversationKey = (
   row: {
@@ -155,16 +159,25 @@ const messagesIn = (db: Db, viewer: Viewer, now: Date, since: Date) =>
       chatConversation.externalId,
       chatConversation.kind,
       chatConversation.dmMemberExternalId
-    )
-    .then((rows) =>
-      rows.flatMap((row): Interaction[] => {
-        const key = conversationKey(row, viewer.memberId);
-        const mine = row.author === viewer.memberId;
-        return key === null
-          ? []
-          : [{ key, score: row.score * conversationWeight(row.kind, mine) }];
-      })
     );
+
+const conversationInteractions = (
+  rows: readonly (Parameters<typeof conversationKey>[0] & {
+    readonly score: number;
+  })[],
+  me: string
+) =>
+  rows.flatMap((row): Interaction[] => {
+    const key = conversationKey(row, me);
+    return key === null
+      ? []
+      : [
+          {
+            key,
+            score: row.score * conversationWeight(row.kind, row.author === me),
+          },
+        ];
+  });
 
 const ranked = (interactions: readonly Interaction[]): readonly Affinity[] =>
   [
@@ -207,14 +220,20 @@ export const ChatAffinityLive = Layer.effect(
           }
           const now = new Date(yield* Clock.currentTimeMillis);
           const since = new Date(now.getTime() - WINDOW_DAYS * DAY);
-          const interactions = yield* Effect.promise(() =>
+          const [by, of, messages] = yield* Effect.promise(() =>
             Promise.all([
               mentionsBy(db, viewer, now, since),
               mentionsOf(db, viewer, now, since),
               messagesIn(db, viewer, now, since),
             ])
           );
-          return Option.some(ranked(interactions.flat()));
+          return Option.some(
+            ranked([
+              ...mentionInteractions(by),
+              ...heardInteractions(of),
+              ...conversationInteractions(messages, viewer.memberId),
+            ])
+          );
         }).pipe(
           Effect.withSpan("ChatAffinity.of"),
           Effect.annotateLogs({ workspaceId })

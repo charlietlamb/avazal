@@ -2,6 +2,7 @@ import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Redacted, Schema, Stream } from "effect";
 import type { Harness, HarnessClient } from "../harness";
+import { vendorSetting } from "../harness-config";
 import {
   type HarnessError,
   harnessError,
@@ -17,10 +18,8 @@ import {
   isSettled,
 } from "./claude-events";
 
-const BASE_URL = "https://api.anthropic.com/v1";
 const SILENCE = "90 seconds";
 const AGENT_NAME = "Avazal";
-const AGENT_MODEL = "claude-sonnet-5-5";
 const AGENT_SYSTEM =
   "You are a coding agent started from Avazal on behalf of a teammate. Work in the sandbox and keep replies short and concrete.";
 
@@ -195,7 +194,7 @@ const claudeClient = (
     ),
 });
 
-const ensureAgent = (api: VendorHttp) =>
+const ensureAgent = (api: VendorHttp, model: string) =>
   api
     .json(
       HttpClientRequest.get("/agents").pipe(
@@ -215,7 +214,7 @@ const ensureAgent = (api: VendorHttp) =>
                   HttpClientRequest.post("/agents").pipe(
                     HttpClientRequest.bodyUnsafeJson({
                       name: AGENT_NAME,
-                      model: AGENT_MODEL,
+                      model,
                       system: AGENT_SYSTEM,
                       tools: [{ type: "agent_toolset_20260401" }],
                     })
@@ -232,15 +231,19 @@ export const claude: Harness = {
   id: "claude",
   connect: (key) =>
     Effect.gen(function* () {
+      const model = yield* vendorSetting("AGENT_MODEL", "claude-sonnet-5-5");
       const api = vendorHttp(yield* HttpClient.HttpClient, {
         vendor: "Claude",
-        baseUrl: BASE_URL,
+        baseUrl: yield* vendorSetting(
+          "ANTHROPIC_API_URL",
+          "https://api.anthropic.com/v1"
+        ),
         headers: {
           "x-api-key": Redacted.value(key),
           "anthropic-version": "2026-10-21",
           "anthropic-beta": "managed-agents-2026-04-01",
         },
       });
-      return claudeClient(api, yield* Effect.cached(ensureAgent(api)));
+      return claudeClient(api, yield* Effect.cached(ensureAgent(api, model)));
     }),
 };

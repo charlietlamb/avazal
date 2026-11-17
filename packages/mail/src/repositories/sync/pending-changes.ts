@@ -1,7 +1,10 @@
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailPendingChange } from "@avazal/db/schema";
 import { ThreadAction } from "@avazal/schema/mail/ai";
-import type { MailAccountId } from "@avazal/schema/mail/events";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail/events";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { withPendingActions } from "../../domain/thread-actions";
@@ -33,26 +36,25 @@ const pendingColumns = {
   threadId: mailMessage.threadId,
 };
 
-const unpushedChanges = (
-  db: Db,
-  accountId: MailAccountId,
-  limit: number
-): Promise<readonly PendingChange[]> =>
-  db
-    .select(pendingColumns)
-    .from(mailPendingChange)
-    .innerJoin(mailMessage, eq(mailMessage.id, mailPendingChange.messageId))
-    .where(
-      and(
-        eq(mailPendingChange.accountId, accountId),
-        isNull(mailPendingChange.pushedAt)
+const unpushedChanges = (db: Db, accountId: MailAccountId, limit: number) =>
+  Effect.promise(() =>
+    db
+      .select(pendingColumns)
+      .from(mailPendingChange)
+      .innerJoin(mailMessage, eq(mailMessage.id, mailPendingChange.messageId))
+      .where(
+        and(
+          eq(mailPendingChange.accountId, accountId),
+          isNull(mailPendingChange.pushedAt)
+        )
       )
-    )
-    .orderBy(asc(mailPendingChange.requestedAt))
-    .limit(limit)
-    .then((rows) =>
+      .orderBy(asc(mailPendingChange.requestedAt))
+      .limit(limit)
+  ).pipe(
+    Effect.map((rows): readonly PendingChange[] =>
       rows.map((row) => ({ ...row, action: decodeAction(row.action) }))
-    );
+    )
+  );
 
 const sameRequest = (changes: readonly PendingChange[]) =>
   sql`(${mailPendingChange.messageId}, ${mailPendingChange.field}, ${mailPendingChange.requestedAt}) IN (${sql.join(
@@ -110,16 +112,19 @@ const dropChanges = async (
 };
 
 const accountsWithUnpushed = (db: Db, requestedBefore: Date) =>
-  db
-    .selectDistinct({ accountId: mailPendingChange.accountId })
-    .from(mailPendingChange)
-    .where(
-      and(
-        isNull(mailPendingChange.pushedAt),
-        lt(mailPendingChange.requestedAt, requestedBefore)
+  Effect.promise(() =>
+    db
+      .selectDistinct({ accountId: mailPendingChange.accountId })
+      .from(mailPendingChange)
+      .where(
+        and(
+          isNull(mailPendingChange.pushedAt),
+          lt(mailPendingChange.requestedAt, requestedBefore)
+        )
       )
-    )
-    .then((rows) => rows.map((row) => row.accountId as MailAccountId));
+  ).pipe(
+    Effect.map((rows) => rows.map((row) => toMailAccountId(row.accountId)))
+  );
 
 const prunePushed = (db: Db, pushedBefore: Date) =>
   db
@@ -189,7 +194,7 @@ export const makePendingChanges = Effect.gen(function* () {
         Effect.annotateLogs({ threadId, action })
       ),
     unpushedChanges: (accountId, limit) =>
-      Effect.promise(() => unpushedChanges(db, accountId, limit)).pipe(
+      unpushedChanges(db, accountId, limit).pipe(
         Effect.withSpan("MailStore.unpushedChanges"),
         Effect.annotateLogs({ accountId })
       ),
@@ -204,7 +209,7 @@ export const makePendingChanges = Effect.gen(function* () {
         Effect.annotateLogs({ changes: changes.length })
       ),
     accountsWithUnpushed: (requestedBefore) =>
-      Effect.promise(() => accountsWithUnpushed(db, requestedBefore)).pipe(
+      accountsWithUnpushed(db, requestedBefore).pipe(
         Effect.withSpan("MailStore.accountsWithUnpushed")
       ),
     prunePushed: (pushedBefore) =>

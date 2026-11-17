@@ -25,7 +25,7 @@ import {
   type StoredMessage,
   threadMessages,
 } from "../facts/message-facts";
-import { heldSend, liveSend } from "../outbox/live-send";
+import { decodeLiveSend, heldSend, liveSend } from "../outbox/live-send";
 import { readSettings } from "../settings/member-settings";
 import { draftForThread, type StoredDraft } from "./draft-rows";
 
@@ -77,8 +77,7 @@ const latestTab = (db: Db, messageId: string) =>
   db
     .select({ tab: mailClassification.tab })
     .from(mailClassification)
-    .where(eq(mailClassification.messageId, messageId))
-    .then(([row]) => (row === undefined ? null : decodeTab(row.tab)));
+    .where(eq(mailClassification.messageId, messageId));
 
 const threadRow = (db: Db, scope: ThreadScope) =>
   db
@@ -145,7 +144,9 @@ const loadContext = (
       settings,
       messages,
       latestInboundTab: inbound
-        ? yield* Effect.promise(() => latestTab(db, inbound.id))
+        ? yield* Effect.promise(() => latestTab(db, inbound.id)).pipe(
+            Effect.map(([row]) => (row ? decodeTab(row.tab) : null))
+          )
         : null,
       contactThreads: inbound
         ? yield* knownContactThreads(
@@ -160,7 +161,9 @@ const loadContext = (
         : 0,
       draft,
       sending: draft
-        ? yield* Effect.promise(() => liveSend(db, "draft", draft.id))
+        ? yield* Effect.promise(() => liveSend(db, "draft", draft.id)).pipe(
+            Effect.map(([row]) => (row ? decodeLiveSend(row) : undefined))
+          )
         : undefined,
       held: draft ? yield* heldSend(db, sealed, "draft", draft.id) : null,
     };
