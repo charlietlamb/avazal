@@ -1,5 +1,6 @@
 import { ZERO_WIDTH_SPACE } from "@/chat/composer/editor/chars";
 import { enclosing, type Formats } from "@/chat/composer/editor/editor-dom";
+import { expandListIndents } from "@/chat/composer/editor/editor-list-indent";
 import type { BlockKind } from "@/chat/composer/rich-text/markup";
 
 export type FormatCommand =
@@ -117,6 +118,7 @@ export const runFormat = (
     return;
   }
   if (command === "indent" || command === "outdent") {
+    expandListIndents(root, selection);
     exec(doc, command);
     return;
   }
