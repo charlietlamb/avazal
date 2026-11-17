@@ -116,7 +116,7 @@ Ordered by what an auditor would flag first and what's cheapest to fix. "Code" i
 **Next (High)**
 5. **Code:** add an append-only `audit_event` table and writes for auth, keys, roles, members, connections and sends, with an `audit:read`-gated reader.
 6. **Code:** add error tracking and alerts (5xx rate, auth failures, DLQ depth), and create the KMS CloudTrail alarms in `infra/server.sh`.
-7. **Code:** add MFA (TOTP, required for owners and admins), explicit session lifetime and cookie settings, and a DB-backed rate limit on sign-in, magic link and sign-up.
+7. **Code:** add MFA (TOTP, required for everyone), explicit session lifetime and cookie settings, and a DB-backed rate limit on sign-in, magic link and sign-up.
 8. **Code:** enforce the existing permissions (`agent:manage`, `connection:*`, `audit:read`), revoke sessions and retry failed Slack/Gmail revokes on member removal, and default agent keys to 90 days.
 9. **Code:** fail startup in production when `NODE_ENV`, `BETTER_AUTH_URL` or `AUTH_TRUSTED_ORIGINS` are unset.
 10. **Code:** build account and org deletion, plus a purge job for rows and S3.
