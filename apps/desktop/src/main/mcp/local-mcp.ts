@@ -185,8 +185,8 @@ export const makeLocalMcp = (options: LocalMcpOptions) => {
   };
 
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
-    const { host, origin } = request.headers;
-    if (!admits({ host, origin }, options.port)) {
+    const { host, origin, "sec-fetch-site": fetchSite } = request.headers;
+    if (!admits({ host, origin, fetchSite }, options.port)) {
       refuse(response, 403, "Only local programs can use this server.");
       return;
     }
