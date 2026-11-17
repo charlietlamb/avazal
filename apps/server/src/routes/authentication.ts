@@ -9,6 +9,7 @@ import {
 } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
+import { authorizeRoute } from "../http/required-permissions";
 import { DelegatedMember } from "../public/delegated-member";
 
 const decodeUserId = Schema.decodeUnknownOption(UserId);
@@ -23,6 +24,7 @@ export const AuthenticationLive = Layer.effect(
     return Effect.gen(function* () {
       const delegated = yield* Effect.serviceOption(DelegatedMember);
       if (Option.isSome(delegated)) {
+        yield* authorizeRoute(delegated.value.role);
         return delegated.value;
       }
       const request = yield* HttpServerRequest.HttpServerRequest;
@@ -44,6 +46,7 @@ export const AuthenticationLive = Layer.effect(
         return yield* new NoOrganization();
       }
       const member = resolved.value;
+      yield* authorizeRoute(member.role);
       if (Option.getOrUndefined(active) !== member.organizationId) {
         yield* Effect.promise(() =>
           auth.api.setActiveOrganization({

@@ -17,7 +17,6 @@ import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { found, notFound } from "../../http/api-errors";
-import { requirePermission } from "../../http/permit";
 
 export const ChatWorkspacesApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -45,12 +44,6 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
 
       const ownWorkspace = (workspaceId: ChatWorkspaceId) =>
         ownConnection((connection) => connection.workspace.id === workspaceId);
-
-      const manageImport = (workspaceId: ChatWorkspaceId) =>
-        Effect.zipRight(
-          requirePermission({ chatImport: ["manage"] }),
-          ownWorkspace(workspaceId)
-        );
 
       const unlink = (link: AuthLink) =>
         Effect.gen(function* () {
@@ -103,7 +96,7 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
           )
         )
         .handle("importSettings", ({ path }) =>
-          manageImport(path.workspaceId).pipe(
+          ownWorkspace(path.workspaceId).pipe(
             Effect.flatMap((connection) =>
               found(
                 importStore.settings(path.workspaceId, connection.account.id)
@@ -114,7 +107,7 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
           )
         )
         .handle("setImportMode", ({ path, payload }) =>
-          manageImport(path.workspaceId).pipe(
+          ownWorkspace(path.workspaceId).pipe(
             Effect.zipRight(
               importSettings.setMode(path.workspaceId, payload.mode)
             ),
@@ -124,7 +117,7 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
           )
         )
         .handle("setChannelImport", ({ path, payload }) =>
-          manageImport(path.workspaceId).pipe(
+          ownWorkspace(path.workspaceId).pipe(
             Effect.flatMap((connection) =>
               importSettings.setChannel(
                 path.workspaceId,

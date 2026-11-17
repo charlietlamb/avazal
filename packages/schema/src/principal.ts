@@ -59,6 +59,7 @@ export class Authentication extends HttpApiMiddleware.Tag<Authentication>()(
   {
     failure: Schema.Union(
       HttpApiError.Unauthorized,
+      HttpApiError.Forbidden,
       NoOrganization,
       AccessPending
     ),

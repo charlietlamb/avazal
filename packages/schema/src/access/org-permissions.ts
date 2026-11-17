@@ -7,7 +7,7 @@ import {
   defaultStatements,
   memberAc,
 } from "better-auth/plugins/organization/access";
-import { Schema } from "effect";
+import { Context, Schema } from "effect";
 
 export const OrganizationRole = Schema.Literal("owner", "admin", "member");
 export type OrganizationRole = typeof OrganizationRole.Type;
@@ -24,6 +24,15 @@ export const statements = {
 
 export const ac = createAccessControl(statements);
 export type OrgPermission = RoleAuthorizeRequest<typeof statements>;
+
+export class RequiredPermission extends Context.Tag(
+  "@avazal/schema/RequiredPermission"
+)<RequiredPermission, OrgPermission>() {}
+
+export class AnyMember extends Context.Tag("@avazal/schema/AnyMember")<
+  AnyMember,
+  true
+>() {}
 
 export const roles = {
   member: ac.newRole({ ...memberAc.statements, share: ["shareOrgWide"] }),

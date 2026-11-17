@@ -1,5 +1,6 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { RequiredPermission } from "./access/org-permissions";
 import { Authentication } from "./principal";
 
 export const UsageFeature = Schema.Literal(
@@ -36,6 +37,7 @@ export type BillingAccount = typeof BillingAccount.Type;
 export class BillingApi extends HttpApiGroup.make("billing")
   .add(
     HttpApiEndpoint.get("account", "/v1/billing")
+      .annotate(RequiredPermission, { billing: ["read"] })
       .addSuccess(BillingAccount)
       .addError(HttpApiError.ServiceUnavailable)
       .addError(HttpApiError.Forbidden)

@@ -5,6 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { RequiredPermission } from "../../access/org-permissions";
 import { Authentication } from "../../principal";
 import { ChatAccount, HistoryDays, Workspace } from "../chat";
 import {
@@ -59,6 +60,7 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
       "reimport",
       "/v1/chat/workspaces/:workspaceId/reimport"
     )
+      .annotate(RequiredPermission, { chatImport: ["manage"] })
       .setPath(WorkspacePath)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
@@ -78,6 +80,7 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
       "importSettings",
       "/v1/chat/workspaces/:workspaceId/import"
     )
+      .annotate(RequiredPermission, { chatImport: ["manage"] })
       .setPath(WorkspacePath)
       .addSuccess(ImportSettings)
       .addError(HttpApiError.NotFound)
@@ -88,6 +91,7 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
       "setImportMode",
       "/v1/chat/workspaces/:workspaceId/import"
     )
+      .annotate(RequiredPermission, { chatImport: ["manage"] })
       .setPath(WorkspacePath)
       .setPayload(SetImportMode)
       .addSuccess(HttpApiSchema.NoContent)
@@ -99,6 +103,7 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
       "setChannelImport",
       "/v1/chat/workspaces/:workspaceId/import/:conversationId"
     )
+      .annotate(RequiredPermission, { chatImport: ["manage"] })
       .setPath(
         Schema.Struct({
           workspaceId: ChatWorkspaceId,

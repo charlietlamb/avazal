@@ -5,7 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { OrganizationRole } from "./access/org-permissions";
+import { OrganizationRole, RequiredPermission } from "./access/org-permissions";
 import { Authentication } from "./principal";
 
 export const OrganizationSettings = Schema.Struct({
@@ -47,6 +47,7 @@ export class OrganizationApi extends HttpApiGroup.make("organization")
   )
   .add(
     HttpApiEndpoint.put("autoJoin", "/v1/org/settings/auto-join")
+      .annotate(RequiredPermission, { organization: ["update"] })
       .setPayload(AutoJoinRequest)
       .addSuccess(OrganizationSettings)
       .addError(HttpApiError.Forbidden)
@@ -55,6 +56,7 @@ export class OrganizationApi extends HttpApiGroup.make("organization")
   )
   .add(
     HttpApiEndpoint.post("refreshBrand", "/v1/org/brand/refresh")
+      .annotate(RequiredPermission, { organization: ["update"] })
       .addSuccess(RefreshedBrand)
       .addError(HttpApiError.Forbidden)
       .addError(DomainIneligible)

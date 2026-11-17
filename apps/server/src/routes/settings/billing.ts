@@ -1,8 +1,8 @@
 import { Billing } from "@avazal/billing/ports/billing";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
-import { requirePermission } from "../../http/permit";
 
 export const BillingApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -13,7 +13,7 @@ export const BillingApiLive = HttpApiBuilder.group(
 
       return handlers
         .handle("account", () =>
-          requirePermission({ billing: ["read"] }).pipe(
+          CurrentMember.pipe(
             Effect.flatMap((member) =>
               billing.account({ id: member.organizationId })
             ),
