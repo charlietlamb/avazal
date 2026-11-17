@@ -115,7 +115,7 @@ export function OrganizationSection() {
       />
       {canDeleteWorkspace(settings.data?.role) && organization.data ? (
         <DeleteWorkspaceSection
-          key={organization.data.id}
+          key={`delete-${organization.data.id}`}
           name={organization.data.name}
         />
       ) : null}

@@ -130,6 +130,12 @@ test("non-owners cannot see workspace deletion", async ({ page }) => {
 test("successful workspace removal returns to the existing home flow", async ({
   page,
 }) => {
+  const keyWarnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("same key")) {
+      keyWarnings.push(message.text());
+    }
+  });
   const identity = await (
     await page.request.get("/api/auth/get-session")
   ).json();
@@ -148,6 +154,8 @@ test("successful workspace removal returns to the existing home flow", async ({
   );
   await page.goto("/settings/organization");
   await expect(page.getByLabel("Name")).toHaveValue("Disposable workspace");
+  await expect(page.locator("#organization-form")).toHaveCount(1);
+  expect(keyWarnings).toEqual([]);
   await page
     .getByRole("button", { name: "Delete workspace", exact: true })
     .click();
