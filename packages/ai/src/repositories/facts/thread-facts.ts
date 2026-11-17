@@ -66,9 +66,8 @@ interface StoredThreadRow {
 const labelsOf = (alias: string) => sql.raw(`${alias}.provider_labels`);
 
 const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
-  db
-    .execute<StoredThreadRow & Record<string, unknown>>(
-      sql`
+  db.execute<StoredThreadRow & Record<string, unknown>>(
+    sql`
       SELECT t.id, t.account_id AS "accountId",
         t.provider_thread_id AS "providerThreadId", t.subject, t.snippet,
         t.last_message_at, t.message_count, t.has_unread AS unread,
@@ -96,8 +95,7 @@ const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
       LEFT JOIN mail_drafts d ON d.thread_id = t.id
       WHERE ${scope}
       ORDER BY t.last_message_at DESC, t.id`
-    )
-    .then((result) => result.rows);
+  );
 
 const addressesSomeoneElse = (
   latest: { readonly ccAddress: string; readonly toAddress: string },
@@ -149,7 +147,7 @@ const draftFacts = (
 const byThread = <R extends { readonly threadId: string }>(rows: R[]) =>
   new Map(rows.map((row) => [row.threadId, row]));
 
-type StoredThreadRows = Awaited<ReturnType<typeof storedThreads>>;
+type StoredThreadRows = Awaited<ReturnType<typeof storedThreads>>["rows"];
 
 const openThreads = (
   sealed: SealedTablesShape,
@@ -237,7 +235,7 @@ const threadFacts = (
   sortSince: Date
 ): Effect.Effect<readonly ThreadFactsRow[]> =>
   Effect.promise(() => storedThreads(db, scope, sortSince)).pipe(
-    Effect.flatMap((rows) => openThreads(sealed, rows))
+    Effect.flatMap(({ rows }) => openThreads(sealed, rows))
   );
 
 export const inboxThreadFacts = (

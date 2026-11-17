@@ -21,12 +21,12 @@ import {
 } from "effect";
 import { importPKCS8, SignJWT } from "jose";
 import { decodeGmailNotification } from "../adapters/gmail-notification";
+import { INTERVALS } from "./intervals";
 import { keepRunning } from "./keep-running";
 
 const PUBSUB_SCOPE = "https://www.googleapis.com/auth/pubsub";
 const TOKEN_MARGIN_MS = 60_000;
 const PULL_BATCH = 10;
-const RETRY_DELAY = "5 seconds";
 
 const ServiceAccount = Schema.parseJson(
   Schema.Struct({
@@ -53,29 +53,27 @@ const PullResponse = Schema.Struct({
   ),
 });
 
-interface GmailPullConfigShape {
-  readonly apiUrl: string;
-  readonly credentials: Redacted.Redacted<string>;
-  readonly subscription: string;
-}
+const gmailPullConfig = Config.all({
+  subscription: optionalString("GMAIL_PULL_SUBSCRIPTION"),
+  credentials: optionalRedacted("GMAIL_PULL_CREDENTIALS"),
+  apiUrl: Config.string("PUBSUB_API_URL").pipe(
+    Config.withDefault("https://pubsub.googleapis.com")
+  ),
+}).pipe(
+  Config.map(({ apiUrl, ...required }) =>
+    Option.map(Option.all(required), (found) => ({ ...found, apiUrl }))
+  )
+);
+
+type GmailPullConfigShape = Config.Config.Success<typeof gmailPullConfig>;
 
 export class GmailPullConfig extends Context.Tag(
   "@avazal/server/GmailPullConfig"
-)<GmailPullConfig, Option.Option<GmailPullConfigShape>>() {}
+)<GmailPullConfig, GmailPullConfigShape>() {}
 
 export const GmailPullConfigLive = Layer.effect(
   GmailPullConfig,
-  Config.all({
-    subscription: optionalString("GMAIL_PULL_SUBSCRIPTION"),
-    credentials: optionalRedacted("GMAIL_PULL_CREDENTIALS"),
-    apiUrl: Config.string("PUBSUB_API_URL").pipe(
-      Config.withDefault("https://pubsub.googleapis.com")
-    ),
-  }).pipe(
-    Config.map(({ apiUrl, ...required }) =>
-      Option.map(Option.all(required), (found) => ({ ...found, apiUrl }))
-    )
-  )
+  gmailPullConfig
 );
 
 const tokenSource = (credentials: Redacted.Redacted<string>) =>
@@ -127,7 +125,7 @@ const tokenSource = (credentials: Redacted.Redacted<string>) =>
     });
   });
 
-const pullLoop = (config: GmailPullConfigShape) =>
+const pullLoop = (config: Option.Option.Value<GmailPullConfigShape>) =>
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient;
     const notify = yield* NotifyMailbox;
@@ -174,7 +172,7 @@ const pullLoop = (config: GmailPullConfigShape) =>
           Effect.annotateLogs({ reason: String(error) })
         )
       ),
-      Effect.retry(Schedule.spaced(RETRY_DELAY)),
+      Effect.retry(Schedule.spaced(INTERVALS.gmailPullRetry)),
       Effect.forever
     );
   });
@@ -188,7 +186,7 @@ export const GmailPullLive = Layer.scopedDiscard(
     yield* Effect.forkScoped(
       pullLoop(config.value).pipe(
         keepRunning("gmail pull subscriber restarting", LogLevel.Error),
-        Effect.repeat(Schedule.spaced(RETRY_DELAY))
+        Effect.repeat(Schedule.spaced(INTERVALS.gmailPullRetry))
       )
     );
   })

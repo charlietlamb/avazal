@@ -146,6 +146,7 @@ export const AiStoreLive = Layer.effect(
         ),
       classificationSource: (messageId) =>
         query("classificationSource")(() => storedSource(db, messageId)).pipe(
+          Effect.map(([row]) => row?.source),
           Effect.annotateLogs({ messageId })
         ),
       writeClassification: (write) =>
@@ -178,7 +179,9 @@ export const AiStoreLive = Layer.effect(
         ),
       recentInbound: (accountId, since) =>
         query("recentInbound")(() => recentInbound(db, accountId, since)).pipe(
-          Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
+          Effect.map((rows) =>
+            rows.map((row) => toMailMessageId(row.messageId))
+          ),
           Effect.annotateLogs({ accountId })
         ),
       unclassifiedReady: (window) =>

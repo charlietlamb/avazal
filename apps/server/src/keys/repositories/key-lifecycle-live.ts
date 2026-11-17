@@ -7,6 +7,7 @@ import {
 import { parseKeyScope } from "@avazal/crypto/scopes/scope";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { Clock, Duration, Effect, Layer, Match, Schema } from "effect";
+import { INTERVALS } from "@/worker/intervals";
 import { encodeKeyJob, type KeyJob, keyGroupOf } from "../jobs";
 import { KeyLifecycle } from "../key-lifecycle";
 import { SealedTablesRegistry } from "./sealed-registry";
@@ -33,21 +34,22 @@ const KeyLifecycleImplLive = Layer.effect(
       });
 
     const rotateKey = (ticket: RotationTicket) =>
-      Effect.gen(function* () {
-        for (let batch = 0; batch < BATCHES_PER_RUN; batch += 1) {
-          const step = yield* rotation.step(ticket, BATCH_ROWS);
-          if (step._tag === "Waiting") {
-            return Outcome.Defer(step.after);
-          }
-          if (step._tag === "Finished") {
-            yield* Effect.logInfo("key rotation finished").pipe(
-              Effect.annotateLogs({ outcome: step.outcome })
-            );
-            return Outcome.Done();
-          }
-        }
-        return Outcome.Defer(CONTINUE_AFTER);
-      }).pipe(
+      rotation.step(ticket, BATCH_ROWS).pipe(
+        Effect.repeat({
+          times: BATCHES_PER_RUN - 1,
+          while: (step) => step._tag === "Resealed",
+        }),
+        Effect.flatMap(
+          Match.valueTags({
+            Resealed: () => Effect.succeed(Outcome.Defer(CONTINUE_AFTER)),
+            Waiting: ({ after }) => Effect.succeed(Outcome.Defer(after)),
+            Finished: ({ outcome }) =>
+              Effect.logInfo("key rotation finished").pipe(
+                Effect.annotateLogs({ outcome }),
+                Effect.as(Outcome.Done())
+              ),
+          })
+        ),
         Effect.catchTag("KeyUnavailable", (error) =>
           Effect.logWarning("key rotation waits for KMS").pipe(
             Effect.annotateLogs({ reason: error.reason }),
@@ -62,7 +64,7 @@ const KeyLifecycleImplLive = Layer.effect(
       const stale = yield* rotation.pending(
         new Date(now - Duration.toMillis(STALE_AFTER))
       );
-      const hour = Math.floor(now / Duration.toMillis(Duration.hours(1)));
+      const hour = Math.floor(now / Duration.toMillis(INTERVALS.keySweep));
       yield* Effect.forEach(
         stale,
         (ticket) =>

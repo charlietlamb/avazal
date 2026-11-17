@@ -3,7 +3,12 @@ import { Probability } from "@avazal/schema/mail/ai";
 import { HttpClient, HttpClientResponse } from "@effect/platform";
 import { ConfigProvider, Effect, Either, Layer } from "effect";
 import { fromPerson, needsReply } from "../../src/domain/questions";
-import { Jev, JevLive, jevCostUsd } from "../../src/services/jev/jev";
+import {
+  DEFAULT_JEV_MODEL,
+  Jev,
+  JevLive,
+  jevCostUsd,
+} from "../../src/services/jev/jev";
 
 interface Captured {
   readonly authorization: string | undefined;
@@ -45,7 +50,7 @@ const stubJev = (responses: readonly (() => Response)[]) => {
 
 const answered = () =>
   Response.json({
-    model: "jev-1.13.0",
+    model: DEFAULT_JEV_MODEL,
     answers: {
       from_person: { type: "noul", noul: 0.91 },
       needs_reply: { type: "noul", noul: 0.12 },
@@ -71,7 +76,7 @@ describe("JevLive", () => {
 
     expect(result).toEqual(
       Either.right({
-        model: "jev-1.13.0",
+        model: DEFAULT_JEV_MODEL,
         answers: {
           from_person: Probability.make(0.91),
           needs_reply: Probability.make(0.12),
@@ -85,7 +90,7 @@ describe("JevLive", () => {
         method: "POST",
         authorization: "Bearer sk-test",
         body: {
-          model: "jev-1.13.0",
+          model: DEFAULT_JEV_MODEL,
           state: { email: { subject: "Hi" } },
           questions: {
             from_person: fromPerson.wire,
@@ -127,7 +132,7 @@ describe("JevLive", () => {
     const malformed = stubJev([
       () =>
         Response.json({
-          model: "jev-1.13.0",
+          model: DEFAULT_JEV_MODEL,
           answers: { from_person: { type: "noul", noul: 3 } },
           usage: { input_tokens: 1, output_tokens: 0 },
         }),
