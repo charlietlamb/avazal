@@ -29,6 +29,13 @@ export const makeDeviceStart = Effect.gen(function* () {
           message: `${device.ownerName} only lets chosen members or themselves start runs on their computer.`,
         });
       }
+      if ((draft.images?.length ?? 0) > 0) {
+        return yield* new AgentRejected({
+          reason: "rejected",
+          message:
+            "Images aren't supported for runs on a teammate's computer yet.",
+        });
+      }
       const target = device.folders.find(({ id }) => id === draft.folderId);
       if (
         target === undefined ||
