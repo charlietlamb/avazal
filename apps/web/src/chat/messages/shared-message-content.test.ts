@@ -14,7 +14,7 @@ const share: ChatMessage["attachments"][number] = {
   preview: { authorName: "Charlie", text: "Hello" },
 };
 const url = "https://avazal.slack.com/archives/C123/p1720000000123456";
-test("only a standalone permalink with an available matching preview is suppressed", () => {
+test("a permalink with an available matching preview is suppressed", () => {
   const content = {
     blocks: [
       { _tag: "Section" as const, inlines: [{ _tag: "Link" as const, url }] },
@@ -46,15 +46,38 @@ test("only a standalone permalink with an available matching preview is suppress
       {
         _tag: "Section" as const,
         inlines: [
-          { _tag: "Text" as const, text: "See " },
           { _tag: "Link" as const, url },
+          { _tag: "Text" as const, text: " this too 🙃" },
         ],
       },
     ],
   };
   expect(
     sharedMessageContent({ content: sentence, attachments: [share] })
-  ).toEqual(sentence);
+  ).toEqual({
+    blocks: [
+      {
+        _tag: "Section",
+        inlines: [{ _tag: "Text", text: "this too 🙃" }],
+      },
+    ],
+  });
+});
+
+test("a permalink inside plain text is removed from the sentence", () => {
+  const content = {
+    blocks: [
+      {
+        _tag: "Section" as const,
+        inlines: [{ _tag: "Text" as const, text: `${url} this too` }],
+      },
+    ],
+  };
+  expect(sharedMessageContent({ content, attachments: [share] })).toEqual({
+    blocks: [
+      { _tag: "Section", inlines: [{ _tag: "Text", text: "this too" }] },
+    ],
+  });
 });
 
 test("a permalink stored as plain text is suppressed like a link", () => {
