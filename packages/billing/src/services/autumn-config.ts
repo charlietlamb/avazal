@@ -1,3 +1,4 @@
+import { optionalRedacted } from "@avazal/config";
 import { Config, Context, Layer, type Option, type Redacted } from "effect";
 
 export interface AutumnConfigShape {
@@ -16,6 +17,6 @@ export const AutumnConfigLive = Layer.effect(
     apiUrl: Config.string("AUTUMN_API_URL").pipe(
       Config.withDefault("https://api.useautumn.com")
     ),
-    secretKey: Config.option(Config.redacted("AUTUMN_SECRET_KEY")),
+    secretKey: optionalRedacted("AUTUMN_SECRET_KEY"),
   })
 );

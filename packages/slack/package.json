@@ -55,6 +55,7 @@
   },
   "dependencies": {
     "@avazal/chat": "workspace:*",
+    "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",

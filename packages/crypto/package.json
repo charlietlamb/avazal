@@ -24,6 +24,7 @@
     "bench": "bun bench/crypto.bench.ts"
   },
   "dependencies": {
+    "@avazal/config": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@aws-sdk/client-kms": "catalog:",

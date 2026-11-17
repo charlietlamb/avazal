@@ -10,7 +10,7 @@ import {
 } from "@effect/platform";
 import { Context, Effect, Layer } from "effect";
 
-const INTERNAL_ORIGIN = "http://avazal.internal";
+export const INTERNAL_ORIGIN = "http://avazal.internal";
 
 const toWebRequest = (
   request: Parameters<Parameters<typeof HttpClient.make>[0]>[0],

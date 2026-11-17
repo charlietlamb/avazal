@@ -22,6 +22,7 @@
   "dependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/chat": "workspace:*",
+    "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",

@@ -1,4 +1,6 @@
-import { Config, Context, Layer, Option, Redacted } from "effect";
+import { optionalRedacted, optionalString } from "@avazal/config";
+import { slackApiUrl } from "@avazal/slack/config";
+import { Config, Context, Layer, Option, type Redacted } from "effect";
 
 const DEV_ORIGINS: readonly string[] = [
   "http://localhost:3005",
@@ -7,18 +9,9 @@ const DEV_ORIGINS: readonly string[] = [
 
 const oauthProvider = (prefix: string) =>
   Config.all({
-    clientId: Config.string(`${prefix}_CLIENT_ID`),
-    clientSecret: Config.redacted(`${prefix}_CLIENT_SECRET`),
-  }).pipe(
-    Config.option,
-    Config.map(
-      Option.filter(
-        ({ clientId, clientSecret }) =>
-          clientId.trim().length > 0 &&
-          Redacted.value(clientSecret).trim().length > 0
-      )
-    )
-  );
+    clientId: optionalString(`${prefix}_CLIENT_ID`),
+    clientSecret: optionalRedacted(`${prefix}_CLIENT_SECRET`),
+  }).pipe(Config.map(Option.all));
 
 export interface OAuthProviderCredentials {
   readonly clientId: string;
@@ -66,22 +59,15 @@ const gmailEndpoints = Config.all({
 });
 
 const slackEndpoints = Config.all({
-  apiUrl: Config.string("SLACK_API_URL").pipe(
-    Config.withDefault("https://slack.com/api")
-  ),
+  apiUrl: slackApiUrl,
   authorizationUrl: Config.string("SLACK_AUTHORIZATION_URL").pipe(
     Config.withDefault("https://slack.com/oauth/v2/authorize")
   ),
   tokenUrl: Config.string("SLACK_TOKEN_URL").pipe(
     Config.withDefault("https://slack.com/api/oauth.v2.access")
   ),
-  redirectUrl: Config.string("SLACK_REDIRECT_URL").pipe(
-    Config.option,
-    Config.map((value) =>
-      Option.getOrUndefined(
-        Option.filter(value, (url) => url.trim().length > 0)
-      )
-    )
+  redirectUrl: optionalString("SLACK_REDIRECT_URL").pipe(
+    Config.map(Option.getOrUndefined)
   ),
 });
 

@@ -1,3 +1,4 @@
+import { optionalString } from "@avazal/config";
 import { Config, Context, Duration, Layer, type Option } from "effect";
 
 export interface CalendarConfigShape {
@@ -19,6 +20,6 @@ export const CalendarConfigLive = Layer.effect(
     requestTimeout: Config.duration("GOOGLE_CALENDAR_REQUEST_TIMEOUT").pipe(
       Config.withDefault(Duration.seconds(30))
     ),
-    webhookUrl: Config.option(Config.string("GOOGLE_CALENDAR_WEBHOOK_URL")),
+    webhookUrl: optionalString("GOOGLE_CALENDAR_WEBHOOK_URL"),
   })
 );

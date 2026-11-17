@@ -1,4 +1,5 @@
-import { Config, Context, Layer, Option, Redacted } from "effect";
+import { optionalRedacted, optionalString } from "@avazal/config";
+import { Config, Context, Layer, type Option, type Redacted } from "effect";
 
 export interface SlackConfigShape {
   readonly apiUrl: string;
@@ -15,30 +16,22 @@ export class SlackConfig extends Context.Tag("@avazal/slack/SlackConfig")<
   SlackConfigShape
 >() {}
 
-const nonEmpty = (name: string) =>
-  Config.option(Config.redacted(name)).pipe(
-    Config.map(Option.filter((value) => Redacted.value(value).length > 0))
-  );
+export const slackApiUrl = Config.string("SLACK_API_URL").pipe(
+  Config.withDefault("https://slack.com/api")
+);
+
+const flag = (name: string) =>
+  Config.boolean(name).pipe(Config.withDefault(false));
 
 export const SlackConfigLive = Layer.effect(
   SlackConfig,
   Config.all({
-    apiUrl: Config.string("SLACK_API_URL").pipe(
-      Config.withDefault("https://slack.com/api")
-    ),
-    appId: Config.option(Config.string("SLACK_APP_ID")).pipe(
-      Config.map(Option.filter((value) => value.length > 0))
-    ),
-    appListed: Config.boolean("SLACK_APP_LISTED").pipe(
-      Config.withDefault(false)
-    ),
-    appToken: nonEmpty("SLACK_APP_TOKEN"),
-    canvasRichWrites: Config.boolean("SLACK_CANVAS_RICH_WRITES").pipe(
-      Config.withDefault(false)
-    ),
-    signingSecret: nonEmpty("SLACK_SIGNING_SECRET"),
-    socketMode: Config.boolean("SLACK_SOCKET_MODE").pipe(
-      Config.withDefault(false)
-    ),
+    apiUrl: slackApiUrl,
+    appId: optionalString("SLACK_APP_ID"),
+    appListed: flag("SLACK_APP_LISTED"),
+    appToken: optionalRedacted("SLACK_APP_TOKEN"),
+    canvasRichWrites: flag("SLACK_CANVAS_RICH_WRITES"),
+    signingSecret: optionalRedacted("SLACK_SIGNING_SECRET"),
+    socketMode: flag("SLACK_SOCKET_MODE"),
   })
 );

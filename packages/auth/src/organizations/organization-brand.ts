@@ -1,17 +1,10 @@
+import { optionalRedacted } from "@avazal/config";
 import {
   HttpClient,
   HttpClientRequest,
   HttpClientResponse,
 } from "@effect/platform";
-import {
-  Config,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Redacted,
-} from "effect";
+import { Context, Duration, Effect, Layer, Option, Redacted } from "effect";
 import {
   BrandResponse,
   type WorkspaceBrand,
@@ -35,7 +28,7 @@ export class OrganizationBrand extends Context.Tag(
 export const OrganizationBrandLive = Layer.effect(
   OrganizationBrand,
   Effect.gen(function* () {
-    const apiKey = yield* Config.option(Config.redacted("CONTEXT_API_KEY"));
+    const apiKey = yield* optionalRedacted("CONTEXT_API_KEY");
     if (Option.isNone(apiKey)) {
       yield* Effect.logWarning(
         "Context.dev is not configured, workspaces are not branded"
