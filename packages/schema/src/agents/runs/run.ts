@@ -29,6 +29,7 @@ export const RunView = Schema.Struct({
   externalUrl: Schema.NullOr(Schema.String),
   replyId: Schema.NullOr(Schema.String),
   source: RunSource,
+  bound: Schema.Boolean,
   requesterId: Schema.String,
   lastSeq: Schema.Int,
   createdAt: Schema.Date,

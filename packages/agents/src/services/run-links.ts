@@ -73,6 +73,7 @@ export const externalRun = (
   requesterUserId: holder.userId,
   target: null,
   state: "queued",
+  bound: false,
   cursor: null,
 });
 

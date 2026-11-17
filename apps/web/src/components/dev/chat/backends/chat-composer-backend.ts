@@ -116,6 +116,7 @@ export const fixtureBackend = ({
         externalUrl: null,
         replyId: null,
         source: draft.source,
+        bound: draft.source._tag === "ChatThread",
         requesterId: "usr_preview",
         lastSeq: 0,
         createdAt: new Date(),

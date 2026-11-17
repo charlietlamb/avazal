@@ -3,10 +3,14 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import { Link } from "@tanstack/react-router";
 import { PaneSection } from "@/components/agents/pane/pane-section";
 
-const copyFor = (run: RunView, agent: string) =>
-  isMirrored(run.harness, run.credentialId)
+const copyFor = (run: RunView, agent: string) => {
+  if (run.bound) {
+    return "Started from this thread. Output streams here; the thread gets one link to it.";
+  }
+  return isMirrored(run.harness, run.credentialId)
     ? `Mirrored from this thread. Messages you send here are posted there as you, mentioning ${agent}.`
-    : "Started from this thread. Output streams here; the thread gets one link to it.";
+    : `Started from this thread. ${agent} replies there itself.`;
+};
 
 export function SlackBinding({ run }: { readonly run: RunView }) {
   const { source } = run;

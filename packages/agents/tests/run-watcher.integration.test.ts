@@ -51,6 +51,7 @@ const createUnstarted = (member: Member) =>
       externalId: null,
       externalUrl: null,
       source: { _tag: "Direct" },
+      bound: false,
       cursor: null,
     });
     return Option.getOrThrow(created);

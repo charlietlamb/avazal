@@ -49,6 +49,8 @@ it.live(AgentsTestLive)("run links", (it) => {
           _tag: "ChatThread",
           messageId: "1794581316.041549",
         });
+        expect(run.bound).toBe(false);
+        expect(run.credentialId).not.toBeNull();
         expect(run.externalUrl).toBe(
           "https://agents.avazal.test/runs/s-visible"
         );
@@ -152,6 +154,7 @@ it.live(AgentsTestLive)("run links", (it) => {
       const run = Option.getOrThrow(
         yield* links.mirror(alice, agent, mirrored, said("m1", "On it."))
       );
+      expect(run.bound).toBe(false);
       expect(run.credentialId).toBeNull();
       expect(run.externalUrl).toBe("https://claude.ai/code/session_01");
       expect(

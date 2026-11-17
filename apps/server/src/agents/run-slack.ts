@@ -4,7 +4,7 @@ import { RunStore } from "@avazal/agents/repositories/run-store";
 import { AuthConfig } from "@avazal/auth/config";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
 import { picturePath } from "@avazal/schema/agents/identity";
-import { HARNESS_INFO, isMirrored } from "@avazal/schema/agents/runs/catalog";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { AgentRejected } from "@avazal/schema/agents/runs/errors";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { runStarted } from "@avazal/schema/agents/runs/run-card";
@@ -51,11 +51,7 @@ export const RunSlackLive = Layer.effect(
     const sync = Effect.fn("RunSlack.sync")(function* (row: RunRow) {
       const run = viewOf(row);
       const source = run.source;
-      if (
-        isMirrored(run.harness, run.credentialId) ||
-        source._tag !== "ChatThread" ||
-        synced.has(run.id)
-      ) {
+      if (!run.bound || source._tag !== "ChatThread" || synced.has(run.id)) {
         return;
       }
       const content = runStarted(

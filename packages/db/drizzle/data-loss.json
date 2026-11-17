@@ -73,9 +73,6 @@
     "mail_messages.delivery_report": "Dropped with bounce tracking; nothing marks a message as a delivery report any more.",
     "mail_outbox.acknowledged": "Dropped with send checks; the confirmed block and warning ids are never read."
   },
-  "0086_runs_stay_in_avazal": {
-    "agent_runs.bound": "Dropped: every non-mirrored run started from a chat thread posts one link to its Avazal agent thread."
-  },
   "0084_drop_labels": {
     "smart_labels": "Dropped with custom labels; every label a member created is discarded.",
     "smart_label_assignments": "Dropped with custom labels; label assignments on messages are discarded.",

@@ -34,6 +34,7 @@ it.live(AgentsTestLive)("run imports", (it) => {
           yield* discover(bob);
           const [run] = yield* runsOf(alice);
           expect(run).toMatchObject({
+            bound: false,
             title: "Tidy the docs",
             source: { _tag: "Direct" },
             externalUrl: "https://agents.avazal.test/runs/x-own",

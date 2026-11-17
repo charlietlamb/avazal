@@ -37,6 +37,7 @@ export const viewOf = (row: RunRow): RunView => ({
   externalUrl: row.externalUrl,
   replyId: Option.getOrNull(decodeReply(row.reply))?.messageId ?? null,
   source: row.source,
+  bound: row.bound,
   requesterId: row.requesterUserId,
   lastSeq: row.lastSeq,
   createdAt: row.createdAt,

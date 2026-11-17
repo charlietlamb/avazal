@@ -90,6 +90,8 @@ it.live(AgentsTestLive)("run control", (it) => {
         };
         const first = yield* control.start(alice, draft);
         const second = yield* control.start(alice, draft);
+        expect(first.bound).toBe(true);
+        expect((yield* rowOf(first.id)).bound).toBe(true);
         expect(second.id).toBe(first.id);
         expect(second.externalUrl).toBe(first.externalUrl);
         expect(yield* store.list(alice)).toHaveLength(1);
@@ -106,6 +108,8 @@ it.live(AgentsTestLive)("run control", (it) => {
       const { id } = yield* connectFake(alice);
       const first = yield* startRun(alice, id);
       const second = yield* startRun(alice, id);
+      expect(first.bound).toBe(false);
+      expect((yield* rowOf(first.id)).bound).toBe(false);
       expect(second.id).not.toBe(first.id);
     })
   );

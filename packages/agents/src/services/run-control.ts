@@ -195,6 +195,7 @@ export const RunControlLive = Layer.effect(
         externalId: null,
         externalUrl: null,
         source: draft.source,
+        bound: draft.source._tag === "ChatThread",
         cursor: null,
       });
       if (Option.isNone(created)) {

@@ -82,6 +82,7 @@ export const fixtureRun = (
     new Date(NOW - startedMinutesAgo * MINUTE),
     beats
   );
+  const bound = source._tag === "ChatThread";
   return {
     events,
     view: {
@@ -94,6 +95,7 @@ export const fixtureRun = (
       externalUrl: `https://agent.test/${slug}`,
       replyId: null,
       source,
+      bound,
       requesterId: "usr_charlie",
       lastSeq: events.length,
       createdAt: events[0]?.at ?? new Date(NOW),
