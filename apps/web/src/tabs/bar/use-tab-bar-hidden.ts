@@ -1,8 +1,7 @@
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
-import { useChatPreferences } from "@/chat/view/use-chat-preferences";
+import { useShowTabs } from "@/tabs/bar/use-show-tabs";
 
 export function useTabBarHidden() {
   const { open, isMobile } = useSidebar();
-  const { showTabs } = useChatPreferences().preferences;
-  return !showTabs && open && !isMobile;
+  return !useShowTabs() && open && !isMobile;
 }

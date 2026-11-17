@@ -318,6 +318,8 @@ Desktop content panels, settings panels and sidebar positioning share `--titleba
 
 The far-right titlebar slot is empty until a desktop update has downloaded. Then it shows the brand Update button, labelled “Restart to update Avazal”, which restarts into the new version. There is no reload button.
 
+Tabs are a desktop feature. In a browser the strip and the Show tabs setting are hidden, as if Show tabs were off (`tabs/bar/use-show-tabs.ts`). Web builds with `VITE_WEB_TABS=true` keep them; the web e2e stack sets it so tab specs run in a browser.
+
 Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab list. Activity, Threads, Drafts & sent and Later close by button, middle-click, keyboard or context menu, selecting the adjacent tab. Sidebar navigation opens the home tab again.
 
 ## New tab on launch

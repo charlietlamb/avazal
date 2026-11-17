@@ -1,11 +1,11 @@
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import type { ReactNode } from "react";
-import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { ChangeRequestMenu } from "@/components/change-requests/change-request-menu";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
 import { UpdateButton } from "@/components/shell/update-button";
 import { TabStrip } from "@/components/tabs/strip/tab-strip";
+import { useShowTabs } from "@/tabs/bar/use-show-tabs";
 import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
 import { useActiveTab } from "@/tabs/navigation/use-active-tab";
 import type { TabActions } from "@/tabs/navigation/use-tab-actions";
@@ -57,7 +57,7 @@ export function TabBar({
 }) {
   const { open, isMobile } = useSidebar();
   const sidebarShown = open && !isMobile;
-  const { showTabs } = useChatPreferences().preferences;
+  const showTabs = useShowTabs();
   const hidden = useTabBarHidden();
   if (hidden) {
     return <HiddenTabBar activeId={activeId} section={section} />;
