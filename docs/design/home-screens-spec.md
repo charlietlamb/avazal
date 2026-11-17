@@ -8,7 +8,7 @@ Decisions the boards carry:
 
 - Brand is logo blue `#1200FF` (`brand`), never purple.
 - Files is not in the sidebar. Files live only on each channel's Files tab (board 22). There is no all-files screen, route, ⌘K entry or home tab.
-- Sidebar nav: New message, Activity, Threads, Drafts & sent, Later ("Only in Avazal"). Huddles is not in the sidebar; it opens from ⌘K and the desktop menu ("Huddles", `chat.huddles`) and the screen still checks `capabilities.huddles`.
+- Sidebar nav: New message, Activity, Drafts & sent, Later ("Only in Avazal"). Huddles is not in the sidebar; it opens from ⌘K and the desktop menu ("Huddles", `chat.huddles`) and the screen still checks `capabilities.huddles`.
 - Activity: five tabs Unread (default), Mentions, DMs, Threads, All. No filters, no toolbar, no "+" tab. Every tab is the E1.1 list + pane (section 19a); tabs filter it.
 - Every list row is one line, 36px (`h-9`), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`List.Actions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20 AM", "Done · Undo") are content, not hover actions: pass `always`.
 - Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu").
@@ -82,7 +82,7 @@ Owner: `chat/chat-sidebar-nav.tsx`, `chat/chat-commands.ts`, `chat/chat-menu-ite
 
 | Element | Value |
 |---|---|
-| Nav | New message (`C` keycap), Activity (count 3), Threads (empty slot), Drafts & sent (count 2), Later ("Only in Avazal"). All `SIDEBAR_ITEM` rows, unchanged from section 2. |
+| Nav | New message (`C` keycap), Activity (count 3), Drafts & sent (count 2), Later ("Only in Avazal"). All `SIDEBAR_ITEM` rows, unchanged from section 2. |
 | Tab bar | home tab 86px with the screen's glyph and name (Activity, Threads, Drafts & sent, Later, Huddles, Directory → Activity, Search → query). Unchanged. |
 | Main | 1132×844 panel; each board below is its content slot (1130 wide). |
 
@@ -97,7 +97,7 @@ Source: Paper "Charlie 2", page "Avazal activity", board `87ET-1` ("E1.1 · Acti
 | Element | Value |
 |---|---|
 | Route | `?tab` omitted = Unread; `?open=<conversationId>` picks the open row on any tab, else the first shown row. |
-| Tabs | Filters over the sidebar rows. Unread: unread or mentioned (muted unread listed, not counted). Mentions: any mention. DMs: DMs and group DMs with people that have unread. Threads: conversations with new replies in followed threads. All: every listed conversation (no count). Counts are conversation counts. |
+| Tabs | Filters over the sidebar rows. Unread: unread or mentioned (muted unread listed, not counted). Mentions: any mention. DMs: DMs and group DMs with people that have unread. Threads: the followed-threads list (section 20), counted by threads with new replies. All: every listed conversation (no count). Counts are conversation counts. |
 | Tab bar trailing | Mark all read: `MarkReadButton` (28px `toolbar` icon button, double check), tooltip "Mark all read" + `⇧E` `Kbd`; its right edge lines up with the pane's open icon. (Paper page "Activity · mark read iterations", board "A · Icon buttons + tooltip".) |
 | List | 340px (`w-85`) left column, `pt-2.5 pr-2 pb-4 pl-4`, right `border`: row icons and carets sit 24px in, on the tab bar's left edge. Groups in order Mentions & DMs (any mention, DMs and group DMs with people), Channels, Apps (DMs with bots/apps), Muted (folded by default). Rows newest first. A row leaves the list as soon as it is read (by scrolling, `E` or `⇧E`), except on All; the pane stays on it (the auto-picked row is pinned as `?open`) and `J` goes to the next unread. |
 | Group header | 28px, caret 10px centred in a 14px slot (the channel icon slot), 8px gap, so labels line up with row names; label 12 / 16 medium `ink-faint`; folded groups show their row count. Click folds. |
@@ -108,13 +108,15 @@ Source: Paper "Charlie 2", page "Avazal activity", board `87ET-1` ("E1.1 · Acti
 | Empty | list `EmptyState` "You're all caught up" + per-tab copy. |
 | Data | `GET /v1/chat/sidebar` rows (unread, mentions, muted) for the list; `GET /v1/chat/threads` for the Threads filter; `GET …/messages` for the pane; read via the existing `markRead` mutation. |
 
-## 20 · Threads
+## 20 · Threads (Activity tab)
 
-Owner: `chat/threads-screen.tsx`, `thread-card.tsx` (replace with a one-line `thread-row.tsx`), `chat/thread-*` helpers. Primitives: `HomeScreen`, `HeaderBar` + `HeaderBar.Title` + `HeaderBar.Note` + `HeaderActions`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Meta`, `Badge variant="count"`, list `EmptyState`.
+Since 17 November 2026 this list is the Threads tab of Activity (`?tab=threads`), not its own view; Paper page "Activity · Threads tab" boards "3 · Activity · Threads tab · loading" and "· loading more". The header is Activity's; the body below is unchanged. Loading shows a full screen of skeleton rows in `SkeletonScope`; the list loads 30 more threads as it nears the end (`ListEnd`).
+
+Owner: `chat/threads/threads-list.tsx`, `chat/thread-*` helpers. Primitives: `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Meta`, `Badge variant="count"`, list `EmptyState`.
 
 | Element | Value |
 |---|---|
-| Header | `HeaderBar size="sm"`: "Threads" (`HeaderBar.Title`), note "Threads you follow · 2 with new replies" (`HeaderBar.Note`), then bell and dots (`HeaderActions label="Threads options"`). Header migrated in phase A; the note's count is phase B. |
+| Header | Activity's header; the Threads tab count is threads with new replies. |
 | Body | flat rows (no cards) in day groups: Today, Yesterday, Monday. |
 | Row | `List.Row`, `List.RowLink` to the thread. `List.Mark` (unread = new replies); 16px avatar of the latest replier; name `List.Lane w-30` 13 / 18, unread semibold `ink`, else medium `ink-secondary`; place `List.Lane w-32.5` 12px glyph `ink-subtle` + 12 / 16 medium `ink-faint`; preview lane `flex-1` with a 14px comment glyph `ink-subtle` (8px gap) then `List.Text` 13 / 18, `ink-menu` unread else `ink-muted`; replies `List.Lane w-30 align="end"` 8px gap: `Badge variant="count"` (new replies, unread only, 16px) + "4 replies" 12 / 16 `ink-subtle`; time `List.Meta w-16` ("10:31 AM", "Mon"). |
 | Hover | highlighted row `alpha-4`; hover actions (if any, e.g. Unfollow) go in a reserved `List.Actions` slot before the time. |

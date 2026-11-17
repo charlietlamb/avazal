@@ -89,7 +89,6 @@ describe("activityGroups", () => {
   test("the other tabs filter the same list", () => {
     expect(grouped("mentions")).toEqual([["direct", ["ext-northwind"]]]);
     expect(grouped("dms")).toEqual([["direct", ["maya"]]]);
-    expect(grouped("threads")).toEqual([["channels", ["general"]]]);
     expect(grouped("all")).toContainEqual(["channels", ["general", "quiet"]]);
   });
 
@@ -127,7 +126,6 @@ describe("activityGroups", () => {
       ])
     ).toEqual([["channels", ["alerts", "team"]]]);
     expect(tabCount("unread", quiet, replied)).toBe(2);
-    expect(tabCount("threads", quiet, replied)).toBe(2);
   });
 
   test("counts conversations per tab, leaving muted out of unread", () => {

@@ -115,7 +115,8 @@ export interface ChatReadsShape {
   ) => Effect.Effect<Option.Option<SidebarPage>>;
   readonly threads: (
     session: Session,
-    workspaceId: ChatWorkspaceId
+    workspaceId: ChatWorkspaceId,
+    limit?: number
   ) => Effect.Effect<Option.Option<ThreadsPage>>;
   readonly workspaces: (
     session: Session
