@@ -45,7 +45,7 @@ const inboxWithNeedsReply = (needsReply: number): InboxPage => {
   }
   return {
     ...inbox.page,
-    unreadCounts: { ...inbox.page.unreadCounts, needs_reply: needsReply },
+    counts: { ...inbox.page.counts, needs_reply: needsReply },
   };
 };
 

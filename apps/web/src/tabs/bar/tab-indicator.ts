@@ -1,4 +1,8 @@
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
+import type {
+  SidebarPage,
+  SidebarRow,
+  SidebarThreads,
+} from "@avazal/schema/chat/api/read";
 import { isDirect } from "@/chat/directory/chat-directory";
 import type { RailAttention } from "@/components/shell/rail/rail-spaces";
 
@@ -35,11 +39,14 @@ export const chatAttention = (row: ChatUnread) => {
   return row.muted ? 0 : Math.max(row.unread, row.mentions);
 };
 
+export const rowsAttention = (rows: readonly SidebarRow[]) =>
+  rows.reduce((total, row) => total + chatAttention(chatUnreadOf(row)), 0);
+
+export const threadsAttention = (threads: SidebarThreads) =>
+  threads.mentions + threads.unread;
+
 const pageAttention = (page: SidebarPage) =>
-  page.rows.reduce(
-    (total, row) => total + chatAttention(chatUnreadOf(row)),
-    page.threads.mentions + page.threads.unread
-  );
+  rowsAttention(page.rows) + threadsAttention(page.threads);
 
 const pageChatter = (page: SidebarPage) =>
   page.rows.some((row) => !row.muted && row.unread > 0);

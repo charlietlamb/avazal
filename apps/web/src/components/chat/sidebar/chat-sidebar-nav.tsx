@@ -1,8 +1,7 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import type { SidebarRow, SidebarThreads } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { useQuery } from "@tanstack/react-query";
-import { unreadTotal } from "@/chat/directory/chat-directory";
 import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { draftsQuery } from "@/chat/saved/saved-queries";
 import type { ChatView } from "@/chat/view/chat-view";
@@ -16,13 +15,16 @@ import {
 } from "@/components/chat/chat-icons";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
 import { SidebarNavRow } from "@/components/chat/sidebar/sidebar-nav-row";
+import { rowsAttention, threadsAttention } from "@/tabs/bar/tab-indicator";
 
 export function ChatSidebarNav({
   rows,
+  threads,
   view,
   workspaceId,
 }: {
   readonly rows: readonly SidebarRow[];
+  readonly threads: SidebarThreads;
   readonly view: ChatView;
   readonly workspaceId: ChatWorkspaceId;
 }) {
@@ -38,14 +40,14 @@ export function ChatSidebarNav({
             view.kind === "activity" &&
             !(preferences.dmsTab && view.tab === "dms")
           }
-          count={unreadTotal(rows)}
+          count={rowsAttention(rows)}
           icon={<ActivityIcon />}
           label="Activity"
           to={{ kind: "activity", tab: "unread" }}
         />
         <SidebarNavRow
           active={view.kind === "threads"}
-          count={0}
+          count={threadsAttention(threads)}
           icon={<ThreadsIcon />}
           label="Threads"
           to={{ kind: "threads" }}

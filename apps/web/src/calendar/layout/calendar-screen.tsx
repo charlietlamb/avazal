@@ -45,7 +45,7 @@ import { SidebarBrandControls } from "@/components/shell/sidebar-brand-controls"
 import { startAddAccount } from "@/errors/show-error-toast";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useDesktopAttention } from "@/lib/desktop/use-desktop-attention";
-import { inboxUnread } from "@/mail/inbox/inbox-unread";
+import { inboxNeedsReply } from "@/mail/inbox/inbox-needs-reply";
 import { schedulingPreferencesQuery } from "@/settings/api/settings-queries";
 import { useCalendarGrant } from "@/settings/mailboxes/use-calendar-grant";
 import { useEnsureTab } from "@/tabs/navigation/use-ensure-tab";
@@ -134,7 +134,7 @@ export function CalendarScreen({
                   provider={CONNECTABLE}
                   unread={{
                     chat: chatUnread,
-                    mail: railCount(inboxUnread(page)),
+                    mail: railCount(inboxNeedsReply(page)),
                   }}
                 />
                 <CalendarSidebarPanel

@@ -13,7 +13,7 @@ import { railCount } from "@/components/shell/rail/rail-spaces";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
-import { inboxUnread } from "@/mail/inbox/inbox-unread";
+import { inboxNeedsReply } from "@/mail/inbox/inbox-needs-reply";
 import { sectionAtPath } from "@/settings/settings-sections";
 import { useSettingsGroups } from "@/settings/use-settings-groups";
 import { useChatRailUnread } from "@/tabs/unread/use-chat-rail-unread";
@@ -43,7 +43,7 @@ export function SettingsSidebar({
             <RailPlusButton label="Add account" onClick={startAddAccount} />
           }
           provider={CONNECTABLE}
-          unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
+          unread={{ chat: chatUnread, mail: railCount(inboxNeedsReply(page)) }}
         />
         <nav
           aria-label="Settings"

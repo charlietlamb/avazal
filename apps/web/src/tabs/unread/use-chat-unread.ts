@@ -1,7 +1,6 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { sidebarQuery, workspacesQuery } from "@/chat/data/chat-queries";
-import { unreadTotal } from "@/chat/directory/chat-directory";
 import type { RailAttention } from "@/components/shell/rail/rail-spaces";
 import type { TabIndicator } from "@/tabs/bar/tab-indicator";
 import {
@@ -9,6 +8,7 @@ import {
   chatRailAttention,
   chatUnreadOf,
   countIndicator,
+  rowsAttention,
 } from "@/tabs/bar/tab-indicator";
 
 export interface ChatUnreadState {
@@ -34,7 +34,7 @@ export function useChatUnread(
         result.data === undefined ? [] : [result.data]
       );
       const total = pages.reduce(
-        (sum, page) => sum + unreadTotal(page.rows),
+        (sum, page) => sum + rowsAttention(page.rows),
         0
       );
       return {

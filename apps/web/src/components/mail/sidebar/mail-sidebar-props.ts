@@ -1,6 +1,5 @@
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
-import { inboxUnread } from "@/mail/inbox/inbox-unread";
 import {
   isInFolder,
   isScheduledView,
@@ -38,7 +37,6 @@ const sidebarKey = ({ now, page, view }: MailSidebarProps) =>
     now.getTime(),
     activeItem(view),
     page?.counts.needs_reply,
-    inboxUnread(page),
     page?.drafts,
   ]);
 

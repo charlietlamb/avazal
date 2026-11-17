@@ -14,7 +14,7 @@ import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
 
 const RAIL_TILE = `relative flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
 
-const MAX_SHOWN = 9;
+const MAX_SHOWN = 99;
 
 const ACTIVE_TILE =
   "bg-tab-active text-ink shadow-tab hover:bg-tab-active hover:text-ink";
