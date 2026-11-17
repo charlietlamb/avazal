@@ -31,19 +31,26 @@ export function LocalRunAccessCard() {
     <SettingsCard title="Local runs">
       <SettingsQueryState
         noun="local run access"
-        placeholder={row("everyone")}
+        placeholder={
+          <>
+            {row("everyone")}
+            <LocalRunMemberPicker
+              disabled={true}
+              onChange={() => undefined}
+              value={[]}
+            />
+          </>
+        }
         query={query}
       >
         {({ access, members }) => (
           <>
             {row(access)}
-            {access === "chosen" && (
-              <LocalRunMemberPicker
-                disabled={change.isPending}
-                onChange={(next) => change.mutate({ access, members: next })}
-                value={members}
-              />
-            )}
+            <LocalRunMemberPicker
+              disabled={access !== "chosen" || change.isPending}
+              onChange={(next) => change.mutate({ access, members: next })}
+              value={members}
+            />
           </>
         )}
       </SettingsQueryState>
