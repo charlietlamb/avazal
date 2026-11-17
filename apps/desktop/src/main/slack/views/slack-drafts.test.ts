@@ -70,7 +70,7 @@ const setup = (
   );
   const snapshots = slackSnapshotSyncLayer([slackDraftsTask]).pipe(
     Layer.provide(web),
-    Layer.provide(server.layer)
+    Layer.provide([server.layer, server.imports])
   );
   const layer = Layer.mergeAll(
     snapshots,

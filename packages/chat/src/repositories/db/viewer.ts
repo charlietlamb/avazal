@@ -125,6 +125,12 @@ export const viewerOfExternal = async (
   return row && viewerOf(db, session, toConversationId(row.id));
 };
 
+export const BROADCASTS: ReadonlySet<string> = new Set([
+  "here",
+  "channel",
+  "everyone",
+]);
+
 export const mentionTargetsFor = async (db: Db, viewer: Viewer) => {
   const groups = await db
     .select({ externalId: chatUsergroup.externalId })
@@ -139,8 +145,9 @@ export const mentionTargetsFor = async (db: Db, viewer: Viewer) => {
   return [
     viewer.memberId,
     ...groups.map((group) => `group:${group.externalId}`),
-    "here",
-    "channel",
-    "everyone",
+    ...BROADCASTS,
   ];
 };
+
+export const personalTargets = (targets: readonly string[]) =>
+  targets.filter((target) => !BROADCASTS.has(target));

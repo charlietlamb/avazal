@@ -18,8 +18,9 @@ import {
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Member, Session } from "@avazal/schema/principal";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { type Cause, Context, Effect, Layer, Option, Schema } from "effect";
+import { importable } from "./db/importable";
 import {
   type ConversationViewer,
   type Viewer,
@@ -62,10 +63,12 @@ export interface ChatLookupsShape {
     conversationId: ConversationId,
     messageId: ExternalId
   ) => Effect.Effect<Option.Option<ChatMessage>>;
-  readonly providerFollowed: (
-    accountId: ChatAccountId
-  ) => Effect.Effect<
-    readonly { readonly conversationId: string; readonly rootId: string }[]
+  readonly providerFollowed: (accountId: ChatAccountId) => Effect.Effect<
+    readonly {
+      readonly conversationId: string;
+      readonly missingReplies: boolean;
+      readonly rootId: string;
+    }[]
   >;
   readonly storedMessageIds: (
     conversationId: ConversationId,
@@ -153,6 +156,18 @@ export const ChatLookupsLive = Layer.effect(
           .select({
             conversationId: chatConversation.externalId,
             rootId: chatThreadState.rootMessageId,
+            missingReplies: sql<boolean>`${importable} and coalesce((
+              select ${chatMessage.replyCount} > (
+                select count(*) from ${chatMessage} ${sql.identifier("reply")}
+                where ${sql.identifier("reply")}.conversation_id = ${chatThreadState.conversationId}
+                  and ${sql.identifier("reply")}.thread_root_id = ${chatThreadState.rootMessageId}
+                  and ${sql.identifier("reply")}.external_id <> ${chatThreadState.rootMessageId}
+                  and ${sql.identifier("reply")}.deleted_at is null
+              )
+              from ${chatMessage}
+              where ${chatMessage.conversationId} = ${chatThreadState.conversationId}
+                and ${chatMessage.externalId} = ${chatThreadState.rootMessageId}
+            ), true)`,
           })
           .from(chatThreadState)
           .innerJoin(

@@ -53,13 +53,16 @@ export const makeSlackRuntime = (
   ]);
   return ManagedRuntime.make(
     Layer.mergeAll(
-      SlackImportLive,
       snapshots,
       SlackBridgeLive.pipe(Layer.provide(snapshots)),
       SlackLiveLayer.pipe(
         Layer.provide(slackSocketLayer((url) => view.socketHeaders(url))),
         Layer.provide(snapshots)
       )
-    ).pipe(Layer.provideMerge(web), Layer.provideMerge(api))
+    ).pipe(
+      Layer.provideMerge(SlackImportLive),
+      Layer.provideMerge(web),
+      Layer.provideMerge(api)
+    )
   );
 };

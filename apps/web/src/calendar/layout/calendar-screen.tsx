@@ -40,6 +40,7 @@ import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
+import { railCount } from "@/components/shell/rail/rail-spaces";
 import { SidebarBrandControls } from "@/components/shell/sidebar-brand-controls";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { browserTimeZone } from "@/lib/browser-time-zone";
@@ -131,7 +132,10 @@ export function CalendarScreen({
                     />
                   }
                   provider={CONNECTABLE}
-                  unread={{ chat: chatUnread, mail: inboxUnread(page) }}
+                  unread={{
+                    chat: chatUnread,
+                    mail: railCount(inboxUnread(page)),
+                  }}
                 />
                 <CalendarSidebarPanel
                   date={date}

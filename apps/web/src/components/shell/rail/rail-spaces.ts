@@ -16,4 +16,16 @@ export const RAIL_SPACES: readonly RailSpaceLink[] = [
   { id: "agents", label: "Agents", to: "/agents" },
 ];
 
-export type RailUnread = Partial<Readonly<Record<RailSpace, number>>>;
+export interface RailAttention {
+  readonly count: number;
+  readonly unread: boolean;
+}
+
+export const NO_ATTENTION: RailAttention = { count: 0, unread: false };
+
+export const railCount = (count: number): RailAttention => ({
+  count,
+  unread: count > 0,
+});
+
+export type RailUnread = Partial<Readonly<Record<RailSpace, RailAttention>>>;

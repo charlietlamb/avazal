@@ -1,3 +1,4 @@
+import { importable } from "@avazal/chat/repositories/db/importable";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -20,7 +21,6 @@ import {
 } from "drizzle-orm";
 import { type Cause, Context, Duration, Effect, Layer } from "effect";
 import { type Pruned, pruneExpired } from "../backfill/retention-prune";
-import { importable } from "../sync-store";
 
 const ACTIVE_WITHIN = Duration.days(1);
 const RECONCILE_CANDIDATES = 500;

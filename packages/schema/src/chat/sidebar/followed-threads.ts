@@ -10,6 +10,12 @@ export const FollowedThreadRef = Schema.Struct({
 });
 export type FollowedThreadRef = typeof FollowedThreadRef.Type;
 
+export const FollowedThreadKey = FollowedThreadRef.pick(
+  "conversationId",
+  "rootId"
+);
+export type FollowedThreadKey = typeof FollowedThreadKey.Type;
+
 export const FollowedThreadsSnapshot = Schema.Struct({
   memberId: ExternalId,
   threads: Schema.Array(FollowedThreadRef).pipe(
@@ -21,7 +27,7 @@ export type FollowedThreadsSnapshot = typeof FollowedThreadsSnapshot.Type;
 export const FollowedThreadsImported = Schema.Struct({
   following: Schema.NonNegativeInt,
   unfollowed: Schema.NonNegativeInt,
-  fetching: Schema.NonNegativeInt,
+  behind: Schema.Array(FollowedThreadKey),
   skipped: Schema.NonNegativeInt,
 });
 export type FollowedThreadsImported = typeof FollowedThreadsImported.Type;

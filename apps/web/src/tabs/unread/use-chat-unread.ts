@@ -2,17 +2,19 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { sidebarQuery, workspacesQuery } from "@/chat/data/chat-queries";
 import { unreadTotal } from "@/chat/directory/chat-directory";
+import type { RailAttention } from "@/components/shell/rail/rail-spaces";
 import type { TabIndicator } from "@/tabs/bar/tab-indicator";
 import {
   type ChatUnread,
+  chatRailAttention,
   chatUnreadOf,
   countIndicator,
 } from "@/tabs/bar/tab-indicator";
 
 export interface ChatUnreadState {
   readonly activity: TabIndicator | null;
+  readonly rail: RailAttention;
   readonly rows: ReadonlyMap<string, ChatUnread>;
-  readonly total: number;
 }
 
 export function useChatUnread(
@@ -37,7 +39,7 @@ export function useChatUnread(
       );
       return {
         activity: countIndicator(total),
-        total,
+        rail: chatRailAttention(pages),
         rows: new Map(
           pages.flatMap((page) =>
             page.rows.map(

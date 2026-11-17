@@ -22,6 +22,7 @@ import { SidebarPeople } from "@/components/mail/sidebar/sidebar-people";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
+import { railCount } from "@/components/shell/rail/rail-spaces";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 import { useDesktopAttention } from "@/lib/desktop/use-desktop-attention";
@@ -52,7 +53,7 @@ export const MailSidebar = memo(function MailSidebar({
             <RailPlusButton label="Add account" onClick={startAddAccount} />
           }
           provider={CONNECTABLE}
-          unread={{ chat: chatUnread, mail: inboxUnread(page) }}
+          unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
         <div className={SIDEBAR_PANEL} data-design="sidebar">
           <SidebarBrand user={user} />

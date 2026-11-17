@@ -1,3 +1,4 @@
+import { importable } from "@avazal/chat/repositories/db/importable";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -17,7 +18,6 @@ import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { backfillPhaseOf } from "../../domain/backfill-phase";
 import {
   activeMembership,
-  importable,
   type SyncConversation,
   toSyncConversation,
 } from "../sync-store";

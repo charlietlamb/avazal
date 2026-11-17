@@ -11,9 +11,13 @@ import type {
 } from "@avazal/schema/chat/messages/import";
 import type { SlackDraftsSnapshot } from "@avazal/schema/chat/messages/slack-drafts";
 import type { SlackSavedSnapshot } from "@avazal/schema/chat/messages/slack-saved";
-import type { FollowedThreadsSnapshot } from "@avazal/schema/chat/sidebar/followed-threads";
+import type {
+  FollowedThreadKey,
+  FollowedThreadsSnapshot,
+} from "@avazal/schema/chat/sidebar/followed-threads";
 import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Option, Schema, Stream } from "effect";
+import { SlackImport } from "./import/import";
 import { ImportApi } from "./import/import-api";
 import { ImportRejected } from "./import/import-api-errors";
 import {
@@ -556,6 +560,7 @@ export const makeFakeServer = (options: {
     readonly id: string;
     readonly direct?: boolean;
   }[];
+  readonly behind?: readonly FollowedThreadKey[];
   readonly claimed?: readonly string[];
   readonly memberId?: string;
   readonly partial?: Readonly<Record<string, readonly string[]>>;
@@ -697,10 +702,24 @@ export const makeFakeServer = (options: {
         return Effect.succeed({
           following: snapshot.threads.length,
           unfollowed: 0,
-          fetching: 0,
+          behind: options.behind ?? [],
           skipped: 0,
         });
       },
+    })
+  );
+  const threadImports: (readonly FollowedThreadKey[])[] = [];
+  const imports = Layer.succeed(
+    SlackImport,
+    SlackImport.of({
+      focus: () => Effect.void,
+      idle: Effect.void,
+      refresh: () => Effect.void,
+      threads: (_workspaceId, threads) =>
+        Effect.sync(() => {
+          threadImports.push(threads);
+        }),
+      statuses: Stream.empty,
     })
   );
 
@@ -713,7 +732,9 @@ export const makeFakeServer = (options: {
     savedSnapshots,
     draftSnapshots,
     typingSeen,
+    threadImports,
     layer,
+    imports,
     stored: (id: string) => channels.get(id)?.stored ?? new Set<string>(),
   };
 };

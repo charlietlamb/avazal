@@ -36,6 +36,8 @@ import { useFixtureCrossLinks } from "@/components/dev/hooks/use-fixture-cross-l
 import { useFixtureRuns } from "@/components/dev/hooks/use-fixture-runs";
 import { useFixtureTyping } from "@/components/dev/hooks/use-fixture-typing";
 import { DESIGN_USER } from "@/components/dev/preview-user";
+import { railCount } from "@/components/shell/rail/rail-spaces";
+import { chatRailAttention } from "@/tabs/bar/tab-indicator";
 
 const FIXTURE_MAIL_UNREAD = 4;
 
@@ -81,11 +83,16 @@ export function ChatPreview({
               <ChatScreen
                 actions={PREVIEW_ACTIONS}
                 data={data}
-                mailUnread={FIXTURE_MAIL_UNREAD}
                 messageUi={sceneUi(data, scene)}
                 now={CHAT_FIXTURE_NOW}
                 panes={panes}
                 previewTabs={CHAT_FIXTURE_TABS}
+                railUnread={{
+                  chat: chatRailAttention(
+                    data.sidebar.data === null ? [] : [data.sidebar.data]
+                  ),
+                  mail: railCount(FIXTURE_MAIL_UNREAD),
+                }}
                 user={DESIGN_USER}
                 view={view}
                 withFiles={false}

@@ -81,15 +81,12 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
           after,
         }).toEqual({
           wrongUser: [422, "ChatRejected"],
-          first: [
-            200,
-            { following: 1, unfollowed: 0, fetching: 1, skipped: 1 },
-          ],
-          repeat: { following: 1, unfollowed: 0, fetching: 0, skipped: 1 },
+          first: [200, { following: 1, unfollowed: 0, behind: [], skipped: 1 }],
+          repeat: { following: 1, unfollowed: 0, behind: [], skipped: 1 },
           followed: [
             { rootId, following: true, lastRead: rootId, source: "provider" },
           ],
-          cleared: { following: 0, unfollowed: 1, fetching: 0, skipped: 0 },
+          cleared: { following: 0, unfollowed: 1, behind: [], skipped: 0 },
           after: [
             { rootId, following: false, lastRead: rootId, source: "provider" },
           ],
@@ -133,10 +130,58 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
           claimed: [
             { rootId, following: true, lastRead: null, source: "provider" },
           ],
-          cleared: { following: 0, unfollowed: 1, fetching: 0, skipped: 0 },
+          cleared: { following: 0, unfollowed: 1, behind: [], skipped: 0 },
           after: [
             { rootId, following: false, lastRead: null, source: "provider" },
           ],
+        });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "fetches replies again while a followed thread has fewer than Slack reports",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, memberId, workspaceId } =
+          yield* connectSlack("chat-follow-behind");
+        const general = conversationOf(SLACK.general);
+        const rootId = yield* rootIn(general);
+        const db = yield* Database;
+        const put = () =>
+          call(`/v1/chat/workspaces/${workspaceId}/followed-threads`, {
+            method: "PUT",
+            body: JSON.stringify({
+              memberId,
+              threads: [
+                { conversationId: SLACK.general, rootId, lastReadId: null },
+              ],
+            }),
+          });
+        const setReplies = (replyCount: number) =>
+          Effect.promise(() =>
+            db
+              .update(chatMessage)
+              .set({ replyCount })
+              .where(
+                and(
+                  eq(chatMessage.conversationId, general),
+                  eq(chatMessage.externalId, rootId)
+                )
+              )
+          );
+
+        yield* put();
+        yield* setReplies(2);
+        const behind = yield* put();
+        yield* setReplies(0);
+        const caughtUp = yield* put();
+
+        expect({
+          behind: behind.body.behind,
+          caughtUp: caughtUp.body.behind,
+        }).toEqual({
+          behind: [{ conversationId: SLACK.general, rootId }],
+          caughtUp: [],
         });
       }).pipe(Effect.scoped)
   );
@@ -164,7 +209,7 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
       expect({ imported: [imported.status, imported.body], followed }).toEqual({
         imported: [
           200,
-          { following: 1, unfollowed: 0, fetching: 1, skipped: 0 },
+          { following: 1, unfollowed: 0, behind: [], skipped: 0 },
         ],
         followed: [
           { rootId, following: true, lastRead: rootId, source: "provider" },

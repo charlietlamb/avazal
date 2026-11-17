@@ -75,7 +75,12 @@ describe("import api", () => {
     const seen: { url: string; init: RequestInit }[] = [];
     const api = apiResponding(
       () =>
-        Response.json({ following: 2, unfollowed: 0, fetching: 2, skipped: 1 }),
+        Response.json({
+          following: 2,
+          unfollowed: 0,
+          behind: [{ conversationId: "C1", rootId: "1.1" }],
+          skipped: 1,
+        }),
       seen
     );
     const result = await Effect.runPromise(
@@ -90,7 +95,17 @@ describe("import api", () => {
       method: seen[0]?.init.method,
       body: JSON.parse(String(seen[0]?.init.body)),
     }).toEqual({
-      result: { following: 2, unfollowed: 0, fetching: 2, skipped: 1 },
+      result: {
+        following: 2,
+        unfollowed: 0,
+        behind: [
+          {
+            conversationId: ExternalId.make("C1"),
+            rootId: ExternalId.make("1.1"),
+          },
+        ],
+        skipped: 1,
+      },
       url: "http://api.test/v1/chat/workspaces/chws_T1/followed-threads",
       method: "PUT",
       body: {

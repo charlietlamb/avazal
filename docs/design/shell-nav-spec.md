@@ -118,9 +118,10 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Hovered tile | `alpha-4` fill, icon `ink-secondary`. |
 | Active tile | `ACTIVE_TAB` look: `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`; icon in `ink` (the Slack mark full colour or `ink`, per `ProviderMark`). |
 | Icons | Slack mark 17px; calendar 17px with today's date (`RailCalendarIcon`, the "26" is 6.6px semibold); Gmail mark 18 × 14 (`RailMailIcon`). |
-| Unread dot | `<Badge variant="ringed-dot" />` absolute at `top-0.75 right-0.75` of the tile, on a space you're not in that has unread DMs, mentions or inbox mail. Never on the active space. No numbers on the rail. |
+| Count badge (R01b) | `<Badge variant="count" />` with a 2px `background` ring, absolute `-top-1 -right-1` of the tile. Chat: Slack's own badge (unread mentions incl. @channel/@here, DMs, replies in followed threads, after Slack notification settings and mutes). Email: unread Needs reply mail. Shows 1–9, then "9+". Stays on the active space. Appears with 150ms scale 0.6→1 + fade, ease-out; reduced motion fades only. |
+| Unread dot | `<Badge variant="ringed-dot" />` absolute at `top-0.75 right-0.75` of the tile, only when the space has no count but unread channel chatter. Never on the active space. |
 | ⌘ held | after `use-command-held` fires, each icon crossfades (150ms opacity, `duration-150`) to a centred `<Kbd>⌘1</Kbd>`, `⌘2`, `⌘3`. Nothing moves. Already wired to `Kbd`. |
-| Tooltip | `Tooltip` on each tile, `side="right"`, 17px offset from the tile (10px past the rail edge), vertically centred on the tile, 400ms open delay. Contents: space name (12 / 16 medium `ink`), unread count "4 unread" (`font-normal text-ink-muted`, omit when 0), then `<Kbd>⌘3</Kbd>`. 28px tall, `pl-2.5 pr-1.25` (automatic with the trailing kbd), 8px gap. |
+| Tooltip | `Tooltip` on each tile, `side="right"`, 17px offset from the tile (10px past the rail edge), vertically centred on the tile, 400ms open delay. Contents: space name (12 / 16 medium `ink`), the exact count "4 for you" (`font-normal text-ink-muted`, omit when 0; also in the tile's `aria-label`), then `<Kbd>⌘3</Kbd>`. 28px tall, `pl-2.5 pr-1.25` (automatic with the trailing kbd), 8px gap. |
 | Foot | `mt-auto`, column, 8px gap (`gap-2`). Order: plus, theme, avatar. |
 | Plus | 28px round (`size-7 rounded-full`), `chip` fill, 14px plus, stroke 2, `icon`. Tooltip "Connect another Slack workspace" (`Connect another ${PROVIDER_LABEL} workspace`). |
 | Theme | 34px box, 15px moon (`RailMoonIcon`, stroke 1.3), `ink-faint`; hover `ink-secondary`. Tooltip "Toggle theme". |
@@ -129,7 +130,7 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Presence: away | same 10px dot, hollow: transparent with a 1.3px inset `ink-faint` ring. |
 | Paused | replaces the dot: 13px (`size-3.25`) round `ink-ghost` badge, 2px `background` ring, absolute `-right-1 -bottom-1`, a bold 8 / 10 "z" in `ink`. Today `account-menu.tsx` draws a 16px/12px version; replace it. |
 
-States on the board: Default, ⌘ held, Hover a space (tooltip on Email: "Email · 4 unread · ⌘3"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
+States on the board: Default, ⌘ held, Hover a space (tooltip on Chat: "Chat · 3 for you · ⌘1"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
 
 Copy: tooltip names are the `RAIL_SPACES` labels: Chat, Calendar, Email.
 

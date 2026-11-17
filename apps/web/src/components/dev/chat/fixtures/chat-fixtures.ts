@@ -1,7 +1,8 @@
 import type { ChatBoard } from "@avazal/fixtures/chat-board-builders";
-import type {
-  ConversationDetail,
-  MessagePage,
+import {
+  type ConversationDetail,
+  type MessagePage,
+  NO_SIDEBAR_THREADS,
 } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -274,6 +275,7 @@ export const chatFixtureData = (
         : {
             workspace: connection.workspace,
             rows,
+            threads: NO_SIDEBAR_THREADS,
             sections: sectionsFor(state),
             members: membersFor(state),
             orgs: board.orgs,

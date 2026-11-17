@@ -1,3 +1,4 @@
+import { importable } from "@avazal/chat/repositories/db/importable";
 import { joinedMembership } from "@avazal/chat/repositories/members/membership";
 import { Database } from "@avazal/db/client";
 import {
@@ -29,12 +30,6 @@ import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 
 const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
 const encodeHistoryDays = Schema.encodeSync(StoredHistoryDays);
-
-export const importable = sql<boolean>`(${chatConversation.importEnabled} or exists (
-  select 1 from ${chatWorkspace}
-  where ${chatWorkspace.id} = ${chatConversation.workspaceId}
-    and ${chatWorkspace.importMode} = 'all'
-))`;
 
 export interface SyncWorkspace {
   readonly externalId: ExternalId;
