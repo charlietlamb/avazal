@@ -31,18 +31,10 @@ export const attachComposeOutbox = (
     .where(
       and(ownedCompose(owner, ref.id), freeToSend(mailComposeDraft.outboxId))
     )
-    .returning({ id: mailComposeDraft.id })
-    .then((rows) => rows.length > 0);
+    .returning({ id: mailComposeDraft.id });
 
 export const completeComposeSend = (db: Db, ref: ComposeOutboxRef) =>
-  db
-    .delete(mailComposeDraft)
-    .where(linked(ref))
-    .then(() => undefined);
+  db.delete(mailComposeDraft).where(linked(ref));
 
 export const releaseComposeOutbox = (db: Db, ref: ComposeOutboxRef) =>
-  db
-    .update(mailComposeDraft)
-    .set({ outboxId: null })
-    .where(linked(ref))
-    .then(() => undefined);
+  db.update(mailComposeDraft).set({ outboxId: null }).where(linked(ref));

@@ -31,21 +31,14 @@ const withFetch =
 
 const SLACK_GUEST_MESSAGE = "Slack guest accounts can't connect to Avazal yet";
 
-const refuseGuest = (run: RunHttp, apiUrl: string, token: string) =>
-  run(
-    revokeToken(apiUrl, token).pipe(
-      Effect.catchAll((error) =>
-        Effect.logWarning("slack guest token not revoked").pipe(
-          Effect.annotateLogs({ reason: error.reason })
-        )
+const revokeGuestToken = (apiUrl: string, token: string) =>
+  revokeToken(apiUrl, token).pipe(
+    Effect.catchAll((error) =>
+      Effect.logWarning("slack guest token not revoked").pipe(
+        Effect.annotateLogs({ reason: error.reason })
       )
     )
-  ).then(() => {
-    throw new APIError("FORBIDDEN", {
-      code: "SLACK_GUEST",
-      message: SLACK_GUEST_MESSAGE,
-    });
-  });
+  );
 
 const slackProvider = (
   slack: SlackOAuthConfig,
@@ -78,20 +71,26 @@ const slackProvider = (
         }))
       )
     ),
-  getUserInfo: (tokens) =>
-    tokens.accessToken === undefined
-      ? Promise.resolve(null)
-      : run(identify(slack.apiUrl, tokens.accessToken)).then((identity) =>
-          identity.guest
-            ? refuseGuest(run, slack.apiUrl, tokens.accessToken ?? "")
-            : {
-                id: identity.id,
-                email: identity.email,
-                name: identity.name,
-                image: identity.image,
-                emailVerified: false,
-              }
-        ),
+  getUserInfo: async ({ accessToken }) => {
+    if (accessToken === undefined) {
+      return null;
+    }
+    const identity = await run(identify(slack.apiUrl, accessToken));
+    if (identity.guest) {
+      await run(revokeGuestToken(slack.apiUrl, accessToken));
+      throw new APIError("FORBIDDEN", {
+        code: "SLACK_GUEST",
+        message: SLACK_GUEST_MESSAGE,
+      });
+    }
+    return {
+      id: identity.id,
+      email: identity.email,
+      name: identity.name,
+      image: identity.image,
+      emailVerified: false,
+    };
+  },
   mapProfileToUser: () => ({}),
 });
 

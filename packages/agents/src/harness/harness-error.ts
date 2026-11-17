@@ -15,15 +15,13 @@ export const harnessError = (
 
 const LONGEST_WAIT = Duration.minutes(2);
 
-const secondsOf = (header: string) => {
+const secondsOf = (header: string, now: number) => {
   const seconds = Number(header);
-  return Number.isNaN(seconds)
-    ? (Date.parse(header) - Date.now()) / 1000
-    : seconds;
+  return Number.isNaN(seconds) ? (Date.parse(header) - now) / 1000 : seconds;
 };
 
-const retryAfterOf = (header: string | undefined) => {
-  const seconds = header === undefined ? Number.NaN : secondsOf(header);
+const retryAfterOf = (header: string | undefined, now: number) => {
+  const seconds = header === undefined ? Number.NaN : secondsOf(header, now);
   return Number.isFinite(seconds) && seconds > 0
     ? Option.some(Duration.seconds(Math.ceil(seconds)))
     : Option.none();
@@ -42,12 +40,13 @@ const reasonOf = (status: number): AgentFailure => {
 export const statusError = (
   vendor: string,
   status: number,
-  headers: Readonly<Record<string, string | undefined>>
+  headers: Readonly<Record<string, string | undefined>>,
+  now: number
 ) =>
   harnessError(
     reasonOf(status),
     `${vendor} answered ${status}`,
-    status === 429 ? retryAfterOf(headers["retry-after"]) : Option.none()
+    status === 429 ? retryAfterOf(headers["retry-after"], now) : Option.none()
   );
 
 export const isRetryable = (error: HarnessError) =>

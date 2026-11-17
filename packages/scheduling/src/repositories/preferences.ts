@@ -19,8 +19,7 @@ export const readStoredPreferences = (db: Db, userId: string) =>
     .select({ preferences: columns, signInTimeZone: user.timeZone })
     .from(user)
     .leftJoin(schedulingPreferences, eq(schedulingPreferences.userId, user.id))
-    .where(eq(user.id, userId))
-    .then(([row]) => row);
+    .where(eq(user.id, userId));
 
 export const writePreferences = (
   db: Db,

@@ -32,8 +32,7 @@ export const recentInbound = (db: Db, accountId: string, since: Date) =>
         outsideSpamAndTrash(mailMessage.providerLabels)
       )
     )
-    .orderBy(desc(mailMessage.internalDate))
-    .then((rows) => rows.map((row) => row.messageId));
+    .orderBy(desc(mailMessage.internalDate));
 
 export const unclassifiedReady = (db: Db, window: SweepWindow) =>
   db
