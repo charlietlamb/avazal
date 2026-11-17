@@ -20,6 +20,7 @@ export const pickerKeyDown =
       attachable: false,
       blank: false,
       cancellable: false,
+      inList: false,
       mac: isMac(),
       open: false,
       suggesting: false,

@@ -30,6 +30,7 @@ import {
   uploadsFailed,
   uploadsInFlight,
 } from "@/chat/composer/editor/composer-state";
+import { enclosing } from "@/chat/composer/editor/editor-dom";
 import { useComposerEditor } from "@/chat/composer/editor/use-composer-editor";
 import {
   lapsedMention,
@@ -248,6 +249,12 @@ export function useComposerEngine({
       cancellable: onCancel !== undefined,
       attachable: attach,
       mac,
+      inList:
+        enclosing(
+          event.currentTarget,
+          event.currentTarget.ownerDocument.getSelection()?.anchorNode ?? null,
+          ["LI"]
+        ) !== null,
       open: autocomplete !== null || state.menu !== "none",
       suggesting: autocomplete !== null && suggestions.length > 0,
       withEditLast: onEditLast !== undefined,

@@ -19,6 +19,7 @@ export interface KeyContext {
   readonly attachable: boolean;
   readonly blank: boolean;
   readonly cancellable: boolean;
+  readonly inList: boolean;
   readonly mac: boolean;
   readonly open: boolean;
   readonly suggesting: boolean;
@@ -71,6 +72,12 @@ const tabIntent = (
 ): KeyIntent | null => {
   if (event.altKey || event.ctrlKey || event.metaKey) {
     return null;
+  }
+  if (
+    context.inList &&
+    (context.agent === "off" || context.agent === "message")
+  ) {
+    return { kind: "format", command: event.shiftKey ? "outdent" : "indent" };
   }
   if (event.shiftKey) {
     return inAgentMode(context) ? { kind: "agent", by: 1 } : null;
