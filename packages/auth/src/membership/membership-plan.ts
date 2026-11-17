@@ -2,6 +2,7 @@ import { joinableDomain } from "../organizations/email-domain";
 
 export interface MembershipFacts {
   readonly domainOrganizationId: string | undefined;
+  readonly emailVerified: boolean;
 }
 
 export type MembershipPlan =
@@ -18,7 +19,7 @@ export const autoJoinLookupDomain = (user: NewUser) =>
   user.emailVerified ? joinableDomain(user.email) : null;
 
 export const planMembership = (facts: MembershipFacts): MembershipPlan => {
-  if (facts.domainOrganizationId) {
+  if (facts.emailVerified && facts.domainOrganizationId) {
     return { _tag: "Join", organizationId: facts.domainOrganizationId };
   }
   return { _tag: "Create" };

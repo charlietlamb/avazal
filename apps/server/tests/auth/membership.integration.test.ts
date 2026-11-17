@@ -15,6 +15,7 @@ import { toMailAccountId } from "@avazal/schema/mail/events";
 import { type Session, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedMailAccount } from "@avazal/testing/fixtures";
+import { createEmailVerificationToken } from "better-auth/api";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { ApiHarness } from "../api-client";
@@ -115,6 +116,47 @@ const verifyEmail = (email: string) =>
   );
 
 it.live(ApiHarness, 60_000)("membership", (it) => {
+  it.effect("only auto-joins a domain workspace after email verification", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const auth = yield* Auth;
+      const boss = yield* owned("boss@verified-join.test");
+      yield* Effect.promise(() =>
+        db
+          .update(organization)
+          .set({ autoJoinDomain: "verified-join.test" })
+          .where(eq(organization.id, boss.organizationId))
+      );
+      const guest = yield* authSession;
+      const email = "guest@verified-join.test";
+      yield* signUpAndOpen(guest, email);
+      const userId = yield* userIdOf(email);
+      const before = yield* membershipsOf(userId);
+      expect(before).toHaveLength(1);
+      expect(before[0]?.organizationId).not.toBe(boss.organizationId);
+
+      const context = yield* Effect.promise(() => auth.$context);
+      const token = yield* Effect.promise(() =>
+        createEmailVerificationToken(context.secret, email)
+      );
+      const verified = yield* Effect.promise(() =>
+        guest.get(`/api/auth/verify-email?token=${token}`)
+      );
+      expect(verified.status).toBe(200);
+      expect(yield* membershipsOf(userId)).toEqual(
+        expect.arrayContaining([
+          ...before,
+          { organizationId: boss.organizationId },
+        ])
+      );
+      expect(yield* membershipsOf(userId)).toHaveLength(2);
+      yield* Effect.promise(() =>
+        context.internalAdapter.updateUser(userId, { emailVerified: true })
+      );
+      expect(yield* membershipsOf(userId)).toHaveLength(2);
+    }).pipe(Effect.scoped)
+  );
+
   it.effect("admins invite and members can't", () =>
     Effect.gen(function* () {
       const { organizationId } = yield* owned("boss@invites.test");

@@ -41,7 +41,10 @@ import {
 } from "./connections/chat-providers";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
-import { makeMemberResolver } from "./membership/ensure-membership";
+import {
+  makeMemberResolver,
+  makeVerifiedEmailJoiner,
+} from "./membership/ensure-membership";
 import { MemberLifecycle } from "./membership/member-lifecycle";
 import {
   existingMember,
@@ -128,6 +131,7 @@ const makeAuth = Effect.gen(function* () {
   }
 
   const resolveMember = makeMemberResolver(db, () => auth.api);
+  const joinVerifiedEmail = makeVerifiedEmailJoiner(db, () => auth.api);
   const linkOrganization = async (userId: string, context: HookContext) => {
     const token = await context?.getSignedCookie(
       context.context.authCookies.sessionToken.name,
@@ -173,6 +177,15 @@ const makeAuth = Effect.gen(function* () {
       },
     },
     databaseHooks: {
+      user: {
+        update: {
+          after: async (user) => {
+            if (user.emailVerified) {
+              await joinVerifiedEmail(user.id);
+            }
+          },
+        },
+      },
       account: {
         create: {
           after: (linked, context) =>

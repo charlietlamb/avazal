@@ -65,6 +65,7 @@ const settleMembership = async (
     return;
   }
   const plan: MembershipPlan = planMembership({
+    emailVerified: found.emailVerified,
     domainOrganizationId: await autoJoinOrganizationId(
       tx,
       userId,
@@ -118,3 +119,28 @@ export const makeMemberResolver = (db: Db, api: () => MembershipApi) => {
       ? await findMember(db, userId, activeOrganizationId)
       : undefined) ?? ensure(userId);
 };
+
+export const makeVerifiedEmailJoiner =
+  (db: Db, api: () => MembershipApi) =>
+  async (userId: string): Promise<void> => {
+    await withLockSlot(() =>
+      db.transaction(async (tx) => {
+        await advisoryXactLock(tx, `membership:${userId}`, "hashtext");
+        const found = await findUser(tx, userId);
+        if (!found) {
+          return;
+        }
+        const organizationId = await autoJoinOrganizationId(
+          tx,
+          userId,
+          autoJoinLookupDomain(found)
+        );
+        if (!organizationId || (await findMember(tx, userId, organizationId))) {
+          return;
+        }
+        await api().addMember({
+          body: { userId, organizationId, role: "member" },
+        });
+      })
+    );
+  };

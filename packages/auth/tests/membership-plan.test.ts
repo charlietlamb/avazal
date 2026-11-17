@@ -8,14 +8,26 @@ import {
 
 describe("planMembership", () => {
   test("joins the domain org when the user has none", () => {
-    expect(planMembership({ domainOrganizationId: "org_b" })).toEqual({
+    expect(
+      planMembership({ domainOrganizationId: "org_b", emailVerified: true })
+    ).toEqual({
       _tag: "Join",
       organizationId: "org_b",
     });
   });
 
   test("creates a workspace otherwise", () => {
-    expect(planMembership({ domainOrganizationId: undefined })).toEqual({
+    expect(
+      planMembership({ domainOrganizationId: undefined, emailVerified: true })
+    ).toEqual({
+      _tag: "Create",
+    });
+  });
+
+  test("does not join a matching domain until the email is verified", () => {
+    expect(
+      planMembership({ domainOrganizationId: "org_b", emailVerified: false })
+    ).toEqual({
       _tag: "Create",
     });
   });
