@@ -17,6 +17,7 @@ export interface HarnessInfo {
   readonly name: string;
   readonly picture: string;
   readonly privateThreads: boolean;
+  readonly runSecrets: boolean;
   readonly slackApp: SlackApp | null;
   readonly targetLabel: string;
 }
@@ -32,6 +33,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     name: "Capy",
     picture: "capy7m2k9q4x",
     privateThreads: true,
+    runSecrets: true,
     slackApp: {
       appId: null,
       mirror: false,
@@ -53,6 +55,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     name: "Cursor",
     picture: "cvrs7r2k4m9q",
     privateThreads: false,
+    runSecrets: true,
     slackApp: {
       appId: null,
       mirror: false,
@@ -74,6 +77,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     name: "Devin",
     picture: "d3vn8k2m5q7r",
     privateThreads: false,
+    runSecrets: true,
     slackApp: {
       appId: "A06A3TU8H39",
       mirror: false,
@@ -91,6 +95,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     name: "Claude",
     picture: "c7a2d3e8k4m9",
     privateThreads: false,
+    runSecrets: true,
     slackApp: {
       appId: null,
       mirror: true,
@@ -112,6 +117,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     name: "Codex",
     picture: "cdx3w8p2k6m4",
     privateThreads: false,
+    runSecrets: false,
     slackApp: {
       appId: null,
       mirror: true,
@@ -126,6 +132,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     name: "Scripted",
     picture: "f4k3s9r2p7q1",
     privateThreads: false,
+    runSecrets: true,
     slackApp: {
       appId: "A0SCRIPTED",
       mirror: false,

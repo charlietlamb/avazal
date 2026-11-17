@@ -1,10 +1,14 @@
 import { expect } from "bun:test";
+import { RunAccess } from "@avazal/agents/ports/run-access";
+import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Database } from "@avazal/db/client";
 import { apikey, member } from "@avazal/db/schema";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { Member, MemberId } from "@avazal/schema/principal";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { makeFetch } from "../../src/app";
 import { ApiHarness, apiClient } from "../api-client";
 import { API_ORIGIN, authSession } from "../worker/worker-harness";
@@ -209,6 +213,116 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       expect(
         (yield* rpc("/v1/me.get", { "x-api-key": key.secret })).status
       ).toBe(401);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("a run's key reaches only its thread and ends with the run", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-run@agents.test");
+      const personal = yield* createKey(call, ["chat:read"]);
+      const rpc = yield* machine;
+      const me = yield* rpc("/v1/me.get", { "x-api-key": personal.secret });
+      const [seat] = yield* withDb((db) =>
+        db
+          .select({ id: member.id })
+          .from(member)
+          .where(eq(member.userId, me.body.userId))
+      );
+      const requester = Member.make({
+        organizationId: me.body.organizationId,
+        userId: me.body.userId,
+        memberId: MemberId.make(seat?.id ?? ""),
+        role: me.body.role,
+      });
+      const conversationId = ConversationId.make("chcv_runaccess");
+      const threadRootId = ExternalId.make("msg_runroot");
+      const source = {
+        _tag: "ChatThread" as const,
+        conversationId,
+        threadRootId,
+        label: "# general",
+      };
+      const store = yield* RunStore;
+      yield* store.create({
+        id: "arun_runaccess",
+        organizationId: requester.organizationId,
+        requesterUserId: requester.userId,
+        credentialId: null,
+        harness: "fake",
+        title: "Fix the flaky test",
+        target: null,
+        state: "working",
+        externalId: null,
+        externalUrl: null,
+        source,
+        bound: false,
+        cursor: null,
+      });
+      const access = yield* RunAccess;
+      const granted = Option.getOrThrow(
+        yield* access.grant(requester, {
+          id: "arun_runaccess",
+          harness: "fake",
+          source,
+        })
+      );
+      expect(Object.keys(granted.secrets)).toEqual(["AVAZAL_API_KEY"]);
+      expect(granted.note).toContain(conversationId);
+      expect(granted.note).toContain(threadRootId);
+      expect(granted.note).not.toContain(granted.secrets.AVAZAL_API_KEY ?? "");
+      const auth = { "x-api-key": granted.secrets.AVAZAL_API_KEY ?? "" };
+
+      const runMe = yield* rpc("/v1/me.get", auth);
+      expect(runMe.status).toBe(200);
+      expect(runMe.body.key.scopes).toEqual(["chat:read"]);
+      expect((yield* rpc("/v1/conversations.list", auth, {})).status).toBe(403);
+      expect(
+        (yield* rpc("/v1/messages.replies", auth, {
+          conversationId,
+          messageId: "msg_elsewhere",
+        })).status
+      ).toBe(403);
+      expect(
+        (yield* rpc("/v1/messages.send", auth, {
+          conversationId,
+          threadRootId: "msg_elsewhere",
+          text: "Done",
+        })).status
+      ).toBe(403);
+      expect(
+        (yield* rpc("/v1/messages.send", auth, {
+          conversationId,
+          threadRootId,
+          broadcast: true,
+          text: "Done",
+        })).status
+      ).toBe(403);
+      expect(
+        (yield* rpc("/v1/messages.replies", auth, {
+          conversationId,
+          messageId: threadRootId,
+        })).status
+      ).not.toBe(403);
+
+      yield* store.append(
+        { id: "arun_runaccess", organizationId: requester.organizationId },
+        [{ event: { _tag: "StateChanged", state: "done" }, key: "done" }]
+      );
+      expect((yield* rpc("/v1/me.get", auth)).status).toBe(401);
+      yield* access.revoke({
+        id: "arun_runaccess",
+        requesterUserId: requester.userId,
+      });
+      const left = yield* withDb((db) =>
+        db
+          .select({ id: apikey.id })
+          .from(apikey)
+          .where(eq(apikey.referenceId, requester.userId))
+      );
+      expect(left.map(({ id }) => id)).toEqual([personal.id]);
+      expect(
+        (yield* rpc("/v1/me.get", { "x-api-key": personal.secret })).status
+      ).toBe(200);
     }).pipe(Effect.scoped)
   );
 

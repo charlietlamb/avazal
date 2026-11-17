@@ -7,6 +7,8 @@ import { RunControl, titleFrom } from "../src/services/run-control";
 import {
   AgentsTestLive,
   connectFake,
+  grantedRuns,
+  revokedRuns,
   startedRun,
   startRun,
   tenancy,
@@ -99,6 +101,31 @@ it.live(AgentsTestLive)("run control", (it) => {
           events.filter(({ event }) => event._tag === "UserMessage")
         ).toHaveLength(1);
       })
+  );
+
+  it.effect("a run from a chat thread gets access that ends with it", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("control-access");
+      const control = yield* RunControl;
+      const direct = yield* startedRun(alice);
+      const { id: credentialId } = yield* connectFake(alice);
+      const threaded = yield* control.start(alice, {
+        credentialId,
+        targetId: "demo",
+        prompt: "Fix the flaky test",
+        source: {
+          _tag: "ChatThread",
+          conversationId: ConversationId.make("chcv_access"),
+          threadRootId: ExternalId.make("msg_access"),
+          label: "# general",
+        },
+        bound: false,
+      });
+      expect(grantedRuns).toContain(threaded.id);
+      expect(grantedRuns).not.toContain(direct.id);
+      yield* control.cancel(alice, threaded.id);
+      expect(revokedRuns).toContain(threaded.id);
+    })
   );
 
   it.effect("starts without a message each time", () =>

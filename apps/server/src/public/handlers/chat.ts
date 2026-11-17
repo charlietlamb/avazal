@@ -6,6 +6,7 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { delegate, delegateWith } from "../delegate";
 import { type Key, openPage, paginate, timeOf } from "../page";
+import { withinRun } from "../run-reach";
 
 const contentOf = (body: {
   readonly text?: string;
@@ -93,27 +94,31 @@ export const PublicMessagesLive = HttpApiBuilder.group(
         })
       )
       .handle("replies", ({ payload }) =>
-        Effect.gen(function* () {
-          const pager = yield* openPage("messages.replies", payload);
-          return yield* delegateWith(
-            (api) =>
-              api.chatRead.replies({
-                path: {
-                  conversationId: payload.conversationId,
-                  messageId: payload.messageId,
-                },
-                urlParams: {},
-              }),
-            (thread) => ({
-              root: thread.root,
-              members: thread.members,
-              ...pager.slice(thread.replies, {
-                key: (reply) => [timeOf(reply.sentAt), reply.id],
-                order: ["asc", "asc"],
-              }),
-            })
-          );
-        })
+        withinRun(
+          payload.conversationId,
+          payload.messageId,
+          Effect.gen(function* () {
+            const pager = yield* openPage("messages.replies", payload);
+            return yield* delegateWith(
+              (api) =>
+                api.chatRead.replies({
+                  path: {
+                    conversationId: payload.conversationId,
+                    messageId: payload.messageId,
+                  },
+                  urlParams: {},
+                }),
+              (thread) => ({
+                root: thread.root,
+                members: thread.members,
+                ...pager.slice(thread.replies, {
+                  key: (reply) => [timeOf(reply.sentAt), reply.id],
+                  order: ["asc", "asc"],
+                }),
+              })
+            );
+          })
+        )
       )
       .handle("search", ({ payload }) =>
         Effect.gen(function* () {

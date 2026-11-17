@@ -1,7 +1,7 @@
 import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Redacted, Schema, Stream } from "effect";
-import type { Harness, HarnessClient } from "../harness";
+import type { Harness, HarnessClient, StartInput } from "../harness";
 import { vendorSetting } from "../harness-config";
 import {
   type HarnessError,
@@ -134,6 +134,40 @@ const environmentFor = (api: VendorHttp, targetId: string | null) =>
       )
     : Effect.succeed(targetId);
 
+const vaultFor = (api: VendorHttp, input: StartInput) =>
+  Effect.gen(function* () {
+    const vault = yield* api.json(
+      HttpClientRequest.post("/vaults").pipe(
+        HttpClientRequest.bodyUnsafeJson({
+          display_name: `Avazal run ${input.requestId}`,
+        })
+      ),
+      Created
+    );
+    for (const [name, value] of Object.entries(input.secrets)) {
+      yield* api.send(
+        HttpClientRequest.post(
+          `/vaults/${encodeURIComponent(vault.id)}/credentials`
+        ).pipe(
+          HttpClientRequest.bodyUnsafeJson({
+            display_name: name,
+            auth: {
+              type: "environment_variable",
+              secret_name: name,
+              secret_value: value,
+              networking:
+                input.secretHosts.length === 0
+                  ? { type: "unrestricted" }
+                  : { type: "limited", allowed_hosts: input.secretHosts },
+              injection_location: { header: true },
+            },
+          })
+        )
+      );
+    }
+    return vault.id;
+  });
+
 const claudeClient = (
   api: VendorHttp,
   agentId: Effect.Effect<string, HarnessError>
@@ -146,11 +180,16 @@ const claudeClient = (
   ),
   start: Effect.fn("Claude.start")(function* (input) {
     const environment = yield* environmentFor(api, input.targetId);
+    const vaults =
+      Object.keys(input.secrets).length === 0
+        ? []
+        : [yield* vaultFor(api, input)];
     const session = yield* api.json(
       HttpClientRequest.post("/sessions").pipe(
         HttpClientRequest.bodyUnsafeJson({
           agent: yield* agentId,
           environment_id: environment,
+          ...(vaults.length === 0 ? {} : { vault_ids: vaults }),
           title: input.title,
           metadata: { avazal_request: input.requestId },
         })

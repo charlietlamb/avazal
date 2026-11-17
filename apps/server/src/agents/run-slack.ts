@@ -3,10 +3,9 @@ import { type RunRow, viewOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { AuthConfig } from "@avazal/auth/config";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
-import { picturePath } from "@avazal/schema/agents/identity";
-import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { AgentRejected } from "@avazal/schema/agents/runs/errors";
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import { runPersona } from "@avazal/schema/agents/runs/run-access";
 import { runStarted } from "@avazal/schema/agents/runs/run-card";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { type Agent, AgentId } from "@avazal/schema/principal";
@@ -20,19 +19,14 @@ const agentFor = (
   conversationId: ConversationId,
   origin: string
 ): Agent => {
-  const info = HARNESS_INFO[run.harness];
+  const persona = runPersona(run.harness, origin);
   return {
     agentId: AgentId.make(run.id),
     credential: "api_key",
-    name: info.name,
+    name: persona.name,
     scopes: ["chat:write"],
     identity: {
-      persona: {
-        name: info.name,
-        handle: run.harness,
-        avatarUrl: new URL(picturePath(info.picture), origin).href,
-        instructions: "",
-      },
+      persona,
       reach: { _tag: "Channels", conversationIds: [conversationId] },
       audience: "owner",
     },

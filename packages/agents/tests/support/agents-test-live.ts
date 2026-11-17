@@ -7,8 +7,9 @@ import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { fakeHarness } from "../../src/harness/fake/fake";
+import { RunAccess } from "../../src/ports/run-access";
 import { RunReplies } from "../../src/ports/run-replies";
 import {
   HarnessKeys,
@@ -35,6 +36,24 @@ const RecordedReplies = Layer.succeed(
   })
 );
 
+export const grantedRuns: string[] = [];
+export const revokedRuns: string[] = [];
+
+const RecordedAccess = Layer.succeed(
+  RunAccess,
+  RunAccess.of({
+    grant: (_member, run) =>
+      Effect.sync(() => {
+        if (run.source._tag !== "ChatThread") {
+          return Option.none();
+        }
+        grantedRuns.push(run.id);
+        return Option.some({ hosts: [], note: "Avazal access", secrets: {} });
+      }),
+    revoke: (run) => Effect.sync(() => revokedRuns.push(run.id)),
+  })
+);
+
 const Support = Layer.mergeAll(
   Layer.succeed(Harnesses, harnessesOf([fakeHarness()])),
   FetchHttpClient.layer
@@ -51,7 +70,7 @@ export const AgentsTestLive = Layer.mergeAll(
   RunLinksLive
 ).pipe(
   Layer.provideMerge(Repositories),
-  Layer.provideMerge(RecordedReplies),
+  Layer.provideMerge(Layer.merge(RecordedReplies, RecordedAccess)),
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );

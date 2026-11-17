@@ -1,5 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { apikey } from "@avazal/db/schema";
+import { RunGrant } from "@avazal/schema/agents/runs/run-access";
 import { OrganizationId } from "@avazal/schema/principal";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { Option, Schema } from "effect";
@@ -10,6 +11,7 @@ const KeyMetadata = Schema.Struct({
   organizationId: OrganizationId,
   identityId: Schema.optional(Schema.NonEmptyTrimmedString),
   sessionId: Schema.optional(Schema.NonEmptyTrimmedString),
+  run: Schema.optional(RunGrant),
 });
 const StoredMetadata = Schema.Union(KeyMetadata, Schema.parseJson(KeyMetadata));
 export const decodeMetadata = Schema.decodeUnknownOption(StoredMetadata);
@@ -54,6 +56,22 @@ export const deleteSessionKeys = async (
       Option.exists(
         decodeMetadata(row.metadata),
         (found) => found.sessionId === sessionId
+      )
+    )
+    .flatMap((row) => (row.id === null ? [] : [row.id]));
+  if (ids.length > 0) {
+    await db
+      .delete(apikey)
+      .where(and(eq(apikey.referenceId, userId), inArray(apikey.id, ids)));
+  }
+};
+
+export const deleteRunKeys = async (db: Db, userId: string, runId: string) => {
+  const ids = (await keysOwnedBy(db, userId))
+    .filter((row) =>
+      Option.exists(
+        decodeMetadata(row.metadata),
+        (found) => found.run?.runId === runId
       )
     )
     .flatMap((row) => (row.id === null ? [] : [row.id]));

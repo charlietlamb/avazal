@@ -21,6 +21,7 @@ export interface StartInput {
   readonly prompt: string;
   readonly requester: Requester;
   readonly requestId: string;
+  readonly secretHosts: readonly string[];
   readonly secrets: Readonly<Record<string, string>>;
   readonly targetId: string | null;
   readonly title: string;

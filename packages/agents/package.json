@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./harness/harness": "./src/harness/harness.ts",
+    "./ports/run-access": "./src/ports/run-access.ts",
     "./ports/run-replies": "./src/ports/run-replies.ts",
     "./repositories/harness-keys": "./src/repositories/harness-keys.ts",
     "./repositories/run-object-kind": "./src/repositories/run-object-kind.ts",

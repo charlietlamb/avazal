@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { agentRun } from "@avazal/db/schema";
 import type {
   AgentKey,
   AgentKeyId,
@@ -9,6 +10,8 @@ import {
   scopesFromPermissions,
   scopesToPermissions,
 } from "@avazal/schema/agents/agent-scopes";
+import { isFinal, RunState } from "@avazal/schema/agents/runs/events";
+import type { RunGrant } from "@avazal/schema/agents/runs/run-access";
 import {
   type Agent,
   AgentId,
@@ -16,12 +19,14 @@ import {
   type OrganizationId,
   UserId,
 } from "@avazal/schema/principal";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { Auth } from "../auth";
 import {
   type AgentKeyRow,
   decodeMetadata,
   deleteOwnedKey,
+  deleteRunKeys,
   keysOwnedBy,
 } from "./agent-key-rows";
 
@@ -33,6 +38,12 @@ const StoredPermissions = Schema.parseJson(
 const decodePermissions = Schema.decodeUnknownOption(StoredPermissions);
 const decodeUserId = Schema.decodeUnknownOption(UserId);
 const decodeAgentId = Schema.decodeUnknownOption(AgentId);
+const decodeRunState = Schema.decodeUnknownOption(RunState);
+
+export interface KeyOptions {
+  readonly identityId?: string;
+  readonly run?: RunGrant;
+}
 
 export interface VerifiedKey {
   readonly agent: Agent;
@@ -44,13 +55,14 @@ export interface AgentCredentialsShape {
   readonly create: (
     member: Member,
     request: CreateAgentKey,
-    options?: { readonly identityId?: string }
+    options?: KeyOptions
   ) => Effect.Effect<CreatedAgentKey>;
   readonly list: (member: Member) => Effect.Effect<readonly AgentKey[]>;
   readonly revoke: (
     member: Member,
     keyId: AgentKeyId
   ) => Effect.Effect<boolean>;
+  readonly revokeRun: (userId: UserId, runId: string) => Effect.Effect<void>;
   readonly verify: (
     secret: string
   ) => Effect.Effect<Option.Option<VerifiedKey>>;
@@ -101,7 +113,7 @@ export const AgentCredentialsLive = Layer.effect(
       function* (
         member: Member,
         request: CreateAgentKey,
-        options?: { readonly identityId?: string }
+        options?: KeyOptions
       ) {
         const created = yield* Effect.promise(() =>
           auth.api.createApiKey({
@@ -114,6 +126,7 @@ export const AgentCredentialsLive = Layer.effect(
                 ...(options?.identityId === undefined
                   ? {}
                   : { identityId: options.identityId }),
+                ...(options?.run === undefined ? {} : { run: options.run }),
                 ...(request.endsWithSession === true &&
                 member.sessionId !== undefined
                   ? { sessionId: member.sessionId }
@@ -158,6 +171,30 @@ export const AgentCredentialsLive = Layer.effect(
       (effect, _member, keyId) => Effect.annotateLogs(effect, { keyId })
     );
 
+    const revokeRun = Effect.fn("AgentCredentials.revokeRun")(
+      function* (userId: UserId, runId: string) {
+        yield* Effect.promise(() => deleteRunKeys(db, userId, runId));
+      },
+      (effect, userId, runId) => Effect.annotateLogs(effect, { userId, runId })
+    );
+
+    const runEnded = (grant: RunGrant | undefined) =>
+      grant === undefined
+        ? Effect.succeed(false)
+        : Effect.promise(() =>
+            db
+              .select({ state: agentRun.state })
+              .from(agentRun)
+              .where(eq(agentRun.id, grant.runId))
+          ).pipe(
+            Effect.map(([row]) =>
+              Option.match(decodeRunState(row?.state), {
+                onNone: () => true,
+                onSome: isFinal,
+              })
+            )
+          );
+
     const verify = Effect.fn("AgentCredentials.verify")(function* (
       secret: string
     ) {
@@ -176,7 +213,8 @@ export const AgentCredentialsLive = Layer.effect(
         Option.isNone(userId) ||
         Option.isNone(agentId) ||
         Option.isNone(metadata) ||
-        scopes.length === 0
+        scopes.length === 0 ||
+        (yield* runEnded(metadata.value.run))
       ) {
         return Option.none();
       }
@@ -191,10 +229,13 @@ export const AgentCredentialsLive = Layer.effect(
           ...(metadata.value.identityId === undefined
             ? {}
             : { identityId: metadata.value.identityId }),
+          ...(metadata.value.run === undefined
+            ? {}
+            : { run: metadata.value.run }),
         },
       });
     });
 
-    return AgentCredentials.of({ create, list, revoke, verify });
+    return AgentCredentials.of({ create, list, revoke, revokeRun, verify });
   })
 );

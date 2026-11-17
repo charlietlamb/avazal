@@ -100,6 +100,9 @@ const cursorClient = (api: VendorHttp): HarnessClient => {
               name: input.title.slice(0, 100),
               repos: input.targetId === null ? [] : [{ url: input.targetId }],
               autoCreatePR: input.targetId !== null,
+              ...(Object.keys(input.secrets).length === 0
+                ? {}
+                : { envVars: input.secrets }),
             })
           ),
           CreatedAgent

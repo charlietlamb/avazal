@@ -1,5 +1,5 @@
 import { isMirrored } from "@avazal/schema/agents/runs/catalog";
-import type { RunEvent } from "@avazal/schema/agents/runs/events";
+import { isFinal, type RunEvent } from "@avazal/schema/agents/runs/events";
 import {
   Chunk,
   Duration,
@@ -14,9 +14,10 @@ import {
 } from "effect";
 import type { Framed } from "../harness/harness";
 import type { HarnessError } from "../harness/harness-error";
+import { RunAccess } from "../ports/run-access";
 import { RunReplies } from "../ports/run-replies";
 import { HarnessKeys } from "../repositories/harness-keys";
-import { harnessOf, type RunRow } from "../repositories/run-rows";
+import { harnessOf, type RunRow, stateOf } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
 
 const LEASE = Duration.seconds(60);
@@ -42,6 +43,7 @@ export const makeRunWatcher = Effect.gen(function* () {
   const store = yield* RunStore;
   const keys = yield* HarnessKeys;
   const replies = yield* RunReplies;
+  const access = yield* Effect.serviceOption(RunAccess);
   const owner = yield* Effect.sync(() => crypto.randomUUID());
   const fibers = yield* FiberSet.make();
   const watching = new Set<string>();
@@ -128,12 +130,28 @@ export const makeRunWatcher = Effect.gen(function* () {
       : follow(row, row.externalId);
   };
 
+  const revokeIfEnded = (runId: string) =>
+    Option.match(access, {
+      onNone: () => Effect.void,
+      onSome: (granted) =>
+        store
+          .row(runId)
+          .pipe(
+            Effect.flatMap((found) =>
+              Option.isSome(found) && isFinal(stateOf(found.value))
+                ? granted.revoke(found.value)
+                : Effect.void
+            )
+          ),
+    });
+
   const watch = (row: RunRow) =>
     begin(row).pipe(
       Effect.catchAllCause((cause) =>
         Effect.logError("agent run watch crashed", cause)
       ),
       Effect.zipRight(replies.refresh(row.id)),
+      Effect.zipRight(revokeIfEnded(row.id)),
       Effect.ensuring(Effect.sync(() => watching.delete(row.id))),
       Effect.annotateLogs({ runId: row.id, harness: row.harness }),
       Effect.withSpan("RunWatcher.watch")

@@ -1,5 +1,9 @@
 import { Database } from "@avazal/db/client";
-import { deliveriesOf, isMirrored } from "@avazal/schema/agents/runs/catalog";
+import {
+  deliveriesOf,
+  HARNESS_INFO,
+  isMirrored,
+} from "@avazal/schema/agents/runs/catalog";
 import {
   AgentRejected,
   type CredentialNotFound,
@@ -24,6 +28,7 @@ import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import { isRetryable } from "../harness/harness-error";
+import { RunAccess } from "../ports/run-access";
 import { RunReplies } from "../ports/run-replies";
 import { HarnessKeys, rejected } from "../repositories/harness-keys";
 import { requesterOf } from "../repositories/requesters";
@@ -122,6 +127,16 @@ export const RunControlLive = Layer.effect(
     const store = yield* RunStore;
     const keys = yield* HarnessKeys;
     const replies = yield* RunReplies;
+    const access = yield* Effect.serviceOption(RunAccess);
+
+    const revoke = (run: {
+      readonly id: string;
+      readonly requesterUserId: string;
+    }) =>
+      Option.match(access, {
+        onNone: () => Effect.void,
+        onSome: (granted) => granted.revoke(run),
+      });
 
     const owned = (member: Member, runId: AgentRunId) =>
       store.find(member, runId).pipe(
@@ -222,15 +237,33 @@ export const RunControlLive = Layer.effect(
           key: "prompt",
         },
       ]);
+      const context =
+        HARNESS_INFO[view.harness].runSecrets && Option.isSome(access)
+          ? yield* access.value.grant(member, {
+              id,
+              harness: view.harness,
+              source: draft.source,
+            })
+          : Option.none();
       const external = yield* client
         .start({
           requestId: id,
-          prompt: draft.prompt,
+          prompt: Option.match(context, {
+            onNone: () => draft.prompt,
+            onSome: ({ note }) => `${draft.prompt}\n\n${note}`,
+          }),
           images: draft.images ?? [],
           title,
           targetId: draft.targetId,
           requester,
-          secrets: {},
+          secretHosts: Option.match(context, {
+            onNone: () => [],
+            onSome: ({ hosts }) => hosts,
+          }),
+          secrets: Option.match(context, {
+            onNone: () => ({}),
+            onSome: ({ secrets }) => secrets,
+          }),
         })
         .pipe(
           Effect.tapError((error) =>
@@ -245,7 +278,7 @@ export const RunControlLive = Layer.effect(
                   key: "start-failed",
                 },
               ]),
-              store.stop(id)
+              Effect.zipRight(store.stop(id), revoke(row))
             )
           ),
           Effect.mapError(rejected)
@@ -343,6 +376,7 @@ export const RunControlLive = Layer.effect(
         },
       ]);
       yield* store.stop(row.id);
+      yield* revoke(row);
     });
 
     return RunControl.of({

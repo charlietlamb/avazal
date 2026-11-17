@@ -1,5 +1,6 @@
 import { narrowScopes } from "@avazal/schema/agents/agent-scopes";
 import { AgentIdentityId, personaOf } from "@avazal/schema/agents/identity";
+import { runPersona } from "@avazal/schema/agents/runs/run-access";
 import type { Agent, Member } from "@avazal/schema/principal";
 import { Effect, Layer, Option, Schema } from "effect";
 import { AuthConfig } from "../config";
@@ -17,6 +18,19 @@ export const IdentityRefinementLive = Layer.effect(
       member: Member,
       agent: Agent
     ) {
+      if (agent.run !== undefined) {
+        return Option.some<Agent>({
+          ...agent,
+          identity: {
+            persona: runPersona(agent.run.harness, url),
+            reach: {
+              _tag: "Channels",
+              conversationIds: [agent.run.conversationId],
+            },
+            audience: "owner",
+          },
+        });
+      }
       if (agent.identityId === undefined) {
         return Option.some(agent);
       }

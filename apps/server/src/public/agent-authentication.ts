@@ -3,6 +3,7 @@ import { AgentRefinement } from "@avazal/auth/agents/agent-refinement";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
 import { grants } from "@avazal/schema/agents/agent-scopes";
+import { RUN_KEY_PATHS } from "@avazal/schema/agents/runs/run-access";
 import { AccessPending } from "@avazal/schema/errors";
 import type { Agent, Member } from "@avazal/schema/principal";
 import {
@@ -69,6 +70,13 @@ export const AgentAuthenticationLive = Layer.effect(
         return yield* new ScopeRequired({
           scope,
           message: `This key is missing the ${scope} scope. Create a key with it in Settings → API keys.`,
+        });
+      }
+      if (agent.run !== undefined && !RUN_KEY_PATHS.has(pathname)) {
+        return yield* new ScopeRequired({
+          scope: scope ?? "chat:read",
+          message:
+            "This key belongs to an agent run and only reads and replies in the Slack thread the run started from.",
         });
       }
       return { ...member, agent };

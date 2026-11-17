@@ -3,6 +3,7 @@ import { Context, Schema } from "effect";
 import { OrganizationRole } from "./access/org-permissions";
 import { AgentScopes } from "./agents/agent-scopes";
 import { ActingIdentity } from "./agents/identity";
+import { RunGrant } from "./agents/runs/run-access";
 import { AccessPending, NoOrganization } from "./errors";
 
 const AuthId = <B extends string>(brand: B) =>
@@ -36,6 +37,7 @@ export const Agent = Schema.Struct({
   scopes: AgentScopes,
   identityId: Schema.optional(Schema.NonEmptyTrimmedString),
   identity: Schema.optional(ActingIdentity),
+  run: Schema.optional(RunGrant),
 });
 export type Agent = typeof Agent.Type;
 

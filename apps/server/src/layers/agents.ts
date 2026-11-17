@@ -6,6 +6,7 @@ import { RunFeedLive } from "@avazal/agents/services/run-feed";
 import { RunImportsLive } from "@avazal/agents/services/run-imports";
 import { RunLinksLive } from "@avazal/agents/services/run-links";
 import { Layer } from "effect";
+import { RunAccessLive } from "@/agents/run-access";
 import { RunSlackLive } from "@/agents/run-slack";
 
 export const AgentsLive = Layer.mergeAll(
@@ -19,6 +20,6 @@ export const AgentsLive = Layer.mergeAll(
 
 export const withRunControl = <A, E, R>(features: Layer.Layer<A, E, R>) =>
   RunControlLive.pipe(
-    Layer.provideMerge(RunSlackLive),
+    Layer.provideMerge(Layer.merge(RunSlackLive, RunAccessLive)),
     Layer.provideMerge(features)
   );
