@@ -96,15 +96,15 @@ Desktop bridge writes (trust plan T1) report through the server later as `actor:
 ### A6 · Error tracking and tracing
 
 - Add `@effect/opentelemetry` and an `ObservabilityLive` layer in `apps/server` that exports traces and logs over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (read with `optionalString` from `@avazal/config`, headers with `optionalRedacted`), and falls back to the current `PerfTracerLive` otherwise. The vendor is a config change, not code.
-- **Vendor: Grafana Cloud Free.** It takes OTLP traces and logs directly (50 GB each a month, 10k metric series) and includes alerting and on-call paging, for up to 3 users, with no card. The endpoint and token go in Secrets Manager (`avazal/server/core/OTEL_*`) and Infisical. Retention is 14 days, which is enough for debugging; the SOC 2 evidence lives in `audit_events` (400 days) and CloudWatch (30 days), not in Grafana. Sentry's free plan was the alternative but allows one user and 5k errors a month.
-- Errors: failures that reach the HTTP or worker boundary are recorded on the span (`span.status = error`, the error tag, never the message), so Grafana's trace view doubles as error tracking without a second SDK.
+- **Vendor: Axiom (free Personal plan).** It ingests OTLP traces and logs into one event store queried with APL, with 500 GB a month of ingest, 25 GB storage, 30-day retention, monitors that alert to email or Slack, and no card. The endpoint, dataset and token go in Secrets Manager (`avazal/server/core/OTEL_*`) and Infisical. SOC 2 evidence lives in `audit_events` (400 days) and CloudWatch (30 days), not in Axiom. Honeycomb's free plan was the runner-up but allows only two alert triggers; Sentry's allows one user and 5k errors a month. Before wiring, confirm Axiom's current free-plan monitor count and seat limit.
+- Errors: failures that reach the HTTP or worker boundary are recorded on the span (`span.status = error`, the error tag, never the message), so Axiom's trace view doubles as error tracking without a second SDK.
 - Span attributes go through the same redaction as log annotations. Move the key list out of `log-redaction.ts` into one exported `REDACTED_KEYS` set used by both the logger and the span processor.
 - Add `token`, `accessToken`, `refreshToken`, `authorization`, `cookie`, `secret`, `password` and `apiKey` to that set.
 - Add a test that walks every `annotateLogs` and `withSpan` attribute key in `apps/server/src` and `packages/*/src` (ast-grep) and fails on a key that is neither redacted nor on an id/count allow-list.
 
 ### A7 · Alarms
 
-In `infra/server.sh`, one idempotent `ensure_alarm` helper in the style of `ensure_schedule`, all publishing to one SNS topic `avazal-alerts` with an email subscription (these stay inside the CloudWatch and SNS free tiers). Grafana alerts on the application side (error rate per route, job failures) and pages through Grafana on-call:
+In `infra/server.sh`, one idempotent `ensure_alarm` helper in the style of `ensure_schedule`, all publishing to one SNS topic `avazal-alerts` with an email subscription (these stay inside the CloudWatch and SNS free tiers). Axiom monitors cover the application side (error rate per route, job failures) and notify Slack and email:
 
 - App Runner 5xx rate over 2% for 5 minutes, and `/healthz/deep` failing.
 - Any message in any SQS dead-letter queue.
@@ -245,7 +245,7 @@ Steps 1, 2, 5 and 9 can run in parallel.
 
 | Decision | Decided |
 |---|---|
-| Tracing, errors and alerting | Grafana Cloud Free over OTLP; CloudWatch alarms to SNS email for AWS-side signals |
+| Tracing, errors and alerting | Axiom (free plan) over OTLP; CloudWatch alarms to SNS email for AWS-side signals |
 | Two-factor | Required for everyone |
 | Agent key default expiry | 90 days, configurable per key up to 365 |
 | Account deletion grace period | 7 days |
