@@ -1,0 +1,6 @@
+* @charlietlamb
+/.github/ @charlietlamb
+/infra/ @charlietlamb
+/packages/auth/ @charlietlamb
+/packages/crypto/ @charlietlamb
+/packages/db/ @charlietlamb

@@ -28,15 +28,15 @@ The engineering foundations are strong. Content is sealed per scope under KMS, a
 
 ### 1. Change management (CC8.1): Gap
 
-- **No CI gate.** `.github/workflows/` contains only `deploy-server.yml` and `desktop-release.yml`. Lint, typecheck, knip and tests run only in the local `.husky/pre-commit` hook, which `--no-verify` skips.
+- **CI gate implemented.** Reusable `ci.yml` runs lint, typecheck, knip and unit tests on PRs, pushes to `main` and manual runs; server deploys require it to pass. Required branch checks still need repository-side enforcement.
 - **Production deploys from a laptop.** The `update-local` skill describes a LaunchAgent (`com.avazal.main-watch`) that deploys every new `origin/main` commit to production every five minutes, running only typecheck and two test suites first.
-- **CI deploy is unprotected.** `deploy-server.yml` runs on push to `main` or `workflow_dispatch` (which bypasses the `SERVER_DEPLOY_ENABLED` flag). It has no test job, no `environment:` approval, uses static IAM user keys (`avazal-ci`, policy not in repo) and actions pinned by tag, not SHA.
-- **No branch protection.** The GitHub API returns 403 for branch protection and rulesets on this plan. There is no CODEOWNERS, PR template or SECURITY.md, and merging straight to `main` is the working norm.
+- **CI deploy partially protected.** `deploy-server.yml` requires reusable CI and targets the `production` environment; required reviewers must be configured in GitHub for approval enforcement. Existing push/manual triggers and `SERVER_DEPLOY_ENABLED` behavior are unchanged. Static IAM user keys (`avazal-ci`, policy not in repo) and actions pinned by tag, not SHA remain.
+- **No branch protection.** The GitHub API returns 403 for branch protection and rulesets on this plan. CODEOWNERS now names `@charlietlamb` globally and explicitly for workflow, infrastructure, auth, crypto and database paths; enforced owner reviews still need repository settings. There is no PR template or SECURITY.md, and merging straight to `main` is the working norm.
 - **Met:** the deploy rolls back to the previous image automatically when `/healthz/deep` fails (`infra/deploy-server.sh`).
 
 ### 2. Vulnerability management (CC7.1, CC6.8): Gap
 
-- No Dependabot or Renovate, dependency audit, secret scanning, SAST or image scanning. `oven/bun` is pinned by tag, not digest.
+- Weekly Dependabot updates cover Bun and GitHub Actions, with grouped minor/patch updates. A separate dependency audit workflow runs `bun audit --audit-level=high` on PRs, `main`, manual runs and weekly; it does not gate server deploys. Secret scanning, SAST and image scanning remain missing. `oven/bun` is pinned by tag, not digest.
 - **Met:** no secrets found in the current tree (history not scanned), `.env.example` is the only tracked env file, installs use `--frozen-lockfile`, and the server container runs as a non-root user.
 - **Desktop releases are self-signed and not notarized.** `apps/desktop/scripts/variant.sh` defaults to a self-signed "Avazal Release" identity, which the workflow installs as a trusted root. Updates come from `downloads.avazal.com` with no separate signed manifest. Hardened runtime, Electron fuses and `allowDowngrade: false` are in place.
 
@@ -125,7 +125,7 @@ Ordered by what an auditor would flag first and what's cheapest to fix. "Code" i
 13. **Org:** sign desktop releases with an Apple Developer ID and notarize them.
 
 **Then (Medium)**
-14. **Code:** add Dependabot, an OSV or `bun audit` step, gitleaks (including history) and CodeQL. Pin actions by SHA and the base image by digest.
+14. **Code (dependency part implemented):** Dependabot and a separate scheduled `bun audit --audit-level=high` workflow are in place. Remaining: gitleaks (including history), CodeQL, actions pinned by SHA and the base image pinned by digest.
 15. **Code:** add security headers (HSTS, CSP, frame-ancestors, nosniff, referrer policy) on the web app and API.
 16. **Code:** add `token`, `authorization` and `secret` to log redaction, with a test.
 17. **Code:** seal OAuth tokens under scope keys, use TLS from the ALB to the container, and require `sslmode=verify-full`.
