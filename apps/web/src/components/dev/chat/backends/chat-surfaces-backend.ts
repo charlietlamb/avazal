@@ -23,8 +23,8 @@ import {
   FIXTURE_CANVAS,
   FIXTURE_FILES,
   FIXTURE_HUDDLES,
-  FIXTURE_IMAGE_HREF,
   FIXTURE_TASKS,
+  fixtureImageHref,
 } from "@/components/dev/chat/fixtures/chat-surfaces-fixture";
 import {
   fixtureTaskComments,
@@ -274,7 +274,7 @@ export const fixtureSurfacesBackend = (
       }
       return options.brokenImages === true
         ? BROKEN_IMAGE_HREF
-        : FIXTURE_IMAGE_HREF;
+        : fixtureImageHref(variant);
     },
   };
 };
