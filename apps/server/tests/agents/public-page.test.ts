@@ -84,17 +84,10 @@ describe("public pagination", () => {
 
     expect(unpaged.map((operation) => operation.path)).toEqual([]);
     for (const operation of lists) {
-      const input = operation.inputSchema as {
-        properties: Record<string, unknown>;
-      };
-      const output = operation.outputSchema as {
-        properties: Record<string, unknown>;
-        required: string[];
-      };
-      expect(Object.keys(input.properties)).toEqual(
+      expect(Object.keys(operation.inputSchema.properties ?? {})).toEqual(
         expect.arrayContaining(["cursor", "limit"])
       );
-      expect(output.required).toEqual(
+      expect(operation.outputSchema?.required).toEqual(
         expect.arrayContaining(["items", "nextCursor"])
       );
     }

@@ -10,6 +10,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
+import { Option, Schema } from "effect";
 
 const PRUNE_EVERY = 50;
 const MAX_AGE = /(?:^|,)\s*max-age=(\d+)/;
@@ -23,10 +24,12 @@ const KEPT_HEADERS = [
   "x-content-type-options",
 ] as const;
 
-interface Entry {
-  readonly expiresAt: number;
-  readonly headers: Record<string, string>;
-}
+const Entry = Schema.Struct({
+  expiresAt: Schema.Number,
+  headers: Schema.Record({ key: Schema.String, value: Schema.String }),
+});
+type Entry = typeof Entry.Type;
+const decodeEntry = Schema.decodeUnknownOption(Schema.parseJson(Entry));
 
 export interface MediaCacheOptions {
   readonly dir: string;
@@ -85,7 +88,7 @@ export const makeMediaCache = ({
     await ready;
     const { body, meta } = paths(key);
     const entry = await readFile(meta, "utf8")
-      .then((text) => JSON.parse(text) as Entry)
+      .then((text) => Option.getOrNull(decodeEntry(text)))
       .catch(() => null);
     if (entry === null) {
       return null;
