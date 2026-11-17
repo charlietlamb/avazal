@@ -11,6 +11,7 @@ import {
 } from "../chat";
 
 const CONVERSATION_URL = /conversation=chcv_/;
+const THREADS_TAB_URL = /tab=threads/;
 const STAMP = Date.now();
 const LATER_ROW = /^Later/;
 const REPLIES_URL = /\/replies(\?|$)/;
@@ -282,8 +283,9 @@ test("each Activity tab lists its rows", async ({ page }) => {
   await expect(listed("design")).toBeVisible();
   await expect(listed("customers")).toBeHidden();
   await tabs.getByRole("link", { name: "Threads" }).click();
-  await expect(listed("billing-approvals")).toBeVisible();
-  await expect(listed("design")).toBeHidden();
+  await expect(page).toHaveURL(THREADS_TAB_URL);
+  await expect(list).toBeHidden();
+  await expect(main).toContainText("billing-approvals");
 });
 
 test("search finds a seeded message and opens it", async ({ page }) => {

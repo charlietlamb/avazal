@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
 
 const CONVERSATION_URL = /conversation=/;
-const THREADS_URL = /view=threads/;
+const THREADS_URL = /tab=threads/;
 const CALENDAR_URL = /\/calendar/;
 const CHAT_URL = /\/chat/;
 const TRAFFIC_LIGHTS_BOTTOM = 28;

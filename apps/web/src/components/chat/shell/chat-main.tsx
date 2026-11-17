@@ -14,9 +14,6 @@ import { DraftsSentScreen } from "@/components/chat/drafts/drafts-sent-screen";
 import { HuddlesScreen } from "@/components/chat/huddles/huddles-screen";
 import { LaterScreen } from "@/components/chat/later/later-screen";
 import { SearchScreen } from "@/components/chat/search/search-screen";
-import { ThreadsScreen } from "@/components/chat/threads/threads-screen";
-
-const EMPTY_THREADS = { threads: [], conversations: [] } as const;
 
 export function ChatMain({
   conversation,
@@ -62,14 +59,6 @@ export function ChatMain({
       return <LaterScreen state={view.state} />;
     case "huddles":
       return <HuddlesScreen />;
-    case "threads":
-      return (
-        <ThreadsScreen
-          failure={data.threads.failure}
-          loading={data.threads.data === null}
-          page={data.threads.data ?? EMPTY_THREADS}
-        />
-      );
     default: {
       const state = connection === null ? null : workspaceState(connection);
       if (connection !== null && state === "disconnected") {

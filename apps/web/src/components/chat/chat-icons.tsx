@@ -63,14 +63,6 @@ export const ActivityIcon = glyph(
   </>
 );
 
-export const ThreadsIcon = glyph(
-  <path
-    d="M3 3.5v5a2 2 0 0 0 2 2h7.5M10 8l2.5 2.5L10 13"
-    strokeWidth="1.3"
-    {...STROKE}
-  />
-);
-
 export const ThreadInIcon = glyph(
   <path
     d="M4 3v4.5A2.5 2.5 0 0 0 6.5 10H12m0 0-2.5-2.5M12 10l-2.5 2.5"

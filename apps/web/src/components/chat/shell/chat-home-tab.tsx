@@ -4,7 +4,6 @@ import {
   BookmarkIcon,
   PaperPlaneIcon,
   SearchIcon,
-  ThreadsIcon,
 } from "@/components/chat/chat-icons";
 import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 import { BellMark } from "@/components/tabs/tab-icons";
@@ -26,7 +25,6 @@ const ACTIVITY: HomeTab = {
 const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {
   activity: ACTIVITY,
   directory: ACTIVITY,
-  threads: { icon: <ThreadsIcon />, label: "Threads", to: { kind: "threads" } },
   drafts: {
     icon: <PaperPlaneIcon />,
     label: "Drafts & sent",
