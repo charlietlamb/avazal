@@ -137,11 +137,15 @@ export function useConversationComposerSetup({
       }
       const steering = agent.steer;
       if (steering !== undefined) {
-        const steered = steer(steering, submission.content);
-        if (steered === "sent" && steering.access !== "mirror") {
-          deliver(submission);
-        }
-        return steered;
+        return steer(steering, submission.content).then((outcome) => {
+          if (
+            outcome === "sent" &&
+            steering.access !== "mirror"
+          ) {
+            deliver(submission);
+          }
+          return outcome;
+        });
       }
       if (
         agent.start !== undefined &&

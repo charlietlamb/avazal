@@ -17,10 +17,10 @@ import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 export function useSteer() {
   const followUp = useFollowUp();
   const queryClient = useQueryClient();
-  return (run: RunView, content: RichText) => {
+  return async (run: RunView, content: RichText): Promise<"sent" | "held"> => {
     const text = plainText(content).trim();
     const route = routeOf(run.harness, run.access);
-    if (text === "" || Option.isNone(route)) {
+    if (text === "" || run.deviceId !== null || Option.isNone(route)) {
       return "held";
     }
     markSteered(
@@ -28,17 +28,20 @@ export function useSteer() {
       queryClient.getQueryData<RunDetail>(runKeys.detail(run.id))?.transcript
         .lastSeq ?? 0
     );
-    followUp(run.id, {
-      text,
-      delivery: route.value.delivery[0],
-    }).catch((error: unknown) => {
+    try {
+      await followUp(run.id, {
+        text,
+        delivery: route.value.delivery[0],
+      });
+      return "sent";
+    } catch (error) {
       clearSteered(run.id);
       showChatFailure(
         `run-steer:${run.id}`,
         `Couldn't reach ${HARNESS_INFO[run.harness].name}`,
         failureMessage(error)
       );
-    });
-    return "sent";
+      return "held";
+    }
   };
 }

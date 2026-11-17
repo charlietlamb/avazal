@@ -78,7 +78,9 @@ export interface ComposerEngineOptions {
   readonly onChange?: (content: RichText) => void;
   readonly onEditLast?: () => void;
   readonly onFiles?: (files: readonly File[]) => void;
-  readonly onSubmit: (submission: ComposerSubmission) => SubmitOutcome;
+  readonly onSubmit: (
+    submission: ComposerSubmission
+  ) => SubmitOutcome | Promise<SubmitOutcome>;
   readonly placeholder: string;
   readonly seed: ComposerSeed | null;
 }
@@ -154,6 +156,7 @@ export function useComposerEngine({
     pasteMentions,
   });
   const ready = canSend(state, attachments);
+  const submitting = useRef(false);
 
   const choose = (suggestion: Suggestion) => {
     editor.choose(suggestion);
@@ -167,17 +170,36 @@ export function useComposerEngine({
   };
 
   const submit = () => {
-    if (!ready) {
+    if (!ready || submitting.current) {
       return;
     }
+    const content = editor.read();
+    const files = store.get();
+    const finish = (outcome: SubmitOutcome) => {
+      if (
+        outcome === "sent" &&
+        !KEEPS_CONTENT[state.mode.kind] &&
+        store.get() === files &&
+        JSON.stringify(editor.read()) === JSON.stringify(content)
+      ) {
+        reset();
+      }
+    };
     const outcome = onSubmit({
-      content: editor.read(),
+      content,
       files: uploadedFiles(attachments),
       alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
     });
-    if (outcome === "sent" && !KEEPS_CONTENT[state.mode.kind]) {
-      reset();
+    if (typeof outcome === "string") {
+      finish(outcome);
+      return;
     }
+    submitting.current = true;
+    outcome
+      .then(finish, () => undefined)
+      .finally(() => {
+        submitting.current = false;
+      });
   };
 
   const browse = () => fileInput.current?.click();

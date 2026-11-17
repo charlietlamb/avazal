@@ -4,12 +4,12 @@ import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { runsQuery } from "@/agents/agents-queries";
 
-const liveThreadRun = (
+export const liveThreadRun = (
   runs: readonly RunView[],
   conversationId: ConversationId,
   rootId: ExternalId
-) =>
-  runs
+) => {
+  const latest = runs
     .filter(
       ({ source, state }) =>
         source._tag === "ChatThread" &&
@@ -22,6 +22,8 @@ const liveThreadRun = (
         latest === undefined || run.createdAt > latest.createdAt ? run : latest,
       undefined
     );
+  return latest?.deviceId === null ? latest : undefined;
+};
 
 export const useThreadRun = (
   conversationId: ConversationId,
