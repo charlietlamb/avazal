@@ -2,6 +2,7 @@ import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Redacted, Stream } from "effect";
 import type { Framed, Harness, HarnessClient, Requester } from "../harness";
+import { vendorSetting } from "../harness-config";
 import { harnessError, unlessHidden } from "../harness-error";
 import { imageBytes } from "../image-blob";
 import { sseFrames } from "../sse-frames";
@@ -16,7 +17,6 @@ import {
   CapyUsers,
 } from "./capy-frames";
 
-const BASE_URL = "https://api.capy.ai/api/v1";
 const SILENCE = "45 seconds";
 const PAGE = 50;
 const RECENT = 10;
@@ -290,14 +290,18 @@ const capyClient = (
 export const capy: Harness = {
   id: "capy",
   connect: (key) =>
-    Effect.map(HttpClient.HttpClient, (http) =>
-      capyClient(
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient;
+      return capyClient(
         vendorHttp(http, {
           vendor: "Capy",
-          baseUrl: BASE_URL,
+          baseUrl: yield* vendorSetting(
+            "CAPY_API_URL",
+            "https://api.capy.ai/api/v1"
+          ),
           headers: { authorization: `Bearer ${Redacted.value(key)}` },
         }),
         http
-      )
-    ),
+      );
+    }),
 };

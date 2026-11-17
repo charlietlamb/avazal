@@ -1,9 +1,11 @@
 import { type AgentScope, grants } from "@avazal/schema/agents/agent-scopes";
+import { FileNode } from "@avazal/schema/documents/documents";
 import {
   PUBLIC_OPERATIONS,
   type PublicOperation,
 } from "@avazal/schema/public/catalog";
 import type { Me } from "@avazal/schema/public/me";
+import { Page } from "@avazal/schema/public/page";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
@@ -16,6 +18,7 @@ import {
   McpError,
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { Schema } from "effect";
 import { MCP_PROMPTS } from "./mcp-prompts";
 import {
   MCP_RESOURCE_TEMPLATES,
@@ -97,10 +100,7 @@ const rpcFailure = async (response: Response) =>
     JSON.parse((await readJson(response)).text)
   );
 
-interface DocumentPage {
-  readonly items: readonly { readonly id: string; readonly name: string }[];
-  readonly nextCursor: string | null;
-}
+const decodeDocumentPage = Schema.decodeUnknownPromise(Page(FileNode));
 
 /* One server per request: the key's scopes decide which tools, resources and prompts exist, and nothing outlives the call. */
 export const makeMcpServer = (
@@ -162,7 +162,7 @@ export const makeMcpServer = (
     if (!response.ok) {
       throw await rpcFailure(response);
     }
-    const page = (await response.json()) as DocumentPage;
+    const page = await decodeDocumentPage(await response.json());
     return {
       resources: page.items.map((node) => ({
         uri: uriOf("documents", node.id),
