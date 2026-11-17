@@ -7,6 +7,7 @@ import { useRunReplies } from "@/agents/use-run-replies";
 import { rowKey } from "@/chat/composer/outbox/outbox";
 import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
 import type { LoadFailure } from "@/chat/data/chat-data";
+import { followsUp } from "@/chat/messages/stream-items";
 import { useTypingClearsOnMessage } from "@/chat/realtime/use-realtime";
 import { ThreadAgentStatus } from "@/components/chat/agent-status/thread-agent-status";
 import { ThreadComposer } from "@/components/chat/composer/variants/thread-composer";
@@ -72,11 +73,14 @@ export function ThreadPane({
   const replies = loading
     ? []
     : thread.replies.filter((reply) => !runReplies.has(reply.id));
-  const replyCount = loading ? 0 : replies.length + pending.messages.length;
+  const rows = [...replies, ...pending.messages];
+  const replyCount = loading ? 0 : rows.length;
+  const grouped = (row: number) => {
+    const message = rows[row];
+    return message !== undefined && followsUp(rows[row - 1] ?? null, message);
+  };
   const stream = useStreamVirtualizer({
-    keys: [...replies, ...pending.messages].map((message) =>
-      rowKey(message.id)
-    ),
+    keys: rows.map((message) => rowKey(message.id)),
     scroller,
   });
   const target = threadTarget(replies, search.message);
@@ -154,9 +158,13 @@ export function ThreadPane({
                 linked={target}
                 renderRow={(row) => {
                   const reply = replies[row];
+                  const run = {
+                    continued: grouped(row + 1),
+                    grouped: grouped(row),
+                  };
                   if (reply !== undefined) {
                     return reply.deletedAt === null ? (
-                      <ThreadReplyMessage message={reply} />
+                      <ThreadReplyMessage {...run} message={reply} />
                     ) : (
                       <DeletedMessage
                         className={THREAD_REPLY_INSET}
@@ -171,6 +179,7 @@ export function ThreadPane({
                       : pending.entries.get(message.id);
                   return message === undefined || entry === undefined ? null : (
                     <OutboxMessage
+                      {...run}
                       conversation={conversation}
                       entry={entry}
                       inset="reply"
