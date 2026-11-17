@@ -8,11 +8,13 @@ import {
   FiberSet,
   Layer,
   Option,
+  Queue,
   Schedule,
   Stream,
 } from "effect";
 import type { Framed } from "../harness/harness";
 import type { HarnessError } from "../harness/harness-error";
+import { RunReplies } from "../ports/run-replies";
 import { HarnessKeys } from "../repositories/harness-keys";
 import { harnessOf, type RunRow } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
@@ -23,6 +25,7 @@ const CLAIM_EVERY = "2 seconds";
 const CLAIM_LIMIT = 20;
 const BATCH = 64;
 const BATCH_WINDOW = "150 millis";
+const REPLY_EVERY = "3 seconds";
 
 const failed = (detail: string): RunEvent => ({
   _tag: "StateChanged",
@@ -38,6 +41,7 @@ const lastCursor = (batch: Chunk.Chunk<Framed>) =>
 export const makeRunWatcher = Effect.gen(function* () {
   const store = yield* RunStore;
   const keys = yield* HarnessKeys;
+  const replies = yield* RunReplies;
   const owner = yield* Effect.sync(() => crypto.randomUUID());
   const fibers = yield* FiberSet.make();
   const watching = new Set<string>();
@@ -77,6 +81,13 @@ export const makeRunWatcher = Effect.gen(function* () {
         }),
         Effect.fork
       );
+      const dirty = yield* Queue.sliding<void>(1);
+      const replying = yield* Queue.take(dirty).pipe(
+        Effect.zipRight(replies.refresh(row.id)),
+        Effect.zipRight(Effect.sleep(REPLY_EVERY)),
+        Effect.forever,
+        Effect.fork
+      );
       const streaming = yield* opened.value.client
         .events(externalId, Option.fromNullable(row.cursor))
         .pipe(
@@ -90,6 +101,9 @@ export const makeRunWatcher = Effect.gen(function* () {
               lastCursor(batch)
             )
           ),
+          Stream.tap((appended) =>
+            appended.length === 0 ? Effect.void : Queue.offer(dirty, undefined)
+          ),
           Stream.runDrain,
           Effect.zipRight(store.release(row.id, owner, false)),
           Effect.catchAll((error) => onError(row, error)),
@@ -98,7 +112,8 @@ export const makeRunWatcher = Effect.gen(function* () {
       yield* Fiber.await(renewing).pipe(
         Effect.zipRight(Fiber.interrupt(streaming)),
         Effect.race(Fiber.join(streaming)),
-        Effect.ensuring(Fiber.interrupt(renewing))
+        Effect.ensuring(Fiber.interrupt(renewing)),
+        Effect.ensuring(Fiber.interrupt(replying))
       );
     });
 
@@ -118,6 +133,7 @@ export const makeRunWatcher = Effect.gen(function* () {
       Effect.catchAllCause((cause) =>
         Effect.logError("agent run watch crashed", cause)
       ),
+      Effect.zipRight(replies.refresh(row.id)),
       Effect.ensuring(Effect.sync(() => watching.delete(row.id))),
       Effect.annotateLogs({ runId: row.id, harness: row.harness }),
       Effect.withSpan("RunWatcher.watch")

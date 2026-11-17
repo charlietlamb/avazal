@@ -1,13 +1,126 @@
-import { RunReplies } from "@avazal/agents/ports/run-replies";
-import type { RunRow } from "@avazal/agents/repositories/run-rows";
+import { RunReplies, ThreadReply } from "@avazal/agents/ports/run-replies";
+import { type RunRow, viewOf } from "@avazal/agents/repositories/run-rows";
+import { RunStore } from "@avazal/agents/repositories/run-store";
+import { AuthConfig } from "@avazal/auth/config";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
+import { picturePath } from "@avazal/schema/agents/identity";
+import { HARNESS_INFO, isMirrored } from "@avazal/schema/agents/runs/catalog";
 import { AgentRejected } from "@avazal/schema/agents/runs/errors";
-import { Effect, Layer } from "effect";
+import type { RunView } from "@avazal/schema/agents/runs/run";
+import { runStarted } from "@avazal/schema/agents/runs/run-card";
+import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { type Agent, AgentId } from "@avazal/schema/principal";
+import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
+import { Effect, Layer, Option, Schema } from "effect";
+
+const decodeReply = Schema.decodeUnknownOption(ThreadReply);
+
+const agentFor = (
+  run: RunView,
+  conversationId: ConversationId,
+  origin: string
+): Agent => {
+  const info = HARNESS_INFO[run.harness];
+  return {
+    agentId: AgentId.make(run.id),
+    credential: "api_key",
+    name: info.name,
+    scopes: ["chat:write"],
+    identity: {
+      persona: {
+        name: info.name,
+        handle: run.harness,
+        avatarUrl: new URL(picturePath(info.picture), origin).href,
+        instructions: "",
+      },
+      reach: { _tag: "Channels", conversationIds: [conversationId] },
+      audience: "owner",
+    },
+  };
+};
 
 export const RunSlackLive = Layer.effect(
   RunReplies,
   Effect.gen(function* () {
+    const store = yield* RunStore;
     const writes = yield* ChatWrites;
+    const { url } = yield* AuthConfig;
+    const synced = new Set<string>();
+    const posting = yield* Effect.makeSemaphore(1);
+
+    const sync = Effect.fn("RunSlack.sync")(function* (row: RunRow) {
+      const run = viewOf(row);
+      const source = run.source;
+      if (
+        isMirrored(run.harness, run.credentialId) ||
+        source._tag !== "ChatThread" ||
+        synced.has(run.id)
+      ) {
+        return;
+      }
+      const content = runStarted(
+        run.harness,
+        new URL(objectUrl(source.conversationId, source.threadRootId, ""), url)
+          .href
+      );
+      const requester = {
+        organizationId: row.organizationId,
+        userId: row.requesterUserId,
+      };
+      const asAgent = {
+        ...requester,
+        agent: agentFor(run, source.conversationId, url),
+      };
+      const reply = decodeReply(row.reply);
+      if (Option.isSome(reply)) {
+        yield* writes.edit(
+          reply.value.asAgent ? asAgent : requester,
+          {
+            conversationId: source.conversationId,
+            messageId: ExternalId.make(reply.value.messageId),
+          },
+          content
+        );
+      } else {
+        const request = {
+          content,
+          threadRootId: source.threadRootId,
+          broadcast: false,
+          fileIds: [],
+          unfurl: false,
+        };
+        const posted = yield* writes
+          .send(asAgent, source.conversationId, request)
+          .pipe(
+            Effect.map((message) => ({ messageId: message.id, asAgent: true })),
+            Effect.tapError((error) =>
+              Effect.logInfo("posting the run card as the agent failed", error)
+            ),
+            Effect.orElse(() =>
+              writes.send(requester, source.conversationId, request).pipe(
+                Effect.map((message) => ({
+                  messageId: message.id,
+                  asAgent: false,
+                }))
+              )
+            )
+          );
+        yield* store.reply(row.id, posted);
+      }
+      synced.add(run.id);
+    });
+
+    const refresh = (runId: string) =>
+      store.row(runId).pipe(
+        Effect.flatMap(
+          Option.match({ onNone: () => Effect.void, onSome: sync })
+        ),
+        posting.withPermits(1),
+        Effect.catchAll((error) =>
+          Effect.logWarning("the run card in Slack did not update", error)
+        ),
+        Effect.annotateLogs({ runId })
+      );
 
     const ask = (row: RunRow, text: string) => {
       const source = row.source;
@@ -53,6 +166,6 @@ export const RunSlackLive = Layer.effect(
         );
     };
 
-    return RunReplies.of({ ask });
+    return RunReplies.of({ ask, refresh });
   })
 );

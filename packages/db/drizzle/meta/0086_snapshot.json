@@ -206,6 +206,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "reply": {
+          "name": "reply",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cursor": {
           "name": "cursor",
           "type": "text",

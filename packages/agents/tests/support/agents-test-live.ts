@@ -21,6 +21,7 @@ import { RunFeedLive } from "../../src/services/run-feed";
 import { RunImportsLive } from "../../src/services/run-imports";
 import { RunLinksLive } from "../../src/services/run-links";
 
+export const refreshedRuns: string[] = [];
 export const askedRuns: { runId: string; text: string }[] = [];
 
 const RecordedReplies = Layer.succeed(
@@ -30,6 +31,7 @@ const RecordedReplies = Layer.succeed(
       Effect.sync(() => {
         askedRuns.push({ runId: row.id, text });
       }),
+    refresh: (runId) => Effect.sync(() => refreshedRuns.push(runId)),
   })
 );
 
