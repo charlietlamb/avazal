@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { LEGAL_UPDATED, PRIVACY_EMAIL } from "@/components/legal/legal-meta";
+import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
 import { LegalPage, type LegalSection } from "@/components/legal/legal-page";
 
 const GOOGLE_USER_DATA_POLICY =
@@ -105,6 +105,33 @@ const SECTIONS: readonly LegalSection[] = [
     ),
   },
   {
+    heading: "How we use Slack data",
+    body: (
+      <>
+        <p>
+          When you connect Slack, Avazal uses OAuth access to sync workspace,
+          channel, member and message data and to perform actions such as
+          sending messages and reactions on your behalf.
+        </p>
+        <p>
+          On desktop, signing in to Slack also gives Avazal a Slack web session
+          for full-history import and features such as saved items, synced
+          drafts, sidebar preferences and live events. The session cookie is
+          stored in the device's Chromium profile, and a web token is held in
+          memory. Imported messages are sent to Avazal's servers for sync and
+          storage. This session can read and act as your Slack user.
+        </p>
+        <p>
+          Disconnecting attempts to revoke Slack OAuth access, but revocation
+          can fail and is not the same as signing out of the desktop web session
+          or other Slack sessions. Disconnecting the last account for a
+          workspace deletes its chat rows and destroys its scope keys in the
+          live database, subject to the cache and backup limits below.
+        </p>
+      </>
+    ),
+  },
+  {
     heading: "Google API Services Limited Use",
     body: (
       <p>
@@ -129,20 +156,25 @@ const SECTIONS: readonly LegalSection[] = [
           purposes such as investigating abuse, or to comply with applicable
           law.
         </p>
-        <p>
-          We share data only with service providers that help us run Avazal,
-          under contracts that limit their use of it to providing that service:
-        </p>
+        <p>Service providers process data to help us run Avazal, including:</p>
         <ul>
           <li>
             Cloud hosting and database providers, which store and process data
             on our behalf.
           </li>
           <li>
-            AI model providers, which process email content to generate sorting
-            decisions and drafts. They do not train their models on your data.
-            They may keep it for a limited time, such as up to 30 days, to
-            operate and secure their service.
+            Typesafe, which receives sender and recipient details, subject,
+            snippet, up to 4,000 characters of message body, excerpts from up to
+            three earlier messages, and account and relationship context for
+            inbox sorting. Sorting is part of email sync, not controlled by the
+            draft-generation setting.
+          </li>
+          <li>
+            Anthropic, which processes email content and context for reply
+            drafts and meeting-related features. We do not guarantee zero
+            retention or no training by every AI provider. Typesafe's retention
+            and training terms have not yet been verified; we cannot promise a
+            retention limit for its processing.
           </li>
           <li>
             Email delivery providers, for account and notification emails.
@@ -159,9 +191,11 @@ const SECTIONS: readonly LegalSection[] = [
     heading: "Security",
     body: (
       <p>
-        Data is encrypted in transit and at rest. OAuth tokens and email content
-        are stored with additional application-level encryption, and access to
-        production systems is restricted and logged.
+        Email content uses application-level encryption with per-scope data keys
+        wrapped by a shared AWS KMS key. OAuth tokens use separate
+        application-level encryption. KMS key unwrap requests are not a record
+        of every data read: servers cache opened keys for 15 minutes. We do not
+        currently provide a complete production data-access audit log.
       </p>
     ),
   },
@@ -170,11 +204,17 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          We keep your data for as long as your account is active. When you
-          disconnect a Gmail account, we stop syncing it, revoke our access and
-          delete the email data we stored for it within 30 days. When you delete
-          your account, we delete your personal data within 30 days, except
-          where we must keep records to meet legal obligations.
+          When you disconnect a Gmail account, we stop syncing it and attempt to
+          revoke Google access, but revocation can fail. Removing a mailbox
+          destroys its scope keys in the live database; its stored mail rows are
+          not purged. Attachments use organization keys and are not erased by
+          destroying a mailbox key. Other servers may cache keys for up to 15
+          minutes, with a further two-minute memory-wipe grace period. Backups
+          may retain wrapped keys and allow recovery while the shared KMS key
+          remains available. We do not currently offer self-service account or
+          organization deletion or an automatic 30-day deletion guarantee.
+          Contact us to request deletion and discuss what can be removed and
+          what remains in backups.
         </p>
         <p>
           You can also revoke Avazal's access at any time from your{" "}
@@ -226,7 +266,7 @@ export function PrivacyPolicy() {
       }
       sections={SECTIONS}
       title="Privacy Policy"
-      updated={LEGAL_UPDATED}
+      updated="17 November 2026"
     />
   );
 }

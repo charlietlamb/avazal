@@ -42,7 +42,8 @@ export function SlackStep() {
         </Button>
         <p className="flex items-center gap-1.5 text-ink-faint text-xs">
           <LockIcon className="size-3 shrink-0" />
-          Encrypted at rest. Only your team can see your messages.
+          Encrypted at rest. Avazal's servers read messages to sync them and
+          provide features.
         </p>
       </div>
       <div className="flex w-full items-center justify-between gap-3 border-t pt-7">

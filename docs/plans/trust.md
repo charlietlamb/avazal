@@ -110,7 +110,7 @@ T0, T1, T2 and T5 can run in parallel. T0 ships first because it is the cheapest
 
 ### T0 · Honest copy
 
-**Files.** `apps/web/src/components/legal/privacy-policy.tsx`, `components/onboarding/slack-step.tsx`, `components/settings/mailboxes/*`, `components/settings/slack/full-sync-section.tsx`, `settings/slack-import/full-sync-row.ts`, new `apps/web/src/components/legal/trust-page.tsx` and route `/trust`, `docs/plans/slack-session-sync.md`, `docs/plans/encryption.md`.
+**Files.** `apps/docs/security.mdx`, `apps/web/src/components/legal/privacy-policy.tsx`, `components/onboarding/slack-step.tsx`, `components/settings/mailboxes/*`, `components/settings/slack/full-sync-section.tsx`, `settings/slack-import/full-sync-row.ts`, new `apps/web/src/components/legal/trust-page.tsx` and route `/trust`, `docs/plans/slack-session-sync.md`, `docs/plans/encryption.md`.
 
 - [ ] Privacy policy: add a Slack section (what OAuth reads, what the desktop bridge reads and writes, where the session lives) beside the Gmail and Calendar sections.
 - [ ] Privacy policy: replace "AI model providers" with named subprocessors and purpose: AWS (hosting, KMS, S3, SQS, logs), Anthropic (drafts), Typesafe (inbox sorting), Google and Slack (the sources themselves), Resend (account email), Autumn (billing), Context.dev (organization logo lookup, domain only). The list lives on the trust page; the privacy policy links to it.
