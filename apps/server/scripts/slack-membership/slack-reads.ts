@@ -1,17 +1,7 @@
+import { slackApiUrl } from "@avazal/slack/config";
 import { SlackConversation } from "@avazal/slack/schemas/conversation";
-import {
-  Config,
-  Data,
-  Duration,
-  Effect,
-  Redacted,
-  Schedule,
-  Schema,
-} from "effect";
+import { Data, Duration, Effect, Redacted, Schedule, Schema } from "effect";
 
-const slackApi = Config.string("SLACK_API_URL").pipe(
-  Config.withDefault("https://slack.com/api")
-);
 const PAGE = 200;
 const TYPES = "public_channel,private_channel";
 
@@ -150,4 +140,4 @@ const readsAt = (api: string, token: Redacted.Redacted<string>) => {
 };
 
 export const slackReads = (token: Redacted.Redacted<string>) =>
-  Effect.map(slackApi, (api) => readsAt(api, token));
+  Effect.map(slackApiUrl, (api) => readsAt(api, token));

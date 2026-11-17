@@ -1,4 +1,5 @@
-import { Config, Context, Layer, Option, Redacted } from "effect";
+import { optionalRedacted } from "@avazal/config";
+import { Config, Context, Layer, type Option, type Redacted } from "effect";
 
 export interface EmailConfigShape {
   readonly apiKey: Option.Option<Redacted.Redacted<string>>;
@@ -11,14 +12,10 @@ export class EmailConfig extends Context.Tag("@avazal/email/EmailConfig")<
   EmailConfigShape
 >() {}
 
-const optionalSecret = Config.option(Config.redacted("RESEND_API_KEY")).pipe(
-  Config.map(Option.filter((value) => Redacted.value(value).trim().length > 0))
-);
-
 export const EmailConfigLive = Layer.effect(
   EmailConfig,
   Config.all({
-    apiKey: optionalSecret,
+    apiKey: optionalRedacted("RESEND_API_KEY"),
     appName: Config.string("EMAIL_APP_NAME").pipe(Config.withDefault("Avazal")),
     from: Config.string("EMAIL_FROM").pipe(
       Config.withDefault("Avazal <onboarding@resend.dev>")

@@ -1,3 +1,4 @@
+import { attachmentsBucket, awsClient } from "@avazal/config";
 import type { AttachmentKey } from "@avazal/schema/mail/content/attachment";
 import {
   DeleteObjectCommand,
@@ -18,11 +19,8 @@ import {
 } from "./attachment-store";
 
 const AttachmentsConfig = Config.all({
-  bucket: Config.string("ATTACHMENTS_BUCKET").pipe(
-    Config.withDefault("mail-attachments")
-  ),
-  region: Config.string("AWS_REGION").pipe(Config.withDefault("us-east-2")),
-  endpoint: Config.option(Config.string("AWS_ENDPOINT_URL_S3")),
+  bucket: attachmentsBucket,
+  client: awsClient("S3"),
 });
 
 const PLAIN_SIZE = "plain-size";
@@ -88,16 +86,7 @@ export const AttachmentStoreLive = Layer.scoped(
   Effect.gen(function* () {
     const config = yield* AttachmentsConfig;
     const client = yield* Effect.acquireRelease(
-      Effect.sync(
-        () =>
-          new S3Client({
-            region: config.region,
-            ...Option.match(config.endpoint, {
-              onNone: () => ({}),
-              onSome: (endpoint) => ({ endpoint, forcePathStyle: true }),
-            }),
-          })
-      ),
+      Effect.sync(() => new S3Client(config.client)),
       (created) => Effect.sync(() => created.destroy())
     );
     return yield* s3AttachmentStore(client, config.bucket);

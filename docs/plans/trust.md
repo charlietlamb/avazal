@@ -6,7 +6,7 @@ Companies hesitate to connect Slack and Gmail to Avazal because we can read both
 
 1. **Every claim we make is true in code.** No promise in the privacy policy, onboarding or settings that the code does not keep.
 2. **Every power we hold is visible and reversible.** A user and an admin can see what Avazal can read and write, see what it did, switch features off and make us forget.
-3. **Outsiders can check it.** A public security page, named subprocessors, SOC 2 and Google's CASA assessment.
+3. **Outsiders can check it.** A public trust page, named subprocessors, SOC 2 and Google's CASA assessment.
 
 Designs: Paper "Charlie 2", page "Trust · privacy, security, Slack bridge", boards T1–T6, each marked Proposed with the phases it needs. Spec: `docs/design/trust-spec.md`. Board numbers and phase numbers are separate series: "board T3" is the Full sync settings screen, "phase T3" is AI controls.
 
@@ -16,7 +16,7 @@ Designs: Paper "Charlie 2", page "Trust · privacy, security, Slack bridge", boa
 |---|---|---|
 | OpenAI ([enterprise privacy](https://openai.com/enterprise-privacy/), [Google app data FAQ](https://help.openai.com/en/articles/10408842-google-app-data-controls-faq)) | No training on business data by default; never on connected Google data; admins choose which connectors exist | T0 copy, T3 AI controls, T4 admin allowlist |
 | Anthropic ([Enterprise](https://support.claude.com/en/articles/9797531-what-is-the-enterprise-plan)) | Audit logs, SCIM, custom retention, customer-managed keys, US-only inference, trust centre on Vanta | T4 audit log, T6 trust centre, later BYOK on our existing per-scope keys |
-| Cursor ([data use](https://cursor.com/data-use), [security write-up](https://simonwillison.net/2025/May/11/cursor-security/)) | Zero data retention with every model provider; a security page detailed enough to show the weak points | T3 ZDR, T0 public security page that names the bridge and its risks |
+| Cursor ([data use](https://cursor.com/data-use), [security write-up](https://simonwillison.net/2025/May/11/cursor-security/)) | Zero data retention with every model provider; a security page detailed enough to show the weak points | T3 ZDR, T0 public trust page that names the bridge and its risks |
 | Cognition ([enterprise security](https://docs.devin.ai/enterprise/security-access/security/enterprise-security)) | SOC 2 Type II early, no training by default, integration permissions the installing admin can review | T6 SOC 2, T4 admin review |
 | Glean ([Gmail](https://docs.glean.com/connectors/native/gmail/new-setup)) | Every tool runs as the asking user with that user's own permissions | Already true for mail and Slack; say so |
 | Vanta ([trust centre](https://www.vanta.com/products/trust-center)) | A public portal with live controls and gated documents removes the security-review bottleneck | T6 |
@@ -92,13 +92,13 @@ The bridge is how Avazal becomes a full Slack client rather than a reader. We ke
 - It removes `Electron` and `Avazal` from the user agent it presents to Slack (`transport/request-policy.ts:12`). To a Slack admin the session looks like a browser sign-in.
 - It is not a published Slack API. Slack can change it without notice, and an Enterprise Grid admin who reviews sessions will see an extra browser session for the user.
 
-**What changes (phase T1)**: consent before sign-in that says all of the above, a fail-closed method allowlist, a read-only mode, a local activity log, "Turn off" that signs out, a remote kill switch, and the bridge named in the privacy policy and security page. Users who never install desktop are unaffected.
+**What changes (phase T1)**: consent before sign-in that says all of the above, a fail-closed method allowlist, a read-only mode, a local activity log, "Turn off" that signs out, a remote kill switch, and the bridge named in the privacy policy and trust page. Users who never install desktop are unaffected.
 
 ## Phases
 
 | Phase | Deliverable | Depends on |
 |---|---|---|
-| T0 | Honest copy: privacy policy, onboarding, settings, docs, named subprocessors, public `/security` page | None |
+| T0 | Honest copy: privacy policy, onboarding, settings, docs, named subprocessors, public `/trust` page | None |
 | T1 | Slack bridge: consent, allowlist, read-only, activity log, sign-out on turn off, kill switch | None |
 | T2 | Revoke and delete: Slack revoke, reliable Gmail revoke, 30-day purge, account and org deletion, export | None |
 | T3 | AI controls: sorting switch, Typesafe and Anthropic terms, send approval for agents | T0 |
@@ -110,18 +110,18 @@ T0, T1, T2 and T5 can run in parallel. T0 ships first because it is the cheapest
 
 ### T0 · Honest copy
 
-**Files.** `apps/web/src/components/legal/privacy-policy.tsx`, `components/onboarding/slack-step.tsx`, `components/settings/mailboxes/*`, `components/settings/slack/full-sync-section.tsx`, `settings/slack-import/full-sync-row.ts`, new `apps/web/src/components/legal/security-page.tsx` and route `/security`, `docs/plans/slack-session-sync.md`, `docs/plans/encryption.md`.
+**Files.** `apps/web/src/components/legal/privacy-policy.tsx`, `components/onboarding/slack-step.tsx`, `components/settings/mailboxes/*`, `components/settings/slack/full-sync-section.tsx`, `settings/slack-import/full-sync-row.ts`, new `apps/web/src/components/legal/trust-page.tsx` and route `/trust`, `docs/plans/slack-session-sync.md`, `docs/plans/encryption.md`.
 
 - [ ] Privacy policy: add a Slack section (what OAuth reads, what the desktop bridge reads and writes, where the session lives) beside the Gmail and Calendar sections.
-- [ ] Privacy policy: replace "AI model providers" with named subprocessors and purpose: AWS (hosting, KMS, S3, SQS, logs), Anthropic (drafts), Typesafe (inbox sorting), Google and Slack (the sources themselves), Resend (account email), Autumn (billing), Context.dev (organization logo lookup, domain only). Keep the list in one module both pages import.
+- [ ] Privacy policy: replace "AI model providers" with named subprocessors and purpose: AWS (hosting, KMS, S3, SQS, logs), Anthropic (drafts), Typesafe (inbox sorting), Google and Slack (the sources themselves), Resend (account email), Autumn (billing), Context.dev (organization logo lookup, domain only). The list lives on the trust page; the privacy policy links to it.
 - [ ] Privacy policy: state retention per subprocessor as known. Until T3 lands, say Typesafe receives email excerpts for sorting and give its actual terms.
 - [ ] Reword "revoke", "within 30 days" and "logged" to what T2 and T4 deliver, and ship that wording with those phases. Until then, describe today's behaviour.
 - [ ] One deletion number everywhere: 30 days.
 - [ ] Onboarding lock line: "Encrypted with a key per workspace. Avazal's servers read messages only to sync them and run features you turn on."
-- [ ] `/security` page, written like Cursor's: key hierarchy and scopes, what crypto-shredding means, what the bridge does and its risks, subprocessors, how to report a vulnerability (`security@`), what we have not done yet (SOC 2 in progress).
+- [ ] `/trust` page, written like Cursor's: key hierarchy and scopes, what crypto-shredding means, what the bridge does and its risks, subprocessors, how to report a vulnerability (`security@`), what we have not done yet (SOC 2 in progress).
 - [ ] Docs drift: `slack-session-sync.md` (no sealed token), `encryption.md` checklist (SSE-S3, single region).
 
-**Evidence.** A test renders the policy and asserts every name in the subprocessor module appears. Screenshots of `/privacy` and `/security`, light and dark.
+**Evidence.** A test renders the trust page and asserts every subprocessor in the code (Anthropic, Typesafe, Resend, Autumn, Context.dev, AWS) appears. Screenshots of `/privacy` and `/trust`, light and dark.
 
 ### T1 · Slack bridge
 
@@ -133,7 +133,7 @@ T0, T1, T2 and T5 can run in parallel. T0 ships first because it is the cheapest
 - [ ] **Turn off signs out.** Rename to "Turn off and sign out of Slack on this computer". It runs `view.clear()` for that workspace's partition, closes the socket and drops the token. Keep "Pause" as the separate stop-reading action if needed.
 - [ ] **Local activity log.** The choke point appends `{ at, team, method, kind, ok }` (no params, no token, no content) to a 7-day ring buffer in the main process, exposed read-only over IPC. Settings shows it (board T3). Writes are also reported to the server access log in T4 as `actor: "bridge"`.
 - [ ] **Kill switch.** The server returns `bridge: { enabled, methods? }` in the desktop config. Desktop refuses bridge calls when disabled or for denied methods. A breaker pauses a workspace after 5 consecutive `invalid_auth` or `not_allowed_*` and shows Reconnect.
-- [ ] **User agent.** Prototype calling Slack without stripping `Electron`/`Avazal`. If Slack accepts it, stop masking; if not, document why on `/security`.
+- [ ] **User agent.** Prototype calling Slack without stripping `Electron`/`Avazal`. If Slack accepts it, stop masking; if not, document why on `/trust`.
 - [ ] **Schema guard.** A test that no desktop IPC schema has a field named `token`, `cookie` or `xox*`.
 
 **Evidence.** Allowlist unit test; a desktop e2e (`apps/desktop/e2e`, Slack fake) that turns on with Read only, follows a thread and asserts no write reached the fake; screenshots of boards T2 and T3 built.
@@ -157,7 +157,7 @@ T0, T1, T2 and T5 can run in parallel. T0 ships first because it is the cheapest
 **Files.** `packages/ai/src/services/outbox/ready-messages-live.ts`, `packages/ai/src/domain/classify-facts.ts`, `packages/db/src/schema/auth/member-settings.ts`, org settings schema, `packages/schema/src/agents/agent-scopes.ts`, `apps/server/src/public/mail.ts`, `packages/ai/src/services/drafts/*`.
 
 - [ ] **Sorting switch.** `ai_sorting_enabled` per member, with an org override `ai_sorting: "members_choose" | "off"`. When off, `ready-messages-live.ts` does not create `Classify` jobs and settles through the rules-only path (`settleWithoutModel`). Default stays on for members; the switch and its vendor are shown in Privacy & security.
-- [ ] **Vendor terms.** Get a DPA and written retention from Typesafe; get Anthropic zero data retention on the `ANTHROPIC_WORKSPACE_ID` workspace. Record both in the subprocessor module. If Typesafe cannot offer zero retention, move sorting to Anthropic under ZDR.
+- [ ] **Vendor terms.** Get a DPA and written retention from Typesafe; get Anthropic zero data retention on the `ANTHROPIC_WORKSPACE_ID` workspace. Record both on the trust page. If Typesafe cannot offer zero retention, move sorting to Anthropic under ZDR.
 - [ ] **Org AI switch.** `ai: "on" | "off"` at org level disables drafts and sorting for every member, for companies that must approve each vendor first.
 - [ ] **Send approval for agents.** `mail:send` creates a draft that a human approves. A new `mail:send_direct` scope sends immediately, and only admins can grant it. MCP tools that reach people declare `requiresApproval`.
 - [ ] **Draft link check.** Reject a generated draft that contains a URL not present in the thread or the owner's instructions; regenerate once, otherwise drop the draft.

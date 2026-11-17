@@ -7,7 +7,7 @@ const STALE = Duration.hours(1);
    while fresh and stands in for a busy Slack until it goes stale. */
 export const accessConfirmations = <E>(
   busy: (error: E) => boolean,
-  fresh = Duration.minutes(5)
+  fresh: Duration.Duration
 ) =>
   Effect.gen(function* () {
     const confirmed = yield* Ref.make(HashMap.empty<string, number>());

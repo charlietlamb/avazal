@@ -14,6 +14,7 @@ import {
 import { REQUIRED_SCOPES } from "@avazal/schema/public/catalog";
 import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option } from "effect";
+import { INTERNAL_ORIGIN } from "./internal-api";
 
 const BEARER = /^Bearer\s+(.+)$/i;
 
@@ -62,7 +63,7 @@ export const AgentAuthenticationLive = Layer.effect(
       if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
         return yield* new AccessPending();
       }
-      const pathname = new URL(request.url, "http://avazal.internal").pathname;
+      const pathname = new URL(request.url, INTERNAL_ORIGIN).pathname;
       const scope = REQUIRED_SCOPES.get(pathname) ?? null;
       if (scope !== null && !grants(agent.scopes, scope)) {
         return yield* new ScopeRequired({

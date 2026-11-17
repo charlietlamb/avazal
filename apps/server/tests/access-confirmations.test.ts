@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Effect, Either, TestClock, TestContext } from "effect";
+import { Duration, Effect, Either, TestClock, TestContext } from "effect";
 import { accessConfirmations } from "../src/adapters/access-confirmations";
 
 type Failure = "busy" | "denied";
@@ -9,7 +9,8 @@ const checks = (outcomes: Outcome[]) =>
   Effect.gen(function* () {
     let calls = 0;
     const confirmed = yield* accessConfirmations<Failure>(
-      (error) => error === "busy"
+      (error) => error === "busy",
+      Duration.minutes(5)
     );
     const check = Effect.suspend(() => {
       calls += 1;

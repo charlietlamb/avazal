@@ -10,21 +10,20 @@ Decisions the boards carry:
 
 - Every sentence is a fact the code keeps. Never "bank-grade", "military-grade", "fully secure" or "only you can see". Avazal's servers read content to sync it and run features; say that.
 - The Slack bridge is called **Full sync** in the product and "desktop bridge" in the chip beside it. It is explained before Slack's sign-in page ever appears, and it can always be turned off in one place.
-- Capability copy, the subprocessor list and retention numbers each live in one module that the settings pages, the privacy policy and `/security` all read.
+- Subprocessors, their terms and the full bridge method list live only on the public trust page (`/trust`). The app links there instead of repeating them.
 - A future feature is hidden until it ships, never drawn as if it works.
 
 ## T1 · Settings → Privacy & security
 
-Route `/settings/privacy`, Account group, last. Phases T0 (copy, processors), T2 (export, delete), T3 (AI switches).
+Route `/settings/privacy`, Account group, last. Phases T0 (copy), T2 (export, delete), T3 (AI switches).
 
 | Element | Value |
 |---|---|
-| Column | Shared 680px settings column. Title "Privacy & security", description "What Avazal can reach, who processes it, and how to make us forget." |
+| Column | Shared 680px settings column. Title "Privacy & security", description "What Avazal can reach, what its AI sees, and how to make us forget." |
 | What Avazal can reach | `SettingsCard`, one row per connection: 20px source mark, title "Slack · Northwind", one-line capability, 128px status lane (`StatusPill`), 104px action lane ("Details"). The Full sync row carries a "Desktop bridge" chip and shows only on desktop or once the bridge has been on. Bridge status words: Full, Read only, Paused, Off, Needs sign-in. |
 | AI that reads your mail | Rows: Inbox sorting (Typesafe), Reply drafts (Anthropic). Vendor in `ink-subtle` beside the title; description says what is sent; `Switch` saves at once. Org override disables it with "Turned off by your admin". |
-| Who processes your data | Three lanes: vendor, purpose, terms. The terms lane says what the contract says: "API terms", "Unconfirmed" or a signed term. "Zero retention" only once signed (phase T3). "Full list and terms ↗" opens `/security#processors`. |
 | Your data | Export (job, emailed link, Download for 7 days) and Delete your account (opens board T6 b). Hidden until phase T2 ships. |
-| Footer | "How Avazal is built, including the Slack bridge and what we haven't finished yet: avazal.com/security" 12/16 `ink-subtle`. |
+| Footer | "Subprocessors, their terms and how the Slack bridge works: avazal.com/trust" 12/16 `ink-subtle`. |
 
 ## T2 · Full sync consent before sign-in
 
@@ -37,7 +36,7 @@ Desktop only. Opens from Turn on (board T3), the sidebar notice and onboarding (
 | What you get | Four checked lines: full history; followed threads, saved items and reminders; drafts that match Slack; sidebar sections, mutes and exact unread counts. |
 | What Avazal does | Ruled table, label lane 64px: Reads, Writes ("Only when you act in Avazal … Never on its own."), Keeps (sign-in stays on this computer in the OS store, never reaches Avazal's servers; messages it reads are stored encrypted), **Know** (only line in attention ink: Slack's web interface, not its public API; Slack can change it; an admin may see a browser sign-in), Stops (Settings → Slack signs out at once). |
 | Read only | Checkbox, description "Never change anything in Slack through this sign-in. Following, saving and drafts stay in Avazal." Admin `read_only` pre-checks and disables it ("Set by your admin"); admin `off` hides Turn on everywhere. |
-| Footer | "How the bridge works ↗" (opens `/security#slack-bridge`, which lists every allowed method from the allowlist module), Not now, primary "Sign in to Slack" with ⌘↵. |
+| Footer | "How the bridge works ↗" (opens `/trust#slack-bridge`, which lists every allowed method from the allowlist module), Not now, primary "Sign in to Slack" with ⌘↵. |
 | Keys | Esc and Not now close and record nothing. Focus starts on Sign in to Slack. |
 | Keeps, per platform | macOS Keychain, Windows Credential Manager, Linux system keyring; Linux without a keyring says the sign-in lasts for this session only. |
 | Consent record | `{ workspaceId, version, mode, at }`, stored before Slack's sign-in sheet opens. Changing any Reads/Writes/Keeps/Know/Stops line bumps `version` and asks again. |
@@ -108,6 +107,6 @@ Phases T2 (a, b), T1 (c), T0 (d).
 ## Gaps
 
 - Every Parked route above: none exists. Each lands with its phase in `docs/plans/trust.md`.
-- Typesafe and Anthropic retention terms are unconfirmed; the terms lane must say so until a signed agreement exists.
+- Typesafe and Anthropic retention terms are unconfirmed; the trust page must say so until a signed agreement exists.
 - Audit coverage today: only rejected agent requests are logged. Board T5 shows nothing truthful until phase T4.
-- The bridge has no method allowlist yet. The comparison table and `/security` method list depend on it.
+- The bridge has no method allowlist yet. The comparison table and `/trust` method list depend on it.

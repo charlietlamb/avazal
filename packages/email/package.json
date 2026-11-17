@@ -12,6 +12,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@avazal/config": "workspace:*",
     "@avazal/schema": "workspace:*",
     "effect": "catalog:",
     "resend": "catalog:"

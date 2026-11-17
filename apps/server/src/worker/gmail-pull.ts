@@ -1,3 +1,4 @@
+import { optionalRedacted, optionalString } from "@avazal/config";
 import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
 import {
   HttpClient,
@@ -64,21 +65,15 @@ export class GmailPullConfig extends Context.Tag(
 
 export const GmailPullConfigLive = Layer.effect(
   GmailPullConfig,
-  Config.option(
-    Config.all({
-      subscription: Config.string("GMAIL_PULL_SUBSCRIPTION"),
-      credentials: Config.redacted("GMAIL_PULL_CREDENTIALS"),
-      apiUrl: Config.string("PUBSUB_API_URL").pipe(
-        Config.withDefault("https://pubsub.googleapis.com")
-      ),
-    })
-  ).pipe(
-    Config.map(
-      Option.filter(
-        (config) =>
-          config.subscription.trim().length > 0 &&
-          Redacted.value(config.credentials).trim().length > 0
-      )
+  Config.all({
+    subscription: optionalString("GMAIL_PULL_SUBSCRIPTION"),
+    credentials: optionalRedacted("GMAIL_PULL_CREDENTIALS"),
+    apiUrl: Config.string("PUBSUB_API_URL").pipe(
+      Config.withDefault("https://pubsub.googleapis.com")
+    ),
+  }).pipe(
+    Config.map(({ apiUrl, ...required }) =>
+      Option.map(Option.all(required), (found) => ({ ...found, apiUrl }))
     )
   )
 );

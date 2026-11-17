@@ -1,3 +1,4 @@
+import { optionalString } from "@avazal/config";
 import { MeetingRequest, SlotReply } from "@avazal/schema/calendar/meeting";
 import { Draft } from "@avazal/schema/mail/ai";
 import { LanguageModel } from "@effect/ai";
@@ -64,7 +65,7 @@ const withWorkspace =
     });
 
 const AnthropicLive = Layer.unwrapEffect(
-  Effect.map(Config.option(Config.string("ANTHROPIC_WORKSPACE_ID")), (id) =>
+  Effect.map(optionalString("ANTHROPIC_WORKSPACE_ID"), (id) =>
     AnthropicClient.layerConfig({
       apiKey: Config.redacted("ANTHROPIC_API_KEY"),
       transformClient: withWorkspace(id),

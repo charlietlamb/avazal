@@ -16,6 +16,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@aws-sdk/client-sqs": "catalog:",
     "effect": "catalog:"

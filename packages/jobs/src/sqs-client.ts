@@ -1,5 +1,6 @@
+import { awsClient } from "@avazal/config";
 import { SQSClient } from "@aws-sdk/client-sqs";
-import { Config, Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 export class SqsClient extends Context.Tag("@avazal/jobs/SqsClient")<
   SqsClient,
@@ -9,23 +10,9 @@ export class SqsClient extends Context.Tag("@avazal/jobs/SqsClient")<
 export const SqsClientLive = Layer.scoped(
   SqsClient,
   Effect.gen(function* () {
-    const region = yield* Config.string("AWS_REGION").pipe(
-      Config.withDefault("us-east-2")
-    );
-    const endpoint = yield* Config.option(
-      Config.string("AWS_ENDPOINT_URL_SQS")
-    );
+    const options = yield* awsClient("SQS");
     return yield* Effect.acquireRelease(
-      Effect.sync(
-        () =>
-          new SQSClient({
-            region,
-            ...Option.match(endpoint, {
-              onNone: () => ({}),
-              onSome: (url) => ({ endpoint: url }),
-            }),
-          })
-      ),
+      Effect.sync(() => new SQSClient(options)),
       (client) => Effect.sync(() => client.destroy())
     );
   })

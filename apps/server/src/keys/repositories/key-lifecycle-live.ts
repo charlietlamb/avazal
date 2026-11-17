@@ -124,7 +124,7 @@ const KeyLifecycleImplLive = Layer.effect(
               .update(`${encodeKeyJob(job)}:${now}`)
               .digest("hex")
           )
-        ),
+        ).pipe(Effect.withSpan("KeyLifecycle.enqueue")),
     });
   })
 );
