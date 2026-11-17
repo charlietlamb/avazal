@@ -90,6 +90,10 @@ ensure_server_alarm() {
   case "$SERVER_FRONTEND" in
     apprunner)
       arn="$(aws_ apprunner list-services --query "ServiceSummaryList[?ServiceName=='$APP'].ServiceArn | [0]" --output text)"
+      if { [ -z "$arn" ] || [ "$arn" = None ]; } && [ "$DRY_RUN" = 1 ]; then
+        echo "change: server-5xx alarm after App Runner service $APP exists" >&2
+        return 0
+      fi
       if [ -z "$arn" ] || [ "$arn" = None ]; then
         echo "App Runner service $APP not found; set SERVER_FRONTEND=alb for ECS/ALB" >&2
         return 1
@@ -99,7 +103,13 @@ ensure_server_alarm() {
       metrics="AWS/AppRunner"; errors="5xxStatusResponses"; requests="Requests"
       ;;
     alb)
-      arn="$(aws_ elbv2 describe-load-balancers --names "$APP" --query 'LoadBalancers[0].LoadBalancerArn' --output text)"
+      if ! arn="$(aws_ elbv2 describe-load-balancers --names "$APP" --query 'LoadBalancers[0].LoadBalancerArn' --output text)"; then
+        if [ "$DRY_RUN" = 1 ]; then
+          echo "change: server-5xx alarm after load balancer $APP exists" >&2
+          return 0
+        fi
+        return 1
+      fi
       dimensions="$(jq -cn --arg lb "${arn#*loadbalancer/}" '[{Name:"LoadBalancer",Value:$lb}]')"
       metrics="AWS/ApplicationELB"; errors="HTTPCode_Target_5XX_Count"; requests="RequestCount"
       ;;
