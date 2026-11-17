@@ -7,6 +7,7 @@ import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { InlineError } from "@/components/errors/inline-error";
 import { CheckIcon } from "@/components/icons/app-icons";
 import { PickerList } from "@/components/pickers/picker-list";
 import { SETTINGS_SELECT_TRIGGER } from "@/components/settings/forms/option-select";
@@ -51,24 +52,34 @@ export function LocalRunMemberPicker({
           align="end"
           className="flex w-56 flex-col overflow-hidden p-1"
         >
-          <PickerList
-            onPick={(id) =>
-              onChange(
-                value.includes(id)
-                  ? value.filter((memberId) => memberId !== id)
-                  : [...value, id]
-              )
-            }
-            options={teammates.map((member) => ({
-              id: member.userId,
-              label: member.user.name || member.user.email,
-              leading: value.includes(member.userId) ? (
-                <CheckIcon className="size-3.5 text-icon" />
-              ) : null,
-            }))}
-            placeholder="Find a teammate"
-            value={null}
-          />
+          {organization.isError && organization.data === undefined ? (
+            <InlineError
+              error={organization.error}
+              onRetry={() => organization.refetch()}
+              subject="workspace members"
+            />
+          ) : (
+            <PickerList
+              onPick={(id) => {
+                if (!disabled) {
+                  onChange(
+                    value.includes(id)
+                      ? value.filter((memberId) => memberId !== id)
+                      : [...value, id]
+                  );
+                }
+              }}
+              options={teammates.map((member) => ({
+                id: member.userId,
+                label: member.user.name || member.user.email,
+                leading: value.includes(member.userId) ? (
+                  <CheckIcon className="size-3.5 text-icon" />
+                ) : null,
+              }))}
+              placeholder="Find a teammate"
+              value={null}
+            />
+          )}
         </PopoverContent>
       </Popover>
     </div>
