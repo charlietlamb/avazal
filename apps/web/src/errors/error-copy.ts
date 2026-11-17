@@ -86,7 +86,7 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     description: "Check the recipients and try again.",
   },
   RateLimited: {
-    title: "Gmail is busy",
+    title: "Too many requests",
     description: "Wait a moment, then try again.",
     action: "retry",
   },

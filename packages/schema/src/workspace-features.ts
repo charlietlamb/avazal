@@ -6,7 +6,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { AccessPending, NoOrganization } from "./errors";
+import { AccessPending, NoOrganization, RateLimited } from "./errors";
 import { Authentication, CurrentMember } from "./principal";
 
 export const WorkspaceFeature = Schema.Literal("gmail", "calendar");
@@ -34,6 +34,7 @@ const featureAccess = {
     HttpApiError.Unauthorized,
     NoOrganization,
     AccessPending,
+    RateLimited,
     FeatureOff
   ),
   provides: CurrentMember,

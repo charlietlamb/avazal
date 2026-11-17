@@ -9,6 +9,7 @@ export * from "../auth/member-departures";
 export * from "../auth/member-settings";
 export * from "../auth/members";
 export * from "../auth/organizations";
+export * from "../auth/request-rate-limits";
 export * from "../auth/sessions";
 export * from "../auth/users";
 export * from "../auth/verifications";

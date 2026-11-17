@@ -6,7 +6,7 @@ import { ActingIdentity } from "./agents/identity";
 import { OperationName } from "./agents/runs/events";
 import { AgentRunId } from "./agents/runs/ids";
 import { ConversationId } from "./chat/ids";
-import { AccessPending, NoOrganization } from "./errors";
+import { AccessPending, NoOrganization, RateLimited } from "./errors";
 
 const AuthId = <B extends string>(brand: B) =>
   Schema.NonEmptyTrimmedString.pipe(Schema.brand(brand));
@@ -78,7 +78,8 @@ export class Authentication extends HttpApiMiddleware.Tag<Authentication>()(
     failure: Schema.Union(
       HttpApiError.Unauthorized,
       NoOrganization,
-      AccessPending
+      AccessPending,
+      RateLimited
     ),
     provides: CurrentMember,
   }

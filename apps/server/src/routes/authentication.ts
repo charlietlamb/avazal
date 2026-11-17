@@ -14,6 +14,10 @@ import {
 } from "@avazal/schema/workspace-features";
 import { HttpApiError, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
+import {
+  MutationRateLimit,
+  MutationRateLimitLive,
+} from "../http/mutation-rate-limit";
 import { DelegatedMember } from "../public/delegated-member";
 import { WorkspaceFeatures } from "../workspace-features/workspace-features";
 
@@ -24,6 +28,7 @@ const makeAuthenticate = Effect.gen(function* () {
   const auth = yield* Auth;
   const membership = yield* Membership;
   const billing = yield* Billing;
+  const limiter = yield* MutationRateLimit;
   return Effect.gen(function* () {
     const delegated = yield* Effect.serviceOption(DelegatedMember);
     if (Option.isSome(delegated)) {
@@ -64,6 +69,9 @@ const makeAuthenticate = Effect.gen(function* () {
     if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
       return yield* new AccessPending();
     }
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
+      yield* limiter.hit(member.userId);
+    }
     return session === null
       ? member
       : { ...member, sessionId: session.session.id };
@@ -82,14 +90,14 @@ const featureAccess = (feature: WorkspaceFeature) =>
 export const AuthenticationLive = Layer.effect(
   Authentication,
   makeAuthenticate
-);
+).pipe(Layer.provide(MutationRateLimitLive));
 
 export const GmailAccessLive = Layer.effect(
   GmailAccess,
   featureAccess("gmail")
-);
+).pipe(Layer.provide(MutationRateLimitLive));
 
 export const CalendarAccessLive = Layer.effect(
   CalendarAccess,
   featureAccess("calendar")
-);
+).pipe(Layer.provide(MutationRateLimitLive));

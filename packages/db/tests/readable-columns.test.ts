@@ -501,6 +501,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "people_profiles.resource_name": "Google People resource id",
   "people_profiles.organization_id": ID,
   "people_profiles.user_id": ID,
+  "request_rate_limits.user_id": ID,
   "scheduling_preferences.user_id": ID,
   "scheduling_preferences.time_zone": "IANA zone name",
   "scheduling_preferences.working_hours": "weekday minute ranges, no text",
