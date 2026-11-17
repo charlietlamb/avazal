@@ -188,14 +188,14 @@ it.live(AuthHarness)("calendar permission on a connected mailbox", (it) => {
       );
 
       expect(calendar.authorize.searchParams.get("scope")).toBe(
-        "openid email profile https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly"
+        "openid email profile https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly"
       );
       expect(
         calendar.authorize.searchParams.get("include_granted_scopes")
       ).toBe("true");
       expect(after.map(({ id }) => id)).toEqual([before?.id ?? "missing"]);
       expect(after[0]?.scope).toBe(
-        "openid,email,profile,https://www.googleapis.com/auth/gmail.modify,https://www.googleapis.com/auth/calendar.events,https://www.googleapis.com/auth/calendar.readonly"
+        "openid,email,profile,https://www.googleapis.com/auth/gmail.modify,https://www.googleapis.com/auth/calendar.events,https://www.googleapis.com/auth/calendar.calendarlist.readonly"
       );
       expect(grantState(after[0]?.scope ?? null, "calendar")).toBe("granted");
       expect(grantState(after[0]?.scope ?? null, "mail")).toBe("granted");
@@ -204,7 +204,8 @@ it.live(AuthHarness)("calendar permission on a connected mailbox", (it) => {
 });
 
 const CALENDAR_EVENTS = "https://www.googleapis.com/auth/calendar.events";
-const CALENDAR_READONLY = "https://www.googleapis.com/auth/calendar.readonly";
+const CALENDAR_LIST =
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly";
 const CONNECT_GMAIL_SCOPES = scopesFor(["mail", "calendar"]);
 
 const storedGrants = Effect.flatMap(Database, (db) =>
@@ -236,7 +237,7 @@ it.live(AuthHarness)("consent on Connect Gmail", (it) => {
           "profile",
           "https://www.googleapis.com/auth/gmail.modify",
           CALENDAR_EVENTS,
-          CALENDAR_READONLY,
+          CALENDAR_LIST,
         ].toSorted()
       );
     }).pipe(Effect.scoped)
@@ -249,7 +250,7 @@ it.live(AuthHarness)("unticking Calendar on consent", (it) => {
       const fake = yield* GmailFake;
       const session = yield* browser;
       yield* signUp(session, "unticked@acme.test");
-      yield* fake.denyScopes([CALENDAR_EVENTS, CALENDAR_READONLY]);
+      yield* fake.denyScopes([CALENDAR_EVENTS, CALENDAR_LIST]);
 
       yield* linkGmail(session, CONNECT_GMAIL_SCOPES);
       const [unticked] = yield* storedGrants;
@@ -274,7 +275,7 @@ it.live(AuthHarness)("unticking one Calendar scope on consent", (it) => {
       const fake = yield* GmailFake;
       const session = yield* browser;
       yield* signUp(session, "half@acme.test");
-      yield* fake.denyScopes([CALENDAR_READONLY]);
+      yield* fake.denyScopes([CALENDAR_LIST]);
 
       yield* linkGmail(session, CONNECT_GMAIL_SCOPES);
       const [half] = yield* storedGrants;
