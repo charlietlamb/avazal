@@ -54,7 +54,7 @@ The engineering foundations are strong. Content is sealed per scope under KMS, a
 - **No explicit session lifetime, cookie attributes or auth rate limit.** The defaults are unverified. There is no inbound rate limiting or WAF on the public API.
 - **Roles are defined but barely enforced.** `requirePermission` is used only for billing read and chat import. The `agent:manage`, `connection:*` and `audit:read` permissions have no server checks, and any member can mint an agent key with `mail:send`.
 - **Agent keys never expire by default** (the maximum is 365 days, the default is none).
-- **Offboarding is incomplete.** Removing a member disconnects their accounts, but sessions are not revoked and Slack tokens are not revoked.
+- **Offboarding is incomplete.** Removing a member disconnects their mailboxes and chat accounts, which revokes Gmail and Slack tokens best-effort, but a failed revoke is only logged, never retried. Sessions are not revoked.
 - **The sandbox guard trusts `NODE_ENV`, which defaults to `development`.** `BETTER_AUTH_URL` and `AUTH_TRUSTED_ORIGINS` also fall back to dev values.
 - **The desktop local MCP server has no bearer token.** It binds to loopback only.
 - **Production access is broad.** The `avazal-e2e` Infisical identity can read staging and production (free plan, no per-environment roles). Branch builds of Avazal Dev run against production data.
@@ -117,7 +117,7 @@ Ordered by what an auditor would flag first and what's cheapest to fix. "Code" i
 5. **Code:** add an append-only `audit_event` table and writes for auth, keys, roles, members, connections and sends, with an `audit:read`-gated reader.
 6. **Code:** add error tracking and alerts (5xx rate, auth failures, DLQ depth), and create the KMS CloudTrail alarms in `infra/server.sh`.
 7. **Code:** add MFA (TOTP, required for owners and admins), explicit session lifetime and cookie settings, and a DB-backed rate limit on sign-in, magic link and sign-up.
-8. **Code:** enforce the existing permissions (`agent:manage`, `connection:*`, `audit:read`), revoke sessions and Slack/Gmail tokens on member removal, and default agent keys to 90 days.
+8. **Code:** enforce the existing permissions (`agent:manage`, `connection:*`, `audit:read`), revoke sessions and retry failed Slack/Gmail revokes on member removal, and default agent keys to 90 days.
 9. **Code:** fail startup in production when `NODE_ENV`, `BETTER_AUTH_URL` or `AUTH_TRUSTED_ORIGINS` are unset.
 10. **Code:** build account and org deletion, plus a purge job for rows and S3.
 11. **Org:** write the incident response and breach-notification plan, set up on-call paging and a status page, and define RPO/RTO.
@@ -142,3 +142,5 @@ Ordered by what an auditor would flag first and what's cheapest to fix. "Code" i
 - better-auth's default session, cookie, rate-limit and API-key hashing behaviour.
 - Whether a `mail:send` agent key bypasses human approval.
 - Git history before the shallow clone.
+
+Remediation plan for items 4–6 (audit log, access, deletion): [soc2-remediation.md](soc2-remediation.md).
