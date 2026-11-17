@@ -13,5 +13,4 @@ export const readPrimaryTimeZone = (db: Db, userId: string) =>
       and(eq(mailAccount.userId, userId), eq(calendarCalendar.primary, true))
     )
     .orderBy(asc(mailAccount.createdAt))
-    .limit(1)
-    .then(([row]) => row?.timeZone);
+    .limit(1);

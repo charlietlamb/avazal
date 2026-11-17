@@ -7,7 +7,7 @@ import {
   MailMessages,
 } from "@avazal/mail/repositories/sealing/sealed-tables";
 import { and, desc, eq, lt, ne, or } from "drizzle-orm";
-import { Effect } from "effect";
+import { Array as Arr, Effect, Option, Stream } from "effect";
 
 type Db = typeof Database.Service;
 
@@ -90,23 +90,24 @@ export const ownerReplies = (
   accountId: string,
   excludeThreadId: string
 ): Effect.Effect<readonly OwnerReply[]> =>
-  Effect.gen(function* () {
-    const replies: OwnerReply[] = [];
-    let before: Cursor | undefined;
-    for (let round = 0; round < ROUNDS; round += 1) {
-      const rows = yield* Effect.promise(() =>
-        sentPage(db, accountId, excludeThreadId, before)
-      );
-      replies.push(...(yield* openReplies(sealed, rows)));
-      const last = rows.at(-1);
-      if (
-        replies.length >= OWNER_REPLY_CANDIDATES ||
-        last === undefined ||
-        rows.length < PAGE
-      ) {
-        break;
-      }
-      before = { at: last.at, id: last.id };
-    }
-    return replies.slice(0, OWNER_REPLY_CANDIDATES);
-  });
+  Stream.paginateEffect(undefined as Cursor | undefined, (before) =>
+    Effect.promise(() => sentPage(db, accountId, excludeThreadId, before)).pipe(
+      Effect.flatMap((rows) =>
+        Effect.map(openReplies(sealed, rows), (replies) => {
+          const last = rows.at(-1);
+          return [
+            replies,
+            last !== undefined && rows.length === PAGE
+              ? Option.some({ at: last.at, id: last.id })
+              : Option.none(),
+          ] as const;
+        })
+      )
+    )
+  ).pipe(
+    Stream.take(ROUNDS),
+    Stream.flattenIterables,
+    Stream.take(OWNER_REPLY_CANDIDATES),
+    Stream.runCollect,
+    Effect.map(Arr.fromIterable)
+  );

@@ -9,5 +9,4 @@ export const storedSource = (db: Db | Tx, messageId: string) =>
   db
     .select({ source: mailClassification.source })
     .from(mailClassification)
-    .where(eq(mailClassification.messageId, messageId))
-    .then(([row]) => row?.source);
+    .where(eq(mailClassification.messageId, messageId));

@@ -13,6 +13,7 @@ import {
 import type { Question } from "../../domain/questions";
 
 export const JEV_URL = "https://api.typesafe.ai/v1/systemone";
+export const DEFAULT_JEV_MODEL = "jev-1.13.0";
 const JEV_INPUT_USD_PER_MILLION_TOKENS = 0.042;
 const OVERLOADED_STATUSES = new Set([429, 529]);
 
@@ -150,7 +151,7 @@ export const makeJev = (config: JevConfigShape) =>
 
 const JevConfig = Config.all({
   apiKey: Config.redacted("TYPESAFE_API_KEY"),
-  model: Config.string("JEV_MODEL").pipe(Config.withDefault("jev-1.13.0")),
+  model: Config.string("JEV_MODEL").pipe(Config.withDefault(DEFAULT_JEV_MODEL)),
   url: Config.string("TYPESAFE_API_URL").pipe(Config.withDefault(JEV_URL)),
   timeout: Config.duration("JEV_TIMEOUT").pipe(Config.withDefault(JEV_TIMEOUT)),
 });

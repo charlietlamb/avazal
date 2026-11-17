@@ -1,7 +1,11 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { tracedQuery } from "@avazal/db/traced-query";
-import { DraftId, Tab } from "@avazal/schema/mail/ai";
+import {
+  type ClassificationSource,
+  DraftId,
+  Tab,
+} from "@avazal/schema/mail/ai";
 import { draftSummary } from "@avazal/schema/mail/content/draft-summary";
 import {
   type MailAccountId,
@@ -51,7 +55,7 @@ export interface MailboxRow extends MailboxSortCounts {
 export interface AiStoreShape {
   readonly classificationSource: (
     messageId: string
-  ) => Effect.Effect<Awaited<ReturnType<typeof storedSource>>>;
+  ) => Effect.Effect<ClassificationSource | undefined>;
   readonly facts: (
     accountId: MailAccountId,
     messageId: MailMessageId
@@ -146,6 +150,7 @@ export const AiStoreLive = Layer.effect(
         ),
       classificationSource: (messageId) =>
         query("classificationSource")(() => storedSource(db, messageId)).pipe(
+          Effect.map(([row]) => row?.source),
           Effect.annotateLogs({ messageId })
         ),
       writeClassification: (write) =>
@@ -178,7 +183,9 @@ export const AiStoreLive = Layer.effect(
         ),
       recentInbound: (accountId, since) =>
         query("recentInbound")(() => recentInbound(db, accountId, since)).pipe(
-          Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
+          Effect.map((rows) =>
+            rows.map((row) => toMailMessageId(row.messageId))
+          ),
           Effect.annotateLogs({ accountId })
         ),
       unclassifiedReady: (window) =>

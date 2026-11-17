@@ -76,6 +76,7 @@ export const PreferencesLive = Layer.effect(
     return Preferences.of({
       get: (userId, browserTimeZone) =>
         Effect.promise(() => readStoredPreferences(db, userId)).pipe(
+          Effect.map(([row]) => row),
           Effect.flatMap((row) =>
             row?.preferences
               ? Effect.orDie(decodeStored(row.preferences))

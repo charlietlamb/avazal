@@ -1,6 +1,13 @@
 import type { SearchQuery } from "@avazal/schema/search/query";
 import { type SQL, sql, type Table } from "drizzle-orm";
-import { Context, Effect, Layer, type Schema } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Layer,
+  Predicate,
+  type Schema,
+} from "effect";
 import { lookupMatch, termsMatch } from "../blind/blind-sql";
 import { KeyDestroyed } from "../errors";
 import { Keyring } from "../keys/keyring";
@@ -127,24 +134,29 @@ const makeSealedTables = Effect.gen(function* () {
     ).pipe(Effect.withSpan("SealedTables.seal"));
 
   const open: SealedTablesShape["open"] = (spec, rows) =>
-    Effect.map(keysFor(rows.map(spec.scopeOf)), (loaded) =>
-      rows.flatMap((row) => {
-        const keys = loaded.get(spec.scopeOf(row));
-        if (keys === undefined || keys instanceof KeyDestroyed) {
-          return [];
-        }
-        try {
-          return [
-            openRow(spec, keys, row) as Opened<typeof spec.cells, typeof row>,
-          ];
-        } catch (error) {
-          if (error instanceof KeyDestroyed) {
-            return [];
+    keysFor(rows.map(spec.scopeOf)).pipe(
+      Effect.flatMap((loaded) =>
+        Effect.forEach(rows, (row) => {
+          const keys = loaded.get(spec.scopeOf(row));
+          if (keys === undefined || keys instanceof KeyDestroyed) {
+            return Effect.succeed([]);
           }
-          throw error;
-        }
-      })
-    ).pipe(Effect.withSpan("SealedTables.open"));
+          return Effect.try({
+            try: () => [
+              openRow(spec, keys, row) as Opened<typeof spec.cells, typeof row>,
+            ],
+            catch: (error) => error,
+          }).pipe(
+            Effect.catchIf(Predicate.isTagged("KeyDestroyed"), () =>
+              Effect.succeed([])
+            ),
+            Effect.orDie
+          );
+        })
+      ),
+      Effect.map(Arr.flatten),
+      Effect.withSpan("SealedTables.open")
+    );
 
   const withKeys = (
     scope: KeyScope,

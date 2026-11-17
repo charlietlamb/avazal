@@ -187,9 +187,16 @@ export const WriteContextLive = Layer.effect(
       });
 
     return WriteContext.of({
-      forViewer: (viewer) => writerFor(viewer),
-      inConversation,
-      inWorkspace,
+      forViewer: (viewer) =>
+        writerFor(viewer).pipe(Effect.withSpan("WriteContext.forViewer")),
+      inConversation: (session, conversationId) =>
+        inConversation(session, conversationId).pipe(
+          Effect.withSpan("WriteContext.inConversation")
+        ),
+      inWorkspace: (session, workspaceId) =>
+        inWorkspace(session, workspaceId).pipe(
+          Effect.withSpan("WriteContext.inWorkspace")
+        ),
     });
   })
 );

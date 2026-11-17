@@ -36,12 +36,13 @@ export const keysOwnedBy = (db: Db, userId: string) =>
     .where(eq(apikey.referenceId, userId))
     .orderBy(desc(apikey.createdAt));
 
-export const deleteOwnedKey = (db: Db, userId: string, keyId: string) =>
-  db
+export const deleteOwnedKey = async (db: Db, userId: string, keyId: string) => {
+  const [row] = await db
     .delete(apikey)
     .where(and(eq(apikey.id, keyId), eq(apikey.referenceId, userId)))
-    .returning({ id: apikey.id, metadata: apikey.metadata })
-    .then(([row]) => row);
+    .returning({ id: apikey.id, metadata: apikey.metadata });
+  return row;
+};
 
 export const deleteSessionKeys = async (
   db: Db,

@@ -18,20 +18,18 @@ export const DataKeyStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
 
-    const insertRow = (
+    const insertRow = async (
       tx: Pick<typeof db, "select" | "insert">,
       key: NewDataKey
-    ) =>
-      tx
+    ) => {
+      const [row] = await tx
         .select({ version: max(dataKey.version) })
         .from(dataKey)
-        .where(eq(dataKey.scope, key.scope))
-        .then(([row]) =>
-          tx.insert(dataKey).values({
-            ...key,
-            version: (row?.version ?? 0) + 1,
-          })
-        );
+        .where(eq(dataKey.scope, key.scope));
+      await tx
+        .insert(dataKey)
+        .values({ ...key, version: (row?.version ?? 0) + 1 });
+    };
 
     return DataKeyStore.of({
       scopeKeys: (scope) =>
