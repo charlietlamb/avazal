@@ -92,6 +92,7 @@ export const fixtureRun = (
       harness,
       connectionId: AgentConnectionId.make(`acred_${harness}`),
       access: "key",
+      deviceId: null,
       title,
       target: target === null ? null : { id: target, label: target },
       state: foldAll(emptyTranscript, events).state,

@@ -4,6 +4,7 @@ import { ConversationId, ExternalId } from "../../chat/ids";
 import { MessageAuthor } from "../../chat/messages/message";
 import { ObjectId } from "../../refs/object-id";
 import { RunAccess } from "../connections/access";
+import { AgentDeviceId } from "../device-id";
 import { RunState } from "./events";
 import { Delivery, HarnessId, Target } from "./harness";
 import { AgentConnectionId, AgentRunId } from "./ids";
@@ -28,6 +29,7 @@ export const RunView = Schema.Struct({
   harness: HarnessId,
   connectionId: Schema.NullOr(AgentConnectionId),
   access: RunAccess,
+  deviceId: Schema.NullOr(AgentDeviceId),
   title: Schema.String,
   target: Schema.NullOr(Target),
   state: RunState,

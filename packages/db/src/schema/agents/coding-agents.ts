@@ -23,6 +23,7 @@ import {
 import { member } from "../auth/members";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
+import { agentDevice } from "./devices";
 
 export const agentConnection = pgTable(
   "agent_connections",
@@ -143,6 +144,9 @@ export const agentRun = pgTable(
     connectionId: text("connection_id"),
     access: text("access").notNull(),
     triggerId: text("trigger_id"),
+    deviceId: text("device_id").references(() => agentDevice.id, {
+      onDelete: "set null",
+    }),
     harness: text("harness").notNull(),
     title: sealed("title").notNull(),
     target: jsonb("target").$type<unknown>(),

@@ -1,6 +1,9 @@
 import { ConnectionsLive } from "@avazal/agents/repositories/connections";
+import { DevicesLive } from "@avazal/agents/repositories/devices";
+import { LocalRunSettingsRepositoryLive } from "@avazal/agents/repositories/local-run-settings";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { AsksLive } from "@avazal/agents/services/asks";
+import { DeviceRunsLive } from "@avazal/agents/services/device-runs";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunCaptainsLive } from "@avazal/agents/services/run-captains";
 import { RunControlLive } from "@avazal/agents/services/run-control";
@@ -24,7 +27,9 @@ export const AgentsLive = Layer.mergeAll(
   Layer.provideMerge(
     Layer.mergeAll(
       ConnectionsLive,
-      RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))
+      RunStoreLive.pipe(Layer.provideMerge(RunWakeLive)),
+      DevicesLive,
+      LocalRunSettingsRepositoryLive
     )
   ),
   Layer.provideMerge(HarnessesLive),
@@ -32,7 +37,7 @@ export const AgentsLive = Layer.mergeAll(
 );
 
 export const withRunControl = <A, E, R>(features: Layer.Layer<A, E, R>) =>
-  RunControlLive.pipe(
+  Layer.mergeAll(RunControlLive, DeviceRunsLive).pipe(
     Layer.provideMerge(RunSlackLive),
     Layer.provideMerge(features)
   );

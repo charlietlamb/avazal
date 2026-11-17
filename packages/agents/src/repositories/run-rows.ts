@@ -1,5 +1,6 @@
 import type { agentRun } from "@avazal/db/schema";
 import { RunAccess } from "@avazal/schema/agents/connections/access";
+import type { AgentDeviceId } from "@avazal/schema/agents/device-id";
 import {
   nextRunState,
   type RunEvent,
@@ -38,6 +39,7 @@ export const viewOf = (row: RunRow): RunView => ({
   harness: harnessOf(row),
   connectionId: row.connectionId as AgentConnectionId | null,
   access: accessOf(row),
+  deviceId: row.deviceId as AgentDeviceId | null,
   title: row.title,
   target: Option.getOrNull(decodeTarget(row.target)),
   state: stateOf(row),

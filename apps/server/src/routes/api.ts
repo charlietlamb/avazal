@@ -13,6 +13,7 @@ import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AgentConnectionsApiLive } from "./agents/connections";
 import { AgentDecisionsApiLive } from "./agents/decisions";
+import { AgentDevicesApiLive } from "./agents/devices";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
 import { LocalRunSettingsApiLive } from "./agents/local-run-settings";
@@ -81,6 +82,7 @@ const GroupsLive = Layer.mergeAll(
   MailSettingsApiLive,
   OrganizationApiLive,
   AgentKeysApiLive,
+  AgentDevicesApiLive,
   LocalRunSettingsApiLive,
   AgentIdentitiesApiLive,
   AgentPicturesApiLive,

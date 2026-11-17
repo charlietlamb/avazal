@@ -20,6 +20,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   like,
   lt,
@@ -52,6 +53,7 @@ export interface Appended {
 
 export type NewRun = Omit<
   RunRow,
+  | "deviceId"
   | "lastSeq"
   | "watch"
   | "leaseOwner"
@@ -60,7 +62,7 @@ export type NewRun = Omit<
   | "updatedAt"
   | "reply"
   | "triggerId"
->;
+> & { readonly deviceId?: string | null };
 
 export interface RunQuota {
   readonly limit: number;
@@ -179,10 +181,11 @@ export const RunStoreLive = Layer.effect(
       const at = yield* now;
       const full = {
         ...run,
+        deviceId: run.deviceId ?? null,
         lastSeq: 0,
-        watch: true,
-        leaseOwner: "starting",
-        leaseUntil: yield* later(START_GRACE),
+        watch: run.deviceId == null,
+        leaseOwner: run.deviceId == null ? "starting" : null,
+        leaseUntil: run.deviceId == null ? yield* later(START_GRACE) : null,
         reply: null,
         triggerId,
         createdAt: at,
@@ -498,7 +501,10 @@ export const RunStoreLive = Layer.effect(
         rows(
           and(
             eq(agentRun.organizationId, member.organizationId),
-            eq(agentRun.requesterUserId, member.userId)
+            or(
+              eq(agentRun.requesterUserId, member.userId),
+              isNotNull(agentRun.deviceId)
+            )
           )
         ).pipe(Effect.map(Arr.map(viewOf)), Effect.withSpan("RunStore.list")),
       listForTriggers: (organizationId, triggerIds) =>
@@ -518,7 +524,10 @@ export const RunStoreLive = Layer.effect(
         one(
           and(
             eq(agentRun.organizationId, member.organizationId),
-            eq(agentRun.requesterUserId, member.userId),
+            or(
+              eq(agentRun.requesterUserId, member.userId),
+              isNotNull(agentRun.deviceId)
+            ),
             eq(agentRun.id, runId)
           )
         ).pipe(Effect.withSpan("RunStore.find")),

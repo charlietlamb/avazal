@@ -175,6 +175,12 @@ export const RunControlLive = Layer.effect(
     const live = (member: Member, runId: AgentRunId) =>
       Effect.gen(function* () {
         const row = yield* owned(member, runId);
+        if (row.deviceId !== null) {
+          return yield* new AgentRejected({
+            reason: "rejected",
+            message: "Runs on a teammate's computer don't take follow-ups yet.",
+          });
+        }
         const externalId = row.externalId;
         if (isFinal(stateOf(row)) || externalId === null) {
           return yield* finished();
@@ -393,6 +399,9 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId
     ) {
       const row = yield* owned(member, runId);
+      if (row.requesterUserId !== member.userId) {
+        return yield* notFound();
+      }
       if (isFinal(stateOf(row))) {
         return;
       }

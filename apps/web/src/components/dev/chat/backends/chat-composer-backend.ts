@@ -109,6 +109,7 @@ export const fixtureBackend = ({
         harness: harnessOf(draft.connectionId),
         connectionId: draft.connectionId,
         access: "key",
+        deviceId: null,
         title: draft.prompt.split("\n")[0] ?? draft.prompt,
         target:
           draft.targetId === null

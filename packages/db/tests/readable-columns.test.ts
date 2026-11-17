@@ -77,6 +77,13 @@ const READABLE: Readonly<Record<string, string>> = {
     "verified GitHub artifact metadata; no todo or run content",
   "work_development.projection":
     "Verified GitHub identities and lifecycle without PR prose",
+  "agent_devices.id": ID,
+  "agent_devices.organization_id": ID,
+  "agent_devices.owner_user_id": ID,
+  "agent_devices.name": "device display name",
+  "agent_devices.agents": "installed harness names and labels",
+  "agent_devices.folders": "opaque folder ids and display labels",
+  "agent_runs.device_id": ID,
   "agent_identities.id": ID,
   "agent_identities.organization_id": ID,
   "agent_identities.owner_user_id": ID,

@@ -1,6 +1,7 @@
 import { HttpApi } from "@effect/platform";
 import { AgentKeysApi } from "../agents/agent-keys";
 import { AgentConnectionsApi } from "../agents/connections/connections-api";
+import { AgentDevicesApi } from "../agents/devices-api";
 import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
 import { LocalRunSettingsApi } from "../agents/local-run-settings-api";
 import { AgentDecisionsApi } from "../agents/runs/decisions-api";
@@ -60,6 +61,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(MailSettingsApi)
   .add(OrganizationApi)
   .add(AgentKeysApi)
+  .add(AgentDevicesApi)
   .add(LocalRunSettingsApi)
   .add(AgentIdentitiesApi)
   .add(AgentPicturesApi)

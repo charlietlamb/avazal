@@ -116,7 +116,7 @@ export const makeRunWatcher = Effect.gen(function* () {
     Effect.zipRight(fail(row, detail), store.release(row.id, owner, false));
 
   const begin = (row: RunRow) =>
-    Effect.flatMap(
+    row.deviceId !== null ? store.release(row.id, owner, false) : Effect.flatMap(
       sessionOf(row),
       Option.match({
         onNone: () => stopWith(row, "The agent key for this run was removed."),

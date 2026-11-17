@@ -16,6 +16,7 @@ const run = (state: RunState, fields: Partial<RunView> = {}): RunView => ({
   harness: "devin",
   connectionId: null,
   access: "key",
+  deviceId: null,
   title: "Fix invite links",
   target: null,
   state,
