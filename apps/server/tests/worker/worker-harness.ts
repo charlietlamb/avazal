@@ -59,6 +59,7 @@ import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
+import { OrganizationRemovalLive } from "../../src/organizations/organization-removal";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
 import { OutboxWorkerLive } from "../../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../../src/worker/worker-live";
@@ -199,7 +200,11 @@ const aiServices = (
   jevLayer: Layer.Layer<Jev>,
   outbox: typeof OutboxConfig.Service = TEST_OUTBOX_CONFIG
 ) =>
-  Layer.merge(AiServicesLive, OrganizationSettingsLive).pipe(
+  Layer.mergeAll(
+    AiServicesLive,
+    OrganizationSettingsLive,
+    OrganizationRemovalLive
+  ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(OutboxConfig, outbox),

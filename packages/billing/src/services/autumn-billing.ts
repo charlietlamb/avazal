@@ -27,6 +27,7 @@ import {
   BillingUnavailable,
   billingOff,
 } from "../ports/billing";
+import { cancelCustomer } from "./autumn-cancellation";
 import { AutumnConfig } from "./autumn-config";
 
 const AutumnFeature = Schema.Struct({
@@ -247,6 +248,13 @@ export const AutumnBillingLive = Layer.effect(
         Effect.annotateLogs({ organizationId: customer.id })
       );
 
-    return Billing.of({ track, account, entitled, hasAccess, register });
+    return Billing.of({
+      cancel: (customer) => cancelCustomer(http, customer),
+      track,
+      account,
+      entitled,
+      hasAccess,
+      register,
+    });
   })
 );

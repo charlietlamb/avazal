@@ -7,6 +7,7 @@ import { AttachmentStoreLive } from "@avazal/mail/services/attachments/s3-attach
 import { Layer } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { ServerConfigLive } from "../config";
+import { OrganizationRemovalLive } from "../organizations/organization-removal";
 import { AgentsLive, withRunControl } from "./agents";
 import { AiLive } from "./ai";
 import { FeaturesLive } from "./features";
@@ -16,6 +17,9 @@ import { MailProviderLive } from "./mail";
 export const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
+  OrganizationRemovalLive.pipe(
+    Layer.provide(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive)))
+  ),
   KeyLifecycleLive.pipe(
     Layer.provide(DocumentContentStoreLive),
     Layer.provide(AttachmentStoreLive)

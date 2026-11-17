@@ -2,6 +2,12 @@ import { Billing, BillingUnavailable } from "@avazal/billing/ports/billing";
 import type { Entitlement } from "@avazal/schema/billing";
 import { Context, Effect, Layer, Ref } from "effect";
 
+class CancelledWorkspaces extends Context.Tag(
+  "@avazal/server/tests/CancelledWorkspaces"
+)<CancelledWorkspaces, Ref.Ref<readonly string[]>>() {}
+
+export const cancelledWorkspaces = Effect.flatMap(CancelledWorkspaces, Ref.get);
+
 class WaitlistedWorkspaces extends Context.Tag(
   "@avazal/server/tests/WaitlistedWorkspaces"
 )<WaitlistedWorkspaces, Ref.Ref<ReadonlySet<string>>>() {}
@@ -39,7 +45,10 @@ export const TestBilling = Layer.effect(
   Effect.gen(function* () {
     const waitlisted = yield* WaitlistedWorkspaces;
     const entitledKeys = yield* EntitledWorkspaces;
+    const cancelled = yield* CancelledWorkspaces;
     return Billing.of({
+      cancel: (customer) =>
+        Ref.update(cancelled, (ids) => [...ids, customer.id]),
       entitled: (customer, entitlement) =>
         Effect.map(Ref.get(entitledKeys), (keys) =>
           keys.has(grantKey(customer.id, entitlement))
@@ -55,6 +64,7 @@ export const TestBilling = Layer.effect(
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
+      Layer.effect(CancelledWorkspaces, Ref.make<readonly string[]>([])),
       Layer.effect(
         WaitlistedWorkspaces,
         Ref.make<ReadonlySet<string>>(new Set())

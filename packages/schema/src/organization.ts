@@ -18,6 +18,18 @@ export type OrganizationSettings = typeof OrganizationSettings.Type;
 export const AutoJoinRequest = Schema.Struct({ enabled: Schema.Boolean });
 export type AutoJoinRequest = typeof AutoJoinRequest.Type;
 
+export class ReauthenticationRequired extends Schema.TaggedError<ReauthenticationRequired>()(
+  "ReauthenticationRequired",
+  {},
+  HttpApiSchema.annotations({ status: 403 })
+) {}
+
+export class OrganizationConfirmationMismatch extends Schema.TaggedError<OrganizationConfirmationMismatch>()(
+  "OrganizationConfirmationMismatch",
+  {},
+  HttpApiSchema.annotations({ status: 400 })
+) {}
+
 export class DomainIneligible extends Schema.TaggedError<DomainIneligible>()(
   "DomainIneligible",
   {},
@@ -40,6 +52,16 @@ export const RefreshedBrand = Schema.Struct({ logo: Schema.String });
 export type RefreshedBrand = typeof RefreshedBrand.Type;
 
 export class OrganizationApi extends HttpApiGroup.make("organization")
+  .add(
+    HttpApiEndpoint.del("remove", "/v1/organization")
+      .setPayload(Schema.Struct({ confirmation: Schema.String }))
+      .addSuccess(Schema.Void)
+      .addError(HttpApiError.Forbidden)
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.ServiceUnavailable)
+      .addError(ReauthenticationRequired)
+      .addError(OrganizationConfirmationMismatch)
+  )
   .add(
     HttpApiEndpoint.get("settings", "/v1/org/settings").addSuccess(
       OrganizationSettings

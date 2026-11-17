@@ -20,6 +20,9 @@ export interface BillingShape {
   readonly account: (
     customer: BillingCustomer
   ) => Effect.Effect<BillingAccount, BillingUnavailable>;
+  readonly cancel: (
+    customer: BillingCustomer
+  ) => Effect.Effect<void, BillingUnavailable>;
   readonly entitled: (
     customer: BillingCustomer,
     entitlement: Entitlement
@@ -39,6 +42,7 @@ export class Billing extends Context.Tag("@avazal/billing/Billing")<
 
 export const billingOff = (reason: string) =>
   Billing.of({
+    cancel: () => Effect.void,
     entitled: () => Effect.succeed(false),
     hasAccess: () => Effect.succeed(true),
     register: () => Effect.void,
