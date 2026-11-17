@@ -6,7 +6,7 @@ import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { cn } from "@avazal/ui/lib/utils";
 import { conversationTitle } from "@/chat/directory/chat-directory";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
+import { ConversationMark } from "@/components/chat/conversation/conversation-mark";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadFollowButton } from "@/components/chat/threads/thread-follow-button";
 import { ThreadSourceMark } from "@/components/chat/threads/thread-source-mark";
@@ -46,9 +46,9 @@ export function ThreadPaneHeader({
         </HeaderBar.Title>
         <span className="flex min-w-0 items-center gap-1 text-ink-faint">
           in
-          <span className="flex min-w-0 items-center gap-0.5 text-ink-subtle">
-            <ConversationIcon
-              className="size-3.5 shrink-0"
+          <span className="flex min-w-0 items-center gap-1 text-ink-subtle">
+            <ConversationMark
+              className="size-3.5"
               conversation={conversation}
             />
             <span className="truncate font-medium">
