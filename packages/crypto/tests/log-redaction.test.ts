@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { Cause, Effect, Either, FiberId, Logger, Schema } from "effect";
-import { redacting, redactUrl, summarizeCause } from "../src/log-redaction";
+import {
+  redactAttribute,
+  redacting,
+  redactingForExport,
+  redactUrl,
+  summarizeCause,
+} from "../src/log-redaction";
 
 describe("log redaction", () => {
   test("sealed field annotations never reach the log line", async () => {
@@ -23,6 +29,44 @@ describe("log redaction", () => {
     expect(lines.join("\n")).not.toContain("canary");
     expect(lines.join("\n")).toContain("messageId=mmsg_1");
     expect(lines.join("\n")).toContain("subject=[redacted]");
+  });
+});
+
+describe("redactAttribute", () => {
+  test("redacts sealed keys by their last dotted segment", () => {
+    expect(redactAttribute("token", "canary")).toBe("[redacted]");
+    expect(redactAttribute("http.request.header.cookie", "canary")).toBe(
+      "[redacted]"
+    );
+    expect(redactAttribute("url.query", "q=canary")).toBe("[redacted]");
+    expect(redactAttribute("accountId", "a_1")).toBe("a_1");
+  });
+
+  test("keeps the path of url.full and drops query values", () => {
+    expect(redactAttribute("url.full", "https://x.test/v1?q=canary")).toBe(
+      "/v1?q=[redacted]"
+    );
+  });
+});
+
+describe("redactingForExport", () => {
+  test("replaces the cause with its error labels", async () => {
+    const seen: { cause: string; annotations: string }[] = [];
+    const capture = redactingForExport(
+      Logger.make(({ cause, annotations }) => {
+        seen.push({
+          cause: Cause.pretty(cause),
+          annotations: JSON.stringify([...annotations]),
+        });
+      })
+    );
+    await Effect.runPromise(
+      Effect.logError("failed", Cause.die(new TypeError("canary"))).pipe(
+        Effect.provide(Logger.replace(Logger.defaultLogger, capture))
+      )
+    );
+    expect(JSON.stringify(seen)).not.toContain("canary");
+    expect(seen[0]?.annotations).toContain("defect:TypeError");
   });
 });
 

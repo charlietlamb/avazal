@@ -28,6 +28,7 @@
     "@effect/ai": "0.37.0",
     "@effect/ai-anthropic": "0.27.0",
     "@effect/experimental": "0.61.1",
+    "@effect/opentelemetry": "0.64.1",
     "@effect/platform": "0.97.2",
     "@effect/platform-bun": "0.91.3",
     "@electron/asar": "3.4.1",

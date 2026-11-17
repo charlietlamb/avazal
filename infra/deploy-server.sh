@@ -118,11 +118,20 @@ current_image() {
     --query Service.SourceConfiguration.ImageRepository.ImageIdentifier --output text
 }
 
+server_secrets() {
+  aws_ secretsmanager list-secrets --filters "Key=name,Values=${SECRETS_PREFIX}/" \
+    --query 'SecretList[].{name: Name, arn: ARN}' --output json \
+    | jq -c --arg prefix "${SECRETS_PREFIX}/" 'map({key: (.name | ltrimstr($prefix)), value: .arn}) | from_entries' \
+    || { log "could not list ${SECRETS_PREFIX} secrets; keeping the service's secret references"; echo '{}'; }
+}
+
 update_service() {
   local arn="$1" image="$2" data_key="$3" source
   source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
-    | jq --arg image "$image" --arg key "$data_key" '
+    | jq --arg image "$image" --arg key "$data_key" --argjson secrets "$(server_secrets)" '
         .ImageRepository.ImageIdentifier = $image
+        | .ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets =
+            ($secrets + (.ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets // {}))
         | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.DATA_KMS_KEY_ID = $key
         | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = "true"
         | del(.CodeRepository)')"
