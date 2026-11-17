@@ -90,13 +90,11 @@ const SECTIONS: readonly LegalSection[] = [
         </p>
         <ul>
           <li>
-            Google Calendar (<code>calendar.events</code>,{" "}
-            <code>calendar.calendarlist.readonly</code> and{" "}
-            <code>calendar.events.freebusy</code>): we read your calendar list,
-            events and free and busy times to show your calendar and suggest
-            meeting times in drafts. We create, hold and update events only when
-            you offer or accept a time, and send invitations only when you
-            confirm.
+            Google Calendar (<code>calendar.events</code> and{" "}
+            <code>calendar.calendarlist.readonly</code>): we read your calendar
+            list and events to show your calendar and suggest meeting times in
+            drafts. We create, hold and update events only when you offer or
+            accept a time, and send invitations only when you confirm.
           </li>
         </ul>
         <p>

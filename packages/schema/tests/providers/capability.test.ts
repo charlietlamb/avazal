@@ -15,21 +15,13 @@ describe("calendar grant", () => {
       "profile",
       google("calendar.events"),
       google("calendar.calendarlist.readonly"),
-      google("calendar.events.freebusy"),
     ]);
   });
 
   test.each<[readonly string[], GrantState]>([
-    [
-      [
-        "calendar.events",
-        "calendar.calendarlist.readonly",
-        "calendar.events.freebusy",
-      ],
-      "granted",
-    ],
+    [["calendar.events", "calendar.calendarlist.readonly"], "granted"],
     [["calendar.events", "calendar.readonly"], "granted"],
-    [["calendar.events", "calendar.calendarlist.readonly"], "partial"],
+    [["calendar.calendarlist.readonly"], "partial"],
     [["calendar.readonly"], "partial"],
     [["gmail.modify"], "missing"],
   ])("%p is %p", (scopes, expected) => {

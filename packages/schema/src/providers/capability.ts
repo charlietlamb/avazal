@@ -14,13 +14,11 @@ const CAPABILITY_SCOPES: Record<Capability, readonly string[]> = {
   calendar: [
     `${GOOGLE_SCOPE}/calendar.events`,
     `${GOOGLE_SCOPE}/calendar.calendarlist.readonly`,
-    `${GOOGLE_SCOPE}/calendar.events.freebusy`,
   ],
 };
 
 const LEGACY_COVER: Readonly<Record<string, string>> = {
   [`${GOOGLE_SCOPE}/calendar.calendarlist.readonly`]: CALENDAR_READONLY,
-  [`${GOOGLE_SCOPE}/calendar.events.freebusy`]: CALENDAR_READONLY,
 };
 
 const holds = (granted: ReadonlySet<string>, required: string): boolean => {
