@@ -12,7 +12,8 @@ export function AgentsEmpty() {
       </EmptyState.Art>
       <EmptyState.Title>Connect a coding agent</EmptyState.Title>
       <EmptyState.Description>
-        Add a {KEY_AGENT_NAMES} key to hand tasks off from Avazal.
+        Add a {KEY_AGENT_NAMES} key or share a folder from the desktop app to
+        hand tasks off from Avazal.
       </EmptyState.Description>
       <EmptyState.Actions>
         <Link

@@ -4,7 +4,12 @@ import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { isUsable } from "@/agents/agent-labels";
-import { credentialsQuery, runsQuery } from "@/agents/agents-queries";
+import {
+  credentialsQuery,
+  devicesQuery,
+  runsQuery,
+} from "@/agents/agents-queries";
+import { deviceOptions } from "@/agents/composer/device-options";
 import { AgentsEmpty } from "@/components/agents/agents-empty";
 import { AgentsHome } from "@/components/agents/agents-home";
 import { AgentsTabBar } from "@/components/agents/agents-tab-bar";
@@ -39,12 +44,14 @@ export function AgentsScreen({
   const runs = useQuery(runsQuery());
   const credentialsLoad = useQuery(credentialsQuery());
   const credentials = credentialsLoad.data ?? [];
+  const devicesLoad = useQuery(devicesQuery());
+  const devices = devicesLoad.data ?? [];
   const inPane = usePaneId() !== null;
   const [paneOpen, setPaneOpen] = useState(
     () => !inPane && matchMedia(WIDE).matches
   );
   const [draft, setDraft] = useState({ prompt: "", version: 0 });
-  const ready = credentials.some(isUsable);
+  const ready = credentials.some(isUsable) || deviceOptions(devices, undefined).length > 0;
   const openNewRun = () => {
     onSelect(null);
     document.getElementById("prompt")?.focus();
@@ -56,7 +63,7 @@ export function AgentsScreen({
   useEnsureTab(AGENTS_HOME_TAB, openInNewTab);
   useShortcutCommand("agents.newRun", openNewRun, { disabled: !ready });
   const home =
-    credentialsLoad.isSuccess && !ready ? (
+    credentialsLoad.isSuccess && devicesLoad.isSuccess && !ready ? (
       <AgentsEmpty />
     ) : (
       <AgentsHome
