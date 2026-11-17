@@ -1,12 +1,9 @@
+import type { RunSelection as AgentPick } from "@avazal/schema/agents/run-selection";
 import {
   messageQuote,
   withoutImages,
 } from "@avazal/schema/agents/runs/message-quote";
-import {
-  type AgentPick,
-  MAX_RUN_IMAGES,
-  type RunView,
-} from "@avazal/schema/agents/runs/run";
+import { MAX_RUN_IMAGES, type RunView } from "@avazal/schema/agents/runs/run";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";

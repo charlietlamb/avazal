@@ -1,4 +1,4 @@
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import type { RunSelection as AgentPick } from "@avazal/schema/agents/run-selection";
 import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
 import {
   type ChatWorkspaceId,

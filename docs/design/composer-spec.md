@@ -107,6 +107,16 @@ Precedence: sending paused, then archived, then admins only.
 
 ## Data
 
+### Device agent choices
+
+The agent picker retains its Cloud group and adds Computers for devices the caller may use, with detected Claude Code / Codex agents and shared folders. Own choices read “This computer · Claude Code”; teammates' choices use the owner's first name. Each harness remembers its last shared folder. Offline computers stay selectable and dimmed, labelled “Offline · queues”; their runs queue until the desktop is online. Devices without shared folders are not offered.
+
+| Surface | Reads | Writes |
+|---|---|---|
+| Device agent picker | `GET /v1/agents/devices` | `POST /v1/agents/devices/:deviceId/runs` |
+
+Gap: add the Computers group, shared-folder submenu and offline queue states to the composer Paper board. Paper is unavailable in the cloud environment.
+
 | Surface | Reads | Writes |
 |---|---|---|
 | 77 composer | Placeholder from `conversation.kind`, name, DM org (sidebar `orgs`). Draft from `GET /v1/chat/drafts`. | Send `POST /v1/chat/conversations/:id/messages { content, threadRootId?, broadcast, fileIds[] }`; draft `PUT` / `DEL /v1/chat/drafts`; typing `POST /v1/realtime/typing`. |

@@ -113,7 +113,15 @@ Palette limits: Ayu Light, Everforest Light and Rosé Pine Dawn needed most acce
 
 ### Agents · local runs
 
-Settings → Agents → Coding agents includes an always-visible **Local runs** card on web and desktop, independent of the desktop-only **This computer** MCP card. Its `ChoiceRow`, **Who can start runs on this computer**, offers **Everyone** (default), **Chosen members** and **Only me**. Everyone lets teammates start runs; Chosen members shows a searchable workspace member picker below the row, reusing `PickerList`, and allows the selected members plus the owner; Only me restricts starts to the device owner. The chosen list defaults to empty (owner only), excludes the owner and is validated against organization membership on save. Edits save optimistically. Runs remain team-visible; only the starter steers or cancels, while teammates can answer. This saves the member preference; the device runner is not built yet.
+Settings → Agents → Coding agents includes an always-visible **Local runs** card on web and desktop, independent of the desktop-only **This computer** MCP card. Its `ChoiceRow`, **Who can start runs on this computer**, offers **Everyone** (default), **Chosen members** and **Only me**. Everyone lets teammates start runs; Chosen members shows a searchable workspace member picker below the row, reusing `PickerList`, and allows the selected members plus the owner; Only me restricts starts to the device owner. The chosen list defaults to empty (owner only), excludes the owner and is validated against organization membership on save. Edits save optimistically. Runs remain team-visible; only the starter steers or cancels, while teammates can answer. The server checks the member preference both when starting a run and when the desktop claims it.
+
+The desktop-only **This computer** card also lists **Shared folders**, with **Add folder** opening the native folder picker and **Remove** withdrawing a folder. Only git checkouts can be shared. Paths stay in encrypted device storage; teammates see only basename labels. Empty, loading and failed states stay inside the card.
+
+| Data | Route |
+|---|---|
+| List/add/remove own shared folders | Desktop `deviceFolders` IPC (`List` / `Add` / `Remove`) |
+
+Gap: add the shared-folder controls and empty/error states to the Agents settings Paper board. Paper is unavailable in the cloud environment.
 
 | Data | Route |
 |---|---|

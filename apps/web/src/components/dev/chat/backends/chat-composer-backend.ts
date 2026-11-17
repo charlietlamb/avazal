@@ -1,4 +1,5 @@
 import { tsOf } from "@avazal/fixtures/chat-board-builders";
+import type { StartRunDraft } from "@avazal/schema/agents/run-selection";
 import { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
@@ -18,6 +19,15 @@ const PROGRESS_STEPS = 5;
 const FAIL_WORD = "fail";
 
 const MINUTE_MS = 60_000;
+
+const targetOf = (draft: StartRunDraft) => {
+  if ("deviceId" in draft) {
+    return { id: draft.folderId, label: draft.folderId };
+  }
+  return draft.targetId === null
+    ? null
+    : { id: draft.targetId, label: draft.targetId };
+};
 
 const harnessOf = (connectionId: string): HarnessId => {
   const harness = connectionId.replace("acred_", "");
@@ -106,15 +116,13 @@ export const fixtureBackend = ({
       const at = clock();
       return {
         id: AgentRunId.make(`arun_${at.getTime()}`),
-        harness: harnessOf(draft.connectionId),
-        connectionId: draft.connectionId,
+        harness:
+          "deviceId" in draft ? draft.harness : harnessOf(draft.connectionId),
+        connectionId: "deviceId" in draft ? null : draft.connectionId,
+        deviceId: "deviceId" in draft ? draft.deviceId : null,
         access: "key",
-        deviceId: null,
         title: draft.prompt.split("\n")[0] ?? draft.prompt,
-        target:
-          draft.targetId === null
-            ? null
-            : { id: draft.targetId, label: draft.targetId },
+        target: targetOf(draft),
         state: "queued",
         externalUrl: null,
         replyId: null,

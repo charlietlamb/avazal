@@ -40,6 +40,7 @@ export const DeviceRunDraft = Schema.Struct({
 export type DeviceRunDraft = typeof DeviceRunDraft.Type;
 
 export const ClaimedRun = Schema.Struct({
+  requesterName: Schema.optional(Schema.String),
   runId: AgentRunId,
   harness: DeviceHarness,
   folderId: Schema.String,

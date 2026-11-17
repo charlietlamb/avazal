@@ -20,6 +20,7 @@ import {
   localMcpAvailable,
   useLocalMcp,
 } from "@/settings/agents/use-local-mcp";
+import { SharedFolders } from "./shared-folders";
 
 const LOADING: LocalMcpStatus = {
   running: true,
@@ -147,6 +148,7 @@ export function LocalMcpCard({
           </SettingsLane>
         </SkeletonScope>
       </List.Row>
+      <SharedFolders />
     </SettingsCard>
   );
 }

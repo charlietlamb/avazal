@@ -6,6 +6,7 @@ import { queryOptions, skipToken } from "@tanstack/react-query";
 import {
   fetchCaptains,
   fetchCredentials,
+  fetchDevices,
   fetchRun,
   fetchRuns,
 } from "@/agents/agents-api";
@@ -15,6 +16,14 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 const ALL = ["agent-runs"] as const;
 const RUNS_REFRESH = 15_000;
 const CAPTAINS_FRESH = 30_000;
+
+export const devicesQuery = () =>
+  queryOptions({
+    queryKey: ["agent-devices"],
+    queryFn: ({ signal }) => fetchDevices(signal),
+    refetchInterval: RUNS_REFRESH,
+    meta: INLINE_ERRORS,
+  });
 
 export const runKeys = {
   all: ALL,

@@ -1,4 +1,4 @@
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import type { RunSelection as AgentPick } from "@avazal/schema/agents/run-selection";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { createStore, useStore } from "@/lib/storage/external-store";
 

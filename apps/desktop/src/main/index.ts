@@ -5,12 +5,15 @@ import { LOCAL_MCP_PORT } from "@avazal/schema/desktop/local-mcp";
 import {
   app,
   type BrowserWindow,
+  dialog,
   Notification,
   net,
   powerMonitor,
   safeStorage,
   session,
 } from "electron";
+import { makeDeviceRunner } from "./agents/device-runner";
+import { openFolders } from "./agents/folders";
 import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth/auth";
 import { type CookieJar, openCookieJar } from "./auth/cookie-jar";
 import { deviceCacheKey } from "./auth/device-cache-key";
@@ -236,6 +239,23 @@ const start = async () => {
   powerMonitor.on("unlock-screen", notices.wake);
   wakeNotices = notices.wake;
   const localMcp = jar.then(openLocalMcp);
+  const deviceRunner = jar.then(async (ready) =>
+    makeDeviceRunner(
+      config.apiUrl,
+      ready,
+      await openFolders(
+        join(app.getPath("userData"), "device-folders.bin"),
+        sealedStorage
+      ),
+      async () => {
+        const result = await dialog.showOpenDialog({
+          title: "Share a git folder",
+          properties: ["openDirectory"],
+        });
+        return result.canceled ? undefined : result.filePaths[0];
+      }
+    )
+  );
   let cookieJar: CookieJar | null = null;
   jar.then(
     (ready) => {
@@ -251,6 +271,10 @@ const start = async () => {
     }
     slack.dispose();
     notices.stop();
+    deviceRunner.then(
+      (runner) => runner.stop(),
+      () => undefined
+    );
     localMcp.then(
       ({ mcp }) => mcp.stop(),
       () => undefined
@@ -269,6 +293,16 @@ const start = async () => {
     onUploadProgress: (id, fraction) =>
       send("uploadProgress", { id, fraction }),
     onApiResult: (result) => {
+      deviceRunner.then(
+        (runner) => {
+          if (slackResetFor(result) === "signed_out") {
+            runner.signedOut();
+          } else {
+            runner.wake();
+          }
+        },
+        () => undefined
+      );
       slack.onApiResult(result);
       if (slackResetFor(result) === "signed_out") {
         localMcp.then(
@@ -287,6 +321,7 @@ const start = async () => {
   );
   handleReads({ deviceCacheKey });
   handleCalls({
+    deviceFolders: async (change) => (await deviceRunner).control(change),
     slackRequest: slack.request,
     localMcp: async (change) => (await localMcp).control(change),
   });

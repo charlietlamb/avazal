@@ -1,9 +1,10 @@
-import { AgentPick, type RunView } from "@avazal/schema/agents/runs/run";
+import { RunSelection as AgentPick } from "@avazal/schema/agents/run-selection";
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { useReducer } from "react";
-import { credentialsQuery } from "@/agents/agents-queries";
+import { credentialsQuery, devicesQuery } from "@/agents/agents-queries";
 import {
   type AgentChoice,
   type AgentMenu,
@@ -18,9 +19,11 @@ import {
   selectedChoice,
   stepped,
 } from "@/agents/composer/agent-choices";
+import { deviceOptions } from "@/agents/composer/device-options";
 import { useThreadRun } from "@/agents/use-thread-run";
 import type { AgentKeys } from "@/chat/composer/editor/composer-keys";
 import type { AgentBinding } from "@/chat/composer/editor/use-composer-engine";
+import { useSessionUser } from "@/lib/auth/auth-session-actions";
 import { useStore } from "@/lib/storage/external-store";
 import { storedStore } from "@/lib/storage/stored-schema";
 
@@ -80,9 +83,12 @@ export function useAgentPicker({
   readonly agentFirst: boolean;
   readonly steering: RunView | undefined;
 }) {
-  const options =
+  const cloud =
     useQuery({ ...credentialsQuery(), select: agentOptions }).data ??
     NO_OPTIONS;
+  const devices = useQuery(devicesQuery());
+  const me = useSessionUser()?.id;
+  const options = [...cloud, ...deviceOptions(devices.data ?? [], me)];
   const recent = useStore(lastPicks);
   const [mode, dispatch] = useReducer(agentModeReducer, IDLE_AGENT);
   const picks = mode.pick === null ? recent : remembered(recent, mode.pick);

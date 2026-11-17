@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Notice } from "../chat/notices/notice";
+import { DeviceFolders, DeviceFoldersChange } from "./device-folders";
 import { CliCommand, LocalAgentState } from "./local-mcp";
 import { SlackEphemeralEvent } from "./slack/slack-command-requests";
 import { SlackRequest } from "./slack/slack-request";
@@ -144,6 +145,7 @@ export type DesktopRead = {
 };
 
 export const DesktopCall = {
+  deviceFolders: { input: DeviceFoldersChange, output: DeviceFolders },
   slackRequest: { input: SlackRequest, output: Schema.Unknown },
   localMcp: { input: LocalMcpChange, output: LocalMcpStatus },
 } as const;

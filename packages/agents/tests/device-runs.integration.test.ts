@@ -82,13 +82,14 @@ it.live(TestLive)("device runs", (it) => {
         yield* settings.put(alice, { access: "only_me", members: [] });
         const allowed = yield* service.start(alice, id, draft);
         const claimed = yield* service.claim(alice, id);
-        expect(claimed).toEqual({
+        expect(claimed).toMatchObject({
           runId: allowed.id,
           harness: "claude",
           folderId: "project",
           prompt: draft.prompt,
           title: allowed.title,
         });
+        expect(claimed?.requesterName).toBeString();
         expect(Option.getOrThrow(yield* store.row(refused.id)).state).toBe(
           "failed"
         );

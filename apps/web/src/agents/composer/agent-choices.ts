@@ -1,21 +1,39 @@
 import type { Connection } from "@avazal/schema/agents/connections/connection";
+import type { AgentDeviceId } from "@avazal/schema/agents/device-id";
+import type { DeviceHarness } from "@avazal/schema/agents/devices";
+import type { RunSelection as AgentPick } from "@avazal/schema/agents/run-selection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import { isUsable } from "@/agents/agent-labels";
 
-export interface AgentOption {
+interface OptionBase {
   readonly harness: HarnessId;
-  readonly id: AgentConnectionId;
   readonly name: string;
   readonly targets: readonly Target[];
 }
 
-export interface AgentChoice extends AgentOption {
+export type AgentOption = OptionBase &
+  (
+    | { readonly kind?: "cloud"; readonly id: AgentConnectionId }
+    | {
+        readonly kind: "device";
+        readonly id: string;
+        readonly deviceId: AgentDeviceId;
+        readonly harness: DeviceHarness;
+        readonly online: boolean;
+      }
+  );
+
+export type AgentChoice = AgentOption & {
   readonly pick: AgentPick;
   readonly target: Target | null;
-}
+};
+
+export const selectionId = (pick: AgentPick) =>
+  "deviceId" in pick ? `${pick.deviceId}:${pick.harness}` : pick.connectionId;
+const selectionTarget = (pick: AgentPick) =>
+  "deviceId" in pick ? pick.folderId : pick.targetId;
 
 export const agentOptions = (
   credentials: readonly Connection[]
@@ -37,25 +55,41 @@ export const choiceOf = (
     null;
   return {
     ...option,
-    pick: { connectionId: option.id, targetId: target?.id ?? null },
+    pick:
+      option.kind === "device"
+        ? {
+            deviceId: option.deviceId,
+            harness: option.harness,
+            folderId: target?.id ?? "",
+          }
+        : { connectionId: option.id, targetId: target?.id ?? null },
     target,
   };
 };
 
 const pickFor = (picks: readonly AgentPick[], option: AgentOption) =>
-  picks.find((pick) => pick.connectionId === option.id);
+  picks.find((pick) => selectionId(pick) === option.id);
 
 export const optionChoice = (
   option: AgentOption,
   picks: readonly AgentPick[]
-) => choiceOf(option, pickFor(picks, option)?.targetId);
+) => {
+  const pick = pickFor(picks, option);
+  return choiceOf(
+    option,
+    pick === undefined ? undefined : selectionTarget(pick)
+  );
+};
 
 export const selectedChoice = (
   options: readonly AgentOption[],
   picks: readonly AgentPick[]
 ): AgentChoice | undefined => {
   const option =
-    options.find((candidate) => picks[0]?.connectionId === candidate.id) ??
+    options.find(
+      (candidate) =>
+        picks[0] !== undefined && selectionId(picks[0]) === candidate.id
+    ) ??
     options.find((candidate) => pickFor(picks, candidate) !== undefined) ??
     options[0];
   return option === undefined ? undefined : optionChoice(option, picks);
@@ -63,7 +97,7 @@ export const selectedChoice = (
 
 export const remembered = (picks: readonly AgentPick[], pick: AgentPick) => [
   pick,
-  ...picks.filter((kept) => kept.connectionId !== pick.connectionId),
+  ...picks.filter((kept) => selectionId(kept) !== selectionId(pick)),
 ];
 
 export const stepped = <T>(

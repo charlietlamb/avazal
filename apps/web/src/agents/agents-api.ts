@@ -1,3 +1,5 @@
+import { DeviceView } from "@avazal/schema/agents/devices";
+import type { StartRunDraft } from "@avazal/schema/agents/run-selection";
 import {
   type ConnectInput,
   Connection,
@@ -14,7 +16,6 @@ import type {
 import {
   type FollowUp,
   type RunAnswer,
-  type RunDraft,
   RunView,
 } from "@avazal/schema/agents/runs/run";
 import { RUNS_PATH, RunSnapshot } from "@avazal/schema/agents/runs/runs-api";
@@ -29,8 +30,20 @@ export const fetchRuns = (signal?: AbortSignal) =>
 export const fetchRun = (id: AgentRunId, signal?: AbortSignal) =>
   requestJson(RunSnapshot, runPath(id), { signal });
 
-export const startRun = (draft: RunDraft) =>
-  requestJson(RunView, RUNS_PATH, jsonBody("POST", draft));
+export const startRun = (draft: StartRunDraft) => {
+  if ("deviceId" in draft) {
+    const { deviceId, ...body } = draft;
+    return requestJson(
+      RunView,
+      `/v1/agents/devices/${encodeURIComponent(deviceId)}/runs`,
+      jsonBody("POST", body)
+    );
+  }
+  return requestJson(RunView, RUNS_PATH, jsonBody("POST", draft));
+};
+
+export const fetchDevices = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(DeviceView), "/v1/agents/devices", { signal });
 
 export const sendFollowUp = async (id: AgentRunId, input: FollowUp) => {
   await request(`${runPath(id)}/messages`, jsonBody("POST", input));

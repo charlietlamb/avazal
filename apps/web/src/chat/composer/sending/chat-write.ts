@@ -1,4 +1,5 @@
-import type { RunDraft, RunView } from "@avazal/schema/agents/runs/run";
+import type { StartRunDraft as RunDraft } from "@avazal/schema/agents/run-selection";
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { TypingRequest } from "@avazal/schema/chat/api/realtime";
 import type {
   RecordSentRequest,

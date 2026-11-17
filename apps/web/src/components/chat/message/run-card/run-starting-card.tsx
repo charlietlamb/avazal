@@ -1,8 +1,13 @@
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import type { RunSelection as AgentPick } from "@avazal/schema/agents/run-selection";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { useQuery } from "@tanstack/react-query";
-import { credentialsQuery } from "@/agents/agents-queries";
-import { agentOptions, choiceOf } from "@/agents/composer/agent-choices";
+import { credentialsQuery, devicesQuery } from "@/agents/agents-queries";
+import {
+  agentOptions,
+  selectedChoice,
+  selectionId,
+} from "@/agents/composer/agent-choices";
+import { deviceOptions } from "@/agents/composer/device-options";
 import { RunStatus } from "@/components/agents/run-status";
 import { RunCardBody } from "@/components/chat/message/run-card/run-card-body";
 import { RunCardFrame } from "@/components/chat/message/run-card/run-card-frame";
@@ -14,15 +19,16 @@ export function RunStartingCard({
   readonly pick: AgentPick;
   readonly since: Date;
 }) {
-  const choice = useQuery({
-    ...credentialsQuery(),
-    select: (credentials) => {
-      const option = agentOptions(credentials).find(
-        (candidate) => candidate.id === pick.connectionId
-      );
-      return option === undefined ? undefined : choiceOf(option, pick.targetId);
-    },
-  }).data;
+  const credentials = useQuery(credentialsQuery());
+  const devices = useQuery(devicesQuery());
+  const options = [
+    ...agentOptions(credentials.data ?? []),
+    ...deviceOptions(devices.data ?? [], undefined),
+  ];
+  const choice = selectedChoice(
+    options.filter((option) => option.id === selectionId(pick)),
+    [pick]
+  );
   if (choice === undefined) {
     return null;
   }

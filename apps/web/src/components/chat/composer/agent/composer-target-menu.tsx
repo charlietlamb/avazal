@@ -1,6 +1,7 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import type { ComponentProps } from "react";
+import { choiceOf } from "@/agents/composer/agent-choices";
 import { CheckIcon } from "@/components/chat/chat-icons";
 import type { ComposerAgentValue } from "@/components/chat/composer/agent/composer-agent-context";
 
@@ -35,10 +36,7 @@ export function ComposerTargetMenu({
               highlighted={chosen}
               key={target.id}
               onChoose={() =>
-                agent.actions.choose({
-                  connectionId: selected.id,
-                  targetId: target.id,
-                })
+                agent.actions.choose(choiceOf(selected, target.id).pick)
               }
               onHighlight={IGNORE}
             >

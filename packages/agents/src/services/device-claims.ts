@@ -1,3 +1,4 @@
+import { Database } from "@avazal/db/client";
 import type { AgentDeviceId } from "@avazal/schema/agents/device-id";
 import { type ClaimedRun, DeviceHarness } from "@avazal/schema/agents/devices";
 import { Target } from "@avazal/schema/agents/runs/harness";
@@ -6,10 +7,12 @@ import type { Member } from "@avazal/schema/principal";
 import { Clock, Effect, Option, Schema } from "effect";
 import { RunReplies } from "../ports/run-replies";
 import { Devices } from "../repositories/devices";
+import { requesterOf } from "../repositories/requesters";
 import { RunStore } from "../repositories/run-store";
 import { makeDeviceAccess } from "./device-access";
 
 export const makeDeviceClaim = Effect.gen(function* () {
+  const db = yield* Database;
   const devices = yield* Devices;
   const store = yield* RunStore;
   const replies = yield* RunReplies;
@@ -56,6 +59,9 @@ export const makeDeviceClaim = Effect.gen(function* () {
         ]);
         yield* replies.refresh(row.id);
         return {
+          requesterName: (yield* requesterOf(db, {
+            userId: row.requesterUserId,
+          })).name,
           runId: row.id as AgentRunId,
           harness: Schema.decodeUnknownSync(DeviceHarness)(row.harness),
           folderId: Schema.decodeUnknownSync(Target)(row.target).id,
