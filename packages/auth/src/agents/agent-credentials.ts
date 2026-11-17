@@ -1,9 +1,10 @@
 import { Database } from "@avazal/db/client";
-import type {
-  AgentKey,
-  AgentKeyId,
-  CreateAgentKey,
-  CreatedAgentKey,
+import {
+  type AgentKey,
+  type AgentKeyId,
+  type CreateAgentKey,
+  type CreatedAgentKey,
+  DEFAULT_KEY_DAYS,
 } from "@avazal/schema/agents/agent-keys";
 import {
   scopesFromPermissions,
@@ -18,14 +19,13 @@ import {
 } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { Auth } from "../auth";
+import { DAY_SECONDS } from "./agent-key-options";
 import {
   type AgentKeyRow,
   decodeMetadata,
   deleteOwnedKey,
   keysOwnedBy,
 } from "./agent-key-rows";
-
-const DAY_SECONDS = 86_400;
 
 const StoredPermissions = Schema.parseJson(
   Schema.Record({ key: Schema.String, value: Schema.Array(Schema.String) })
@@ -119,9 +119,8 @@ export const AgentCredentialsLive = Layer.effect(
                   ? { sessionId: member.sessionId }
                   : {}),
               },
-              ...(request.expiresInDays === undefined
-                ? {}
-                : { expiresIn: request.expiresInDays * DAY_SECONDS }),
+              expiresIn:
+                (request.expiresInDays ?? DEFAULT_KEY_DAYS) * DAY_SECONDS,
             },
           })
         );
