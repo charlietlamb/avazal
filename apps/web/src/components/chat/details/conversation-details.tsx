@@ -3,6 +3,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
+import { externalOrgsOf, orgsById } from "@/chat/channels/channel-admin";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
 import { useConversationMembers } from "@/chat/directory/conversation-members";
@@ -18,6 +19,7 @@ import { DetailsHeader } from "@/components/chat/details/details-header";
 import { DetailsTabs } from "@/components/chat/details/details-tabs";
 import { MembersTab } from "@/components/chat/details/members-tab";
 import { SettingsTab } from "@/components/chat/details/settings-tab";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 function TabBody({
   conversation,
@@ -59,7 +61,9 @@ export function ConversationDetails({
 }) {
   const navigate = useChatNavigate();
   const session = useSlackSession();
-  const { peopleCount } = useConversationMembers(conversation);
+  const { orgs } = useChatDirectory();
+  const { listed, peopleCount } = useConversationMembers(conversation);
+  const [org = null] = externalOrgsOf(listed, orgsById(orgs));
   const close = () => {
     navigate(detailsSearch(null));
   };
@@ -71,7 +75,7 @@ export function ConversationDetails({
       open
       width="details"
     >
-      <DetailsHeader conversation={conversation} onClose={close} />
+      <DetailsHeader conversation={conversation} onClose={close} org={org} />
       <DetailsTabs
         memberCount={peopleCount ?? shown?.memberCount ?? null}
         tab={tab}
