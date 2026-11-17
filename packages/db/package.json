@@ -6,6 +6,7 @@
   "exports": {
     "./activity": "./src/activity.ts",
     "./advisory-lock": "./src/advisory-lock.ts",
+    "./audit-actor": "./src/audit-actor.ts",
     "./client": "./src/client.ts",
     "./config": "./src/config.ts",
     "./listen": "./src/listen.ts",

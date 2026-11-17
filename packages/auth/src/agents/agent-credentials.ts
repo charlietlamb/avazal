@@ -1,3 +1,4 @@
+import { withAuditActor } from "@avazal/db/audit-actor";
 import { Database } from "@avazal/db/client";
 import type {
   AgentKey,
@@ -17,6 +18,7 @@ import {
   UserId,
 } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { withAuthAuditActor } from "../audited-adapter";
 import { Auth } from "../auth";
 import { DAY_SECONDS } from "./agent-key-options";
 import {
@@ -103,26 +105,28 @@ export const AgentCredentialsLive = Layer.effect(
         options?: { readonly identityId?: string }
       ) {
         const created = yield* Effect.promise(() =>
-          auth.api.createApiKey({
-            body: {
-              userId: member.userId,
-              name: request.name,
-              permissions: scopesToPermissions(request.scopes),
-              metadata: {
-                organizationId: member.organizationId,
-                ...(options?.identityId === undefined
+          withAuthAuditActor({ _tag: "Member", userId: member.userId }, () =>
+            auth.api.createApiKey({
+              body: {
+                userId: member.userId,
+                name: request.name,
+                permissions: scopesToPermissions(request.scopes),
+                metadata: {
+                  organizationId: member.organizationId,
+                  ...(options?.identityId === undefined
+                    ? {}
+                    : { identityId: options.identityId }),
+                  ...(request.endsWithSession === true &&
+                  member.sessionId !== undefined
+                    ? { sessionId: member.sessionId }
+                    : {}),
+                },
+                ...(request.expiresInDays === undefined
                   ? {}
-                  : { identityId: options.identityId }),
-                ...(request.endsWithSession === true &&
-                member.sessionId !== undefined
-                  ? { sessionId: member.sessionId }
-                  : {}),
+                  : { expiresIn: request.expiresInDays * DAY_SECONDS }),
               },
-              ...(request.expiresInDays === undefined
-                ? {}
-                : { expiresIn: request.expiresInDays * DAY_SECONDS }),
-            },
-          })
+            })
+          )
         );
         const rows = yield* ownedKeys(member);
         const row = rows.find((found) => found.id === created.id);
@@ -150,7 +154,11 @@ export const AgentCredentialsLive = Layer.effect(
           return false;
         }
         const deleted = yield* Effect.promise(() =>
-          deleteOwnedKey(db, member.userId, keyId)
+          withAuditActor(
+            db,
+            { _tag: "Member", userId: member.userId },
+            (transaction) => deleteOwnedKey(transaction, member.userId, keyId)
+          )
         );
         return deleted !== undefined;
       },

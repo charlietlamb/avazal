@@ -10,7 +10,6 @@ import {
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { scopesFor } from "@avazal/schema/providers/capability";
 import { apiKey } from "@better-auth/api-key";
-import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { electron } from "@better-auth/electron";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
@@ -33,6 +32,7 @@ import {
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { AGENT_KEY_PATHS, agentKeyOptions } from "./agents/agent-key-options";
 import { deleteSessionKeys } from "./agents/agent-key-rows";
+import { auditedAdapter } from "./audited-adapter";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import {
   CHAT_PROVIDER_IDS,
@@ -252,10 +252,7 @@ const makeAuth = Effect.gen(function* () {
         },
       },
     },
-    database: drizzleAdapter(db, {
-      provider: "pg",
-      schema,
-    }),
+    database: auditedAdapter(db),
     emailAndPassword: {
       enabled: true,
     },

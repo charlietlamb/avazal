@@ -20,6 +20,12 @@ const ENUM = "enum or status tag";
 const CURSOR = "provider sync cursor";
 
 const READABLE: Readonly<Record<string, string>> = {
+  "audit_events.id": ID,
+  "audit_events.organization_id": ID,
+  "audit_events.kind": ENUM,
+  "audit_events.actor": "schema-encoded actor ids and source tags only",
+  "audit_events.event":
+    "allow-listed ids, roles, status tags and booleans only",
   "github_delivery.event": ENUM,
   "github_delivery.installation_id": ID,
   "github_delivery.repository_id": ID,

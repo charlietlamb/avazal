@@ -1,3 +1,4 @@
+import { withAuditActor } from "@avazal/db/audit-actor";
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
 import { isUniqueViolation } from "@avazal/db/unique-violation";
@@ -94,10 +95,15 @@ export const OrganizationSettingsLive = Layer.effect(
     const writeDomain = (session: Session, domain: string | null) =>
       Effect.tryPromise({
         try: () =>
-          db
-            .update(organization)
-            .set({ autoJoinDomain: domain })
-            .where(eq(organization.id, session.organizationId)),
+          withAuditActor(
+            db,
+            { _tag: "Member", userId: session.userId },
+            (transaction) =>
+              transaction
+                .update(organization)
+                .set({ autoJoinDomain: domain })
+                .where(eq(organization.id, session.organizationId))
+          ),
         catch: (cause) => cause,
       }).pipe(
         Effect.catchAll((cause) =>

@@ -53,6 +53,7 @@ import { InboxApiLive } from "./mail/inbox";
 import { OutboxApiLive } from "./mail/outbox";
 import { RefsApiLive } from "./refs";
 import { SchedulingApiLive } from "./scheduling";
+import { AuditApiLive } from "./settings/audit";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
@@ -69,6 +70,7 @@ const MCP_PATH = "/mcp";
 const PUBLIC_PATH = /^\/v1\/(?:[a-z_]+\.[a-z_]+|openapi\.json|docs)$/;
 
 const GroupsLive = Layer.mergeAll(
+  AuditApiLive,
   DocumentsApiLive,
   InboxApiLive,
   DraftsApiLive,

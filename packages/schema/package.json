@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./access/org-permissions": "./src/access/org-permissions.ts",
+    "./audit/audit-api": "./src/audit/audit-api.ts",
+    "./audit/audit-event": "./src/audit/audit-event.ts",
     "./agents/agent-keys": "./src/agents/agent-keys.ts",
     "./agents/agent-scopes": "./src/agents/agent-scopes.ts",
     "./agents/identity": "./src/agents/identity.ts",

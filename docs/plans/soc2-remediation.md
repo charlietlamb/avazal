@@ -1,6 +1,6 @@
 # SOC 2 remediation: audit log and monitoring, access, deletion
 
-Plan for items 4, 5 and 6 of the [SOC 2 readiness audit](soc2-audit.md). It implements the matching phases of the [trust plan](trust.md) (T2 revoke and delete, T4 access log, part of T5 hardening) and replaces their file lists where they differ. Status: not started.
+Plan for items 4, 5 and 6 of the [SOC 2 readiness audit](soc2-audit.md). It implements the matching phases of the [trust plan](trust.md) (T2 revoke and delete, T4 access log, part of T5 hardening) and replaces their file lists where they differ. Implementation status is recorded per section.
 
 All backend work follows `.agents/skills/effect`: services are `Context.Tag` plus `Layer`, contracts are `effect/Schema` in `packages/schema` with types derived from them, time comes from `Clock`, loops are `Schedule`/`Stream`/`Effect.repeat`, every exported service method has one span, and config is `Config`. Logs and spans carry ids and counts only.
 
@@ -16,6 +16,11 @@ These pieces are reused rather than rebuilt:
 - **Declarative endpoint annotations.** The public API already annotates endpoints with `RequiredScope` and `Paginated` and enforces scope centrally by path (`AgentAuthentication`). Dashboard permissions use the same pattern.
 
 ## A · Audit log and monitoring (audit item 4)
+
+**Implemented foundation:** atomic database capture of workspace security-state
+changes, 400-day append-only protection and an admin-only paginated history API.
+See [coverage, limitations and operations](../runbooks/workspace-audit-log.md).
+This does not implement all events, queueing, exports or UI planned below.
 
 ### A1 · Event contract
 
