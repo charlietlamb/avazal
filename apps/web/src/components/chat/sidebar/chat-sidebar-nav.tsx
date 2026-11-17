@@ -15,7 +15,7 @@ import {
 } from "@/components/chat/chat-icons";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
 import { SidebarNavRow } from "@/components/chat/sidebar/sidebar-nav-row";
-import { rowsAttention, threadsAttention } from "@/tabs/bar/tab-indicator";
+import { rowsAttention } from "@/tabs/bar/tab-indicator";
 
 export function ChatSidebarNav({
   rows,
@@ -47,10 +47,11 @@ export function ChatSidebarNav({
         />
         <SidebarNavRow
           active={view.kind === "threads"}
-          count={threadsAttention(threads)}
+          count={threads.mentions}
           icon={<ThreadsIcon />}
           label="Threads"
           to={{ kind: "threads" }}
+          unread={threads.unread > 0}
         />
         <SidebarNavRow
           active={view.kind === "drafts"}

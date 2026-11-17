@@ -36,7 +36,7 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx` (`ChatSidebar
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
 | New message | compose glyph, "New message", `<KbdKeys keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
 | Activity | bell glyph, count = channel mentions (muted channels too) plus unread DMs, as Slack counts them. |
-| Threads | thread glyph, count = mentions plus unread replies in threads you follow. Activity + Threads add up to the Chat rail count. |
+| Threads | thread glyph. As in Slack: count = unread mentions in threads you follow; the label is semibold `ink` when followed threads have other unread replies. The list pages 30 at a time as you scroll. |
 | Drafts & sent | paper-plane glyph, count = drafts. |
 | Files | removed in section 3; files live on each channel's Files tab. |
 | Huddles | removed in section 3 (master shell); opens from ⌘K. |

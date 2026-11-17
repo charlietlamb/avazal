@@ -6,7 +6,7 @@ import {
   chatMessage,
   chatThreadState,
 } from "@avazal/db/schema";
-import type { ThreadsPage } from "@avazal/schema/chat/api/read";
+import { THREADS_PAGE, type ThreadsPage } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
@@ -25,7 +25,6 @@ import { titleGroups } from "../members/group-titles";
 import { heldBy } from "../members/membership";
 import { threadRepliesOf } from "./message-stream";
 
-const THREADS = 20;
 const THREAD_PREVIEW = 3;
 
 export const threadsRead = (
@@ -34,12 +33,16 @@ export const threadsRead = (
 ) => {
   const conversationsOf = openConversations(sealed);
 
-  const threads = (session: Session, workspaceId: ChatWorkspaceId) =>
+  const threads = (
+    session: Session,
+    workspaceId: ChatWorkspaceId,
+    limit = THREADS_PAGE
+  ) =>
     forViewer("threads")(
       () => viewerIn(db, session, workspaceId),
       (viewer) =>
         Effect.gen(function* () {
-          const roots = yield* Effect.promise(() =>
+          const candidates = yield* Effect.promise(() =>
             db
               .select({
                 message: chatMessage,
@@ -80,8 +83,9 @@ export const threadsRead = (
                 )
               )
               .orderBy(desc(chatMessage.latestReplyAt))
-              .limit(THREADS)
+              .limit(limit + 1)
           );
+          const roots = candidates.slice(0, limit);
           const replies = yield* Effect.promise(() =>
             threadRepliesOf(
               db,
@@ -153,6 +157,7 @@ export const threadsRead = (
           );
           return Option.some<ThreadsPage>({
             threads: pages,
+            hasMore: candidates.length > limit,
             conversations: yield* titleGroups(db, sealed, viewer.memberId, [
               ...conversations.values(),
             ]),
