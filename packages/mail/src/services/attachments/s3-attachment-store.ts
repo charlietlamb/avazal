@@ -24,6 +24,7 @@ const AttachmentsConfig = Config.all({
 });
 
 const PLAIN_SIZE = "plain-size";
+const OWNER = "owner";
 
 const isMissing = (error: unknown) =>
   error instanceof NoSuchKey || error instanceof NotFound;
@@ -47,6 +48,7 @@ const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
             found.Metadata?.[PLAIN_SIZE] ?? found.ContentLength ?? 0
           ),
           contentType: found.ContentType ?? "application/octet-stream",
+          owner: found.Metadata?.[OWNER],
         })
       ),
       Effect.catchAll((cause) =>
@@ -68,7 +70,10 @@ const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
           Key: key,
           Body: object.bytes,
           ContentType: object.contentType,
-          Metadata: { [PLAIN_SIZE]: String(object.size) },
+          Metadata: {
+            [PLAIN_SIZE]: String(object.size),
+            ...(object.owner === undefined ? {} : { [OWNER]: object.owner }),
+          },
         })
       )
     ).pipe(Effect.asVoid, Effect.orDie),

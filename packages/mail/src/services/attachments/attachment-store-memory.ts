@@ -23,6 +23,7 @@ const memoryBackend = (
         Option.map(Option.fromNullable(objects.get(key)), (object) => ({
           size: object.size,
           contentType: object.contentType,
+          owner: object.owner,
         }))
       ),
     get: (key) => Effect.map(found(key), (object) => object.bytes),

@@ -84,6 +84,11 @@ it.live(TestAttachmentStore.pipe(Layer.provide(CryptoMemoryLive)))(
           const copied = yield* store.copy(OWNER, upload.attachment);
           const copiedBytes = yield* store.get(copied.key);
           const atRest = yield* everyObject;
+          expect(yield* flipped(store.delete(COLLEAGUE, key))).toEqual({
+            _tag: "ForeignAttachment",
+            key,
+          });
+          expect(yield* store.get(key)).toEqual(BYTES);
           yield* store.delete(OWNER, key);
           const afterDelete = yield* store.head(OWNER, key);
 
@@ -92,7 +97,11 @@ it.live(TestAttachmentStore.pipe(Layer.provide(CryptoMemoryLive)))(
           expect(key.startsWith("org/org_s3/att_")).toBe(true);
           expect(upload.headers).toEqual({ "Content-Type": "text/plain" });
           expect(head).toEqual(
-            Option.some({ size: BYTES.byteLength, contentType: "text/plain" })
+            Option.some({
+              size: BYTES.byteLength,
+              contentType: "text/plain",
+              owner: OWNER.userId,
+            })
           );
           expect(new TextDecoder().decode(bytes)).toBe(CANARY);
           expect(copied.key === key).toBe(false);

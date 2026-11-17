@@ -422,6 +422,24 @@ it.live(apiHarness({ enabled: true }), 90_000)(
             yield* putBytes(call, pending.body, done),
           ];
           const attachmentId = pending.body.attachment.key.split("/").at(-1);
+          const store = yield* AttachmentStore;
+          const foreignAttachment = yield* store.put(
+            {
+              organizationId: pending.body.attachment.key.split("/")[1],
+              userId: "usr_other_uploader",
+            },
+            {
+              filename: "private.pdf",
+              contentType: "application/pdf",
+              bytes: done,
+            }
+          );
+          const refused = yield* call(
+            `/v1/mail/attachments/${foreignAttachment.key.split("/").at(-1)}`,
+            { method: "DELETE" }
+          );
+          expect(refused.status).toBe(404);
+          expect(yield* store.get(foreignAttachment.key)).toEqual(done);
           const removed = yield* call(`/v1/mail/attachments/${attachmentId}`, {
             method: "DELETE",
           });
@@ -456,6 +474,11 @@ it.live(apiHarness({ enabled: true }), 90_000)(
           expect(neverUploaded).toEqual(unavailable("draft.pdf"));
           expect(putStatuses).toEqual([403, 400, 204, 403]);
           expect(removed.status).toBe(204);
+          expect(
+            (yield* call(`/v1/mail/attachments/${attachmentId}`, {
+              method: "DELETE",
+            })).status
+          ).toBe(204);
           expect(afterRemove).toEqual(unavailable("draft.pdf"));
           expect(foreign).toEqual(unavailable("theirs.pdf"));
           expect(outbox).toEqual([]);

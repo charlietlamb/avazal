@@ -22,6 +22,7 @@ import type { ProviderAttachment } from "../../ports/mail-provider";
 
 export interface StoredObject {
   readonly contentType: string;
+  readonly owner?: string | undefined;
   readonly size: number;
 }
 
@@ -118,8 +119,18 @@ export const makeAttachmentStore = ({
       ? Effect.succeed(key)
       : Effect.fail(new ForeignAttachment({ key }));
 
-  const store = (key: AttachmentKey, bytes: Uint8Array, contentType: string) =>
-    backend.put(key, { bytes, contentType, size: bytes.byteLength });
+  const store = (
+    actor: Session,
+    key: AttachmentKey,
+    bytes: Uint8Array,
+    contentType: string
+  ) =>
+    backend.put(key, {
+      bytes,
+      contentType,
+      size: bytes.byteLength,
+      owner: actor.userId,
+    });
 
   const get = (key: AttachmentKey) =>
     backend.get(key).pipe(Effect.withSpan("AttachmentStore.get"));
@@ -159,7 +170,7 @@ export const makeAttachmentStore = ({
     if (Option.isSome(tooLarge)) {
       return yield* tooLarge.value;
     }
-    yield* store(key, file.bytes, file.contentType);
+    yield* store(actor, key, file.bytes, file.contentType);
   }, byOrganization);
 
   const head = Effect.fn("AttachmentStore.head")(function* (
@@ -174,7 +185,7 @@ export const makeAttachmentStore = ({
     file: ProviderAttachment
   ) {
     const key = yield* newKey(actor);
-    yield* store(key, file.bytes, file.contentType);
+    yield* store(actor, key, file.bytes, file.contentType);
     return {
       key,
       filename: file.filename,
@@ -189,7 +200,7 @@ export const makeAttachmentStore = ({
   ) {
     const bytes = yield* get(yield* owned(actor, from.key));
     const key = yield* newKey(actor);
-    yield* store(key, bytes, from.contentType);
+    yield* store(actor, key, bytes, from.contentType);
     return { ...from, key };
   }, byOrganization);
 
@@ -197,7 +208,14 @@ export const makeAttachmentStore = ({
     actor: Session,
     key: AttachmentKey
   ) {
-    yield* backend.delete(yield* owned(actor, key));
+    const object = yield* backend.head(yield* owned(actor, key));
+    if (Option.isNone(object)) {
+      return;
+    }
+    if (object.value.owner !== actor.userId) {
+      return yield* new ForeignAttachment({ key });
+    }
+    yield* backend.delete(key);
   }, byOrganization);
 
   return {
