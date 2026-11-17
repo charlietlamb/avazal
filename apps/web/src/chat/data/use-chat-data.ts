@@ -1,7 +1,8 @@
+import { THREADS_PAGE } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { viewConversationId } from "@/chat/activity/activity-groups";
 import { useConnectPending } from "@/chat/connect/connect-pending";
 import { slackImporter } from "@/chat/connect/slack-importer";
@@ -54,7 +55,8 @@ export function useChatData(
   const connection = selectConnection(connections, selected);
   const workspaceId = connection?.workspace.id ?? null;
   const sidebar = useQuery(sidebarQuery(workspaceId));
-  const threads = useQuery(threadsQuery(workspaceId));
+  const [threadLimit, setThreadLimit] = useState(THREADS_PAGE);
+  const threads = useQuery(threadsQuery(workspaceId, threadLimit));
   const conversationId = viewConversationId(view, sidebar.data, threads.data);
   const threadId = view.kind === "conversation" ? view.threadId : null;
   const messageId = messageAnchor(view);
@@ -109,6 +111,10 @@ export function useChatData(
     ),
     threadImporting,
     threads: slot(threads.data, threads.isPending, false, threadsFailure),
+    moreThreads:
+      threads.data?.hasMore && !threads.isFetching
+        ? () => setThreadLimit(threads.data.threads.length + THREADS_PAGE)
+        : null,
     emoji: emoji.data ?? [],
     workspaces: connections,
     workspacesFailure:

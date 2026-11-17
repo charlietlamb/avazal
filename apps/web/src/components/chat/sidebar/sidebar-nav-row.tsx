@@ -1,4 +1,5 @@
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/view/chat-view";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -11,6 +12,7 @@ export function SidebarNavRow({
   label,
   note,
   to,
+  unread = false,
 }: {
   readonly active: boolean;
   readonly count: number;
@@ -18,6 +20,7 @@ export function SidebarNavRow({
   readonly label: string;
   readonly note?: string;
   readonly to: ChatView;
+  readonly unread?: boolean;
 }) {
   return (
     <SidebarItem>
@@ -28,7 +31,9 @@ export function SidebarNavRow({
           render={<ChatLink to={to} />}
         >
           <SidebarItem.Icon>{icon}</SidebarItem.Icon>
-          <SidebarItem.Label>{label}</SidebarItem.Label>
+          <SidebarItem.Label className={cn(unread && "font-semibold text-ink")}>
+            {label}
+          </SidebarItem.Label>
           <SidebarItem.Slot variant="count">
             {count > 0 ? count : null}
           </SidebarItem.Slot>

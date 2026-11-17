@@ -13,16 +13,19 @@ import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
+import { ListEnd } from "@/components/chat/home/list-end";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadRow } from "@/components/chat/threads/thread-row";
 
 export function ThreadsScreen({
   loading,
   failure,
+  onMore,
   page,
 }: {
   readonly loading: boolean;
   readonly failure?: LoadFailure | null;
+  readonly onMore: (() => void) | null;
   readonly page: ThreadsPage;
 }) {
   const { now } = useChatDirectory();
@@ -53,6 +56,7 @@ export function ThreadsScreen({
           />
         }
         failure={failure}
+        footer={<ListEnd onReach={onMore} />}
         isEmpty={days.length === 0}
         loading={loading}
       >

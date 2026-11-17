@@ -106,11 +106,12 @@ export const fetchActivity = async (
 
 export const fetchThreads = async (
   workspaceId: ChatWorkspaceId,
+  limit: number,
   signal?: AbortSignal
 ) =>
   requestJson(
     ThreadsPage,
-    `/v1/chat/threads?${new URLSearchParams({ workspaceId })}`,
+    `/v1/chat/threads?${new URLSearchParams({ workspaceId, limit: `${limit}` })}`,
     { signal }
   );
 
