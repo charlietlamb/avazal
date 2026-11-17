@@ -48,7 +48,6 @@ const decodeQuery = Schema.decodeUnknownOption(Schema.String);
 const viewParams = (search: ChatSearchInput): ChatSearch => {
   const view = Option.getOrUndefined(decodeView(search.view));
   switch (view) {
-    case "threads":
     case "huddles":
       return { view };
     case "drafts": {

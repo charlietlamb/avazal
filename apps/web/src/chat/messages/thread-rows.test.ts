@@ -35,6 +35,7 @@ const followed = (
 };
 
 const page: ThreadsPage = {
+  hasMore: false,
   threads: [
     followed("2026-10-21T10:31:00Z", 4, 2),
     followed("2026-10-21T09:12:00Z", 3, 0),

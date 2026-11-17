@@ -167,6 +167,7 @@ export const designThreadsPage = (board: ChatBoard, now: Date): ThreadsPage => {
   const channels = new Set(SEEDS.map((seed) => seed.channel));
   return {
     threads,
+    hasMore: false,
     conversations: board.conversations
       .filter((entry) => channels.has(entry.fields.externalId))
       .map(fixtureConversation),

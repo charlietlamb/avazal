@@ -30,7 +30,10 @@ describe("chat desktop commands", () => {
   });
 
   test("Go commands open their chat view", () => {
-    expect(chatCommandView("chat.threads")).toEqual({ kind: "threads" });
+    expect(chatCommandView("chat.threads")).toEqual({
+      kind: "activity",
+      tab: "threads",
+    });
     expect(chatCommandView("chat.closeTab")).toBeNull();
   });
 });

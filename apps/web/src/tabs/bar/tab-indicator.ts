@@ -42,11 +42,13 @@ export const chatAttention = (row: ChatUnread) => {
 export const rowsAttention = (rows: readonly SidebarRow[]) =>
   rows.reduce((total, row) => total + chatAttention(chatUnreadOf(row)), 0);
 
-export const threadsAttention = (threads: SidebarThreads) =>
-  threads.mentions + threads.unread;
+export const activityAttention = (
+  rows: readonly SidebarRow[],
+  threads: SidebarThreads
+) => rowsAttention(rows) + threads.mentions + threads.unread;
 
 const pageAttention = (page: SidebarPage) =>
-  rowsAttention(page.rows) + threadsAttention(page.threads);
+  activityAttention(page.rows, page.threads);
 
 const pageChatter = (page: SidebarPage) =>
   page.rows.some((row) => !row.muted && row.unread > 0);

@@ -299,6 +299,7 @@ export const chatFixtureData = (
     thread: slot(loading ? null : thread, loading),
     threadImporting: false,
     threads: slot(threads, loading),
+    moreThreads: null,
     emoji: board.emoji,
     workspaces: connection === null ? [] : [connection],
     workspacesFailure: state === "error" ? WORKSPACES_FAILURE : null,

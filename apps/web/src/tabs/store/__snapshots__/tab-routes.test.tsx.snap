@@ -263,3 +263,36 @@ exports[`useOpenTab opens every tab kind from /calendar 1`] = `
   "unknownSettings": "/settings/profile",
 }
 `;
+
+exports[`useTabHref links every tab kind from /dev/chat?tab=threads 1`] = `
+{
+  "calendar": "/calendar",
+  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/dev/chat?tab=threads",
+  "document": "/files?document=doc_pilot",
+  "drafts": "/?folder=drafts",
+  "filesHome": "/files",
+  "mailHome": "/?tab=all",
+  "scheduled": "/?folder=scheduled",
+  "settings": "/settings/appearance",
+  "thread": "/?thread=thread_1",
+  "unknownSettings": "/settings/profile",
+}
+`;
+
+exports[`useOpenTab opens every tab kind from /dev/chat?tab=threads 1`] = `
+{
+  "calendar": "/calendar",
+  "chat": "/dev/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/dev/chat",
+  "document": "/files?document=doc_pilot",
+  "drafts": "/?folder=drafts",
+  "filesHome": "/files",
+  "mailHome": "/?tab=all",
+  "none": "/?tab=all",
+  "scheduled": "/?folder=scheduled",
+  "settings": "/settings/appearance",
+  "thread": "/?thread=thread_1",
+  "unknownSettings": "/settings/profile",
+}
+`;

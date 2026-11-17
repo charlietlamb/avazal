@@ -12,7 +12,7 @@ const screens = [
   "/chat?tab=dms",
   "/chat?tab=mentions",
   "/chat?tab=threads",
-  "/chat?view=threads",
+  "/chat?tab=threads",
   "/chat?view=drafts",
   "/chat?view=drafts&box=scheduled",
   "/chat?view=drafts&box=sent",
