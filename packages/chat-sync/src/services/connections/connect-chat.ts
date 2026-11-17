@@ -13,6 +13,10 @@ import { permits } from "@avazal/schema/access/org-permissions";
 import { defaultImportMode } from "@avazal/schema/chat/chat";
 import { type ChatAccountId, ChatProviderId } from "@avazal/schema/chat/ids";
 import { Context, Data, Effect, Layer, Option, Schema } from "effect";
+import {
+  DisconnectCredentials,
+  DisconnectCredentialsLive,
+} from "../../repositories/disconnect-credentials";
 import { ChatJobs } from "../chat-jobs";
 import { ChatDisconnect, ChatDisconnectLive } from "./chat-disconnect";
 import { ChatTokensLive } from "./chat-tokens";
@@ -59,6 +63,7 @@ export const ConnectChatLive = Layer.effect(
     const accounts = yield* ChatAccounts;
     const disconnects = yield* ChatDisconnect;
     const jobs = yield* ChatJobs;
+    const credentials = yield* DisconnectCredentials;
 
     const linkBot = (
       account: LinkedChatAccount,
@@ -156,23 +161,17 @@ export const ConnectChatLive = Layer.effect(
       );
 
     const onUnlinking = (authAccountId: string) =>
-      bots
-        .remove(authAccountId)
-        .pipe(
-          Effect.zipRight(
-            Effect.flatMap(
-              accounts.byAuthAccount(authAccountId),
-              Option.match({
-                onNone: () => Effect.void,
-                onSome: disconnects.disconnect,
-              })
-            )
-          )
-        )
-        .pipe(
-          Effect.withSpan("ConnectChat.onUnlinking"),
-          Effect.annotateLogs({ authAccountId })
-        );
+      Effect.gen(function* () {
+        yield* disconnects.unlinkCredential(authAccountId);
+        yield* bots.remove(authAccountId);
+        const accountIds = yield* credentials.linkedAccounts(authAccountId);
+        yield* Effect.forEach(accountIds, disconnects.disconnect, {
+          discard: true,
+        });
+      }).pipe(
+        Effect.withSpan("ConnectChat.onUnlinking"),
+        Effect.annotateLogs({ authAccountId })
+      );
 
     return ConnectChat.of({ onLinked, onUnlinking });
   })
@@ -180,6 +179,7 @@ export const ConnectChatLive = Layer.effect(
 
 export const ChatConnectLive = ConnectChatLive.pipe(
   Layer.provideMerge(ChatDisconnectLive),
+  Layer.provide(DisconnectCredentialsLive),
   Layer.provide(ChatTokensLive),
   Layer.provideMerge(
     Layer.mergeAll(ChatAccountsLive, ChatDeletionLive, ChatBotGrantsLive)

@@ -1,16 +1,19 @@
 import type { ChatJob } from "@avazal/chat/domain/jobs";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
-import {
-  ChatDeletion,
-  ChatDeletionLive,
-} from "@avazal/chat/repositories/accounts/chat-deletion";
+import { ChatBotGrantsLive } from "@avazal/chat/repositories/accounts/chat-bot-grants";
+import { ChatDeletionLive } from "@avazal/chat/repositories/accounts/chat-deletion";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { Clock, Context, Duration, Effect, Layer, Match, Option } from "effect";
+import { DisconnectCredentialsLive } from "../repositories/disconnect-credentials";
 import { Backfill, BackfillLive } from "./backfill/backfill";
 import { BackfillStoreLive } from "./backfill/backfill-store";
 import { SearchBackfill, SearchBackfillLive } from "./backfill/search-backfill";
 import { SearchStoreLive } from "./backfill/search-store";
 import { ChatAccountControlLive } from "./connections/account-control";
+import {
+  ChatDisconnect,
+  ChatDisconnectLive,
+} from "./connections/chat-disconnect";
 import { ChatTokensLive } from "./connections/chat-tokens";
 import {
   ProviderAccessLive,
@@ -68,7 +71,7 @@ const ChatSyncHandlerLive = Layer.effect(
     const backfill = yield* Backfill;
     const searchBackfill = yield* SearchBackfill;
     const reconcile = yield* Reconcile;
-    const deletion = yield* ChatDeletion;
+    const deletion = yield* ChatDisconnect;
     const sweep = yield* Sweep;
     const presence = yield* PresencePoll;
     const members = yield* MemberResolve;
@@ -115,7 +118,7 @@ const ChatSyncHandlerLive = Layer.effect(
           Effect.asVoid(
             target._tag === "Workspace"
               ? deletion.deleteWorkspace(target.workspaceId)
-              : deletion.revokeAccount(target.accountId)
+              : deletion.disconnect(target.accountId)
           ),
         ChatSweep: () => sweep.sweep(),
       }).pipe(
@@ -136,7 +139,9 @@ const RepositoriesLive = Layer.mergeAll(
   SweepStoreLive,
   ReconcileStoreLive,
   DirectoryStoreLive,
-  ChatImportSettingsStoreLive
+  ChatImportSettingsStoreLive,
+  ChatBotGrantsLive,
+  DisconnectCredentialsLive
 );
 
 const ServicesLive = Layer.mergeAll(
@@ -149,6 +154,7 @@ const ServicesLive = Layer.mergeAll(
   ChatImportSettingsLive,
   PresencePollLive
 ).pipe(
+  Layer.provideMerge(ChatDisconnectLive),
   Layer.provideMerge(WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive))),
   Layer.provideMerge(MemberResolveLive),
   Layer.provideMerge(ProviderAccessLive),

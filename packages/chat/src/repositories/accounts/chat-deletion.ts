@@ -174,10 +174,6 @@ export const ChatDeletionLive = Layer.effect(
             await tx
               .delete(chatOperation)
               .where(eq(chatOperation.accountId, accountId));
-            await deleteBotCredentials(
-              tx,
-              eq(chatBotGrant.installerAccountId, accountId)
-            );
             const threadStates = await tx
               .delete(chatThreadState)
               .where(eq(chatThreadState.accountId, accountId))
@@ -235,6 +231,12 @@ export const ChatDeletionLive = Layer.effect(
                 )
               )
               .limit(1);
+            if (remaining === undefined) {
+              await deleteBotCredentials(
+                tx,
+                eq(chatBotGrant.workspaceId, account.workspaceId)
+              );
+            }
             const workspaces =
               remaining === undefined
                 ? await tx

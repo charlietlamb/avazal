@@ -6,12 +6,12 @@ import type {
   ChatFollowUp,
 } from "@avazal/chat/ports/chat-provider-types";
 import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
-import { ChatDeletion } from "@avazal/chat/repositories/accounts/chat-deletion";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Transient } from "@avazal/schema/providers/errors";
 import { Effect, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
+import { ChatDisconnect } from "../connections/chat-disconnect";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { CanvasChanges } from "../surfaces/canvas-changes";
@@ -26,7 +26,7 @@ export const ingestFollowUps = Effect.gen(function* () {
   const access = yield* ProviderAccess;
   const jobs = yield* ChatJobs;
   const members = yield* MemberResolve;
-  const deletion = yield* ChatDeletion;
+  const deletion = yield* ChatDisconnect;
   const chatAccounts = yield* ChatAccounts;
   const workspaces = yield* WorkspaceSync;
 

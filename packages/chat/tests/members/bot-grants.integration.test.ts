@@ -104,7 +104,7 @@ it.effect(
         first.owner.organizationId,
         "bot-grant-colleague"
       );
-      yield* (yield* ChatAccounts).upsertAccount({
+      const colleagueAccountId = yield* (yield* ChatAccounts).upsertAccount({
         workspaceId: first.workspaceId,
         organizationId: first.owner.organizationId,
         userId: colleague.userId,
@@ -141,6 +141,7 @@ it.effect(
           record: new Uint8Array([1]),
         })
       );
+      expect(yield* grants.orphanedBy(first.accountId)).toEqual([]);
       yield* (yield* ChatDeletion).revokeAccount(first.accountId);
       expect(
         yield* Effect.promise(() => db.select().from(chatScheduledMetadata))
@@ -152,7 +153,15 @@ it.effect(
         yield* Effect.promise(() =>
           db.select().from(account).where(eq(account.id, linked.id))
         )
-      ).toEqual([]);
+      ).toHaveLength(1);
+      expect(Option.isSome(yield* grants.find(viewer))).toBe(true);
+      expect(yield* grants.orphanedBy(colleagueAccountId)).toEqual([
+        {
+          userId: linked.userId,
+          providerId: linked.providerId,
+          providerAccountId: linked.accountId,
+        },
+      ]);
       expect(
         (yield* Effect.promise(() =>
           db
@@ -161,6 +170,12 @@ it.effect(
             .where(eq(chatWorkspace.id, first.workspaceId))
         )).length
       ).toBe(1);
+      yield* (yield* ChatDeletion).revokeAccount(colleagueAccountId);
+      expect(
+        yield* Effect.promise(() =>
+          db.select().from(account).where(eq(account.id, linked.id))
+        )
+      ).toEqual([]);
       expect(
         yield* Effect.promise(() => db.select().from(chatBotGrant))
       ).toEqual([]);

@@ -31,6 +31,10 @@ export interface BotCredential {
 }
 
 const otherGrant = alias(chatBotGrant, "other_grant");
+const otherAccount = alias(chatAccount, "other_account");
+const disconnectingAccount = alias(chatAccount, "disconnecting_account");
+const disconnectingWorkspace = alias(chatWorkspace, "disconnecting_workspace");
+const otherWorkspace = alias(chatWorkspace, "other_workspace");
 
 export class ChatBotGrants extends Context.Tag("@avazal/chat/ChatBotGrants")<
   ChatBotGrants,
@@ -128,8 +132,7 @@ export const ChatBotGrantsLive = Layer.effect(
               and(
                 eq(chatAccount.id, chatBotGrant.installerAccountId),
                 eq(chatAccount.userId, account.userId),
-                eq(chatAccount.workspaceId, chatBotGrant.workspaceId),
-                eq(chatAccount.status, "active")
+                eq(chatAccount.workspaceId, chatBotGrant.workspaceId)
               )
             )
             .where(
@@ -154,18 +157,46 @@ export const ChatBotGrantsLive = Layer.effect(
             })
             .from(chatBotGrant)
             .innerJoin(account, eq(account.id, chatBotGrant.authAccountId))
+            .innerJoin(
+              disconnectingAccount,
+              eq(disconnectingAccount.workspaceId, chatBotGrant.workspaceId)
+            )
+            .innerJoin(
+              disconnectingWorkspace,
+              eq(disconnectingWorkspace.id, disconnectingAccount.workspaceId)
+            )
             .where(
               and(
-                eq(chatBotGrant.installerAccountId, installerAccountId),
+                eq(disconnectingAccount.id, installerAccountId),
                 eq(account.providerId, "slack-connect"),
                 notExists(
                   db
                     .select({ one: sql`1` })
-                    .from(otherGrant)
+                    .from(otherAccount)
                     .where(
                       and(
-                        eq(otherGrant.authAccountId, account.id),
-                        ne(otherGrant.installerAccountId, installerAccountId)
+                        eq(otherAccount.workspaceId, chatBotGrant.workspaceId),
+                        ne(otherAccount.id, installerAccountId),
+                        ne(otherAccount.status, "revoked")
+                      )
+                    )
+                ),
+                notExists(
+                  db
+                    .select({ one: sql`1` })
+                    .from(otherGrant)
+                    .innerJoin(
+                      otherWorkspace,
+                      eq(otherWorkspace.id, otherGrant.workspaceId)
+                    )
+                    .where(
+                      and(
+                        eq(otherWorkspace.provider, "slack"),
+                        eq(
+                          otherWorkspace.externalId,
+                          disconnectingWorkspace.externalId
+                        ),
+                        ne(otherGrant.workspaceId, chatBotGrant.workspaceId)
                       )
                     )
                 ),
