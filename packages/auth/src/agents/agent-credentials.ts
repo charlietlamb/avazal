@@ -1,10 +1,9 @@
 import { Database } from "@avazal/db/client";
-import {
-  type AgentKey,
-  type AgentKeyId,
-  type CreateAgentKey,
-  type CreatedAgentKey,
-  DEFAULT_KEY_DAYS,
+import type {
+  AgentKey,
+  AgentKeyId,
+  CreateAgentKey,
+  CreatedAgentKey,
 } from "@avazal/schema/agents/agent-keys";
 import {
   scopesFromPermissions,
@@ -119,8 +118,9 @@ export const AgentCredentialsLive = Layer.effect(
                   ? { sessionId: member.sessionId }
                   : {}),
               },
-              expiresIn:
-                (request.expiresInDays ?? DEFAULT_KEY_DAYS) * DAY_SECONDS,
+              ...(request.expiresInDays === undefined
+                ? {}
+                : { expiresIn: request.expiresInDays * DAY_SECONDS }),
             },
           })
         );
