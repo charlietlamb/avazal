@@ -9,10 +9,11 @@ export const deviceLoop = async (
   scope: string,
   store: FolderStore,
   client: DeviceClient,
-  signal: AbortSignal
+  signal: AbortSignal,
+  detectAgents: typeof detect = detect
 ) => {
   const id = await store.device(scope);
-  const detected = await detect();
+  const detected = await detectAgents();
   const report = () =>
     client.report(
       id,
@@ -42,6 +43,28 @@ export const deviceLoop = async (
         if (run === null) {
           continue;
         }
+        let stopping: Promise<unknown> | undefined;
+        const stop = () => {
+          stopping ??= client
+            .events(
+              run.runId,
+              {
+                events: [
+                  {
+                    key: "device-owner-stopped",
+                    event: {
+                      _tag: "StateChanged",
+                      state: "failed",
+                      detail: "Stopped on the owner's computer.",
+                    },
+                  },
+                ],
+              },
+              AbortSignal.timeout(5000)
+            )
+            .catch(() => undefined);
+        };
+        signal.addEventListener("abort", stop, { once: true });
         const folder = store
           .list(scope)
           .find(({ id: folderId }) => folderId === run.folderId);
@@ -49,6 +72,10 @@ export const deviceLoop = async (
           ({ harness }) => harness === run.harness
         );
         try {
+          if (signal.aborted) {
+            stop();
+            break;
+          }
           if (folder === undefined || agent === undefined) {
             throw new Error(
               "The shared folder or local agent is no longer available."
@@ -82,6 +109,9 @@ export const deviceLoop = async (
               signal
             );
           }
+        } finally {
+          signal.removeEventListener("abort", stop);
+          await stopping;
         }
       } catch {
         if (!signal.aborted) {
