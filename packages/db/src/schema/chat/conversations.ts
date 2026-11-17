@@ -38,6 +38,7 @@ export const chatConversation = pgTable(
     backfillPageToken: text("backfill_page_token"),
     backfillProgressAt: instant("backfill_progress_at"),
     backfillCompletedAt: instant("backfill_completed_at"),
+    historyRefusedAt: instant("history_refused_at"),
     backfillClaimedBy: text("backfill_claimed_by").references(
       () => chatAccount.id,
       { onDelete: "set null" }

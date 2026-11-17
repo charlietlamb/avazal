@@ -11,6 +11,7 @@ import { NEWEST_PAGE } from "../backfill/backfill";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
+import { HistoryRefusals } from "../history-refusals";
 import {
   type SyncConversation,
   SyncStore,
@@ -92,6 +93,7 @@ export const ReconcileLive = Layer.effect(
     const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
     const jobs = yield* ChatJobs;
+    const refusals = yield* HistoryRefusals;
 
     const fetchIncompleteThreads = (
       target: SyncConversation,
@@ -150,15 +152,19 @@ export const ReconcileLive = Layer.effect(
         const target = conversation.value;
         yield* withWorkspace(target.workspaceId, (workspace) =>
           Effect.gen(function* () {
-            const page = yield* access.asAccount(
-              workspace,
-              target.accountId,
-              (session) =>
+            const page = yield* access
+              .asAccount(workspace, target.accountId, (session) =>
                 session.history(target.externalId, { limit: NEWEST_PAGE })
-            );
+              )
+              .pipe(
+                Effect.catchTag("ConversationRefused", (error) =>
+                  refusals.mark(target.id, error).pipe(Effect.as(Option.none()))
+                )
+              );
             if (Option.isNone(page)) {
               return;
             }
+            yield* refusals.clear(target.id);
             const window = pageWindow(page.value.changes);
             const now = new Date(yield* Clock.currentTimeMillis);
             const deletes = yield* Option.match(window, {
@@ -208,7 +214,7 @@ export const ReconcileLive = Layer.effect(
               Effect.flatMap((page) =>
                 chatStore.apply(workspace.id, page.changes)
               ),
-              Effect.catchTag("Transient", (error) =>
+              Effect.catchTag("Transient", "ConversationRefused", (error) =>
                 Effect.logWarning("read refresh skipped").pipe(
                   Effect.annotateLogs({ reason: error.reason })
                 )

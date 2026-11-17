@@ -19,6 +19,7 @@ const ingestRequest = Effect.gen(function* () {
 const ingestFailures = {
   InvalidSignature: () => Effect.fail(new HttpApiError.Unauthorized()),
   Transient: Effect.die,
+  ConversationRefused: Effect.die,
   RateLimited: Effect.die,
   ProviderUnavailable: Effect.die,
 };

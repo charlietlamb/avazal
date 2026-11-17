@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { OutcomeUnknown, Rejected } from "@avazal/chat/domain/errors";
+import {
+  ConversationRefused,
+  OutcomeUnknown,
+  Rejected,
+} from "@avazal/chat/domain/errors";
 import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
 import { Effect, Exit } from "effect";
 import {
@@ -35,6 +39,19 @@ test("a transient failure and provider rejections stay plain", () => {
     new Transient({ reason: "slack 503" })
   );
   expect([transient.reason, transient.outcome]).toEqual([
+    "Slack did not respond",
+    undefined,
+  ]);
+});
+
+test("a conversation refusal from a write readback stays a plain rejection", () => {
+  const refused = writeRejection(
+    "Slack",
+    new ConversationRefused({
+      reason: "slack conversations.info channel_not_found",
+    })
+  );
+  expect([refused.reason, refused.outcome]).toEqual([
     "Slack did not respond",
     undefined,
   ]);

@@ -9,6 +9,7 @@ import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
+import { HistoryRefusals } from "../history-refusals";
 import { SyncStore } from "../sync-store";
 import { BackfillStore } from "./backfill-store";
 
@@ -71,6 +72,7 @@ export const BackfillLive = Layer.effect(
     const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
+    const refusals = yield* HistoryRefusals;
 
     const step = (
       workspaceId: ChatWorkspaceId,
@@ -93,10 +95,8 @@ export const BackfillLive = Layer.effect(
         }
         const { conversation, before } = item.value;
         const cutoff = yield* historyCutoff(workspace.value);
-        const page = yield* access.asAccount(
-          workspace.value,
-          conversation.accountId,
-          (session) =>
+        const page = yield* access
+          .asAccount(workspace.value, conversation.accountId, (session) =>
             session.history(conversation.externalId, {
               limit: NEWEST_PAGE,
               ...Option.match(before, {
@@ -104,8 +104,16 @@ export const BackfillLive = Layer.effect(
                 onSome: (id) => ({ before: id }),
               }),
             })
-        );
+          )
+          .pipe(
+            Effect.catchTag("ConversationRefused", (error) =>
+              refusals
+                .mark(conversation.id, error)
+                .pipe(Effect.as(Option.none()))
+            )
+          );
         if (Option.isSome(page)) {
+          yield* refusals.clear(conversation.id);
           const fetched = page.value;
           yield* chatStore.apply(workspaceId, fetched.changes);
           yield* members.afterApply(workspaceId, fetched.changes);

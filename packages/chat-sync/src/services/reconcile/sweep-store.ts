@@ -21,6 +21,7 @@ import {
 } from "drizzle-orm";
 import { type Cause, Context, Duration, Effect, Layer } from "effect";
 import { type Pruned, pruneExpired } from "../backfill/retention-prune";
+import { historyAllowed } from "../history-refusals";
 
 const ACTIVE_WITHIN = Duration.days(1);
 const RECONCILE_CANDIDATES = 500;
@@ -97,6 +98,7 @@ export const SweepStoreLive = Layer.effect(
               eq(chatWorkspace.status, "live"),
               inArray(chatWorkspace.provider, [...providers]),
               gt(chatConversation.latestMessageAt, before(now, ACTIVE_WITHIN)),
+              historyAllowed(now),
               importable
             )
           )
@@ -155,7 +157,8 @@ export const SweepStoreLive = Layer.effect(
                   .where(
                     and(
                       eq(chatConversation.workspaceId, chatWorkspace.id),
-                      isNull(chatConversation.backfillCompletedAt)
+                      isNull(chatConversation.backfillCompletedAt),
+                      historyAllowed(now)
                     )
                   )
               ),
@@ -166,6 +169,7 @@ export const SweepStoreLive = Layer.effect(
                   .where(
                     and(
                       eq(chatConversation.workspaceId, chatWorkspace.id),
+                      historyAllowed(now),
                       gt(
                         chatConversation.backfillProgressAt,
                         before(now, BACKFILL_STALE_AFTER)

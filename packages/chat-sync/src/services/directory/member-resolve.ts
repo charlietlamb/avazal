@@ -150,7 +150,7 @@ export const MemberResolveLive = Layer.effect(
               (orgId) =>
                 session.teamInfo(orgId).pipe(
                   Effect.map((page) => page.changes),
-                  Effect.catchTag("Transient", (error) =>
+                  Effect.catchTag("Transient", "ConversationRefused", (error) =>
                     Effect.logWarning("member org skipped").pipe(
                       Effect.annotateLogs({ reason: error.reason }),
                       Effect.as([])

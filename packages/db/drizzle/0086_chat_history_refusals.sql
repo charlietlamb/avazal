@@ -1,0 +1,1 @@
+ALTER TABLE "chat_conversations" ADD COLUMN "history_refused_at" timestamp with time zone;

@@ -30,8 +30,11 @@ import {
   ingestPayloads,
   MAX_SEALED_PAYLOAD_BYTES,
 } from "../../src/repositories/ingest-payload";
+import { Backfill } from "../../src/services/backfill/backfill";
+import { BackfillStore } from "../../src/services/backfill/backfill-store";
 import { ChatSync } from "../../src/services/chat-sync";
 import { MemberResolve } from "../../src/services/directory/member-resolve";
+import { HISTORY_REFUSAL_WINDOW } from "../../src/services/history-refusals";
 import { ChatIngest } from "../../src/services/ingest/ingest";
 import { Reconcile } from "../../src/services/reconcile/reconcile";
 import { Sweep } from "../../src/services/reconcile/sweep";
@@ -128,6 +131,133 @@ const connected = (slug: string) =>
     }
     return { ...linked, workspaceId: toWorkspaceId(workspace.id) };
   });
+
+it.live(harness(true), 60_000)("chat history refusals", (it) => {
+  it.effect(
+    "a refused reconcile succeeds, marks the conversation and clears on recovery",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* connected("chatsync_refused_reconcile");
+        const db = yield* Database;
+        const fake = yield* SlackFake;
+        const reconcile = yield* Reconcile;
+        const rows = () =>
+          db
+            .select()
+            .from(chatConversation)
+            .where(
+              and(
+                eq(chatConversation.workspaceId, workspaceId),
+                eq(chatConversation.externalId, general)
+              )
+            );
+        const [target] = yield* Effect.promise(rows);
+        const conversationId = toConversationId(target?.id);
+        yield* fake.refuseNext("conversations.history", "channel_not_found");
+        yield* reconcile.reconcile(conversationId);
+        const [refused] = yield* Effect.promise(rows);
+        expect(refused?.historyRefusedAt).toBeInstanceOf(Date);
+        yield* reconcile.reconcile(conversationId);
+        const [recovered] = yield* Effect.promise(rows);
+        expect(recovered?.historyRefusedAt).toBeNull();
+      })
+  );
+
+  it.effect(
+    "a refused backfill continues its chain, skips the conversation and clears on recovery",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* connected("chatsync_refused_backfill");
+        const db = yield* Database;
+        const fake = yield* SlackFake;
+        const backfill = yield* Backfill;
+        const backfills = yield* BackfillStore;
+        yield* Effect.promise(() =>
+          db
+            .update(chatConversation)
+            .set({
+              backfillCompletedAt: null,
+              backfillProgressAt: null,
+              backfillPageToken: null,
+            })
+            .where(eq(chatConversation.workspaceId, workspaceId))
+        );
+        const item = yield* backfills.next(workspaceId, Option.none(), true);
+        if (Option.isNone(item)) {
+          return yield* Effect.dieMessage("missing backfill conversation");
+        }
+        const conversationId = item.value.conversation.id;
+        const rows = () =>
+          db
+            .select()
+            .from(chatConversation)
+            .where(eq(chatConversation.id, conversationId));
+        yield* takeJobs;
+        yield* fake.refuseNext("conversations.history", "not_in_channel");
+        expect(yield* backfill.step(workspaceId, Option.none())).toBe(true);
+        const [refused] = yield* Effect.promise(rows);
+        expect(refused?.historyRefusedAt).toBeInstanceOf(Date);
+        expect(
+          (yield* takeJobs).some((job) => job._tag === "ChatHistoryStep")
+        ).toBe(true);
+        expect(
+          Option.isNone(
+            yield* backfills.next(
+              workspaceId,
+              Option.some(conversationId),
+              true
+            )
+          )
+        ).toBe(true);
+        const now = yield* Clock.currentTimeMillis;
+        yield* Effect.promise(() =>
+          db
+            .update(chatConversation)
+            .set({
+              historyRefusedAt: new Date(
+                now - Duration.toMillis(HISTORY_REFUSAL_WINDOW)
+              ),
+            })
+            .where(eq(chatConversation.id, conversationId))
+        );
+        expect(
+          Option.isSome(
+            yield* backfills.next(
+              workspaceId,
+              Option.some(conversationId),
+              true
+            )
+          )
+        ).toBe(true);
+        expect(
+          yield* backfill.step(workspaceId, Option.some(conversationId))
+        ).toBe(true);
+        const [recovered] = yield* Effect.promise(rows);
+        expect(recovered?.historyRefusedAt).toBeNull();
+      })
+  );
+
+  it.effect(
+    "a refused replies job is acknowledged by the chat safety net",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* connected("chatsync_refused_replies");
+        const fake = yield* SlackFake;
+        const root = yield* fake.post({
+          channel: general,
+          user: alice,
+          text: "refused thread",
+        });
+        yield* fake.refuseNext("conversations.replies", "access_denied");
+        yield* (yield* ChatSync).handle({
+          _tag: "ChatFetchReplies",
+          workspaceId,
+          conversationId: toExternalId(general),
+          rootId: toExternalId(root.ts),
+        });
+      })
+  );
+});
 
 it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
   it.effect("connect syncs members, conversations and every message", () =>

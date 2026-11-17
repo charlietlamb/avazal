@@ -26,7 +26,11 @@ export const surfaceFiles = Effect.gen(function* () {
         return outcome.right;
       }
       const error = outcome.left;
-      if (error._tag === "Transient" || error._tag === "RateLimited") {
+      if (
+        error._tag === "Transient" ||
+        error._tag === "ConversationRefused" ||
+        error._tag === "RateLimited"
+      ) {
         return yield* new FileUnreachable({
           retryAfter:
             error._tag === "RateLimited" ? error.retryAfter : FILE_RETRY_AFTER,

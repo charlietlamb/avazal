@@ -12,3 +12,9 @@ export const SLACK_TRANSIENT_ERRORS: ReadonlySet<string> = new Set([
   "service_unavailable",
   "request_timeout",
 ]);
+
+export const SLACK_CONVERSATION_REFUSALS: ReadonlySet<string> = new Set([
+  "channel_not_found",
+  "not_in_channel",
+  "access_denied",
+]);

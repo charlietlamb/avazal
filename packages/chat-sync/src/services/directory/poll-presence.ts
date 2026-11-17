@@ -99,6 +99,10 @@ export const PresencePollLive = Layer.effect(
         Effect.catchTags({
           RateLimited: () =>
             Effect.logInfo("presence poll skipped, rate limited"),
+          ConversationRefused: (error) =>
+            Effect.logWarning("presence poll skipped").pipe(
+              Effect.annotateLogs({ reason: error.reason })
+            ),
           Transient: (error) =>
             Effect.logWarning("presence poll skipped").pipe(
               Effect.annotateLogs({ reason: error.reason })

@@ -1,5 +1,6 @@
 import {
   type ChatProviderError,
+  ConversationRefused,
   OutcomeUnknown,
 } from "@avazal/chat/domain/errors";
 import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
@@ -29,7 +30,11 @@ import {
 } from "effect";
 import { SlackConfig } from "../config";
 import { Envelope } from "../schemas/responses";
-import { SLACK_AUTH_ERRORS, SLACK_TRANSIENT_ERRORS } from "./error-codes";
+import {
+  SLACK_AUTH_ERRORS,
+  SLACK_CONVERSATION_REFUSALS,
+  SLACK_TRANSIENT_ERRORS,
+} from "./error-codes";
 import { budgetOf, retriesSafely, type SlackMethod, verbOf } from "./tiers";
 
 export const SLACK_PROVIDER_ID = "slack";
@@ -93,7 +98,11 @@ const failureOf = (method: string, error: string): WireError => {
 export const readError = (error: WireError): ChatProviderError => {
   switch (error._tag) {
     case "SlackApiError":
-      return new Transient({ reason: `slack ${error.method} ${error.error}` });
+      return SLACK_CONVERSATION_REFUSALS.has(error.error)
+        ? new ConversationRefused({
+            reason: `slack ${error.method} ${error.error}`,
+          })
+        : new Transient({ reason: `slack ${error.method} ${error.error}` });
     case "OutcomeUnknown":
       return new Transient({ reason: error.reason });
     default:

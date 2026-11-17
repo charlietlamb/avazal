@@ -31,6 +31,7 @@ export const writeRejection = (
         reason: `${label} is busy. Try again in ${Math.ceil(Duration.toSeconds(error.retryAfter))}s`,
       });
     case "Transient":
+    case "ConversationRefused":
       return new Rejected({ reason: `${label} did not respond` });
     case "ProviderUnavailable":
       return new Rejected({ reason: `${label} is not available` });

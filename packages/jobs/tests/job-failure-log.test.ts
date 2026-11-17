@@ -64,5 +64,8 @@ test("a job that fails to decode logs the error tag, not the payload", async () 
     })
   );
   expect(logged).toContain("failure=ParseError");
+  expect(logged).toContain("receiveCount=1");
+  expect(logged).toContain("job=unknown");
+  expect(logged).not.toContain("reason=");
   expect(logged).not.toContain("canary");
 });

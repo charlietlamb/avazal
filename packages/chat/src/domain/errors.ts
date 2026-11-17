@@ -41,10 +41,16 @@ export class WorkspaceNotFound extends Schema.TaggedError<WorkspaceNotFound>()(
   { workspaceId: Schema.String }
 ) {}
 
+export class ConversationRefused extends Schema.TaggedError<ConversationRefused>()(
+  "ConversationRefused",
+  { reason: Schema.String }
+) {}
+
 export type ChatProviderError =
   | RateLimited
   | AuthRevoked
   | Transient
+  | ConversationRefused
   | ProviderUnavailable;
 
 export type ChatWriteError = ChatProviderError | Rejected | OutcomeUnknown;

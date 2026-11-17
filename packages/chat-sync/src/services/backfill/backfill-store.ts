@@ -16,6 +16,7 @@ import type { ImportBackfill } from "@avazal/schema/chat/messages/import";
 import { and, asc, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { backfillPhaseOf } from "../../domain/backfill-phase";
+import { historyAllowed } from "../history-refusals";
 import {
   activeMembership,
   type SyncConversation,
@@ -111,7 +112,8 @@ export const BackfillStoreLive = Layer.effect(
       workspaceId: ChatWorkspaceId,
       only: Option.Option<ConversationId>,
       since: Date,
-      account: Option.Option<ChatAccountId> = Option.none()
+      account: Option.Option<ChatAccountId> = Option.none(),
+      historyEligible?: ReturnType<typeof historyAllowed>
     ) =>
       db
         .selectDistinctOn([chatConversation.id], {
@@ -139,6 +141,7 @@ export const BackfillStoreLive = Layer.effect(
             eq(chatConversation.workspaceId, workspaceId),
             activeMembership,
             importable,
+            historyEligible,
             Option.match(only, {
               onNone: () => undefined,
               onSome: (id) => eq(chatConversation.id, id),
@@ -156,11 +159,22 @@ export const BackfillStoreLive = Layer.effect(
       only: Option.Option<ConversationId>,
       deep: boolean
     ) =>
-      Effect.flatMap(aliveSince, (since) =>
-        Effect.promise(() =>
-          nextFrom(candidates(workspaceId, only, since), deep)
-        )
-      ).pipe(Effect.withSpan("BackfillStore.next"));
+      Effect.gen(function* () {
+        const now = yield* Clock.currentTimeMillis;
+        const since = new Date(now - Duration.toMillis(CLAIM_LIFETIME));
+        return yield* Effect.promise(() =>
+          nextFrom(
+            candidates(
+              workspaceId,
+              only,
+              since,
+              Option.none(),
+              historyAllowed(now)
+            ),
+            deep
+          )
+        );
+      }).pipe(Effect.withSpan("BackfillStore.next"));
 
     const nextFrom = async (
       pool: ReturnType<typeof candidates>,

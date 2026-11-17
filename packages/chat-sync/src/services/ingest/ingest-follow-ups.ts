@@ -1,5 +1,8 @@
 import { type ChatChange, conversationRefs } from "@avazal/chat/domain/changes";
-import type { ChatProviderError } from "@avazal/chat/domain/errors";
+import type {
+  ChatProviderError,
+  ConversationRefused,
+} from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type {
   ChangePage,
@@ -56,10 +59,10 @@ export const ingestFollowUps = Effect.gen(function* () {
     ) => Effect.Effect<ChangePage, ChatProviderError>
   ) =>
     Effect.gen(function* () {
-      let unreachable = Option.none<Transient>();
+      let unreachable = Option.none<Transient | ConversationRefused>();
       for (const account of accounts) {
         const page = yield* access.asAccount(workspace, account.id, fetch).pipe(
-          Effect.catchTag("Transient", (error) => {
+          Effect.catchTag("Transient", "ConversationRefused", (error) => {
             unreachable = Option.some(error);
             return Effect.logWarning("chat follow-up fetch failed").pipe(
               Effect.annotateLogs({

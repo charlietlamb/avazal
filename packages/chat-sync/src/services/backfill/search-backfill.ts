@@ -246,7 +246,11 @@ export const SearchBackfillLive = Layer.effect(
         if (Option.isNone(conversationId)) {
           if (workspace.value.importMode === "all") {
             yield* seed(workspace.value).pipe(
-              Effect.catchTag("Transient", skipped("seed"))
+              Effect.catchTag(
+                "Transient",
+                "ConversationRefused",
+                skipped("seed")
+              )
             );
           }
         } else {
@@ -256,7 +260,11 @@ export const SearchBackfillLive = Layer.effect(
             (yield* store.importable(workspaceId, target.value.externalId))
           ) {
             yield* window(workspace.value, target.value).pipe(
-              Effect.catchTag("Transient", skipped("window"))
+              Effect.catchTag(
+                "Transient",
+                "ConversationRefused",
+                skipped("window")
+              )
             );
           }
         }

@@ -132,6 +132,8 @@ export const ChatSearchLive = Layer.effect(
                 Effect.catchTags({
                   RateLimited: () => skipped("busy", "rate limited"),
                   Transient: (error) => skipped("unavailable", error.reason),
+                  ConversationRefused: (error) =>
+                    skipped("unavailable", error.reason),
                   ProviderUnavailable: () =>
                     skipped("unavailable", "provider unavailable"),
                 })

@@ -84,6 +84,22 @@ export const summarizeCause = (cause: Cause.Cause<unknown>): string => {
   return Cause.isInterruptedOnly(cause) ? "interrupted" : "empty";
 };
 
+export const summarizeFailureReasons = (
+  cause: Cause.Cause<unknown>
+): string | undefined => {
+  const reasons = Chunk.toReadonlyArray(Cause.failures(cause)).flatMap(
+    (error) =>
+      Predicate.hasProperty(error, "_tag") &&
+      Predicate.isString(error._tag) &&
+      Predicate.hasProperty(error, "reason") &&
+      Predicate.isString(error.reason) &&
+      error.reason.length > 0
+        ? [error.reason]
+        : []
+  );
+  return reasons.length > 0 ? reasons.join(", ").slice(0, 200) : undefined;
+};
+
 export const redacting = <O>(logger: Logger.Logger<unknown, O>) =>
   Logger.make<unknown, O>((options) =>
     logger.log({

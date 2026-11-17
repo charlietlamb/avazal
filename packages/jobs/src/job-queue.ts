@@ -1,4 +1,7 @@
-import { summarizeCause } from "@avazal/crypto/log-redaction";
+import {
+  summarizeCause,
+  summarizeFailureReasons,
+} from "@avazal/crypto/log-redaction";
 import {
   ChangeMessageVisibilityCommand,
   DeleteMessageCommand,
@@ -22,6 +25,7 @@ import {
   Schedule,
   Schema,
 } from "effect";
+import { jobLogTag } from "./job-log-tag";
 import {
   DEFAULT_JOB_TIMEOUT_SECONDS,
   type JobQueueConfigShape,
@@ -283,14 +287,18 @@ export const makeJobQueue = (
             Effect.timeout(Duration.seconds(jobTimeout)),
             Effect.raceFirst(Effect.interruptible(Fiber.join(beat))),
             Effect.sandbox,
-            Effect.tapError((cause) =>
-              Effect.logWarning("job failed").pipe(
+            Effect.tapError((cause) => {
+              const reason = summarizeFailureReasons(cause);
+              return Effect.logWarning("job failed").pipe(
                 Effect.annotateLogs({
                   groupId: delivery.groupId,
                   failure: summarizeCause(cause),
+                  receiveCount: delivery.receiveCount,
+                  job: jobLogTag(delivery.body),
+                  ...(reason === undefined ? {} : { reason }),
                 })
-              )
-            ),
+              );
+            }),
             Effect.option
           );
           yield* Fiber.interrupt(beat);

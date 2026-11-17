@@ -20,6 +20,7 @@ import { DirectoryStoreLive } from "./directory/directory-store";
 import { DirectorySyncLive } from "./directory/directory-sync";
 import { MemberResolve, MemberResolveLive } from "./directory/member-resolve";
 import { PresencePoll, PresencePollLive } from "./directory/poll-presence";
+import { HistoryRefusalsLive } from "./history-refusals";
 import { ChatImportSettingsLive } from "./imports/import-settings";
 import { ChatImportSettingsStoreLive } from "./imports/import-settings-store";
 import { ChatIngest, ChatIngestLive } from "./ingest/ingest";
@@ -119,6 +120,11 @@ const ChatSyncHandlerLive = Layer.effect(
           ),
         ChatSweep: () => sweep.sweep(),
       }).pipe(
+        Effect.catchTag("ConversationRefused", (error) =>
+          Effect.logWarning("chat conversation refused, job skipped").pipe(
+            Effect.annotateLogs({ reason: error.reason, job: job._tag })
+          )
+        ),
         Effect.withSpan("ChatSync.handle", { attributes: { job: job._tag } })
       );
 
@@ -136,7 +142,8 @@ const RepositoriesLive = Layer.mergeAll(
   SweepStoreLive,
   ReconcileStoreLive,
   DirectoryStoreLive,
-  ChatImportSettingsStoreLive
+  ChatImportSettingsStoreLive,
+  HistoryRefusalsLive
 );
 
 const ServicesLive = Layer.mergeAll(

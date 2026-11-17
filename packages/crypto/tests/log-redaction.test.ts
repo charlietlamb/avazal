@@ -6,6 +6,7 @@ import {
   redactingForExport,
   redactUrl,
   summarizeCause,
+  summarizeFailureReasons,
 } from "../src/log-redaction";
 
 describe("log redaction", () => {
@@ -110,5 +111,50 @@ describe("summarizeCause", () => {
 
   test("reports interruption", () => {
     expect(summarizeCause(Cause.interrupt(FiberId.none))).toBe("interrupted");
+  });
+});
+
+describe("summarizeFailureReasons", () => {
+  test("joins structured reasons from tagged failures", () => {
+    expect(
+      summarizeFailureReasons(
+        Cause.parallel(
+          Cause.fail({ _tag: "Transient", reason: "slack channel_not_found" }),
+          Cause.fail({ _tag: "QueueError", reason: "send failed" })
+        )
+      )
+    ).toBe("slack channel_not_found, send failed");
+  });
+
+  test("omits empty, untagged and non-string reasons and defect messages", () => {
+    const failures: unknown[] = [
+      null,
+      new Error("canary"),
+      { reason: "canary" },
+      { _tag: 1, reason: "canary" },
+      { _tag: "Transient", reason: 1 },
+      { _tag: "Transient", reason: "" },
+      { _tag: "Transient" },
+    ];
+    for (const failure of failures) {
+      expect(summarizeFailureReasons(Cause.fail(failure))).toBeUndefined();
+    }
+    expect(
+      summarizeFailureReasons(
+        Cause.die({ _tag: "Transient", reason: "canary", message: "canary" })
+      )
+    ).toBeUndefined();
+    expect(summarizeFailureReasons(Cause.empty)).toBeUndefined();
+    expect(
+      summarizeFailureReasons(Cause.interrupt(FiberId.none))
+    ).toBeUndefined();
+  });
+
+  test("limits the joined reasons to 200 characters", () => {
+    expect(
+      summarizeFailureReasons(
+        Cause.fail({ _tag: "Transient", reason: "x".repeat(250) })
+      )
+    ).toBe("x".repeat(200));
   });
 });

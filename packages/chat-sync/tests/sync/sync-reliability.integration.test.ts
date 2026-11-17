@@ -20,14 +20,17 @@ import {
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, isNull } from "drizzle-orm";
-import { Clock, Duration, Effect } from "effect";
+import { Clock, Duration, Effect, Option } from "effect";
+import { BackfillStore } from "../../src/services/backfill/backfill-store";
 import { ChatSync } from "../../src/services/chat-sync";
 import { ROSTER_CHUNK } from "../../src/services/directory/directory-sync";
+import { HISTORY_REFUSAL_WINDOW } from "../../src/services/history-refusals";
 import { ChatIngest } from "../../src/services/ingest/ingest";
 import {
   Sweep,
   THROTTLED_RECONCILES_PER_WORKSPACE,
 } from "../../src/services/reconcile/sweep";
+import { SweepStore } from "../../src/services/reconcile/sweep-store";
 import {
   breakEnqueue,
   connect,
@@ -78,6 +81,78 @@ const tagsFor = (jobs: readonly ChatJob[], workspaceId: string) =>
   jobs
     .filter((job) => "workspaceId" in job && job.workspaceId === workspaceId)
     .map((job) => job._tag);
+
+it.live(harness(true), 60_000)("history refusal selection", (it) => {
+  it.effect(
+    "sweep and backfill selection suppress history refusals for only 24 hours",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* syncOnly("reliability_refusal_window");
+        const db = yield* Database;
+        const sweeps = yield* SweepStore;
+        const backfills = yield* BackfillStore;
+        const now = yield* Clock.currentTimeMillis;
+        yield* Effect.promise(() =>
+          db
+            .update(chatConversation)
+            .set({
+              latestMessageAt: new Date(now),
+              backfillCompletedAt: new Date(now),
+              backfillProgressAt: null,
+            })
+            .where(eq(chatConversation.workspaceId, workspaceId))
+        );
+        const [target] = yield* Effect.promise(() =>
+          db
+            .update(chatConversation)
+            .set({
+              backfillCompletedAt: null,
+              backfillPageToken: null,
+            })
+            .where(
+              and(
+                eq(chatConversation.workspaceId, workspaceId),
+                eq(chatConversation.externalId, general)
+              )
+            )
+            .returning({ id: chatConversation.id })
+        );
+        const conversationId = toConversationId(target?.id);
+        const cases = [
+          { refusedAt: null, eligible: true },
+          { refusedAt: new Date(now), eligible: false },
+          {
+            refusedAt: new Date(
+              now - Duration.toMillis(HISTORY_REFUSAL_WINDOW)
+            ),
+            eligible: true,
+          },
+        ];
+        for (const { refusedAt, eligible } of cases) {
+          yield* Effect.promise(() =>
+            db
+              .update(chatConversation)
+              .set({ historyRefusedAt: refusedAt })
+              .where(eq(chatConversation.id, conversationId))
+          );
+          const active = yield* sweeps.active(now, [SLACK_PROVIDER_ID]);
+          expect(
+            active.some((row) => row.conversationId === conversationId)
+          ).toBe(eligible);
+          const stalled = yield* sweeps.stalledBackfills(now, [
+            SLACK_PROVIDER_ID,
+          ]);
+          expect(stalled.some((row) => row.id === workspaceId)).toBe(eligible);
+          const next = yield* backfills.next(
+            workspaceId,
+            Option.some(conversationId),
+            true
+          );
+          expect(Option.isSome(next)).toBe(eligible);
+        }
+      })
+  );
+});
 
 it.live(harness(true), 60_000)("chat sync reliability", (it) => {
   it.effect(

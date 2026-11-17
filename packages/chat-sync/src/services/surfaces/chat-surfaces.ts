@@ -199,6 +199,7 @@ export const ChatSurfacesLive = Layer.effect(
             Effect.catchTags({
               RateLimited: (error) => pinsSkipped(error._tag),
               Transient: (error) => pinsSkipped(error.reason),
+              ConversationRefused: (error) => pinsSkipped(error.reason),
             })
           )
         );

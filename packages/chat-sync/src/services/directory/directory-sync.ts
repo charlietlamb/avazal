@@ -84,7 +84,7 @@ export const DirectorySyncLive = Layer.effect(
     ): Effect.Effect<void, ChatProviderError> =>
       effect.pipe(
         Effect.asVoid,
-        Effect.catchTag("Transient", (error) =>
+        Effect.catchTag("Transient", "ConversationRefused", (error) =>
           Effect.logWarning(`chat ${label} skipped`, error.reason)
         )
       );
