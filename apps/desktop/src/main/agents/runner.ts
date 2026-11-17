@@ -6,6 +6,7 @@ import type {
   DeviceRunUpdate,
 } from "@avazal/schema/agents/devices";
 import { isFinal, type RunEvent } from "@avazal/schema/agents/runs/events";
+import { agentProcess } from "./agent-process";
 import { claudeEvents } from "./claude-events";
 import { codexEvents } from "./codex-events";
 import type { DeviceClient } from "./device-client";
@@ -31,25 +32,8 @@ export const runDevice = async (
     stdio: ["ignore", "pipe", "pipe"],
     detached: process.platform !== "win32",
   });
-  let killTimer: ReturnType<typeof setTimeout> | undefined;
-  const terminate = () => {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      return;
-    }
-    const kill = (kind: NodeJS.Signals) => {
-      try {
-        if (process.platform !== "win32" && child.pid !== undefined) {
-          process.kill(-child.pid, kind);
-        } else {
-          child.kill(kind);
-        }
-      } catch {
-        return;
-      }
-    };
-    kill("SIGTERM");
-    killTimer ??= setTimeout(() => kill("SIGKILL"), 2000);
-  };
+  const lifecycle = agentProcess(child);
+  const { terminate } = lifecycle;
   signal.addEventListener("abort", terminate, { once: true });
   if (signal.aborted) {
     terminate();
@@ -79,27 +63,20 @@ export const runDevice = async (
     }
   });
   child.stderr.resume();
-  const exited = new Promise<void>((resolve) => {
-    child.once("error", () => {
-      terminal = {
-        _tag: "StateChanged",
-        state: "failed",
-        detail: "The local agent could not start.",
-      };
-    });
-    child.once("close", (code) => {
-      const event: RunEvent =
-        code === 0
-          ? (terminal ?? { _tag: "StateChanged", state: "done" })
-          : {
-              _tag: "StateChanged",
-              state: "failed",
-              detail: "The local agent exited unsuccessfully.",
-            };
-      pending.push({ event, key: `device:${run.runId}:${seq++}` });
-      closed = true;
-      resolve();
-    });
+  const exited = lifecycle.exited.then((code) => {
+    const event: RunEvent =
+      code === 0
+        ? (terminal ?? { _tag: "StateChanged", state: "done" })
+        : {
+            _tag: "StateChanged",
+            state: "failed",
+            detail:
+              code === null
+                ? "The local agent could not start."
+                : "The local agent exited unsuccessfully.",
+          };
+    pending.push({ event, key: `device:${run.runId}:${seq++}` });
+    closed = true;
   });
   try {
     while (!signal.aborted) {
@@ -132,7 +109,7 @@ export const runDevice = async (
   } finally {
     terminate();
     await exited;
-    clearTimeout(killTimer);
+    lifecycle.dispose();
     lines.close();
     signal.removeEventListener("abort", terminate);
   }
