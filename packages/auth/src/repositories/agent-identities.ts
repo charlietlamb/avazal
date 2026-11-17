@@ -76,18 +76,19 @@ const owned = (member: Member, identityId: AgentIdentityId) =>
 
 const { photo: _photo, ...listed } = getTableColumns(agentIdentity);
 
-const pictureOf = Effect.fn("AgentIdentities.pictureOf")(function* (
+const pictureOf = (
   picture: IdentityPicture | undefined,
   photo: Uint8Array | undefined,
   current?: IdentityPicture
-) {
-  if (photo !== undefined) {
-    return { picture: yield* makePicture, photo };
-  }
-  return picture === undefined || picture === current
-    ? {}
-    : { picture, photo: null };
-});
+) =>
+  Effect.gen(function* () {
+    if (photo !== undefined) {
+      return { picture: yield* makePicture, photo };
+    }
+    return picture === undefined || picture === current
+      ? {}
+      : { picture, photo: null };
+  });
 
 export const AgentIdentitiesLive = Layer.effect(
   AgentIdentities,

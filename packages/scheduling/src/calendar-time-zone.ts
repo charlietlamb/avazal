@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { TimeZone } from "@avazal/schema/calendar/scheduling";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { CalendarTimeZone } from "./preferences";
 import { readPrimaryTimeZone } from "./repositories/calendar-time-zone";
 
@@ -12,8 +12,10 @@ export const CalendarTimeZoneLive = Layer.effect(
     CalendarTimeZone.of({
       primary: (userId) =>
         Effect.promise(() => readPrimaryTimeZone(db, userId)).pipe(
-          Effect.map((timeZone) =>
-            Option.flatMap(Option.fromNullable(timeZone), decodeZone)
+          Effect.map((rows) =>
+            Option.flatMap(Arr.head(rows), ({ timeZone }) =>
+              decodeZone(timeZone)
+            )
           ),
           Effect.withSpan("CalendarTimeZone.primary")
         ),

@@ -24,6 +24,7 @@ import {
   type SenderMailbox,
   saveComposeDraft,
   senderMailbox,
+  toSender,
 } from "./compose-rows";
 
 export interface ComposeStoreShape {
@@ -79,6 +80,7 @@ export const ComposeStoreLive = Layer.effect(
         ),
       count: (owner) =>
         query("count")(() => countComposeDrafts(db, owner)).pipe(
+          Effect.map(([row]) => row?.total ?? 0),
           Effect.annotateLogs({ userId: owner.userId })
         ),
       find: (owner, id) =>
@@ -88,6 +90,7 @@ export const ComposeStoreLive = Layer.effect(
         ),
       senderMailbox: (owner, accountId) =>
         query("senderMailbox")(() => senderMailbox(db, owner, accountId)).pipe(
+          Effect.map(([row]) => row && toSender(row)),
           Effect.annotateLogs({ userId: owner.userId, accountId })
         ),
       insert: (owner, draft) =>
@@ -102,18 +105,22 @@ export const ComposeStoreLive = Layer.effect(
         ),
       attachOutbox: (owner, ref) =>
         query("attachOutbox")(() => attachComposeOutbox(db, owner, ref)).pipe(
+          Effect.map((rows) => rows.length > 0),
           Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
       completeSend: (ref) =>
         query("completeSend")(() => completeComposeSend(db, ref)).pipe(
+          Effect.asVoid,
           Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
       releaseOutbox: (ref) =>
         query("releaseOutbox")(() => releaseComposeOutbox(db, ref)).pipe(
+          Effect.asVoid,
           Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
       remove: (owner, id) =>
         query("remove")(() => removeComposeDraft(db, owner, id)).pipe(
+          Effect.map((rows) => rows.length > 0),
           Effect.annotateLogs({ composeId: id })
         ),
     });
