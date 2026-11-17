@@ -62,10 +62,10 @@ export const ConfirmMeetingLive = Layer.effect(
           return yield* unavailable("NoCalendar");
         }
         const account = found.value;
-        const calendarId =
-          (yield* Effect.promise(() =>
-            readPrimaryCalendarId(db, account.id)
-          )) ?? account.email;
+        const [primary] = yield* Effect.promise(() =>
+          readPrimaryCalendarId(db, account.id)
+        );
+        const calendarId = primary?.googleId ?? account.email;
         return calendarId === null
           ? yield* unavailable("NoCalendar")
           : { accountId: account.id, calendarId };
@@ -108,8 +108,8 @@ export const ConfirmMeetingLive = Layer.effect(
             Effect.promise(() =>
               hasSyncedEvent(db, accountId, meetingEventId(draftId, slot.start))
             ).pipe(
-              Effect.map((synced) =>
-                synced ? { start: slot.start, end: slot.end } : null
+              Effect.map((rows) =>
+                rows.length > 0 ? { start: slot.start, end: slot.end } : null
               )
             )
           ),

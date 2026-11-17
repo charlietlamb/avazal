@@ -3,14 +3,26 @@ import {
   type HttpClientRequest,
   HttpClientResponse,
 } from "@effect/platform";
-import { Duration, Effect, Layer, Record, Redacted, Schedule } from "effect";
+import {
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Record,
+  Redacted,
+  Schedule,
+  Schema,
+} from "effect";
 import { JEV_TIMEOUT, JEV_URL, Jev, makeJev } from "./jev";
 
-export interface JevRequest {
-  readonly model: string;
-  readonly questions: Readonly<Record<string, unknown>>;
-  readonly state: unknown;
-}
+const JevRequest = Schema.Struct({
+  model: Schema.String,
+  questions: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+  state: Schema.Unknown,
+});
+export type JevRequest = typeof JevRequest.Type;
+
+const decodeRequest = Schema.decodeOption(Schema.parseJson(JevRequest));
 
 export type JevAnswers = (
   request: JevRequest
@@ -20,7 +32,9 @@ export const JEV_MEMORY_MODEL = "jev-memory";
 
 const requestBody = (request: HttpClientRequest.HttpClientRequest) =>
   request.body._tag === "Uint8Array"
-    ? (JSON.parse(new TextDecoder().decode(request.body.body)) as JevRequest)
+    ? Option.getOrUndefined(
+        decodeRequest(new TextDecoder().decode(request.body.body))
+      )
     : undefined;
 
 const respond = (

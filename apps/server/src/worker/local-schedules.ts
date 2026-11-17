@@ -5,6 +5,7 @@ import { MailJobs } from "@avazal/mail/services/mail-jobs";
 import type { Transient } from "@avazal/schema/providers/errors";
 import { Config, Duration, Effect, Layer, Schedule } from "effect";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
+import { INTERVALS } from "./intervals";
 
 export const LocalSchedulesLive = Layer.scopedDiscard(
   Effect.gen(function* () {
@@ -33,19 +34,19 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
       mail.enqueue({ _tag: "SweepStale" })
     );
     yield* every(
-      Schedule.spaced("1 day"),
+      Schedule.spaced(INTERVALS.watchRenewal),
       mail.enqueue({ _tag: "RenewWatches" })
     );
     yield* every(
-      Schedule.spaced("1 hour"),
+      Schedule.spaced(INTERVALS.calendarWindow),
       calendar.enqueue({ _tag: "ExtendCalendarWindow" })
     );
     yield* every(
-      Schedule.spaced("5 minutes"),
+      Schedule.spaced(INTERVALS.chatSweep),
       chat.enqueue({ _tag: "ChatSweep" })
     );
     yield* every(
-      Schedule.spaced("1 hour"),
+      Schedule.spaced(INTERVALS.keySweep),
       keys.enqueue({ _tag: "SweepKeys" })
     );
     yield* Effect.logInfo("local mail schedules running");

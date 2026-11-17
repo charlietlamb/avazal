@@ -52,6 +52,7 @@ import { membershipPlugin } from "./membership/membership-plugin";
 import { OrganizationBrand } from "./organizations/organization-brand";
 import { OrganizationDeletion } from "./organizations/organization-deletion";
 import { makeBrandWorkspace } from "./organizations/workspace-branding";
+import { runUnwrapped } from "./run-unwrapped";
 
 export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
@@ -86,12 +87,14 @@ type HookContext = Parameters<
   >
 >[1];
 
-const rejectLink = (error: unknown): never => {
-  throw new APIError("UNPROCESSABLE_ENTITY", {
+const rejectLink = (error: unknown) =>
+  new APIError("UNPROCESSABLE_ENTITY", {
     code: error instanceof LinkRejected ? error.code : "setup_failed",
     message: "The connection could not be set up",
   });
-};
+
+const attemptLink = (attempt: () => Promise<void>) =>
+  Effect.tryPromise({ try: attempt, catch: (error) => error });
 
 const isWrongAccount = (error: unknown) =>
   error instanceof LinkRejected && error.code === "wrong_account";
@@ -173,24 +176,36 @@ const makeAuth = Effect.gen(function* () {
       account: {
         create: {
           after: (linked, context) =>
-            accountHooks
-              .onLinked(linked, () => linkOrganization(linked.userId, context))
-              .catch(async (error: unknown) => {
-                if (isWrongAccount(error)) {
-                  await db
-                    .delete(schema.account)
-                    .where(eq(schema.account.id, linked.id));
-                }
-                return rejectLink(error);
-              }),
+            runUnwrapped(
+              attemptLink(() =>
+                accountHooks.onLinked(linked, () =>
+                  linkOrganization(linked.userId, context)
+                )
+              ).pipe(
+                Effect.tapError((error) =>
+                  isWrongAccount(error)
+                    ? Effect.promise(() =>
+                        db
+                          .delete(schema.account)
+                          .where(eq(schema.account.id, linked.id))
+                      )
+                    : Effect.void
+                ),
+                Effect.mapError(rejectLink)
+              ),
+              runtime
+            ),
         },
         update: {
           after: (account, context) =>
-            accountHooks
-              .onUpdated(account, () =>
-                linkOrganization(account.userId, context)
-              )
-              .catch(rejectLink),
+            runUnwrapped(
+              attemptLink(() =>
+                accountHooks.onUpdated(account, () =>
+                  linkOrganization(account.userId, context)
+                )
+              ).pipe(Effect.mapError(rejectLink)),
+              runtime
+            ),
         },
         delete: { before: (account) => accountHooks.onUnlinking(account) },
       },
