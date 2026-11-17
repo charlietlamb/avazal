@@ -6,6 +6,8 @@ const SCENE = "/dev/chat?state=types&conversation=chcv_c0types";
 const SINGLE = "Final pricing hero:";
 const DOWNLOAD = /download=1/;
 const GRID = "And the exploration rounds:";
+const ORIGINAL = /variant=full/;
+const INLINE_BEHIND = /^url\("[^"]*variant=thumb[^"]*"\)/;
 
 const openScene = async (page: Page) => {
   await page.goto(SCENE);
@@ -50,6 +52,16 @@ test("a single image opens in the lightbox instead of downloading", async ({
   await expect(lightbox.locator("[data-lightbox-step]")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(lightbox).toHaveCount(0);
+});
+
+test("the message's image fills the lightbox while the original is still loading", async ({
+  page,
+}) => {
+  await page.route(ORIGINAL, () => undefined);
+  await openScene(page);
+  const lightbox = await openImage(page, SINGLE, "pricing-hero.png");
+  const media = lightbox.locator("[data-lightbox-media]");
+  await expect(media).toHaveCSS("background-image", INLINE_BEHIND);
 });
 
 test("the header shows the sender and keeps its actions clickable over the desktop drag strip", async ({

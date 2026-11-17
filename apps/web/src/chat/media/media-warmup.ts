@@ -27,35 +27,37 @@ export const mediaWorthWarming = (
     .slice(-limit)
     .toReversed();
 
+export const warmImage = (source: string) => {
+  if (typeof Image === "undefined" || warmed.has(source)) {
+    return;
+  }
+  warmed.add(source);
+  const image = new Image();
+  image.fetchPriority = "low";
+  image.decoding = "async";
+  const settle = () => inFlight.delete(image);
+  image.onload = settle;
+  image.onerror = () => {
+    settle();
+    warmed.delete(source);
+  };
+  inFlight.add(image);
+  image.src = source;
+};
+
 /* Loads the images and video posters a conversation opens on into the browser cache, newest first, so they paint with the messages. */
 export const warmMedia = (
   workspaceId: ChatWorkspaceId,
   page: MediaPage,
   limit = MEDIA_WARM_LIMIT
 ) => {
-  if (typeof Image === "undefined") {
-    return;
-  }
   for (const file of mediaWorthWarming(page, limit)) {
-    const source = fileUrl(
-      workspaceId,
-      file.id,
-      isVideoFile(file) ? "thumb" : inlineImageVariant(file)
+    warmImage(
+      fileUrl(
+        workspaceId,
+        file.id,
+        isVideoFile(file) ? "thumb" : inlineImageVariant(file)
+      )
     );
-    if (warmed.has(source)) {
-      continue;
-    }
-    warmed.add(source);
-    const image = new Image();
-    image.fetchPriority = "low";
-    image.decoding = "async";
-    const settle = () => inFlight.delete(image);
-    image.onload = settle;
-    image.onerror = () => {
-      settle();
-      warmed.delete(source);
-    };
-    inFlight.add(image);
-    image.src = source;
   }
 };
