@@ -77,10 +77,10 @@ const describeTool = (tool: PublicOperation) => ({
   name: tool.name,
   title: tool.title,
   description: tool.description,
-  inputSchema: tool.inputSchema as { type: "object" },
+  inputSchema: tool.inputSchema,
   ...(tool.outputSchema === undefined
     ? {}
-    : { outputSchema: tool.outputSchema as { type: "object" } }),
+    : { outputSchema: tool.outputSchema }),
   annotations: {
     title: tool.title,
     readOnlyHint: tool.readOnly,
