@@ -8,7 +8,7 @@ The API runs on AWS App Runner (`avazal-server`, `us-east-2`) behind `api.avazal
 
 1. Builds `apps/server/Dockerfile` for `linux/amd64` (App Runner runs x86 only) and pushes `avazal-server:<commit>` to ECR, skipping the build when that tag is already there.
 2. If a pending migration is listed in `packages/db/drizzle/data-loss.json`, first sets `WORKER_ENABLED=false` on the running service and waits for that rollout, so the old worker cannot write old-format rows into the rewritten tables while the migration runs. Then runs `drizzle-kit migrate` against the production database, using `avazal/server/core/DATABASE_URL` from Secrets Manager with the Neon pooler host swapped for the direct host.
-3. Updates the App Runner service to the new image, sets `DATA_KMS_KEY_ID` from `alias/avazal-data` and `WORKER_ENABLED=true`. Every other variable and secret reference is kept as it is on the service.
+3. Updates the App Runner service to the new image, sets `DATA_KMS_KEY_ID` from `alias/avazal-data` and `WORKER_ENABLED=true`, and adds a secret reference for every secret under `avazal/server/core/` that the service does not reference yet (so a new secret such as `AXIOM_TOKEN` only needs creating in Secrets Manager). Every other variable and secret reference is kept as it is on the service.
 4. Waits for the operation, then polls `https://api.avazal.com/healthz/deep` until it reports `ok` with `revision` equal to the commit.
 5. On failure it points the service back at the previous image and exits non-zero. If step 2 stopped the worker and the deploy then fails or is interrupted, it turns the worker back on before exiting.
 

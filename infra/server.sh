@@ -489,6 +489,13 @@ main() {
     ]}]
   }')"
 
+  if [ "$TASK_ROLE_SERVICE" = tasks.apprunner.amazonaws.com ]; then
+    ensure_inline_policy "$TASK_ROLE" read-secrets "$(jq -cn --arg arn "arn:aws:secretsmanager:${REGION}:${account}:secret:${SECRETS_PREFIX}/*" '{
+      Version: "2012-10-17",
+      Statement: [{Effect: "Allow", Action: "secretsmanager:GetSecretValue", Resource: $arn}]
+    }')"
+  fi
+
   ensure_bucket "$ATTACHMENTS_BUCKET"
   ensure_inline_policy "$TASK_ROLE" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" \
     --arg bucket "arn:aws:s3:::${ATTACHMENTS_BUCKET}" '{

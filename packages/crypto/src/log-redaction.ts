@@ -1,9 +1,13 @@
 import { Cause, Chunk, HashMap, Logger, Predicate } from "effect";
 
-const SEALED_FIELDS: ReadonlySet<string> = new Set([
+export const REDACTED_KEYS: ReadonlySet<string> = new Set([
+  "accessToken",
+  "apiKey",
   "attendees",
+  "authorization",
   "body",
   "content",
+  "cookie",
   "description",
   "displayName",
   "email",
@@ -14,28 +18,25 @@ const SEALED_FIELDS: ReadonlySet<string> = new Set([
   "instructions",
   "name",
   "organizer",
+  "password",
   "payload",
   "preferences",
   "recipient",
+  "refreshToken",
+  "secret",
   "snippet",
   "subject",
   "summary",
   "text",
   "title",
   "to",
+  "token",
   "topic",
 ]);
 
 const REDACTED = "[redacted]";
 
 const RELATIVE_BASE = "http://relative.invalid";
-
-const redactAnnotations = (
-  annotations: HashMap.HashMap<string, unknown>
-): HashMap.HashMap<string, unknown> =>
-  HashMap.map(annotations, (value, key) =>
-    SEALED_FIELDS.has(key) ? REDACTED : value
-  );
 
 export const redactUrl = (url: string): string => {
   if (!URL.canParse(url, RELATIVE_BASE)) {
@@ -47,6 +48,22 @@ export const redactUrl = (url: string): string => {
     ? pathname
     : `${pathname}?${keys.map((key) => `${encodeURIComponent(key)}=${REDACTED}`).join("&")}`;
 };
+
+const fieldName = (key: string) => key.slice(key.lastIndexOf(".") + 1);
+
+export const redactAttribute = (key: string, value: unknown): unknown => {
+  if (REDACTED_KEYS.has(fieldName(key)) || key === "url.query") {
+    return REDACTED;
+  }
+  return key === "url.full" && Predicate.isString(value)
+    ? redactUrl(value)
+    : value;
+};
+
+const redactAnnotations = (
+  annotations: HashMap.HashMap<string, unknown>
+): HashMap.HashMap<string, unknown> =>
+  HashMap.map(annotations, (value, key) => redactAttribute(key, value));
 
 const labelError = (error: unknown): string => {
   if (Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag)) {
@@ -72,6 +89,21 @@ export const redacting = <O>(logger: Logger.Logger<unknown, O>) =>
     logger.log({
       ...options,
       annotations: redactAnnotations(options.annotations),
+    })
+  );
+
+export const redactingForExport = <O>(logger: Logger.Logger<unknown, O>) =>
+  Logger.make<unknown, O>((options) =>
+    logger.log({
+      ...options,
+      annotations: Cause.isEmpty(options.cause)
+        ? redactAnnotations(options.annotations)
+        : HashMap.set(
+            redactAnnotations(options.annotations),
+            "cause",
+            summarizeCause(options.cause)
+          ),
+      cause: Cause.empty,
     })
   );
 
