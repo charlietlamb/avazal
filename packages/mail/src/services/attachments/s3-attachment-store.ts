@@ -8,6 +8,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { attachmentsBucket, awsClient } from "@avazal/config";
 import { Config, Effect, Layer, Option } from "effect";
 import { AttachmentMissing } from "../../domain/attachment";
 import { sealedStorage } from "../../repositories/sealing/sealed-objects";
@@ -18,11 +19,8 @@ import {
 } from "./attachment-store";
 
 const AttachmentsConfig = Config.all({
-  bucket: Config.string("ATTACHMENTS_BUCKET").pipe(
-    Config.withDefault("mail-attachments")
-  ),
-  region: Config.string("AWS_REGION").pipe(Config.withDefault("us-east-2")),
-  endpoint: Config.option(Config.string("AWS_ENDPOINT_URL_S3")),
+  bucket: attachmentsBucket,
+  client: awsClient("S3"),
 });
 
 const PLAIN_SIZE = "plain-size";
@@ -90,13 +88,7 @@ export const AttachmentStoreLive = Layer.scoped(
     const client = yield* Effect.acquireRelease(
       Effect.sync(
         () =>
-          new S3Client({
-            region: config.region,
-            ...Option.match(config.endpoint, {
-              onNone: () => ({}),
-              onSome: (endpoint) => ({ endpoint, forcePathStyle: true }),
-            }),
-          })
+          new S3Client(config.client)
       ),
       (created) => Effect.sync(() => created.destroy())
     );

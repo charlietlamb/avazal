@@ -3,6 +3,7 @@ import {
   GenerateDataKeyCommand,
   KMSClient,
 } from "@aws-sdk/client-kms";
+import { awsClient } from "@avazal/config";
 import {
   Config,
   Effect,
@@ -18,8 +19,7 @@ import { KeyProvider } from "./key-provider";
 
 const KmsConfig = Config.all({
   keyId: Config.string("DATA_KMS_KEY_ID"),
-  region: Config.string("AWS_REGION").pipe(Config.withDefault("us-east-2")),
-  endpoint: Config.option(Config.string("AWS_ENDPOINT_URL_KMS")),
+  client: awsClient("KMS"),
 });
 
 const RETRY = Schedule.exponential("100 millis").pipe(
@@ -73,13 +73,7 @@ export const KmsKeyProviderLive = Layer.scoped(
     const client = yield* Effect.acquireRelease(
       Effect.sync(
         () =>
-          new KMSClient({
-            region: config.region,
-            ...Option.match(config.endpoint, {
-              onNone: () => ({}),
-              onSome: (endpoint) => ({ endpoint }),
-            }),
-          })
+          new KMSClient(config.client)
       ),
       (created) => Effect.sync(() => created.destroy())
     );
@@ -126,7 +120,7 @@ export const KmsKeyProviderLive = Layer.scoped(
           client.send(
             new DecryptCommand({
               CiphertextBlob: wrapped,
-              KeyId: regionalKeyId(masterKeyId, config.region),
+              KeyId: regionalKeyId(masterKeyId, config.client.region),
               EncryptionContext: context(scope),
             })
           )

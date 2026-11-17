@@ -1,6 +1,7 @@
 import { orgScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { DocumentStorageFailed } from "@avazal/schema/documents/documents";
+import { attachmentsBucket, awsClient } from "@avazal/config";
 import { Config, Context, Effect, Layer, Option } from "effect";
 import { Files } from "files-sdk";
 import { s3 } from "files-sdk/s3";
@@ -139,28 +140,14 @@ export const DocumentContentStoreLive = Layer.scoped(
   DocumentContentStore,
   Effect.gen(function* () {
     const bucket = yield* Config.string("DOCUMENTS_BUCKET").pipe(
-      Config.orElse(() =>
-        Config.string("ATTACHMENTS_BUCKET").pipe(
-          Config.withDefault("mail-attachments")
-        )
-      )
+      Config.orElse(() => attachmentsBucket)
     );
-    const region = yield* Config.string("AWS_REGION").pipe(
-      Config.withDefault("us-east-2")
-    );
-    const endpoint = yield* Config.option(Config.string("AWS_ENDPOINT_URL_S3"));
+    const options = yield* awsClient("S3");
     const files = yield* Effect.acquireRelease(
       Effect.sync(
         () =>
           new Files({
-            adapter: s3({
-              bucket,
-              region,
-              ...Option.match(endpoint, {
-                onNone: () => ({}),
-                onSome: (value) => ({ endpoint: value, forcePathStyle: true }),
-              }),
-            }),
+            adapter: s3({ bucket, ...options }),
             retries: 0,
             timeout: 15_000,
           })
