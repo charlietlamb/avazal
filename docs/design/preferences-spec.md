@@ -92,6 +92,17 @@ Palette limits: Ayu Light, Everforest Light and Rosé Pine Dawn needed most acce
 
 ## Implementation
 
+### Agents · local runs
+
+Settings → Agents → Coding agents includes an always-visible **Local runs** card on web and desktop, independent of the desktop-only **This computer** MCP card. Its `ChoiceRow`, **Who can start runs on this computer**, offers **Everyone** (default) and **Only me**. Everyone lets teammates start runs; Only me restricts starts to the device owner. Runs remain team-visible; only the starter steers or cancels, while teammates can answer. This saves the member preference; the device runner is not built yet.
+
+| Data | Route |
+|---|---|
+| Read own local-run access | `GET /v1/agents/settings/local-runs` |
+| Save own local-run access | `PUT /v1/agents/settings/local-runs` |
+
+Gap: add this row to the Agents settings Paper board when the local Paper server is available.
+
 Built: the Notifications dialog and both entry points; two settings with optimistic saving; `threadReplies` and `showPreview` always enabled, including previously saved false values; root Settings → Appearance with theme, density, names, sort and the three sidebar switches. `/dev/appearance` previews the Settings page with a fixture backend. Theme selection preserves the server-rendered value during hydration.
 
 Verified in light and dark. Required checks: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`.

@@ -10,6 +10,8 @@
     "./agents/identity": "./src/agents/identity.ts",
     "./agents/identity-api": "./src/agents/identity-api.ts",
     "./agents/inbox": "./src/agents/inbox.ts",
+    "./agents/local-run-access": "./src/agents/local-run-access.ts",
+    "./agents/local-run-settings-api": "./src/agents/local-run-settings-api.ts",
     "./agents/pick-identity": "./src/agents/pick-identity.ts",
     "./agents/runs/transcript": "./src/agents/runs/transcript.ts",
     "./agents/runs/runs-api": "./src/agents/runs/runs-api.ts",

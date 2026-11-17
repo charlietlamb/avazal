@@ -11,6 +11,7 @@ import { credentialsQuery } from "@/agents/agents-queries";
 import { useRemoveCredential } from "@/agents/use-credential-actions";
 import { ConnectCredentialDialog } from "@/components/settings/agents/connect-credential-dialog";
 import { CredentialRow } from "@/components/settings/agents/credential-row";
+import { LocalRunAccessCard } from "@/components/settings/agents/local-run-access-card";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
@@ -61,6 +62,7 @@ export function CodingAgentsSection() {
           </SettingsCard>
         )}
       </SettingsQueryState>
+      <LocalRunAccessCard />
       <ConnectCredentialDialog
         onClose={() => setConnecting(false)}
         open={connecting}

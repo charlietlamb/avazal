@@ -1,0 +1,71 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { memberSettings } from "@avazal/db/schema";
+import { it } from "@avazal/testing/effect-test";
+import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { eq } from "drizzle-orm";
+import { Effect, Layer } from "effect";
+import {
+  LocalRunSettingsRepository,
+  LocalRunSettingsRepositoryLive,
+} from "../src/repositories/local-run-settings";
+
+const TestLive = LocalRunSettingsRepositoryLive.pipe(
+  Layer.provideMerge(TestDatabase)
+);
+
+it.live(TestLive)("local run settings", (it) => {
+  it.effect(
+    "defaults missing rows and isolates members and organizations",
+    () =>
+      Effect.gen(function* () {
+        const owner = yield* seedOrganization("local-runs-owner");
+        const teammate = yield* seedMember(
+          owner.organizationId,
+          "local-runs-teammate"
+        );
+        const other = yield* seedOrganization("local-runs-other");
+        const settings = yield* LocalRunSettingsRepository;
+        expect(yield* settings.get(owner)).toEqual({ access: "everyone" });
+        yield* settings.put(owner, { access: "only_me" });
+        expect(yield* settings.get(owner)).toEqual({ access: "only_me" });
+        expect(yield* settings.get(teammate)).toEqual({ access: "everyone" });
+        expect(yield* settings.get(other)).toEqual({ access: "everyone" });
+        yield* settings.put(owner, { access: "everyone" });
+        expect(yield* settings.get(owner)).toEqual({ access: "everyone" });
+        const db = yield* Database;
+        const rows = yield* Effect.promise(() =>
+          db.select().from(memberSettings)
+        );
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.aiDraftsEnabled).toBe(false);
+      })
+  );
+
+  it.effect("preserves other member preferences on update", () =>
+    Effect.gen(function* () {
+      const owner = yield* seedOrganization("local-runs-existing");
+      const db = yield* Database;
+      yield* Effect.promise(() =>
+        db.insert(memberSettings).values({
+          organizationId: owner.organizationId,
+          userId: owner.userId,
+          aiDraftsEnabled: true,
+          createdAt: new Date(0),
+          updatedAt: new Date(0),
+        })
+      );
+      const settings = yield* LocalRunSettingsRepository;
+      yield* settings.put(owner, { access: "only_me" });
+      const [row] = yield* Effect.promise(() =>
+        db
+          .select()
+          .from(memberSettings)
+          .where(eq(memberSettings.userId, owner.userId))
+      );
+      expect(row?.aiDraftsEnabled).toBe(true);
+      expect(row?.localRunAccess).toBe("only_me");
+    })
+  );
+});

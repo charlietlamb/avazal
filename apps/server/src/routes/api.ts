@@ -12,6 +12,7 @@ import { makePublicApp } from "../public/public-api";
 import { AgentCredentialsApiLive } from "./agents/credentials";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
+import { LocalRunSettingsApiLive } from "./agents/local-run-settings";
 import { AgentPicturesApiLive } from "./agents/pictures";
 import { AgentRunsApiLive } from "./agents/runs";
 import { AuthenticationLive } from "./authentication";
@@ -61,6 +62,7 @@ const GroupsLive = Layer.mergeAll(
   MailSettingsApiLive,
   OrganizationApiLive,
   AgentKeysApiLive,
+  LocalRunSettingsApiLive,
   AgentIdentitiesApiLive,
   AgentPicturesApiLive,
   AgentCredentialsApiLive,

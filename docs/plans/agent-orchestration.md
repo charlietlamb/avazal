@@ -232,6 +232,7 @@ Every exported method is an `Effect.fn("Service.method")`, and logs are annotate
 
 ### AO-11 This Mac
 
+- The owner's per-member `local_run_access` setting defaults to `everyone`, allowing teammates to start local runs. `only_me` restricts starts to the owner. Before claiming, the runner reads the owner's setting and checks `mayStartLocalRun({ access, ownerId, requesterId })`. This setting does not change visibility or control: local runs are team-visible, only the starter steers or cancels, and teammates can answer.
 - [ ] An ACP client in the desktop main process for Claude Code and Codex, posting `RunEvent`s. Checked in a VM session, not on Charlie's desktop.
 
 ## Risks
