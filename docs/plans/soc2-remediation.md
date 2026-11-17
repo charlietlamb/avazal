@@ -95,14 +95,16 @@ Desktop bridge writes (trust plan T1) report through the server later as `actor:
 
 ### A6 · Error tracking and tracing
 
-- Add `@effect/opentelemetry` and an `ObservabilityLive` layer in `apps/server` that exports traces and logs over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (read with `optionalString` from `@avazal/config`), and falls back to the current `PerfTracerLive` otherwise. The vendor is a config change, not code.
+- Add `@effect/opentelemetry` and an `ObservabilityLive` layer in `apps/server` that exports traces and logs over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (read with `optionalString` from `@avazal/config`, headers with `optionalRedacted`), and falls back to the current `PerfTracerLive` otherwise. The vendor is a config change, not code.
+- **Vendor: Grafana Cloud Free.** It takes OTLP traces and logs directly (50 GB each a month, 10k metric series) and includes alerting and on-call paging, for up to 3 users, with no card. The endpoint and token go in Secrets Manager (`avazal/server/core/OTEL_*`) and Infisical. Retention is 14 days, which is enough for debugging; the SOC 2 evidence lives in `audit_events` (400 days) and CloudWatch (30 days), not in Grafana. Sentry's free plan was the alternative but allows one user and 5k errors a month.
+- Errors: failures that reach the HTTP or worker boundary are recorded on the span (`span.status = error`, the error tag, never the message), so Grafana's trace view doubles as error tracking without a second SDK.
 - Span attributes go through the same redaction as log annotations. Move the key list out of `log-redaction.ts` into one exported `REDACTED_KEYS` set used by both the logger and the span processor.
 - Add `token`, `accessToken`, `refreshToken`, `authorization`, `cookie`, `secret`, `password` and `apiKey` to that set.
 - Add a test that walks every `annotateLogs` and `withSpan` attribute key in `apps/server/src` and `packages/*/src` (ast-grep) and fails on a key that is neither redacted nor on an id/count allow-list.
 
 ### A7 · Alarms
 
-In `infra/server.sh`, one idempotent `ensure_alarm` helper in the style of `ensure_schedule`, all publishing to one SNS topic `avazal-alerts` with an email (and later pager) subscription:
+In `infra/server.sh`, one idempotent `ensure_alarm` helper in the style of `ensure_schedule`, all publishing to one SNS topic `avazal-alerts` with an email subscription (these stay inside the CloudWatch and SNS free tiers). Grafana alerts on the application side (error rate per route, job failures) and pages through Grafana on-call:
 
 - App Runner 5xx rate over 2% for 5 minutes, and `/healthz/deep` failing.
 - Any message in any SQS dead-letter queue.
@@ -139,8 +141,7 @@ In `packages/auth/src/auth.ts`, values from `AuthConfig`:
 ### B3 · Two-factor sign-in
 
 - Add the better-auth `twoFactor` plugin (TOTP with backup codes).
-- Add an org setting `requireTwoFactor` in `organization-settings.ts`: `"admins"` (default) or `"everyone"`.
-- `Authentication` middleware fails with a new `TwoFactorRequired` error when the member's role is covered and the user has no second factor. The web app routes that error to setup.
+- Required for everyone, with no org setting. `Authentication` middleware fails with a new `TwoFactorRequired` error when the user has no second factor, and the web app routes that error to setup. Agent keys are unaffected; they are already bound to a member and expire.
 - Check before building: how better-auth applies the second factor to magic-link and OAuth sign-ins. If it only covers email and password, enforce it on the session in the middleware instead.
 - The setup and challenge screens follow the board-first workflow: Paper board, then spec, then code with screenshots.
 
@@ -168,16 +169,16 @@ In `packages/auth/src/auth.ts`, values from `AuthConfig`:
 - `MemberLifecycle.gone` also deletes the user's agent keys for that org. They already fail at lookup, but deleting them is explicit. If the user has no remaining membership, it deletes their sessions too.
 - Provider revoke failures stop being log-and-forget. `DisconnectMailbox` and `ChatDisconnect` enqueue a `RevokeGrant` job when revocation fails, retried with `Schedule.exponential("1 minute").pipe(Schedule.intersect(Schedule.recurs(8)))`, and the final outcome goes into `AccountDisconnected.providerAccessRevoked`.
 
-### B7 · Desktop local MCP and the public edge
+### B7 · Desktop local MCP
 
 - The desktop local MCP server generates a random bearer token per launch, writes it into the agent configs it already writes (`apps/desktop/src/main/mcp/agent-configs.ts`), and rejects requests without it.
-- Associate an AWS WAF web ACL with App Runner in `infra/server.sh`: a rate-based rule per IP on `/api/auth/*`, `/v1/*` and `/mcp`, plus the AWS managed common rule set. This costs about $6–10 a month.
+- **Deferred: AWS WAF.** Not paying for it yet. Until then the public edge relies on the database-backed sign-in rate limits (B2) and the existing 600-a-minute agent key limit. Revisit before the SOC 2 audit window or on the first abuse alert.
 
 ### B · Evidence
 
 - Tests that the server refuses to start without `NODE_ENV` and the auth URLs.
 - Rate-limit test: the sixth sign-in in a minute returns 429.
-- Two-factor middleware tests per role and setting.
+- Two-factor middleware tests: a member without a second factor is refused, and one with it is let through.
 - The permission reflect test, plus a 403 test per annotated group.
 - An offboarding integration test: departed member's sessions and keys are gone, and a failed Slack revoke is retried and recorded.
 - MCP token test in desktop main.
@@ -236,19 +237,19 @@ Each step is one PR, merged after lint, typecheck, knip and the relevant tests p
 | 6 | C3 purge job | 2 |
 | 7 | C1 account deletion, C2 org deletion (API, then Paper board, then UI) | 3, 6 |
 | 8 | B3 two-factor (API, then Paper board, then UI), A5 audit log page | 4 |
-| 9 | B7 desktop MCP token and WAF | none |
+| 9 | B7 desktop MCP token | none |
 
 Steps 1, 2, 5 and 9 can run in parallel.
 
-## Decisions needed
+## Decisions (2026-11-17)
 
-| Decision | Recommendation |
+| Decision | Decided |
 |---|---|
-| Tracing and error vendor | Any OTLP backend with alerting. The code is vendor-neutral. |
-| Two-factor default | Required for owners and admins, optional for members |
-| Agent key default expiry | 90 days |
+| Tracing, errors and alerting | Grafana Cloud Free over OTLP; CloudWatch alarms to SNS email for AWS-side signals |
+| Two-factor | Required for everyone |
+| Agent key default expiry | 90 days, configurable per key up to 365 |
 | Account deletion grace period | 7 days |
 | Purge delay after key destruction | 30 days, matching the privacy policy |
 | Audit log retention | 400 days, covering a 12-month SOC 2 window |
 | Neon point-in-time recovery | 14 days or less |
-| AWS WAF (about $6–10 a month) | Yes |
+| AWS WAF | Deferred; no spend yet |
