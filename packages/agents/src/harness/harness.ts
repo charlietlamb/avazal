@@ -37,6 +37,7 @@ export interface ExternalRun {
 }
 
 export interface ExternalSession extends ExternalRun {
+  readonly activeAt: Date;
   readonly title: string;
 }
 
