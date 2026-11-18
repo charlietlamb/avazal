@@ -22,6 +22,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--divider);
+  --color-edge-focused: color-mix(in oklab, var(--foreground) 17%, transparent);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
@@ -210,6 +211,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-panel: 12px;
   --radius-pane: 6px;
+  --radius-pane-outer: 10px;
   --radius-palette: 14px;
   --radius-2xs: 2px;
   --radius-xs: 4px;
