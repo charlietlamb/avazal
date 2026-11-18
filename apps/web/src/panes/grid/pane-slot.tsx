@@ -8,6 +8,7 @@ export function PaneSlot({
   children,
   className,
   column = false,
+  corner,
   focusId = null,
   hidden,
   id,
@@ -18,6 +19,7 @@ export function PaneSlot({
   readonly children: ReactNode;
   readonly className?: string;
   readonly column?: boolean;
+  readonly corner?: "focused" | "idle";
   readonly focusId?: string | null;
   readonly hidden: boolean;
   readonly id: string;
@@ -37,6 +39,7 @@ export function PaneSlot({
       className={cn("flex min-h-0 min-w-0 outline-none", className)}
       data-pane-card={focusId ?? undefined}
       data-pane-column={column ? id : undefined}
+      data-pane-corner={corner}
       data-pane-slot={id}
       hidden={hidden}
       onFocusCapture={focusId === null ? undefined : () => focusPane(focusId)}
