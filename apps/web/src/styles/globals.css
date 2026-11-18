@@ -370,6 +370,38 @@ html[data-pane-dragging] * {
   }
 }
 
+[data-desktop] [data-pane-corner] {
+  --corner: 10px;
+  --corner-edge: var(--color-border);
+  position: relative;
+
+  &[data-pane-corner="focused"] {
+    --corner-edge: color-mix(
+      in oklab,
+      var(--color-foreground) 17%,
+      transparent
+    );
+  }
+
+  &::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    width: var(--corner);
+    height: var(--corner);
+    pointer-events: none;
+    content: "";
+    background: radial-gradient(
+      circle at 0 0,
+      transparent calc(var(--corner) - 1.5px),
+      var(--corner-edge) calc(var(--corner) - 1px),
+      var(--corner-edge) calc(var(--corner) - 0.5px),
+      var(--color-sidebar) var(--corner)
+    );
+  }
+}
+
 html[data-pane-motion]::view-transition-group(*) {
   overflow: clip;
   border-radius: var(--radius-pane);
