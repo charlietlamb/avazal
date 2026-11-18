@@ -1,8 +1,4 @@
-import type {
-  SidebarPage,
-  SidebarRow,
-  ThreadsPage,
-} from "@avazal/schema/chat/api/read";
+import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import {
   isDirect,
@@ -87,15 +83,6 @@ const FILTERS: Record<
   all: isListed,
 };
 
-export const threadedConversations = (
-  page: ThreadsPage | null | undefined
-): ReadonlySet<ConversationId> =>
-  new Set(
-    (page?.threads ?? [])
-      .filter((thread) => thread.newReplies > 0)
-      .map((thread) => thread.root.conversationId)
-  );
-
 export const tabCount = (
   tab: ConversationTab,
   rows: readonly SidebarRow[],
@@ -151,8 +138,7 @@ export const openConversationId = (
 
 export const viewConversationId = (
   view: ChatView,
-  page: Pick<SidebarPage, "members" | "rows"> | null | undefined,
-  threads: ThreadsPage | null | undefined
+  page: Pick<SidebarPage, "members" | "rows" | "threads"> | null | undefined
 ): ConversationId | null => {
   if (view.kind === "conversation") {
     return view.conversationId;
@@ -162,7 +148,7 @@ export const viewConversationId = (
   }
   return openConversationId(view.tab, view.conversationId, page?.rows ?? [], {
     members: membersById(page?.members ?? []),
-    threaded: threadedConversations(threads),
+    threaded: new Set(page?.threads.conversations),
   });
 };
 

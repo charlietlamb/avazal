@@ -57,7 +57,7 @@ export function useChatData(
   const sidebar = useQuery(sidebarQuery(workspaceId));
   const [threadLimit, setThreadLimit] = useState(THREADS_PAGE);
   const threads = useQuery(threadsQuery(workspaceId, threadLimit));
-  const conversationId = viewConversationId(view, sidebar.data, threads.data);
+  const conversationId = viewConversationId(view, sidebar.data);
   const threadId = view.kind === "conversation" ? view.threadId : null;
   const messageId = messageAnchor(view);
   const messages = useQuery(
