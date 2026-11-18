@@ -99,6 +99,12 @@ export interface RunStoreShape {
   readonly reply: (runId: string, reply: ThreadReply) => Effect.Effect<void>;
   readonly row: (runId: string) => Effect.Effect<Option.Option<RunRow>>;
   readonly stop: (runId: string) => Effect.Effect<void>;
+  readonly touch: (
+    organizationId: string,
+    harness: string,
+    externalId: string,
+    at: Date
+  ) => Effect.Effect<boolean>;
   readonly wake: (runId: string) => Effect.Effect<void>;
 }
 
@@ -372,6 +378,23 @@ export const RunStoreLive = Layer.effect(
         ).pipe(
           Effect.map(Arr.isNonEmptyReadonlyArray),
           Effect.withSpan("RunStore.linked")
+        ),
+      touch: (organizationId, harness, externalId, at) =>
+        Effect.promise(() =>
+          db
+            .update(agentRun)
+            .set({ updatedAt: at })
+            .where(
+              and(
+                eq(agentRun.organizationId, organizationId),
+                eq(agentRun.harness, harness),
+                eq(agentRun.externalId, externalId)
+              )
+            )
+            .returning({ id: agentRun.id })
+        ).pipe(
+          Effect.map(Arr.isNonEmptyReadonlyArray),
+          Effect.withSpan("RunStore.touch")
         ),
       events,
       append,

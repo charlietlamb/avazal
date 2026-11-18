@@ -46,7 +46,14 @@ export const RunImportsLive = Layer.effect(
       session: ExternalSession
     ) =>
       Effect.gen(function* () {
-        if (yield* store.linked(member.organizationId, harness, session.id)) {
+        if (
+          yield* store.touch(
+            member.organizationId,
+            harness,
+            session.id,
+            session.activeAt
+          )
+        ) {
           return;
         }
         const id = linkedRunId(member.organizationId, harness, session.id);
