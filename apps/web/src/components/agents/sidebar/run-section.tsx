@@ -6,6 +6,7 @@ import {
 } from "@avazal/ui/components/disclosure";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import type { RunSection as Section } from "@/agents/run-sections";
+import { useNow } from "@/agents/use-now";
 import { RunRow } from "@/components/agents/sidebar/run-row";
 import { RunSectionHeading } from "@/components/agents/sidebar/run-section-heading";
 
@@ -16,6 +17,7 @@ interface SectionProps {
 }
 
 function Rows({ onSelect, section, selectedId }: SectionProps) {
+  const now = useNow();
   return (
     <ul aria-label={section.label} className="flex flex-col">
       {section.runs.map((run) => (
