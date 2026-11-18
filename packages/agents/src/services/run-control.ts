@@ -229,6 +229,7 @@ export const RunControlLive = Layer.effect(
           images: draft.images ?? [],
           title,
           targetId: draft.targetId,
+          captainId: draft.captainId ?? null,
           requester,
           secrets: {},
         })
