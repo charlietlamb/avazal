@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 const SETTINGS_URL = /\/settings\/coding-agents$/;
 const LAUNCH_PLAN = /Launch plan/;
+const LAST_USED_NOW = /fix invite links\s*now$/;
 
 const removeAllKeys = (page: Page) =>
   page.evaluate(async () => {
@@ -219,6 +220,10 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByText("fix invite links for Ada's crew").first()
     ).toBeVisible();
+    const row = page
+      .getByRole("complementary", { name: "Agents navigation" })
+      .locator("button[aria-current=true]");
+    await expect(row).toHaveText(LAST_USED_NOW);
     await page.screenshot({ path: info.outputPath(`run-crew-${theme}.png`) });
     await removeAllKeys(page);
   });

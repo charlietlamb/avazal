@@ -46,7 +46,7 @@ const elsewhere = new Map<string, ExternalSession[]>();
 
 export const startElsewhere = (email: string, id: string, title: string) =>
   elsewhere.set(email, [
-    { id, url: `${ADOPTED_URL}/${id}`, title },
+    { id, url: `${ADOPTED_URL}/${id}`, title, activeAt: new Date() },
     ...(elsewhere.get(email) ?? []),
   ]);
 

@@ -58,7 +58,7 @@ export const CapyThreadPage = Schema.Struct({
       authorId: Schema.NullOr(Schema.String),
       title: Schema.NullOr(Schema.String),
       archived: Schema.Boolean,
-      updatedAt: Schema.String,
+      updatedAt: Schema.Date,
     })
   ),
 });
