@@ -62,6 +62,15 @@ const batchModifyCalls = Effect.flatMap(GmailFake, (fake) =>
   )
 );
 
+const messageFetches = Effect.flatMap(GmailFake, (fake) =>
+  Effect.map(
+    fake.requests(),
+    (requests) =>
+      requests.filter((request) => request.query.includes("format=metadata"))
+        .length
+  )
+);
+
 const syncedTo = (accountId: MailAccountId, historyId: number) =>
   eventually(
     accountState(accountId),
@@ -191,6 +200,7 @@ it.live(ApiHarness, 90_000)("read state", (it) => {
         const afterEcho = yield* synced;
         const stillRead = yield* unreadOf(call, threadId);
 
+        const fetchesBefore = yield* messageFetches;
         yield* fake.modify(ids[1] ?? "", { add: ["UNREAD"] });
         const changed = yield* fake.modify(ids[0] ?? "", { add: ["STARRED"] });
         yield* notify(accountId, changed?.historyId ?? 0);
@@ -199,6 +209,8 @@ it.live(ApiHarness, 90_000)("read state", (it) => {
           (unread) => unread === true
         );
         const afterGmail = yield* synced;
+
+        expect((yield* messageFetches) - fetchesBefore).toBe(0);
 
         expect(beforeEcho.at(-1)).toBe("thread.changed");
         expect(afterEcho.slice(beforeEcho.length)).toEqual(["message.synced"]);

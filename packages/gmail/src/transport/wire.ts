@@ -65,6 +65,12 @@ export const MessageList = Schema.Struct({
 });
 
 const Changed = Schema.Struct({ message: MessageRef });
+const Relabeled = Schema.Struct({
+  message: MessageRef,
+  labelIds: Schema.optionalWith(Schema.Array(Schema.String), {
+    default: () => [],
+  }),
+});
 
 export const HistoryList = Schema.Struct({
   history: Schema.optionalWith(
@@ -73,8 +79,8 @@ export const HistoryList = Schema.Struct({
         id: Schema.String,
         messagesAdded: Schema.optional(Schema.Array(Changed)),
         messagesDeleted: Schema.optional(Schema.Array(Changed)),
-        labelsAdded: Schema.optional(Schema.Array(Changed)),
-        labelsRemoved: Schema.optional(Schema.Array(Changed)),
+        labelsAdded: Schema.optional(Schema.Array(Relabeled)),
+        labelsRemoved: Schema.optional(Schema.Array(Relabeled)),
       })
     ),
     { default: () => [] }

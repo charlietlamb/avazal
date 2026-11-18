@@ -76,10 +76,17 @@ export interface PageRequest {
   readonly pageToken?: string;
 }
 
+export interface LabelChange {
+  readonly added: readonly string[];
+  readonly providerMessageId: string;
+  readonly removed: readonly string[];
+}
+
 export interface Changes {
   readonly cursor: SyncCursor;
   readonly deleted: readonly string[];
   readonly next: string | undefined;
+  readonly relabeled: readonly LabelChange[];
   readonly upserted: readonly string[];
 }
 
