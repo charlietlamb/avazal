@@ -10,13 +10,14 @@ import { parseAddressList } from "@avazal/schema/mail/sending/recipient";
 import { parseSearchQuery } from "@avazal/schema/search/query";
 import { and, asc, eq, gt, gte, inArray, lt } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
-import { Effect, Option } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 import type { MailStoreShape } from "../mail-store";
 import { addressTag, MailMessages } from "../sealing/sealed-tables";
 import { viewerAccountIds } from "../viewer";
-import { isSent } from "./provider-labels";
+import { hasLabel, isSent } from "./provider-labels";
 
 const ANY_QUERY = parseSearchQuery("");
+const ID_CHUNK = 5000;
 const KNOWN_CANDIDATES = 20;
 
 const listsAddress = (lists: readonly string[], address: string): boolean => {
@@ -209,8 +210,46 @@ export const makeMessageLookups = Effect.gen(function* () {
         Effect.withSpan("MailStore.recentProviderIds"),
         Effect.annotateLogs({ accountId })
       ),
+    storedProviderIds: (accountId, providerMessageIds) =>
+      Effect.forEach(Arr.chunksOf(providerMessageIds, ID_CHUNK), (chunk) =>
+        Effect.promise(() =>
+          db
+            .select({ providerMessageId: mailMessage.providerMessageId })
+            .from(mailMessage)
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                inArray(mailMessage.providerMessageId, chunk)
+              )
+            )
+        )
+      ).pipe(
+        Effect.map(
+          (pages) => new Set(pages.flat().map((row) => row.providerMessageId))
+        ),
+        Effect.withSpan("MailStore.storedProviderIds"),
+        Effect.annotateLogs({ accountId })
+      ),
+    labelledProviderIds: (accountId, label) =>
+      Effect.promise(() =>
+        db
+          .select({ providerMessageId: mailMessage.providerMessageId })
+          .from(mailMessage)
+          .where(
+            and(
+              eq(mailMessage.accountId, accountId),
+              hasLabel(mailMessage.providerLabels, label)
+            )
+          )
+      ).pipe(
+        Effect.map((rows) => new Set(rows.map((row) => row.providerMessageId))),
+        Effect.withSpan("MailStore.labelledProviderIds"),
+        Effect.annotateLogs({ accountId, label })
+      ),
   } satisfies Pick<
     MailStoreShape,
+    | "storedProviderIds"
+    | "labelledProviderIds"
     | "knownAddresses"
     | "sentAddressesSince"
     | "messageByRfc822Id"

@@ -10,10 +10,7 @@ import { ChatScreen } from "@/components/chat/shell/chat-screen";
 import { railCount } from "@/components/shell/rail/rail-spaces";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 import { useMailEvents } from "@/mail/data/use-mail-events";
-import {
-  inboxNeedsReply,
-  inboxNeedsReplyQuery,
-} from "@/mail/inbox/inbox-needs-reply";
+import { inboxCountsQuery, inboxUnread } from "@/mail/inbox/inbox-unread";
 import { useChatRailUnread } from "@/tabs/unread/use-chat-rail-unread";
 
 const NO_WORKSPACES = [] as const;
@@ -30,7 +27,7 @@ export function ChatPage({
   const now = useMailEvents();
   const user = useSessionUser();
   const data = useChatData(view, workspace);
-  const inbox = useQuery(inboxNeedsReplyQuery());
+  const inbox = useQuery(inboxCountsQuery());
   const chatUnread = useChatRailUnread();
   const workspaceId = data.connection.data?.workspace.id ?? null;
   useChatEvents(workspaceId);
@@ -47,7 +44,7 @@ export function ChatPage({
       panes={panes}
       railUnread={{
         chat: chatUnread,
-        mail: railCount(inboxNeedsReply(inbox.data)),
+        mail: railCount(inboxUnread(inbox.data)),
       }}
       user={user}
       view={view}

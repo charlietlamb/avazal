@@ -17,6 +17,7 @@ import { slackFileUrl } from "@avazal/schema/refs/parsers/slack";
 import {
   SlackCanvasSource,
   SlackCanvasSourceLive,
+  UNRECOGNIZED_EXPORT,
 } from "@avazal/slack/canvas/canvas-source";
 import type { WireError } from "@avazal/slack/transport/wire";
 import { Config, Duration, Effect, Layer, Schema } from "effect";
@@ -33,7 +34,15 @@ const inaccessible = new Set([
   "no_permission",
   "not_authed",
 ]);
+const invalidResponse = () =>
+  new DocumentInvalid({
+    reason: "Slack returned unsupported document content",
+  });
+
 const documentError = (error: WireError): DocumentError => {
+  if (error._tag === "SlackApiError" && error.error === UNRECOGNIZED_EXPORT) {
+    return invalidResponse();
+  }
   if (
     error._tag === "AuthRevoked" ||
     (error._tag === "SlackApiError" && inaccessible.has(error.error))
@@ -69,11 +78,6 @@ const writeError = (error: WireError) =>
 
 const busy = (error: WireError) =>
   error._tag === "RateLimited" || error._tag === "Transient";
-
-const invalidResponse = () =>
-  new DocumentInvalid({
-    reason: "Slack returned unsupported document content",
-  });
 
 const ProvidersLive = Layer.effect(
   DocumentProviders,

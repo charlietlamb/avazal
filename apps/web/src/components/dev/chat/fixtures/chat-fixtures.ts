@@ -1,8 +1,7 @@
 import type { ChatBoard } from "@avazal/fixtures/chat-board-builders";
-import {
-  type ConversationDetail,
-  type MessagePage,
-  NO_SIDEBAR_THREADS,
+import type {
+  ConversationDetail,
+  MessagePage,
 } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -32,7 +31,10 @@ import {
 } from "@/components/dev/chat/fixtures/chat-fixture-store";
 import { paperMessages } from "@/components/dev/chat/fixtures/chat-paper-messages";
 import { IMPORTED_SECTIONS } from "@/components/dev/chat/fixtures/chat-sections-fixture";
-import { designThreadsPage } from "@/components/dev/chat/fixtures/chat-threads-fixture";
+import {
+  designSidebarThreads,
+  designThreadsPage,
+} from "@/components/dev/chat/fixtures/chat-threads-fixture";
 import { messageTypesConversation } from "@/components/dev/chat/fixtures/chat-type-fixtures";
 import { videoConversation } from "@/components/dev/chat/fixtures/chat-video-fixtures";
 import {
@@ -256,11 +258,12 @@ export const chatFixtureData = (
   const threads = loading
     ? null
     : designThreadsPage(designBoard, CHAT_FIXTURE_NOW);
-  const conversationId = viewConversationId(
-    view,
-    { rows, members: membersFor(state) },
-    threads
-  );
+  const sidebarThreads = designSidebarThreads(threads);
+  const conversationId = viewConversationId(view, {
+    rows,
+    members: membersFor(state),
+    threads: sidebarThreads,
+  });
   const threadId = view.kind === "conversation" ? view.threadId : null;
   const thread =
     conversationId === null || threadId === null
@@ -275,7 +278,7 @@ export const chatFixtureData = (
         : {
             workspace: connection.workspace,
             rows,
-            threads: NO_SIDEBAR_THREADS,
+            threads: sidebarThreads,
             sections: sectionsFor(state),
             members: membersFor(state),
             orgs: board.orgs,
@@ -299,6 +302,7 @@ export const chatFixtureData = (
     thread: slot(loading ? null : thread, loading),
     threadImporting: false,
     threads: slot(threads, loading),
+    moreThreads: null,
     emoji: board.emoji,
     workspaces: connection === null ? [] : [connection],
     workspacesFailure: state === "error" ? WORKSPACES_FAILURE : null,

@@ -11,7 +11,7 @@ export function StreamFooter({
   return (
     <div
       className={cn(
-        "sticky bottom-0 z-10 bg-[linear-gradient(to_top,var(--color-panel)_34px,transparent_34px)]",
+        "sticky bottom-0 z-10 bg-[linear-gradient(to_top,var(--color-panel)_36px,transparent_36px)]",
         className
       )}
       data-stream-footer=""

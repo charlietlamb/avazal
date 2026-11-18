@@ -72,6 +72,10 @@ export const MailEvent = Schema.Union(
     accountId: MailAccountId,
     count: Schema.Number,
   }),
+  Schema.TaggedStruct("mailbox.relabeled", {
+    accountId: MailAccountId,
+    count: Schema.Number,
+  }),
   Schema.TaggedStruct("mailbox.status_changed", {
     accountId: MailAccountId,
     status: MailAccountStatus,

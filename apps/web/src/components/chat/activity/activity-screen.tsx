@@ -1,15 +1,19 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import {
+  NO_SIDEBAR_THREADS,
+  type SidebarRow,
+} from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { BellIcon, ChecksIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import {
   type ActivityGroupKind,
   activityGroups,
+  type ConversationTab,
   FOLDED_BY_DEFAULT,
+  isConversationTab,
   openConversationId,
   shownRows,
   tabCount,
-  threadedConversations,
 } from "@/chat/activity/activity-groups";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
@@ -26,13 +30,13 @@ import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { ThreadsList } from "@/components/chat/threads/threads-list";
 import { usePaneId } from "@/panes/pane-context";
 
-const EMPTY_COPY: Record<ShownActivityTab, string> = {
+const EMPTY_COPY: Record<ConversationTab, string> = {
   unread: "Unread channels, DMs, apps and thread replies show up here.",
   mentions: "Conversations where someone mentions you show up here.",
   dms: "Direct messages with something new show up here.",
-  threads: "Conversations with new replies in threads you follow show up here.",
   all: "Your conversations show up here.",
 };
 
@@ -60,9 +64,13 @@ export function ActivityScreen({
 }) {
   const { members } = useChatDirectory();
   const [folded, setFolded] = useState(FOLDED_BY_DEFAULT);
-  const scope = { members, threaded: threadedConversations(data.threads.data) };
-  const openId = openConversationId(tab, requested, rows, scope);
-  const groups = activityGroups(tab, rows, scope);
+  const threaded = data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS;
+  const scope = { members, threaded: new Set(threaded.conversations) };
+  const threads = !isConversationTab(tab);
+  const openId = threads
+    ? null
+    : openConversationId(tab, requested, rows, scope);
+  const groups = threads ? [] : activityGroups(tab, rows, scope);
   const actions = useActivityKeys({
     open: openId,
     pinned: requested !== undefined,
@@ -90,6 +98,43 @@ export function ActivityScreen({
       ))}
     </nav>
   );
+  let body = (
+    <div className="flex min-h-0 flex-1">
+      {inPane ? (
+        list
+      ) : (
+        <ActivitySplit
+          list={list}
+          preview={
+            open === null ? null : (
+              <ActivityPane
+                content={conversationContent(data)}
+                conversation={
+                  data.messages.data?.conversation ?? open.conversation
+                }
+                key={open.conversation.id}
+                onMarkRead={actions.markRead}
+                row={open}
+              />
+            )
+          }
+        />
+      )}
+    </div>
+  );
+  if (!isConversationTab(tab)) {
+    body = <ThreadsList data={data} />;
+  } else if (groups.length === 0 && !loading) {
+    body = (
+      <HomeBody>
+        <ListEmpty
+          description={EMPTY_COPY[tab]}
+          icon={<CheckIcon />}
+          title="You're all caught up"
+        />
+      </HomeBody>
+    );
+  }
   return (
     <HomeScreen>
       <HomeHeader
@@ -98,7 +143,7 @@ export function ActivityScreen({
           <ActivityTabs
             active={tab}
             aside={
-              inPane ? null : (
+              inPane || threads ? null : (
                 <MarkReadButton
                   icon={ChecksIcon}
                   label="Mark all read"
@@ -107,43 +152,16 @@ export function ActivityScreen({
                 />
               )
             }
-            countOf={(shown) => tabCount(shown, rows, scope)}
+            countOf={(shown) =>
+              isConversationTab(shown)
+                ? tabCount(shown, rows, scope)
+                : threaded.withReplies
+            }
           />
         }
         title="Activity"
       />
-      {groups.length === 0 && !loading ? (
-        <HomeBody>
-          <ListEmpty
-            description={EMPTY_COPY[tab]}
-            icon={<CheckIcon />}
-            title="You're all caught up"
-          />
-        </HomeBody>
-      ) : (
-        <div className="flex min-h-0 flex-1">
-          {inPane ? (
-            list
-          ) : (
-            <ActivitySplit
-              list={list}
-              preview={
-                open === null ? null : (
-                  <ActivityPane
-                    content={conversationContent(data)}
-                    conversation={
-                      data.messages.data?.conversation ?? open.conversation
-                    }
-                    key={open.conversation.id}
-                    onMarkRead={actions.markRead}
-                    row={open}
-                  />
-                )
-              }
-            />
-          )}
-        </div>
-      )}
+      {body}
     </HomeScreen>
   );
 }

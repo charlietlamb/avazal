@@ -123,9 +123,64 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
       expect(changes).toEqual({
         upserted: ["1800000001", "1800000002"],
         deleted: [],
+        relabeled: [],
         cursor: { _tag: "Gmail", historyId: 1002n },
+        next: undefined,
       });
     })
+  );
+
+  it.effect(
+    "pages long history, each page ending on the last change it read",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("history-pages")).accountId,
+          "realtime"
+        );
+        const { cursor } = yield* mailbox.profile();
+        const delivered = yield* Effect.forEach(
+          Array.from({ length: 499 }),
+          (_, index) =>
+            fake.deliver({
+              from: "a@example.com",
+              subject: `${index}`,
+              text: "x",
+            })
+        );
+        yield* fake.modify(delivered[0]?.id ?? "", { remove: ["UNREAD"] });
+        yield* fake.modify(delivered[0]?.id ?? "", { add: ["STARRED"] });
+        yield* fake.modify(delivered[1]?.id ?? "", { add: ["STARRED"] });
+        yield* fake.modify(delivered[1]?.id ?? "", { remove: ["STARRED"] });
+
+        const first = yield* mailbox.pullChanges(cursor);
+        const rest = yield* mailbox.pullChanges(cursor, first.next);
+
+        expect([first.upserted.length, first.cursor]).toEqual([
+          499,
+          { _tag: "Gmail", historyId: cursor.historyId + 500n },
+        ]);
+        expect(first.relabeled).toEqual([]);
+        expect([rest.upserted, rest.cursor, rest.next]).toEqual([
+          [],
+          { _tag: "Gmail", historyId: cursor.historyId + 503n },
+          undefined,
+        ]);
+        expect(rest.relabeled).toEqual([
+          {
+            providerMessageId: delivered[0]?.id,
+            added: ["STARRED"],
+            removed: [],
+          },
+          {
+            providerMessageId: delivered[1]?.id,
+            added: [],
+            removed: ["STARRED"],
+          },
+        ]);
+      })
   );
 
   it.effect(

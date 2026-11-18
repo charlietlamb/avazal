@@ -109,7 +109,13 @@ const storePage = (
     const headers = yield* mailbox.fetchMessages(providerMessageIds);
     const stored = yield* store.applyChanges(
       account,
-      { headers, deleted: [], cursor: undefined, synced: "imported" },
+      {
+        headers,
+        relabeled: [],
+        deleted: [],
+        cursor: undefined,
+        synced: "imported",
+      },
       yield* newIdsFor(headers),
       now
     );

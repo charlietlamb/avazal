@@ -108,6 +108,12 @@ Desktop bridge writes (trust plan T1) report through the server later as `actor:
 
 ### A7 · Alarms
 
+**Status: Axiom side built.** No one is on call; alerts are for visibility and for an agent to triage.
+
+- `infra/axiom/monitors.json` defines the Axiom monitors and `infra/axiom.sh` applies them by name (create or update), with `AXIOM_TOKEN` set. Current monitors: API 5xx, unexpected errors (failed spans other than `RateLimited`, `Transient` and `SyncTokenExpired`, which are retried or handled), no traces for 15 minutes, and p95 above 2 seconds for non-streaming requests.
+- Notifications: the free Axiom plan allows Slack, Discord and email notifiers but not webhooks. A Slack notifier only POSTs to its URL, so it also works with a non-Slack endpoint: `HOPLITE_ALERT_WEBHOOK_URL` adds an `avazal · hoplite` notifier that posts each alert to a Hoplite webhook, which wakes an agent to triage it and ship a fix. `SLACK_ALERT_WEBHOOK_URL=<incoming webhook>` adds `avazal · slack` for the Avazal Slack. `bash infra/axiom.sh` attaches every `avazal · ` notifier to every monitor.
+- The AWS-side alarms below are not built yet.
+
 In `infra/server.sh`, one idempotent `ensure_alarm` helper in the style of `ensure_schedule`, all publishing to one SNS topic `avazal-alerts` with an email subscription (these stay inside the CloudWatch and SNS free tiers). Axiom monitors cover the application side (error rate per route, job failures) and notify Slack and email:
 
 - App Runner 5xx rate over 2% for 5 minutes, and `/healthz/deep` failing.

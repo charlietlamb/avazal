@@ -55,15 +55,21 @@ export const threadDays = (
   );
 };
 
-export const withNewReplies = (page: ThreadsPage): number =>
-  page.threads.filter((thread) => thread.newReplies > 0).length;
+const THREAD_PLACEHOLDERS = 14;
 
-export const placeholderThreads = (now: Date): ThreadsPage => ({
-  threads: placeholderActivity(now).items.map(({ message }) => ({
-    root: message,
-    replies: [],
-    members: [],
-    newReplies: 0,
-  })),
-  conversations: [],
-});
+export const placeholderThreads = (now: Date): ThreadsPage => {
+  const { items, conversations } = placeholderActivity(
+    now,
+    THREAD_PLACEHOLDERS
+  );
+  return {
+    threads: items.map(({ message }) => ({
+      root: message,
+      replies: [message],
+      members: [],
+      newReplies: 0,
+    })),
+    conversations,
+    hasMore: false,
+  };
+};

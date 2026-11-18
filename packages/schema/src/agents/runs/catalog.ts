@@ -13,6 +13,7 @@ export interface ApiKey {
 
 export interface HarnessInfo {
   readonly capabilities: Capabilities;
+  readonly captains: boolean;
   readonly key: ApiKey | null;
   readonly name: string;
   readonly picture: string;
@@ -43,6 +44,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
       help: "https://docs.capy.ai/api-reference/authentication",
     },
     targetLabel: "Project",
+    captains: true,
     capabilities: {
       transport: "stream",
       delivery: ["steer", "queue", "interrupt"],
@@ -64,6 +66,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
       help: "https://cursor.com/dashboard/api",
     },
     targetLabel: "Repository",
+    captains: false,
     capabilities: {
       transport: "stream",
       delivery: ["queue", "steer"],
@@ -85,6 +88,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
       help: "https://docs.devin.ai/api-reference/v3/usage-examples",
     },
     targetLabel: "Repository",
+    captains: false,
     capabilities: { transport: "poll", delivery: ["steer"], steps: false },
   },
   claude: {
@@ -102,6 +106,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
       help: "https://platform.claude.com/settings/keys",
     },
     targetLabel: "Environment",
+    captains: false,
     capabilities: {
       transport: "stream",
       delivery: ["queue", "interrupt"],
@@ -120,6 +125,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     },
     key: null,
     targetLabel: "Environment",
+    captains: false,
     capabilities: MIRRORED,
   },
   fake: {
@@ -133,6 +139,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     },
     key: { prefixes: ["fake_"], help: "https://avazal.com" },
     targetLabel: "Script",
+    captains: true,
     capabilities: {
       transport: "stream",
       delivery: ["steer", "queue"],

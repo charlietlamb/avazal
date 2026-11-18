@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat/api/read";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import { threadDays, withNewReplies } from "@/chat/messages/thread-rows";
+import { threadDays } from "@/chat/messages/thread-rows";
 import { placeholderActivity } from "@/chat/view/placeholders";
 
 const ZONE = "Europe/London";
@@ -35,6 +35,7 @@ const followed = (
 };
 
 const page: ThreadsPage = {
+  hasMore: false,
   threads: [
     followed("2026-10-21T10:31:00Z", 4, 2),
     followed("2026-10-21T09:12:00Z", 3, 0),
@@ -71,11 +72,5 @@ describe("threadDays", () => {
       conversationId: page.threads[0]?.root.conversationId,
       threadId: page.threads[0]?.root.id,
     });
-  });
-});
-
-describe("withNewReplies", () => {
-  test("counts threads with new replies", () => {
-    expect(withNewReplies(page)).toBe(2);
   });
 });

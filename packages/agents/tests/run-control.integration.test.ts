@@ -1,8 +1,11 @@
 import { expect } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Option } from "effect";
+import { Chunk, Effect, Option, Stream } from "effect";
+import { FAKE_CAPTAINS } from "../src/harness/fake/fake";
+import { HarnessKeys } from "../src/repositories/harness-keys";
 import { RunStore } from "../src/repositories/run-store";
+import { RunCaptains } from "../src/services/run-captains";
 import { RunControl, titleFrom } from "../src/services/run-control";
 import {
   AgentsTestLive,
@@ -111,6 +114,46 @@ it.live(AgentsTestLive)("run control", (it) => {
       expect(first.bound).toBe(false);
       expect((yield* rowOf(first.id)).bound).toBe(false);
       expect(second.id).not.toBe(first.id);
+    })
+  );
+
+  it.effect("lists captains only for keys the member can use", () =>
+    Effect.gen(function* () {
+      const { alice, carol } = yield* tenancy("control-captains");
+      const captains = yield* RunCaptains;
+      const { id } = yield* connectFake(alice);
+      expect(yield* captains.list(alice, id, "demo")).toEqual(FAKE_CAPTAINS);
+      expect(yield* captains.list(alice, id, "docs")).toEqual([]);
+      const stranger = yield* Effect.flip(captains.list(carol, id, "demo"));
+      expect(stranger._tag).toBe("CredentialNotFound");
+    })
+  );
+
+  it.effect("hands the chosen captain to the agent", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("control-crew");
+      const control = yield* RunControl;
+      const keys = yield* HarnessKeys;
+      const { id: credentialId } = yield* connectFake(alice);
+      const run = yield* control.start(alice, {
+        credentialId,
+        targetId: "demo",
+        captainId: "cap_ada",
+        prompt: "Fix invite links",
+        source: { _tag: "Direct" },
+      });
+      const { externalId } = yield* rowOf(run.id);
+      const { client } = yield* keys.usable(alice, credentialId);
+      const frames = yield* Stream.runCollect(
+        client.events(externalId ?? "", Option.none())
+      );
+      expect(
+        Chunk.toArray(frames).some(
+          ({ event }) =>
+            event?._tag === "TextDone" &&
+            event.text.includes("Fix invite links for Ada's crew")
+        )
+      ).toBe(true);
     })
   );
 

@@ -8,7 +8,9 @@ export function PaneSlot({
   children,
   className,
   column = false,
+
   focusId = null,
+  focused = false,
   hidden,
   id,
   min,
@@ -18,7 +20,9 @@ export function PaneSlot({
   readonly children: ReactNode;
   readonly className?: string;
   readonly column?: boolean;
+
   readonly focusId?: string | null;
+  readonly focused?: boolean;
   readonly hidden: boolean;
   readonly id: string;
   readonly min: number;
@@ -35,6 +39,7 @@ export function PaneSlot({
   return (
     <div
       className={cn("flex min-h-0 min-w-0 outline-none", className)}
+      data-focused={focused ? "" : undefined}
       data-pane-card={focusId ?? undefined}
       data-pane-column={column ? id : undefined}
       data-pane-slot={id}

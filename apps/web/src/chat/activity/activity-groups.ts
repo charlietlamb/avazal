@@ -1,8 +1,4 @@
-import type {
-  SidebarPage,
-  SidebarRow,
-  ThreadsPage,
-} from "@avazal/schema/chat/api/read";
+import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import {
   isDirect,
@@ -65,9 +61,15 @@ const needsAttention = (row: SidebarRow, scope: ActivityScope) =>
 const isListed = (row: SidebarRow) =>
   !(row.conversation.archived || (isDirect(row.conversation) && row.closed));
 
-// Each tab is a filter over the same conversation list.
+export type ConversationTab = Exclude<ShownActivityTab, "threads">;
+
+export const isConversationTab = (
+  tab: ShownActivityTab
+): tab is ConversationTab => tab !== "threads";
+
+// Each conversation tab is a filter over the same conversation list.
 const FILTERS: Record<
-  ShownActivityTab,
+  ConversationTab,
   (row: SidebarRow, scope: ActivityScope) => boolean
 > = {
   unread: (row, scope) =>
@@ -78,21 +80,11 @@ const FILTERS: Record<
     !isApp(row, members) &&
     row.unread > 0 &&
     !row.closed,
-  threads: hasNewReplies,
   all: isListed,
 };
 
-export const threadedConversations = (
-  page: ThreadsPage | null | undefined
-): ReadonlySet<ConversationId> =>
-  new Set(
-    (page?.threads ?? [])
-      .filter((thread) => thread.newReplies > 0)
-      .map((thread) => thread.root.conversationId)
-  );
-
 export const tabCount = (
-  tab: ShownActivityTab,
+  tab: ConversationTab,
   rows: readonly SidebarRow[],
   scope: ActivityScope
 ): number | null => {
@@ -109,7 +101,7 @@ const newestFirst = (left: SidebarRow, right: SidebarRow) =>
 
 // A conversation leaves the list as soon as it is read; the pane keeps it open.
 export const activityGroups = (
-  tab: ShownActivityTab,
+  tab: ConversationTab,
   rows: readonly SidebarRow[],
   scope: ActivityScope
 ): readonly ActivityGroup[] => {
@@ -134,7 +126,7 @@ export const shownRows = (
   groups.flatMap((group) => (folded.has(group.kind) ? [] : group.rows));
 
 export const openConversationId = (
-  tab: ShownActivityTab,
+  tab: ConversationTab,
   requested: ConversationId | undefined,
   rows: readonly SidebarRow[],
   scope: ActivityScope
@@ -146,18 +138,17 @@ export const openConversationId = (
 
 export const viewConversationId = (
   view: ChatView,
-  page: Pick<SidebarPage, "members" | "rows"> | null | undefined,
-  threads: ThreadsPage | null | undefined
+  page: Pick<SidebarPage, "members" | "rows" | "threads"> | null | undefined
 ): ConversationId | null => {
   if (view.kind === "conversation") {
     return view.conversationId;
   }
-  if (view.kind !== "activity") {
+  if (view.kind !== "activity" || !isConversationTab(view.tab)) {
     return null;
   }
   return openConversationId(view.tab, view.conversationId, page?.rows ?? [], {
     members: membersById(page?.members ?? []),
-    threaded: threadedConversations(threads),
+    threaded: new Set(page?.threads.conversations),
   });
 };
 

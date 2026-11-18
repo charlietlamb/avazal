@@ -545,6 +545,12 @@ export const messageTypesConversation = (
     appSay(at(57), WORKFLOWS, "Expense request", payloads.inputs),
     appSay(at(56), AUTUMN_BILLING, "Deploy approval", payloads.pending),
     appSay(at(55), AUTUMN_BILLING, "Overage on Acme Corp", payloads.failing),
+    appSay(
+      at(54),
+      app("A0SENTRY", "Sentry", { iconUrl: logo("sentry.svg") }),
+      "[autumn-server] Error",
+      payloads.sentry
+    ),
     say(
       at(50),
       GITHUB,

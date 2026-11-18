@@ -7,6 +7,7 @@ import { useNewRun } from "@/agents/use-new-run";
 import type { RunContext } from "@/agents/use-run-context";
 import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dropzone";
 import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
+import { NewRunCaptain } from "@/components/agents/new-run/new-run-captain";
 import { NewRunImages } from "@/components/agents/new-run/new-run-images";
 import { NewRunMessage } from "@/components/agents/new-run/new-run-message";
 import { ComposerAgentSubmit } from "@/components/chat/composer/agent/composer-agent-submit";
@@ -19,9 +20,8 @@ export function NewRunPrompt({
   readonly context: RunContext | undefined;
   readonly onStarted: (run: RunView) => void;
 }) {
-  const { agent, attach, failure, form, quote, submit, submitting } = useNewRun(
-    { context, onStarted }
-  );
+  const { agent, attach, captains, failure, form, quote, submit, submitting } =
+    useNewRun({ context, onStarted });
   const drop = useComposerDropzone(true, attach, false);
   const filled = useStore(
     form.store,
@@ -77,7 +77,9 @@ export function NewRunPrompt({
           agent={agent}
           onSubmit={submit}
           ready={filled && !submitting}
-        />
+        >
+          <NewRunCaptain agent={agent} captains={captains} form={form} />
+        </ComposerAgentSubmit>
       </div>
       {drop.dragging ? (
         <ComposerDropOverlay label="Images go to the agent with your prompt" />

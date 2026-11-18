@@ -22,6 +22,7 @@ import {
 import { canvasWriteIssue } from "./canvas-profile";
 
 const Content = Schema.Struct({ content: Schema.String });
+export const UNRECOGNIZED_EXPORT = "unrecognized_export";
 interface Fetched {
   readonly heading: string | undefined;
   readonly markdown: string | undefined;
@@ -170,10 +171,20 @@ export const SlackCanvasSourceLive = Layer.effect(
         Effect.flatMap(({ heading, title, markdown }) =>
           heading === title && markdown !== undefined
             ? Effect.succeed({ title, markdown })
-            : new SlackApiError({
-                method: "canvases.getContent",
-                error: "undecodable_response",
-              })
+            : Effect.logWarning("Slack canvas export unrecognized").pipe(
+                Effect.annotateLogs({
+                  reason:
+                    heading === undefined ? "no_envelope" : "heading_differs",
+                  titleLength: title.length,
+                  headingLength: heading?.length,
+                }),
+                Effect.zipRight(
+                  new SlackApiError({
+                    method: "canvases.getContent",
+                    error: UNRECOGNIZED_EXPORT,
+                  })
+                )
+              )
         ),
         Effect.withSpan("SlackCanvasSource.read"),
         Effect.annotateLogs({ canvasId: id })

@@ -92,7 +92,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
           Sync: ({ accountId, historyId }) =>
             mailSync.sync(
               accountId,
-              historyId === undefined ? "sweep" : "push"
+              historyId === undefined ? "sweep" : "push",
+              historyId
             ),
           HydrateMessages: ({ accountId, messageIds }) =>
             mailSync.hydrateMessages(accountId, messageIds),

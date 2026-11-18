@@ -49,7 +49,7 @@ export function ComposerSlot({
   const blocked = blockedBy(conversation, sendingPaused);
   const BlockedNotice = blocked === null ? null : NOTICE[blocked];
   return (
-    <div className={cn("shrink-0", className)}>
+    <div className={cn("shrink-0 pb-3", className)}>
       {BlockedNotice === null ? (
         children
       ) : (

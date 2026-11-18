@@ -31,7 +31,7 @@ describe("chat search", () => {
       conversation: "chcv_design",
       thread: "1792882206.393000",
       tab: "mentions",
-      view: "threads",
+      view: "huddles",
     });
     expect(search).toEqual({ conversation: design, thread: root });
     expect(chatView(search)).toEqual({
@@ -51,10 +51,10 @@ describe("chat search", () => {
   });
 
   test("searchFor clears keys from the previous view", () => {
-    expect(searchFor({ kind: "threads" })).toEqual({
+    expect(searchFor({ kind: "huddles" })).toEqual({
       conversation: undefined,
       thread: undefined,
-      view: "threads",
+      view: "huddles",
       tab: undefined,
     });
   });
@@ -64,11 +64,11 @@ describe("chat search", () => {
       workspace: "chws_real",
       conversation: "chcv_design",
     });
-    expect(patchChatSearch({ kind: "threads" })(search)).toEqual({
+    expect(patchChatSearch({ kind: "huddles" })(search)).toEqual({
       workspace: real,
       conversation: undefined,
       thread: undefined,
-      view: "threads",
+      view: "huddles",
       tab: undefined,
     });
     expect(workspaceSearch(other)(search)).toEqual({

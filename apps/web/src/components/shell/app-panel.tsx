@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
 import {
   PANEL_ALONE,
-  PANEL_FOCUSED,
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
 import { ObjectPane } from "@/objects/object-pane";
@@ -14,7 +13,7 @@ import { PaneHeader } from "@/panes/frame/pane-header";
 import { PaneGrid } from "@/panes/grid/pane-grid";
 import { PaneHeaderContext, usePaneHeaderSlot } from "@/panes/pane-context";
 import { MAIN_PANE } from "@/panes/pane-layout";
-import { useFocusedPane, usePaneLayout } from "@/panes/pane-store";
+import { usePaneLayout } from "@/panes/pane-store";
 import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
 import { useShownBlankTab } from "@/tabs/store/tab-store";
 
@@ -32,7 +31,6 @@ export function AppPanel({
   const { pane } = useSearch({ strict: false });
   const barHidden = useTabBarHidden();
   const split = usePaneLayout().columns.length > 0;
-  const focused = useFocusedPane() === MAIN_PANE;
   const { claimed, header } = usePaneHeaderSlot(MAIN_PANE);
   const content = (
     <SidePane.Layout pane={pane ? <ObjectPane id={pane} key={pane} /> : null}>
@@ -53,14 +51,7 @@ export function AppPanel({
       {bar}
       <PaneGrid
         main={
-          <main
-            className={cn(
-              PANEL_SURFACE,
-              "min-w-0 flex-col",
-              PANEL_ALONE,
-              split && focused && PANEL_FOCUSED
-            )}
-          >
+          <main className={cn(PANEL_SURFACE, "min-w-0 flex-col", PANEL_ALONE)}>
             <PaneHeaderContext value={split ? header : null}>
               {split && !claimed && blank === null ? (
                 <PaneHeader id={MAIN_PANE} />

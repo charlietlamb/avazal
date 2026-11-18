@@ -82,29 +82,30 @@ export const PLACEHOLDER_CONVERSATION: Conversation = {
   latestMessageAt: null,
 };
 
-export const placeholderActivity = (now: Date): ActivityPage => ({
+export const placeholderActivity = (
+  now: Date,
+  count = ACTIVITY_PLACEHOLDERS
+): ActivityPage => ({
   counts: { all: 0, dms: 0, mentions: 0, threads: 0 },
-  items: placeholderMessages(
-    PLACEHOLDER_CONVERSATION,
-    now,
-    ACTIVITY_PLACEHOLDERS
-  ).map((message, index) => ({
-    kind: "mention",
-    at: message.sentAt,
-    message: {
-      ...message,
-      author: {
-        _tag: "App",
-        appId: ExternalId.make(`placeholder-${index}`),
-        name: ACTIVITY_SPEAKERS[index % ACTIVITY_SPEAKERS.length] ?? "",
-        iconUrl: null,
-        iconEmoji: null,
-        memberId: null,
+  items: placeholderMessages(PLACEHOLDER_CONVERSATION, now, count).map(
+    (message, index) => ({
+      kind: "mention",
+      at: message.sentAt,
+      message: {
+        ...message,
+        author: {
+          _tag: "App",
+          appId: ExternalId.make(`placeholder-${index}`),
+          name: ACTIVITY_SPEAKERS[index % ACTIVITY_SPEAKERS.length] ?? "",
+          iconUrl: null,
+          iconEmoji: null,
+          memberId: null,
+        },
       },
-    },
-    actorId: null,
-    emoji: null,
-  })),
+      actorId: null,
+      emoji: null,
+    })
+  ),
   conversations: [PLACEHOLDER_CONVERSATION],
   members: [],
 });

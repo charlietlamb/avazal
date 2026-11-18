@@ -3,7 +3,12 @@ import type {
   ChatBoard,
 } from "@avazal/fixtures/chat-board-builders";
 import { clockOf, plain } from "@avazal/fixtures/chat-board-builders";
-import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat/api/read";
+import {
+  type FollowedThread,
+  NO_SIDEBAR_THREADS,
+  type SidebarThreads,
+  type ThreadsPage,
+} from "@avazal/schema/chat/api/read";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
@@ -154,6 +159,21 @@ const followed = (
   };
 };
 
+export const designSidebarThreads = (
+  page: ThreadsPage | null
+): SidebarThreads => {
+  const replied = (page?.threads ?? []).filter(
+    (thread) => thread.newReplies > 0
+  );
+  return {
+    ...NO_SIDEBAR_THREADS,
+    withReplies: replied.length,
+    conversations: [
+      ...new Set(replied.map((thread) => thread.root.conversationId)),
+    ],
+  };
+};
+
 export const designThreadsPage = (board: ChatBoard, now: Date): ThreadsPage => {
   const entries = new Map(
     board.conversations.map((entry) => [entry.fields.externalId, entry])
@@ -167,6 +187,7 @@ export const designThreadsPage = (board: ChatBoard, now: Date): ThreadsPage => {
   const channels = new Set(SEEDS.map((seed) => seed.channel));
   return {
     threads,
+    hasMore: false,
     conversations: board.conversations
       .filter((entry) => channels.has(entry.fields.externalId))
       .map(fixtureConversation),

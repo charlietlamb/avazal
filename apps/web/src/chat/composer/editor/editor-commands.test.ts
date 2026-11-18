@@ -69,6 +69,20 @@ describe("formatShortcut", () => {
 });
 
 describe("inline code and code languages", () => {
+  test.each([
+    "indent",
+    "outdent",
+  ] as const)("dispatches native list %s", (command) => {
+    const { document, root } = editor("<ul><li>one</li></ul>");
+    const calls: string[] = [];
+    document.execCommand = (name) => {
+      calls.push(name);
+      return true;
+    };
+    runFormat(root, command, formatsAt(root, root.querySelector("li")));
+    expect(calls).toEqual([command]);
+  });
+
   test("wraps the selection in code, and unwraps it again", () => {
     const { document, root } = editor("run bun x now");
     const text = root.firstChild;

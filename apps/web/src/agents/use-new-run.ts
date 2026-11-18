@@ -9,6 +9,7 @@ import { runKeys } from "@/agents/agents-queries";
 import { useAgentPicker } from "@/agents/composer/use-composer-agent";
 import { runImageOf } from "@/agents/run-image";
 import { runPrompt } from "@/agents/run-prompt";
+import { useRunCaptains } from "@/agents/use-run-captains";
 import { type RunContext, useRunContext } from "@/agents/use-run-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -24,6 +25,7 @@ export function useNewRun({
 }) {
   const queryClient = useQueryClient();
   const agent = useAgentPicker({ agentFirst: true, steering: undefined });
+  const captains = useRunCaptains(agent.state.selected);
   const thread = useRunContext(context);
   const mutation = useMutation({
     mutationFn: startRun,
@@ -35,6 +37,7 @@ export function useNewRun({
   });
   const form = useAppForm({
     defaultValues: {
+      captainId: null as string | null,
       images: NO_IMAGES,
       prompt: "",
     },
@@ -47,6 +50,7 @@ export function useNewRun({
       return mutation
         .mutateAsync({
           ...pick,
+          captainId: captains.list.find(({ id }) => id === value.captainId)?.id,
           prompt,
           images: [...value.images, ...thread.images].slice(0, MAX_RUN_IMAGES),
           source: context?.source ?? { _tag: "Direct" },
@@ -69,6 +73,7 @@ export function useNewRun({
   return {
     agent,
     attach,
+    captains,
     failure: mutation.isError ? failureMessage(mutation.error) : null,
     form,
     quote: thread.quote,

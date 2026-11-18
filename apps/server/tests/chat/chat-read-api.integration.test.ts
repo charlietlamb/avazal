@@ -350,6 +350,10 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         );
       expect(yield* tab("all")).toEqual([
         ["reaction", "U0MAYA", "raised_hands"],
+        ["reply", "U0MAYA", null],
+        ["reply", "U0PRIYA", null],
+        ["reply", "U0DANIEL", null],
+        ["reply", "U0MAYA", null],
         ["reply", "U0PRIYA", null],
         ["mention", "U0DANIEL", null],
         ["mention", "U0PRIYA", null],
@@ -371,6 +375,10 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         ["mention", "U0TOM", null],
       ]);
       expect(yield* tab("threads")).toEqual([
+        ["reply", "U0MAYA", null],
+        ["reply", "U0PRIYA", null],
+        ["reply", "U0DANIEL", null],
+        ["reply", "U0MAYA", null],
         ["reply", "U0PRIYA", null],
         ["reply", "U0DANIEL", null],
         ["reply", "U0AUTUMNBILL", null],
@@ -399,9 +407,16 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
           ]
         )
       ).toEqual([
+        ["", 3],
         ["Northwind signed page is live", 3],
         ["Deploy approval: billing-api v2.14 to production", 2],
       ]);
+      expect(threads.body.hasMore).toBe(false);
+      const first = yield* call(
+        `/v1/chat/threads?workspaceId=${workspaceId}&limit=1`
+      );
+      expect(first.body.threads).toHaveLength(1);
+      expect(first.body.hasMore).toBe(true);
       const emoji = yield* call(`/v1/chat/workspaces/${workspaceId}/emoji`);
       expect(emoji.body).toEqual([
         {

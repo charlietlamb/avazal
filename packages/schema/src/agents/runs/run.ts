@@ -54,6 +54,7 @@ export const MAX_RUN_IMAGES = 5;
 
 export const RunDraft = Schema.Struct({
   ...AgentPick.fields,
+  captainId: Schema.optional(Schema.String),
   prompt: Text,
   title: Schema.optional(Schema.Trim.pipe(Schema.maxLength(120))),
   images: Schema.optional(

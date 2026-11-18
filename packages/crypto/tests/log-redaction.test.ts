@@ -39,6 +39,9 @@ describe("redactAttribute", () => {
       "[redacted]"
     );
     expect(redactAttribute("url.query", "q=canary")).toBe("[redacted]");
+    expect(
+      redactAttribute("http.request.header.x-forwarded-for", "203.0.113.9")
+    ).toBe("[redacted]");
     expect(redactAttribute("accountId", "a_1")).toBe("a_1");
   });
 

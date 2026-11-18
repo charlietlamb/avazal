@@ -320,3 +320,49 @@ test("a long plan title wraps inside its disclosure, clear of the header", async
     title.y + title.height
   );
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`a Sentry issue alert renders as one issue card (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await openScene(page);
+    const row = await reveal(page, "Bug spreading alert");
+    const card = row.locator("[data-issue]");
+    await expect(card).toBeVisible();
+    await expect(
+      card.getByRole("link", { name: "Error", exact: true })
+    ).toHaveAttribute("href", "https://useautumn.sentry.io/issues/6941022/");
+    for (const text of [
+      "generateV1Error(stripe.esm:Error)",
+      "Spreading",
+      "In order to use Checkout",
+      "Events",
+      "633",
+      "Users",
+      "67",
+      "Ongoing",
+      "First seen",
+      "Oct 1",
+      "org_slug",
+      "gradpanda",
+      "POST /v1/billing.attach",
+      "AUTUMN-SERVER-H0",
+    ]) {
+      await expect(card).toContainText(text);
+    }
+    await expect(
+      card.locator('a[href="https://dashboard.stripe.com/account"]')
+    ).toBeVisible();
+    await expect(
+      card.getByRole("button", { name: "Fix with Seer" })
+    ).toBeVisible();
+    await expect(card.getByRole("button", { name: "Resolve" })).toBeVisible();
+    await expect(card.getByText("Select assignee")).toBeVisible();
+    await expect(row.getByText(FALLBACK)).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await row.screenshot({
+      path: test.info().outputPath(`sentry-issue-${colorScheme}.png`),
+    });
+  });
+}

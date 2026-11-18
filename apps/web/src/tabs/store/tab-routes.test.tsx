@@ -58,7 +58,7 @@ const STARTS = [
   "/dev/mail?tab=needs-reply",
   "/chat",
   "/chat?conversation=chcv_other&workspace=chws_acme&thread=1.2",
-  "/dev/chat?view=threads",
+  "/dev/chat?tab=threads",
   "/files?document=doc_other",
   "/calendar",
 ];

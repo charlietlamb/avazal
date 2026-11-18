@@ -12,7 +12,7 @@ import {
   Workspace,
 } from "../chat";
 import { FeaturedWorkflowList } from "../featured-workflows";
-import { ExternalId } from "../ids";
+import { ConversationId, ExternalId } from "../ids";
 import { ChatMessage } from "../messages/message";
 import { DEFAULT_SECTIONS, SidebarSection } from "../sidebar/sections";
 import { SlackSidebarPrefs } from "../sidebar/slack-sidebar";
@@ -43,10 +43,21 @@ export type SidebarScope = typeof SidebarScope.Type;
 export const SidebarThreads = Schema.Struct({
   mentions: Schema.NonNegativeInt,
   unread: Schema.NonNegativeInt,
+  withReplies: Schema.optionalWith(Schema.NonNegativeInt, {
+    default: () => 0,
+  }),
+  conversations: Schema.optionalWith(Schema.Array(ConversationId), {
+    default: () => [],
+  }),
 });
 export type SidebarThreads = typeof SidebarThreads.Type;
 
-export const NO_SIDEBAR_THREADS: SidebarThreads = { mentions: 0, unread: 0 };
+export const NO_SIDEBAR_THREADS: SidebarThreads = {
+  mentions: 0,
+  unread: 0,
+  withReplies: 0,
+  conversations: [],
+};
 
 export const SidebarPage = Schema.Struct({
   workspace: Workspace,
@@ -143,9 +154,20 @@ export const FollowedThread = Schema.Struct({
 });
 export type FollowedThread = typeof FollowedThread.Type;
 
+export const THREADS_PAGE = 30;
+
+export const ThreadsQuery = Schema.Struct({
+  ...WorkspaceQuery.fields,
+  limit: Schema.optionalWith(
+    Schema.NumberFromString.pipe(Schema.int(), Schema.between(1, 500)),
+    { default: () => THREADS_PAGE }
+  ),
+});
+
 export const ThreadsPage = Schema.Struct({
   threads: Schema.Array(FollowedThread),
   conversations: Schema.Array(Conversation),
+  hasMore: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 });
 export type ThreadsPage = typeof ThreadsPage.Type;
 
@@ -240,7 +262,7 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
   )
   .add(
     HttpApiEndpoint.get("threads", "/v1/chat/threads")
-      .setUrlParams(WorkspaceQuery)
+      .setUrlParams(ThreadsQuery)
       .addSuccess(ThreadsPage)
       .addError(HttpApiError.NotFound)
   )
