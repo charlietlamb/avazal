@@ -476,12 +476,65 @@ export const typeBlocks = (logo: LogoUrl) =>
       },
     ],
     sentry: SENTRY_ISSUE_BLOCKS,
+    sazabi: SAZABI_ISSUE_BLOCKS,
   }) as const;
+
+const SAZABI_ISSUE_BLOCKS = [
+  {
+    type: "section",
+    text: mrkdwn(
+      "*Reopened: server billing.attach: attach fails because the plan's Stripe product is inactive*"
+    ),
+  },
+  {
+    type: "section",
+    fields: [
+      mrkdwn("*Severity*\nMedium"),
+      mrkdwn("*Type*\nReliability"),
+      mrkdwn("*Status*\nOpen"),
+      mrkdwn("*Component*\nserver"),
+    ],
+  },
+  {
+    type: "context",
+    elements: [mrkdwn("Reopened by Sazabi after it was resolved")],
+  },
+  {
+    type: "section",
+    text: mrkdwn(
+      "One live-org customer hit 17 failed billing.attach calls on 5 November. The product's likely archived in their Stripe account; reactivating it should unblock attaches."
+    ),
+  },
+  {
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: plain("View in Sazabi"),
+        action_id: "view",
+        url: "https://sazabi.com/issues/123",
+        style: "primary",
+      },
+      { type: "button", text: plain("Copy Prompt"), action_id: "copy_prompt" },
+      { type: "button", text: plain("Mute"), action_id: "mute" },
+      {
+        type: "button",
+        text: plain("Resolve"),
+        action_id: "resolve",
+        style: "danger",
+      },
+    ],
+  },
+  {
+    type: "context",
+    elements: [mrkdwn("*Organization:* Autumn  |  *Project:* Autumn")],
+  },
+];
 
 const SENTRY = "https://useautumn.sentry.io";
 const SENTRY_BLOCK_ID = '{"issue":6941022,"rule":182}';
 
-export const SENTRY_ISSUE_BLOCKS = [
+const SENTRY_ISSUE_BLOCKS = [
   {
     type: "section",
     text: mrkdwn(`:red_circle: <${SENTRY}/issues/6941022/|*Error*>`),

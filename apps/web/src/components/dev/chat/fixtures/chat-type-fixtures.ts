@@ -551,6 +551,12 @@ export const messageTypesConversation = (
       "[autumn-server] Error",
       payloads.sentry
     ),
+    appSay(
+      at(53),
+      app("A0SAZABI", "Sazabi", { iconUrl: logo("sazabi.png") }),
+      "Reopened: server billing.attach",
+      payloads.sazabi
+    ),
     say(
       at(50),
       GITHUB,

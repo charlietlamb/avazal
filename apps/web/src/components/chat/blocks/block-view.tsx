@@ -6,7 +6,6 @@ import type {
 } from "@/components/chat/blocks/block-props";
 import { ChartBlock } from "@/components/chat/blocks/charts/chart-block";
 import { DataTableBlock } from "@/components/chat/blocks/data-table/data-table-block";
-import { IssueBlock } from "@/components/chat/blocks/issue/issue-block";
 import { ActionsBlock } from "@/components/chat/blocks/layout/actions-block";
 import { CardBlock } from "@/components/chat/blocks/layout/card-block";
 import { CarouselBlock } from "@/components/chat/blocks/layout/carousel-block";
@@ -43,7 +42,6 @@ const BLOCK: { readonly [K in BlockKind]: ComponentType<BlockProps<K>> } = {
   heading: HeadingBlock,
   image: ImageBlock,
   input: InputBlock,
-  issue: IssueBlock,
   rich: AppRichBlock,
   text: TextBlock,
   unknown: UnknownBlock,

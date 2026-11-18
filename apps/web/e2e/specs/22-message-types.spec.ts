@@ -321,48 +321,49 @@ test("a long plan title wraps inside its disclosure, clear of the header", async
   );
 });
 
+const ALERTS = [
+  {
+    app: "sentry",
+    anchor: "AUTUMN-SERVER-H0",
+    texts: ["generateV1Error(stripe.esm:Error)", "Events: 633", "Resolve"],
+  },
+  {
+    app: "sazabi",
+    anchor: "Reopened: server billing.attach: attach fails",
+    texts: ["Severity", "Medium", "Component", "Copy Prompt"],
+  },
+] as const;
+
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`a Sentry issue alert renders as one issue card (${colorScheme})`, async ({
+  test(`every app alert with fields or buttons renders in the same card (${colorScheme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
     await openScene(page);
-    const row = await reveal(page, "Bug spreading alert");
-    const card = row.locator("[data-issue]");
-    await expect(card).toBeVisible();
-    await expect(
-      card.getByRole("link", { name: "Error", exact: true })
-    ).toHaveAttribute("href", "https://useautumn.sentry.io/issues/6941022/");
-    for (const text of [
-      "generateV1Error(stripe.esm:Error)",
-      "Spreading",
-      "In order to use Checkout",
-      "Events",
-      "633",
-      "Users",
-      "67",
-      "Ongoing",
-      "First seen",
-      "Oct 1",
-      "org_slug",
-      "gradpanda",
-      "POST /v1/billing.attach",
-      "AUTUMN-SERVER-H0",
-    ]) {
-      await expect(card).toContainText(text);
+    const looks: string[] = [];
+    for (const alert of ALERTS) {
+      const row = await reveal(page, alert.anchor);
+      const card = row.locator("[data-app-card]");
+      await expect(card).toHaveCount(1);
+      for (const text of alert.texts) {
+        await expect(card).toContainText(text);
+      }
+      await expect(row.getByText(FALLBACK)).toHaveCount(0);
+      looks.push(
+        await card.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return [
+            style.backgroundColor,
+            style.borderRadius,
+            style.boxShadow,
+          ].join("|");
+        })
+      );
+      await page.mouse.move(0, 0);
+      await row.screenshot({
+        path: test.info().outputPath(`${alert.app}-${colorScheme}.png`),
+      });
     }
-    await expect(
-      card.locator('a[href="https://dashboard.stripe.com/account"]')
-    ).toBeVisible();
-    await expect(
-      card.getByRole("button", { name: "Fix with Seer" })
-    ).toBeVisible();
-    await expect(card.getByRole("button", { name: "Resolve" })).toBeVisible();
-    await expect(card.getByText("Select assignee")).toBeVisible();
-    await expect(row.getByText(FALLBACK)).toHaveCount(0);
-    await page.mouse.move(0, 0);
-    await row.screenshot({
-      path: test.info().outputPath(`sentry-issue-${colorScheme}.png`),
-    });
+    expect(new Set(looks).size).toBe(1);
   });
 }
