@@ -81,7 +81,7 @@ const tagsFor = (jobs: readonly ChatJob[], workspaceId: string) =>
 
 it.live(harness(true), 60_000)("chat sync reliability", (it) => {
   it.effect(
-    "a delivery whose enqueue fails is released so the provider retry lands",
+    "a delivery that can neither apply nor enqueue is released so the provider retry lands",
     () =>
       Effect.gen(function* () {
         const linked = yield* connect("reliability_release", alice);
@@ -89,14 +89,25 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
         const workspaceId = yield* workspaceIdOf(linked.organizationId);
         const fake = yield* SlackFake;
         const ingest = yield* ChatIngest;
+        const channel = yield* fake.addConversation({
+          id: "C0RELEASED",
+          kind: "public_channel",
+          name: "released",
+          members: [alice, bob],
+        });
         yield* fake.setAutoEvents(false);
         const posted = yield* fake.post({
-          channel: general,
+          channel,
           user: bob,
           text: "survives a queue outage",
         });
         const now = yield* Clock.currentTimeMillis;
 
+        yield* Effect.forEach(
+          [1, 2, 3, 4],
+          () => fake.failNext("conversations.info", 503),
+          { discard: true }
+        );
         yield* breakEnqueue(true);
         const failed = yield* ingest
           .receive(SLACK_PROVIDER_ID, signed(posted.envelope, now), {
@@ -115,22 +126,22 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
         );
 
         expect(failed._tag).toBe("Transient");
-        expect(retried.enqueued).toBe(1);
-        expect(again.enqueued).toBe(0);
+        expect(retried.applied + retried.enqueued).toBeGreaterThanOrEqual(1);
+        expect(again).toMatchObject({ applied: 0, enqueued: 0 });
         yield* drainJobs();
         const db = yield* Database;
-        const conversation = yield* Effect.promise(() =>
+        const stored = yield* Effect.promise(() =>
           db
-            .select({ id: chatConversation.id })
-            .from(chatConversation)
+            .select({ id: chatMessage.externalId })
+            .from(chatMessage)
             .where(
               and(
-                eq(chatConversation.workspaceId, workspaceId),
-                eq(chatConversation.externalId, general)
+                eq(chatMessage.workspaceId, workspaceId),
+                eq(chatMessage.externalId, posted.ts)
               )
             )
         );
-        expect(conversation.length).toBe(1);
+        expect(stored).toEqual([{ id: posted.ts }]);
       })
   );
 
@@ -240,6 +251,12 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
           text: "arrives while Slack is down",
         });
         yield* fake.setAutoEvents(true);
+        const slackDown = Effect.forEach(
+          [1, 2, 3, 4],
+          () => fake.failNext("conversations.info", 503),
+          { discard: true }
+        );
+        yield* slackDown;
         yield* (yield* ChatIngest).receive(
           SLACK_PROVIDER_ID,
           signed(posted.envelope, yield* Clock.currentTimeMillis),
@@ -251,11 +268,7 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
         if (ingest === undefined) {
           return yield* Effect.dieMessage("ingest not queued");
         }
-        yield* Effect.forEach(
-          [1, 2, 3, 4],
-          () => fake.failNext("conversations.info", 503),
-          { discard: true }
-        );
+        yield* slackDown;
         const db = yield* Database;
         const stored = Effect.promise(() =>
           db

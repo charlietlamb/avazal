@@ -1,7 +1,8 @@
+import type { MessagePage } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatChangedFrame } from "@avazal/schema/chat/live-events";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { Option } from "effect";
-import { fetchChatEvents } from "@/chat/api/chat-api";
 import {
   parseAgentStatusEvent,
   parseCanvasEvent,
@@ -10,7 +11,9 @@ import {
   parseTypingEvent,
   staleKeys,
 } from "@/chat/data/chat-feed";
+import { chatKeys } from "@/chat/data/chat-keys";
 import { refreshChat, refreshWorkspace } from "@/chat/data/chat-queries";
+import { withArrived } from "@/chat/messages/message-window";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
 import { documentKeys } from "@/documents/api/documents-queries";
 import { canvasActivity } from "@/documents/canvas/canvas-activity";
@@ -18,8 +21,6 @@ import {
   connectEventStream,
   type EventStreamSource,
 } from "@/lib/network/event-stream";
-
-const FIRST_LOOKBACK = 100;
 
 interface ChatEventsOptions {
   readonly create: () => EventStreamSource;
@@ -32,15 +33,17 @@ export const connectChatEvents = ({
   queryClient,
   workspaceId,
 }: ChatEventsOptions) => {
-  let cursor: number | null = null;
   let connected = false;
   const invalidate = (queryKey: QueryKey) =>
     queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
 
-  const catchUp = async (seq: number) => {
-    const after = cursor ?? Math.max(0, seq - FIRST_LOOKBACK);
-    cursor = Math.max(after, seq);
-    const { events } = await fetchChatEvents(workspaceId, after);
+  const apply = ({ arrived, events }: ChatChangedFrame) => {
+    for (const delivered of arrived) {
+      queryClient.setQueriesData<MessagePage>(
+        { queryKey: chatKeys.messages(workspaceId, delivered.conversationId) },
+        (page) => page && withArrived(page, delivered)
+      );
+    }
     for (const queryKey of staleKeys(workspaceId, events)) {
       invalidate(queryKey);
     }
@@ -63,18 +66,13 @@ export const connectChatEvents = ({
           invalidate(documentKeys.all);
         }),
       resync: () => {
-        cursor = null;
         realtimeStore.agentsLost();
         refreshChat(queryClient).catch(() => undefined);
       },
     },
     onMessage: (data) =>
       Option.map(parseHint(data), (hint) =>
-        hint.workspaceId === workspaceId
-          ? catchUp(hint.seq).catch(() =>
-              refreshWorkspace(queryClient, workspaceId)
-            )
-          : undefined
+        hint.workspaceId === workspaceId ? apply(hint) : undefined
       ),
     onOpen: () => {
       if (connected) {

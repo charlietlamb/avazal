@@ -90,13 +90,25 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
           { workspaceId: f.workspaceId, deliveryId },
           JSON.stringify(envelope)
         );
-        yield* (yield* ChatSync)
+        const sync = yield* ChatSync;
+        yield* sync.handle({
+          _tag: "ChatIngest",
+          workspaceId: f.workspaceId,
+          provider: "slack",
+          deliveryId,
+          sealedPayload,
+        });
+        yield* sync
           .handle({
-            _tag: "ChatIngest",
+            _tag: "ChatFollowUps",
             workspaceId: f.workspaceId,
-            provider: "slack",
-            deliveryId,
-            sealedPayload,
+            followUps: [
+              {
+                _tag: "FetchFile",
+                fileId: ExternalId.make(f.fileId),
+                editorId: ExternalId.make("U0CBEDITOR"),
+              },
+            ],
           })
           .pipe(Effect.provide(CanvasChangesLive));
         expect((yield* f.read()).markdown).toBe("Edited in Slack");

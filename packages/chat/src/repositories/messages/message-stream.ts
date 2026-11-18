@@ -1,6 +1,17 @@
 import { chatMessage } from "@avazal/db/schema";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { and, asc, desc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
 import type { MessageRow } from "../db/rows";
@@ -170,6 +181,23 @@ export const threadRows = async (
         eq(chatMessage.conversationId, conversationId),
         eq(chatMessage.threadRootId, rootId),
         ne(chatMessage.externalId, rootId)
+      )
+    )
+    .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId));
+
+export const arrivedRows = (
+  db: Db,
+  conversationId: string,
+  messageIds: readonly string[]
+) =>
+  db
+    .select()
+    .from(chatMessage)
+    .where(
+      and(
+        eq(chatMessage.conversationId, conversationId),
+        inArray(chatMessage.externalId, [...messageIds]),
+        inStream
       )
     )
     .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId));

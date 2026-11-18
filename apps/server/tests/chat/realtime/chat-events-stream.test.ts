@@ -6,20 +6,32 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { Chunk, Effect, Fiber, Stream, TestClock } from "effect";
-import { chatEventStream } from "../../../src/routes/chat/events";
+import { Chunk, Effect, Fiber, Option, Stream, TestClock } from "effect";
+import {
+  type ChangedFrames,
+  chatEventStream,
+} from "../../../src/routes/chat/events";
 
 const mine = ChatWorkspaceId.make("chws_mine");
 const theirs = ChatWorkspaceId.make("chws_theirs");
+const empty = ChatWorkspaceId.make("chws_empty");
+
+const changed: ChangedFrames = ({ workspaceId, seq }) =>
+  Effect.succeed(
+    workspaceId === empty
+      ? Option.none()
+      : Option.some({ workspaceId, seq, events: [], arrived: [] })
+  );
 
 it.effect(
-  "the chat stream coalesces per workspace, drops hidden workspaces and names resync",
+  "the chat stream coalesces per workspace, drops hidden or empty workspaces and names resync",
   () =>
     Effect.gen(function* () {
       const signals: readonly ChatHintSignal[] = [
         { _tag: "Changed", workspaceId: mine, seq: 3 },
         { _tag: "Changed", workspaceId: theirs, seq: 9 },
         { _tag: "Changed", workspaceId: mine, seq: 4 },
+        { _tag: "Changed", workspaceId: empty, seq: 5 },
         { _tag: "Resync" },
       ];
       const output = yield* Effect.fork(
@@ -28,9 +40,10 @@ it.effect(
             Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
             (signal) =>
               Effect.succeed(
-                signal._tag !== "Changed" || signal.workspaceId === mine
+                signal._tag !== "Changed" || signal.workspaceId !== theirs
               ),
-            Effect.succeed(true)
+            Effect.succeed(true),
+            changed
           ).pipe(Stream.take(4))
         )
       );
@@ -39,9 +52,9 @@ it.effect(
 
       expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
         ": connected\nretry: 3000\n\n",
-        ": ping\n\n",
-        'data: {"workspaceId":"chws_mine","seq":4}\n\n',
+        'data: {"workspaceId":"chws_mine","seq":4,"events":[],"arrived":[]}\n\n',
         "event: resync\ndata: {}\n\n",
+        ": ping\n\n",
       ]);
     })
 );
@@ -82,20 +95,21 @@ it.effect(
           chatEventStream(
             Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
             () => Effect.succeed(true),
-            Effect.succeed(true)
+            Effect.succeed(true),
+            changed
           ).pipe(Stream.take(5))
         )
       );
 
       yield* TestClock.adjust("1 second");
 
-      expect(Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(2)).toEqual(
-        [
-          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0MAYA"}\n\n',
-          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0JIM"}\n\n',
-          'event: presence\ndata: {"workspaceId":"chws_mine","presences":[{"memberId":"U0MAYA","state":"active","source":"avazal","inCall":false,"dndUntil":null,"checkedAt":"2026-10-25T12:00:00.000Z"}]}\n\n',
-        ]
-      );
+      expect(
+        Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(1, 4)
+      ).toEqual([
+        'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0MAYA"}\n\n',
+        'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0JIM"}\n\n',
+        'event: presence\ndata: {"workspaceId":"chws_mine","presences":[{"memberId":"U0MAYA","state":"active","source":"avazal","inCall":false,"dndUntil":null,"checkedAt":"2026-10-25T12:00:00.000Z"}]}\n\n',
+      ]);
     })
 );
 
@@ -128,19 +142,20 @@ it.effect(
           chatEventStream(
             Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
             () => Effect.succeed(true),
-            Effect.succeed(true)
+            Effect.succeed(true),
+            changed
           ).pipe(Stream.take(5))
         )
       );
 
       yield* TestClock.adjust("1 second");
 
-      expect(Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(2)).toEqual(
-        [
-          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":"1700000000.000100","memberId":"U0MAYA"}\n\n',
-          'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0SPEC","memberId":"U0MAYA"}\n\n',
-          'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0PLAN","memberId":null}\n\n',
-        ]
-      );
+      expect(
+        Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(1, 4)
+      ).toEqual([
+        'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":"1700000000.000100","memberId":"U0MAYA"}\n\n',
+        'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0SPEC","memberId":"U0MAYA"}\n\n',
+        'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0PLAN","memberId":null}\n\n',
+      ]);
     })
 );
