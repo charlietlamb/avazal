@@ -56,7 +56,14 @@ export function OutboxMessage({
               <Message.Time />
             </Message.Header>
           )}
-          <div className="flex flex-col opacity-55 [&>*+*]:mt-1">
+          <div
+            className={cn(
+              "flex flex-col [&>*+*]:mt-1",
+              entry.status._tag === "Sending"
+                ? "animate-send-stalled"
+                : "opacity-55"
+            )}
+          >
             <Message.Body tone={inset === "reply" ? "quiet" : "default"} />
           </div>
           {entry.run === undefined ? null : (

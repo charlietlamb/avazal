@@ -211,6 +211,20 @@
   }
 }
 
+@keyframes send-stalled {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@utility animate-send-stalled {
+  animation: send-stalled 200ms ease-out 1s forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 1ms;
+  }
+}
+
 @keyframes typing-dot {
   0%,
   60%,
