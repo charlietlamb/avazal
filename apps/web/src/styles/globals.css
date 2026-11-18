@@ -371,7 +371,6 @@ html[data-pane-dragging] * {
 }
 
 [data-desktop] [data-pane-corner] {
-  --corner: 10px;
   --corner-edge: var(--color-border);
   position: relative;
 
@@ -388,17 +387,15 @@ html[data-pane-dragging] * {
     right: 0;
     bottom: 0;
     z-index: 20;
-    width: var(--corner);
-    height: var(--corner);
+    width: 10px;
+    height: 10px;
     pointer-events: none;
     content: "";
-    background: radial-gradient(
-      circle at 0 0,
-      transparent calc(var(--corner) - 1.5px),
-      var(--corner-edge) calc(var(--corner) - 1px),
-      var(--corner-edge) calc(var(--corner) - 0.5px),
-      var(--color-sidebar) var(--corner)
-    );
+    border: solid var(--corner-edge);
+    border-width: 0 0.5px 0.5px 0;
+    border-bottom-right-radius: 10px;
+    box-shadow: 0 0 0 10px var(--color-sidebar);
+    clip-path: inset(0);
   }
 }
 
