@@ -42,14 +42,14 @@ const withCounts = (
   return { ...row, ...counts };
 };
 
-const inboxWithNeedsReply = (needsReply: number): InboxPage => {
+const inboxWithUnread = (unread: number): InboxPage => {
   const inbox = fixtureInbox("default", { tab: "needs_reply" }, NO_EDITS);
   if (inbox.status !== "ready") {
     throw new Error("the default fixture is ready");
   }
   return {
     ...inbox.page,
-    counts: { ...inbox.page.counts, needs_reply: needsReply },
+    unreadCounts: { needs_reply: 1, updates: unread - 1, other: 0 },
   };
 };
 
@@ -59,7 +59,7 @@ const seeded = () => {
   const client = new QueryClient();
   client.setQueryData(
     inboxQuery({ tab: "needs_reply" }).queryKey,
-    inboxWithNeedsReply(4)
+    inboxWithUnread(4)
   );
   client.setQueryData(sidebarQuery(workspaceId).queryKey, {
     ...sidebar,
@@ -73,7 +73,7 @@ const seeded = () => {
   return client;
 };
 
-test("the badge sums mail needing a reply with Slack's highlights: mentions, unread DMs and threads", () => {
+test("the badge sums unread mail with Slack's highlights: mentions, unread DMs and threads", () => {
   const parts = readBadgeParts(seeded(), NO_BADGE_PARTS);
   expect(parts).toEqual({ mail: 4, chat: 17 });
   expect(badgeTotal(parts)).toBe(21);
@@ -85,7 +85,7 @@ test("a surface whose queries left the cache keeps its last count", () => {
   client.removeQueries({ queryKey: sidebarQuery(workspaceId).queryKey });
   client.setQueryData(
     inboxQuery({ tab: "needs_reply" }).queryKey,
-    inboxWithNeedsReply(1)
+    inboxWithUnread(1)
   );
   expect(readBadgeParts(client, known)).toEqual({ mail: 1, chat: 17 });
 });
