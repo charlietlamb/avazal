@@ -177,6 +177,7 @@ it.live(Live)("chat seed", (it) => {
           thread.replies.length,
         ])
       ).toEqual([
+        ["", 3],
         ["Northwind signed page is live", 3],
         ["Deploy approval: billing-api v2.14 to production", 2],
       ]);

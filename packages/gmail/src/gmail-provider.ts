@@ -22,7 +22,7 @@ import {
   receivedFiles,
 } from "./messages/attachments";
 import { missingInlineImages, toBody } from "./messages/body";
-import { emptyChangeSet, foldHistory } from "./messages/history";
+import { foldHistory } from "./messages/history";
 import { folderLabel, OP_LABELS, toProviderMessage } from "./messages/messages";
 import { verifiedAliases } from "./messages/send-as";
 import { rawMessage, sendRequest } from "./messages/send-request";
@@ -56,6 +56,7 @@ const METADATA_QUERY = [
 ].join("&");
 const BATCH_BOUNDARY = "avazal_batch";
 const MODIFY_BATCH_SIZE = 1000;
+const HISTORY_PAGE_SIZE = 500;
 const ATTACHMENT_CONCURRENCY = 4;
 
 const notFoundAsTransient =
@@ -220,6 +221,7 @@ export const makeGmailProvider = Effect.gen(function* () {
         HttpClientRequest.get(`${api}/history`).pipe(
           HttpClientRequest.setUrlParams({
             startHistoryId: startHistoryId.toString(),
+            maxResults: String(HISTORY_PAGE_SIZE),
             ...(pageToken ? { pageToken } : {}),
           })
         ),
@@ -231,13 +233,11 @@ export const makeGmailProvider = Effect.gen(function* () {
     const pullChanges = (cursor: SyncCursor, pageToken?: string) =>
       historyPage(cursor.historyId, pageToken).pipe(
         Effect.map((page) => {
-          const changes = foldHistory(emptyChangeSet(), page.history);
           const reached = page.nextPageToken
             ? page.history.at(-1)?.id
             : page.historyId;
           return {
-            upserted: [...changes.upserted],
-            deleted: [...changes.deleted],
+            ...foldHistory(page.history),
             cursor: reached === undefined ? cursor : gmailCursor(reached),
             next: page.nextPageToken,
           };

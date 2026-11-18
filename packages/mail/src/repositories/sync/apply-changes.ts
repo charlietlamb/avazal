@@ -14,7 +14,7 @@ import { refreshThreads } from "../messages/thread-summaries";
 import { appendEvents, lockAccount, type Sealing, type Tx } from "./events";
 import { withLocalIntent } from "./pending-changes";
 import { encodeCursor, laterCursor } from "./sync-state";
-import { upsertMessages } from "./upsert-messages";
+import { relabelMessages, upsertMessages } from "./upsert-messages";
 
 const CHUNK = 500;
 
@@ -116,6 +116,15 @@ export const makeApplyChanges = Effect.gen(function* () {
             ))
           );
         }
+        upserted.push(
+          ...(await relabelMessages(
+            tx,
+            sealing,
+            account,
+            batch.relabeled ?? [],
+            now
+          ))
+        );
         const deleted = await deleteMessages(
           tx,
           account.accountId,
