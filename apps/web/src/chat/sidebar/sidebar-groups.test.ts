@@ -230,15 +230,19 @@ describe("sidebarGroups with imported sections", () => {
     ]);
   });
 
-  test("shared conversations land in External when that section exists", () => {
+  test("shared channels land in External and shared DMs stay in Direct messages", () => {
     const groups = sidebarGroups(
       [section("slack_connect"), ...DEFAULT_SECTIONS],
-      [row("general"), row("acme", { shared: "external" })]
+      [
+        row("general"),
+        row("acme", { shared: "external" }),
+        row("dominik", { kind: "dm", shared: "external" }),
+      ]
     );
     expect(layout(groups)).toEqual([
       ["External", ["acme"]],
       ["Channels", ["general"]],
-      ["Direct messages", []],
+      ["Direct messages", ["dominik"]],
     ]);
   });
 
