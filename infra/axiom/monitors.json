@@ -35,9 +35,9 @@
   },
   {
     "name": "avazal · slow API",
-    "description": "p95 latency of non-streaming requests above 2 seconds for 15 minutes.",
+    "description": "p95 latency of non-streaming requests above 2 seconds in most minutes of the last 15, so a one-minute reload burst after a deploy does not alert.",
     "type": "Threshold",
-    "aplQuery": "['avazal-prod-traces'] | where name startswith 'http.server' and not(['attributes.http.route'] endswith '/events') | summarize p95 = percentile(duration / 1ms, 95)",
+    "aplQuery": "['avazal-prod-traces'] | where name startswith 'http.server' and not(['attributes.http.route'] endswith '/events') | summarize p95 = percentile(duration / 1ms, 95) by bin(_time, 1m) | summarize p95 = percentile(p95, 50)",
     "columnName": "p95",
     "operator": "Above",
     "threshold": 2000,
