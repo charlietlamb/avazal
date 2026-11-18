@@ -1,4 +1,5 @@
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import type { StatusTone } from "@avazal/ui/lib/styles/buttons/badge-styles";
 import type { Chart } from "./slack/slack-chart";
 
 export type ButtonTone = "primary" | "danger" | "default";
@@ -150,6 +151,26 @@ export interface AppCard {
   readonly subtitle: RichText;
   readonly title: RichText;
 }
+export interface AppIssue {
+  readonly alert: string | null;
+  readonly controls: readonly AppControl[];
+  readonly culprit: string | null;
+  readonly fields: readonly AppField[];
+  readonly kind: "issue";
+  readonly message: RichText | null;
+  readonly note: {
+    readonly label: string;
+    readonly detail: string | null;
+  } | null;
+  readonly project: {
+    readonly name: string;
+    readonly url: string | null;
+  } | null;
+  readonly shortId: string | null;
+  readonly title: string;
+  readonly tone: StatusTone;
+  readonly url: string | null;
+}
 export interface DataCell {
   readonly control: AppControl | null;
   readonly sort: string | number;
@@ -168,6 +189,7 @@ export type AppBlock = AppBlockContent & { readonly sourceId?: string };
 
 type AppBlockContent =
   | AppCard
+  | AppIssue
   | { readonly kind: "carousel"; readonly cards: readonly AppCard[] }
   | { readonly kind: "chart"; readonly title: string; readonly chart: AppChart }
   | { readonly kind: "data_table"; readonly table: AppDataTable }
