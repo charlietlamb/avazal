@@ -1,8 +1,9 @@
 import type { RefObject } from "react";
-import { plainObjectText, useObjectPicker } from "@/objects/object-picker";
-
-const caretText = (textarea: HTMLTextAreaElement) =>
-  textarea.value.slice(0, textarea.selectionStart);
+import {
+  caretText,
+  plainObjectText,
+  useObjectPicker,
+} from "@/objects/object-picker";
 
 export function ComposeBody({
   bodyRef,
