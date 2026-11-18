@@ -278,12 +278,13 @@ const capyClient = (
     return pages
       .flatMap(({ items }) => items)
       .filter((thread) => thread.authorId === authorId && !thread.archived)
-      .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .slice(0, RECENT)
       .map((thread) => ({
         id: thread.id,
         url: null,
         title: thread.title ?? "Capy thread",
+        activeAt: thread.updatedAt,
       }));
   });
 
