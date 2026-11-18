@@ -1,5 +1,9 @@
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
-import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
+import type {
+  Captain,
+  HarnessId,
+  Target,
+} from "@avazal/schema/agents/runs/harness";
 import type { RunImage } from "@avazal/schema/agents/runs/image";
 import type { FollowUp } from "@avazal/schema/agents/runs/run";
 import type { HttpClient } from "@effect/platform";
@@ -17,6 +21,7 @@ export interface Requester {
 }
 
 export interface StartInput {
+  readonly captainId: string | null;
   readonly images: readonly RunImage[];
   readonly prompt: string;
   readonly requester: Requester;
@@ -44,6 +49,9 @@ export interface Framed {
 
 export interface HarnessClient {
   readonly cancel: (externalId: string) => Effect.Effect<void, HarnessError>;
+  readonly captains?: (
+    targetId: string
+  ) => Effect.Effect<readonly Captain[], HarnessError>;
   readonly events: (
     externalId: string,
     cursor: Option.Option<string>
