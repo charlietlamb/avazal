@@ -285,7 +285,7 @@ Below `sm` the action and status lanes drop their fixed widths and wrap under th
 
 ### Pills
 
-`packages/ui/src/components/pill/pill.tsx` exports `Pill` with `Pill.Icon` (`render` the glyph, `icon` tone), `Pill.Label` (truncating) and `Pill.Detail` (13 / 18 `ink-subtle`, no wrap); `pillClass(look, className)` in `lib/pill.ts` styles menu and popover triggers that cannot take `render`.
+`packages/ui/src/components/pill/pill.tsx` exports `Pill` with `Pill.Icon` (`render` the glyph, `icon` tone), `Pill.Label` (truncating) and `Pill.Detail` (13 / 18 `ink-subtle`, truncates before the label); `pillClass(look, className)` in `lib/pill.ts` styles menu and popover triggers that cannot take `render`.
 
 | Variant | Look | Use |
 | --- | --- | --- |
