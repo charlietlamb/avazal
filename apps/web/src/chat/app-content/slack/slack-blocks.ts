@@ -12,6 +12,7 @@ import type {
   ContextElement,
 } from "@/chat/app-content/app-content";
 import { markdownBlocks } from "@/chat/app-content/markdown";
+import { sentryIssue } from "@/chat/app-content/slack/sentry-issue";
 import {
   Block,
   SlackFileRef,
@@ -276,19 +277,24 @@ const unknownBlock = (raw: unknown): AppBlock => ({
   }),
 });
 
+const mapped = (raw: readonly unknown[], depth: number): readonly AppBlock[] =>
+  raw.flatMap((entry) =>
+    Option.match(decodeBlock(entry), {
+      onNone: () => [
+        depth < 8
+          ? (richBlock(entry, (items) => slackBlocks(items, depth + 1)) ??
+            unknownBlock(entry))
+          : unknownBlock(entry),
+      ],
+      onSome: fromBlock,
+    })
+  );
+
 export const slackBlocks = (payload: unknown, depth = 0): readonly AppBlock[] =>
   Option.match(decodeBlocks(payload), {
     onNone: () => [],
-    onSome: (raw) =>
-      raw.flatMap((entry) =>
-        Option.match(decodeBlock(entry), {
-          onNone: () => [
-            depth < 8
-              ? (richBlock(entry, (items) => slackBlocks(items, depth + 1)) ??
-                unknownBlock(entry))
-              : unknownBlock(entry),
-          ],
-          onSome: fromBlock,
-        })
-      ),
+    onSome: (raw) => {
+      const issue = sentryIssue(raw);
+      return issue === null ? mapped(raw, depth) : [issue];
+    },
   });

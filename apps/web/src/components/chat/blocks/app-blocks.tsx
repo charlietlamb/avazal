@@ -11,7 +11,13 @@ export function AppBlocks({
   readonly className?: string;
 }) {
   return (
-    <div className={cn("flex w-160 max-w-full flex-col gap-2.5", className)}>
+    <div
+      className={cn(
+        "flex w-160 max-w-full flex-col gap-2.5",
+        blocks[0]?.kind === "issue" && "w-170",
+        className
+      )}
+    >
       <ActionScopeProvider>
         {blocks.map((block, index) => (
           <BlockView
