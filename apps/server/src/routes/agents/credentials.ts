@@ -1,4 +1,5 @@
 import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { RunCaptains } from "@avazal/agents/services/run-captains";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
@@ -10,6 +11,7 @@ export const AgentCredentialsApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const keys = yield* HarnessKeys;
+      const captains = yield* RunCaptains;
 
       return handlers
         .handle("list", () =>
@@ -21,6 +23,14 @@ export const AgentCredentialsApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, (member) =>
             keys.connect(member, payload)
           ).pipe(Effect.withSpan("AgentCredentialsApi.connect"))
+        )
+        .handle("captains", ({ path, urlParams }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            captains.list(member, path.credentialId, urlParams.targetId)
+          ).pipe(
+            Effect.withSpan("AgentCredentialsApi.captains"),
+            Effect.annotateLogs({ credentialId: path.credentialId })
+          )
         )
         .handle("remove", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
