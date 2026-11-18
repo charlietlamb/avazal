@@ -36,14 +36,9 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
   const split = layout.columns.length > 0;
   const shows = (id: string) => solo === null || solo === id;
   const focused = useFocusedPane();
+  const lit = split ? focused : null;
   const { columns } = withMain(layout);
   const corner = solo ?? columns.at(-1)?.panes.at(-1)?.id;
-  const cornerOf = (id: string) => {
-    if (id !== corner) {
-      return;
-    }
-    return split && focused === id ? "focused" : "idle";
-  };
   return (
     <div
       className="flex min-h-0 min-w-0 flex-1"
@@ -81,7 +76,8 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
                   ) : null}
                   <PaneSlot
                     axis="y"
-                    corner={cornerOf(pane.id)}
+                    className={pane.id === corner ? "pane-corner" : undefined}
+                    focused={pane.id === lit}
                     focusId={pane.id}
                     hidden={!shows(pane.id)}
                     id={pane.id}
