@@ -52,6 +52,7 @@ export function NewRunCaptain({
                   field.handleChange(captainId);
                   agent.actions.close();
                 }}
+                onClose={agent.actions.close}
                 place={captains.place}
               />
             ) : null}

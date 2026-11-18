@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const SETTINGS_URL = /\/settings\/coding-agents$/;
-const ADA = /Ada/;
 
 const removeAllKeys = (page: Page) =>
   page.evaluate(async () => {
@@ -180,10 +179,20 @@ for (const theme of ["light", "dark"] as const) {
       "🦫Ada4 in crew",
       "MMarlow2 in crew",
     ]);
+    const search = page.getByRole("combobox", { name: "Find a captain" });
+    await expect(search).toBeFocused();
     await page.screenshot({
       path: info.outputPath(`captain-menu-${theme}.png`),
     });
-    await menu.getByRole("option", { name: ADA }).click();
+    await search.fill("mar");
+    await expect(menu.getByRole("option")).toHaveText(["MMarlow2 in crew"]);
+    await page.screenshot({
+      path: info.outputPath(`captain-search-${theme}.png`),
+    });
+    await search.fill("zzz");
+    await expect(menu.getByText("No captains match")).toBeVisible();
+    await search.fill("ad");
+    await search.press("Enter");
     await expect(menu).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Captain: Ada" })
