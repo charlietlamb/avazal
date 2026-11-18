@@ -219,6 +219,10 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByText("fix invite links for Ada's crew").first()
     ).toBeVisible();
+    const row = page
+      .getByRole("complementary", { name: "Agents navigation" })
+      .getByRole("button", { name: "fix invite links for Ada's crew" });
+    await expect(row).toContainText("now");
     await page.screenshot({ path: info.outputPath(`run-crew-${theme}.png`) });
     await removeAllKeys(page);
   });
