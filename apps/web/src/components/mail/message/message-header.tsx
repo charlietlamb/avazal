@@ -5,7 +5,6 @@ import { OriginalToggle } from "@/components/mail/message/content/original-toggl
 import { MessageAvatar } from "@/components/mail/message/message-avatar";
 import { MessageStamp } from "@/components/mail/message/message-stamp";
 import type { EmailDocumentState } from "@/mail/email/use-email-document";
-import { type Owner, recipientsLine } from "@/mail/people";
 
 export function MessageHeader({
   body,
@@ -13,7 +12,6 @@ export function MessageHeader({
   className,
   message,
   now,
-  owner,
   sending,
 }: {
   readonly body: EmailDocumentState;
@@ -21,14 +19,10 @@ export function MessageHeader({
   readonly className?: string;
   readonly message: ThreadMessage;
   readonly now: Date;
-  readonly owner: Owner;
   readonly sending: boolean;
 }) {
   return (
-    <header
-      className={cn("flex h-4 items-center gap-2.5", className)}
-      title={recipientsLine(message, owner)}
-    >
+    <header className={cn("flex h-4 items-center gap-2.5", className)}>
       <MessageAvatar message={message} />
       {children}
       <OriginalToggle body={body} />
