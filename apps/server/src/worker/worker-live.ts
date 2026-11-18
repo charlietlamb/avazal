@@ -143,6 +143,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatResolveMembers: chatSync.handle,
           ChatDelete: chatSync.handle,
           ChatSweep: chatSync.handle,
+          ChatFollowUps: chatSync.handle,
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),

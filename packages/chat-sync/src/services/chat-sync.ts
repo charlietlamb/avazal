@@ -82,6 +82,8 @@ const ChatSyncHandlerLive = Layer.effect(
             deliveryId,
             sealedPayload
           ),
+        ChatFollowUps: ({ workspaceId, followUps }) =>
+          ingest.followUps(workspaceId, followUps),
         ChatWorkspaceSync: ({ workspaceId, accountId, membersCursor }) =>
           workspaces.sync(workspaceId, {
             accountId: Option.fromNullable(accountId),

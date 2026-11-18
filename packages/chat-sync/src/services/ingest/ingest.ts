@@ -1,6 +1,9 @@
 import type { ChatChange, ChatChangeOf } from "@avazal/chat/domain/changes";
 import type { InvalidSignature } from "@avazal/chat/domain/errors";
-import type { IngestRequest } from "@avazal/chat/ports/chat-provider-types";
+import type {
+  ChatFollowUp,
+  IngestRequest,
+} from "@avazal/chat/ports/chat-provider-types";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import type {
   ChatProviderId,
@@ -10,18 +13,23 @@ import type {
 import type { Transient } from "@avazal/schema/providers/errors";
 import { Context, Effect, Layer, Option } from "effect";
 import { ingestPayloads } from "../../repositories/ingest-payload";
+import { ChatJobs } from "../chat-jobs";
 import type { SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { AppReplies } from "../surfaces/app-replies";
 import { SyncStore, type SyncWorkspace } from "../sync-store";
 import { ingestFollowUps } from "./ingest-follow-ups";
-import { ingestReceiver, type Received } from "./ingest-receive";
+import { ingestDecoder, ingestReceiver, type Received } from "./ingest-receive";
 
 export interface ChatIngestShape {
   readonly fetchReplies: (
     workspaceId: ChatWorkspaceId,
     conversationId: ExternalId,
     rootId: ExternalId
+  ) => Effect.Effect<void, SyncError>;
+  readonly followUps: (
+    workspaceId: ChatWorkspaceId,
+    followUps: readonly ChatFollowUp[]
   ) => Effect.Effect<void, SyncError>;
   readonly processSealed: (
     workspaceId: ChatWorkspaceId,
@@ -52,7 +60,8 @@ export const ChatIngestLive = Layer.effect(
     const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
     const payloads = yield* ingestPayloads;
-    const { decode, receive, verify } = yield* ingestReceiver;
+    const jobs = yield* ChatJobs;
+    const decode = yield* ingestDecoder;
     const { fetchUnknown, firstSeeing, followUp } = yield* ingestFollowUps;
 
     const announceAppReplies = (
@@ -112,12 +121,36 @@ export const ChatIngestLive = Layer.effect(
         yield* chatStore.apply(workspaceId, changes, { live: true });
         yield* members.afterApply(workspaceId, changes);
         yield* announceAppReplies(workspace.value, changes);
+        if (followUps.length > 0) {
+          yield* jobs.enqueue({
+            _tag: "ChatFollowUps",
+            workspaceId,
+            followUps,
+          });
+        }
+      });
+
+    const { receive, verify } = yield* ingestReceiver(process);
+
+    const runFollowUps = (
+      workspaceId: ChatWorkspaceId,
+      followUps: readonly ChatFollowUp[]
+    ) =>
+      Effect.gen(function* () {
+        const workspace = yield* store.workspace(workspaceId);
+        if (Option.isNone(workspace)) {
+          return;
+        }
+        const accounts = yield* store.activeAccounts(workspaceId);
         yield* Effect.forEach(
           followUps,
           (next) => followUp(workspace.value, accounts, next),
           { discard: true }
         );
-      });
+      }).pipe(
+        Effect.withSpan("ChatIngest.followUps"),
+        Effect.annotateLogs({ workspaceId })
+      );
 
     const processSealed = (
       workspaceId: ChatWorkspaceId,
@@ -159,6 +192,12 @@ export const ChatIngestLive = Layer.effect(
         Effect.annotateLogs({ workspaceId })
       );
 
-    return ChatIngest.of({ fetchReplies, processSealed, receive, verify });
+    return ChatIngest.of({
+      fetchReplies,
+      followUps: runFollowUps,
+      processSealed,
+      receive,
+      verify,
+    });
   })
 );
