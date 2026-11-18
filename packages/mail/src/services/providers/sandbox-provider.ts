@@ -180,6 +180,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
         cursor: SANDBOX_CURSOR,
         upserted: [],
         deleted: [],
+        relabeled: [],
         next: undefined,
       }),
     listPage: () =>

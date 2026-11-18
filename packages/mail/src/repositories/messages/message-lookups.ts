@@ -209,8 +209,29 @@ export const makeMessageLookups = Effect.gen(function* () {
         Effect.withSpan("MailStore.recentProviderIds"),
         Effect.annotateLogs({ accountId })
       ),
+    storedProviderIds: (accountId, providerMessageIds) =>
+      Effect.promise(() =>
+        providerMessageIds.length === 0
+          ? Promise.resolve([])
+          : db
+              .select({ providerMessageId: mailMessage.providerMessageId })
+              .from(mailMessage)
+              .where(
+                and(
+                  eq(mailMessage.accountId, accountId),
+                  inArray(mailMessage.providerMessageId, [
+                    ...providerMessageIds,
+                  ])
+                )
+              )
+      ).pipe(
+        Effect.map((rows) => new Set(rows.map((row) => row.providerMessageId))),
+        Effect.withSpan("MailStore.storedProviderIds"),
+        Effect.annotateLogs({ accountId })
+      ),
   } satisfies Pick<
     MailStoreShape,
+    | "storedProviderIds"
     | "knownAddresses"
     | "sentAddressesSince"
     | "messageByRfc822Id"

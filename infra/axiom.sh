@@ -33,6 +33,7 @@ ensure_slack() {
 
 main() {
   local notifiers
+  ensure_slack "avazal · hoplite" "${HOPLITE_ALERT_WEBHOOK_URL:-}"
   ensure_slack "avazal · slack" "${SLACK_ALERT_WEBHOOK_URL:-}"
   notifiers="$(axiom GET notifiers | jq -c '[.[] | select(.name | startswith("avazal · ")) | .id]')"
   jq -c --argjson notifiers "$notifiers" '.[] | . + {notifierIds: $notifiers, resolvable: true}' \

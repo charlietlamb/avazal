@@ -5,13 +5,15 @@ import {
   toMailMessageId,
 } from "@avazal/schema/mail/events";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { ProviderMessage } from "../../ports/mail-provider";
+import { relabel } from "../../domain/thread-actions";
+import type { LabelChange, ProviderMessage } from "../../ports/mail-provider";
 import {
   isAutoSubmitted,
   MailMessages,
   MailThreads,
 } from "../sealing/sealed-tables";
 import type { Sealing, Tx } from "./events";
+import { withLocalIntent } from "./pending-changes";
 
 interface Account {
   readonly accountId: MailAccountId;
@@ -233,7 +235,7 @@ const touchGroup = (upsert: Upsert, group: LabelGroup) =>
 
 const touchMessages = async (
   upsert: Upsert,
-  headers: readonly ProviderMessage[]
+  headers: readonly Pick<ProviderMessage, "providerMessageId" | "labelIds">[]
 ) => {
   const byLabels = new Map<string, LabelGroup>();
   for (const header of headers) {
@@ -250,6 +252,67 @@ const touchMessages = async (
     touched.push(...(await touchGroup(upsert, group)));
   }
   return touched;
+};
+
+export const relabelMessages = async (
+  tx: Tx,
+  sealing: Sealing,
+  account: Account,
+  changes: readonly LabelChange[],
+  now: Date
+) => {
+  if (changes.length === 0) {
+    return [];
+  }
+  const byId = new Map(
+    changes.map((change) => [change.providerMessageId, change])
+  );
+  const stored = await tx
+    .select({
+      providerMessageId: mailMessage.providerMessageId,
+      providerLabels: mailMessage.providerLabels,
+    })
+    .from(mailMessage)
+    .where(
+      and(
+        eq(mailMessage.accountId, account.accountId),
+        inArray(mailMessage.providerMessageId, [...byId.keys()])
+      )
+    );
+  const relabeled = await withLocalIntent(
+    tx,
+    account.accountId,
+    stored.flatMap(({ providerMessageId, providerLabels }) => {
+      const change = byId.get(providerMessageId);
+      return change === undefined
+        ? []
+        : [
+            {
+              providerMessageId,
+              before: providerLabels,
+              labelIds: relabel(providerLabels, change.added, change.removed),
+            },
+          ];
+    }),
+    now
+  );
+  const changed = relabeled.filter(
+    ({ before, labelIds }) => !sameLabels(before, labelIds)
+  );
+  if (changed.length === 0) {
+    return [];
+  }
+  const touched = await touchMessages(
+    { tx, sealing, account, now, needsBody: false, threadIds: new Map() },
+    changed
+  );
+  return touched.map((message) => ({
+    id: toMailMessageId(message.id),
+    providerMessageId: message.providerMessageId,
+    threadId: message.threadId,
+    inserted: false,
+    changed: true,
+  }));
 };
 
 export const upsertMessages = async (
