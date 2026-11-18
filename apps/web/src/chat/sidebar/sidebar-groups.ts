@@ -178,11 +178,10 @@ const homeOf = (
   types: ReadonlySet<SidebarSectionType>,
   isApp: (conversation: Conversation) => boolean
 ): SidebarSectionType => {
-  if (row.conversation.shared !== "none" && types.has("slack_connect")) {
-    return "slack_connect";
-  }
   if (!isDirect(row.conversation)) {
-    return "channels";
+    return row.conversation.shared !== "none" && types.has("slack_connect")
+      ? "slack_connect"
+      : "channels";
   }
   return types.has("recent_apps") && isApp(row.conversation)
     ? "recent_apps"
