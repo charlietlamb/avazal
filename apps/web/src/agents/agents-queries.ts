@@ -1,17 +1,32 @@
-import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { queryOptions } from "@tanstack/react-query";
-import { fetchCredentials, fetchRun, fetchRuns } from "@/agents/agents-api";
+import type {
+  AgentCredentialId,
+  AgentRunId,
+} from "@avazal/schema/agents/runs/ids";
+import { queryOptions, skipToken } from "@tanstack/react-query";
+import {
+  fetchCaptains,
+  fetchCredentials,
+  fetchRun,
+  fetchRuns,
+} from "@/agents/agents-api";
 import { detailOf } from "@/agents/run-detail";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const ALL = ["agent-runs"] as const;
 const RUNS_REFRESH = 15_000;
+const CAPTAINS_FRESH = 30_000;
 
 export const runKeys = {
   all: ALL,
   list: () => [...ALL, "list"] as const,
   detail: (id: AgentRunId) => [...ALL, id] as const,
   credentials: () => ["agent-credentials"] as const,
+  captains: (scope: CaptainScope | null) =>
+    [
+      "agent-captains",
+      scope?.credentialId ?? null,
+      scope?.targetId ?? null,
+    ] as const,
   images: (fileIds: readonly string[]) => ["run-images", ...fileIds] as const,
 };
 
@@ -34,5 +49,22 @@ export const credentialsQuery = () =>
   queryOptions({
     queryKey: runKeys.credentials(),
     queryFn: ({ signal }) => fetchCredentials(signal),
+    meta: INLINE_ERRORS,
+  });
+
+export interface CaptainScope {
+  readonly credentialId: AgentCredentialId;
+  readonly targetId: string;
+}
+
+export const captainsQuery = (scope: CaptainScope | null) =>
+  queryOptions({
+    queryKey: runKeys.captains(scope),
+    queryFn:
+      scope === null
+        ? skipToken
+        : ({ signal }) =>
+            fetchCaptains(scope.credentialId, scope.targetId, signal),
+    staleTime: CAPTAINS_FRESH,
     meta: INLINE_ERRORS,
   });

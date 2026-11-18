@@ -91,3 +91,17 @@ export const CapyUploads = Schema.Struct({
     Schema.Struct({ fileId: Schema.String, url: Schema.String })
   ),
 });
+
+export const CapyCaptains = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      projectId: Schema.NullOr(Schema.String),
+      name: Schema.String,
+      status: Schema.String,
+      archived: Schema.Boolean,
+      crewCount: Schema.optionalWith(Schema.Int, { default: () => 0 }),
+    })
+  ),
+  cursor: Schema.NullOr(Schema.String),
+});

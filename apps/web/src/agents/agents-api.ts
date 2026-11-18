@@ -2,7 +2,9 @@ import {
   type ConnectCredential,
   CREDENTIALS_PATH,
   CredentialView,
+  captainsPath,
 } from "@avazal/schema/agents/runs/credentials-api";
+import { Captain } from "@avazal/schema/agents/runs/harness";
 import type {
   AgentCredentialId,
   AgentRunId,
@@ -42,6 +44,17 @@ export const cancelRun = async (id: AgentRunId) => {
 
 export const fetchCredentials = (signal?: AbortSignal) =>
   requestJson(Schema.Array(CredentialView), CREDENTIALS_PATH, { signal });
+
+export const fetchCaptains = (
+  credentialId: AgentCredentialId,
+  targetId: string,
+  signal?: AbortSignal
+) =>
+  requestJson(
+    Schema.Array(Captain),
+    `${captainsPath(credentialId)}?${new URLSearchParams({ targetId })}`,
+    { signal }
+  );
 
 export const connectCredential = (input: ConnectCredential) =>
   requestJson(CredentialView, CREDENTIALS_PATH, jsonBody("POST", input));

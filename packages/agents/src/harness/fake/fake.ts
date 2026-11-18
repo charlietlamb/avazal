@@ -1,4 +1,5 @@
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
+import type { Captain } from "@avazal/schema/agents/runs/harness";
 import { Effect, Option, Schedule, Stream } from "effect";
 import type {
   ExternalSession,
@@ -20,6 +21,10 @@ const END: Framed = {
 const FAKE_TARGETS = [
   { id: "demo", label: "acme/demo" },
   { id: "docs", label: "acme/docs" },
+];
+export const FAKE_CAPTAINS: readonly Captain[] = [
+  { id: "cap_ada", name: "Ada", crew: 4, status: "working" },
+  { id: "cap_marlow", name: "Marlow", crew: 2, status: "idle" },
 ];
 const ADOPTED_PROMPT = "the request from Slack";
 const ADOPTED_URL = "https://agents.avazal.test/runs";
@@ -92,13 +97,24 @@ export const fakeHarness = (): Harness => {
       principal: "Scripted agent",
       targets: FAKE_TARGETS,
     }),
+    captains: (targetId) =>
+      Effect.succeed(targetId === FAKE_TARGETS[0]?.id ? FAKE_CAPTAINS : []),
     start: (input) =>
       Effect.sync(() => {
         const id = `fake_${input.requestId}`;
+        const captain = FAKE_CAPTAINS.find(
+          (candidate) => candidate.id === input.captainId
+        );
         turns.set(id, [
-          input.images.length === 0
-            ? input.prompt
-            : `${input.prompt} with ${input.images.length} image`,
+          [
+            input.prompt,
+            input.images.length === 0
+              ? null
+              : `with ${input.images.length} image`,
+            captain === undefined ? null : `for ${captain.name}'s crew`,
+          ]
+            .filter((part) => part !== null)
+            .join(" "),
         ]);
         return { id, url: null };
       }),

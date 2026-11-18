@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const SETTINGS_URL = /\/settings\/coding-agents$/;
+const ADA = /Ada/;
 
 const removeAllKeys = (page: Page) =>
   page.evaluate(async () => {
@@ -135,6 +136,69 @@ for (const theme of ["light", "dark"] as const) {
       page.getByText("fix the layout in this mock with 1 image").first()
     ).toBeVisible();
     await page.screenshot({ path: info.outputPath(`run-image-${theme}.png`) });
+    await removeAllKeys(page);
+  });
+
+  test(`a run started under a captain joins its crew · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/agents");
+    await removeAllKeys(page);
+    await page.goto("/settings/coding-agents");
+    await page.getByRole("button", { name: "Connect agent" }).click();
+    const connect = page.getByRole("dialog");
+    await connect.getByLabel("API key").fill("fake_e2e_key_1234");
+    await connect.getByRole("button", { name: "Connect" }).click();
+    await expect(connect).toHaveCount(0);
+
+    await page.goto("/agents");
+    await page
+      .getByRole("list", { name: "Agents" })
+      .getByRole("button", { name: "New run" })
+      .click();
+    const prompt = page.locator("#prompt");
+    await expect(prompt).toBeFocused();
+    await prompt.fill("fix invite links");
+    const chip = page.getByRole("button", { name: "Captain: none" });
+    await expect(chip).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath(`new-run-captain-${theme}.png`),
+    });
+
+    await chip.click();
+    const menu = page.getByRole("listbox", { name: "Captains in acme/demo" });
+    await expect(menu.getByRole("option")).toHaveText([
+      "No captainRuns alone",
+      "AAda4 in crew",
+      "MMarlow2 in crew",
+    ]);
+    await page.screenshot({
+      path: info.outputPath(`captain-menu-${theme}.png`),
+    });
+    await menu.getByRole("option", { name: ADA }).click();
+    await expect(menu).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Captain: Ada" })
+    ).toBeVisible();
+    await expect(prompt).toBeFocused();
+    await page.screenshot({
+      path: info.outputPath(`captain-chosen-${theme}.png`),
+    });
+
+    const started = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" && request.url().endsWith("/v1/agents/runs")
+    );
+    await prompt.press("Enter");
+    expect((await started).postDataJSON()).toMatchObject({
+      captainId: "cap_ada",
+      targetId: "demo",
+    });
+    await expect(
+      page.getByText("fix invite links for Ada's crew").first()
+    ).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`run-crew-${theme}.png`) });
     await removeAllKeys(page);
   });
 

@@ -76,7 +76,12 @@ export const stepped = <T>(
   return items[(((index + by) % count) + count) % count];
 };
 
-export type AgentMenu = "closed" | "agents" | "targets" | "projects";
+export type AgentMenu =
+  | "closed"
+  | "agents"
+  | "targets"
+  | "projects"
+  | "captains";
 
 export const inTargets = (menu: AgentMenu) =>
   menu === "targets" || menu === "projects";
