@@ -14,6 +14,8 @@ import { NewRunReply } from "@/components/agents/new-run/new-run-reply";
 import { ComposerAgentSubmit } from "@/components/chat/composer/agent/composer-agent-submit";
 import { ComposerDropOverlay } from "@/components/chat/composer/attachments/composer-drop-overlay";
 
+const focusOnMount = (node: HTMLTextAreaElement | null) => node?.focus();
+
 export function NewRunPrompt({
   context,
   onStarted,
@@ -62,6 +64,7 @@ export function NewRunPrompt({
                 ? "Tell an agent what to do…"
                 : "What should the agent do with this?"
             }
+            ref={focusOnMount}
             value={field.state.value}
           />
         )}

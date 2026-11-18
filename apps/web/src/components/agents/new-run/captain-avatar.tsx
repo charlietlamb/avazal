@@ -4,10 +4,14 @@ import { avatarToneFor } from "@avazal/ui/lib/styles/avatar-styles";
 import { initials } from "@avazal/ui/lib/text/initials";
 
 export function CaptainAvatar({ captain }: { readonly captain: Captain }) {
+  const { background, emoji, picture } = captain.avatar;
+  const fill =
+    background === null ? undefined : { backgroundColor: background };
   return (
-    <Avatar aria-hidden="true" className="rounded-full" size={16}>
-      <Avatar.Fallback tone={avatarToneFor(captain.id)}>
-        {initials(captain.name, captain.id, 1)}
+    <Avatar aria-hidden="true" className="rounded-xs" size={16} style={fill}>
+      {picture === null ? null : <Avatar.Image alt="" src={picture} />}
+      <Avatar.Fallback style={fill} tone={avatarToneFor(captain.id)}>
+        {emoji ?? initials(captain.name, captain.id, 1)}
       </Avatar.Fallback>
     </Avatar>
   );

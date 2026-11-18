@@ -170,7 +170,7 @@ for (const theme of ["light", "dark"] as const) {
     const menu = page.getByRole("listbox", { name: "Captains in acme/demo" });
     await expect(menu.getByRole("option")).toHaveText([
       "No captainRuns alone",
-      "AAda4 in crew",
+      "🦫Ada4 in crew",
       "MMarlow2 in crew",
     ]);
     await page.screenshot({
