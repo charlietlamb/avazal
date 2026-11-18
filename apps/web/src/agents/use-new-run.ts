@@ -7,14 +7,17 @@ import { failureMessage } from "@/agents/agent-failure";
 import { startRun } from "@/agents/agents-api";
 import { runKeys } from "@/agents/agents-queries";
 import { useAgentPicker } from "@/agents/composer/use-composer-agent";
+import { mentionContext } from "@/agents/mention-context";
 import { runImageOf } from "@/agents/run-image";
 import { runPrompt } from "@/agents/run-prompt";
 import { useRunCaptains } from "@/agents/use-run-captains";
 import { type RunContext, useRunContext } from "@/agents/use-run-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import type { PickedObject } from "@/objects/object-picker";
 
 const IGNORE = () => undefined;
 const NO_IMAGES: readonly RunImage[] = [];
+const NO_MENTIONS: readonly PickedObject[] = [];
 
 export function useNewRun({
   context,
@@ -40,14 +43,27 @@ export function useNewRun({
       bound: context?.replyInThread ?? false,
       captainId: null as string | null,
       images: NO_IMAGES,
+      mentions: NO_MENTIONS,
       prompt: "",
     },
-    onSubmit: ({ value }) => {
+    onSubmit: async ({ value }) => {
       const pick = agent.state.selected?.pick;
-      const prompt = runPrompt(value.prompt, thread.quote);
-      if (pick === undefined || prompt === "" || thread.loading) {
+      if (
+        pick === undefined ||
+        runPrompt(value.prompt, thread.quote) === "" ||
+        thread.loading
+      ) {
         return;
       }
+      const mentioned = await mentionContext(
+        queryClient,
+        value.prompt,
+        value.mentions
+      );
+      const prompt = runPrompt(
+        value.prompt,
+        [thread.quote, mentioned].filter(Boolean).join("\n\n")
+      );
       return mutation
         .mutateAsync({
           ...pick,

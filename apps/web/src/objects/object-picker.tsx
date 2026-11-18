@@ -28,6 +28,9 @@ export interface PickedObject {
   readonly summary: PaneSummary;
 }
 
+export const caretText = (textarea: HTMLTextAreaElement) =>
+  textarea.value.slice(0, textarea.selectionStart);
+
 export const plainObjectText = ({ label, summary }: PickedObject) =>
   `${label} <${summary.url}>`;
 
@@ -73,7 +76,7 @@ export function useObjectPicker({
   };
 
   const onKeyDown = (event: KeyboardEvent | globalThis.KeyboardEvent) => {
-    if (items.length === 0) {
+    if (match === null || items.length === 0) {
       return false;
     }
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];

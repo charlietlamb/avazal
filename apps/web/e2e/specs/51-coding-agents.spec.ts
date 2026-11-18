@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const SETTINGS_URL = /\/settings\/coding-agents$/;
+const LAUNCH_PLAN = /Launch plan/;
 
 const removeAllKeys = (page: Page) =>
   page.evaluate(async () => {
@@ -15,6 +16,28 @@ const removeAllKeys = (page: Page) =>
       });
     }
   });
+
+const connectFakeAgent = async (page: Page) => {
+  await page.goto("/agents");
+  await removeAllKeys(page);
+  await page.goto("/settings/coding-agents");
+  await page.getByRole("button", { name: "Connect agent" }).click();
+  const connect = page.getByRole("dialog");
+  await connect.getByLabel("API key").fill("fake_e2e_key_1234");
+  await connect.getByRole("button", { name: "Connect" }).click();
+  await expect(connect).toHaveCount(0);
+  await page.goto("/agents");
+};
+
+const SPEC_DOC = {
+  _tag: "Document",
+  id: "doc_launch",
+  title: "Launch plan.md",
+  url: "https://avazal.com/files/doc_launch",
+  source: "avazal",
+};
+
+const SPEC_MARKDOWN = "# Launch plan\n\nShip invite links on Friday.";
 
 for (const theme of ["light", "dark"] as const) {
   test(`with no agent connected, New run points to Coding agents settings · ${theme}`, async ({
@@ -89,16 +112,7 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/agents");
-    await removeAllKeys(page);
-    await page.goto("/settings/coding-agents");
-    await page.getByRole("button", { name: "Connect agent" }).click();
-    const connect = page.getByRole("dialog");
-    await connect.getByLabel("API key").fill("fake_e2e_key_1234");
-    await connect.getByRole("button", { name: "Connect" }).click();
-    await expect(connect).toHaveCount(0);
-
-    await page.goto("/agents");
+    await connectFakeAgent(page);
     await page
       .getByRole("list", { name: "Agents" })
       .getByRole("button", { name: "New run" })
@@ -142,16 +156,7 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/agents");
-    await removeAllKeys(page);
-    await page.goto("/settings/coding-agents");
-    await page.getByRole("button", { name: "Connect agent" }).click();
-    const connect = page.getByRole("dialog");
-    await connect.getByLabel("API key").fill("fake_e2e_key_1234");
-    await connect.getByRole("button", { name: "Connect" }).click();
-    await expect(connect).toHaveCount(0);
-
-    await page.goto("/agents");
+    await connectFakeAgent(page);
     await expect(
       page.getByRole("heading", { name: "What should the agent do?" })
     ).toBeVisible();
@@ -175,9 +180,9 @@ for (const theme of ["light", "dark"] as const) {
     await chip.click();
     const menu = page.getByRole("listbox", { name: "Captains in acme/demo" });
     await expect(menu.getByRole("option")).toHaveText([
-      "No captainRuns alone",
-      "🦫Ada4 in crew",
-      "MMarlow2 in crew",
+      "No captain",
+      "🦫Ada",
+      "MMarlow",
     ]);
     const search = page.getByRole("combobox", { name: "Find a captain" });
     await expect(search).toBeFocused();
@@ -185,7 +190,7 @@ for (const theme of ["light", "dark"] as const) {
       path: info.outputPath(`captain-menu-${theme}.png`),
     });
     await search.fill("mar");
-    await expect(menu.getByRole("option")).toHaveText(["MMarlow2 in crew"]);
+    await expect(menu.getByRole("option")).toHaveText(["MMarlow"]);
     await page.screenshot({
       path: info.outputPath(`captain-search-${theme}.png`),
     });
@@ -215,6 +220,62 @@ for (const theme of ["light", "dark"] as const) {
       page.getByText("fix invite links for Ada's crew").first()
     ).toBeVisible();
     await page.screenshot({ path: info.outputPath(`run-crew-${theme}.png`) });
+    await removeAllKeys(page);
+  });
+
+  test(`an @ mention in New run gives the agent the object · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.route("**/v1/refs/search**", (route) =>
+      route.fulfill({ json: [SPEC_DOC] })
+    );
+    await page.route(`**/v1/documents/${SPEC_DOC.id}`, (route) =>
+      route.fulfill({
+        json: {
+          node: {
+            id: SPEC_DOC.id,
+            name: SPEC_DOC.title,
+            parentId: null,
+            kind: "file",
+            revisionId: "drev_1",
+            version: 1,
+            updatedAt: "2026-11-18T00:00:00.000Z",
+          },
+          markdown: SPEC_MARKDOWN,
+          draft: null,
+          source: null,
+        },
+      })
+    );
+    await connectFakeAgent(page);
+    const prompt = page.locator("#prompt");
+    await expect(prompt).toBeFocused();
+    await prompt.pressSequentially("follow @lau");
+    const menu = page.getByRole("listbox");
+    const doc = menu.getByRole("option", { name: LAUNCH_PLAN });
+    await expect(doc).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath(`mention-menu-${theme}.png`),
+    });
+    await doc.click();
+    await expect(menu).toHaveCount(0);
+    await expect(prompt).toHaveValue(`follow Launch plan <${SPEC_DOC.url}> `);
+    await page.screenshot({
+      path: info.outputPath(`mention-picked-${theme}.png`),
+    });
+
+    const started = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" && request.url().endsWith("/v1/agents/runs")
+    );
+    await prompt.press("Enter");
+    const { prompt: sent } = (await started).postDataJSON() as {
+      prompt: string;
+    };
+    expect(sent).toContain(`follow Launch plan <${SPEC_DOC.url}>`);
+    expect(sent).toContain("> Document: Launch plan.md");
+    expect(sent).toContain("> Ship invite links on Friday.");
     await removeAllKeys(page);
   });
 
