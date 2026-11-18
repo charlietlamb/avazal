@@ -7,6 +7,7 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { LinkInline } from "@/components/chat/rich/links/link-inline";
+import { RichTextView } from "@/components/chat/rich-text";
 import type { CellPlace } from "@/components/tasks/cells/cell-look";
 import { ChoiceView } from "@/components/tasks/cells/choice-view";
 import { PeopleView } from "@/components/tasks/cells/people-view";
@@ -50,21 +51,28 @@ const numberView: Render = (value, field, { faint }) =>
     </span>
   ) : null;
 
-const textView: Render = (value, field, { faint, place }) =>
-  value._tag === "Text" ? (
+const textView: Render = (value, field, { faint, place }) => {
+  if (value._tag !== "Text") {
+    return null;
+  }
+  return place === "pane" ? (
+    <RichTextView
+      className={cn(
+        "text-label leading-5",
+        faint ? "text-ink-faint" : "text-ink-body"
+      )}
+      content={value.rich}
+    />
+  ) : (
     <RichLine
-      className={
-        place === "pane"
-          ? cn(
-              "text-label leading-5",
-              faint ? "text-ink-faint" : "text-ink-body"
-            )
-          : valueClass(faint, field.role === "title" && !faint && "text-ink")
-      }
-      lines={place === "pane"}
+      className={valueClass(
+        faint,
+        field.role === "title" && !faint && "text-ink"
+      )}
       rich={value.rich}
     />
-  ) : null;
+  );
+};
 
 const linkView = (url: string) => (
   <LinkInline inline={{ _tag: "Link", url }} key={url} />
