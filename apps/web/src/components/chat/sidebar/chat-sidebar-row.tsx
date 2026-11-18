@@ -21,15 +21,18 @@ import { SidebarChannelMenu } from "@/components/chat/channels/menus/sidebar-cha
 import { SidebarDirectMenu } from "@/components/chat/channels/menus/sidebar-direct-menu";
 import { ChatLink } from "@/components/chat/chat-link";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { SidebarJumpKey } from "@/components/chat/sidebar/sidebar-jump-key";
 import { SidebarRowCompany } from "@/components/chat/sidebar/sidebar-row-company";
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
 
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
+  newest = false,
   row,
   sync = "ready",
 }: {
   readonly active: boolean;
+  readonly newest?: boolean;
   readonly row: SidebarRow;
   readonly sync?: RowSync;
 }) {
@@ -46,6 +49,13 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   const companies = direct
     ? rowExternalOrgs(row, members, orgsById(orgs))
     : channelExternalOrgs(row, orgsById(orgs));
+  const trailing = direct ? (
+    <SidebarItem.Slot className="w-auto" variant="time">
+      {latestLabel}
+    </SidebarItem.Slot>
+  ) : (
+    <ChannelRowCount row={row} syncing={sync === "active"} unread={unread} />
+  );
   const button = (
     <SidebarItem.Button
       active={active}
@@ -84,17 +94,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
       </span>
-      {direct ? (
-        <SidebarItem.Slot className="w-auto" variant="time">
-          {latestLabel}
-        </SidebarItem.Slot>
-      ) : (
-        <ChannelRowCount
-          row={row}
-          syncing={sync === "active"}
-          unread={unread}
-        />
-      )}
+      {newest ? <SidebarJumpKey>{trailing}</SidebarJumpKey> : trailing}
     </SidebarItem.Button>
   );
   return (

@@ -6,6 +6,10 @@ import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/view/chat-view";
+import {
+  conversationSearch,
+  useChatNavigate,
+} from "@/chat/view/use-chat-navigate";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarNav } from "@/components/chat/sidebar/chat-sidebar-nav";
 import { SidebarSections } from "@/components/chat/sidebar/sections/sidebar-sections";
@@ -16,6 +20,7 @@ import { WorkspaceTitle } from "@/components/chat/workspace/workspace-title";
 import { SearchIcon } from "@/components/icons/app-icons";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
+import { useShortcutCommand } from "@/keyboard/use-command-keys";
 
 export function ChatSidebar({
   connection,
@@ -42,13 +47,23 @@ export function ChatSidebar({
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
   const waiting = loading && connection === null;
-  const { groups, state, syncOf } = useSidebarGroups({
+  const { groups, newestId, state, syncOf } = useSidebarGroups({
     activeId,
     connection,
     rows: rows ?? [],
     sections,
     slackSidebar,
   });
+  const navigate = useChatNavigate();
+  useShortcutCommand(
+    "chat.jumpNewest",
+    () => {
+      if (newestId !== null) {
+        navigate(conversationSearch(newestId));
+      }
+    },
+    { disabled: newestId === null }
+  );
   return (
     <Sidebar>
       <div className="flex h-full">
@@ -104,6 +119,7 @@ export function ChatSidebar({
                 <SidebarSections
                   activeId={activeId}
                   groups={groups}
+                  newestId={newestId}
                   syncOf={syncOf}
                 />
               )}

@@ -56,6 +56,7 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-row.tsx`, `channels/ch
 | Unread | name semibold `ink`, count in the 18px slot = mentions, else unread messages (11 / 14 `ink-faint`). |
 | Muted | whole row 60% (`opacity-60`), no bold, no count. |
 | Pending | name and icon `ink-subtle`, slot shows "Pending" (`ink-subtle`, `min-w-4.5` so it grows left). |
+| Newest unread | the unread, unmuted conversation (channel or DM) with the latest message, other than the open one, swaps its trailing slot for the `chat.jumpNewest` keycap (`⌘J`, `Kbd` in an 18px count slot that grows left). One row at a time; pressing it opens that conversation at the New line, and the keycap moves to the next-newest. Hidden when nothing is unread or the shortcut is turned off. Source: Paper "Chat · Jump to newest (⌘J)". |
 | Active | active look above. |
 
 ## 13 · DM rows

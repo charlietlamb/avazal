@@ -14,6 +14,7 @@ import {
 } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import {
+  newestUnreadId,
   type SidebarGroup,
   sidebarGroups,
 } from "@/chat/sidebar/sidebar-groups";
@@ -576,5 +577,29 @@ describe("sidebarGroups with Slack's Apps section", () => {
         "Direct messages"
       )
     ).toEqual(["helper", "maya"]);
+  });
+});
+
+describe("newestUnreadId", () => {
+  const at = (iso: string) => ({ latestMessageAt: new Date(iso) });
+  const rows = [
+    row("old", at("2026-11-18T09:00:00Z"), { unread: 2 }),
+    row("new", at("2026-11-18T10:00:00Z"), { unread: 1 }),
+    row("muted", at("2026-11-18T11:00:00Z"), { unread: 4, muted: true }),
+    row("read", at("2026-11-18T12:00:00Z")),
+  ];
+
+  test("picks the unread conversation with the latest message", () => {
+    expect(newestUnreadId(rows, null)).toBe(ConversationId.make("chcv_new"));
+  });
+
+  test("skips the open conversation", () => {
+    expect(newestUnreadId(rows, "chcv_new")).toBe(
+      ConversationId.make("chcv_old")
+    );
+  });
+
+  test("is null when nothing is unread", () => {
+    expect(newestUnreadId(rows.slice(2), null)).toBeNull();
   });
 });

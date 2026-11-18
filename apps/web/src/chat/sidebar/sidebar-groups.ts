@@ -263,3 +263,17 @@ export const sidebarGroups = (
     ];
   });
 };
+
+export const newestUnreadId = (
+  rows: readonly SidebarRow[],
+  activeId: string | null
+) =>
+  rows
+    .filter(
+      (row) => row.unread > 0 && !row.muted && row.conversation.id !== activeId
+    )
+    .reduce<SidebarRow | null>(
+      (newest, row) =>
+        newest === null || latestOf(row) > latestOf(newest) ? row : newest,
+      null
+    )?.conversation.id ?? null;
