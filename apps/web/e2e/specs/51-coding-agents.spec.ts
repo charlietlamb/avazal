@@ -153,11 +153,18 @@ for (const theme of ["light", "dark"] as const) {
     await expect(connect).toHaveCount(0);
 
     await page.goto("/agents");
+    await expect(
+      page.getByRole("heading", { name: "What should the agent do?" })
+    ).toBeVisible();
+    const prompt = page.locator("#prompt");
+    await expect(prompt).toBeFocused();
+    await page.screenshot({
+      path: info.outputPath(`agents-home-${theme}.png`),
+    });
     await page
       .getByRole("list", { name: "Agents" })
       .getByRole("button", { name: "New run" })
       .click();
-    const prompt = page.locator("#prompt");
     await expect(prompt).toBeFocused();
     await prompt.fill("fix invite links");
     const chip = page.getByRole("button", { name: "Captain: none" });
@@ -170,7 +177,7 @@ for (const theme of ["light", "dark"] as const) {
     const menu = page.getByRole("listbox", { name: "Captains in acme/demo" });
     await expect(menu.getByRole("option")).toHaveText([
       "No captainRuns alone",
-      "AAda4 in crew",
+      "🦫Ada4 in crew",
       "MMarlow2 in crew",
     ]);
     await page.screenshot({

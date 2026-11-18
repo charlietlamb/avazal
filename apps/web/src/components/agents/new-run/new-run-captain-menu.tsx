@@ -43,7 +43,7 @@ export function NewRunCaptainMenu({
           onHighlight={IGNORE}
         >
           <SuggestionMenu.Lead>
-            <span className="size-4 rounded-full ring-1 ring-line-strong ring-inset" />
+            <span className="size-4 rounded-xs ring-1 ring-line-strong ring-inset" />
           </SuggestionMenu.Lead>
           <SuggestionMenu.Name>No captain</SuggestionMenu.Name>
           <SuggestionMenu.Detail>Runs alone</SuggestionMenu.Detail>
