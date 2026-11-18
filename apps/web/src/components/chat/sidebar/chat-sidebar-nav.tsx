@@ -39,6 +39,7 @@ export function ChatSidebarNav({
             view.kind === "activity" &&
             !(preferences.dmsTab && view.tab === "dms")
           }
+          alert
           count={activityAttention(rows, threads)}
           icon={<ActivityIcon />}
           label="Activity"

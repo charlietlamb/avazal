@@ -4,7 +4,11 @@ import {
   chatMessage,
   chatThreadState,
 } from "@avazal/db/schema";
-import type { SidebarThreads } from "@avazal/schema/chat/api/read";
+import {
+  NO_SIDEBAR_THREADS,
+  type SidebarThreads,
+} from "@avazal/schema/chat/api/read";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "../db/tx";
@@ -56,6 +60,7 @@ export const sidebarThreads = async (
 ): Promise<SidebarThreads> => {
   const threads = db
     .select({
+      conversationId: chatThreadState.conversationId,
       unread: unreadReplies(viewer).as("unread"),
       mentions: unreadReplies(viewer, mentioning(targets)).as("mentions"),
     })
@@ -79,7 +84,11 @@ export const sidebarThreads = async (
     .select({
       mentions: sql<number>`coalesce(sum(${threads.mentions}), 0)::int`,
       unread: sql<number>`(count(*) filter (where ${threads.unread} > 0 and ${threads.mentions} = 0))::int`,
+      withReplies: sql<number>`(count(*) filter (where ${threads.unread} > 0))::int`,
+      conversations: sql<
+        ConversationId[]
+      >`coalesce(array_agg(distinct ${threads.conversationId}) filter (where ${threads.unread} > 0), '{}')`,
     })
     .from(threads);
-  return { mentions: row?.mentions ?? 0, unread: row?.unread ?? 0 };
+  return row ?? NO_SIDEBAR_THREADS;
 };

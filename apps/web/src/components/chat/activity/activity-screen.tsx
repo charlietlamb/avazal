@@ -1,4 +1,7 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import {
+  NO_SIDEBAR_THREADS,
+  type SidebarRow,
+} from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { BellIcon, ChecksIcon } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -11,11 +14,9 @@ import {
   openConversationId,
   shownRows,
   tabCount,
-  threadedConversations,
 } from "@/chat/activity/activity-groups";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
-import { withNewReplies } from "@/chat/messages/thread-rows";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { ActivityGroup } from "@/components/chat/activity/list/activity-group";
@@ -63,7 +64,8 @@ export function ActivityScreen({
 }) {
   const { members } = useChatDirectory();
   const [folded, setFolded] = useState(FOLDED_BY_DEFAULT);
-  const scope = { members, threaded: threadedConversations(data.threads.data) };
+  const threaded = data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS;
+  const scope = { members, threaded: new Set(threaded.conversations) };
   const threads = !isConversationTab(tab);
   const openId = threads
     ? null
@@ -150,14 +152,11 @@ export function ActivityScreen({
                 />
               )
             }
-            countOf={(shown) => {
-              if (isConversationTab(shown)) {
-                return tabCount(shown, rows, scope);
-              }
-              return data.threads.data === null
-                ? null
-                : withNewReplies(data.threads.data);
-            }}
+            countOf={(shown) =>
+              isConversationTab(shown)
+                ? tabCount(shown, rows, scope)
+                : threaded.withReplies
+            }
           />
         }
         title="Activity"

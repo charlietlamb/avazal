@@ -91,7 +91,13 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
         const page = Option.getOrThrow(
           yield* (yield* ChatReads).sidebar(setup.owner, setup.workspaceId)
         );
-        expect(page.threads).toEqual({ mentions: 1, unread: 1 });
+        const general = page.rows.map((row) => row.conversation.id);
+        expect(page.threads).toEqual({
+          mentions: 1,
+          unread: 1,
+          withReplies: 2,
+          conversations: general,
+        });
       })
   );
 

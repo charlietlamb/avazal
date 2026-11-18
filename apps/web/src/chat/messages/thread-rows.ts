@@ -55,9 +55,6 @@ export const threadDays = (
   );
 };
 
-export const withNewReplies = (page: ThreadsPage): number =>
-  page.threads.filter((thread) => thread.newReplies > 0).length;
-
 const THREAD_PLACEHOLDERS = 14;
 
 export const placeholderThreads = (now: Date): ThreadsPage => {

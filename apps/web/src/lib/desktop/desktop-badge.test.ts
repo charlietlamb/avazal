@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
+import {
+  NO_SIDEBAR_THREADS,
+  type SidebarPage,
+  type SidebarRow,
+} from "@avazal/schema/chat/api/read";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { QueryClient } from "@tanstack/react-query";
 import { messagesQuery, sidebarQuery } from "@/chat/data/chat-queries";
@@ -59,7 +63,7 @@ const seeded = () => {
   );
   client.setQueryData(sidebarQuery(workspaceId).queryKey, {
     ...sidebar,
-    threads: { mentions: 1, unread: 6 },
+    threads: { ...NO_SIDEBAR_THREADS, mentions: 1, unread: 6 },
     rows: [
       withCounts(channel, { mentions: 2, unread: 9, muted: false }),
       withCounts(channel, { mentions: 5, unread: 5, muted: true }),

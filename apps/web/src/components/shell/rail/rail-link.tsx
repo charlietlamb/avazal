@@ -9,12 +9,11 @@ import type {
   RailPath,
 } from "@/components/shell/rail/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
+import { badgeCount } from "@/lib/badge-count";
 import { desktop } from "@/lib/desktop/desktop";
 import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
 
 const RAIL_TILE = `relative flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
-
-const MAX_SHOWN = 99;
 
 const ACTIVE_TILE =
   "bg-tab-active text-ink shadow-tab hover:bg-tab-active hover:text-ink";
@@ -84,7 +83,7 @@ export function RailLink({
               className="absolute -top-1 -right-1 starting:scale-60 starting:opacity-0 ring-2 ring-background transition-[scale,opacity] duration-150 ease-out motion-reduce:starting:scale-100"
               variant="count"
             >
-              {unread.count > MAX_SHOWN ? `${MAX_SHOWN}+` : unread.count}
+              {badgeCount(unread.count)}
             </Badge>
           ) : null}
           <span
