@@ -1,6 +1,7 @@
 import type { MessagePage } from "@avazal/schema/chat/api/read";
 import type { Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatArrived } from "@avazal/schema/chat/live-events";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 
 export const OLDER_PAGE = 100;
@@ -40,6 +41,35 @@ export const withOlder = (
     hasOlder: older.hasOlder,
     backfilling: older.backfilling,
     historyCut: older.historyCut,
+  };
+};
+
+const bySent = (left: ChatMessage, right: ChatMessage) =>
+  sortsBefore(left, right) ? -1 : 1;
+
+export const withArrived = (
+  window: MessagePage,
+  arrived: ChatArrived
+): MessagePage => {
+  const first = window.messages[0];
+  const shown = new Set(window.messages.map((message) => message.id));
+  const fits = arrived.messages.filter(
+    (message) =>
+      shown.has(message.id) ||
+      (!window.hasNewer &&
+        (first === undefined || !sortsBefore(message, first)))
+  );
+  if (fits.length === 0) {
+    return window;
+  }
+  const replaced = new Set(fits.map((message) => message.id));
+  return {
+    ...window,
+    messages: [
+      ...window.messages.filter((message) => !replaced.has(message.id)),
+      ...fits,
+    ].toSorted(bySent),
+    members: withMembers(window.members, arrived.members),
   };
 };
 

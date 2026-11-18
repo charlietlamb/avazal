@@ -1,11 +1,22 @@
 import { Schema } from "effect";
-import { Presence } from "./chat";
+import { Member, Presence, StoredChatEvent } from "./chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./ids";
+import { ChatMessage } from "./messages/message";
+
+export const ChatArrived = Schema.Struct({
+  conversationId: ConversationId,
+  messages: Schema.Array(ChatMessage),
+  members: Schema.Array(Member),
+});
+export type ChatArrived = typeof ChatArrived.Type;
 
 export const ChatChangedFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   seq: Schema.Number,
+  events: Schema.Array(StoredChatEvent),
+  arrived: Schema.Array(ChatArrived),
 });
+export type ChatChangedFrame = typeof ChatChangedFrame.Type;
 
 export const ChatPresenceFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,

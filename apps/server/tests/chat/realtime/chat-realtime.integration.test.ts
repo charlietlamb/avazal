@@ -129,10 +129,15 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
         const page = yield* call(`/v1/chat/conversations/${general}/messages`);
         const onPage = yield* since(start);
 
-        expect(JSON.parse(hint.replace("data: ", ""))).toEqual({
-          workspaceId,
-          seq: expect.any(Number),
-        });
+        const frame = JSON.parse(hint.replace("data: ", ""));
+        expect(frame).toMatchObject({ workspaceId, seq: expect.any(Number) });
+        expect(
+          frame.arrived.flatMap(
+            (arrived: {
+              readonly messages: readonly { readonly id: string }[];
+            }) => arrived.messages.map((message) => message.id)
+          )
+        ).toContain(posted.ts);
         expect(
           feed.body.events.map(
             (event: { readonly event: { readonly _tag: string } }) =>
