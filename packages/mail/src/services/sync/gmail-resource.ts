@@ -89,10 +89,14 @@ export const enqueuePendingBodies = (accountId: MailAccountId) =>
     }
   });
 
-const onePage = (changes: GmailChanges, cursor: SyncCursor) => ({
+const syncPage = (
+  changes: GmailChanges,
+  cursor: SyncCursor,
+  next?: string
+) => ({
   changes,
   cursor: Option.some(cursor),
-  next: Option.none(),
+  next: Option.fromNullable(next),
   size: changes.upserted.length + changes.deleted.length,
 });
 
@@ -146,9 +150,10 @@ export const makeGmailResource = Effect.gen(function* () {
     return {
       resource: GMAIL_RESOURCE,
       state: Effect.succeed(stateOf(account)),
-      incremental: (cursor) =>
-        Effect.map(mailbox.pullChanges(cursor), (changes) =>
-          onePage(changes, changes.cursor)
+      incremental: (cursor, pageToken) =>
+        Effect.map(
+          mailbox.pullChanges(cursor, Option.getOrUndefined(pageToken)),
+          (changes) => syncPage(changes, changes.cursor, changes.next)
         ),
       full: () =>
         Effect.gen(function* () {
@@ -162,7 +167,7 @@ export const makeGmailResource = Effect.gen(function* () {
             account.accountId,
             after
           );
-          return onePage(
+          return syncPage(
             { upserted, deleted: stored.filter((id) => !listed.has(id)) },
             cursor
           );

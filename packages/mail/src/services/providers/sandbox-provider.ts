@@ -176,7 +176,12 @@ export const makeSandboxProvider = Effect.gen(function* () {
     stopWatch: () => Effect.void,
     revokeAccess: () => Effect.void,
     pullChanges: () =>
-      Effect.succeed({ cursor: SANDBOX_CURSOR, upserted: [], deleted: [] }),
+      Effect.succeed({
+        cursor: SANDBOX_CURSOR,
+        upserted: [],
+        deleted: [],
+        next: undefined,
+      }),
     listPage: () =>
       Effect.succeed({ providerMessageIds: [], nextPageToken: undefined }),
     fetchMessages: () => Effect.succeed([]),

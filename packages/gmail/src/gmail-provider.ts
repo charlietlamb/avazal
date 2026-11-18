@@ -14,15 +14,7 @@ import { MailTokens } from "@avazal/mail/services/mailboxes/mail-tokens";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import { Transient } from "@avazal/schema/providers/errors";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import {
-  Array as Arr,
-  Chunk,
-  Effect,
-  Layer,
-  Option,
-  type Schema,
-  Stream,
-} from "effect";
+import { Array as Arr, Effect, Layer, Option, type Schema } from "effect";
 import { GmailConfig } from "./config";
 import {
   type AttachmentPart,
@@ -236,24 +228,18 @@ export const makeGmailProvider = Effect.gen(function* () {
         Effect.catchTag("NotFound", () => Effect.fail(new CursorExpired()))
       );
 
-    const pullChanges = (cursor: SyncCursor) =>
-      Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
-        Effect.map(
-          historyPage(cursor.historyId, pageToken),
-          (page) =>
-            [Chunk.of(page), Option.fromNullable(page.nextPageToken)] as const
-        )
-      ).pipe(
-        Stream.runCollect,
-        Effect.map((pages) => {
-          const changes = emptyChangeSet();
-          for (const page of pages) {
-            foldHistory(changes, page.history);
-          }
+    const pullChanges = (cursor: SyncCursor, pageToken?: string) =>
+      historyPage(cursor.historyId, pageToken).pipe(
+        Effect.map((page) => {
+          const changes = foldHistory(emptyChangeSet(), page.history);
+          const reached = page.nextPageToken
+            ? page.history.at(-1)?.id
+            : page.historyId;
           return {
             upserted: [...changes.upserted],
             deleted: [...changes.deleted],
-            cursor: gmailCursor(Chunk.unsafeHead(pages).historyId),
+            cursor: reached === undefined ? cursor : gmailCursor(reached),
+            next: page.nextPageToken,
           };
         }),
         Effect.withSpan("GmailProvider.pullChanges")
