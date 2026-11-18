@@ -72,6 +72,7 @@ export interface PageRequest {
   readonly after?: Date;
   readonly folder?: Exclude<Folder, "archive">;
   readonly includeSpamTrash?: boolean;
+  readonly label?: string;
   readonly pageSize?: number;
   readonly pageToken?: string;
 }

@@ -4,7 +4,6 @@ import { gmailSyncRow, googleSyncState, mailMessage } from "@avazal/db/schema";
 import {
   type MailAccountId,
   type MailEvent,
-  type MailMessageId,
   toMailMessageId,
 } from "@avazal/schema/mail/events";
 import { and, eq, inArray } from "drizzle-orm";
@@ -14,17 +13,18 @@ import { refreshThreads } from "../messages/thread-summaries";
 import { appendEvents, lockAccount, type Sealing, type Tx } from "./events";
 import { withLocalIntent } from "./pending-changes";
 import { encodeCursor, laterCursor } from "./sync-state";
-import { relabelMessages, upsertMessages } from "./upsert-messages";
+import {
+  relabelMessages,
+  type UpsertedMessage,
+  upsertMessages,
+} from "./upsert-messages";
 
 const CHUNK = 500;
 
 const batchEvents = (
   accountId: MailAccountId,
   synced: SyncedEvents,
-  upserted: readonly {
-    readonly id: MailMessageId;
-    readonly changed: boolean;
-  }[],
+  upserted: readonly UpsertedMessage[],
   deleted: readonly { readonly id: string }[]
 ): readonly MailEvent[] => {
   if (synced === "none") {
@@ -35,14 +35,24 @@ const batchEvents = (
       ? []
       : [{ _tag: "mailbox.imported", accountId, count: upserted.length }];
   }
+  const relabeled = upserted.filter(({ change }) => change === "labels");
   return [
     ...upserted
-      .filter(({ changed }) => changed)
+      .filter(({ change }) => change === "content")
       .map(({ id }) => ({
         _tag: "message.synced" as const,
         accountId,
         messageId: id,
       })),
+    ...(relabeled.length === 0
+      ? []
+      : [
+          {
+            _tag: "mailbox.relabeled" as const,
+            accountId,
+            count: relabeled.length,
+          },
+        ]),
     ...deleted.map(({ id }) => ({
       _tag: "message.deleted" as const,
       accountId,
@@ -73,8 +83,6 @@ const deleteMessages = async (
   return deleted;
 };
 
-type Upserted = Awaited<ReturnType<typeof upsertMessages>>[number];
-
 export const makeApplyChanges = Effect.gen(function* () {
   const db = yield* Database;
   const sealing: Sealing = {
@@ -102,7 +110,7 @@ export const makeApplyChanges = Effect.gen(function* () {
           batch.headers,
           now
         );
-        const upserted: Upserted[] = [];
+        const upserted: UpsertedMessage[] = [];
         for (let start = 0; start < headers.length; start += CHUNK) {
           upserted.push(
             ...(await upsertMessages(
@@ -117,13 +125,7 @@ export const makeApplyChanges = Effect.gen(function* () {
           );
         }
         upserted.push(
-          ...(await relabelMessages(
-            tx,
-            sealing,
-            account,
-            batch.relabeled ?? [],
-            now
-          ))
+          ...(await relabelMessages(tx, sealing, account, batch.relabeled, now))
         );
         const deleted = await deleteMessages(
           tx,

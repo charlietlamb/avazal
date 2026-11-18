@@ -25,6 +25,15 @@ interface NewIds {
   readonly threadId: string;
 }
 
+type MessageChange = "content" | "labels" | "none";
+
+export interface UpsertedMessage {
+  readonly change: MessageChange;
+  readonly id: MailMessageId;
+  readonly providerMessageId: string;
+  readonly threadId: string;
+}
+
 const sameLabels = (left: readonly string[], right: readonly string[]) => {
   const sorted = [...right].sort();
   return (
@@ -152,7 +161,6 @@ const written = {
   id: mailMessage.id,
   providerMessageId: mailMessage.providerMessageId,
   threadId: mailMessage.threadId,
-  inserted: sql<boolean>`(xmax = 0)`,
 };
 
 const needsBodyNow = (needsBody: boolean) =>
@@ -306,13 +314,14 @@ export const relabelMessages = async (
     { tx, sealing, account, now, needsBody: false, threadIds: new Map() },
     changed
   );
-  return touched.map((message) => ({
-    id: toMailMessageId(message.id),
-    providerMessageId: message.providerMessageId,
-    threadId: message.threadId,
-    inserted: false,
-    changed: true,
-  }));
+  return touched.map(
+    (message): UpsertedMessage => ({
+      id: toMailMessageId(message.id),
+      providerMessageId: message.providerMessageId,
+      threadId: message.threadId,
+      change: "labels",
+    })
+  );
 };
 
 export const upsertMessages = async (
@@ -342,13 +351,12 @@ export const upsertMessages = async (
   );
   const needsSeal = (header: ProviderMessage) =>
     stored.get(header.providerMessageId)?.snippet !== header.snippet;
-  const differs = (header: ProviderMessage) => {
-    const before = stored.get(header.providerMessageId);
-    return (
-      before === undefined ||
-      before.snippet !== header.snippet ||
-      !sameLabels(before.providerLabels, header.labelIds)
-    );
+  const changeOf = (header: ProviderMessage): MessageChange => {
+    if (needsSeal(header)) {
+      return "content";
+    }
+    const before = stored.get(header.providerMessageId)?.providerLabels ?? [];
+    return sameLabels(before, header.labelIds) ? "none" : "labels";
   };
   const threads = await upsertThreads(tx, sealing, account, rows);
   const upsert: Upsert = {
@@ -376,13 +384,14 @@ export const upsertMessages = async (
     const header = headerById.get(message.providerMessageId);
     return header === undefined
       ? []
-      : [{ ...message, header, changed: differs(header) }];
+      : [{ ...message, change: changeOf(header) }];
   });
-  return written.map((message) => ({
-    id: toMailMessageId(message.id),
-    providerMessageId: message.providerMessageId,
-    threadId: message.threadId,
-    inserted: message.inserted,
-    changed: message.changed,
-  }));
+  return written.map(
+    (message): UpsertedMessage => ({
+      id: toMailMessageId(message.id),
+      providerMessageId: message.providerMessageId,
+      threadId: message.threadId,
+      change: message.change,
+    })
+  );
 };

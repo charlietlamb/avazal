@@ -121,7 +121,13 @@ export const makeSandboxProvider = Effect.gen(function* () {
       };
       const [stored] = yield* store.applyChanges(
         account,
-        { headers: [header], deleted: [], cursor: undefined, synced: "all" },
+        {
+          headers: [header],
+          relabeled: [],
+          deleted: [],
+          cursor: undefined,
+          synced: "all",
+        },
         yield* newIdsFor([header]),
         at
       );

@@ -217,8 +217,7 @@ it.live(ApiHarness, 90_000)("read state", (it) => {
         expect(stillRead).toBe(false);
         expect(fromGmail).toBe(true);
         expect(afterGmail.slice(afterEcho.length)).toEqual([
-          "message.synced",
-          "message.synced",
+          "mailbox.relabeled",
         ]);
         yield* act(call, threadId, "archive");
       }).pipe(Effect.scoped)
