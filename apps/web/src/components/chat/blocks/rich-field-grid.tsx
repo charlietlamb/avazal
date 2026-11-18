@@ -10,16 +10,14 @@ interface GridField {
 }
 
 export function RichFieldGrid({
-  className,
   fields,
   size,
 }: {
-  readonly className?: string;
   readonly fields: readonly GridField[];
   readonly size: FieldGridSize;
 }) {
   return (
-    <FieldGrid className={className} size={size}>
+    <FieldGrid size={size}>
       {fields.map((field, index) => (
         <FieldGrid.Field
           key={`field:${index}`}
