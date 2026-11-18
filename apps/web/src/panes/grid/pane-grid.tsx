@@ -12,7 +12,7 @@ import {
   withMain,
 } from "@/panes/pane-layout";
 import { setGridWidth } from "@/panes/pane-room";
-import { usePaneLayout } from "@/panes/pane-store";
+import { useFocusedPane, usePaneLayout } from "@/panes/pane-store";
 import { useSoloPane } from "@/panes/use-solo-pane";
 
 const measure = (grid: HTMLDivElement | null) => {
@@ -35,7 +35,15 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
   const solo = useSoloPane()?.shown ?? null;
   const split = layout.columns.length > 0;
   const shows = (id: string) => solo === null || solo === id;
+  const focused = useFocusedPane();
   const { columns } = withMain(layout);
+  const corner = solo ?? columns.at(-1)?.panes.at(-1)?.id;
+  const cornerOf = (id: string) => {
+    if (id !== corner) {
+      return;
+    }
+    return split && focused === id ? "focused" : "idle";
+  };
   return (
     <div
       className="flex min-h-0 min-w-0 flex-1"
@@ -73,6 +81,7 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
                   ) : null}
                   <PaneSlot
                     axis="y"
+                    corner={cornerOf(pane.id)}
                     focusId={pane.id}
                     hidden={!shows(pane.id)}
                     id={pane.id}
