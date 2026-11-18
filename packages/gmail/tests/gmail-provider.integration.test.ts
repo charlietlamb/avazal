@@ -124,8 +124,43 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         upserted: ["1800000001", "1800000002"],
         deleted: [],
         cursor: { _tag: "Gmail", historyId: 1002n },
+        next: undefined,
       });
     })
+  );
+
+  it.effect(
+    "pages long history, each page ending on the last change it read",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("history-pages")).accountId,
+          "realtime"
+        );
+        const { cursor } = yield* mailbox.profile();
+        yield* Effect.forEach(Array.from({ length: 105 }), (_, index) =>
+          fake.deliver({
+            from: "a@example.com",
+            subject: `${index}`,
+            text: "x",
+          })
+        );
+
+        const first = yield* mailbox.pullChanges(cursor);
+        const rest = yield* mailbox.pullChanges(cursor, first.next);
+
+        expect([first.upserted.length, first.cursor]).toEqual([
+          100,
+          { _tag: "Gmail", historyId: cursor.historyId + 100n },
+        ]);
+        expect([rest.upserted.length, rest.cursor, rest.next]).toEqual([
+          5,
+          { _tag: "Gmail", historyId: cursor.historyId + 105n },
+          undefined,
+        ]);
+      })
   );
 
   it.effect(

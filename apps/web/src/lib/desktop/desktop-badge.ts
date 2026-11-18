@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { isSidebarKey } from "@/chat/data/chat-keys";
 import { INBOX_KEY, inboxQueries } from "@/mail/data/mail-queries";
-import { inboxNeedsReply } from "@/mail/inbox/inbox-needs-reply";
+import { inboxUnread } from "@/mail/inbox/inbox-unread";
 import { chatRailAttention } from "@/tabs/bar/tab-indicator";
 
 export interface BadgeParts {
@@ -16,11 +16,11 @@ export interface BadgeParts {
 
 export const NO_BADGE_PARTS: BadgeParts = { chat: null, mail: null };
 
-const latestNeedsReply = (queryClient: QueryClient) => {
+const latestUnread = (queryClient: QueryClient) => {
   const latest = inboxQueries(queryClient.getQueryCache())
     .filter((query) => query.state.data !== undefined)
     .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0];
-  return latest === undefined ? null : inboxNeedsReply(latest.state.data);
+  return latest === undefined ? null : inboxUnread(latest.state.data);
 };
 
 const sidebarAttention = (queryClient: QueryClient) => {
@@ -40,7 +40,7 @@ export const readBadgeParts = (
   known: BadgeParts
 ): BadgeParts => ({
   chat: sidebarAttention(queryClient) ?? known.chat,
-  mail: latestNeedsReply(queryClient) ?? known.mail,
+  mail: latestUnread(queryClient) ?? known.mail,
 });
 
 export const badgeTotal = (parts: BadgeParts) =>

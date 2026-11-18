@@ -3,7 +3,7 @@ import { externalOrgsOf, orgsById } from "@/chat/channels/channel-admin";
 import { conversationTitle } from "@/chat/directory/chat-directory";
 import { ConversationMenu } from "@/components/chat/channels/menus/conversation-menu";
 import { PendingIcon } from "@/components/chat/chat-icons";
-import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
+import { ChannelKindIcon } from "@/components/chat/conversation/conversation-icon";
 import { ConversationBar } from "@/components/chat/conversation-bar/conversation-bar";
 import { CONVERSATION_BAR_BUTTON } from "@/components/chat/conversation-bar/conversation-bar-button";
 import type { ConversationHeaderProps } from "@/components/chat/headers/header-props";
@@ -31,7 +31,7 @@ export function ChannelHeader({
         {pending ? (
           <PendingIcon className="text-ink-muted!" />
         ) : (
-          <ConversationIcon conversation={conversation} />
+          <ChannelKindIcon conversation={conversation} />
         )}
         <ConversationBar.Name>
           {conversationTitle(conversation, members)}

@@ -136,6 +136,23 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
     }).pipe(Effect.scoped)
   );
 
+  it.effect("a key created without an expiry expires in 90 days", () =>
+    Effect.gen(function* () {
+      const call = yield* owner("agent-default-expiry@agents.test");
+      const before = Date.now();
+      const key = yield* createKey(call);
+      const [row] = yield* withDb((db) =>
+        db
+          .select({ expiresAt: apikey.expiresAt })
+          .from(apikey)
+          .where(eq(apikey.id, key.id))
+      );
+
+      const days = ((row?.expiresAt?.getTime() ?? 0) - before) / 86_400_000;
+      expect(Math.round(days)).toBe(90);
+    }).pipe(Effect.scoped)
+  );
+
   it.effect("revoked and expired keys stop working", () =>
     Effect.gen(function* () {
       const call = yield* owner("agent-revoke@agents.test");

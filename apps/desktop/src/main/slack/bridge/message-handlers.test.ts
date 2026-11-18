@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { Effect } from "effect";
 import { makeFakeServer, makeFakeSlack, type PostOutcome } from "../slack-fake";
 import {
   askBridge,
@@ -49,9 +50,11 @@ const setup = (
   });
   const send = (input: SlackRequestInput) =>
     runWithTestClock(askBridge(input), layer);
+  const sendAll = (inputs: readonly SlackRequestInput[]) =>
+    runWithTestClock(Effect.forEach(inputs, askBridge), layer);
   const posted = () =>
     slack.calls.filter((call) => call.method === "chat.postMessage");
-  return { slack, send, posted };
+  return { slack, server, send, sendAll, posted };
 };
 
 describe("SlackBridge SendMessage", () => {
@@ -90,6 +93,41 @@ describe("SlackBridge SendMessage", () => {
         client_msg_id: "pending-1",
       },
     ]);
+  });
+
+  test("later sends go straight to Slack without rechecking the connection or identity", async () => {
+    const { slack, server, sendAll, posted } = setup();
+    const outcomes = await sendAll([
+      request,
+      { ...request, clientMessageId: "pending-2" },
+      { ...request, clientMessageId: "pending-3" },
+    ]);
+    expect(outcomes.map((outcome) => outcome._tag)).toEqual([
+      "Done",
+      "Done",
+      "Done",
+    ]);
+    expect(slack.calls.map((call) => call.method)).toEqual([
+      "auth.test",
+      "chat.postMessage",
+      "chat.postMessage",
+      "chat.postMessage",
+    ]);
+    expect(posted().length).toBe(3);
+    expect(server.connectionReads()).toBe(1);
+  });
+
+  test("a workspace missing from the cached connections is looked up again before refusing", async () => {
+    const { server, sendAll } = setup();
+    const outcomes = await sendAll([
+      { ...request, workspaceId: "chws_other" },
+      request,
+    ]);
+    expect(outcomes.map((outcome) => outcome._tag)).toEqual([
+      "NotDone",
+      "Done",
+    ]);
+    expect(server.connectionReads()).toBe(2);
   });
 
   test("a thread reply carries its root and broadcast flag", async () => {

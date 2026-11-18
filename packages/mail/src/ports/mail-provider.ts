@@ -79,6 +79,7 @@ export interface PageRequest {
 export interface Changes {
   readonly cursor: SyncCursor;
   readonly deleted: readonly string[];
+  readonly next: string | undefined;
   readonly upserted: readonly string[];
 }
 
@@ -143,7 +144,8 @@ export interface ProviderMailbox {
     ProviderError
   >;
   readonly pullChanges: (
-    cursor: SyncCursor
+    cursor: SyncCursor,
+    pageToken?: string
   ) => Effect.Effect<Changes, CursorExpired | ProviderError>;
   readonly revokeAccess: () => Effect.Effect<void, ProviderError>;
   readonly send: (

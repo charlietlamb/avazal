@@ -37,7 +37,7 @@ const speakerKey = (message: ChatMessage) => {
   }
 };
 
-const followsUp = (previous: ChatMessage | null, message: ChatMessage) =>
+export const followsUp = (previous: ChatMessage | null, message: ChatMessage) =>
   previous !== null &&
   previous.deletedAt === null &&
   message.deletedAt === null &&

@@ -63,7 +63,7 @@ const drain = <Cursor, Change, E extends Tagged>(
       Effect.tap((page) =>
         apply({
           changes: page.changes,
-          cursor: Option.isNone(page.next) ? page.cursor : Option.none(),
+          cursor: page.cursor,
           reset: reset && first,
         })
       ),

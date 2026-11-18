@@ -70,6 +70,7 @@ export const HistoryList = Schema.Struct({
   history: Schema.optionalWith(
     Schema.Array(
       Schema.Struct({
+        id: Schema.String,
         messagesAdded: Schema.optional(Schema.Array(Changed)),
         messagesDeleted: Schema.optional(Schema.Array(Changed)),
         labelsAdded: Schema.optional(Schema.Array(Changed)),
