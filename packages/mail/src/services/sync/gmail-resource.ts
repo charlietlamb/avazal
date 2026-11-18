@@ -24,7 +24,17 @@ import {
 import { isActive } from "../../domain/account";
 import type { SyncCursor } from "../../domain/cursor";
 import type { CursorExpired, ProviderUnavailable } from "../../domain/errors";
-import { type LabelChange, MailProvider } from "../../ports/mail-provider";
+import {
+  type LabelSnapshot,
+  labelDrift,
+  RECONCILED_LABELS,
+  type ReconciledLabel,
+} from "../../domain/label-drift";
+import {
+  type LabelChange,
+  MailProvider,
+  type PageRequest,
+} from "../../ports/mail-provider";
 import { MailAccounts } from "../../repositories/accounts/mail-accounts";
 import {
   type AccountSyncState,
@@ -50,7 +60,10 @@ export type GmailDependencies =
   | MailProvider
   | MailJobs;
 
-const listRecent = (accountId: MailAccountId, after: Date) =>
+const listIds = (
+  accountId: MailAccountId,
+  filter: Pick<PageRequest, "after" | "label">
+) =>
   Effect.gen(function* () {
     const mailbox = (yield* MailProvider).mailbox(accountId, "realtime");
     const ids = yield* Stream.paginateChunkEffect(
@@ -58,7 +71,7 @@ const listRecent = (accountId: MailAccountId, after: Date) =>
       (pageToken: string | undefined) =>
         mailbox
           .listPage({
-            after,
+            ...filter,
             pageSize: 500,
             includeSpamTrash: true,
             ...(pageToken ? { pageToken } : {}),
@@ -74,6 +87,20 @@ const listRecent = (accountId: MailAccountId, after: Date) =>
           )
     ).pipe(Stream.runCollect);
     return Chunk.toReadonlyArray(ids);
+  });
+
+const labelSnapshot = (accountId: MailAccountId, label: ReconciledLabel) =>
+  Effect.gen(function* () {
+    const store = yield* MailStore;
+    const inGmail = new Set(yield* listIds(accountId, { label }));
+    const stored = yield* store.labelledProviderIds(accountId, label);
+    const known = yield* store.storedProviderIds(accountId, [...inGmail]);
+    return {
+      label,
+      inGmail,
+      stored,
+      storedWithout: new Set([...known].filter((id) => !stored.has(id))),
+    } satisfies LabelSnapshot;
   });
 
 export const enqueuePendingBodies = (accountId: MailAccountId) =>
@@ -164,17 +191,24 @@ export const makeGmailResource = Effect.gen(function* () {
           const after = new Date(
             (yield* Clock.currentTimeMillis) - Duration.toMillis(RESYNC_WINDOW)
           );
-          const upserted = yield* listRecent(account.accountId, after);
+          const upserted = yield* listIds(account.accountId, { after });
           const listed = new Set(upserted);
           const stored = yield* store.recentProviderIds(
             account.accountId,
             after
           );
+          const snapshots = yield* Effect.forEach(RECONCILED_LABELS, (label) =>
+            labelSnapshot(account.accountId, label)
+          );
+          const deleted = stored.filter((id) => !listed.has(id));
           return syncPage(
             {
               upserted,
-              deleted: stored.filter((id) => !listed.has(id)),
-              relabeled: [],
+              deleted,
+              relabeled: labelDrift(
+                snapshots,
+                new Set([...listed, ...deleted])
+              ),
             },
             cursor
           );

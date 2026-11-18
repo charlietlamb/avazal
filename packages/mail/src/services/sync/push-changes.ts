@@ -29,7 +29,13 @@ const restoreFromProvider = (
     yield* store.dropChanges(account, group, now);
     yield* store.applyChanges(
       account,
-      { headers, deleted: [], cursor: undefined, synced: "all" },
+      {
+        headers,
+        relabeled: [],
+        deleted: [],
+        cursor: undefined,
+        synced: "all",
+      },
       yield* newIdsFor(headers),
       now
     );

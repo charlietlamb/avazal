@@ -8,6 +8,7 @@ import type {
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, type Option } from "effect";
 import type { SyncCursor } from "../domain/cursor";
+import type { ReconciledLabel } from "../domain/label-drift";
 import type {
   LabelChange,
   ProviderMessage,
@@ -36,7 +37,7 @@ export interface ChangeBatch {
   readonly cursor: SyncCursor | undefined;
   readonly deleted: readonly string[];
   readonly headers: readonly ProviderMessage[];
-  readonly relabeled?: readonly LabelChange[];
+  readonly relabeled: readonly LabelChange[];
   readonly synced: SyncedEvents;
 }
 
@@ -100,6 +101,10 @@ export interface MailStoreShape {
     accountId: MailAccountId,
     addresses: readonly string[],
     before: Date
+  ) => Effect.Effect<ReadonlySet<string>>;
+  readonly labelledProviderIds: (
+    accountId: MailAccountId,
+    label: ReconciledLabel
   ) => Effect.Effect<ReadonlySet<string>>;
   readonly load: (
     accountId: MailAccountId

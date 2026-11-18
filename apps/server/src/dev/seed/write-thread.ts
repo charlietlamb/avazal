@@ -216,6 +216,7 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
         headers: written.map((each, index) =>
           toHeader(thread, providerThreadId, each, written.slice(0, index))
         ),
+        relabeled: [],
         deleted: [],
         cursor: undefined,
         synced: "none",

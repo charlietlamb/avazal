@@ -188,7 +188,9 @@ export const makeGmailProvider = Effect.gen(function* () {
       );
 
     const listPage = (request: PageRequest) => {
-      const label = request.folder ? folderLabel(request.folder) : undefined;
+      const label =
+        request.label ??
+        (request.folder ? folderLabel(request.folder) : undefined);
       return call(
         "messages.list",
         HttpClientRequest.get(`${api}/messages`).pipe(

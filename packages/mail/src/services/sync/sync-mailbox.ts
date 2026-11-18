@@ -30,6 +30,11 @@ import { hydrate, notifyReady } from "./hydrate-messages";
 import { pushChanges } from "./push-changes";
 import { sweepUnpushed } from "./sweep-stale";
 
+const historyBehind = (account: AccountSyncState, historyId?: string) =>
+  historyId === undefined || account.cursor === undefined
+    ? 1n
+    : BigInt(historyId) - account.cursor.historyId;
+
 type JobResult = Effect.Effect<void, RateLimited | Transient>;
 type Dependencies = GmailDependencies | ReadyMessages;
 
@@ -46,7 +51,11 @@ export interface MailSyncShape {
   readonly renewWatch: (accountId: MailAccountId) => JobResult;
   readonly renewWatches: () => Effect.Effect<number, Transient>;
   readonly sweepStale: () => Effect.Effect<number, Transient>;
-  readonly sync: (accountId: MailAccountId, trigger: SyncTrigger) => JobResult;
+  readonly sync: (
+    accountId: MailAccountId,
+    trigger: SyncTrigger,
+    historyId?: string
+  ) => JobResult;
 }
 
 export class MailSync extends Context.Tag("@avazal/mail/MailSync")<
@@ -115,10 +124,19 @@ export const MailSyncLive = Layer.effect(
       );
 
     return MailSync.of({
-      sync: (accountId, trigger) =>
-        job(accountId, "sync", (account) =>
-          runner.syncNow(gmailResource(account), trigger)
-        ),
+      sync: (accountId, trigger, historyId) =>
+        job(accountId, "sync", (account) => {
+          const behind = historyBehind(account, historyId);
+          return behind <= 0n
+            ? Effect.logDebug("push already synced").pipe(
+                Effect.annotateLogs({ historyId })
+              )
+            : runner
+                .syncNow(gmailResource(account), trigger)
+                .pipe(
+                  Effect.annotateLogs({ trigger, historyBehind: `${behind}` })
+                );
+        }),
       renewWatches: () =>
         runner
           .renewDue(gmailFleet)
