@@ -28,6 +28,9 @@ export interface PickedObject {
   readonly summary: PaneSummary;
 }
 
+export const caretText = (textarea: HTMLTextAreaElement) =>
+  textarea.value.slice(0, textarea.selectionStart);
+
 export const plainObjectText = ({ label, summary }: PickedObject) =>
   `${label} <${summary.url}>`;
 

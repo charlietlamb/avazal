@@ -5,6 +5,8 @@ const STEPS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 export const useListCursor = () => {
   const [cursor, setCursor] = useState({ query: "", active: 0 });
   const setQuery = (query: string) => setCursor({ query, active: 0 });
+  const setActive = (active: number) =>
+    setCursor((current) => ({ ...current, active }));
   const onKey = (key: string, count: number) => {
     const step = STEPS[key];
     if (step === undefined) {
@@ -16,5 +18,5 @@ export const useListCursor = () => {
     }));
     return true;
   };
-  return { ...cursor, onKey, setQuery };
+  return { ...cursor, onKey, setActive, setQuery };
 };
