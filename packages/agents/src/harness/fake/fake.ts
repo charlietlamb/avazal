@@ -23,8 +23,20 @@ const FAKE_TARGETS = [
   { id: "docs", label: "acme/docs" },
 ];
 export const FAKE_CAPTAINS: readonly Captain[] = [
-  { id: "cap_ada", name: "Ada", crew: 4, status: "working" },
-  { id: "cap_marlow", name: "Marlow", crew: 2, status: "idle" },
+  {
+    id: "cap_ada",
+    name: "Ada",
+    avatar: { background: "#E0A033", emoji: "🦫", picture: null },
+    crew: 4,
+    status: "working",
+  },
+  {
+    id: "cap_marlow",
+    name: "Marlow",
+    avatar: { background: null, emoji: null, picture: null },
+    crew: 2,
+    status: "idle",
+  },
 ];
 const ADOPTED_PROMPT = "the request from Slack";
 const ADOPTED_URL = "https://agents.avazal.test/runs";
