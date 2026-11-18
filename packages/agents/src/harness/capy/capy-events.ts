@@ -65,6 +65,21 @@ const fromTranscript = (
       ),
     ];
   }
+  if (entry.source === "user") {
+    return [
+      framed(
+        {
+          _tag: "UserMessage",
+          messageId: entry.id,
+          text: entry.text ?? "",
+          by: entry.authorName ?? "Capy",
+          via: "vendor",
+        },
+        `u:${entry.id}`,
+        cursor
+      ),
+    ];
+  }
   if (entry.source === "tool") {
     const tool = entry.tool ?? "tool";
     const stepId = entry.callId ?? entry.id;

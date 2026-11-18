@@ -84,7 +84,7 @@ export interface RunStoreShape {
     organizationId: string,
     harness: string,
     externalId: string
-  ) => Effect.Effect<boolean>;
+  ) => Effect.Effect<readonly RunRow[]>;
   readonly list: (member: Member) => Effect.Effect<readonly RunView[]>;
   readonly release: (
     runId: string,
@@ -363,22 +363,13 @@ export const RunStoreLive = Layer.effect(
       row: (runId) =>
         one(eq(agentRun.id, runId)).pipe(Effect.withSpan("RunStore.row")),
       linked: (organizationId, harness, externalId) =>
-        Effect.promise(() =>
-          db
-            .select({ id: agentRun.id })
-            .from(agentRun)
-            .where(
-              and(
-                eq(agentRun.organizationId, organizationId),
-                eq(agentRun.harness, harness),
-                eq(agentRun.externalId, externalId)
-              )
-            )
-            .limit(1)
-        ).pipe(
-          Effect.map(Arr.isNonEmptyReadonlyArray),
-          Effect.withSpan("RunStore.linked")
-        ),
+        rows(
+          and(
+            eq(agentRun.organizationId, organizationId),
+            eq(agentRun.harness, harness),
+            eq(agentRun.externalId, externalId)
+          )
+        ).pipe(Effect.withSpan("RunStore.linked")),
       touch: (organizationId, harness, externalId, at) =>
         Effect.promise(() =>
           db

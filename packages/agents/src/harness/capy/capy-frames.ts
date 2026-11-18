@@ -8,6 +8,7 @@ export const TranscriptFrame = Schema.Struct({
   tool: Schema.optional(Schema.String),
   text: Schema.optional(Schema.String),
   callId: Schema.optional(Schema.String),
+  authorName: Schema.optional(Schema.NullOr(Schema.String)),
 });
 export type TranscriptFrame = typeof TranscriptFrame.Type;
 
