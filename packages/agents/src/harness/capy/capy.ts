@@ -11,6 +11,7 @@ import { harnessError, unlessHidden } from "../harness-error";
 import { imageBytes } from "../image-blob";
 import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
+import { captainAvatar } from "./capy-avatar";
 import { capyDecoder } from "./capy-events";
 import {
   CapyCaptains,
@@ -252,6 +253,7 @@ const capyClient = (
               {
                 id: captain.id,
                 name: captain.name,
+                avatar: captainAvatar(captain.avatar),
                 crew: captain.crewCount,
                 status: captain.status,
               },

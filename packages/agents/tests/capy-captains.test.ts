@@ -12,6 +12,7 @@ const captain = (id: string, projectId: string, extra = {}) => ({
   id,
   projectId,
   name: id,
+  avatar: { kind: "preset", value: "capy-avatar-2", background: "#4471D0" },
   status: "idle",
   archived: false,
   crewCount: 1,
@@ -21,7 +22,16 @@ const captain = (id: string, projectId: string, extra = {}) => ({
 const PAGES: Readonly<Record<string, unknown>> = {
   first: {
     items: [
-      captain("ada", "project_1", { status: "working", crewCount: 4 }),
+      captain("ada", "project_1", {
+        status: "working",
+        crewCount: 4,
+        avatar: {
+          kind: "emoji",
+          value: "🦫",
+          background: "#E0A033",
+          image: "/uploads/ada.png",
+        },
+      }),
       captain("other", "project_2"),
       captain("retired", "project_1", { archived: true }),
     ],
@@ -31,6 +41,9 @@ const PAGES: Readonly<Record<string, unknown>> = {
     items: [
       captain("marlow", "project_1", { status: "archived" }),
       captain("juno", "project_1"),
+      captain("wren", "project_1", {
+        avatar: { kind: "emoji", value: "🦉", background: "#5AAB6B" },
+      }),
     ],
     cursor: null,
   },
@@ -87,8 +100,35 @@ test("Capy lists the live captains of one project across pages", async () => {
       : client.captains("project_1")
   );
   expect(captains).toEqual([
-    { id: "ada", name: "ada", crew: 4, status: "working" },
-    { id: "juno", name: "juno", crew: 1, status: "idle" },
+    {
+      id: "ada",
+      name: "ada",
+      avatar: {
+        background: "#E0A033",
+        emoji: null,
+        picture: "https://capy.ai/uploads/ada.png",
+      },
+      crew: 4,
+      status: "working",
+    },
+    {
+      id: "juno",
+      name: "juno",
+      avatar: {
+        background: "#4471D0",
+        emoji: null,
+        picture: "https://capy.ai/avatars/capy-avatar-2.png",
+      },
+      crew: 1,
+      status: "idle",
+    },
+    {
+      id: "wren",
+      name: "wren",
+      avatar: { background: "#5AAB6B", emoji: "🦉", picture: null },
+      crew: 1,
+      status: "idle",
+    },
   ]);
 });
 

@@ -98,6 +98,12 @@ export const CapyCaptains = Schema.Struct({
       id: Schema.String,
       projectId: Schema.NullOr(Schema.String),
       name: Schema.String,
+      avatar: Schema.Struct({
+        kind: Schema.String,
+        value: Schema.String,
+        background: Schema.String,
+        image: Schema.optional(Schema.String),
+      }),
       status: Schema.String,
       archived: Schema.Boolean,
       crewCount: Schema.optionalWith(Schema.Int, { default: () => 0 }),
