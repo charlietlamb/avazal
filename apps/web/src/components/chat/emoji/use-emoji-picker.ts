@@ -113,15 +113,17 @@ export function useEmojiPicker(onPick: (name: string) => void) {
       cell.focus({ preventScroll: true });
     }
   };
-  const select = (index: number) => {
-    focusing.current = index;
+  const select = (index: number, focus = true) => {
     setSelected(index);
     virtualizer.scrollToIndex(rowOfEmoji(rows, index), { align: "auto" });
-    claimFocus(
-      grid.current?.querySelector<HTMLButtonElement>(
-        `[data-index="${index}"]`
-      ) ?? null
-    );
+    if (focus) {
+      focusing.current = index;
+      claimFocus(
+        grid.current?.querySelector<HTMLButtonElement>(
+          `[data-index="${index}"]`
+        ) ?? null
+      );
+    }
   };
   const jump = (tab: string) => {
     flushSync(() => {
@@ -145,13 +147,23 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     recordEmoji(value);
     onPick(value);
   };
-  const move = (event: KeyboardEvent, index: number) => {
-    const next = nextEmojiIndex(sectionSizes(rows), index, event.key);
+  const move = (event: KeyboardEvent, index: number | null, focus = true) => {
+    const next =
+      index === null ? 0 : nextEmojiIndex(sectionSizes(rows), index, event.key);
     if (next === null) {
       return;
     }
     event.preventDefault();
-    select(next);
+    select(next, focus);
+  };
+  const enter = (tab: string) => {
+    const section = rows.find(
+      (row) => row.kind === "heading" && row.tab === tab
+    )?.section;
+    const first = rows.find(
+      (row) => row.kind === "emoji" && row.section === section
+    );
+    select(active ?? (first?.kind === "emoji" ? first.start : 0));
   };
   return {
     addEmoji: capabilities?.linkOut ? () => open("workspace") : null,
@@ -174,9 +186,9 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     active,
     preview: active === null ? null : (names[active] ?? null),
     setSelected,
-    select,
     claimFocus,
     pick,
     move,
+    enter,
   };
 }
