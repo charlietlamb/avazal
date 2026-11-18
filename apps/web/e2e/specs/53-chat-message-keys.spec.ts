@@ -86,3 +86,19 @@ test("Escape leaves the message box, then J and K step through messages in view"
   await expect(selected(page)).toHaveAttribute("data-message", newest ?? "");
   await page.screenshot({ path: test.info().outputPath("stepped-down.png") });
 });
+
+test("⌘I jumps to the message box and leaves it again", async ({ page }) => {
+  await openChat(page);
+  await sidebarLink(page, "general").click();
+  const box = composer(page, "Message #general");
+  await expect(box).toBeVisible();
+  await page.mouse.click(1, 1);
+  await expect(box).not.toBeFocused();
+  await page.keyboard.press("ControlOrMeta+i");
+  await expect(box).toBeFocused();
+  await page.keyboard.insertText("jump");
+  await expect(box).toHaveText("jump");
+  await page.screenshot({ path: test.info().outputPath("jumped-in.png") });
+  await page.keyboard.press("ControlOrMeta+i");
+  await expect(box).not.toBeFocused();
+});

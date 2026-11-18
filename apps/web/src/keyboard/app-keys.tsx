@@ -15,6 +15,7 @@ import { desktop } from "@/lib/desktop/desktop";
 import { handledElsewhere } from "@/lib/input/owns-its-keys";
 import { togglePrimaryInput } from "@/lib/input/primary-input";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
+import { focusedPaneCard } from "@/panes/pane-store";
 
 const SPACE_COMMANDS = {
   "go.chat": "chat",
@@ -83,7 +84,7 @@ export function AppKeys(): null {
         toggleTheme();
         return true;
       case "input.focus":
-        return togglePrimaryInput(document);
+        return togglePrimaryInput(document, focusedPaneCard() ?? document);
       case "area.next":
         return stepFocusArea(document, 1);
       case "area.prev":
