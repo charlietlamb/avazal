@@ -20,6 +20,7 @@ type NewLink = Omit<
   typeof workDevelopment.$inferInsert,
   "projection" | "revision"
 >;
+const linkedAt = (target: NewLink) => target.linkedAt ?? target.observedAt;
 type Projection = Omit<WorkDevelopment, "version">;
 type Transaction = Parameters<
   Parameters<typeof Database.Service.transaction>[0]
@@ -129,6 +130,7 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
         const version = (previous?.revision ?? 0) + 1;
         const values = {
           ...target,
+          linkedAt: linkedAt(target),
           revision: version,
           projection: { ...projection, version },
         };

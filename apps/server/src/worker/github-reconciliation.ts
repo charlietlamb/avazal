@@ -151,7 +151,24 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       if (!delivery) {
         return;
       }
-      const { installationId, repositoryId, event } = delivery;
+      const { installationId, repositoryId, event, facts, receivedAt } =
+        delivery;
+      if (
+        event === "delete" &&
+        installationId &&
+        repositoryId &&
+        typeof facts === "object" &&
+        facts !== null &&
+        "deletedBranch" in facts &&
+        typeof facts.deletedBranch === "string"
+      ) {
+        yield* store.recordBranchDeletion(
+          installationId,
+          repositoryId,
+          facts.deletedBranch,
+          receivedAt
+        );
+      }
       if (
         installationId &&
         (installationEvents.has(event) ||

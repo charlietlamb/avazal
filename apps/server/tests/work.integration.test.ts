@@ -482,6 +482,35 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           label: "dev",
           state: "linked",
         });
+        const recordDeletion = (branch: string, receivedAt: Date) =>
+          reconcile.recordBranchDeletion(
+            target.installationId,
+            target.repositoryId,
+            branch,
+            receivedAt
+          );
+        const readProjection = () =>
+          Effect.map(
+            store.read(organizationId, target.workItemId),
+            (row) => row?.projection
+          );
+        yield* recordDeletion("other", newerAt);
+        yield* recordDeletion("dev", new Date(observedAt.getTime() - 1));
+        expect((yield* readProjection())?.version).toBe(3);
+        yield* recordDeletion("dev", newerAt);
+        yield* recordDeletion("dev", newerAt);
+        expect(yield* readProjection()).toEqual({
+          ...link,
+          version: 4,
+          branchAbsenceVerified: true,
+          attention: "identity",
+        });
+        expect(
+          (yield* store.link({ ...target, observedAt: newerAt }, link, 4))
+            ?.version
+        ).toBe(5);
+        yield* recordDeletion("dev", olderAt);
+        expect(yield* readProjection()).toEqual({ ...link, version: 5 });
         yield* Effect.promise(() =>
           db
             .update(githubInstallation)

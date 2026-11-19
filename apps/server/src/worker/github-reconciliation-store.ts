@@ -3,7 +3,7 @@ import { githubInstallation, workDevelopment } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
-import { and, eq, gt, isNotNull, lt } from "drizzle-orm";
+import { and, eq, gt, isNotNull, lt, lte, sql } from "drizzle-orm";
 
 const BATCH_SIZE = 20;
 const linked = isNotNull(workDevelopment.projection);
@@ -28,6 +28,34 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
         )
       );
   return {
+    recordBranchDeletion: (
+      installationId: string,
+      repositoryId: string,
+      branch: string,
+      receivedAt: Date
+    ) =>
+      query("recordBranchDeletion")(() =>
+        db
+          .update(workDevelopment)
+          .set({
+            revision: sql`${workDevelopment.revision} + 1`,
+            projection: sql`${workDevelopment.projection} || jsonb_build_object(
+              'version', ${workDevelopment.revision} + 1,
+              'branchAbsenceVerified', true,
+              'attention', 'identity'
+            )`,
+          })
+          .where(
+            and(
+              eq(workDevelopment.installationId, installationId),
+              eq(workDevelopment.repositoryId, repositoryId),
+              lte(workDevelopment.linkedAt, receivedAt),
+              sql`${workDevelopment.projection}->>'kind' = 'branch'`,
+              sql`${workDevelopment.projection}->>'branch' = ${branch}`,
+              sql`${workDevelopment.projection}->>'branchAbsenceVerified' IS DISTINCT FROM 'true'`
+            )
+          )
+      ),
     forWork: (organizationId: string, workItemId: WorkItemId) =>
       query("forWork")(async () => {
         const [target] = await rows().where(

@@ -23,6 +23,7 @@ export const workDevelopment = pgTable(
     conversationId: text("conversation_id").$type<ConversationId>().notNull(),
     linkedByUserId: text("linked_by_user_id").notNull(),
     revision: integer("revision").notNull(),
+    linkedAt: instant("linked_at").notNull().defaultNow(),
     observedAt: instant("observed_at").notNull(),
     projection: jsonb("projection").$type<WorkDevelopment>(),
   },
