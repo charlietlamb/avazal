@@ -15,7 +15,12 @@ const DIVIDING: ReadonlySet<AppBlock["kind"]> = new Set(["fields", "actions"]);
 const divides = (block: AppBlock | undefined) =>
   block !== undefined && DIVIDING.has(block.kind);
 
-export const formsCard = (blocks: readonly AppBlock[]) => blocks.some(divides);
+const holdsCardContent = (block: AppBlock): boolean =>
+  divides(block) ||
+  (block.kind === "container" && block.blocks.some(holdsCardContent));
+
+export const formsCard = (blocks: readonly AppBlock[]) =>
+  blocks.some(holdsCardContent);
 
 const sectionsOf = (blocks: readonly AppBlock[]) =>
   blocks
