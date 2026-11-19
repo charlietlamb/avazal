@@ -1,5 +1,5 @@
 import type { Database } from "@avazal/db/client";
-import { chatConversation, workDocument } from "@avazal/db/schema";
+import { chatWorkspace, workDocument, workItem } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { DocumentId } from "@avazal/schema/documents/documents";
@@ -55,14 +55,24 @@ export const workDocumentsStore = (db: typeof Database.Service) => ({
         .select({
           workItemId: workDocument.workItemId,
           conversationId: workDocument.conversationId,
-          workspaceId: chatConversation.workspaceId,
+          workspaceId: chatWorkspace.id,
+          listId: workItem.sourceListId,
         })
         .from(workDocument)
         .innerJoin(
-          chatConversation,
+          workItem,
           and(
-            eq(chatConversation.id, workDocument.conversationId),
-            eq(chatConversation.organizationId, workDocument.organizationId)
+            eq(workItem.id, workDocument.workItemId),
+            eq(workItem.organizationId, workDocument.organizationId)
+          )
+        )
+        .innerJoin(
+          chatWorkspace,
+          and(
+            eq(chatWorkspace.organizationId, workItem.organizationId),
+            eq(chatWorkspace.externalId, workItem.sourceWorkspaceId),
+            eq(chatWorkspace.provider, "slack"),
+            eq(workItem.sourceProvider, "slack")
           )
         )
         .where(

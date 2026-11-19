@@ -12,7 +12,7 @@ import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDocument } from "@avazal/schema/tasks/work-documents";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
-import { Effect, Array as EffectArray } from "effect";
+import { Effect, Array as EffectArray, Option } from "effect";
 import { answered } from "./chat/chat-errors";
 import { workDocumentsStore } from "./work-documents-store";
 import { readWorkItemSource } from "./work-item-source";
@@ -28,6 +28,39 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
       const links = workDocumentsStore(db);
       const documents = yield* Documents;
       const surfaces = yield* ChatSurfaces;
+
+      const backlinkSource = (
+        member: Member,
+        entry: Effect.Effect.Success<ReturnType<typeof links.backlinks>>[number]
+      ) =>
+        Effect.gen(function* () {
+          const id = WorkItemId.make(entry.workItemId);
+          const workspaceId = toWorkspaceId(entry.workspaceId);
+          const read = (conversationId: typeof entry.conversationId) =>
+            readWorkItemSource(work, surfaces, member, id, conversationId).pipe(
+              Effect.map((result) => ({ ...result, conversationId })),
+              Effect.option
+            );
+          const original = yield* read(entry.conversationId);
+          if (Option.isSome(original)) {
+            return original;
+          }
+          const directory = yield* surfaces
+            .canvases(member, workspaceId)
+            .pipe(Effect.option);
+          if (Option.isNone(directory)) {
+            return Option.none();
+          }
+          const alternate = directory.value.canvases.find(
+            ({ fileId, kind, conversationId }) =>
+              kind === "list" &&
+              fileId === entry.listId &&
+              conversationId !== entry.conversationId
+          );
+          return alternate
+            ? yield* read(alternate.conversationId)
+            : Option.none();
+        });
 
       const readableFile = (member: Member, id: DocumentId) =>
         documents.read(member, id).pipe(
@@ -124,29 +157,26 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
             );
             const visible = yield* Effect.forEach(
               rows,
-              ({ workItemId, workspaceId, conversationId }) =>
+              (entry) =>
                 Effect.gen(function* () {
-                  const id = WorkItemId.make(workItemId);
-                  const { source, row, task } = yield* readWorkItemSource(
-                    work,
-                    surfaces,
-                    member,
-                    id,
-                    conversationId
-                  );
+                  const visible = yield* backlinkSource(member, entry);
+                  if (Option.isNone(visible)) {
+                    return Option.none();
+                  }
+                  const { source, row, task, conversationId } = visible.value;
                   const titleField = source.fields.find(
                     (field) => field.role === "title"
                   );
                   const value = titleField && task.values[titleField.id];
-                  return {
-                    id,
-                    workspaceId: toWorkspaceId(workspaceId),
+                  return Option.some({
+                    id: WorkItemId.make(entry.workItemId),
+                    workspaceId: toWorkspaceId(entry.workspaceId),
                     conversationId,
                     listId: toExternalId(row.sourceListId),
                     rowId: task.id,
                     title: value?._tag === "Text" ? plainText(value.rich) : "",
-                  };
-                }).pipe(Effect.option),
+                  });
+                }),
               { concurrency: 4 }
             );
             return EffectArray.getSomes(visible);
