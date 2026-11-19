@@ -32,7 +32,8 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
       installationId: string,
       repositoryId: string,
       branch: string,
-      receivedAt: Date
+      receivedAt: Date,
+      workItemId: WorkItemId
     ) =>
       query("recordBranchDeletion")(() =>
         db
@@ -42,13 +43,17 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
             projection: sql`${workDevelopment.projection} || jsonb_build_object(
               'version', ${workDevelopment.revision} + 1,
               'branchAbsenceVerified', true,
-              'attention', 'identity'
+              'attention', CASE
+                WHEN ${workDevelopment.projection}->>'attention' = 'grant' THEN 'grant'
+                ELSE 'identity'
+              END
             )`,
           })
           .where(
             and(
               eq(workDevelopment.installationId, installationId),
               eq(workDevelopment.repositoryId, repositoryId),
+              eq(workDevelopment.workItemId, workItemId),
               lte(workDevelopment.linkedAt, receivedAt),
               sql`${workDevelopment.projection}->>'kind' = 'branch'`,
               sql`${workDevelopment.projection}->>'branch' = ${branch}`,

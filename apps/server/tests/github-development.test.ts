@@ -95,6 +95,19 @@ test("reconciliation retains the exact selected PR and pauses a changed target o
     branchesDeleted: false,
     attention: "identity" as const,
   };
+  expect(reconcileGithubProjection(old, deleted, merged)).toMatchObject({
+    branchesDeleted: true,
+    branchAbsenceVerified: true,
+    selectedPullId: selected.id,
+    pulls: [merged],
+  });
+  expect(
+    reconcileGithubProjection(old, deleted, { ...merged, base: "release" })
+  ).toMatchObject({ branchesDeleted: true, pulls: [selected] });
+  expect(reconcileGithubProjection(recreated, deleted, merged)).toMatchObject({
+    branchesDeleted: true,
+    attention: "identity",
+  });
   expect(reconcileGithubProjection(deleted, next, merged)).toEqual(recreated);
   expect(reconcileGithubProjection(recreated, next, merged)).toEqual(recreated);
   const unverified = {

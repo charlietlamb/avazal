@@ -28,9 +28,11 @@ import { workDevelopmentSuggestionStore } from "../src/routes/work-development-s
 import { workDocumentsStore } from "../src/routes/work-documents-store";
 import { workItemsStore } from "../src/routes/work-items-store";
 import { githubInbox } from "../src/worker/github-inbox";
+import { reconcileGithubProjection } from "../src/worker/github-projection";
 import { githubReconciliationStore } from "../src/worker/github-reconciliation-store";
 import { workCompletionLease } from "../src/worker/work-completion-lease";
 import { makeWorkCompletionWorker } from "../src/worker/work-completion-worker";
+import { makeWorkMergeObserver } from "../src/worker/work-merge-observer";
 import { apiClient, apiWithoutWorker } from "./api-client";
 import { signUpAsOwner } from "./worker/worker-harness";
 
@@ -266,6 +268,90 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           ).toBe(false);
           expect(checked).toBe(false);
           expect(writes).toBe(4);
+
+          yield* enable;
+          const boundAt = new Date((yield* Clock.currentTimeMillis) + 1000);
+          const mergedAt = new Date(boundAt.getTime() + 1000);
+          const installationId = "909001";
+          const repositoryId = "77";
+          yield* Effect.promise(() =>
+            db.insert(githubInstallation).values({
+              id: installationId,
+              organizationId,
+              githubOwnerId: "555",
+              repositoryIds: [repositoryId],
+              boundAt,
+            })
+          );
+          const pull = {
+            id: "91",
+            number: 9,
+            url: "https://github.com/acme/app/pull/9",
+            base: "main",
+            head: "dev",
+            headRepositoryId: repositoryId,
+            headSha: "head",
+            state: "open" as const,
+            mergeSha: null,
+            mergedAt: null,
+          };
+          const development = workDevelopmentStore(db);
+          const link = yield* development.link(
+            {
+              organizationId,
+              workItemId,
+              installationId,
+              repositoryId,
+              conversationId,
+              linkedByUserId: userId,
+              observedAt: boundAt,
+            },
+            {
+              kind: "branch",
+              url: "https://github.com/acme/app/tree/dev",
+              repository: "acme/app",
+              branch: pull.head,
+              branchesDeleted: false,
+              pulls: [pull],
+              selectedPullId: pull.id,
+            },
+            null
+          );
+          const linked = yield* development.read(organizationId, workItemId);
+          if (!(link && linked)) {
+            return yield* Effect.dieMessage("Missing merge target");
+          }
+          const observe = yield* makeWorkMergeObserver.pipe(
+            Effect.provideService(ChatSurfaces, fake)
+          );
+          yield* observe(linked, link, boundAt);
+          const absent = reconcileGithubProjection(
+            link,
+            { ...link, branchesDeleted: true, pulls: [], selectedPullId: null },
+            {
+              ...pull,
+              state: "merged",
+              mergedAt: mergedAt.toISOString(),
+              mergeSha: "merged",
+            }
+          );
+          const reconciliation = githubReconciliationStore(db);
+          expect(
+            yield* reconciliation.publish(linked, absent, mergedAt)
+          ).toHaveLength(1);
+          yield* observe(linked, absent, mergedAt);
+          const completed = yield* store.newest(
+            organizationId,
+            workItemId,
+            reopen.version + 1
+          );
+          if (!completed) {
+            return yield* Effect.dieMessage(
+              "Missing auto-deleted branch merge"
+            );
+          }
+          const claimed = yield* leases.claim(completed, mergedAt);
+          expect(claimed?.state).toBe("applying");
         })
       )
   );
@@ -520,7 +606,8 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             target.installationId,
             target.repositoryId,
             branch,
-            receivedAt
+            receivedAt,
+            target.workItemId
           );
         const readProjection = () =>
           Effect.map(

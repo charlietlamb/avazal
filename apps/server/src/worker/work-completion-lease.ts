@@ -50,8 +50,14 @@ const allowsAutomatic = async (
   if (
     !dev?.projection ||
     dev.revision !== op.linkRevision ||
-    dev.projection.branchesDeleted ||
-    dev.projection.attention
+    dev.projection.attention ||
+    (dev.projection.branchesDeleted &&
+      !dev.projection.pulls.some(
+        (pull) =>
+          pull.id === dev.projection?.selectedPullId &&
+          pull.state === "merged" &&
+          pull.number === op.pullNumber
+      ))
   ) {
     return false;
   }

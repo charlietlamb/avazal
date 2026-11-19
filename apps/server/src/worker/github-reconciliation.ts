@@ -37,6 +37,39 @@ type Resolve = (
   identity: DevelopmentIdentity
 ) => ReturnType<typeof resolveGithubDevelopment>;
 
+const recordedDeletion = ({
+  event,
+  facts,
+  receivedAt,
+}: {
+  readonly event: string;
+  readonly facts: unknown;
+  readonly receivedAt: Date;
+}) =>
+  event === "delete" &&
+  typeof facts === "object" &&
+  facts !== null &&
+  "deletedBranch" in facts &&
+  typeof facts.deletedBranch === "string"
+    ? { branch: facts.deletedBranch, receivedAt }
+    : undefined;
+
+type Deletion = ReturnType<typeof recordedDeletion>;
+
+const affectsLink = (deletion: Deletion, row: Target["row"]) =>
+  deletion &&
+  row.projection?.kind === "branch" &&
+  deletion.branch === row.projection.branch &&
+  row.linkedAt <= deletion.receivedAt
+    ? deletion
+    : undefined;
+
+const requiresRelink = (
+  deletion: Deletion,
+  previous: Projection,
+  current: Omit<Projection, "version">
+) => deletion && !current.branchesDeleted && !previous.branchAbsenceVerified;
+
 const refreshSelected = (previous: Projection, resolve: Resolve) =>
   Effect.gen(function* () {
     const url = previous.pulls.find(
@@ -59,8 +92,20 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const app = yield* githubAppConfig;
   const origin = yield* githubApiOrigin;
   const observeMerge = yield* makeWorkMergeObserver;
+  const recordDeletedLink = (row: Target["row"], deletion: Deletion) =>
+    deletion
+      ? store
+          .recordBranchDeletion(
+            row.installationId,
+            row.repositoryId,
+            deletion.branch,
+            deletion.receivedAt,
+            row.workItemId
+          )
+          .pipe(Effect.asVoid)
+      : Effect.void;
 
-  const refresh = ({ row, grant }: Target) =>
+  const refresh = ({ row, grant }: Target, deletion?: Deletion) =>
     Effect.gen(function* () {
       const previous = row.projection;
       if (Option.isNone(app) || !previous) {
@@ -83,27 +128,21 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           row.repositoryId,
           true
         );
+      const deleted = affectsLink(deletion, row);
+      const record = recordDeletedLink(row, deleted);
       const current = yield* resolve(identity).pipe(
         Effect.catchTag("Forbidden", () =>
-          Effect.as(
-            publish({
-              ...previous,
-              attention: "grant",
-            }),
-            null
+          publish({ ...previous, attention: "grant" }).pipe(
+            Effect.zipRight(record),
+            Effect.as(null)
           )
         )
       );
       if (!current) {
         return;
       }
-      if (current.projection.branchesDeleted) {
-        yield* publish({
-          ...previous,
-          branchesDeleted: true,
-          branchAbsenceVerified: true,
-          attention: undefined,
-        });
+      if (requiresRelink(deleted, previous, current.projection)) {
+        yield* record;
         return;
       }
       const selected =
@@ -121,7 +160,11 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       }
     }).pipe(Effect.withSpan("GithubReconciliation.refresh"));
 
-  const refreshScope = (installationId: string, repositoryId: string | null) =>
+  const refreshScope = (
+    installationId: string,
+    repositoryId: string | null,
+    deletion: Deletion
+  ) =>
     Effect.gen(function* () {
       let after: WorkItemId | null = null;
       for (;;) {
@@ -134,7 +177,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         if (!last) {
           break;
         }
-        yield* Effect.forEach(targets, refresh, {
+        yield* Effect.forEach(targets, (target) => refresh(target, deletion), {
           concurrency: 4,
           discard: true,
         });
@@ -151,30 +194,17 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       if (!delivery) {
         return;
       }
-      const { installationId, repositoryId, event, facts, receivedAt } =
-        delivery;
-      if (
-        event === "delete" &&
-        installationId &&
-        repositoryId &&
-        typeof facts === "object" &&
-        facts !== null &&
-        "deletedBranch" in facts &&
-        typeof facts.deletedBranch === "string"
-      ) {
-        yield* store.recordBranchDeletion(
-          installationId,
-          repositoryId,
-          facts.deletedBranch,
-          receivedAt
-        );
-      }
+      const { installationId, repositoryId, event } = delivery;
       if (
         installationId &&
         (installationEvents.has(event) ||
           (repositoryId && repoEvents.has(event)))
       ) {
-        yield* refreshScope(installationId, repositoryId);
+        yield* refreshScope(
+          installationId,
+          repositoryId,
+          recordedDeletion(delivery)
+        );
       }
       yield* inbox.settle(id, delivery.fence, yield* observeTime);
     }).pipe(
