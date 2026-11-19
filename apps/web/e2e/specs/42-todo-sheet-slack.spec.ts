@@ -49,6 +49,7 @@ const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
 const SLACK_COMMENT_LINK_OUT = /Comments are in Slack|Open in Slack/;
+const SHEET_COMMENT = /^Sheet comment \d+$/;
 const GITHUB_CONTROL = process.env.E2E_GITHUB_CONTROL_URL;
 
 let workspaceId = "";
@@ -619,6 +620,9 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
     pane.getByText("Sheet comment 1", { exact: true })
   ).toBeVisible();
   await expect(more).toHaveCount(0);
+  await expect(pane.getByText(SHEET_COMMENT)).toHaveText(
+    Array.from({ length: 16 }, (_, index) => `Sheet comment ${index + 1}`)
+  );
   if (screenshots) {
     await pane.screenshot({
       path: `${screenshots}/avazal-todo-comments-page.png`,

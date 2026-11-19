@@ -31,9 +31,11 @@ export function useTaskComments(task: Task) {
       ? {
           messages: [
             ...new Map(
-              pages.flatMap((page) =>
-                page.messages.map((message) => [message.id, message] as const)
-              )
+              [...pages]
+                .reverse()
+                .flatMap((page) =>
+                  page.messages.map((message) => [message.id, message] as const)
+                )
             ).values(),
           ].sort((a, b) => a.sentAt.getTime() - b.sentAt.getTime()),
           members: [
