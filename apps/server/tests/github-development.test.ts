@@ -216,6 +216,7 @@ const generationCases: {
   readonly name: string;
   readonly reads: readonly BranchRead[];
   readonly result: "merged" | "identity" | "open";
+  readonly url?: string;
 }[] = [
   {
     name: "auto-delete after merge",
@@ -313,9 +314,24 @@ const generationCases: {
     reads: [[absentBranch, "transient"]],
     result: "open",
   },
+  {
+    name: "a merged PR refreshes the renamed repository's branch URL",
+    reads: [
+      [
+        {
+          ...absentBranch,
+          repository: "acme/renamed",
+          url: "https://github.com/acme/renamed/tree/dev",
+        },
+        { ...earlyMerge, url: "https://github.com/acme/renamed/pull/7" },
+      ],
+    ],
+    result: "merged",
+    url: "https://github.com/acme/renamed/tree/dev",
+  },
 ];
 
-test.each(generationCases)("$name", ({ reads, result }) => {
+test.each(generationCases)("$name", ({ reads, result, url }) => {
   const projection = reads.reduce(
     (previous, read) => reconcileGithubProjection(previous, ...read),
     watchedBranch
@@ -323,6 +339,7 @@ test.each(generationCases)("$name", ({ reads, result }) => {
   expect(projection.attention ?? projection.pulls[0]?.state).toBe(result);
   expect(projection.version).toBe(watchedBranch.version);
   expect(projection.selectedPullId).toBe(watchedPull.id);
+  expect(projection.url).toBe(url ?? watchedBranch.url);
   if (result === "open") {
     expect(projection).toBe(watchedBranch);
   }

@@ -27,6 +27,8 @@ export const reconcileGithubProjection = (
     recordedDeletionAt !== undefined;
   const observed = {
     ...previous,
+    repository: branch.repository,
+    url: branch.url,
     branchesDeleted: branch.branchesDeleted,
     ...(absence ? { branchAbsenceVerified: true } : {}),
   };
