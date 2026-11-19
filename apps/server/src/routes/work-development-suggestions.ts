@@ -135,18 +135,20 @@ export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
       grants: Effect.Effect.Success<ReturnType<typeof developments.listGrants>>
     ) =>
       Effect.gen(function* () {
-        const pending = stored.find(
+        const pending = stored.filter(
           (row) => !row.rejected && row.suggestedByUserId === userId
         );
-        if (!pending) {
-          return null;
+        for (const row of pending) {
+          const live = yield* verify(
+            row.artifact.pull.url,
+            grants,
+            row.repositoryId
+          );
+          if (live?.pull.id === row.pullId) {
+            return expose(row);
+          }
         }
-        const live = yield* verify(
-          pending.artifact.pull.url,
-          grants,
-          pending.repositoryId
-        );
-        return live?.pull.id === pending.pullId ? expose(pending) : null;
+        return null;
       });
 
     const suggest = (
