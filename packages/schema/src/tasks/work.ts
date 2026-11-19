@@ -41,6 +41,15 @@ export const GithubConnectStatus = Schema.Struct({
   installations: Schema.NonNegativeInt,
 });
 
+export const GithubCandidate = Schema.Struct({
+  kind: Schema.Literal("branch", "pull"),
+  repository: Schema.String,
+  title: Schema.String,
+  number: Schema.NullOr(Schema.Int),
+  url: Schema.String,
+});
+export type GithubCandidate = typeof GithubCandidate.Type;
+
 export const GithubInstallState = Schema.Struct({ state: Schema.UUID });
 
 export const GithubSetupParams = Schema.Struct({
