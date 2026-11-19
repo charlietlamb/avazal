@@ -332,6 +332,11 @@ const ALERTS = [
     anchor: "Reopened: server billing.attach: attach fails",
     texts: ["Severity", "Medium", "Component", "Copy Prompt"],
   },
+  {
+    app: "release",
+    anchor: "Blue/green swap completed",
+    texts: ["Release #6250", "3/3 services confirmed", "View PR"],
+  },
 ] as const;
 
 for (const colorScheme of ["light", "dark"] as const) {

@@ -596,6 +596,21 @@ export const messageTypesConversation = (
       payloads.sazabi
     ),
     say(
+      at(52),
+      app("A0RIDDLER", "The Riddler"),
+      plain("Blue/green swap completed"),
+      {
+        attachments: [
+          {
+            _tag: "ProviderBlocks",
+            provider: "slack",
+            payload: payloads.release,
+            frame: { source: null, iconUrl: null, color: null },
+          },
+        ],
+      }
+    ),
+    say(
       at(50),
       GITHUB,
       { blocks: [] },

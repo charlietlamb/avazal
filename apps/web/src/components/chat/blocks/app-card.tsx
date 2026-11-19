@@ -1,10 +1,21 @@
+import type { BlockFrame } from "@avazal/schema/chat/messages/message";
 import type { AppBlock } from "@/chat/app-content/app-content";
 import { cardLayout } from "@/chat/app-content/card-layout";
 import { AppBlocks } from "@/components/chat/blocks/app-blocks";
 import { BlockList } from "@/components/chat/blocks/block-list";
 import { BlocksColumn } from "@/components/chat/blocks/blocks-column";
+import { FrameSource } from "@/components/chat/blocks/frame-source";
 
-export function AppCard({ blocks }: { readonly blocks: readonly AppBlock[] }) {
+const SECTION =
+  "flex flex-col gap-2.5 border-border not-first:border-t px-3.5 py-3";
+
+export function AppCard({
+  blocks,
+  frame = null,
+}: {
+  readonly blocks: readonly AppBlock[];
+  readonly frame?: typeof BlockFrame.Type | null;
+}) {
   const layout = cardLayout(blocks);
   if (layout === null) {
     return <AppBlocks blocks={blocks} />;
@@ -15,11 +26,13 @@ export function AppCard({ blocks }: { readonly blocks: readonly AppBlock[] }) {
         className="flex flex-col overflow-hidden rounded-lg bg-alpha-4 ring-1 ring-border ring-inset"
         data-app-card=""
       >
+        {frame?.source == null ? null : (
+          <div className={SECTION}>
+            <FrameSource frame={frame} source={frame.source} />
+          </div>
+        )}
         {layout.sections.map((section) => (
-          <div
-            className="flex flex-col gap-2.5 border-border not-first:border-t px-3.5 py-3"
-            key={`section:${section.start}`}
-          >
+          <div className={SECTION} key={`section:${section.start}`}>
             <BlockList {...section} />
           </div>
         ))}

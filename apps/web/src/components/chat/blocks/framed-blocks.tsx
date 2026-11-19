@@ -1,4 +1,5 @@
 import type { ProviderBlocks } from "@avazal/schema/chat/messages/message";
+import { formsCard } from "@/chat/app-content/card-layout";
 import { APP_CONTENT } from "@/chat/app-content/decoders";
 import { AppBlocks } from "@/components/chat/blocks/app-blocks";
 import { AppCard } from "@/components/chat/blocks/app-card";
@@ -12,8 +13,8 @@ export function FramedBlocks({
 }) {
   const blocks = APP_CONTENT[attachment.provider](attachment.payload);
   const frame = attachment.frame ?? null;
-  if (frame === null) {
-    return <AppCard blocks={blocks} />;
+  if (frame === null || formsCard(blocks)) {
+    return <AppCard blocks={blocks} frame={frame} />;
   }
   return (
     <ColorBarCard color={frame.color}>
