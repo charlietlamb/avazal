@@ -29,14 +29,12 @@ interface ExpectedLink {
   readonly revision?: number;
   readonly suggestionId?: string;
 }
-const visibleVersion = (projection: WorkDevelopment | null | undefined) =>
-  projection?.attention === "grant" ? null : (projection?.version ?? null);
 const matchesLink = (
   row: typeof workDevelopment.$inferSelect | undefined,
   version: number | null,
   expected: ExpectedLink | undefined
 ) =>
-  visibleVersion(row?.projection) === version &&
+  (row?.projection?.version ?? null) === version &&
   (expected?.observedAt === undefined ||
     row?.observedAt.getTime() === expected.observedAt.getTime()) &&
   (expected?.revision === undefined ||
