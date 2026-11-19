@@ -9,7 +9,7 @@ export function TaskCommentMessage({
   return (
     <div data-design="todo-comment">
       <Message message={message} place="thread">
-        <Message.Row className="px-5 py-1.5">
+        <Message.Row className="gap-2.5 [&_[data-message-header]>.text-message]:font-medium [&_[data-message-header]>.text-message]:text-xs [&_[data-message-header]>.text-xs:has(time)]:text-2xs [&_[data-message-header]]:gap-2">
           <Message.Avatar size="comment" />
           <Message.Content>
             <Message.Header>

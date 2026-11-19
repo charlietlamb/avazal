@@ -30,12 +30,15 @@ export function TaskCommentComposer({
       meta={composer.meta}
       state={composer.state}
     >
-      <Composer.Frame>
+      <Composer.Frame
+        className="shrink-0 bg-panel px-3 pt-2 pb-4"
+        data-design="todo-composer"
+      >
         <Composer.Suggestions />
         <Composer.Card>
-          <Composer.Body>
-            <Composer.Input />
-            <Composer.Toolbar>
+          <Composer.Body className="min-h-18 gap-1.5 px-2.5 py-2">
+            <Composer.Input className="-mx-2 text-label leading-5" />
+            <Composer.Toolbar className="gap-2 pl-0">
               <Composer.Emoji />
               <Composer.Spacer />
               <Composer.Submit />

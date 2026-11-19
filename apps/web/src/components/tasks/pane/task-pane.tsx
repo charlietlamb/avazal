@@ -4,7 +4,10 @@ import { TaskComments } from "@/components/tasks/comments/task-comments";
 import { TaskCompletion } from "@/components/tasks/pane/task-completion";
 import { TaskDevelopment } from "@/components/tasks/pane/task-development";
 import { TaskDocuments } from "@/components/tasks/pane/task-documents";
-import { TaskPaneFields } from "@/components/tasks/pane/task-pane-fields";
+import {
+  TaskPaneFields,
+  TaskPaneSource,
+} from "@/components/tasks/pane/task-pane-fields";
 import { TaskPaneHeader } from "@/components/tasks/pane/task-pane-header";
 import { TaskPaneTitle } from "@/components/tasks/pane/task-pane-title";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -40,7 +43,7 @@ export function TaskPane({
         position={position}
         task={task}
       />
-      <SidePane.Body data-design="todo-pane-body">
+      <TaskComments task={task}>
         {title === undefined ? null : (
           <TaskPaneTitle field={title} task={task} />
         )}
@@ -52,8 +55,8 @@ export function TaskPane({
         {task.work && (
           <TaskDocuments id={task.work.id} key={`documents:${task.work.id}`} />
         )}
-        <TaskComments task={task} />
-      </SidePane.Body>
+        <TaskPaneSource task={task} />
+      </TaskComments>
     </SidePane>
   );
 }

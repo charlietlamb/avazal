@@ -302,6 +302,7 @@ test("the merge preference survives reloading a Slack todo without changing its 
   });
   await expect(rule).not.toBeChecked();
   if (screenshots) {
+    await expect(pane.getByText(BOOKED)).toBeVisible();
     await pane.screenshot({ path: `${screenshots}/avazal-merge-rule-off.png` });
   }
   await rule.click();
@@ -311,6 +312,10 @@ test("the merge preference survives reloading a Slack todo without changing its 
   await expect(rule).toBeChecked({ timeout: SYNC_TIMEOUT_MS });
   await expect(pane.getByText("Waiting for a linked branch.")).toBeVisible();
   if (screenshots) {
+    await expect(pane.getByText(BOOKED)).toBeVisible();
+    await expect(
+      pane.getByRole("button", { name: "Complete todo now" })
+    ).toBeEnabled();
     await pane.screenshot({
       path: `${screenshots}/avazal-merge-rule-waiting.png`,
     });
@@ -337,6 +342,9 @@ test("completes a Slack todo and undoes it after read-back", async ({
   try {
     await complete.click();
     await expect(pane.getByText("Completion pending")).toBeVisible();
+    await expect(
+      pane.getByText("Syncing completion with the todo list.")
+    ).toBeVisible();
     if (screenshots) {
       await pane.screenshot({
         path: `${screenshots}/avazal-completion-pending.png`,
@@ -578,11 +586,22 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   await expect(pane.getByText("When #7 merges into main.")).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
+  await expect(
+    pane.getByRole("link", { name: "#7", exact: true })
+  ).toHaveAttribute("href", "https://github.com/acme/app/pull/7");
   expect(
     (await page.request.post(`${GITHUB_CONTROL}/control/merge`)).ok()
   ).toBe(true);
   const undo = pane.getByRole("button", { name: "Undo" });
   await expect(undo).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(pane.getByText("Completed after #7 merged.")).toBeVisible();
+  await expect(pane.getByText("#7 merged into main.")).toBeVisible();
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-completion-merged-pr.png`,
+    });
+  }
   const itemId = list.itemIds[1] ?? "";
   expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(true);
   await undo.click();
@@ -595,12 +614,22 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
 test("the browser pane shows the source and pages and posts Slack comments", async ({
   page,
 }) => {
+  const commentsUrl = "**/items/*/comments";
+  await page.route(commentsUrl, (route) => route.fulfill({ status: 503 }));
   await openList(page);
   await row(page, "Ship the sheet")
     .locator('[data-design="todo-title"] button[data-cell]')
     .click();
   const pane = page.getByRole("complementary", { name: "Item details" });
   await expect(pane.getByText(PINNED_TEXT)).toBeVisible();
+  await expect(pane.getByText("Couldn’t refresh comments.")).toBeVisible();
+  await page.unroute(commentsUrl);
+  await pane.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(
+    pane.getByRole("region", { name: "Source messages" }).getByRole("button", {
+      name: "Go to message",
+    })
+  ).toContainText("# general");
   await expect(
     pane.getByText("Sheet comment 16", { exact: true })
   ).toBeVisible();
@@ -608,7 +637,8 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
     0
   );
   await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
-  const more = pane.getByRole("button", { name: "Load more comments" });
+  await expect(pane.getByText("Earlier comments")).toBeVisible();
+  const more = pane.getByRole("button", { name: "Load older" });
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
   if (screenshots) {
     await pane.screenshot({
@@ -633,7 +663,11 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
       response.request().method() === "POST" &&
       response.url().endsWith("/comments")
   );
-  await pane.getByRole("textbox", { name: "Add a comment…" }).fill(REPLY);
+  const composer = pane.getByRole("textbox", { name: "Add a comment…" });
+  await expect(
+    pane.locator('[data-design="todo-pane-body"]').getByRole("textbox")
+  ).toHaveCount(0);
+  await composer.fill(REPLY);
   await page.keyboard.press("Enter");
   expect((await posted).ok()).toBe(true);
   await expect(pane.getByText(REPLY)).toBeVisible();

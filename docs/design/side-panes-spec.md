@@ -76,7 +76,7 @@ Gaps: review-readiness details and live GitHub App verification.
 
 ## Todo pane · Source and comments (00C, 00E)
 
-The source message is shown as an inline card that navigates within Avazal. Slack-backed comments and the reply composer stay in the pane; unavailable comments show an in-pane status rather than a Slack link.
+The source message is shown as a flat message row after development and documents. Its channel button navigates within Avazal. Slack-backed comments scroll with the pane body; the reply composer stays pinned in its own footer. Earlier comments are revealed by Load older. Unavailable comments show an in-pane status rather than a Slack link.
 
 | Data | Read | Write |
 |---|---|---|

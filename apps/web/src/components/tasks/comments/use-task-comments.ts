@@ -6,6 +6,7 @@ import {
   useServiceName,
 } from "@/components/chat/shell/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
+import { toAppError } from "@/errors/app-error";
 import { useCommentOnTask } from "@/tasks/api/task-comment-mutations";
 import { taskCommentsQuery } from "@/tasks/api/tasks-queries";
 
@@ -26,6 +27,10 @@ export function useTaskComments(task: Task) {
   });
   const post = useCommentOnTask(key, task.id, service);
   const pages = query.data?.pages;
+  const failure =
+    query.isRefetchError || query.isLoadingError
+      ? toAppError(query.error)._tag
+      : null;
   return {
     comments: pages
       ? {
@@ -49,7 +54,12 @@ export function useTaskComments(task: Task) {
           ],
         }
       : null,
-    failed: query.isError && query.data === undefined,
+    unavailable:
+      failure === "Forbidden" ||
+      failure === "Unauthorized" ||
+      failure === "NotFound",
+    refreshFailed: failure !== null,
+    retry: () => query.refetch(),
     loading: native && query.data === undefined && !query.isError,
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,

@@ -42,6 +42,12 @@ const mergeDetail = (
   if (development.kind === "unavailable") {
     return "Watching paused. Check GitHub access.";
   }
+  const pull = development.pulls.find(
+    ({ id }) => id === development.selectedPullId
+  );
+  if (pull?.state === "merged" && !development.selectionDisputed) {
+    return `#${pull.number} merged into ${pull.base}.`;
+  }
   if (
     (development.branchAbsenceVerified && !development.selectionDisputed) ||
     development.branchesDeleted ||
@@ -65,7 +71,9 @@ function VerifiedDevelopment({
 }: {
   readonly development: WorkDevelopment;
 }) {
-  const pull = development.pulls[0];
+  const pull =
+    development.pulls.find(({ id }) => id === development.selectedPullId) ??
+    development.pulls[0];
   const label =
     development.kind === "pull" && pull
       ? `#${pull.number}`
@@ -73,9 +81,12 @@ function VerifiedDevelopment({
   const Icon = development.kind === "pull" ? GitPullRequestIcon : GitBranchIcon;
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2 text-label">
+      <span className="w-24 shrink-0 text-ink-muted text-xs">
+        {development.kind === "pull" ? "Pull request" : "Branch"}
+      </span>
       <Icon aria-hidden className="size-3.5 shrink-0 text-ink-muted" />
       <a
-        className="min-w-0 truncate text-ink-body hover:underline"
+        className="min-w-0 max-w-[65%] shrink-0 truncate text-ink-body hover:underline"
         href={development.url}
         rel="noreferrer"
         target="_blank"
@@ -83,8 +94,43 @@ function VerifiedDevelopment({
         {label}
       </a>
       <span className="min-w-0 truncate text-ink-muted text-xs">
-        {development.repository}
+        {development.kind === "pull" && pull?.state === "merged"
+          ? "Merged"
+          : development.repository}
       </span>
+    </div>
+  );
+}
+
+function SelectedPull({
+  development,
+}: {
+  readonly development: WorkDevelopment;
+}) {
+  const pull = development.pulls.find(
+    ({ id }) => id === development.selectedPullId
+  );
+  if (development.kind !== "branch" || !pull || development.selectionDisputed) {
+    return null;
+  }
+  return (
+    <div className="flex min-h-8 items-center gap-2 text-label">
+      <span className="w-24 shrink-0 text-ink-muted text-xs">Pull request</span>
+      <GitPullRequestIcon
+        aria-hidden
+        className="size-3.5 shrink-0 text-ink-muted"
+      />
+      <a
+        className="min-w-0 truncate text-ink-body hover:underline"
+        href={pull.url}
+        rel="noreferrer"
+        target="_blank"
+      >
+        #{pull.number}
+      </a>
+      {pull.state === "merged" && (
+        <span className="text-ink-muted text-xs">Merged</span>
+      )}
     </div>
   );
 }
@@ -97,6 +143,12 @@ type Change =
       readonly version: number;
     }
   | { readonly kind: "unlink"; readonly version: number };
+
+const canChoosePull = (development: WorkDevelopment) =>
+  (!development.branchAbsenceVerified || development.selectionDisputed) &&
+  !development.branchesDeleted &&
+  !development.attention &&
+  !development.selectedPullId;
 
 export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
   const {
@@ -163,20 +215,42 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
     onError: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
   const choices =
-    development &&
-    (!development.branchAbsenceVerified || development.selectionDisputed) &&
-    !development.branchesDeleted &&
-    !development.attention &&
-    !development.selectedPullId
-      ? openPulls(development)
-      : [];
+    development && canChoosePull(development) ? openPulls(development) : [];
+  const actions = (
+    <div className="flex shrink-0 items-center gap-2">
+      <Button
+        disabled={read.isPending || mutation.isPending}
+        onClick={() => {
+          mutation.reset();
+          setLinking(true);
+        }}
+        size="mail"
+        variant="quiet"
+      >
+        {link ? "Change link" : "Link branch or PR"}
+      </Button>
+      {link && (
+        <Button
+          disabled={mutation.isPending}
+          onClick={() =>
+            mutation.mutate({ kind: "unlink", version: link.version })
+          }
+          size="mail"
+          variant="quiet"
+        >
+          Unlink
+        </Button>
+      )}
+    </div>
+  );
   return (
     <section
       aria-label="GitHub"
       className="flex shrink-0 flex-col gap-1 px-5 pb-3"
     >
-      <div className="flex h-7 items-center text-ink-muted text-xs leading-4">
+      <div className="flex h-7 items-center justify-between text-ink-muted text-xs leading-4">
         GitHub
+        {link && actions}
       </div>
       <div className="flex min-h-8 items-center gap-2">
         {development && <VerifiedDevelopment development={development} />}
@@ -185,30 +259,9 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
             GitHub access unavailable
           </span>
         )}
-        <Button
-          disabled={read.isPending || mutation.isPending}
-          onClick={() => {
-            mutation.reset();
-            setLinking(true);
-          }}
-          size="mail"
-          variant="quiet"
-        >
-          {link ? "Change link" : "Link branch or PR"}
-        </Button>
-        {link && (
-          <Button
-            disabled={mutation.isPending}
-            onClick={() =>
-              mutation.mutate({ kind: "unlink", version: link.version })
-            }
-            size="mail"
-            variant="quiet"
-          >
-            Unlink
-          </Button>
-        )}
+        {!link && actions}
       </div>
+      {development && <SelectedPull development={development} />}
       {development && choices.length > 0 && (
         <fieldset
           aria-label="Choose a pull request to watch"

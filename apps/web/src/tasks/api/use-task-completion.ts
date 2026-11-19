@@ -23,24 +23,31 @@ const display = (status: WorkCompletionStatus) => {
   if (pending(operation)) {
     return {
       detail: operation?.desired ? "Completion pending" : "Reopening pending",
+      supporting: "Syncing completion with the todo list.",
+      state: "pending" as const,
       label: "",
     };
   }
   if (operation?.state === "failed" || operation?.state === "unknown") {
     return {
       detail: "Needs attention",
+      supporting: writable
+        ? "Avazal couldn’t verify the update. Check access and retry."
+        : "This list is read-only. Check list access to try again.",
+      state: "attention" as const,
       label: "Check access and retry",
       desired: operation.desired,
       repair: operation.id,
     };
   }
   if (completed) {
-    const detail =
-      operation?.state === "verified" && operation.pullNumber
-        ? `Completed after #${operation.pullNumber} merged`
-        : "Completed";
     return {
-      detail,
+      detail: "Completed",
+      supporting:
+        operation?.state === "verified" && operation.pullNumber
+          ? `Completed after #${operation.pullNumber} merged.`
+          : undefined,
+      state: "completed" as const,
       label: operation?.changed ? "Undo" : "Reopen",
       desired: false,
     };
@@ -124,6 +131,8 @@ export function useTaskCompletion(work: WorkItem) {
   return {
     read,
     label: view?.label,
+    supporting: view?.supporting,
+    state: view?.state,
     detail:
       write.isError || read.isError
         ? "Couldn’t check completion. Try again."

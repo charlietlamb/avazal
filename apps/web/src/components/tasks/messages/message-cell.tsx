@@ -134,7 +134,7 @@ export function MessageCell({
     );
   if (look.place === "pane") {
     return (
-      <span
+      <div
         className={cn(look.lane, "flex-col items-start gap-1.5")}
         data-design={design}
       >
@@ -144,7 +144,7 @@ export function MessageCell({
           refValue={first}
         />
         {more}
-      </span>
+      </div>
     );
   }
   return (
