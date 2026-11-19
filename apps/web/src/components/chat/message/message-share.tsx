@@ -12,7 +12,7 @@ import {
   sharedMessagePlace,
   sharedMessageTime,
 } from "@/chat/messages/shared-message-content";
-import { AppBlocks } from "@/components/chat/blocks/app-blocks";
+import { AppCard } from "@/components/chat/blocks/app-card";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ATTACHMENT_SURFACE } from "@/components/chat/files/attachment-source";
 import { SharedMessageFiles } from "@/components/chat/files/shared-message-files";
@@ -33,7 +33,7 @@ function SharedMessageBody({
       ? []
       : APP_CONTENT[provider](share.preview.blocks);
   if (blocks.length > 0) {
-    return <AppBlocks blocks={blocks} card />;
+    return <AppCard blocks={blocks} />;
   }
   const content = mrkdwnToRichText(share.preview?.text ?? "Shared message");
   return (
