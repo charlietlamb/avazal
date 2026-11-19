@@ -5,6 +5,7 @@ import { Either } from "effect";
 import { app, BrowserWindow, dialog } from "electron";
 import { config } from "../config";
 import { mark } from "../marks";
+import { attachContextMenu } from "./context-menu";
 import { readWindowState, type WindowState } from "./window-state";
 import { windowBackground } from "./window-theme";
 
@@ -82,6 +83,7 @@ export const createMainWindow = (path = "/") => {
       event.preventDefault();
     }
   });
+  attachContextMenu(window);
   window.on("close", () => saveState(window));
   window.loadURL(`${DESKTOP_ORIGIN}${path}`);
   return window;
