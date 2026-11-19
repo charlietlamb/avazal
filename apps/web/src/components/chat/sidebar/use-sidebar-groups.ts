@@ -5,6 +5,7 @@ import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { conversationTitle } from "@/chat/directory/chat-directory";
 import { newestUnreadId, sidebarGroups } from "@/chat/sidebar/sidebar-groups";
+import { shownConversations } from "@/chat/view/shown-conversations";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import {
   isUnsynced,
@@ -13,6 +14,8 @@ import {
   workspaceState,
 } from "@/chat/workspace/workspace-state";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { panesOf } from "@/panes/pane-layout";
+import { usePaneLayout } from "@/panes/pane-store";
 
 const READY = (): RowSync => "ready";
 
@@ -49,6 +52,7 @@ export function useSidebarGroups({
 }) {
   const { members, now } = useChatDirectory();
   const { preferences } = useChatPreferences();
+  const paneHrefs = panesOf(usePaneLayout()).map((pane) => pane.href);
   const state = connection === null ? null : workspaceState(connection);
   const groups = sidebarGroups(sections, rows, activeId, {
     hideMuted: preferences.hideMuted,
@@ -72,5 +76,10 @@ export function useSidebarGroups({
   );
   const ordered = groups.flatMap((group) => group.rows);
   const syncOf = syncOfRows(state, ordered);
-  return { groups, newestId: newestUnreadId(ordered, activeId), state, syncOf };
+  return {
+    groups,
+    newestId: newestUnreadId(ordered, shownConversations(activeId, paneHrefs)),
+    state,
+    syncOf,
+  };
 }

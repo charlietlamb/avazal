@@ -21,6 +21,9 @@ import { SearchIcon } from "@/components/icons/app-icons";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { useShortcutCommand } from "@/keyboard/use-command-keys";
+import { usePaneId } from "@/panes/pane-context";
+import { MAIN_PANE } from "@/panes/pane-layout";
+import { focusPane } from "@/panes/pane-store";
 
 export function ChatSidebar({
   connection,
@@ -55,14 +58,16 @@ export function ChatSidebar({
     slackSidebar,
   });
   const navigate = useChatNavigate();
+  const inPane = usePaneId() !== null;
   useShortcutCommand(
     "chat.jumpNewest",
     () => {
       if (newestId !== null) {
         navigate(conversationSearch(newestId));
+        focusPane(MAIN_PANE, true);
       }
     },
-    { disabled: newestId === null }
+    { anyPane: true, disabled: inPane || newestId === null }
   );
   return (
     <Sidebar>

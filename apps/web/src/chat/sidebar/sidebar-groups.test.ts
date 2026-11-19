@@ -590,16 +590,18 @@ describe("newestUnreadId", () => {
   ];
 
   test("picks the unread conversation with the latest message", () => {
-    expect(newestUnreadId(rows, null)).toBe(ConversationId.make("chcv_new"));
+    expect(newestUnreadId(rows, new Set())).toBe(
+      ConversationId.make("chcv_new")
+    );
   });
 
-  test("skips the open conversation", () => {
-    expect(newestUnreadId(rows, "chcv_new")).toBe(
+  test("skips conversations already on screen", () => {
+    expect(newestUnreadId(rows, new Set(["chcv_new"]))).toBe(
       ConversationId.make("chcv_old")
     );
   });
 
   test("is null when nothing is unread", () => {
-    expect(newestUnreadId(rows.slice(2), null)).toBeNull();
+    expect(newestUnreadId(rows.slice(2), new Set())).toBeNull();
   });
 });
