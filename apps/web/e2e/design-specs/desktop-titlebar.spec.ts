@@ -93,7 +93,7 @@ test("Mail keeps its fixed home tab while chat uses shared tabs", async ({
   await page.goto("/dev/chat?view=activity");
   const chatHome = page.locator('[data-tab-id="home:chat"]');
   await expect(
-    chatHome.getByRole("button", { name: "Close Activity" })
+    chatHome.getByRole("button", { name: "Close Notifications" })
   ).toBeVisible();
   for (const width of [1440, 1000]) {
     await page.setViewportSize({ width, height: 900 });

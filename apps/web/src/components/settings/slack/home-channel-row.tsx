@@ -26,7 +26,7 @@ const ACTIVITY = "activity";
 
 const ACTIVITY_OPTION: PickerOption<string> = {
   id: ACTIVITY,
-  label: "Activity",
+  label: "Notifications",
   leading: <BellMark className="size-3.5 text-ink-subtle" />,
 };
 
@@ -76,7 +76,7 @@ export function HomeChannelRow() {
       <List.Content>
         <List.Title>Open Slack to</List.Title>
         <List.Description>
-          Where Go to Slack lands. Falls back to Activity if the channel is
+          Where Go to Slack lands. Falls back to Notifications if the channel is
           missing.
         </List.Description>
       </List.Content>
@@ -90,7 +90,7 @@ export function HomeChannelRow() {
             )}
           >
             <span className="min-w-0 flex-1 truncate text-left">
-              {value === null ? "Activity" : `#${saved?.name ?? value}`}
+              {value === null ? "Notifications" : `#${saved?.name ?? value}`}
             </span>
             <CaretDownIcon className="pointer-events-none" />
           </PopoverTrigger>

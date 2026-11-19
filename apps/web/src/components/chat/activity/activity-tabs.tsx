@@ -37,7 +37,7 @@ export function ActivityTabs({
   readonly countOf: (tab: ShownActivityTab) => number | null;
 }) {
   return (
-    <HomeTabBar aside={aside} label="Activity">
+    <HomeTabBar aside={aside} label="Notifications">
       {ACTIVITY_TABS.map((tab) => (
         <HomeTab
           active={tab === active}

@@ -3,7 +3,7 @@ import { CHAT_STATE, prepareChat } from "../chat";
 
 const RETRY = /try again|retry/i;
 const cases = [
-  { name: "Activity", path: "/chat", endpoint: "/activity" },
+  { name: "Notifications", path: "/chat", endpoint: "/activity" },
   { name: "Threads", path: "/chat?tab=threads", endpoint: "/threads" },
   { name: "Drafts", path: "/chat?view=drafts", endpoint: "/drafts" },
   {
