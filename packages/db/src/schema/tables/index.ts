@@ -31,4 +31,5 @@ export * from "../mail/pending-changes";
 export * from "../mail/sync-states";
 export * from "../mail/threads";
 export * from "../scheduling/preferences";
+export * from "../work-documents";
 export * from "../work-items";

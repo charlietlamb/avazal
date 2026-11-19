@@ -142,6 +142,7 @@
     "./tasks/comments": "./src/tasks/comments.ts",
     "./tasks/tasks": "./src/tasks/tasks.ts",
     "./tasks/work": "./src/tasks/work.ts",
+    "./tasks/work-documents": "./src/tasks/work-documents.ts",
     "./time/format-date": "./src/time/format-date.ts",
     "./time/zoned-time": "./src/time/zoned-time.ts"
   },

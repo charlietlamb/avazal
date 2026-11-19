@@ -31,6 +31,7 @@ export const workItem = pgTable(
     mergeEnabledAt: instant("merge_enabled_at"),
   },
   (table) => [
+    unique("work_item_tenant_unique").on(table.id, table.organizationId),
     unique("work_item_source_unique").on(
       table.organizationId,
       table.sourceProvider,

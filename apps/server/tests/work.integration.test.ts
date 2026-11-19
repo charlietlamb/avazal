@@ -2,12 +2,14 @@ import { expect } from "bun:test";
 import { createHmac } from "node:crypto";
 import { Database } from "@avazal/db/client";
 import { account, githubDelivery, session } from "@avazal/db/schema";
-import { toExternalId } from "@avazal/schema/chat/ids";
+import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
+import { FileNode } from "@avazal/schema/documents/documents";
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { ConfigProvider, Effect } from "effect";
+import { ConfigProvider, Effect, Schema } from "effect";
 import { githubInstallStore } from "../src/routes/github-install-store";
+import { workDocumentsStore } from "../src/routes/work-documents-store";
 import { workItemsStore } from "../src/routes/work-items-store";
 import { apiClient, apiWithoutWorker } from "./api-client";
 import { signUpAsOwner } from "./worker/worker-harness";
@@ -24,6 +26,63 @@ const row: Task = {
 };
 
 it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
+  it.effect(
+    "document relations are idempotent and enforce tenant boundaries",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const first = yield* signUpAsOwner("document-work-owner");
+          const second = yield* signUpAsOwner("document-work-other");
+          const call = yield* apiClient(first.session);
+          const created = yield* call("/v1/documents", {
+            method: "POST",
+            body: JSON.stringify({
+              kind: "file",
+              name: "Notes",
+              parentId: null,
+            }),
+          });
+          expect(created.status).toBe(201);
+          const document = Schema.decodeUnknownSync(FileNode)(created.body);
+          const db = yield* Database;
+          const work = workItemsStore(db);
+          const links = workDocumentsStore(db);
+          const source = { sourceWorkspaceId: "T1", sourceListId: "F1" };
+          const org = first.owner.organizationId;
+          const otherOrg = second.owner.organizationId;
+          const [mine] = yield* work.attach(
+            { ...source, organizationId: org },
+            [row]
+          );
+          const [other] = yield* work.attach(
+            { ...source, organizationId: otherOrg },
+            [row]
+          );
+          if (!(mine?.work && other?.work)) {
+            return yield* Effect.dieMessage("Expected durable work identities");
+          }
+          const conversation = toConversationId("chcv_work_documents");
+          const link = links.link(org, mine.work.id, document.id, conversation);
+          yield* Effect.all([link, link], { concurrency: 2 });
+          expect(yield* links.list(org, mine.work.id)).toEqual([
+            { documentId: document.id },
+          ]);
+          expect(yield* links.list(otherOrg, mine.work.id)).toEqual([]);
+          const denied = yield* links
+            .link(otherOrg, other.work.id, document.id, conversation)
+            .pipe(Effect.exit);
+          expect(denied._tag).toBe("Failure");
+          yield* links.unlink(otherOrg, mine.work.id, document.id);
+          expect(yield* links.list(org, mine.work.id)).toHaveLength(1);
+          yield* links.unlink(org, mine.work.id, document.id);
+          expect(yield* links.list(org, mine.work.id)).toEqual([]);
+          expect((yield* call(`/v1/documents/${document.id}`)).status).toBe(
+            200
+          );
+        })
+      )
+  );
+
   it.effect(
     "concurrent Slack attachments converge and saving a rule requires no GitHub link",
     () =>

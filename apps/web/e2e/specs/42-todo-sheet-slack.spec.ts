@@ -163,6 +163,46 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("links a library document to a Slack todo and shows an authorized backlink", async ({
+  page,
+}) => {
+  const name = "Parity run preparation";
+  const created = await page.request.post("/v1/documents", {
+    data: { kind: "file", name, parentId: null, markdown: "Preparation notes" },
+  });
+  expect(created.ok()).toBe(true);
+  const document: { readonly id: string } = await created.json();
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const documents = pane.getByRole("region", { name: "Documents" });
+  await documents.getByRole("button", { name: "Link document" }).click();
+  await page
+    .getByRole("combobox", { name: "Search documents or paste a link" })
+    .fill(name);
+  await page.getByRole("option", { name }).click();
+  const linked = documents.getByRole("link", { name });
+  await expect(linked).toBeVisible();
+  await linked.click();
+  await expect(page).toHaveURL(new RegExp(`document=${document.id}`));
+  await expect(
+    page
+      .getByRole("region", { name: "Related todos" })
+      .getByRole("link", { name: "Book the parity run" })
+  ).toBeVisible();
+  await page.goBack();
+  await expect(linked).toBeVisible();
+  await documents
+    .getByRole("button", { name: `Remove link to ${name}` })
+    .click();
+  await expect(linked).toHaveCount(0);
+  expect((await page.request.get(`/v1/documents/${document.id}`)).ok()).toBe(
+    true
+  );
+});
+
 test("the merge preference survives reloading a Slack todo without changing its completion", async ({
   page,
 }) => {

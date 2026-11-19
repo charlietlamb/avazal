@@ -56,7 +56,17 @@ The GitHub section sits between the item fields and comments, independent of the
 |---|---|---|
 | Work ID and merge preference | `GET /v1/chat/conversations/:conversationId/lists/:fileId` | `PUT /v1/work/items/:id/merge-rule` with the current conversation and desired boolean |
 
-Parked for a later slice: branch linking, the watching state, merge-triggered completion, and linked documents.
+Parked: branch linking, the watching state and merge-triggered completion.
+
+### Todo pane · Linked documents (00E.2–00E.4)
+
+Use the flat Documents list: three quiet title/location rows before Show more. Search the authorized library in an anchored picker; folders are context, not link targets. Open linked documents in the existing reader, not a second editor. A restricted link keeps no readable title or path.
+
+| Data | Read | Write |
+|---|---|---|
+| Document candidates | `GET /v1/documents` | — |
+| Todo document links | `GET /v1/work/items/:id/documents` | `POST /v1/work/items/:id/documents`, `DELETE /v1/work/items/:id/documents/:documentId` |
+| Reader and related todos | `GET /v1/documents/:id`, `GET /v1/documents/:id/work-items` | — |
 
 ## Profile pane (74)
 
