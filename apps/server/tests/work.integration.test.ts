@@ -854,6 +854,35 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             })
           );
           expect(receipt?.reconciledAt).toBeInstanceOf(Date);
+          const beforeFailure = yield* developments.read(
+            organizationId,
+            workItemId
+          );
+          if (!beforeFailure) {
+            return yield* Effect.dieMessage("Missing observed branch");
+          }
+          const retryAt = new Date(beforeFailure.observedAt.getTime() + 1000);
+          expect(
+            (yield* store.stale(retryAt)).some(
+              ({ row }) => row.workItemId === workItemId
+            )
+          ).toBe(true);
+          yield* store.deferPoll(beforeFailure, retryAt);
+          yield* store.deferPoll(beforeFailure, beforeFailure.observedAt);
+          expect(yield* developments.read(organizationId, workItemId)).toEqual({
+            ...beforeFailure,
+            pollAttemptedAt: retryAt,
+          });
+          expect(
+            (yield* store.stale(retryAt)).some(
+              ({ row }) => row.workItemId === workItemId
+            )
+          ).toBe(false);
+          expect(
+            (yield* store.stale(new Date(retryAt.getTime() + 1))).some(
+              ({ row }) => row.workItemId === workItemId
+            )
+          ).toBe(true);
         })
       )
   );

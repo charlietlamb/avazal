@@ -131,6 +131,7 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
         const values = {
           ...target,
           linkedAt: linkedAt(target),
+          pollAttemptedAt: null,
           revision: version,
           projection: { ...projection, version },
         };

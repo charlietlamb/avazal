@@ -142,6 +142,9 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           true
         );
       const current = yield* resolve(identity).pipe(
+        Effect.tapErrorTag("ServiceUnavailable", () =>
+          store.deferPoll(row, startedAt)
+        ),
         Effect.catchTag("Forbidden", () => Effect.succeed(null))
       );
       const selected =
@@ -150,6 +153,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           : current?.projection.pulls[0];
       const deleted = yield* knownDeletion(row, deletion);
       if (selected === "transient") {
+        yield* store.deferPoll(row, startedAt);
         yield* requireDeletionPublication([], deleted);
         return;
       }

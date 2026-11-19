@@ -12,6 +12,7 @@ import { and, eq, gt, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 const BATCH_SIZE = 20;
 const linked = isNotNull(workDevelopment.projection);
 const query = tracedQuery("GithubReconciliationStore");
+const lastPoll = sql`greatest(${workDevelopment.observedAt}, ${workDevelopment.pollAttemptedAt})`;
 
 export const githubReconciliationStore = (db: typeof Database.Service) => {
   const rows = () =>
@@ -88,9 +89,23 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
     stale: (before: Date) =>
       query("stale")(() =>
         rows()
-          .where(and(linked, lt(workDevelopment.observedAt, before)))
-          .orderBy(workDevelopment.observedAt, workDevelopment.workItemId)
+          .where(and(linked, lt(lastPoll, before)))
+          .orderBy(lastPoll, workDevelopment.workItemId)
           .limit(BATCH_SIZE)
+      ),
+    deferPoll: (row: typeof workDevelopment.$inferSelect, attemptedAt: Date) =>
+      query("deferPoll")(() =>
+        db
+          .update(workDevelopment)
+          .set({ pollAttemptedAt: attemptedAt })
+          .where(
+            and(
+              eq(workDevelopment.workItemId, row.workItemId),
+              eq(workDevelopment.organizationId, row.organizationId),
+              eq(workDevelopment.revision, row.revision),
+              lt(lastPoll, attemptedAt)
+            )
+          )
       ),
     publish: (
       row: typeof workDevelopment.$inferSelect,

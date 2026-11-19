@@ -25,6 +25,7 @@ export const workDevelopment = pgTable(
     revision: integer("revision").notNull(),
     linkedAt: instant("linked_at").notNull().defaultNow(),
     observedAt: instant("observed_at").notNull(),
+    pollAttemptedAt: instant("poll_attempted_at"),
     projection: jsonb("projection").$type<WorkDevelopment>(),
   },
   (t) => [
