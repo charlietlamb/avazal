@@ -38,7 +38,6 @@ const mailboxVia = (
     fetchBodies: via("fetchBodies"),
     fetchMessages: via("fetchMessages"),
     findByMessageId: via("findByMessageId"),
-    inboxUnreadThreads: via("inboxUnreadThreads"),
     listPage: via("listPage"),
     modify: via("modify"),
     profile: via("profile"),

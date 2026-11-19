@@ -101,8 +101,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
             mailSync.backfillPage(accountId, page),
           RenewWatch: ({ accountId }) => mailSync.renewWatch(accountId),
           PushChanges: ({ accountId }) => mailSync.pushChanges(accountId),
-          ReconcileLabels: ({ accountId, onlyIfDrifted }) =>
-            mailSync.reconcileLabels(accountId, onlyIfDrifted),
+          ReconcileLabels: ({ accountId }) =>
+            mailSync.reconcileLabels(accountId),
           RenewWatches: () =>
             attemptEach([mailSync.renewWatches(), calendarSync.renewWatches()]),
           SweepStale: () =>

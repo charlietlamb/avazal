@@ -140,7 +140,6 @@ export interface ProviderMailbox {
   readonly findByMessageId: (
     messageId: MessageId
   ) => Effect.Effect<Option.Option<SentMessage>, ProviderError>;
-  readonly inboxUnreadThreads: () => Effect.Effect<number, ProviderError>;
   readonly listPage: (
     request: PageRequest
   ) => Effect.Effect<MessagePage, ProviderError>;

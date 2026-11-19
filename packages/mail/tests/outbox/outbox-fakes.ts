@@ -267,7 +267,6 @@ const scriptedMailbox = (
   fetchAttachments: () => Effect.sync(files),
   fetchBodies: dieUnused,
   fetchMessages: dieUnused,
-  inboxUnreadThreads: dieUnused,
   listPage: dieUnused,
   modify: dieUnused,
   profile: dieUnused,

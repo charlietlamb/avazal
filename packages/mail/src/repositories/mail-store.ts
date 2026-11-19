@@ -92,9 +92,6 @@ export interface MailStoreShape {
     after: number,
     limit: number
   ) => Effect.Effect<readonly StoredMailEvent[] | undefined>;
-  readonly inboxUnreadThreads: (
-    accountId: MailAccountId
-  ) => Effect.Effect<number>;
   readonly initCursor: (
     accountId: MailAccountId,
     cursor: SyncCursor,
