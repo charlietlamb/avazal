@@ -1,4 +1,7 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import {
+  NO_SIDEBAR_THREADS,
+  type SidebarRow,
+} from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat/chat";
 import type { ConversationId } from "@avazal/schema/chat/ids";
@@ -166,7 +169,6 @@ export function ChatScreen({
               loading={data.connection.loading}
               rail={
                 <ChatRail
-                  active={view.kind === "activity" ? "notifications" : "chat"}
                   loading={data.connection.loading}
                   now={now}
                   provider={connection?.workspace.provider ?? CONNECTABLE}
@@ -177,6 +179,7 @@ export function ChatScreen({
               rows={data.sidebar.data?.rows ?? null}
               sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
               slackSidebar={data.sidebar.data?.slackSidebar ?? null}
+              threads={data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS}
               view={view}
             />
             <AppPanel

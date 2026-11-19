@@ -39,21 +39,6 @@ export function RailHomeIcon({
   );
 }
 
-export function RailBellIcon({
-  filled,
-  ...props
-}: IconProps & { readonly filled: boolean }) {
-  return (
-    <RailGlyph {...props}>
-      <path
-        d="M4.1 6.6a3.9 3.9 0 0 1 7.8 0c0 2.6.9 3.9 1.5 4.5.3.3.1.9-.4.9H3c-.5 0-.7-.6-.4-.9.6-.6 1.5-1.9 1.5-4.5Z"
-        fill={filled ? "currentColor" : "none"}
-      />
-      <path d="M6.6 14.2a1.6 1.6 0 0 0 2.8 0" />
-    </RailGlyph>
-  );
-}
-
 export function RailMailIcon(props: IconProps) {
   return (
     <RailGlyph {...props}>

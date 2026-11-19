@@ -52,6 +52,17 @@ export const SharedIcon = glyph(
   </>
 );
 
+export const ActivityIcon = glyph(
+  <>
+    <path
+      d="M4.1 6.6a3.9 3.9 0 0 1 7.8 0c0 2.6.9 3.9 1.5 4.5.3.3.1.9-.4.9H3c-.5 0-.7-.6-.4-.9.6-.6 1.5-1.9 1.5-4.5Z"
+      strokeWidth="1.3"
+      {...STROKE}
+    />
+    <path d="M6.6 14.2a1.6 1.6 0 0 0 2.8 0" strokeWidth="1.3" {...STROKE} />
+  </>
+);
+
 export const ThreadInIcon = glyph(
   <path
     d="M4 3v4.5A2.5 2.5 0 0 0 6.5 10H12m0 0-2.5-2.5M12 10l-2.5 2.5"
