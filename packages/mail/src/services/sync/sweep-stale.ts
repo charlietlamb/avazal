@@ -6,6 +6,8 @@ import { MailJobs } from "../mail-jobs";
 const PUSH_STALL = Duration.minutes(1);
 const PUSHED_RETENTION = Duration.hours(1);
 const EVENTS_KEPT = Duration.days(7);
+const RECONCILE_EVERY = Duration.hours(1);
+const RECONCILE_SLOT = Duration.minutes(5);
 
 export const sweepUnpushed = Effect.gen(function* () {
   const store = yield* MailStore;
@@ -20,8 +22,19 @@ export const sweepUnpushed = Effect.gen(function* () {
   yield* store.prunePushed(new Date(now - Duration.toMillis(PUSHED_RETENTION)));
   yield* store.pruneEvents(new Date(now - Duration.toMillis(EVENTS_KEPT)));
   const unclassified = yield* (yield* ReadyMessages).sweep();
+  const reconciles =
+    now % Duration.toMillis(RECONCILE_EVERY) < Duration.toMillis(RECONCILE_SLOT)
+      ? yield* store.syncableAccounts()
+      : [];
+  yield* Effect.forEach(reconciles, (accountId) =>
+    jobs.enqueue({ _tag: "ReconcileLabels", accountId })
+  );
   yield* Effect.logInfo("sweep enqueued").pipe(
-    Effect.annotateLogs({ pushes: unpushed.length, ready: unclassified })
+    Effect.annotateLogs({
+      pushes: unpushed.length,
+      ready: unclassified,
+      reconciles: reconciles.length,
+    })
   );
   return unpushed.length;
 });

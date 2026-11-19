@@ -25,6 +25,7 @@ import {
   gmailSignals,
   makeGmailFleet,
   makeGmailResource,
+  reconcileLabels,
 } from "./gmail-resource";
 import { hydrate, notifyReady } from "./hydrate-messages";
 import { pushChanges } from "./push-changes";
@@ -48,6 +49,7 @@ export interface MailSyncShape {
     messageIds: readonly MailMessageId[]
   ) => JobResult;
   readonly pushChanges: (accountId: MailAccountId) => JobResult;
+  readonly reconcileLabels: (accountId: MailAccountId) => JobResult;
   readonly renewWatch: (accountId: MailAccountId) => JobResult;
   readonly renewWatches: () => Effect.Effect<number, Transient>;
   readonly sweepStale: () => Effect.Effect<number, Transient>;
@@ -153,6 +155,10 @@ export const MailSyncLive = Layer.effect(
             Effect.tap((ready) => notifyReady(accountId, ready, "realtime")),
             Effect.zipRight(enqueuePendingBodies(accountId))
           )
+        ),
+      reconcileLabels: (accountId) =>
+        run(accountId, "reconcileLabels", (account) =>
+          account.cursor === undefined ? Effect.void : reconcileLabels(account)
         ),
       backfillPage: (accountId, page) =>
         run(accountId, "backfillPage", (account) =>
