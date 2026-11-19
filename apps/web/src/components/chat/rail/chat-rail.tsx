@@ -11,15 +11,17 @@ import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailAvatar } from "@/components/shell/rail/rail-avatar";
-import type { RailUnread } from "@/components/shell/rail/rail-spaces";
+import type { RailTile, RailUnread } from "@/components/shell/rail/rail-spaces";
 
 export function ChatRail({
+  active,
   loading,
   now,
   provider,
   unread,
   user,
 }: {
+  readonly active: RailTile;
   readonly loading: boolean;
   readonly now: Date;
   readonly provider: ChatProviderId;
@@ -52,7 +54,7 @@ export function ChatRail({
           </MailUiProvider>
         )
       }
-      active="chat"
+      active={active}
       now={now}
       plus={
         <RailPlus

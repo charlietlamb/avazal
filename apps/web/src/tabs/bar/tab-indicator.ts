@@ -42,7 +42,7 @@ export const chatAttention = (row: ChatUnread) => {
 export const rowsAttention = (rows: readonly SidebarRow[]) =>
   rows.reduce((total, row) => total + chatAttention(chatUnreadOf(row)), 0);
 
-export const activityAttention = (
+const activityAttention = (
   rows: readonly SidebarRow[],
   threads: SidebarThreads
 ) => rowsAttention(rows) + threads.mentions + threads.unread;

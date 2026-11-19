@@ -4,7 +4,7 @@ import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { preferencesQuery } from "@/chat/saved/saved-queries";
 import { chatHomeSearch } from "@/chat/view/chat-home";
 import { selectConnection } from "@/chat/workspace/workspace-state";
-import type { RailSpace } from "@/components/shell/rail/rail-spaces";
+import type { RailTile } from "@/components/shell/rail/rail-spaces";
 
 function useChatHomeSearch() {
   const channel =
@@ -21,5 +21,5 @@ function useChatHomeSearch() {
 
 export function useSpaceSearch() {
   const chatHome = useChatHomeSearch();
-  return (space: RailSpace) => (space === "chat" ? chatHome : undefined);
+  return (space: RailTile) => (space === "chat" ? chatHome : undefined);
 }

@@ -35,7 +35,7 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx` (`ChatSidebar
 | Trailing slot | one 18px slot (`SidebarItem.Slot variant="count"`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
 | New message | compose glyph, "New message", `<KbdKeys keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
-| Notifications | (was Activity; Paper "Shell · Notifications in the sidebar", F0–F3) bell glyph, count = channel mentions (muted channels too), unread DMs, and mentions plus unread replies in threads you follow, as Slack counts them. Equals the Chat rail count. With a count the label is semibold `ink` and the count is `Badge variant="count"` (capped at 99+), like Slack's attention rows; other nav counts stay quiet `ink-faint` numbers. |
+| Notifications | moved to the app rail as the bell tile under Home, as in Slack (shell-nav R01). No sidebar row. |
 | Threads | removed: followed threads are the Threads tab in Notifications, as in Slack (Paper page "Activity · Threads tab"). |
 | Drafts & sent | paper-plane glyph, count = drafts. |
 | Files | removed in section 3; files live on each channel's Files tab. |
