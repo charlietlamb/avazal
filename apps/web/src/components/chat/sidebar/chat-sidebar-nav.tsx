@@ -42,7 +42,7 @@ export function ChatSidebarNav({
           alert
           count={activityAttention(rows, threads)}
           icon={<ActivityIcon />}
-          label="Activity"
+          label="Notifications"
           to={{ kind: "activity", tab: "unread" }}
         />
         <SidebarNavRow

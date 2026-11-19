@@ -563,18 +563,18 @@ test("a thread from the Activity preview opens beside Activity", async ({
   await openChat(page);
   const main = mainCard(page);
   await main
-    .getByRole("navigation", { name: "Activity", exact: true })
+    .getByRole("navigation", { name: "Notifications", exact: true })
     .getByRole("link", { name: "All" })
     .click();
   await main
-    .getByRole("navigation", { name: "Activity conversations" })
+    .getByRole("navigation", { name: "Notifications conversations" })
     .getByRole("link", { name: "design" })
     .click();
   await expect(main).toContainText("Northwind signed page is live");
   await pause(page);
   await openThread(page, main);
   await expect(
-    main.getByRole("navigation", { name: "Activity conversations" })
+    main.getByRole("navigation", { name: "Notifications conversations" })
   ).toBeVisible();
   await expect(page).not.toHaveURL(THREAD_URL);
   await pause(page, 1500);
@@ -721,7 +721,9 @@ test("the Activity list and preview share a divider that remembers its width", a
 }) => {
   await openChat(page);
   const main = mainCard(page);
-  const list = main.getByRole("navigation", { name: "Activity conversations" });
+  const list = main.getByRole("navigation", {
+    name: "Notifications conversations",
+  });
   await expect(list).toBeVisible();
   const before = (await list.boundingBox())?.width ?? 0;
   const divider = main.getByRole("separator", { name: "Resize list" });

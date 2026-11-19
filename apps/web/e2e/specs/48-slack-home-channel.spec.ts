@@ -32,13 +32,13 @@ const goToSlack = async (page: Page, landing: RegExp) => {
   }).toPass();
 };
 
-test("g s opens the channel chosen in settings, or Activity by default", async ({
+test("g s opens the channel chosen in settings, or Notifications by default", async ({
   page,
 }) => {
   await chooseHome(page, "desi", "#design");
   await goToSlack(page, CONVERSATION_URL);
   await expect(composer(page, "Message #design")).toBeVisible();
 
-  await chooseHome(page, "Activity", "Activity");
+  await chooseHome(page, "Notifications", "Notifications");
   await goToSlack(page, ACTIVITY_URL);
 });

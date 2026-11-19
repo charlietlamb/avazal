@@ -6,7 +6,7 @@ for (const theme of ["light", "dark"] as const) {
   test(`Home headers share geometry and tabs · ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     for (const [view, title, tab] of [
-      ["activity", "Activity", "All"],
+      ["activity", "Notifications", "All"],
       ["drafts", "Drafts & sent", "Drafts"],
       ["later", "Later", "In progress"],
       ["huddles", "Huddles", null],
