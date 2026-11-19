@@ -266,11 +266,11 @@ export const sidebarGroups = (
 
 export const newestUnreadId = (
   rows: readonly SidebarRow[],
-  activeId: string | null
+  shown: ReadonlySet<string>
 ) =>
   rows
     .filter(
-      (row) => row.unread > 0 && !row.muted && row.conversation.id !== activeId
+      (row) => row.unread > 0 && !row.muted && !shown.has(row.conversation.id)
     )
     .reduce<SidebarRow | null>(
       (newest, row) =>
