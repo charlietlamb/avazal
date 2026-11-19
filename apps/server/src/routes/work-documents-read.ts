@@ -39,14 +39,15 @@ export const readWorkDocuments = (
   Effect.flatMap(links.list(member.organizationId, id), (rows) =>
     Effect.forEach(
       rows,
-      ({
-        documentId,
-      }): Effect.Effect<WorkDocument, HttpApiError.ServiceUnavailable> =>
+      ({ documentId }): Effect.Effect<WorkDocument> =>
         readWorkDocument(documents, member, documentId).pipe(
           Effect.map((node) => ({ _tag: "Readable" as const, node })),
-          Effect.catchTag("DocumentNotFound", () =>
-            Effect.succeed({ _tag: "Restricted" as const, documentId })
-          )
+          Effect.catchTags({
+            DocumentNotFound: () =>
+              Effect.succeed({ _tag: "Restricted" as const, documentId }),
+            ServiceUnavailable: () =>
+              Effect.succeed({ _tag: "Restricted" as const, documentId }),
+          })
         ),
       { concurrency: 4 }
     )

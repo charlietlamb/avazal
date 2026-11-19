@@ -5,6 +5,8 @@ import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces"
 import { Database } from "@avazal/db/client";
 import {
   account,
+  documentRevision,
+  fileNode,
   githubDelivery,
   githubInstallation,
   organization,
@@ -13,6 +15,7 @@ import {
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { FileNode } from "@avazal/schema/documents/documents";
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { WorkItemDetail } from "@avazal/schema/tasks/work-detail";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Clock, ConfigProvider, Deferred, Effect, Fiber, Schema } from "effect";
@@ -485,6 +488,113 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           expect((yield* call(`/v1/documents/${document.id}`)).status).toBe(
             200
           );
+        })
+      )
+  );
+
+  it.effect(
+    "work detail preserves other sections when a linked revision body is missing",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { owner, session: signedIn } = yield* signUpAsOwner(
+            "work-detail-documents"
+          );
+          const { organizationId, userId } = owner;
+          const db = yield* Database;
+          const conversationId = toConversationId("chcv_work_detail_documents");
+          const fileId = toExternalId("FD");
+          const surfaces = yield* ChatSurfaces;
+          const call = yield* apiClient(signedIn).pipe(
+            Effect.provideService(ChatSurfaces, {
+              ...surfaces,
+              tasks: () =>
+                Effect.succeed({
+                  sourceWorkspaceId: "T1",
+                  ref: { _tag: "SlackList", conversationId, fileId },
+                  title: "Todos",
+                  fields: [],
+                  tasks: [row],
+                  members: [],
+                  link: null,
+                  capabilities: { create: true, comments: "native" },
+                  views: [],
+                  defaultView: null,
+                }),
+            })
+          );
+          const createDocument = (name: string) =>
+            call("/v1/documents", {
+              method: "POST",
+              body: JSON.stringify({ kind: "file", name, parentId: null }),
+            }).pipe(
+              Effect.map(({ body }) => Schema.decodeUnknownSync(FileNode)(body))
+            );
+          const readable = yield* createDocument("Readable");
+          const missing = yield* createDocument("Missing body");
+          const [task] = yield* workItemsStore(db).attach(
+            { organizationId, sourceWorkspaceId: "T1", sourceListId: fileId },
+            [row]
+          );
+          if (!task?.work) {
+            return yield* Effect.dieMessage("Expected durable work identity");
+          }
+          const workItemId = task.work.id;
+          const links = workDocumentsStore(db);
+          yield* links.link(
+            organizationId,
+            workItemId,
+            readable.id,
+            conversationId
+          );
+          yield* links.link(
+            organizationId,
+            workItemId,
+            missing.id,
+            conversationId
+          );
+          const revisionId = "drev_body_not_uploaded";
+          const createdAt = new Date(yield* Clock.currentTimeMillis);
+          yield* Effect.promise(() =>
+            db.transaction(async (tx) => {
+              await tx.insert(documentRevision).values({
+                id: revisionId,
+                documentId: missing.id,
+                organizationId,
+                actorId: userId,
+                origin: "native",
+                bytes: 1,
+                createdAt,
+              });
+              await tx
+                .update(fileNode)
+                .set({ revisionId })
+                .where(eq(fileNode.id, missing.id));
+            })
+          );
+          const reply = yield* call(
+            `/v1/work/items/${workItemId}?conversationId=${conversationId}`
+          );
+          expect(reply.status).toBe(200);
+          const detail = Schema.decodeUnknownSync(WorkItemDetail)(reply.body);
+          expect(detail.documents).toHaveLength(2);
+          expect(detail.documents).toContainEqual({
+            _tag: "Readable",
+            node: readable,
+          });
+          expect(detail.documents).toContainEqual({
+            _tag: "Restricted",
+            documentId: missing.id,
+          });
+          expect(detail.task.work?.id).toBe(workItemId);
+          expect(detail.source.ref).toEqual({
+            _tag: "SlackList",
+            conversationId,
+            fileId,
+          });
+          expect(detail.completion.version).toBe(0);
+          expect(detail.development).toBeDefined();
+          expect(detail.automation.enabled).toBe(false);
         })
       )
   );
