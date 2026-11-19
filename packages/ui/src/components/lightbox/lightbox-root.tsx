@@ -1,5 +1,5 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 export function LightboxRoot({
   children,
@@ -12,6 +12,7 @@ export function LightboxRoot({
   readonly onClose: () => void;
   readonly open: boolean;
 }) {
+  const popup = useRef<HTMLDivElement>(null);
   return (
     <DialogPrimitive.Root
       onOpenChange={(next, details) => {
@@ -32,6 +33,8 @@ export function LightboxRoot({
           aria-label={label}
           className="fixed inset-0 z-50 flex flex-col bg-media-backdrop outline-none backdrop-blur-md"
           data-lightbox=""
+          initialFocus={popup}
+          ref={popup}
         >
           {children}
         </DialogPrimitive.Popup>

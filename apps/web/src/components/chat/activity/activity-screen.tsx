@@ -17,6 +17,8 @@ import {
 } from "@/chat/activity/activity-groups";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
+import { placeHeld } from "@/chat/sidebar/held-place";
+import { useHeldRow } from "@/chat/sidebar/use-held-row";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { ActivityGroup } from "@/components/chat/activity/list/activity-group";
@@ -70,7 +72,10 @@ export function ActivityScreen({
   const openId = threads
     ? null
     : openConversationId(tab, requested, rows, scope);
-  const groups = threads ? [] : activityGroups(tab, rows, scope);
+  const held = useHeldRow(rows, openId);
+  const groups = threads
+    ? []
+    : placeHeld(rows, held, (placed) => activityGroups(tab, placed, scope));
   const actions = useActivityKeys({
     open: openId,
     pinned: requested !== undefined,

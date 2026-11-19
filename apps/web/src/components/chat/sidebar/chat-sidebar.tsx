@@ -51,6 +51,7 @@ export function ChatSidebar({
   const { groups, newestId, state, syncOf } = useSidebarGroups({
     activeId,
     connection,
+    openId: view.kind === "activity" ? (view.conversationId ?? null) : activeId,
     rows: rows ?? [],
     sections,
     slackSidebar,
@@ -103,13 +104,6 @@ export function ChatSidebar({
             </span>
           </div>
           {connection === null ? <SidebarPlaceholder /> : null}
-          {connection === null || state === null ? null : (
-            <SidebarNotice
-              connection={connection}
-              rows={rows ?? []}
-              state={state}
-            />
-          )}
           {connection === null ? null : (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <ChatSidebarNav
@@ -124,6 +118,15 @@ export function ChatSidebar({
                   syncOf={syncOf}
                 />
               )}
+            </div>
+          )}
+          {connection === null || state === null ? null : (
+            <div className="shrink-0 pt-2 empty:hidden">
+              <SidebarNotice
+                connection={connection}
+                rows={rows ?? []}
+                state={state}
+              />
             </div>
           )}
         </div>
