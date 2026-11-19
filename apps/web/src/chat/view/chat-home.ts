@@ -26,12 +26,12 @@ export const chatHomeSearch = (
   channel: string | null,
   rows: readonly SidebarRow[]
 ): ChatSearch => {
+  const channels = homeChannels(rows);
   const home =
-    channel === null
-      ? undefined
-      : homeChannels(rows).find(
-          (conversation) =>
-            channelKey(conversation.name) === channelKey(channel)
-        );
+    channels.find(
+      (conversation) =>
+        channel !== null &&
+        channelKey(conversation.name) === channelKey(channel)
+    ) ?? channels[0];
   return home === undefined ? {} : { conversation: home.id };
 };
