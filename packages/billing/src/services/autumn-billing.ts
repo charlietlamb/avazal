@@ -15,6 +15,7 @@ import {
   Duration,
   Effect,
   Exit,
+  Fiber,
   Layer,
   Option,
   Redacted,
@@ -94,6 +95,9 @@ export const accountOf = (
 export const grantsAccess = (customer: AutumnCustomer) =>
   customer.products.some(({ status }) => ACCESS_STATUSES.has(status)) ||
   Object.keys(customer.features).length > 0;
+
+const outlivingCaller = <A, E>(lookup: Effect.Effect<A, E>) =>
+  Effect.flatMap(Effect.forkDaemon(lookup), Fiber.join);
 
 const accessTtl = (exit: Exit.Exit<boolean, unknown>) => {
   if (Exit.isFailure(exit)) {
@@ -194,7 +198,7 @@ export const AutumnBillingLive = Layer.effect(
     });
 
     const hasAccess = (customer: BillingCustomer) =>
-      access.get(customer.id).pipe(
+      outlivingCaller(access.get(customer.id)).pipe(
         Effect.catchAll((error) =>
           Effect.logWarning(
             "access check failed, letting the request through"
@@ -222,18 +226,18 @@ export const AutumnBillingLive = Layer.effect(
     });
 
     const entitled = (customer: BillingCustomer, entitlement: Entitlement) =>
-      entitlements
-        .get(Data.struct({ customerId: customer.id, entitlement }))
-        .pipe(
-          Effect.catchAll((error) =>
-            Effect.logWarning("entitlement check failed").pipe(
-              Effect.annotateLogs({ error: error._tag }),
-              Effect.as(false)
-            )
-          ),
-          Effect.withSpan("Billing.entitled"),
-          Effect.annotateLogs({ organizationId: customer.id, entitlement })
-        );
+      outlivingCaller(
+        entitlements.get(Data.struct({ customerId: customer.id, entitlement }))
+      ).pipe(
+        Effect.catchAll((error) =>
+          Effect.logWarning("entitlement check failed").pipe(
+            Effect.annotateLogs({ error: error._tag }),
+            Effect.as(false)
+          )
+        ),
+        Effect.withSpan("Billing.entitled"),
+        Effect.annotateLogs({ organizationId: customer.id, entitlement })
+      );
 
     const register = (customer: BillingCustomer) =>
       getOrCreate(customer).pipe(
