@@ -59,3 +59,26 @@ test("a j/k skim leaves threads unread and a one second stop marks read", async 
   await expect(unreadDots(row(page, landed ?? ""))).toHaveCount(0);
   await expect(unreadDots(row(page, skimmed ?? ""))).toHaveCount(1);
 });
+
+const DIGITS = /\d+/;
+
+const inboxCount = async (page: Page) =>
+  Number(
+    (await page.locator('[data-design="nav-inbox"]').innerText()).match(
+      DIGITS
+    )?.[0] ?? 0
+  );
+
+test("reading an unread thread lowers the inbox count", async ({ page }) => {
+  await openTab(page, "needs_reply");
+  const [target] = await unreadIds(page);
+  expect(target).toBeDefined();
+  await expect.poll(() => inboxCount(page)).toBeGreaterThan(0);
+  const before = await inboxCount(page);
+  await row(page, target ?? "").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`thread=${target}`));
+  await expect.poll(() => inboxCount(page)).toBe(before - 1);
+  await page.reload();
+  await expect.poll(() => inboxCount(page)).toBe(before - 1);
+});
