@@ -666,6 +666,13 @@
       "when": 1795102238742,
       "tag": "0094_work_link_generation",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795102442947,
+      "tag": "0095_work_suggestion_actor",
+      "breakpoints": true
     }
   ]
 }

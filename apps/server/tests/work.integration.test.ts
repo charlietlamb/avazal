@@ -461,6 +461,13 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         yield* suggestions.reject(scope, userId, suggested.id);
         expect((yield* suggestions.list(scope))[0]?.rejected).toBe(true);
         expect(yield* suggestions.save(proposal)).toBeUndefined();
+        const collaborator = { ...proposal, suggestedByUserId: other.userId };
+        expect(yield* suggestions.save(collaborator)).toMatchObject({
+          pullId: proposal.pullId,
+          suggestedByUserId: other.userId,
+          rejected: false,
+        });
+        expect(yield* suggestions.save(collaborator)).toBeUndefined();
         expect(
           yield* store.link(target, link, null, {
             revision: 2,

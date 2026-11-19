@@ -32,7 +32,8 @@ export const workDevelopmentSuggestion = pgTable(
       t.workItemId,
       t.generation,
       t.repositoryId,
-      t.pullId
+      t.pullId,
+      t.suggestedByUserId
     ),
     sameTenant(
       "work_development_suggestion_item_tenant_fk",

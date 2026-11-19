@@ -162,8 +162,11 @@ export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
         }
         const grants = yield* developments.listGrants(scope.organizationId);
         const stored = yield* suggestions.list(scope);
+        const own = stored.filter(
+          (row) => row.suggestedByUserId === context.member.userId
+        );
         const seen = new Set(
-          stored.map((row) => `${row.repositoryId}:${row.pullId}`)
+          own.map((row) => `${row.repositoryId}:${row.pullId}`)
         );
         const pending = yield* livePending(
           stored,
