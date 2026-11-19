@@ -211,6 +211,20 @@
   }
 }
 
+@keyframes send-stalled {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@utility animate-send-stalled {
+  animation: send-stalled 200ms ease-out 1s forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 1ms;
+  }
+}
+
 @keyframes typing-dot {
   0%,
   60%,
@@ -370,6 +384,27 @@ html[data-pane-dragging] * {
   }
 }
 
+@utility pane-corner {
+  position: relative;
+
+  &:where([data-desktop] *)::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    width: var(--radius-pane-outer);
+    height: var(--radius-pane-outer);
+    pointer-events: none;
+    content: "";
+    background: var(--color-panel);
+    border: solid var(--pane-edge);
+    border-width: 0 0.5px 0.5px 0;
+    border-bottom-right-radius: var(--radius-pane-outer);
+    box-shadow: 0 0 0 var(--radius-pane-outer) var(--color-sidebar);
+    clip-path: inset(0);
+  }
+}
+
 html[data-pane-motion]::view-transition-group(*) {
   overflow: clip;
   border-radius: var(--radius-pane);
@@ -397,11 +432,7 @@ html[data-pane-motion]::view-transition-new(*) {
 }
 
 html[data-pane-motion]::view-transition-new(.pane-focused) {
-  outline-color: color-mix(in oklab, var(--color-foreground) 17%, transparent);
-}
-
-html[data-pane-motion] [data-pane-card] > * {
-  border-color: transparent;
+  outline-color: var(--color-edge-focused);
 }
 
 html[data-pane-motion]::view-transition-old(.pane-leaving) {
@@ -419,7 +450,16 @@ html[data-pane-motion]::view-transition-old(*):only-child {
 }
 
 [data-pane-card] {
+  --pane-edge: var(--color-border);
   view-transition-class: pane-leaving;
+
+  &[data-focused] {
+    --pane-edge: var(--color-edge-focused);
+  }
+}
+
+html[data-pane-motion] [data-pane-card] {
+  --pane-edge: transparent;
 }
 
 html[data-pane-motion]::view-transition-group(.pane-leaving) {

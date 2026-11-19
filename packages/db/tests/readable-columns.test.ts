@@ -164,6 +164,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_members.organization_id": ID,
   "chat_members.org_external_id": "Slack org id",
   "chat_members.kind": ENUM,
+  "chat_members.app_external_id": "Slack app id",
   "chat_members.time_zone": "IANA zone name",
   "chat_memberships.account_id": ID,
   "chat_memberships.conversation_id": ID,

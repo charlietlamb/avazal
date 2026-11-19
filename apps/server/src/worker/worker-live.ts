@@ -92,7 +92,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
           Sync: ({ accountId, historyId }) =>
             mailSync.sync(
               accountId,
-              historyId === undefined ? "sweep" : "push"
+              historyId === undefined ? "sweep" : "push",
+              historyId
             ),
           HydrateMessages: ({ accountId, messageIds }) =>
             mailSync.hydrateMessages(accountId, messageIds),
@@ -100,6 +101,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
             mailSync.backfillPage(accountId, page),
           RenewWatch: ({ accountId }) => mailSync.renewWatch(accountId),
           PushChanges: ({ accountId }) => mailSync.pushChanges(accountId),
+          ReconcileLabels: ({ accountId }) =>
+            mailSync.reconcileLabels(accountId),
           RenewWatches: () =>
             attemptEach([mailSync.renewWatches(), calendarSync.renewWatches()]),
           SweepStale: () =>
@@ -142,6 +145,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatResolveMembers: chatSync.handle,
           ChatDelete: chatSync.handle,
           ChatSweep: chatSync.handle,
+          ChatFollowUps: chatSync.handle,
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),

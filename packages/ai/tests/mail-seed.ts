@@ -76,6 +76,7 @@ export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
             internalDate: at,
           },
         ],
+        relabeled: [],
         deleted: [],
         cursor: undefined,
         synced: delivery.bodyFetched === false ? "none" : "all",

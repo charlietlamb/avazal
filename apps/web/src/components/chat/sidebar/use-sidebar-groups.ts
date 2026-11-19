@@ -4,7 +4,7 @@ import type { MemberKind } from "@avazal/schema/chat/chat";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { conversationTitle } from "@/chat/directory/chat-directory";
-import { sidebarGroups } from "@/chat/sidebar/sidebar-groups";
+import { newestUnreadId, sidebarGroups } from "@/chat/sidebar/sidebar-groups";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import {
   isUnsynced,
@@ -70,9 +70,7 @@ export function useSidebarGroups({
   }).filter(
     (group) => !(preferences.dmsTab && group.section.type === "direct_messages")
   );
-  const syncOf = syncOfRows(
-    state,
-    groups.flatMap((group) => group.rows)
-  );
-  return { groups, state, syncOf };
+  const ordered = groups.flatMap((group) => group.rows);
+  const syncOf = syncOfRows(state, ordered);
+  return { groups, newestId: newestUnreadId(ordered, activeId), state, syncOf };
 }

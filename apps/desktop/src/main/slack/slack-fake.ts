@@ -584,6 +584,7 @@ export const makeFakeServer = (options: {
     ])
   );
   const batches: MessageImportBatch[] = [];
+  let connectionReads = 0;
   for (const [id, stored] of Object.entries(options.partial ?? {})) {
     const channel = channels.get(id);
     if (channel) {
@@ -646,7 +647,10 @@ export const makeFakeServer = (options: {
   const layer = Layer.succeed(
     ImportApi,
     ImportApi.of({
-      connections: Effect.succeed([connection]),
+      connections: Effect.sync(() => {
+        connectionReads += 1;
+        return [connection];
+      }),
       plan: () =>
         Effect.succeed({
           memberId: ExternalId.make(memberId),
@@ -725,6 +729,7 @@ export const makeFakeServer = (options: {
 
   return {
     connection,
+    connectionReads: () => connectionReads,
     batches,
     threadSnapshots,
     sidebarSnapshots,

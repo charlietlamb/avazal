@@ -17,7 +17,7 @@ export function ComposerAgentMenu({
   readonly anchor: RefObject<HTMLElement | null>;
 }) {
   const [row, setRow] = useState<HTMLElement | null>(null);
-  if (agent.state.menu === "closed" || agent.state.menu === "projects") {
+  if (agent.state.menu !== "agents" && agent.state.menu !== "targets") {
     return null;
   }
   const { menu, options, picks, selected } = agent.state;

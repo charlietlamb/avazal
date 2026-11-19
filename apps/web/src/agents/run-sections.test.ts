@@ -10,7 +10,7 @@ const run = (id: string, state: RunView["state"], minute: number) =>
     updatedAt: new Date(2026, 10, 12, 9, minute),
   }) as unknown as RunView;
 
-test("groups runs by state in board order, newest first, dropping empty sections", () => {
+test("groups runs by state in board order, newest first, hiding archived runs and empty sections", () => {
   const sections = groupRuns([
     run("arun_a", "done", 1),
     run("arun_b", "working", 2),
@@ -22,7 +22,6 @@ test("groups runs by state in board order, newest first, dropping empty sections
     "needs",
     "running",
     "idle",
-    "archived",
   ]);
   expect(sections[1]?.runs.map((r) => String(r.id))).toEqual([
     "arun_c",

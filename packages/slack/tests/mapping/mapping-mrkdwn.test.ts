@@ -87,6 +87,15 @@ describe("mrkdwnToRichText", () => {
       }),
     ],
     [
+      "<https://x.com|*bold label*>",
+      line({
+        _tag: "Link",
+        url: "https://x.com",
+        text: "bold label",
+        style: { bold: true },
+      }),
+    ],
+    [
       "`co*de* &lt;b&gt;`",
       line({ _tag: "Text", text: "co*de* <b>", style: { code: true } }),
     ],

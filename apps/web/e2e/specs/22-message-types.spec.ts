@@ -320,3 +320,50 @@ test("a long plan title wraps inside its disclosure, clear of the header", async
     title.y + title.height
   );
 });
+
+const ALERTS = [
+  {
+    app: "sentry",
+    anchor: "AUTUMN-SERVER-H0",
+    texts: ["generateV1Error(stripe.esm:Error)", "Events: 633", "Resolve"],
+  },
+  {
+    app: "sazabi",
+    anchor: "Reopened: server billing.attach: attach fails",
+    texts: ["Severity", "Medium", "Component", "Copy Prompt"],
+  },
+] as const;
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every app alert with fields or buttons renders in the same card (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await openScene(page);
+    const looks: string[] = [];
+    for (const alert of ALERTS) {
+      const row = await reveal(page, alert.anchor);
+      const card = row.locator("[data-app-card]");
+      await expect(card).toHaveCount(1);
+      for (const text of alert.texts) {
+        await expect(card).toContainText(text);
+      }
+      await expect(row.getByText(FALLBACK)).toHaveCount(0);
+      looks.push(
+        await card.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return [
+            style.backgroundColor,
+            style.borderRadius,
+            style.boxShadow,
+          ].join("|");
+        })
+      );
+      await page.mouse.move(0, 0);
+      await row.screenshot({
+        path: test.info().outputPath(`${alert.app}-${colorScheme}.png`),
+      });
+    }
+    expect(new Set(looks).size).toBe(1);
+  });
+}

@@ -31,6 +31,7 @@ export const upsertMember = async (
         externalId: member.externalId,
         orgExternalId: member.orgExternalId,
         kind: member.kind,
+        appExternalId: member.appId ?? null,
         name: member.name,
         displayName: member.displayName,
         title: member.title,

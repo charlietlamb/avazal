@@ -57,6 +57,7 @@ export interface ComposerAgentState {
 
 export interface ComposerAgentActions {
   readonly browse: (option: AgentOption) => void;
+  readonly captains: () => void;
   readonly choose: (pick: AgentPick) => void;
   readonly close: () => void;
   readonly open: () => void;
@@ -163,6 +164,7 @@ export function useAgentPicker({
         pick: optionChoice(option, picks).pick,
         menu: "targets",
       }),
+    captains: () => browse(menu === "captains" ? "closed" : "captains"),
     choose: (pick) => dispatch({ type: "chosen", pick, menu: "closed" }),
     close,
     open: () => browse("agents"),

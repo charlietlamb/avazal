@@ -5,8 +5,8 @@ import type { OutboxEntry } from "@/chat/composer/outbox/outbox";
 import { useChatSend } from "@/chat/composer/sending/use-chat-send";
 import { useChatDisplay } from "@/chat/view/chat-display";
 import {
+  replyInset,
   streamInset,
-  THREAD_REPLY_INSET,
 } from "@/components/chat/message/layout/message-inset";
 import { Message } from "@/components/chat/message/message";
 import { RunStartingCard } from "@/components/chat/message/run-card/run-starting-card";
@@ -44,7 +44,7 @@ export function OutboxMessage({
           "group/message relative flex gap-2",
           inset === "stream"
             ? streamInset({ compact, continued, grouped })
-            : THREAD_REPLY_INSET
+            : replyInset({ continued, grouped })
         )}
         data-outbox={entry.status._tag}
       >
@@ -56,7 +56,14 @@ export function OutboxMessage({
               <Message.Time />
             </Message.Header>
           )}
-          <div className="flex flex-col opacity-55 [&>*+*]:mt-1">
+          <div
+            className={cn(
+              "flex flex-col [&>*+*]:mt-1",
+              entry.status._tag === "Sending"
+                ? "animate-send-stalled"
+                : "opacity-55"
+            )}
+          >
             <Message.Body tone={inset === "reply" ? "quiet" : "default"} />
           </div>
           {entry.run === undefined ? null : (

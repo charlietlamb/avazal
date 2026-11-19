@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { Schema } from "effect";
 import {
   dropNewLine,
+  followsUp,
   keepReadLine,
   newLineKey,
   streamItems,
@@ -78,6 +80,34 @@ describe("streamItems", () => {
       ["4", false],
       ["5", false],
     ]);
+  });
+
+  test("follow-ups group thread replies from the same person", () => {
+    const reply = (
+      id: string,
+      sentAt: string,
+      author: string
+    ): ChatMessage => ({
+      ...message(id, sentAt, author),
+      thread: {
+        rootId: ExternalId.make("0"),
+        replyCount: Schema.decodeSync(Schema.NonNegativeInt)(0),
+        replyMemberIds: [],
+        latestReplyAt: null,
+        broadcast: false,
+        locked: false,
+        following: false,
+        rootPreview: null,
+        replyApps: [],
+      },
+    });
+    const first = reply("1", "2026-10-25T09:00:00Z", "U0DOM");
+    expect(followsUp(first, reply("2", "2026-10-25T09:01:00Z", "U0DOM"))).toBe(
+      true
+    );
+    expect(followsUp(first, reply("3", "2026-10-25T09:01:00Z", "U0ME"))).toBe(
+      false
+    );
   });
 
   test("dropping the new line regroups the message under it as if it had been read", () => {

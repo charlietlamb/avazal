@@ -14,9 +14,9 @@ const at = new Date("2026-10-25T10:00:00Z");
 
 describe("chat feed", () => {
   test("parses a changed hint", () => {
-    expect(parseHint('{"workspaceId":"chws_a","seq":7}')).toEqual(
-      Option.some({ workspaceId, seq: 7 })
-    );
+    expect(
+      parseHint('{"workspaceId":"chws_a","seq":7,"events":[],"arrived":[]}')
+    ).toEqual(Option.some({ workspaceId, seq: 7, events: [], arrived: [] }));
     expect(Option.isNone(parseHint("resync"))).toBe(true);
   });
 

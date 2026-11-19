@@ -12,7 +12,7 @@ export function FramedBlocks({
   const blocks = APP_CONTENT[attachment.provider](attachment.payload);
   const frame = attachment.frame ?? null;
   if (frame === null) {
-    return <AppBlocks blocks={blocks} />;
+    return <AppBlocks blocks={blocks} card />;
   }
   return (
     <ColorBarCard color={frame.color}>

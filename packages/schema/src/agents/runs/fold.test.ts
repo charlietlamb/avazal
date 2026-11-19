@@ -111,6 +111,20 @@ describe("fold", () => {
     });
   });
 
+  test("the agent's copy of a message sent from here is not shown twice", () => {
+    const echo = (text: string): RunEvent => ({
+      _tag: "UserMessage",
+      messageId: text,
+      text,
+      by: "Charlie",
+      via: "vendor",
+    });
+    const users = run([ask, echo("Fix the invite links "), echo("Ship it")])
+      .parts.filter((part) => part._tag === "User")
+      .map((part) => part.text);
+    expect(users).toEqual(["Fix the invite links", "Ship it"]);
+  });
+
   test("replayed and duplicate envelopes change nothing", () => {
     const events = envelopes([
       ask,

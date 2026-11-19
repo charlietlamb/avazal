@@ -16,6 +16,7 @@ export const REDACTED_KEYS: ReadonlySet<string> = new Set([
   "headers",
   "html",
   "instructions",
+  "last-event-id",
   "name",
   "organizer",
   "password",
@@ -32,6 +33,9 @@ export const REDACTED_KEYS: ReadonlySet<string> = new Set([
   "to",
   "token",
   "topic",
+  "x-envoy-external-address",
+  "x-forwarded-for",
+  "x-real-ip",
 ]);
 
 const REDACTED = "[redacted]";

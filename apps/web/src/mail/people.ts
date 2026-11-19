@@ -26,30 +26,25 @@ export const shortNames = (names: readonly string[]) => {
   });
 };
 
-const labels = (owner: Owner, addresses: readonly Address[]) => {
-  const short = shortNames(addresses.map((address) => address.name));
-  return addresses.map((address, index) =>
-    isOwnerAddress(owner, address) ? "you" : (short[index] ?? address.name)
-  );
-};
-
 export const messageSender = (message: ThreadMessage) =>
   senderName(message.from, message.fromEmail);
 
 export const senderLabel = (message: ThreadMessage) =>
   message.fromOwner ? "You" : messageSender(message);
 
-export const recipientsLine = (message: ThreadMessage, owner: Owner) => {
-  const toAddresses = parseAddressList(message.to);
-  const all = labels(owner, [...toAddresses, ...parseAddressList(message.cc)]);
-  const to = all.slice(0, toAddresses.length);
-  const cc = all.slice(toAddresses.length);
-  const parts = [
-    to.length > 0 ? `to ${to.join(", ")}` : null,
-    cc.length > 0 ? `cc ${cc.join(", ")}` : null,
-  ];
-  return parts.filter((part) => part !== null).join(" · ");
-};
+export const recipientGroups = (message: ThreadMessage, owner: Owner) =>
+  [
+    { label: "To", addresses: parseAddressList(message.to) },
+    { label: "Cc", addresses: parseAddressList(message.cc) },
+  ]
+    .filter((group) => group.addresses.length > 0)
+    .map((group) => ({
+      label: group.label,
+      addresses: group.addresses.map((address) => ({
+        ...address,
+        you: isOwnerAddress(owner, address),
+      })),
+    }));
 
 const senders = (messages: readonly ThreadMessage[]) => {
   const seen = new Map<string, ThreadMessage>();

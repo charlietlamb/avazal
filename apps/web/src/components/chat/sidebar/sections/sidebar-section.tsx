@@ -11,11 +11,13 @@ export function SidebarSection({
   action,
   activeId,
   group,
+  newestId,
   syncOf,
 }: {
   readonly action?: ReactNode;
   readonly activeId: string | null;
   readonly group: SidebarGroup;
+  readonly newestId: string | null;
   readonly syncOf: (row: SidebarRow) => RowSync;
 }) {
   return (
@@ -31,6 +33,7 @@ export function SidebarSection({
           <ChatSidebarRow
             active={row.conversation.id === activeId}
             key={row.conversation.id}
+            newest={row.conversation.id === newestId}
             row={row}
             sync={syncOf(row)}
           />

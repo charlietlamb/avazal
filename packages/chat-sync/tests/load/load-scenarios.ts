@@ -134,30 +134,24 @@ export const seedHistory = (channel: string, size: number) =>
 
 interface Drained {
   readonly handleMillis: readonly number[];
-  readonly ingestedAt: ReadonlyMap<string, number>;
   readonly ran: ReadonlyMap<ChatJob["_tag"], number>;
 }
 
 export const drainTimed = Effect.gen(function* () {
   const sync = yield* ChatSync;
   const handleMillis: number[] = [];
-  const ingestedAt = new Map<string, number>();
   const ran = new Map<ChatJob["_tag"], number>();
   let jobs = yield* takeJobs;
   while (jobs.length > 0) {
     for (const job of jobs) {
       const started = yield* Clock.currentTimeMillis;
       yield* sync.handle(job);
-      const finished = yield* Clock.currentTimeMillis;
-      handleMillis.push(finished - started);
+      handleMillis.push((yield* Clock.currentTimeMillis) - started);
       ran.set(job._tag, (ran.get(job._tag) ?? 0) + 1);
-      if (job._tag === "ChatIngest") {
-        ingestedAt.set(job.deliveryId, finished);
-      }
     }
     jobs = yield* takeJobs;
   }
-  return { handleMillis, ingestedAt, ran } satisfies Drained;
+  return { handleMillis, ran } satisfies Drained;
 });
 
 export const percentile = (values: readonly number[], fraction: number) => {

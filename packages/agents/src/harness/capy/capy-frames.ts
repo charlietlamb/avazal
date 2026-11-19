@@ -8,6 +8,7 @@ export const TranscriptFrame = Schema.Struct({
   tool: Schema.optional(Schema.String),
   text: Schema.optional(Schema.String),
   callId: Schema.optional(Schema.String),
+  authorName: Schema.optional(Schema.NullOr(Schema.String)),
 });
 export type TranscriptFrame = typeof TranscriptFrame.Type;
 
@@ -58,7 +59,7 @@ export const CapyThreadPage = Schema.Struct({
       authorId: Schema.NullOr(Schema.String),
       title: Schema.NullOr(Schema.String),
       archived: Schema.Boolean,
-      updatedAt: Schema.String,
+      updatedAt: Schema.Date,
     })
   ),
 });
@@ -90,4 +91,24 @@ export const CapyUploads = Schema.Struct({
   targets: Schema.Array(
     Schema.Struct({ fileId: Schema.String, url: Schema.String })
   ),
+});
+
+export const CapyCaptains = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      projectId: Schema.NullOr(Schema.String),
+      name: Schema.String,
+      avatar: Schema.Struct({
+        kind: Schema.String,
+        value: Schema.String,
+        background: Schema.String,
+        image: Schema.optional(Schema.String),
+      }),
+      status: Schema.String,
+      archived: Schema.Boolean,
+      crewCount: Schema.optionalWith(Schema.Int, { default: () => 0 }),
+    })
+  ),
+  cursor: Schema.NullOr(Schema.String),
 });

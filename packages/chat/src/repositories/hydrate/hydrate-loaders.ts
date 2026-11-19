@@ -1,6 +1,7 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import {
   chatFile,
+  chatMember,
   chatMessage,
   chatMessageFile,
   chatReaction,
@@ -175,23 +176,29 @@ export const loadReplyApps = (
     if (roots.length === 0) {
       return new Map<string, AppAuthor[]>();
     }
+    const replierId = sql<string>`coalesce(${chatMessage.authorExternalId}, ${chatMember.externalId})`;
     const found = yield* Effect.promise(() =>
       db
         .selectDistinctOn(
-          [
-            chatMessage.conversationId,
-            chatMessage.threadRootId,
-            chatMessage.authorExternalId,
-          ],
+          [chatMessage.conversationId, chatMessage.threadRootId, replierId],
           {
             workspaceId: chatMessage.workspaceId,
             conversationId: chatMessage.conversationId,
             externalId: chatMessage.externalId,
             threadRootId: chatMessage.threadRootId,
             appProfile: chatMessage.appProfile,
+            replierId,
           }
         )
         .from(chatMessage)
+        .leftJoin(
+          chatMember,
+          and(
+            isNull(chatMessage.authorExternalId),
+            eq(chatMember.workspaceId, chatMessage.workspaceId),
+            eq(chatMember.appExternalId, chatMessage.appExternalId)
+          )
+        )
         .where(
           and(
             keyedMessages(
@@ -201,14 +208,14 @@ export const loadReplyApps = (
             ),
             ne(chatMessage.externalId, chatMessage.threadRootId),
             isNotNull(chatMessage.appExternalId),
-            isNotNull(chatMessage.authorExternalId),
+            isNotNull(replierId),
             isNull(chatMessage.deletedAt)
           )
         )
         .orderBy(
           chatMessage.conversationId,
           chatMessage.threadRootId,
-          chatMessage.authorExternalId,
+          replierId,
           desc(chatMessage.sentAt)
         )
     );
@@ -219,7 +226,11 @@ export const loadReplyApps = (
         continue;
       }
       const key = messageKey(row.conversationId, row.threadRootId);
-      apps.set(key, [...(apps.get(key) ?? []), row.appProfile]);
+      const app = {
+        ...row.appProfile,
+        memberId: ExternalId.make(row.replierId),
+      };
+      apps.set(key, [...(apps.get(key) ?? []), app]);
     }
     return apps;
   });

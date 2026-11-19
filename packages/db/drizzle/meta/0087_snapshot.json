@@ -1,5 +1,5 @@
 {
-  "id": "a53aa19b-09d2-477b-aa8c-265d1236e18d",
+  "id": "b4ef7832-fecf-4ab8-80f5-0d86cf2a8b5e",
   "prevId": "0feae21e-25bc-4d83-894c-e058844320a6",
   "version": "7",
   "dialect": "postgresql",
@@ -1205,20 +1205,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "local_run_access": {
-          "name": "local_run_access",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'everyone'"
-        },
-        "local_run_members": {
-          "name": "local_run_members",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "ai_instructions": {
           "name": "ai_instructions",
@@ -3579,6 +3565,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "app_external_id": {
+          "name": "app_external_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "name": {
           "name": "name",

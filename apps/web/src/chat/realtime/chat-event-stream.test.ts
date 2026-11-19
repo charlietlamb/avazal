@@ -1,11 +1,20 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { beforeEach, expect, spyOn, test } from "bun:test";
+import type { MessagePage } from "@avazal/schema/chat/api/read";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import { ChatChangedFrame } from "@avazal/schema/chat/live-events";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { QueryClient, type QueryKey } from "@tanstack/react-query";
+import { Schema } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { connectChatEvents } from "@/chat/realtime/chat-event-stream";
 import type { EventStreamSource } from "@/lib/network/event-stream";
 
 const workspaceId = ChatWorkspaceId.make("chws_a");
+const conversationId = ConversationId.make("chcv_c");
 const OPEN = 1;
 const CLOSED = 2;
 
@@ -32,44 +41,68 @@ const fakeSource = (): FakeSource => {
 };
 
 const message = (data: string) => ({ data }) as MessageEvent;
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const chatMessage = (id: string, sentAt: string): ChatMessage => ({
+  conversationId,
+  id: ExternalId.make(id),
+  sentAt: new Date(sentAt),
+  author: { _tag: "Member", memberId: ExternalId.make("U0MAYA") },
+  kind: "message",
+  system: null,
+  content: { blocks: [] },
+  attachments: [],
+  thread: null,
+  editedAt: null,
+  restricted: null,
+  files: [],
+  reactions: [],
+  pinned: false,
+  deletedAt: null,
+});
+
+const frame = (frameWorkspace: ChatWorkspaceId, arrived: ChatMessage) =>
+  message(
+    JSON.stringify(
+      Schema.encodeSync(ChatChangedFrame)({
+        workspaceId: frameWorkspace,
+        seq: 7,
+        events: [
+          {
+            seq: 7,
+            conversationId,
+            event: {
+              _tag: "message.upserted",
+              conversationId,
+              messageId: arrived.id,
+            },
+            createdAt: arrived.sentAt,
+          },
+        ],
+        arrived: [{ conversationId, messages: [arrived], members: [] }],
+      })
+    )
+  );
+
+const page = (messages: readonly ChatMessage[]) =>
+  ({
+    messages,
+    members: [],
+    readCursor: null,
+    hasOlder: false,
+    hasNewer: false,
+    backfilling: false,
+  }) as unknown as MessagePage;
 
 let invalidated: QueryKey[];
-let afters: string[];
-let fetchSpy: ReturnType<typeof spyOn>;
 let queryClient: QueryClient;
 beforeEach(() => {
   invalidated = [];
-  afters = [];
   queryClient = new QueryClient();
   spyOn(queryClient, "invalidateQueries").mockImplementation((filters) => {
     invalidated.push(filters?.queryKey ?? []);
     return Promise.resolve();
   });
-  fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
-    Object.assign(
-      (url: RequestInfo | URL) => {
-        afters.push(
-          new URL(String(url), "http://x").searchParams.get("after") ?? ""
-        );
-        return Promise.resolve(
-          Response.json({
-            events: [
-              {
-                seq: 7,
-                conversationId: "chcv_c",
-                event: { _tag: "sidebar.changed", accountId: "chac_me" },
-                createdAt: "2026-01-01T00:00:00.000Z",
-              },
-            ],
-          })
-        );
-      },
-      { preconnect: globalThis.fetch.preconnect }
-    )
-  );
 });
-afterEach(() => fetchSpy.mockRestore());
 
 const connect = () => {
   const sources: FakeSource[] = [];
@@ -85,20 +118,24 @@ const connect = () => {
   return { close, source: () => sources.at(-1) as FakeSource };
 };
 
-test("a hint for this workspace catches up from the cursor and invalidates stale keys", async () => {
+test("a pushed message paints into the open conversation before any refetch", () => {
+  const key = chatKeys.messages(workspaceId, conversationId);
+  const earlier = chatMessage("1.0", "2026-01-01T00:00:00.000Z");
+  queryClient.setQueryData(key, page([earlier]));
   const { close, source } = connect();
-  source().onmessage?.(message(JSON.stringify({ workspaceId, seq: 150 })));
-  await settle();
-  source().onmessage?.(message(JSON.stringify({ workspaceId, seq: 160 })));
-  await settle();
-  source().onmessage?.(
-    message(JSON.stringify({ workspaceId: "chws_other", seq: 170 }))
-  );
-  await settle();
-  expect(afters).toEqual(["50", "150"]);
+  const arrived = chatMessage("2.0", "2026-01-01T00:00:05.000Z");
+  source().onmessage?.(frame(ChatWorkspaceId.make("chws_other"), arrived));
+  expect(queryClient.getQueryData<MessagePage>(key)?.messages).toHaveLength(1);
+  source().onmessage?.(frame(workspaceId, arrived));
+  expect(
+    queryClient
+      .getQueryData<MessagePage>(key)
+      ?.messages.map((shown) => shown.id)
+  ).toEqual([ExternalId.make("1.0"), ExternalId.make("2.0")]);
   expect(invalidated).toEqual([
+    key,
     chatKeys.sidebar(workspaceId),
-    chatKeys.sidebar(workspaceId),
+    chatKeys.activity(workspaceId),
   ]);
   close();
 });

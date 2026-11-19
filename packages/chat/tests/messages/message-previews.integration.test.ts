@@ -130,4 +130,69 @@ it.layer(ChatTestLive)("message previews", (it) => {
       ]);
     })
   );
+
+  it.effect(
+    "an app reply posted under a custom name takes its bot user's id",
+    () =>
+      Effect.gen(function* () {
+        const { owner, accountId, apply } =
+          yield* setUpWorkspace("reply-app-bot");
+        const suzy = {
+          _tag: "App" as const,
+          appId: x("A0CAPY"),
+          name: "Suzy",
+          iconUrl: "https://example.com/suzy.png",
+          iconEmoji: null,
+          memberId: null,
+        };
+        yield* apply([
+          conversation(CHANNEL),
+          joined(CHANNEL),
+          {
+            _tag: "MemberUpserted",
+            member: {
+              externalId: x("U0CAPYBOT"),
+              orgExternalId: null,
+              kind: "bot",
+              appId: x("A0CAPY"),
+              name: "capy",
+              displayName: null,
+              title: null,
+              email: null,
+              avatarUrl: null,
+              avatarImages: [],
+              timeZone: null,
+              pronouns: null,
+              fields: [],
+              status: null,
+              deleted: false,
+              guest: false,
+              admin: false,
+            },
+          },
+        ]);
+        yield* apply(
+          [
+            message("500", "alert"),
+            message("501", "Picked up", {
+              author: suzy,
+              thread: replyTo("500", false),
+            }),
+          ].map((incoming) => upsert(incoming, CHANNEL))
+        );
+        const ids = yield* (yield* ChatLookups).conversationIds(accountId, [
+          CHANNEL,
+        ]);
+        const conversationId = Option.getOrThrow(
+          Option.fromNullable(ids.get(CHANNEL))
+        );
+        const page = Option.getOrThrow(
+          yield* (yield* ChatReads).messages(owner, conversationId, {})
+        );
+        const { _tag, ...app } = suzy;
+        expect(page.messages.map((entry) => entry.thread?.replyApps)).toEqual([
+          [{ ...app, memberId: x("U0CAPYBOT") }],
+        ]);
+      })
+  );
 });

@@ -37,6 +37,7 @@ const sidebarKey = ({ now, page, view }: MailSidebarProps) =>
     now.getTime(),
     activeItem(view),
     page?.counts.needs_reply,
+    page?.unreadCounts,
     page?.drafts,
   ]);
 

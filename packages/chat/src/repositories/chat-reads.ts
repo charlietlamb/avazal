@@ -29,6 +29,7 @@ import {
   toExternalId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
+import type { ChatArrived } from "@avazal/schema/chat/live-events";
 import type { ChatRole } from "@avazal/schema/chat/operations/operations";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq } from "drizzle-orm";
@@ -46,6 +47,7 @@ import { MemberNames, MemberNamesLive } from "./members/member-names";
 import { conversationDetail } from "./messages/conversation-detail";
 import {
   anchorRow,
+  arrivedRows,
   historyState,
   type StreamCursor,
   streamPage,
@@ -74,6 +76,11 @@ export interface ChatReadsShape {
     workspaceId: ChatWorkspaceId,
     tab: ActivityTab
   ) => Effect.Effect<Option.Option<ActivityPage>>;
+  readonly arrived: (
+    session: Session,
+    conversationId: ConversationId,
+    messageIds: readonly ExternalId[]
+  ) => Effect.Effect<Option.Option<ChatArrived>>;
   readonly conversation: (
     session: Session,
     conversationId: ConversationId
@@ -288,6 +295,36 @@ export const ChatReadsLive = Layer.effect(
           })
       );
 
+    const arrived = (
+      session: Session,
+      conversationId: ConversationId,
+      messageIds: readonly ExternalId[]
+    ) =>
+      forViewer("arrived")(
+        () => viewerOf(db, session, conversationId),
+        (viewer) =>
+          Effect.gen(function* () {
+            const messages = yield* hydrateMessages(
+              db,
+              sealed,
+              viewer.accountId,
+              yield* Effect.promise(() =>
+                arrivedRows(db, conversationId, messageIds)
+              )
+            );
+            return Option.some({
+              conversationId,
+              messages,
+              members: yield* membersOf(
+                db,
+                sealed,
+                toWorkspaceId(viewer.workspace.id),
+                messages
+              ),
+            });
+          })
+      );
+
     const threadPage = (
       accountId: ChatAccountId,
       workspaceId: ChatWorkspaceId,
@@ -430,6 +467,7 @@ export const ChatReadsLive = Layer.effect(
       sidebar,
       conversation,
       messages,
+      arrived,
       replies,
       activity,
       threads,

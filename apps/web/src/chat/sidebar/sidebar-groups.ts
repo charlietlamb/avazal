@@ -178,11 +178,10 @@ const homeOf = (
   types: ReadonlySet<SidebarSectionType>,
   isApp: (conversation: Conversation) => boolean
 ): SidebarSectionType => {
-  if (row.conversation.shared !== "none" && types.has("slack_connect")) {
-    return "slack_connect";
-  }
   if (!isDirect(row.conversation)) {
-    return "channels";
+    return row.conversation.shared !== "none" && types.has("slack_connect")
+      ? "slack_connect"
+      : "channels";
   }
   return types.has("recent_apps") && isApp(row.conversation)
     ? "recent_apps"
@@ -264,3 +263,17 @@ export const sidebarGroups = (
     ];
   });
 };
+
+export const newestUnreadId = (
+  rows: readonly SidebarRow[],
+  activeId: string | null
+) =>
+  rows
+    .filter(
+      (row) => row.unread > 0 && !row.muted && row.conversation.id !== activeId
+    )
+    .reduce<SidebarRow | null>(
+      (newest, row) =>
+        newest === null || latestOf(row) > latestOf(newest) ? row : newest,
+      null
+    )?.conversation.id ?? null;

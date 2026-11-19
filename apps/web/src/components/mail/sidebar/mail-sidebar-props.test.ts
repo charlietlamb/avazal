@@ -38,4 +38,16 @@ describe("sameSidebarProps", () => {
     };
     expect(sameSidebarProps(props(before), props(after))).toBe(false);
   });
+
+  test("reading a thread re-renders the unread counts", () => {
+    const before = page();
+    const after: InboxPage = {
+      ...before,
+      unreadCounts: {
+        ...before.unreadCounts,
+        updates: before.unreadCounts.updates + 1,
+      },
+    };
+    expect(sameSidebarProps(props(before), props(after))).toBe(false);
+  });
 });

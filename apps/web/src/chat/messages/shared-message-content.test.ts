@@ -5,6 +5,7 @@ import {
   sharedFileIds,
   sharedMessageContent,
   sharedMessagePlace,
+  sharedMessageTime,
 } from "./shared-message-content";
 
 const share: ChatMessage["attachments"][number] = {
@@ -122,6 +123,19 @@ test("a share says where it came from the way Slack does", () => {
   );
   expect(sharedMessagePlace({ kind: "channel", name: "social" })).toBe(
     "Posted in #social"
+  );
+  expect(sharedMessagePlace({ kind: "channel", name: "incidents" }, true)).toBe(
+    "From a thread in #incidents"
+  );
+});
+
+test("a share is stamped with its time the way Slack does", () => {
+  const now = new Date(2026, 10, 18, 23, 57);
+  expect(sharedMessageTime(new Date(2026, 10, 18, 23, 28), now)).toBe(
+    "11:28 PM"
+  );
+  expect(sharedMessageTime(new Date(2026, 10, 17, 9, 5), now)).toBe(
+    "Yesterday at 9:05 AM"
   );
 });
 

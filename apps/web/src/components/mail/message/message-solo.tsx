@@ -1,8 +1,9 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { MessageContent } from "@/components/mail/message/message-content";
 import { MessageHeader } from "@/components/mail/message/message-header";
+import { MessageSender } from "@/components/mail/message/message-sender";
 import { useEmailDocument } from "@/mail/email/use-email-document";
-import { type Owner, senderLabel } from "@/mail/people";
+import type { Owner } from "@/mail/people";
 
 export function MessageSolo({
   message,
@@ -23,18 +24,12 @@ export function MessageSolo({
       data-message={message.id}
       data-newest
     >
-      <MessageHeader
-        body={body}
-        message={message}
-        now={now}
-        owner={owner}
-        sending={sending}
-      >
+      <MessageHeader body={body} message={message} now={now} sending={sending}>
         <span
           className="min-w-0 flex-1 truncate font-medium text-ink text-label leading-4"
           dir="auto"
         >
-          {senderLabel(message)}
+          <MessageSender message={message} owner={owner} />
         </span>
       </MessageHeader>
       <MessageContent

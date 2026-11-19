@@ -1,10 +1,12 @@
 import { Database } from "@avazal/db/client";
+import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option, Ref } from "effect";
 import type { ExternalSession, Requester } from "../harness/harness";
 import { HarnessKeys, type OpenedKey } from "../repositories/harness-keys";
 import { requesterOf } from "../repositories/requesters";
+import { type RunRow, stateOf } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
 import { titleFrom } from "./run-control";
 import { externalRun, linkedRunId } from "./run-links";
@@ -39,6 +41,25 @@ export const RunImportsLive = Layer.effect(
         })
       );
 
+    const archive = (row: RunRow) =>
+      isFinal(stateOf(row))
+        ? Effect.void
+        : store.append(row, [
+            { event: { _tag: "StateChanged", state: "done" }, key: "archived" },
+          ]);
+
+    const refresh = (row: RunRow, session: ExternalSession) =>
+      row.updatedAt < session.activeAt
+        ? store
+            .touch(
+              row.organizationId,
+              row.harness,
+              session.id,
+              session.activeAt
+            )
+            .pipe(Effect.zipRight(store.wake(row.id)))
+        : Effect.void;
+
     const adopt = (
       member: Member,
       key: OpenedKey,
@@ -46,7 +67,19 @@ export const RunImportsLive = Layer.effect(
       session: ExternalSession
     ) =>
       Effect.gen(function* () {
-        if (yield* store.linked(member.organizationId, harness, session.id)) {
+        const linked = yield* store.linked(
+          member.organizationId,
+          harness,
+          session.id
+        );
+        if (linked.length > 0) {
+          return yield* Effect.forEach(
+            linked,
+            (row) => (session.archived ? archive(row) : refresh(row, session)),
+            { discard: true }
+          );
+        }
+        if (session.archived) {
           return;
         }
         const id = linkedRunId(member.organizationId, harness, session.id);

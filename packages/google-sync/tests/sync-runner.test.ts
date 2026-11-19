@@ -17,6 +17,7 @@ const PAGE = 2;
 
 interface World {
   backfilled: boolean;
+  brokenAfterFirstPage: boolean;
   cursor: number | undefined;
   expired: boolean;
   failNextFetch: boolean;
@@ -31,6 +32,7 @@ interface World {
 
 const world = (remote: readonly string[]): World => ({
   backfilled: false,
+  brokenAfterFirstPage: false,
   cursor: undefined,
   expired: false,
   failNextFetch: false,
@@ -99,11 +101,16 @@ const memoryResource = (
         if (w.expired) {
           return yield* new Expired();
         }
+        if (Option.isSome(token) && w.brokenAfterFirstPage) {
+          return yield* new Transient({ reason: "503" });
+        }
         const slice = page(w.log.slice(cursor), token);
         return {
           ...slice,
           size: slice.changes.length,
-          cursor: lastCursor(slice.next),
+          cursor: Option.orElse(lastCursor(slice.next), () =>
+            Option.map(slice.next, (next) => cursor + Number(next))
+          ),
         };
       }),
     full: (token) =>
@@ -167,6 +174,31 @@ run("SyncRunner", (test) => {
         yield* runner.syncNow(memoryResource(w), "push");
         expect(w.local).toEqual(["a", "d", "e", "f"]);
         expect(w.cursor).toBe(3);
+      })
+  );
+
+  test.effect(
+    "a later page that keeps failing keeps the progress of earlier pages",
+    () =>
+      Effect.gen(function* () {
+        const w = world(["a"]);
+        const runner = yield* SyncRunner;
+        yield* runner.syncNow(memoryResource(w), "push");
+        w.log.push("d", "e", "f", "g", "h");
+        w.brokenAfterFirstPage = true;
+        const fiber = yield* Effect.fork(
+          Effect.either(runner.syncNow(memoryResource(w), "push"))
+        );
+        yield* TestClock.adjust(Duration.minutes(1));
+        yield* Fiber.join(fiber);
+        expect([w.local, w.cursor]).toEqual([["a", "d", "e"], 2]);
+
+        w.brokenAfterFirstPage = false;
+        yield* runner.syncNow(memoryResource(w), "push");
+        expect([w.local, w.cursor]).toEqual([
+          ["a", "d", "e", "f", "g", "h"],
+          5,
+        ]);
       })
   );
 

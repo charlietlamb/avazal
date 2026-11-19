@@ -7,7 +7,11 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { withLatest, withOlder } from "@/chat/messages/message-window";
+import {
+  withArrived,
+  withLatest,
+  withOlder,
+} from "@/chat/messages/message-window";
 
 const conversationId = ConversationId.make("chcv_load");
 const workspaceId = ChatWorkspaceId.make("chws_one");
@@ -207,5 +211,33 @@ describe("withLatest", () => {
       "m2",
       "m3",
     ]);
+  });
+});
+
+describe("withArrived", () => {
+  const arrived = (messages: readonly ChatMessage[]) => ({
+    conversationId,
+    messages,
+    members: [member("U0BOB", "Bob")],
+  });
+
+  test("appends a new message at the live tail with its author", () => {
+    const next = withArrived(page(range(0, 9), false), arrived([message(10)]));
+    expect(span(next)).toEqual([11, "m0", "m10", false]);
+    expect(next.members.map((entry) => entry.name)).toEqual(["Bob"]);
+  });
+
+  test("replaces an edited message in place", () => {
+    const edited = { ...message(5), pinned: true };
+    const next = withArrived(page(range(0, 9), false), arrived([edited]));
+    expect(span(next)).toEqual([10, "m0", "m9", false]);
+    expect(next.messages[5]?.pinned).toBe(true);
+  });
+
+  test("leaves a window that is not at the latest message or starts later", () => {
+    const behind = { ...page(range(0, 9), false), hasNewer: true };
+    expect(withArrived(behind, arrived([message(10)]))).toBe(behind);
+    const later = page(range(20, 29), true);
+    expect(withArrived(later, arrived([message(5)]))).toBe(later);
   });
 });

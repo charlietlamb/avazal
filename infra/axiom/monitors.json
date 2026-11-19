@@ -1,0 +1,47 @@
+[
+  {
+    "name": "avazal · API 5xx",
+    "description": "Requests answered with a 5xx in the last 10 minutes.",
+    "type": "Threshold",
+    "aplQuery": "['avazal-prod-traces'] | where name startswith 'http.server' and toint(['attributes.http.response.status_code']) >= 500 | summarize n = count()",
+    "columnName": "n",
+    "operator": "Above",
+    "threshold": 0,
+    "intervalMinutes": 5,
+    "rangeMinutes": 10
+  },
+  {
+    "name": "avazal · unexpected errors",
+    "description": "Failed spans other than rate limits, transient failures and expired sync tokens, which are retried or handled.",
+    "type": "Threshold",
+    "aplQuery": "['avazal-prod-traces'] | where ['status.code'] == 'ERROR' and not(['status.message'] in ('RateLimited', 'Transient', 'SyncTokenExpired')) | summarize n = count()",
+    "columnName": "n",
+    "operator": "Above",
+    "threshold": 0,
+    "intervalMinutes": 60,
+    "rangeMinutes": 60
+  },
+  {
+    "name": "avazal · no traces",
+    "description": "The server or its Axiom export has stopped.",
+    "type": "Threshold",
+    "aplQuery": "['avazal-prod-traces'] | summarize n = count()",
+    "columnName": "n",
+    "operator": "Below",
+    "threshold": 1,
+    "intervalMinutes": 5,
+    "rangeMinutes": 15,
+    "alertOnNoData": true
+  },
+  {
+    "name": "avazal · slow API",
+    "description": "p95 latency of non-streaming requests above 2 seconds in most minutes of the last 15, counting only minutes with at least 20 requests and needing at least 5 of them, so a reload burst after a deploy or a few slow requests overnight do not alert.",
+    "type": "Threshold",
+    "aplQuery": "['avazal-prod-traces'] | where name startswith 'http.server' and not(['attributes.http.route'] endswith '/events') | summarize p95 = percentile(duration / 1ms, 95), requests = count() by bin(_time, 1m) | where requests >= 20 | summarize p95 = percentile(p95, 50), minutes = count() | where minutes >= 5",
+    "columnName": "p95",
+    "operator": "Above",
+    "threshold": 2000,
+    "intervalMinutes": 5,
+    "rangeMinutes": 15
+  }
+]

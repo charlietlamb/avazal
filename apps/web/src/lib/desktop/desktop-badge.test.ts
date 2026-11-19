@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
+import {
+  NO_SIDEBAR_THREADS,
+  type SidebarPage,
+  type SidebarRow,
+} from "@avazal/schema/chat/api/read";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { QueryClient } from "@tanstack/react-query";
 import { messagesQuery, sidebarQuery } from "@/chat/data/chat-queries";
@@ -38,14 +42,14 @@ const withCounts = (
   return { ...row, ...counts };
 };
 
-const inboxWithNeedsReply = (needsReply: number): InboxPage => {
+const inboxWithUnread = (unread: number): InboxPage => {
   const inbox = fixtureInbox("default", { tab: "needs_reply" }, NO_EDITS);
   if (inbox.status !== "ready") {
     throw new Error("the default fixture is ready");
   }
   return {
     ...inbox.page,
-    counts: { ...inbox.page.counts, needs_reply: needsReply },
+    unreadCounts: { needs_reply: 1, updates: unread - 1, other: 0 },
   };
 };
 
@@ -55,11 +59,11 @@ const seeded = () => {
   const client = new QueryClient();
   client.setQueryData(
     inboxQuery({ tab: "needs_reply" }).queryKey,
-    inboxWithNeedsReply(4)
+    inboxWithUnread(4)
   );
   client.setQueryData(sidebarQuery(workspaceId).queryKey, {
     ...sidebar,
-    threads: { mentions: 1, unread: 6 },
+    threads: { ...NO_SIDEBAR_THREADS, mentions: 1, unread: 6 },
     rows: [
       withCounts(channel, { mentions: 2, unread: 9, muted: false }),
       withCounts(channel, { mentions: 5, unread: 5, muted: true }),
@@ -69,7 +73,7 @@ const seeded = () => {
   return client;
 };
 
-test("the badge sums mail needing a reply with Slack's highlights: mentions, unread DMs and threads", () => {
+test("the badge sums unread mail with Slack's highlights: mentions, unread DMs and threads", () => {
   const parts = readBadgeParts(seeded(), NO_BADGE_PARTS);
   expect(parts).toEqual({ mail: 4, chat: 17 });
   expect(badgeTotal(parts)).toBe(21);
@@ -81,7 +85,7 @@ test("a surface whose queries left the cache keeps its last count", () => {
   client.removeQueries({ queryKey: sidebarQuery(workspaceId).queryKey });
   client.setQueryData(
     inboxQuery({ tab: "needs_reply" }).queryKey,
-    inboxWithNeedsReply(1)
+    inboxWithUnread(1)
   );
   expect(readBadgeParts(client, known)).toEqual({ mail: 1, chat: 17 });
 });

@@ -11,6 +11,7 @@ import type {
 import type { Option, Redacted, Stream } from "effect";
 import type { ChatChange, FileSource } from "../domain/changes";
 import type { ChatProviderError } from "../domain/errors";
+import type { ChatFollowUp } from "../domain/follow-ups";
 
 export interface ChangePage {
   readonly changes: readonly ChatChange[];
@@ -203,35 +204,7 @@ export interface DecodedDelivery {
   readonly workspaceExternalId: ExternalId;
 }
 
-export type ChatFollowUp =
-  | {
-      readonly _tag: "FetchReplies";
-      readonly conversationId: ExternalId;
-      readonly rootId: ExternalId;
-    }
-  | {
-      readonly _tag: "FetchReactions";
-      readonly conversationId: ExternalId;
-      readonly messageId: ExternalId;
-    }
-  | { readonly _tag: "FetchConversation"; readonly conversationId: ExternalId }
-  | {
-      readonly _tag: "FetchFile";
-      readonly fileId: ExternalId;
-      readonly editorId?: ExternalId;
-    }
-  | { readonly _tag: "FetchUsergroups" }
-  | { readonly _tag: "RefreshTeam" }
-  | {
-      readonly _tag: "ReconcileConversation";
-      readonly conversationId: ExternalId;
-    }
-  | { readonly _tag: "ReconcileAll" }
-  | {
-      readonly _tag: "RevokeMembers";
-      readonly memberIds: readonly ExternalId[];
-    }
-  | { readonly _tag: "Uninstalled" };
+export type { ChatFollowUp } from "../domain/follow-ups";
 
 export interface CanvasContent {
   readonly editedAt: Date | null;
