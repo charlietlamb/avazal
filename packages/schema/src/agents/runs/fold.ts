@@ -114,6 +114,14 @@ const LATE: ReadonlySet<RunEvent["_tag"]> = new Set([
   "StepOutput",
 ]);
 
+const isEcho = (parts: Parts, text: string) =>
+  parts.some(
+    (part) =>
+      part._tag === "User" &&
+      part.via !== "vendor" &&
+      part.text.trim() === text.trim()
+  );
+
 const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
   Match.valueTags(event, {
     TextDelta: ({ partId, delta }) =>
@@ -171,20 +179,22 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
         answer: { text: answer, by },
       })) ?? parts,
     UserMessage: ({ messageId, text, by, via, delivery, images }) =>
-      append(
-        settle(parts, at, "working"),
-        {
-          _tag: "User",
-          id: messageId,
-          text,
-          images: images ?? [],
-          by,
-          via,
-          delivery: delivery ?? null,
-          at,
-        },
-        at
-      ),
+      via === "vendor" && isEcho(parts, text)
+        ? parts
+        : append(
+            settle(parts, at, "working"),
+            {
+              _tag: "User",
+              id: messageId,
+              text,
+              images: images ?? [],
+              by,
+              via,
+              delivery: delivery ?? null,
+              at,
+            },
+            at
+          ),
     StateChanged: ({ state }) =>
       state === "working" || state === "queued"
         ? parts

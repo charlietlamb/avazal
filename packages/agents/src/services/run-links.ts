@@ -182,9 +182,12 @@ export const RunLinksLive = Layer.effect(
         return Option.none<RunView>();
       }
       const { key, external } = visible.value;
-      if (
-        yield* store.linked(holder.organizationId, link.harness, external.id)
-      ) {
+      const linked = yield* store.linked(
+        holder.organizationId,
+        link.harness,
+        external.id
+      );
+      if (linked.length > 0) {
         return Option.none<RunView>();
       }
       const id = linkedRunId(holder.organizationId, link.harness, external.id);

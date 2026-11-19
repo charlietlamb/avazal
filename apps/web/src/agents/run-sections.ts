@@ -1,7 +1,7 @@
 import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 
-type RunSectionId = "needs" | "running" | "idle" | "failed" | "archived";
+type RunSectionId = "needs" | "running" | "idle" | "failed";
 
 export interface RunSection {
   readonly id: RunSectionId;
@@ -9,14 +9,14 @@ export interface RunSection {
   readonly runs: readonly RunView[];
 }
 
-const SECTION_OF: Readonly<Record<RunState, RunSectionId>> = {
+const SECTION_OF: Readonly<Record<RunState, RunSectionId | null>> = {
   needs_input: "needs",
   working: "running",
   queued: "running",
   review: "idle",
   cancelled: "idle",
   failed: "failed",
-  done: "archived",
+  done: null,
 };
 
 const SECTIONS: readonly { id: RunSectionId; label: string }[] = [
@@ -24,7 +24,6 @@ const SECTIONS: readonly { id: RunSectionId; label: string }[] = [
   { id: "running", label: "Running" },
   { id: "idle", label: "Idle" },
   { id: "failed", label: "Failed" },
-  { id: "archived", label: "Archived" },
 ];
 
 const newest = (a: RunView, b: RunView) =>

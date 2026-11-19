@@ -275,17 +275,21 @@ const capyClient = (
         ),
       { concurrency: PROJECTS_AT_ONCE }
     );
-    return pages
+    const mine = pages
       .flatMap(({ items }) => items)
-      .filter((thread) => thread.authorId === authorId && !thread.archived)
+      .filter((thread) => thread.authorId === authorId)
       .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
-      .slice(0, RECENT)
       .map((thread) => ({
         id: thread.id,
         url: null,
         title: thread.title ?? "Capy thread",
         activeAt: thread.updatedAt,
+        archived: thread.archived,
       }));
+    return [
+      ...mine.filter(({ archived }) => !archived).slice(0, RECENT),
+      ...mine.filter(({ archived }) => archived),
+    ];
   });
 
   return {

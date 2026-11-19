@@ -46,9 +46,25 @@ const elsewhere = new Map<string, ExternalSession[]>();
 
 export const startElsewhere = (email: string, id: string, title: string) =>
   elsewhere.set(email, [
-    { id, url: `${ADOPTED_URL}/${id}`, title, activeAt: new Date() },
+    {
+      id,
+      url: `${ADOPTED_URL}/${id}`,
+      title,
+      activeAt: new Date(),
+      archived: false,
+    },
     ...(elsewhere.get(email) ?? []),
   ]);
+
+export const archiveElsewhere = (email: string, id: string) =>
+  elsewhere.set(
+    email,
+    (elsewhere.get(email) ?? []).map((session) =>
+      session.id === id
+        ? { ...session, activeAt: new Date(), archived: true }
+        : session
+    )
+  );
 
 const scriptFor = (turn: number, text: string): readonly RunEvent[] => {
   const step = `s${turn}`;

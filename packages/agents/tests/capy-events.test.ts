@@ -122,6 +122,26 @@ describe("capy decoder, on unusual frames", () => {
     ]);
   });
 
+  test("a user entry is the member's message from Capy", () => {
+    expect(
+      decode(
+        "transcript",
+        '{"id":"u1","source":"user","text":"Make it lighter","authorName":"Charlie"}'
+      )
+    ).toMatchObject([
+      {
+        event: {
+          _tag: "UserMessage",
+          messageId: "u1",
+          text: "Make it lighter",
+          by: "Charlie",
+          via: "vendor",
+        },
+        key: "u:u1",
+      },
+    ]);
+  });
+
   test("a blank live summary falls back to the tool and the committed entry names it", () => {
     const live = decode(
       "tool_call",
