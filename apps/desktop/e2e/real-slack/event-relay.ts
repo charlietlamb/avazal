@@ -15,6 +15,13 @@ interface SlackNotification {
 
 type Frame = Record<string, unknown> & { readonly type?: string };
 
+/* The Events API never delivers private replies; only the RTM socket sees them. */
+const isEphemeral = (frame: Frame): boolean =>
+  frame.is_ephemeral === true ||
+  (typeof frame.message === "object" &&
+    frame.message !== null &&
+    isEphemeral(frame.message as Frame));
+
 const NodeWebSocket = WebSocket as unknown as new (
   url: string,
   init: { readonly headers: Readonly<Record<string, string>> }
@@ -88,7 +95,7 @@ export const relaySlackEvents = async (options: {
         ts: String(frame.ts),
       });
     }
-    if (RELAYED.has(frame.type ?? "")) {
+    if (RELAYED.has(frame.type ?? "") && !isEphemeral(frame)) {
       forward(frame);
     }
   });

@@ -7,6 +7,7 @@ import type {
 } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { BroadcastRange } from "@avazal/schema/chat/messages/rich-text";
+import type { SlackCommand } from "@avazal/schema/desktop/slack/slack-command-requests";
 import { rankBy } from "@avazal/schema/match";
 import type { PaneSummary } from "@avazal/schema/refs/object-summary";
 import { runUrl } from "@avazal/schema/refs/parsers/avazal";
@@ -16,7 +17,7 @@ import { isExternal } from "@/chat/directory/people-filters";
 import { type EmojiSet, standardEmojiNames } from "@/chat/emoji/emoji";
 import { objectKind } from "@/objects/object-kinds";
 
-const TRIGGERS = ["@", "#", ":"] as const;
+const TRIGGERS = ["@", "#", ":", "/"] as const;
 export type Trigger = (typeof TRIGGERS)[number];
 
 export interface TriggerMatch {
@@ -26,6 +27,7 @@ export interface TriggerMatch {
 }
 
 const TRIGGER = /(?:^|[\s(])([@#:])([\w.'+-]*)$/;
+const COMMAND_TRIGGER = /^(\/)([\w-]*)$/;
 const SPACED_MENTION = /(?:^|[\s(])(@)((?:[\w.'+-]+ ){1,3}[\w.'+-]*)$/;
 const MIN_EMOJI_QUERY = 2;
 const LIMIT = 8;
@@ -38,7 +40,10 @@ export const findTrigger = (
   minEmojiQuery = MIN_EMOJI_QUERY
 ): TriggerMatch | null => {
   const text = plainSpaces(textBeforeCaret);
-  const match = TRIGGER.exec(text) ?? SPACED_MENTION.exec(text);
+  const match =
+    COMMAND_TRIGGER.exec(text) ??
+    TRIGGER.exec(text) ??
+    SPACED_MENTION.exec(text);
   const trigger = match?.[1];
   const query = match?.[2] ?? "";
   if (!isTrigger(trigger)) {
@@ -70,7 +75,10 @@ export type Suggestion =
   | { readonly kind: "channel"; readonly conversation: Conversation }
   | { readonly kind: "emoji"; readonly custom: boolean; readonly name: string }
   | { readonly kind: "object"; readonly summary: PaneSummary }
-  | { readonly kind: "run"; readonly run: RunView };
+  | { readonly kind: "run"; readonly run: RunView }
+  | { readonly kind: "command"; readonly command: SlackCommand };
+
+export type TokenSuggestion = Exclude<Suggestion, { readonly kind: "command" }>;
 
 const BROADCASTS: readonly BroadcastRange[] = ["here", "channel", "everyone"];
 
@@ -107,7 +115,7 @@ export const channelSuggestions = (
   conversations: Iterable<Conversation>,
   query: string,
   limit = LIMIT
-): readonly Suggestion[] =>
+): readonly TokenSuggestion[] =>
   rankBy(
     [...conversations].filter(isChannel),
     (conversation) => conversation.name ?? "",
@@ -119,14 +127,22 @@ export const channelSuggestions = (
 export const emojiSuggestions = (
   query: string,
   custom: EmojiSet
-): readonly Suggestion[] => {
+): readonly TokenSuggestion[] => {
   const names = [...new Set([...standardEmojiNames(), ...custom.keys()])];
   return rankBy(names, (name) => name, query)
     .slice(0, 25)
     .map((name) => ({ kind: "emoji", name, custom: custom.has(name) }));
 };
 
-export const suggestionToken = (suggestion: Suggestion): ComposerToken => {
+export const commandSuggestions = (
+  commands: readonly SlackCommand[],
+  query: string
+): readonly Suggestion[] =>
+  rankBy(commands, (command) => command.name.slice(1), query)
+    .slice(0, LIMIT)
+    .map((command) => ({ kind: "command", command }));
+
+export const suggestionToken = (suggestion: TokenSuggestion): ComposerToken => {
   switch (suggestion.kind) {
     case "member":
       return { _tag: "MemberMention", memberId: suggestion.member.externalId };
@@ -170,6 +186,8 @@ export const suggestionKey = (suggestion: Suggestion) => {
       return `object:${suggestion.summary.id}`;
     case "run":
       return `run:${suggestion.run.id}`;
+    case "command":
+      return `command:${suggestion.command.name}`;
     default:
       return `emoji:${suggestion.name}`;
   }

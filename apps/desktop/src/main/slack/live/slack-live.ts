@@ -1,5 +1,6 @@
 import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
 import type { SlackTypingRequest } from "@avazal/schema/desktop/desktop";
+import type { SlackBotProfile } from "@avazal/slack/schemas/messages/message";
 import {
   Clock,
   Context,
@@ -22,10 +23,17 @@ import { signedInAs } from "../session/slack-account";
 import { isRetryable, type SlackWebError } from "../transport/slack-errors";
 import { SlackWeb } from "../transport/web-api";
 import {
+  BotInfo,
+  ephemeralEvent,
+  SlackEphemerals,
+  unprofiledBot,
+} from "./slack-ephemerals";
+import {
   type AiAssistantStatus,
   agentStatusIsLive,
   agentStatusSeen,
   decodeFrame,
+  type EphemeralChanged,
   type LiveFrame,
   type UserTyping,
 } from "./slack-live-frames";
@@ -84,9 +92,11 @@ export const SlackLiveLayer = Layer.scoped(
     const api = yield* ImportApi;
     const opener = yield* SlackSocket;
     const snapshots = yield* SlackSnapshotSync;
+    const ephemerals = yield* SlackEphemerals;
     const scope = yield* Effect.scope;
     const lives = yield* SynchronizedRef.make(new Map<string, Live>());
     const sentAt = new Map<string, number>();
+    const profiles = new Map<string, SlackBotProfile>();
     let frameId = 0;
 
     const frame = (body: Readonly<Record<string, string>>) => {
@@ -131,6 +141,21 @@ export const SlackLiveLayer = Layer.scoped(
           : Effect.void
       );
 
+    const botProfile = (teamId: string, event: EphemeralChanged) => {
+      const botId = unprofiledBot(event);
+      const known = botId === null ? undefined : profiles.get(botId);
+      if (botId === null || known !== undefined) {
+        return Effect.succeed(known);
+      }
+      return web.call(teamId, "bots.info", { bot: botId }, BotInfo).pipe(
+        Effect.map(({ bot }) => {
+          profiles.set(botId, bot);
+          return bot;
+        }),
+        Effect.orElseSucceed(() => undefined)
+      );
+    };
+
     const resync = () => Effect.forkScoped(snapshots.syncNow);
     const resyncDrafts = () => Effect.forkScoped(snapshots.sync("drafts"));
 
@@ -148,6 +173,12 @@ export const SlackLiveLayer = Layer.scoped(
           draft_create: resyncDrafts,
           draft_update: resyncDrafts,
           draft_delete: resyncDrafts,
+          message: (event) =>
+            Effect.flatMap(botProfile(connection.teamId, event), (profile) =>
+              ephemerals.publish(
+                ephemeralEvent(connection.workspaceId, event, profile)
+              )
+            ),
         })
       );
 

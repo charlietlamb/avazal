@@ -11,7 +11,7 @@ const SlackReaction = Schema.Struct({
   url: Schema.optional(Schema.String),
 });
 
-const SlackBotProfile = Schema.Struct({
+export const SlackBotProfile = Schema.Struct({
   id: Schema.String,
   name: Schema.optional(Schema.String),
   app_id: Schema.optional(Schema.String),
@@ -21,6 +21,7 @@ const SlackBotProfile = Schema.Struct({
   ),
   deleted: Schema.optional(Schema.Boolean),
 });
+export type SlackBotProfile = typeof SlackBotProfile.Type;
 
 export const SlackMessage = Schema.Struct({
   type: Schema.optional(Schema.String),

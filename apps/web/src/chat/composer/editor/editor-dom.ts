@@ -52,6 +52,10 @@ export const startsLine = (root: Element, node: Node) => {
   return parent === root || (parent !== null && parent.parentElement === root);
 };
 
+export const startsMessage = (root: Element, node: Node) =>
+  node.previousSibling === null &&
+  (node === root.firstChild || node.parentNode === root.firstChild);
+
 export const enclosing = (
   root: Element,
   node: Node | null,
@@ -90,6 +94,19 @@ export const insertToken = (
     after.data = after.data.slice(1);
   }
   collapseAfter(selection, space);
+};
+
+export const insertText = (
+  selection: Selection,
+  range: TextRange,
+  text: string
+) => {
+  const after = range.node.splitText(range.end);
+  range.node.data = `${range.node.data.slice(0, range.start)}${text}`;
+  if (after.data.startsWith(" ") || after.data.startsWith(NBSP)) {
+    after.data = after.data.slice(1);
+  }
+  collapseAfter(selection, range.node);
 };
 
 export const applyInlineShortcut = (
