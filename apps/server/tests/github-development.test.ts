@@ -5,7 +5,7 @@ import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
 import { Effect, Redacted } from "effect";
 import { githubDevelopmentIdentity } from "../src/routes/github-development-identity";
 import { resolveGithubDevelopment } from "../src/routes/github-development-provider";
-import { reconcileGithubProjection } from "../src/worker/github-projection";
+import { reconcileGithubProjection as reconcileAt } from "../src/worker/github-projection";
 import { eligibleMerge } from "../src/worker/work-merge-observer";
 
 test("a PR observed open can merge in the same GitHub timestamp second", () => {
@@ -44,6 +44,12 @@ test("a PR observed open can merge in the same GitHub timestamp second", () => {
 });
 
 test("reconciliation retains the exact selected PR and pauses a changed target or deleted branch", () => {
+  const observedMissingAt = new Date("2026-01-01T00:00:01.500Z");
+  const reconcileGithubProjection = (
+    ...args: Parameters<typeof reconcileAt> extends [...infer Args, Date]
+      ? Args
+      : never
+  ) => reconcileAt(...args, observedMissingAt);
   const selected = {
     id: "71",
     number: 7,
@@ -131,6 +137,28 @@ test("reconciliation retains the exact selected PR and pauses a changed target o
   expect(
     reconcileGithubProjection(paused, deleted, merged).attention
   ).toBeUndefined();
+  const recheckedAt = new Date("2026-01-01T00:00:05Z");
+  const stillPaused = reconcileAt(paused, deleted, "unavailable", recheckedAt);
+  expect(stillPaused.branchMissingAt).toBe(observedMissingAt.toISOString());
+  expect(
+    reconcileAt(
+      stillPaused,
+      deleted,
+      { ...merged, mergedAt: "2026-01-01T00:00:02Z" },
+      recheckedAt
+    )
+  ).toMatchObject({ attention: "identity", pulls: [selected] });
+  expect(
+    reconcileAt(stillPaused, deleted, merged, recheckedAt).attention
+  ).toBeUndefined();
+  expect(
+    reconcileAt(
+      stillPaused,
+      deleted,
+      { ...merged, mergedAt: "2026-01-01T00:00:01Z" },
+      recheckedAt
+    ).attention
+  ).toBe("identity");
   expect(
     reconcileGithubProjection(
       {

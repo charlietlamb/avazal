@@ -26,6 +26,7 @@ export const WorkDevelopment = Schema.Struct({
   branch: Schema.String,
   branchesDeleted: Schema.Boolean,
   branchAbsenceVerified: Schema.optional(Schema.Boolean),
+  branchMissingAt: Schema.optional(Schema.String),
   branchMergeStatus: Schema.optional(
     Schema.Literal("unverified", "invalidated")
   ),

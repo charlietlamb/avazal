@@ -166,7 +166,8 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       const projection = reconcileGithubProjection(
         previous,
         current.projection,
-        selected
+        selected,
+        deleted?.receivedAt ?? startedAt
       );
       const published = yield* publish(projection);
       yield* requireDeletionPublication(published, deleted);

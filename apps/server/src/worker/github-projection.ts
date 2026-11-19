@@ -11,14 +11,29 @@ const sameTarget = (baseline: WorkPull | undefined, selected: WorkPull) =>
 
 type SelectedPull = WorkPull | "unavailable" | undefined;
 
+const firstMissingAt = (previous: WorkDevelopment, observedMissingAt: Date) => {
+  const observedAt = observedMissingAt.toISOString();
+  return previous.branchMissingAt && previous.branchMissingAt < observedAt
+    ? previous.branchMissingAt
+    : observedAt;
+};
+
+const mergedBeforeAbsence = (pull: WorkPull, missingAt: string) =>
+  pull.mergedAt !== null &&
+  Math.floor(Date.parse(pull.mergedAt) / 1000) <
+    Math.floor(Date.parse(missingAt) / 1000);
+
 const projectMissingBranch = (
   previous: WorkDevelopment,
-  selected: SelectedPull
+  selected: SelectedPull,
+  observedMissingAt: Date
 ): WorkDevelopment => {
+  const branchMissingAt = firstMissingAt(previous, observedMissingAt);
   const missing = {
     ...previous,
     branchesDeleted: true,
     branchAbsenceVerified: true,
+    branchMissingAt,
   };
   const baseline = previous.pulls.find(
     ({ id }) => id === previous.selectedPullId
@@ -32,7 +47,7 @@ const projectMissingBranch = (
     previous.attention === "identity" ||
     previous.branchMergeStatus === "invalidated" ||
     (previous.branchAbsenceVerified &&
-      previous.branchMergeStatus !== "unverified" &&
+      !previous.branchMissingAt &&
       !(previous.branchesDeleted && baseline?.state === "merged"))
   ) {
     return invalidated;
@@ -44,7 +59,11 @@ const projectMissingBranch = (
       branchMergeStatus: "unverified",
     };
   }
-  if (selected?.state !== "merged" || !sameTarget(baseline, selected)) {
+  if (
+    selected?.state !== "merged" ||
+    !sameTarget(baseline, selected) ||
+    !mergedBeforeAbsence(selected, branchMissingAt)
+  ) {
     return invalidated;
   }
   return {
@@ -60,10 +79,11 @@ const projectMissingBranch = (
 export const reconcileGithubProjection = (
   previous: WorkDevelopment,
   current: Omit<WorkDevelopment, "version">,
-  selected: SelectedPull
+  selected: SelectedPull,
+  observedMissingAt: Date
 ): WorkDevelopment => {
   if (current.branchesDeleted) {
-    return projectMissingBranch(previous, selected);
+    return projectMissingBranch(previous, selected, observedMissingAt);
   }
   if (previous.branchAbsenceVerified) {
     return {

@@ -334,7 +334,8 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               state: "merged",
               mergedAt: mergedAt.toISOString(),
               mergeSha: "merged",
-            }
+            },
+            new Date(mergedAt.getTime() + 1000)
           );
           const reconciliation = githubReconciliationStore(db);
           expect(
