@@ -4,6 +4,7 @@ import type { ChatChangedFrame } from "@avazal/schema/chat/live-events";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { Option } from "effect";
 import {
+  deliveredKey,
   parseAgentStatusEvent,
   parseCanvasEvent,
   parseHint,
@@ -44,7 +45,12 @@ export const connectChatEvents = ({
         (page) => page && withArrived(page, delivered)
       );
     }
-    for (const queryKey of staleKeys(workspaceId, events)) {
+    const hydrated = new Set(
+      arrived.flatMap(({ conversationId, messages }) =>
+        messages.map((message) => deliveredKey(conversationId, message.id))
+      )
+    );
+    for (const queryKey of staleKeys(workspaceId, events, hydrated)) {
       invalidate(queryKey);
     }
   };

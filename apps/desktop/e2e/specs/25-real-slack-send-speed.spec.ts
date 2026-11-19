@@ -4,9 +4,12 @@ import { launchDesktop, signInDesktop } from "../desktop";
 import {
   connectSlack,
   importEveryChannel,
-  SLACK_TIMEOUT_MS,
-  TEAM_ID,
 } from "../real-slack/connect-workspace";
+import {
+  openParityInAvazal,
+  openParityInSlack,
+  PARITY_CHANNEL_ID,
+} from "../real-slack/parity-channel";
 import {
   largeImage,
   pdfDocument,
@@ -19,13 +22,10 @@ import {
   type SlackState,
 } from "../real-slack/slack-state";
 
-const CHANNEL_ID = process.env.SLACK_PARITY_CHANNEL ?? "C0CBU6N0XKK";
-const CHANNEL_NAME = "parity";
 const RUN = `speed-${Date.now().toString(36)}`;
 const RUNS = Number(process.env.SEND_SPEED_RUNS ?? "3");
 const SETTLE_MS = 1500;
 const SEND_TIMEOUT_MS = 30_000;
-const OPEN_ATTEMPT_MS = 10_000;
 
 type App = "avazal" | "slack";
 
@@ -45,6 +45,7 @@ const SCENARIOS: readonly Scenario[] = [
 interface Sample {
   readonly app: App;
   readonly confirmedMs: number | null;
+  readonly fadedMs: number | null;
   readonly heights: readonly number[];
   readonly mediaMs: number | null;
   readonly paintMs: number | null;
@@ -56,6 +57,7 @@ interface Sample {
 
 interface Watch {
   readonly confirmedMs: number | null;
+  readonly fadedMs: number | null;
   readonly heights: readonly number[];
   readonly mediaMs: number | null;
   readonly paintMs: number | null;
@@ -88,6 +90,7 @@ const watch = (page: Page, app: App, text: string, images: number) =>
         paintMs: null as number | null,
         mediaMs: null as number | null,
         confirmedMs: null as number | null,
+        fadedMs: null as number | null,
         shift: 0,
         shiftSources: [] as string[],
         heights: [] as number[],
@@ -110,6 +113,10 @@ const watch = (page: Page, app: App, text: string, images: number) =>
                 .closest("[data-item-key]")
                 ?.getAttribute("data-item-key") ?? "xxxxx"
             ).includes("xxxxx");
+      const faded = (element: HTMLElement) =>
+        [element, ...element.querySelectorAll("*")].some(
+          (node) => Number(getComputedStyle(node).opacity) < 0.99
+        );
       const loaded = (element: HTMLElement) =>
         [...element.querySelectorAll("img")].filter(
           (image) =>
@@ -133,6 +140,13 @@ const watch = (page: Page, app: App, text: string, images: number) =>
         }
         if (result.confirmedMs === null && confirmed(element)) {
           result.confirmedMs = at;
+        }
+        if (
+          result.confirmedMs === null &&
+          result.fadedMs === null &&
+          faded(element)
+        ) {
+          result.fadedMs = at;
         }
       };
       const mutations = new MutationObserver(check);
@@ -278,6 +292,7 @@ const report = (samples: readonly Sample[]) =>
         paint: median(runs.map((run) => run.paintMs)),
         media: median(runs.map((run) => run.mediaMs)),
         confirmed: median(runs.map((run) => run.confirmedMs)),
+        faded: runs.filter((run) => run.fadedMs !== null).length,
         shift: Math.max(...runs.map((run) => run.shift)),
         heights: runs.map((run) => run.heights.join("→")).join(" | "),
       };
@@ -286,7 +301,7 @@ const report = (samples: readonly Sample[]) =>
 
 const cleanUp = async (state: SlackState) => {
   const history = (await parityCall(state, "conversations.history", {
-    channel: CHANNEL_ID,
+    channel: PARITY_CHANNEL_ID,
     limit: "200",
   })) as {
     messages?: {
@@ -303,7 +318,7 @@ const cleanUp = async (state: SlackState) => {
       await parityCall(state, "files.delete", { file: file.id });
     }
     await parityCall(state, "chat.delete", {
-      channel: CHANNEL_ID,
+      channel: PARITY_CHANNEL_ID,
       ts: message.ts,
     });
   }
@@ -319,62 +334,17 @@ test("@real-slack sends as fast as Slack web, text and attachments", async ({
   test.setTimeout(1_800_000);
   const parity = readSlackState("SLACK_PARITY_STATE");
   const desktop = await launchDesktop();
-  const slack = await browser.newContext({
-    storageState: { cookies: [...parity.cookies], origins: [] },
-    userAgent: parity.userAgent,
-    viewport: { width: 1280, height: 860 },
-  });
   const samples: Sample[] = [];
+  let slack: Awaited<ReturnType<typeof openParityInSlack>> | undefined;
   try {
     await signInDesktop(desktop, browser);
     await loadSlackStateIntoElectron(desktop.app, parity);
     const { window } = desktop;
     const workspaceId = await connectSlack(desktop, browser, parity);
     await importEveryChannel(desktop, workspaceId);
-    let conversationId: string | undefined;
-    await expect
-      .poll(
-        async () => {
-          const sidebar = (await window.evaluate(
-            async (id) =>
-              (await fetch(`/v1/chat/sidebar?workspaceId=${id}`)).json(),
-            workspaceId
-          )) as {
-            rows: { conversation: { id: string; externalId: string } }[];
-          };
-          conversationId = sidebar.rows.find(
-            (row) => row.conversation.externalId === CHANNEL_ID
-          )?.conversation.id;
-          return conversationId;
-        },
-        { timeout: SLACK_TIMEOUT_MS }
-      )
-      .toBeDefined();
-    const composer = window.getByRole("textbox", {
-      name: `Message #${CHANNEL_NAME}`,
-      exact: true,
-    });
-    await expect
-      .poll(
-        async () => {
-          await window.goto(
-            `app://avazal/chat?workspace=${workspaceId}&conversation=${conversationId}`
-          );
-          return composer
-            .waitFor({ timeout: OPEN_ATTEMPT_MS })
-            .then(() => true)
-            .catch(() => false);
-        },
-        { timeout: SLACK_TIMEOUT_MS }
-      )
-      .toBe(true);
-
-    const web = await slack.newPage();
-    await web.goto(`https://app.slack.com/client/${TEAM_ID}/${CHANNEL_ID}`);
-    await web
-      .locator("[data-qa=message_input]")
-      .first()
-      .waitFor({ timeout: SLACK_TIMEOUT_MS });
+    const composer = await openParityInAvazal(window, workspaceId);
+    slack = await openParityInSlack(browser, parity);
+    const web = slack.page;
 
     for (let attempt = 0; attempt < RUNS; attempt++) {
       for (const scenario of SCENARIOS) {
@@ -397,7 +367,7 @@ test("@real-slack sends as fast as Slack web, text and attachments", async ({
     }
   } finally {
     await cleanUp(parity).catch(() => undefined);
-    await slack.close();
+    await slack?.context.close();
     await desktop.app.close();
   }
 });

@@ -54,6 +54,7 @@ export const relaySlackEvents = async (options: {
   const socket = new NodeWebSocket(connect.url, { headers });
   const notified: SlackNotification[] = [];
   const pending: Promise<unknown>[] = [];
+  const arrived = new Map<string, number>();
   let sequence = 0;
 
   const forward = (event: Frame) => {
@@ -96,6 +97,9 @@ export const relaySlackEvents = async (options: {
       });
     }
     if (RELAYED.has(frame.type ?? "") && !isEphemeral(frame)) {
+      if (typeof frame.ts === "string") {
+        arrived.set(frame.ts, Date.now());
+      }
       forward(frame);
     }
   });
@@ -104,6 +108,7 @@ export const relaySlackEvents = async (options: {
   );
 
   return {
+    arrivedAt: (ts: string) => arrived.get(ts),
     notified: () => [...notified],
     settled: () => Promise.all(pending),
     close: () => socket.close(),

@@ -6,7 +6,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import { Option } from "effect";
-import { parseHint, staleKeys } from "@/chat/data/chat-feed";
+import { deliveredKey, parseHint, staleKeys } from "@/chat/data/chat-feed";
 
 const workspaceId = ChatWorkspaceId.make("chws_a");
 const conversationId = ConversationId.make("chcv_design");
@@ -48,6 +48,33 @@ describe("chat feed", () => {
       ["chat", "chws_a", "messages", "chcv_design"],
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
+    ]);
+  });
+
+  test("keeps messages fresh when the frame already carried the message", () => {
+    const upserted = (messageId: string) => ({
+      seq: 1,
+      conversationId,
+      createdAt: at,
+      event: {
+        _tag: "message.upserted" as const,
+        conversationId,
+        messageId: ExternalId.make(messageId),
+      },
+    });
+    const delivered = new Set([
+      deliveredKey(conversationId, ExternalId.make("1.0")),
+    ]);
+    expect(staleKeys(workspaceId, [upserted("1.0")], delivered)).toEqual([
+      ["chat", "chws_a", "sidebar"],
+      ["chat", "chws_a", "activity"],
+    ]);
+    expect(
+      staleKeys(workspaceId, [upserted("1.0"), upserted("2.0")], delivered)
+    ).toEqual([
+      ["chat", "chws_a", "sidebar"],
+      ["chat", "chws_a", "activity"],
+      ["chat", "chws_a", "messages", "chcv_design"],
     ]);
   });
 });
