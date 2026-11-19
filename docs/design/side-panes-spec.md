@@ -58,9 +58,9 @@ The GitHub section sits between the item fields and comments, independent of the
 
 ### Todo pane · GitHub development (00E–00E.1)
 
-The compact row chip reports linked development without changing the checkbox lane. The pane displays the confirmed branch or PR beside the preference. No open PR keeps the rule waiting; multiple exact matches require a deliberate choice. Show the PR number and base branch while watching. When GitHub access is unavailable, pause watching and hide the artifact details without unlinking it. A verified branch recreation requires a fresh link.
+The compact row chip reports linked development without changing the checkbox lane. The pane displays the confirmed branch or PR beside the preference. No open PR keeps the rule waiting; multiple eligible matches require a deliberate choice. Show the PR number and base branch while watching. When GitHub access is unavailable, pause watching and hide the artifact details without unlinking it. A verified branch recreation requires a fresh link.
 
-After a PR is selected and observed open, only GitHub's confirmation of that exact PR merging into the watched base can complete the todo. A waiting link automatically selects only a PR opened at or after linking whose head matches the exact live ref. GitHub's branch creation activity can reveal a replacement generation before the signed delete delivery arrives. Generation evidence can invalidate a later-generation automatic selection, but a subsequent deletion or recreation cannot veto the merge of the original selection. Transient errors leave the stored projection unchanged.
+After a PR is selected and observed open, only GitHub's confirmation of that exact PR merging into the watched base can complete the todo. A waiting link automatically selects the sole eligible PR: it was opened at or after the link's GitHub second and its head matches the exact live ref. Any remaining unselected open PR can be chosen explicitly while the link is active. Newer GitHub branch creation activity can hold automatic selection, but only a verified missing ref or signed delete establishes a branch absence. That absence can invalidate a later-generation automatic selection, but cannot veto the merge of the original selection. Transient errors leave the stored projection unchanged.
 
 | Data | Read | Write |
 |---|---|---|

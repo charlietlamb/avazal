@@ -40,19 +40,19 @@ interface BranchGeneration {
   readonly linkedAt: Date;
 }
 
-const createdAt = (pull: WorkPull) => Date.parse(pull.createdAt ?? "");
+const seconds = (milliseconds: number) => Math.floor(milliseconds / 1000);
+const createdAt = (pull: WorkPull) => seconds(Date.parse(pull.createdAt ?? ""));
 
-const replacementGeneration = (
+const possibleReplacement = (
   generation: BranchGeneration | undefined,
   before = Number.POSITIVE_INFINITY
 ) => {
   if (!generation?.branchCreatedAt) {
     return false;
   }
-  const creation = generation.branchCreatedAt.getTime();
+  const creation = seconds(generation.branchCreatedAt.getTime());
   return (
-    Math.floor(creation / 1000) >=
-      Math.floor(generation.linkedAt.getTime() / 1000) && creation <= before
+    creation > seconds(generation.linkedAt.getTime()) && creation <= before
   );
 };
 
@@ -61,13 +61,14 @@ const selectWaitingBranch = (
   current: Exclude<Observation, "unavailable">,
   generation?: BranchGeneration
 ): WorkDevelopment => {
-  const eligible = generation
-    ? current.pulls.filter(
-        (pull) =>
-          pull.state === "open" &&
-          createdAt(pull) >= generation.linkedAt.getTime()
-      )
-    : [];
+  const eligible =
+    generation && !possibleReplacement(generation)
+      ? current.pulls.filter(
+          (pull) =>
+            pull.state === "open" &&
+            createdAt(pull) >= seconds(generation.linkedAt.getTime())
+        )
+      : [];
   const selected = eligible.length === 1 ? (eligible[0]?.id ?? null) : null;
   return {
     ...current,
@@ -91,8 +92,7 @@ export const reconcileGithubProjection = (
   const absence =
     previous.branchAbsenceVerified ||
     branch.branchesDeleted ||
-    recordedDeletionAt !== undefined ||
-    replacementGeneration(generation);
+    recordedDeletionAt !== undefined;
   const baseline = previous.pulls.find(
     ({ id }) => id === previous.selectedPullId
   );
@@ -106,14 +106,16 @@ export const reconcileGithubProjection = (
     branchesDeleted: branch.branchesDeleted,
     ...(absence ? { branchAbsenceVerified: true } : {}),
   };
-  const invalidSelection =
+  const disputedSelection =
     previous.automaticallySelected &&
     baseline &&
-    replacementGeneration(generation, createdAt(baseline));
-  if (invalidSelection || (!baseline && replacementGeneration(generation))) {
+    possibleReplacement(generation, createdAt(baseline));
+  if (disputedSelection) {
+    if (!absence) {
+      return observed;
+    }
     return {
       ...observed,
-      branchAbsenceVerified: true,
       selectedPullId: null,
       automaticallySelected: undefined,
       attention: "identity",

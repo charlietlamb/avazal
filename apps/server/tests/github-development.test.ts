@@ -410,6 +410,18 @@ test.each([
     generation: { linkedAt, branchCreatedAt: recreatedAt },
     expected: null,
   },
+  {
+    name: "branch creation, link and PR creation in the same GitHub second are eligible",
+    read: {
+      ...candidateRead,
+      pulls: [{ ...candidate, createdAt: linkedAt.toISOString() }],
+    },
+    generation: {
+      linkedAt: new Date(linkedAt.getTime() + 750),
+      branchCreatedAt: linkedAt,
+    },
+    expected: candidate.id,
+  },
 ])("$name", ({ read, generation, expected }) => {
   const result = reconcileGithubProjection(
     waitingForPull,
@@ -419,6 +431,38 @@ test.each([
     generation
   );
   expect(result.selectedPullId).toBe(expected);
+  expect(result.branchAbsenceVerified).toBeUndefined();
+  expect(result.attention).toBeUndefined();
+});
+
+test("a newer branch timestamp alone holds selection without recording an absence", () => {
+  const watched = reconcileGithubProjection(
+    waitingForPull,
+    candidateRead,
+    undefined,
+    undefined,
+    { linkedAt }
+  );
+  const disputed = reconcileGithubProjection(
+    watched,
+    candidateRead,
+    { ...candidate, ...earlyMerge },
+    undefined,
+    { linkedAt, branchCreatedAt: recreatedAt }
+  );
+  expect(disputed.attention).toBeUndefined();
+  expect(disputed.pulls[0]?.state).toBe("open");
+  expect(disputed.selectedPullId).toBe(candidate.id);
+  expect(disputed.branchAbsenceVerified).toBeUndefined();
+  const confirmed = reconcileGithubProjection(
+    disputed,
+    candidateRead,
+    { ...candidate, ...earlyMerge },
+    undefined,
+    { linkedAt }
+  );
+  expect(confirmed.pulls[0]?.state).toBe("merged");
+  expect(confirmed.attention).toBeUndefined();
 });
 
 test.each([
