@@ -1,4 +1,5 @@
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { useRef, useState } from "react";
 import { useComposerEngine } from "@/chat/composer/editor/use-composer-engine";
 import { Composer } from "@/components/chat/composer/frame/composer";
 import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
@@ -9,17 +10,35 @@ const PLACEHOLDER = "Add a comment…";
 export function TaskCommentComposer({
   onPost,
 }: {
-  readonly onPost: (content: RichText) => void;
+  readonly onPost: (content: RichText) => Promise<unknown>;
 }) {
   const { conversation } = useTasks();
+  const revision = useRef(0);
+  const [posting, setPosting] = useState(false);
   const composer = useComposerEngine({
     attach: false,
     conversation,
     label: PLACEHOLDER,
     mode: { kind: "new" },
-    onSubmit: (submission) => {
-      onPost(submission.content);
-      return "sent";
+    onChange: () => {
+      revision.current += 1;
+    },
+    onSubmit: (submission): "held" => {
+      if (!posting) {
+        const sentRevision = revision.current;
+        setPosting(true);
+        onPost(submission.content)
+          .then(
+            () => {
+              if (revision.current === sentRevision) {
+                composer.reset();
+              }
+            },
+            () => undefined
+          )
+          .finally(() => setPosting(false));
+      }
+      return "held";
     },
     placeholder: PLACEHOLDER,
     seed: null,
@@ -28,7 +47,7 @@ export function TaskCommentComposer({
     <ComposerProvider
       actions={composer.actions}
       meta={composer.meta}
-      state={composer.state}
+      state={posting ? { ...composer.state, ready: false } : composer.state}
     >
       <Composer.Frame
         className="shrink-0 bg-panel px-3 pt-2 pb-4"

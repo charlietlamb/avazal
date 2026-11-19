@@ -98,7 +98,7 @@ export function useCommentOnTask(
   });
 
   return (content: RichText) =>
-    mutation.mutate({
+    mutation.mutateAsync({
       content,
       draft: blankMessage({
         conversationId: key.conversationId,

@@ -658,18 +658,40 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
       path: `${screenshots}/avazal-todo-comments-page.png`,
     });
   }
+  const composer = pane.getByRole("textbox", { name: "Add a comment…" });
+  await expect(
+    pane.locator('[data-design="todo-pane-body"]').getByRole("textbox")
+  ).toHaveCount(0);
+  await page.route(commentsUrl, (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 429,
+          json: {
+            _tag: "RateLimited",
+            message: "Slack is rate limiting requests",
+            retryAfterSeconds: 1,
+          },
+        })
+      : route.fallback()
+  );
+  await composer.fill(REPLY);
+  await composer.press("Enter");
+  await expect(page.getByText("Comment not posted")).toBeVisible();
+  await expect(composer).toHaveText(REPLY);
+  await expect(
+    pane
+      .locator('[data-design="todo-comments"]')
+      .getByText(REPLY, { exact: true })
+  ).toHaveCount(0);
+  await page.unroute(commentsUrl);
   const posted = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
       response.url().endsWith("/comments")
   );
-  const composer = pane.getByRole("textbox", { name: "Add a comment…" });
-  await expect(
-    pane.locator('[data-design="todo-pane-body"]').getByRole("textbox")
-  ).toHaveCount(0);
-  await composer.fill(REPLY);
   await page.keyboard.press("Enter");
   expect((await posted).ok()).toBe(true);
+  await expect(composer).toHaveText("");
   await expect(pane.getByText(REPLY)).toBeVisible();
 });
 
