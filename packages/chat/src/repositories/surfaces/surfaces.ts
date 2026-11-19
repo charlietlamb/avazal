@@ -381,7 +381,10 @@ export const ChatSurfaceReadsLive = Layer.effect(
         const [conversations, shared] = yield* Effect.all(
           [
             heldConversations(viewer),
-            visibleFiles(db, sealed, viewer, { text: "" }),
+            visibleFiles(db, sealed, viewer, {
+              activeConversationsOnly: true,
+              text: "",
+            }),
           ],
           { concurrency: 2 }
         );
