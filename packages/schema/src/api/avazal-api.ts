@@ -33,6 +33,7 @@ import { MailSettingsApi } from "../mail/settings";
 import { OrganizationApi } from "../organization";
 import { RefsApi } from "../refs/refs-api";
 import { GithubWorkApi, WorkApi } from "../tasks/work-api";
+import { WorkDevelopmentApi } from "../tasks/work-development";
 import { WorkDocumentsApi } from "../tasks/work-documents";
 
 export class AvazalApi extends HttpApi.make("avazal")
@@ -66,6 +67,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatSavedApi)
   .add(ChatSurfacesApi)
   .add(WorkApi)
+  .add(WorkDevelopmentApi)
   .add(WorkDocumentsApi)
   .add(GithubWorkApi)
   .add(ChatEventsApi)

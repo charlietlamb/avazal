@@ -11,7 +11,11 @@ import {
   HttpServerResponse,
 } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
-import { githubAppConfig, verifyGithubInstallation } from "./github-app";
+import {
+  githubApiOrigin,
+  githubAppConfig,
+  verifyGithubInstallation,
+} from "./github-app";
 import { githubInstallStore } from "./github-install-store";
 
 const INSTALL_INTENT_TTL = 20 * 60 * 1000;
@@ -36,6 +40,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
       const store = githubInstallStore(yield* Database);
       const authConfig = yield* AuthConfig;
       const app = yield* githubAppConfig;
+      const githubOrigin = yield* githubApiOrigin;
       const connections = yield* Connections;
       const configured =
         Option.isSome(app) && authConfig.githubConnect !== undefined;
@@ -141,7 +146,8 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
               const grant = yield* verifyGithubInstallation(
                 config,
                 installationId,
-                token
+                token,
+                githubOrigin
               );
               const result = yield* store.bind(
                 who,

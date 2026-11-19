@@ -1,4 +1,4 @@
-import { jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth/organizations";
 import { session } from "./auth/sessions";
 import { user } from "./auth/users";
@@ -19,15 +19,21 @@ export const githubInstallIntent = pgTable("github_install_intent", {
   expiresAt: instant("expires_at").notNull(),
 });
 
-export const githubInstallation = pgTable("github_installation", {
-  id: text("id").primaryKey(),
-  organizationId: text("organization_id")
-    .notNull()
-    .references(() => organization.id, { onDelete: "cascade" }),
-  githubOwnerId: text("github_owner_id").notNull(),
-  repositoryIds: jsonb("repository_ids").$type<readonly string[]>().notNull(),
-  boundAt: instant("bound_at").notNull(),
-});
+export const githubInstallation = pgTable(
+  "github_installation",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    githubOwnerId: text("github_owner_id").notNull(),
+    repositoryIds: jsonb("repository_ids").$type<readonly string[]>().notNull(),
+    boundAt: instant("bound_at").notNull(),
+  },
+  (t) => [
+    unique("github_installation_tenant_unique").on(t.id, t.organizationId),
+  ]
+);
 
 export const githubDelivery = pgTable("github_delivery", {
   id: uuid("id").primaryKey(),

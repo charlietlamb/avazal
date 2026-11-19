@@ -56,7 +56,16 @@ The GitHub section sits between the item fields and comments, independent of the
 |---|---|---|
 | Work ID and merge preference | `GET /v1/chat/conversations/:conversationId/lists/:fileId` | `PUT /v1/work/items/:id/merge-rule` with the current conversation and desired boolean |
 
-Parked: branch linking, the watching state and merge-triggered completion.
+### Todo pane · GitHub development (00E–00E.1)
+
+The compact row chip reports linked development without changing the checkbox lane. The pane displays the confirmed branch or PR beside the preference. No open PR keeps the rule waiting; multiple exact matches require a deliberate choice. Show the PR number and base branch while watching.
+
+| Data | Read | Write |
+|---|---|---|
+| Verified development link | `GET /v1/work/items/:id/development` | `PUT /v1/work/items/:id/development`, `DELETE /v1/work/items/:id/development` |
+| Selected pull request | Development projection | `PUT /v1/work/items/:id/development/pull` |
+
+Parked: the development chip and pane controls, continuous watching, and merge-triggered completion.
 
 ### Todo pane · Linked documents (00E.2–00E.4)
 

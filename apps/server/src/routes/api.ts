@@ -47,6 +47,7 @@ import { OrganizationApiLive } from "./settings/organization";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
 import { ChatWebhooksApiLive } from "./webhooks/slack";
+import { WorkDevelopmentApiLive } from "./work-development";
 import { WorkDocumentsApiLive } from "./work-documents";
 import { WorkApiLive } from "./work-items";
 
@@ -85,6 +86,7 @@ const GroupsLive = Layer.mergeAll(
   ChatSurfacesApiLive,
   WorkApiLive,
   WorkDocumentsApiLive,
+  WorkDevelopmentApiLive,
   GithubWorkApiLive,
   ChatEventsApiLive,
   NoticesApiLive,

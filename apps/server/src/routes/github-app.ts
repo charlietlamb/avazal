@@ -51,14 +51,35 @@ const appToken = ({ id, key }: IdAndKey, now: number) => {
   return `${claims}.${signature}`;
 };
 
-const githubGet = <A, I>(
+export const githubApiOrigin = Config.string("GITHUB_API_ORIGIN").pipe(
+  Config.withDefault("https://api.github.com"),
+  Config.validate({
+    message: "GitHub API origin must be api.github.com or loopback.",
+    validation: (value) => {
+      if (!URL.canParse(value)) {
+        return false;
+      }
+      const url = new URL(value);
+      return (
+        value === url.origin &&
+        (value === "https://api.github.com" ||
+          (url.protocol === "http:" && url.hostname === "127.0.0.1"))
+      );
+    },
+  })
+);
+
+export const githubRequest = <A, I>(
   path: string,
   token: string,
-  schema: Schema.Schema<A, I>
+  schema: Schema.Schema<A, I>,
+  origin: string,
+  method: "GET" | "POST" = "GET"
 ) =>
   Effect.tryPromise({
     try: async (signal) => {
-      const response = await fetch(`https://api.github.com${path}`, {
+      const response = await fetch(`${origin}${path}`, {
+        method,
         signal,
         redirect: "error",
         headers: {
@@ -82,14 +103,19 @@ const githubGet = <A, I>(
 
 const REPOSITORIES_PER_PAGE = 100;
 
-const repositoryIds = (installationId: string, userToken: string) =>
+const repositoryIds = (
+  installationId: string,
+  userToken: string,
+  origin: string
+) =>
   Effect.gen(function* () {
     const ids = new Set<string>();
     for (let page = 1; ; page++) {
-      const result = yield* githubGet(
+      const result = yield* githubRequest(
         `/user/installations/${installationId}/repositories?per_page=${REPOSITORIES_PER_PAGE}&page=${page}`,
         userToken,
-        Repositories
+        Repositories,
+        origin
       );
       const previousSize = ids.size;
       for (const repo of result.repositories) {
@@ -111,7 +137,8 @@ const repositoryIds = (installationId: string, userToken: string) =>
 export const verifyGithubInstallation = (
   config: IdAndKey,
   installationId: string,
-  userToken: Redacted.Redacted<string>
+  userToken: Redacted.Redacted<string>,
+  origin = "https://api.github.com"
 ) =>
   Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
@@ -119,10 +146,11 @@ export const verifyGithubInstallation = (
       try: () => appToken(config, now),
       catch: () => new HttpApiError.ServiceUnavailable(),
     });
-    const installation = yield* githubGet(
+    const installation = yield* githubRequest(
       `/app/installations/${installationId}`,
       signed,
-      Installation
+      Installation,
+      origin
     );
     if (
       String(installation.app_id) !== config.id ||
@@ -134,7 +162,31 @@ export const verifyGithubInstallation = (
       githubOwnerId: String(installation.account.id),
       repositoryIds: yield* repositoryIds(
         installationId,
-        Redacted.value(userToken)
+        Redacted.value(userToken),
+        origin
       ),
     };
   }).pipe(Effect.withSpan("GitHubApp.verifyInstallation"));
+
+const InstallationToken = Schema.Struct({ token: Schema.NonEmptyString });
+
+export const githubInstallationToken = (
+  config: IdAndKey,
+  installationId: string,
+  origin: string
+) =>
+  Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    const signed = yield* Effect.try({
+      try: () => appToken(config, now),
+      catch: () => new HttpApiError.ServiceUnavailable(),
+    });
+    const { token } = yield* githubRequest(
+      `/app/installations/${encodeURIComponent(installationId)}/access_tokens`,
+      signed,
+      InstallationToken,
+      origin,
+      "POST"
+    );
+    return Redacted.make(token);
+  }).pipe(Effect.withSpan("GitHubApp.installationToken"));

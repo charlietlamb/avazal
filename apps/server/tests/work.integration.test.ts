@@ -1,14 +1,20 @@
 import { expect } from "bun:test";
 import { createHmac } from "node:crypto";
 import { Database } from "@avazal/db/client";
-import { account, githubDelivery, session } from "@avazal/db/schema";
+import {
+  account,
+  githubDelivery,
+  githubInstallation,
+  session,
+} from "@avazal/db/schema";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { FileNode } from "@avazal/schema/documents/documents";
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { ConfigProvider, Effect, Schema } from "effect";
+import { Clock, ConfigProvider, Effect, Schema } from "effect";
 import { githubInstallStore } from "../src/routes/github-install-store";
+import { workDevelopmentStore } from "../src/routes/work-development-store";
 import { workDocumentsStore } from "../src/routes/work-documents-store";
 import { workItemsStore } from "../src/routes/work-items-store";
 import { apiClient, apiWithoutWorker } from "./api-client";
@@ -81,6 +87,80 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           );
         })
       )
+  );
+
+  it.effect(
+    "development links are versioned and require a repository grant in the todo tenant",
+    () =>
+      Effect.gen(function* () {
+        const { owner } = yield* signUpAsOwner("work-development");
+        const { owner: other } = yield* signUpAsOwner("work-development-other");
+        const db = yield* Database;
+        const { organizationId, userId } = owner;
+        const [task] = yield* workItemsStore(db).attach(
+          {
+            organizationId,
+            sourceWorkspaceId: "T1",
+            sourceListId: "F2",
+          },
+          [row]
+        );
+        if (!task?.work) {
+          return yield* Effect.dieMessage("Expected durable work identity");
+        }
+        const observedAt = new Date(yield* Clock.currentTimeMillis);
+        const store = workDevelopmentStore(db);
+        const target = {
+          organizationId,
+          workItemId: task.work.id,
+          linkedByUserId: userId,
+          observedAt,
+          conversationId: toConversationId("chcv_work_development"),
+          installationId: "100099",
+          repositoryId: "77",
+        };
+        yield* Effect.promise(() =>
+          db.insert(githubInstallation).values({
+            id: target.installationId,
+            organizationId,
+            githubOwnerId: "555",
+            repositoryIds: ["77"],
+            boundAt: observedAt,
+          })
+        );
+        const link = {
+          kind: "branch" as const,
+          url: "https://github.com/acme/app/tree/dev",
+          repository: "acme/app",
+          branch: "dev",
+          branchesDeleted: false,
+          pulls: [],
+          selectedPullId: null,
+        };
+        expect(
+          yield* store.link({ ...target, repositoryId: "78" }, link, null)
+        ).toBeNull();
+        expect(
+          yield* store.link(
+            { ...target, organizationId: other.organizationId },
+            link,
+            null
+          )
+        ).toBeNull();
+        const saved = yield* store.link(target, link, null);
+        expect(saved?.version).toBe(1);
+        expect(yield* store.link(target, link, null)).toBeNull();
+        expect(
+          yield* store.read(other.organizationId, target.workItemId)
+        ).toBeUndefined();
+        expect(yield* store.unlink(organizationId, target.workItemId, 1)).toBe(
+          true
+        );
+        expect(yield* store.unlink(organizationId, target.workItemId, 1)).toBe(
+          false
+        );
+        expect((yield* store.link(target, link, null))?.version).toBe(3);
+      })
   );
 
   it.effect(
@@ -231,7 +311,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         const db = yield* Database;
         const body = '{ "zen": "fixture" }';
         const deliveryId = "4b71948f-4f2d-42f9-986e-b110214f4346";
-        const send = (value: string) =>
+        const send = (value: string, payload = body) =>
           call("/webhooks/github/events", {
             method: "POST",
             headers: {
@@ -239,12 +319,15 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               "x-github-event": "ping",
               "x-hub-signature-256": value,
             },
-            body,
+            body: payload,
           });
         expect((yield* send("sha256=1234")).status).toBe(401);
         const signature = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
         expect((yield* send(signature)).status).toBe(202);
         expect((yield* send(signature)).status).toBe(202);
+        const oversized = JSON.stringify({ zen: "x".repeat(25 * 1024 * 1024) });
+        const oversizedSignature = `sha256=${createHmac("sha256", secret).update(oversized).digest("hex")}`;
+        expect((yield* send(oversizedSignature, oversized)).status).toBe(400);
         const rows = yield* Effect.promise(() =>
           db
             .select()

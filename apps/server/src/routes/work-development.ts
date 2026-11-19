@@ -1,0 +1,185 @@
+import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
+import { Database } from "@avazal/db/client";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import { CurrentMember } from "@avazal/schema/principal";
+import type { WorkItemId } from "@avazal/schema/tasks/work";
+import { HttpApiBuilder, HttpApiError } from "@effect/platform";
+import { Clock, Effect, Option } from "effect";
+import { answered } from "./chat/chat-errors";
+import { githubApiOrigin, githubAppConfig } from "./github-app";
+import { githubDevelopmentIdentity } from "./github-development-identity";
+import { resolveGithubDevelopment } from "./github-development-provider";
+import { workDevelopmentStore } from "./work-development-store";
+import { readWorkItemSource } from "./work-item-source";
+import { workItemsStore } from "./work-items-store";
+
+export const WorkDevelopmentApiLive = HttpApiBuilder.group(
+  AvazalApi,
+  "workDevelopment",
+  (handlers) =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const work = workItemsStore(db);
+      const developments = workDevelopmentStore(db);
+      const surfaces = yield* ChatSurfaces;
+      const app = yield* githubAppConfig;
+      const origin = yield* githubApiOrigin;
+
+      const authorized = (id: WorkItemId, conversationId: ConversationId) =>
+        Effect.gen(function* () {
+          const member = yield* CurrentMember;
+          yield* readWorkItemSource(
+            work,
+            surfaces,
+            member,
+            id,
+            conversationId
+          ).pipe(answered("WorkDevelopment.authorize"));
+          return member;
+        });
+
+      return handlers
+        .handle("read", ({ path, urlParams }) =>
+          Effect.gen(function* () {
+            const { organizationId } = yield* authorized(
+              path.id,
+              urlParams.conversationId
+            );
+            const row = yield* developments.read(organizationId, path.id);
+            if (!row?.projection) {
+              return null;
+            }
+            const grants = yield* developments.listGrants(organizationId);
+            return grants.some(
+              (grant) =>
+                grant.id === row.installationId &&
+                grant.repositoryIds.includes(row.repositoryId)
+            )
+              ? row.projection
+              : null;
+          }).pipe(Effect.withSpan("WorkDevelopment.read"))
+        )
+        .handle("link", ({ path, payload }) =>
+          Effect.gen(function* () {
+            const { organizationId, userId } = yield* authorized(
+              path.id,
+              payload.conversationId
+            );
+            const identity = githubDevelopmentIdentity(payload.url);
+            if (!identity) {
+              return yield* new HttpApiError.BadRequest();
+            }
+            if (Option.isNone(app)) {
+              return yield* new HttpApiError.ServiceUnavailable();
+            }
+            const grants = yield* developments.listGrants(organizationId);
+            const { installationId, repositoryId, projection } =
+              yield* resolveGithubDevelopment(
+                app.value,
+                origin,
+                grants,
+                identity
+              );
+            const observedAt = new Date(yield* Clock.currentTimeMillis);
+            const result = yield* developments.link(
+              {
+                organizationId,
+                workItemId: path.id,
+                conversationId: payload.conversationId,
+                linkedByUserId: userId,
+                installationId,
+                repositoryId,
+                observedAt,
+              },
+              projection,
+              payload.expectedVersion
+            );
+            return result ?? (yield* new HttpApiError.Conflict());
+          }).pipe(Effect.withSpan("WorkDevelopment.link"))
+        )
+        .handle("choose", ({ path, payload }) =>
+          Effect.gen(function* () {
+            const { organizationId, userId } = yield* authorized(
+              path.id,
+              payload.conversationId
+            );
+            const row = yield* developments.read(organizationId, path.id);
+            const projection = row?.projection;
+            const selected = projection?.pulls.find(
+              ({ id, state }) => id === payload.pullId && state === "open"
+            );
+            const identity =
+              selected && githubDevelopmentIdentity(selected.url);
+            if (
+              !(
+                row &&
+                projection &&
+                identity &&
+                selected &&
+                projection.version === payload.expectedVersion
+              )
+            ) {
+              return yield* new HttpApiError.Conflict();
+            }
+            if (Option.isNone(app)) {
+              return yield* new HttpApiError.ServiceUnavailable();
+            }
+            const grants = (yield* developments.listGrants(
+              organizationId
+            )).filter(({ id }) => id === row.installationId);
+            const confirmed = yield* resolveGithubDevelopment(
+              app.value,
+              origin,
+              grants,
+              identity
+            );
+            const [pull] = confirmed.projection.pulls;
+            if (
+              confirmed.repositoryId !== row.repositoryId ||
+              !pull ||
+              pull.id !== selected.id ||
+              pull.state !== "open" ||
+              pull.base !== selected.base ||
+              pull.head !== selected.head ||
+              pull.headRepositoryId !== selected.headRepositoryId
+            ) {
+              return yield* new HttpApiError.Conflict();
+            }
+            const result = yield* developments.link(
+              {
+                ...row,
+                linkedByUserId: userId,
+                observedAt: new Date(yield* Clock.currentTimeMillis),
+              },
+              {
+                ...projection,
+                selectedPullId: pull.id,
+                pulls: projection.pulls.map((candidate) =>
+                  candidate.id === pull.id ? pull : candidate
+                ),
+              },
+              payload.expectedVersion
+            );
+            return result ?? (yield* new HttpApiError.Conflict());
+          }).pipe(Effect.withSpan("WorkDevelopment.choose"))
+        )
+        .handle("unlink", ({ path, urlParams }) =>
+          Effect.gen(function* () {
+            const { organizationId } = yield* authorized(
+              path.id,
+              urlParams.conversationId
+            );
+            if (
+              !(yield* developments.unlink(
+                organizationId,
+                path.id,
+                urlParams.expectedVersion
+              ))
+            ) {
+              return yield* new HttpApiError.Conflict();
+            }
+          }).pipe(Effect.withSpan("WorkDevelopment.unlink"))
+        );
+    })
+);

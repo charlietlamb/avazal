@@ -1,0 +1,178 @@
+import type { WorkPull } from "@avazal/schema/tasks/work-development";
+import { HttpApiError } from "@effect/platform";
+import { Effect, Redacted, Schema } from "effect";
+import { githubInstallationToken, githubRequest } from "./github-app";
+import {
+  type DevelopmentIdentity,
+  GithubPull,
+  GithubRepository,
+} from "./github-development-identity";
+
+type App = Parameters<typeof githubInstallationToken>[0];
+interface Grant {
+  readonly id: string;
+  readonly repositoryIds: readonly string[];
+}
+
+interface RepositoryRead {
+  readonly canonical: string;
+  readonly get: <A, I>(
+    path: string,
+    schema: Schema.Schema<A, I>
+  ) => Effect.Effect<
+    A,
+    HttpApiError.Forbidden | HttpApiError.ServiceUnavailable
+  >;
+  readonly path: string;
+  readonly repo: typeof GithubRepository.Type;
+}
+
+const GithubRef = Schema.Struct({
+  ref: Schema.String,
+  object: Schema.Struct({ sha: Schema.NonEmptyString }),
+});
+const pullPage = Schema.Array(GithubPull);
+const PAGE_SIZE = 100;
+const MAX_PAGES = 5;
+
+const workPull = (pull: GithubPull, repoUrl: string): WorkPull => ({
+  id: String(pull.id),
+  number: pull.number,
+  url: `${repoUrl}/pull/${pull.number}`,
+  base: pull.base.ref,
+  head: pull.head.ref,
+  headRepositoryId: pull.head.repo ? String(pull.head.repo.id) : null,
+  headSha: pull.head.sha,
+  state: pull.merged && pull.merged_at ? "merged" : pull.state,
+  mergedAt: pull.merged_at,
+  mergeSha: pull.merge_commit_sha,
+});
+
+const observePull = (
+  { canonical, path, repo, get }: RepositoryRead,
+  number: number
+) =>
+  Effect.gen(function* () {
+    const pull = yield* get(`${path}/pulls/${number}`, GithubPull);
+    if (
+      pull.number !== number ||
+      pull.base.repo.id !== repo.id ||
+      pull.merged === undefined
+    ) {
+      return yield* new HttpApiError.Forbidden();
+    }
+    const verified = workPull(pull, `https://github.com/${canonical}`);
+    return {
+      kind: "pull" as const,
+      repository: canonical,
+      url: verified.url,
+      branch: pull.head.ref,
+      branchesDeleted: false,
+      pulls: [verified],
+      selectedPullId: verified.state === "open" ? verified.id : null,
+    };
+  });
+
+const exactOpenHeads = (
+  { canonical, path, repo, get }: RepositoryRead,
+  branch: string
+) =>
+  Effect.gen(function* () {
+    const repoUrl = `https://github.com/${canonical}`;
+    const pulls = new Map<string, WorkPull>();
+    const head = encodeURIComponent(`${repo.owner.login}:${branch}`);
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const candidates = yield* get(
+        `${path}/pulls?state=open&head=${head}&per_page=${PAGE_SIZE}&page=${page}`,
+        pullPage
+      );
+      for (const pull of candidates) {
+        if (
+          pull.state === "open" &&
+          pull.base.repo.id === repo.id &&
+          pull.head.repo?.id === repo.id &&
+          pull.head.ref === branch
+        ) {
+          const verified = workPull(pull, repoUrl);
+          pulls.set(verified.id, verified);
+        }
+      }
+      if (candidates.length < PAGE_SIZE) {
+        return [...pulls.values()];
+      }
+    }
+    return yield* new HttpApiError.ServiceUnavailable();
+  });
+
+const observeBranch = (read: RepositoryRead, branch: string) =>
+  Effect.gen(function* () {
+    const suffix = branch.split("/").map(encodeURIComponent).join("/");
+    const providerRef = yield* read.get(
+      `${read.path}/git/ref/heads/${suffix}`,
+      GithubRef
+    );
+    if (providerRef.ref !== `refs/heads/${branch}`) {
+      return yield* new HttpApiError.Forbidden();
+    }
+    const pulls = yield* exactOpenHeads(read, branch);
+    return {
+      kind: "branch" as const,
+      repository: read.canonical,
+      url: `https://github.com/${read.canonical}/tree/${suffix}`,
+      branch,
+      branchesDeleted: false,
+      pulls,
+      selectedPullId: pulls.length === 1 ? (pulls[0]?.id ?? null) : null,
+    };
+  });
+
+const observe = (
+  app: App,
+  origin: string,
+  grant: Grant,
+  identity: DevelopmentIdentity
+) =>
+  Effect.gen(function* () {
+    const token = yield* githubInstallationToken(app, grant.id, origin);
+    const get: RepositoryRead["get"] = (path, schema) =>
+      githubRequest(path, Redacted.value(token), schema, origin);
+    const path = `/repos/${identity.owner}/${identity.repo}`;
+    const repo = yield* get(path, GithubRepository);
+    const repositoryId = String(repo.id);
+    if (!grant.repositoryIds.includes(repositoryId)) {
+      return yield* new HttpApiError.Forbidden();
+    }
+    const repository = {
+      canonical: `${repo.owner.login}/${repo.name}`,
+      path,
+      repo,
+      get,
+    };
+    const projection = yield* identity.kind === "pull"
+      ? observePull(repository, identity.number)
+      : observeBranch(repository, identity.branch);
+    return { repositoryId, projection };
+  });
+
+export const resolveGithubDevelopment = (
+  app: App,
+  origin: string,
+  grants: readonly Grant[],
+  identity: DevelopmentIdentity
+) =>
+  Effect.gen(function* () {
+    let unavailable = false;
+    for (const grant of grants) {
+      const result = yield* Effect.either(
+        observe(app, origin, grant, identity)
+      );
+      if (result._tag === "Right") {
+        return { ...result.right, installationId: grant.id };
+      }
+      unavailable ||= result.left._tag === "ServiceUnavailable";
+    }
+    if (unavailable) {
+      return yield* new HttpApiError.ServiceUnavailable();
+    }
+    return yield* new HttpApiError.Forbidden();
+  }).pipe(Effect.withSpan("GitHubDevelopment.resolve"));
