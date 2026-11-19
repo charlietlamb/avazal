@@ -122,6 +122,30 @@ export const REVIEW_BEATS: readonly Beat[] = [
   [1, { _tag: "StateChanged", state: "working" }],
   ...step(8, "s1", "edit", "apps/server/src/billing/webhook.ts", "+14 −9"),
   [
+    20,
+    {
+      _tag: "StepStarted",
+      stepId: "s2",
+      kind: "run",
+      title: "shell",
+      detail: "bun test apps/server/src/billing && bun run typecheck",
+    },
+  ],
+  [
+    21,
+    {
+      _tag: "StepOutput",
+      stepId: "s2",
+      chunk:
+        "webhook.test.ts:\n(pass) renames the handler\n(pass) callers resolve\n",
+    },
+  ],
+  [
+    40,
+    { _tag: "StepFinished", stepId: "s2", outcome: "ok", summary: "2 passed" },
+  ],
+  ...step(45, "s3", "run", "execute", "bash, read_file · 4.2s"),
+  [
     90,
     {
       _tag: "TextDone",

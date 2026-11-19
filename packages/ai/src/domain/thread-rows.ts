@@ -19,6 +19,7 @@ export interface ThreadFacts {
   readonly latestInboundTab: Tab | null;
   readonly messageCount: number;
   readonly ownerSentLast: boolean;
+  readonly primary: boolean;
   readonly snippet: string;
   readonly sorting: boolean;
   readonly subject: string;
@@ -42,6 +43,7 @@ export const toThreadRow = (facts: ThreadFacts): ThreadRow => {
     ...(facts.sorting && !facts.ownerSentLast
       ? { sorting: true as const }
       : {}),
+    ...(facts.primary ? { primary: true as const } : {}),
   };
 };
 
@@ -55,6 +57,7 @@ export interface InboxView {
 export interface InboxRows {
   readonly counts: TabCounts;
   readonly draftedThreads: number;
+  readonly primaryUnread: number;
   readonly threads: readonly ThreadRow[];
   readonly unreadCounts: TabCounts;
 }
@@ -107,6 +110,7 @@ export const inboxRows = (
   return {
     counts: tally(rows),
     unreadCounts: tally(rows.filter((row) => row.unread)),
+    primaryUnread: rows.filter((row) => row.unread && row.primary).length,
     draftedThreads: rows.filter(hasOpenDraft).length,
     threads: threadsInView(rows.filter(inView(view)), view),
   };
