@@ -9,6 +9,7 @@ import { DevSandbox } from "./dev/dev-sandbox";
 import { unhandledResponse } from "./http/error-envelope";
 import { AppLive } from "./layers/app";
 import { ObservabilityLive } from "./observability/observability";
+import { RuntimeStatsLive } from "./observability/runtime-stats";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
 import { makeConsentErrorUrlOf } from "./routes/auth/consent-error-url";
@@ -78,7 +79,8 @@ export const main = Layer.launch(
     WorkerLive,
     GrantFollowUpsLive,
     DocumentWorkerLive,
-    RunWatcherLive
+    RunWatcherLive,
+    RuntimeStatsLive
   )
 ).pipe(
   Effect.provide(AppLive),
