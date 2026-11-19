@@ -1,4 +1,3 @@
-import type { FileNode } from "@avazal/schema/documents/documents";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
@@ -13,6 +12,7 @@ import { DocumentBreadcrumb } from "@/documents/document/document-breadcrumb";
 import type { DocumentMode } from "@/documents/document/document-editors";
 import { HEADER_ICON_BUTTON } from "@/documents/document/document-header-actions";
 import { DocumentModeSwitch } from "@/documents/document/document-mode-switch";
+import type { FileCrumb } from "@/documents/files/file-tree";
 import { downloadMarkdown } from "@/documents/markdown/download-markdown";
 
 export function DocumentHeader({
@@ -32,7 +32,7 @@ export function DocumentHeader({
   readonly onMode: (mode: DocumentMode) => void;
   readonly onProperties: () => void;
   readonly status: ReactNode;
-  readonly trail: readonly Pick<FileNode, "id" | "name">[];
+  readonly trail: readonly FileCrumb[];
 }) {
   const name = trail.at(-1)?.name ?? "document";
   return (

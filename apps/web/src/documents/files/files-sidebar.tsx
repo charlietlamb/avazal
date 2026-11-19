@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
-import { visibleFiles } from "@/documents/files/file-tree";
+import { fileTree } from "@/documents/files/file-tree";
 import { FileTreeRow } from "@/documents/files/file-tree-row";
 
 const SIDEBAR_ICON_BUTTON =
@@ -29,11 +29,8 @@ export function FilesSidebar({
 }) {
   const form = useForm({ defaultValues: { search: "" } });
   const query = useStore(form.store, (state) => state.values.search);
-  const shown = visibleFiles(nodes, query);
-  const ids = new Set(shown.map((node) => node.id));
-  const roots = shown.filter(
-    (node) => node.parentId === null || !ids.has(node.parentId)
-  );
+  const filtering = query.trim() !== "";
+  const roots = fileTree(nodes, query);
   return (
     <aside aria-label="Files navigation" className={SIDEBAR_PANEL}>
       <div className="flex min-h-0 flex-1 flex-col gap-1.5 pt-1.5 pr-5 pl-2">
@@ -74,12 +71,12 @@ export function FilesSidebar({
           aria-label="Documents"
           className="no-scrollbar min-h-0 flex-1 overflow-y-auto pt-1.5"
         >
-          {roots.map((node) => (
+          {roots.map((item) => (
             <FileTreeRow
               active={active}
-              key={`${query.trim()}:${node.id}`}
-              node={node}
-              nodes={shown}
+              filtering={filtering}
+              item={item}
+              key={`${query.trim()}:${item.key}`}
               onSelect={onSelect}
             />
           ))}

@@ -1,3 +1,4 @@
+import { ConversationId } from "@avazal/schema/chat/ids";
 import {
   DocumentId,
   DocumentRevisionId,
@@ -22,14 +23,33 @@ const fixtureNode = (
   updatedAt: NOW,
 });
 
+const slackCanvas = (
+  id: `doc_${string}`,
+  name: string,
+  channel: string,
+  kind: "channel" | "private" = "channel"
+): FileNode => ({
+  ...fixtureNode(id, name, null, "file"),
+  source: {
+    provider: "slack",
+    conversationId: ConversationId.make(`chcv_${channel}`),
+    channel: { name: channel, kind },
+  },
+});
+
 export const FILES_FIXTURE: readonly FileNode[] = [
   fixtureNode("doc_customers", "customers", null, "folder"),
-  fixtureNode("doc_pilot", "northwind-pilot.md", FOLDER_ID, "file"),
   fixtureNode("doc_harbor", "harbor-renewal.md", FOLDER_ID, "file"),
   fixtureNode("doc_acme", "acme-onboarding.md", FOLDER_ID, "file"),
   fixtureNode("doc_engineering", "engineering", null, "folder"),
   fixtureNode("doc_handbook", "handbook", null, "folder"),
   fixtureNode("doc_roadmap", "roadmap.md", null, "file"),
+  slackCanvas("doc_pilot", "Northwind pilot plan", "team"),
+  slackCanvas("doc_upfront", "Bill Upfront PRD", "team"),
+  slackCanvas("doc_contracts", "PRD: Contracts", "team"),
+  slackCanvas("doc_rates", "Release rate cards and discounts", "billing"),
+  slackCanvas("doc_audit", "Audit logs", "billing"),
+  slackCanvas("doc_board", "Board prep", "leadership", "private"),
 ];
 
 export const PILOT_MARKDOWN = `# Northwind pilot plan

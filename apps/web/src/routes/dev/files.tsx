@@ -12,7 +12,7 @@ import type { DocumentMode } from "@/documents/document/document-editors";
 import { DocumentHeader } from "@/documents/document/document-header";
 import { DocumentSaveIndicator } from "@/documents/document/document-save-indicator";
 import { FileDocumentView } from "@/documents/files/file-document-view";
-import { fileAncestors } from "@/documents/files/file-tree";
+import { fileTrail } from "@/documents/files/file-tree";
 import { FilesScreen } from "@/documents/files/files-screen";
 
 export const Route = createFileRoute("/dev/files")({
@@ -41,7 +41,7 @@ function DevFiles() {
           onMode={setMode}
           onProperties={() => undefined}
           status={<DocumentSaveIndicator status="Synced with Slack" />}
-          trail={fileAncestors(FILES_FIXTURE, PILOT_ID)}
+          trail={fileTrail(FILES_FIXTURE, PILOT_ID)}
         />
         <FileDocumentView
           markdown={markdown}
