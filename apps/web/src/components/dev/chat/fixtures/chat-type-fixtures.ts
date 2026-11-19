@@ -415,6 +415,44 @@ const ATTACHMENTS = {
         replyCount: 4,
       },
     },
+    {
+      _tag: "MessageShare",
+      conversationExternalId: id("C0DESIGN"),
+      messageId: id("1792310500.000100"),
+      preview: {
+        authorName: "The Riddler",
+        authorIconUrl: null,
+        inThread: true,
+        text: "*Verdict:* Real, but a low-level problem. *What's happening:* • Only one Atom is affected. • 5xx per 10 minutes on that Atom: 10 at 22:50.",
+        blocks: [
+          {
+            type: "header",
+            text: { type: "plain_text", text: ":mag: AI investigation" },
+          },
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: "*Verdict:* Real, but a low-level problem that has been building for days, not an outage. Confidence: high.",
+            },
+          },
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: "*What's happening:*\n• Only one Atom is affected: `dg_guis8d37uo7hbocttvcq5s8aofax`.\n• 5xx per 10 minutes on that Atom: 10 at 22:50, 11 at 23:00.",
+            },
+          },
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: "*Next step:* Find out what changed with the 11-16 17:28 boot.",
+            },
+          },
+        ],
+      },
+    },
   ],
   appUnfurl: [
     {
