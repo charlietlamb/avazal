@@ -1,9 +1,13 @@
 import type { Database } from "@avazal/db/client";
-import { githubInstallation, workDevelopment } from "@avazal/db/schema";
+import {
+  githubDelivery,
+  githubInstallation,
+  workDevelopment,
+} from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
-import { and, eq, gt, isNotNull, lt, lte, sql } from "drizzle-orm";
+import { and, eq, gt, gte, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 
 const BATCH_SIZE = 20;
 const linked = isNotNull(workDevelopment.projection);
@@ -28,6 +32,28 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
         )
       );
   return {
+    pendingBranchDeletion: (
+      row: typeof workDevelopment.$inferSelect,
+      branch: string
+    ) =>
+      query("pendingBranchDeletion")(async () => {
+        const [delivery] = await db
+          .select({ receivedAt: githubDelivery.receivedAt })
+          .from(githubDelivery)
+          .where(
+            and(
+              eq(githubDelivery.event, "delete"),
+              eq(githubDelivery.installationId, row.installationId),
+              eq(githubDelivery.repositoryId, row.repositoryId),
+              isNull(githubDelivery.reconciledAt),
+              gte(githubDelivery.receivedAt, row.linkedAt),
+              sql`${githubDelivery.facts}->>'deletedBranch' = ${branch}`
+            )
+          )
+          .orderBy(githubDelivery.receivedAt)
+          .limit(1);
+        return delivery?.receivedAt;
+      }),
     recordBranchDeletion: (
       installationId: string,
       repositoryId: string,

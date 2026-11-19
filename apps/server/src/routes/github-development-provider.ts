@@ -125,12 +125,18 @@ const observeBranch = (
     if (providerRef && providerRef.ref !== ref) {
       return yield* new HttpApiError.Forbidden();
     }
-    const pulls = providerRef ? yield* exactOpenHeads(read, branch) : [];
+    const branchHeadSha = providerRef?.object.sha;
+    const pulls = branchHeadSha
+      ? (yield* exactOpenHeads(read, branch)).filter(
+          (pull) => pull.headSha === branchHeadSha
+        )
+      : [];
     return {
       kind: "branch" as const,
       repository: read.canonical,
       url: `https://github.com/${read.canonical}/tree/${suffix}`,
       branch,
+      branchHeadSha,
       branchesDeleted: providerRef === undefined,
       ...(providerRef
         ? {}

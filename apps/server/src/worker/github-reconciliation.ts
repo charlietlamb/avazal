@@ -82,11 +82,7 @@ const requiresRelink = (
   current: Omit<Projection, "version">
 ) => deletion && !current.branchesDeleted && !previous.branchAbsenceVerified;
 
-const refreshSelected = (
-  previous: Projection,
-  resolve: Resolve,
-  branchesDeleted: boolean
-) =>
+const refreshSelected = (previous: Projection, resolve: Resolve) =>
   Effect.gen(function* () {
     const url = previous.pulls.find(
       ({ id }) => id === previous.selectedPullId
@@ -97,10 +93,8 @@ const refreshSelected = (
     }
     const verified = yield* resolve(identity).pipe(
       Effect.catchTag("Forbidden", () => Effect.succeed(null)),
-      Effect.catchTag("ServiceUnavailable", (error) =>
-        branchesDeleted
-          ? Effect.succeed("transient" as const)
-          : Effect.fail(error)
+      Effect.catchTag("ServiceUnavailable", () =>
+        Effect.succeed("transient" as const)
       )
     );
     if (verified === "transient") {
@@ -118,6 +112,18 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const app = yield* githubAppConfig;
   const origin = yield* githubApiOrigin;
   const observeMerge = yield* makeWorkMergeObserver;
+  const knownDeletion = (row: Target["row"], deletion: Deletion) =>
+    Effect.gen(function* () {
+      const branch = row.projection?.kind === "branch" && row.projection.branch;
+      if (!branch) {
+        return;
+      }
+      const incoming = affectsLink(deletion, row);
+      const pending = yield* store.pendingBranchDeletion(row, branch);
+      return pending && (!incoming || pending < incoming.receivedAt)
+        ? { branch, receivedAt: pending }
+        : incoming;
+    });
   const recordDeletedLink = (row: Target["row"], deletion: Deletion) =>
     deletion
       ? store
@@ -154,31 +160,23 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           row.repositoryId,
           true
         );
-      const deleted = affectsLink(deletion, row);
-      const record = recordDeletedLink(row, deleted);
       const current = yield* resolve(identity).pipe(
-        Effect.catchTag("Forbidden", () =>
-          publish({ ...previous, attention: "grant" }).pipe(
-            Effect.zipRight(record),
-            Effect.as(null)
-          )
-        )
+        Effect.catchTag("Forbidden", () => Effect.succeed(null))
       );
       if (!current) {
-        return;
-      }
-      if (requiresRelink(deleted, previous, current.projection)) {
-        yield* record;
+        yield* publish({ ...previous, attention: "grant" });
+        yield* recordDeletedLink(row, yield* knownDeletion(row, deletion));
         return;
       }
       const selected =
         identity.kind === "branch"
-          ? yield* refreshSelected(
-              previous,
-              resolve,
-              current.projection.branchesDeleted
-            )
+          ? yield* refreshSelected(previous, resolve)
           : current.projection.pulls[0];
+      const deleted = yield* knownDeletion(row, deletion);
+      if (requiresRelink(deleted, previous, current.projection)) {
+        yield* recordDeletedLink(row, deleted);
+        return;
+      }
       const projection = reconcileGithubProjection(
         previous,
         current.projection,
@@ -187,7 +185,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       );
       const published = yield* publish(projection);
       yield* requireDeletionPublication(published, deleted);
-      if (published.length > 0) {
+      if (published.length > 0 && selected !== "transient") {
         yield* observeMerge(row, projection, startedAt);
       }
     }).pipe(Effect.withSpan("GithubReconciliation.refresh"));

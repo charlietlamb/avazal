@@ -312,6 +312,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               url: "https://github.com/acme/app/tree/dev",
               repository: "acme/app",
               branch: pull.head,
+              branchHeadSha: pull.headSha,
               branchesDeleted: false,
               pulls: [pull],
               selectedPullId: pull.id,
@@ -799,18 +800,30 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             )
           );
           const id = crypto.randomUUID();
+          const refreshId = crypto.randomUUID();
           yield* Effect.promise(() =>
-            db.insert(githubDelivery).values({
-              id,
-              event: "delete",
-              installationId,
-              repositoryId,
-              facts: { deletedBranch: "dev" },
-              receivedAt: new Date(now),
-              dueAt: new Date(now),
-            })
+            db.insert(githubDelivery).values([
+              {
+                id,
+                event: "delete",
+                installationId,
+                repositoryId,
+                facts: { deletedBranch: "dev" },
+                receivedAt: new Date(now),
+                dueAt: new Date(now),
+              },
+              {
+                id: refreshId,
+                event: "pull_request",
+                installationId,
+                repositoryId,
+                facts: {},
+                receivedAt: new Date(now),
+                dueAt: new Date(now),
+              },
+            ])
           );
-          yield* worker.process(id);
+          yield* worker.process(refreshId);
           expect(observations).toBe(2);
           expect(
             (yield* developments.read(organizationId, workItemId))?.projection
@@ -819,6 +832,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             attention: "identity",
             version: 2,
           });
+          yield* worker.process(id);
           const receipt = yield* Effect.promise(() =>
             db.query.githubDelivery.findFirst({
               where: eq(githubDelivery.id, id),

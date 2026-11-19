@@ -10,6 +10,24 @@ const sameTarget = (baseline: WorkPull | undefined, selected: WorkPull) =>
   baseline.headRepositoryId === selected.headRepositoryId;
 
 type SelectedPull = WorkPull | "unavailable" | "transient" | undefined;
+type Observation = Omit<WorkDevelopment, "version">;
+
+const matchingBranchHead = (
+  previous: WorkDevelopment,
+  baseline: WorkPull | undefined,
+  selected: WorkPull
+) => selected.headSha === (previous.branchHeadSha ?? baseline?.headSha);
+
+const matchesLiveBranch = (
+  previous: WorkDevelopment,
+  current: Observation,
+  baseline: WorkPull | undefined,
+  selected: WorkPull
+) =>
+  previous.kind !== "branch" ||
+  (current.branchHeadSha === selected.headSha &&
+    (selected.state !== "merged" ||
+      matchingBranchHead(previous, baseline, selected)));
 
 const firstMissingAt = (...timestamps: (string | undefined)[]) =>
   timestamps.reduce<string | undefined>(
@@ -65,17 +83,23 @@ const projectMissingBranch = (
   if (!(baseline && branchMissingAt)) {
     return invalidated;
   }
-  const mergeOrder =
+  const merged =
     selected !== "transient" &&
     selected?.state === "merged" &&
     selected.mergedAt &&
     sameTarget(baseline, selected)
-      ? timestampSeconds(selected.mergedAt) - timestampSeconds(branchMissingAt)
-      : 0;
-  if (mergeOrder > 0) {
+      ? { pull: selected, at: selected.mergedAt }
+      : undefined;
+  const mergeOrder = merged
+    ? timestampSeconds(merged.at) - timestampSeconds(branchMissingAt)
+    : 0;
+  if (
+    merged &&
+    (mergeOrder > 0 || !matchingBranchHead(previous, baseline, merged.pull))
+  ) {
     return invalidated;
   }
-  if (!(mergeOrder < 0 && selected && selected !== "transient")) {
+  if (!(merged && mergeOrder < 0)) {
     return {
       ...missing,
       attention: "target",
@@ -87,14 +111,14 @@ const projectMissingBranch = (
     attention: undefined,
     branchMergeStatus: undefined,
     pulls: previous.pulls.map((pull) =>
-      pull.id === selected.id ? selected : pull
+      pull.id === merged.pull.id ? merged.pull : pull
     ),
   };
 };
 
 export const reconcileGithubProjection = (
   previous: WorkDevelopment,
-  current: Omit<WorkDevelopment, "version">,
+  current: Observation,
   selected: SelectedPull,
   recordedDeletionAt?: Date
 ): WorkDevelopment => {
@@ -106,16 +130,20 @@ export const reconcileGithubProjection = (
     );
     return projectMissingBranch(previous, selected, missingAt);
   }
-  if (previous.branchAbsenceVerified) {
+  if (previous.branchAbsenceVerified || recordedDeletionAt) {
     return {
       ...previous,
       branchesDeleted: false,
+      branchAbsenceVerified: true,
       attention: "identity",
       branchMergeStatus: "invalidated",
     };
   }
   if (selected === "unavailable") {
     return { ...previous, attention: "grant" };
+  }
+  if (selected === "transient") {
+    return previous;
   }
   if (!previous.selectedPullId) {
     const selectedPullId = current.selectedPullId;
@@ -125,7 +153,11 @@ export const reconcileGithubProjection = (
     ({ id }) => id === previous.selectedPullId
   );
   if (
-    !(selected && selected !== "transient" && sameTarget(baseline, selected))
+    !(
+      selected &&
+      sameTarget(baseline, selected) &&
+      matchesLiveBranch(previous, current, baseline, selected)
+    )
   ) {
     return {
       ...previous,

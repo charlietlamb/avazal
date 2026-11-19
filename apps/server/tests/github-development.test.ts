@@ -2,6 +2,10 @@ import { expect, spyOn, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import { Jev, suggestDevelopmentCandidate } from "@avazal/ai/services/jev/jev";
 import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
+import type {
+  WorkDevelopment,
+  WorkPull,
+} from "@avazal/schema/tasks/work-development";
 import { Effect, Redacted } from "effect";
 import { githubDevelopmentIdentity } from "../src/routes/github-development-identity";
 import { resolveGithubDevelopment } from "../src/routes/github-development-provider";
@@ -61,6 +65,7 @@ test("reconciliation retains the exact selected PR and pauses a changed target o
     kind: "branch" as const,
     repository: "acme/app",
     branch: "dev",
+    branchHeadSha: selected.headSha,
     url: "https://github.com/acme/app/tree/dev",
     branchesDeleted: false,
     version: 2,
@@ -195,6 +200,142 @@ test("reconciliation retains the exact selected PR and pauses a changed target o
     pulls: [merged, later],
     selectedPullId: selected.id,
   });
+});
+
+const watchedPull: WorkPull = {
+  id: "71",
+  number: 7,
+  url: "https://github.com/acme/app/pull/7",
+  base: "main",
+  head: "dev",
+  headRepositoryId: "22",
+  headSha: "old-head",
+  state: "open",
+  mergedAt: null,
+  mergeSha: null,
+};
+const watchedBranch: WorkDevelopment = {
+  kind: "branch",
+  repository: "acme/app",
+  branch: watchedPull.head,
+  branchHeadSha: watchedPull.headSha,
+  url: "https://github.com/acme/app/tree/dev",
+  branchesDeleted: false,
+  pulls: [watchedPull],
+  selectedPullId: watchedPull.id,
+  version: 2,
+};
+const earlyMerge: WorkPull = {
+  ...watchedPull,
+  state: "merged",
+  mergedAt: "2026-01-01T00:00:02Z",
+  mergeSha: "merge",
+};
+const absentBranch = {
+  ...watchedBranch,
+  branchesDeleted: true,
+  branchHeadSha: undefined,
+  branchMissingAt: "2026-01-01T00:00:03.500Z",
+};
+const stillAbsent = {
+  ...absentBranch,
+  branchMissingAt: "2026-01-01T00:00:09.000Z",
+};
+type BranchRead =
+  Parameters<typeof reconcileGithubProjection> extends [
+    WorkDevelopment,
+    ...infer Read,
+  ]
+    ? Read
+    : never;
+
+const generationCases: {
+  readonly name: string;
+  readonly reads: readonly BranchRead[];
+  readonly result: "merged" | "identity" | "target";
+}[] = [
+  {
+    name: "auto-delete after merge",
+    reads: [[absentBranch, earlyMerge]],
+    result: "merged",
+  },
+  {
+    name: "same-second merge and absence are inconclusive",
+    reads: [
+      [absentBranch, { ...earlyMerge, mergedAt: "2026-01-01T00:00:03Z" }],
+    ],
+    result: "target",
+  },
+  {
+    name: "merge during a poll before its ref read survives a stale PR read",
+    reads: [
+      [absentBranch, watchedPull],
+      [stillAbsent, earlyMerge],
+    ],
+    result: "merged",
+  },
+  {
+    name: "access returns after a pre-absence merge",
+    reads: [
+      [absentBranch, "unavailable"],
+      [stillAbsent, earlyMerge],
+    ],
+    result: "merged",
+  },
+  {
+    name: "access hides restoration, a later merge, and another deletion",
+    reads: [
+      [absentBranch, "unavailable"],
+      [stillAbsent, { ...earlyMerge, mergedAt: "2026-01-01T00:00:05Z" }],
+    ],
+    result: "identity",
+  },
+  {
+    name: "live ref read and merged PR disagree on the head",
+    reads: [[watchedBranch, { ...earlyMerge, headSha: "new-head" }]],
+    result: "target",
+  },
+  {
+    name: "an unprocessed delete breaks a recreated ref even at the same SHA",
+    reads: [[watchedBranch, earlyMerge, new Date("2026-01-01T00:00:01Z")]],
+    result: "identity",
+  },
+  {
+    name: "a competing absence publication retains the earlier boundary",
+    reads: [
+      [absentBranch, watchedPull],
+      [stillAbsent, { ...earlyMerge, mergedAt: "2026-01-01T00:00:05Z" }],
+    ],
+    result: "identity",
+  },
+  {
+    name: "transient PR failure cannot downgrade a verified merge",
+    reads: [
+      [absentBranch, earlyMerge],
+      [stillAbsent, "transient"],
+    ],
+    result: "merged",
+  },
+  {
+    name: "a normal push can advance the witnessed head while the PR is open",
+    reads: [
+      [
+        { ...watchedBranch, branchHeadSha: "new-head" },
+        { ...watchedPull, headSha: "new-head" },
+      ],
+      [absentBranch, { ...earlyMerge, headSha: "new-head" }],
+    ],
+    result: "merged",
+  },
+];
+
+test.each(generationCases)("$name", ({ reads, result }) => {
+  const projection = reads.reduce(
+    (previous, read) => reconcileGithubProjection(previous, ...read),
+    watchedBranch
+  );
+  expect(projection.attention ?? projection.pulls[0]?.state).toBe(result);
+  expect(projection.version).toBe(watchedBranch.version);
 });
 
 test("GitHub development URLs preserve full branches and reject noncanonical identities", () => {

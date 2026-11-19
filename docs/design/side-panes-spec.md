@@ -60,6 +60,8 @@ The GitHub section sits between the item fields and comments, independent of the
 
 The compact row chip reports linked development without changing the checkbox lane. The pane displays the confirmed branch or PR beside the preference. No open PR keeps the rule waiting; multiple exact matches require a deliberate choice. Show the PR number and base branch while watching. When GitHub access is unavailable, pause watching and hide the artifact details without unlinking it. A verified branch recreation requires a fresh link.
 
+A branch link accepts a merge only for the exact selected PR at its last verified live head. That head can advance while the live ref and open PR agree and there is no intervening recorded deletion. A matching signed deletion counts from receipt, even before the delivery is processed. Once the branch is absent, keep the earliest known absence: a verified merge must predate it, and a live ref after that absence requires a fresh link. Inconclusive reads can be retried without moving the boundary or downgrading a verified merge on a transient provider error. GitHub timestamps alone cannot order a merge against a disappearance in the same second, or prove whether a ref was recreated at the same SHA without a recorded deletion.
+
 | Data | Read | Write |
 |---|---|---|
 | Verified development link | `GET /v1/work/items/:id/development` | `PUT /v1/work/items/:id/development`, `DELETE /v1/work/items/:id/development` |
