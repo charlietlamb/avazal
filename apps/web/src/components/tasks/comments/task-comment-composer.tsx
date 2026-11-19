@@ -1,4 +1,5 @@
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import type { TaskCommentAttempt } from "@avazal/schema/tasks/comments";
 import { useRef, useState } from "react";
 import { useComposerEngine } from "@/chat/composer/editor/use-composer-engine";
 import { Composer } from "@/components/chat/composer/frame/composer";
@@ -12,13 +13,14 @@ export function TaskCommentComposer({
 }: {
   readonly onPost: (
     content: RichText,
-    clientMessageId: string,
-    retry: boolean
+    attempt: TaskCommentAttempt
   ) => Promise<unknown>;
 }) {
   const { conversation } = useTasks();
   const revision = useRef(0);
-  const attempted = useRef<{ id: string; revision: number } | null>(null);
+  const attempted = useRef<(TaskCommentAttempt & { revision: number }) | null>(
+    null
+  );
   const [posting, setPosting] = useState(false);
   const composer = useComposerEngine({
     attach: false,
@@ -33,10 +35,14 @@ export function TaskCommentComposer({
         const sentRevision = revision.current;
         const prior = attempted.current;
         const retry = prior?.revision === sentRevision;
-        const id = retry ? prior.id : crypto.randomUUID();
-        attempted.current = { id, revision: sentRevision };
+        const attempt = {
+          clientMessageId: retry ? prior.clientMessageId : crypto.randomUUID(),
+          firstAttemptAt: retry ? prior.firstAttemptAt : new Date(),
+          retry,
+        };
+        attempted.current = { ...attempt, revision: sentRevision };
         setPosting(true);
-        onPost(submission.content, id, retry)
+        onPost(submission.content, attempt)
           .then(
             () => {
               attempted.current = null;

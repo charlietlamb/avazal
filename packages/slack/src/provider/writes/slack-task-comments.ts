@@ -1,4 +1,4 @@
-import { Rejected } from "@avazal/chat/domain/errors";
+import { type ChatProviderError, Rejected } from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { TaskCommentThread } from "@avazal/schema/tasks/comments";
@@ -10,6 +10,7 @@ import {
   taskThreadOf,
 } from "../../mapping/tasks/task-comments";
 import { MessagePage } from "../../schemas/responses";
+import { nextCursor } from "../../transport/cursor-stream";
 
 const NO_COMMENTS = new Rejected({
   reason: "Comments for this item aren't available here",
@@ -18,6 +19,37 @@ const NO_COMMENTS = new Rejected({
 type TaskCommentMethods = Required<
   Pick<ChatSession, "taskComments" | "taskCommentsFrom" | "commentOnTask">
 >;
+
+export const taskCommentsSince =
+  (
+    read: (
+      channel: ExternalId,
+      thread: ExternalId,
+      oldest: string
+    ) => Effect.Effect<MessagePage, ChatProviderError>
+  ): NonNullable<ChatSession["taskCommentsSince"]> =>
+  (fileId, itemId, since) =>
+    Effect.gen(function* () {
+      const channel = commentChannel(fileId);
+      if (channel === null) {
+        return { changes: [], hasMore: true };
+      }
+      const result = yield* read(
+        channel,
+        commentThread(fileId, itemId),
+        (since.getTime() / 1000).toFixed(3)
+      );
+      const thread = taskThreadOf(
+        channel,
+        historyChanges(channel, result.messages),
+        null,
+        commentThread(fileId, itemId)
+      );
+      return {
+        changes: thread?.changes ?? [],
+        hasMore: result.has_more === true || Option.isSome(nextCursor(result)),
+      };
+    });
 
 const decodePage = Schema.decodeUnknown(MessagePage);
 

@@ -2,6 +2,7 @@ import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import {
+  type TaskCommentAttempt,
   TaskCommentCreate,
   TaskComments,
   TaskCommentThread,
@@ -119,13 +120,12 @@ export const commentOnTask = (
   fileId: ExternalId,
   itemId: ExternalId,
   content: RichText,
-  clientMessageId: string,
-  retry: boolean
+  attempt: TaskCommentAttempt
 ) =>
   requestJson(
     ChatMessage,
     `${itemPath(conversationId, fileId, itemId)}/comments`,
-    jsonBody("POST", encodeComment({ content, clientMessageId, retry }))
+    jsonBody("POST", encodeComment({ content, ...attempt }))
   );
 
 export const postTaskCommentThread = (

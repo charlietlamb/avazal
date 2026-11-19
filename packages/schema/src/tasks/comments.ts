@@ -53,10 +53,18 @@ export const TaskComments = Schema.transform(
 );
 export type TaskComments = typeof TaskComments.Type;
 
+const TaskCommentAttempt = Schema.Struct({
+  clientMessageId: Schema.UUID,
+  firstAttemptAt: Schema.Date,
+  retry: Schema.Boolean,
+});
+export type TaskCommentAttempt = typeof TaskCommentAttempt.Type;
+
 export const TaskCommentCreate = Schema.Struct({
   content: RichText,
-  clientMessageId: Schema.optional(Schema.UUID),
-  retry: Schema.optional(Schema.Boolean),
+  clientMessageId: Schema.optional(TaskCommentAttempt.fields.clientMessageId),
+  firstAttemptAt: Schema.optional(TaskCommentAttempt.fields.firstAttemptAt),
+  retry: Schema.optional(TaskCommentAttempt.fields.retry),
 });
 export type TaskCommentCreate = typeof TaskCommentCreate.Type;
 

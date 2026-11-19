@@ -1071,17 +1071,25 @@ test("retrying a comment with a lost response reuses the Slack reply", async ({
   const root = Array.isArray(raw.messages) ? raw.messages[0]?.ts : undefined;
   expect(typeof root).toBe("string");
   const commentsUrl = "**/items/*/comments";
-  const submitted: string[] = [];
+  const submitted: {
+    clientMessageId: string;
+    firstAttemptAt: string;
+    retry: boolean;
+  }[] = [];
+  const slackRequests = () =>
+    slackControl<
+      readonly { method: string; params: Record<string, unknown> }[]
+    >("/requests");
   const reply = "This reply reached Slack before the connection dropped";
   await page.route(commentsUrl, async (route) => {
     if (route.request().method() !== "POST") {
       return route.fallback();
     }
-    const { clientMessageId, retry } = route.request().postDataJSON() as {
-      clientMessageId: string;
-      retry: boolean;
-    };
-    submitted.push(clientMessageId);
+    const attempt = route
+      .request()
+      .postDataJSON() as (typeof submitted)[number];
+    const { clientMessageId, retry } = attempt;
+    submitted.push(attempt);
     if (submitted.length !== 1) {
       expect(retry).toBe(true);
       return route.fallback();
@@ -1102,6 +1110,7 @@ test("retrying a comment with a lost response reuses the Slack reply", async ({
   await composer.press("Enter");
   await expect(page.getByText("Comment not posted")).toBeVisible();
   await expect(composer).toHaveText(reply);
+  const beforeRetry = (await slackRequests()).length;
   await composer.press("Enter");
   await expect(composer).toHaveText("");
   await expect(
@@ -1109,18 +1118,61 @@ test("retrying a comment with a lost response reuses the Slack reply", async ({
       .locator('[data-design="todo-comments"]')
       .getByText(reply, { exact: true })
   ).toHaveCount(1);
-  expect(submitted).toEqual([expect.any(String), submitted[0]]);
-  const calls =
-    await slackControl<
-      readonly { method: string; params: Record<string, unknown> }[]
-    >("/requests");
+  const [first] = submitted;
+  if (first === undefined) {
+    throw new Error("Expected the first comment attempt");
+  }
+  expect(submitted).toEqual([first, { ...first, retry: true }]);
+  const calls = await slackRequests();
   expect(
     calls.filter(
       (call) =>
         call.method === "chat.postMessage" &&
-        call.params.client_msg_id === submitted[0]
+        call.params.client_msg_id === first.clientMessageId
     )
   ).toHaveLength(1);
+  expect(
+    calls
+      .slice(beforeRetry)
+      .filter((call) => call.method === "conversations.replies")
+  ).toEqual([
+    expect.objectContaining({
+      params: expect.objectContaining({
+        oldest: ((Date.parse(first.firstAttemptAt) - 5000) / 1000).toFixed(3),
+        limit: "15",
+      }),
+    }),
+  ]);
+
+  const beforeIncomplete = calls.length;
+  const response = await page.request.post(
+    `/v1/chat/conversations/${generalId}/lists/${list.id}/items/${itemId}/comments`,
+    {
+      data: {
+        content: { blocks: [] },
+        clientMessageId: crypto.randomUUID(),
+        firstAttemptAt: new Date(
+          Date.parse(first.firstAttemptAt) - 3_600_000
+        ).toISOString(),
+        retry: true,
+      },
+    }
+  );
+  expect(response.ok()).toBe(false);
+  expect(await response.json()).toMatchObject({
+    _tag: "ChatRejected",
+    outcome: "unknown",
+  });
+  expect(
+    (await slackRequests())
+      .slice(beforeIncomplete)
+      .filter(
+        (call) =>
+          call.method === "conversations.replies" ||
+          call.method === "chat.postMessage"
+      )
+      .map((call) => call.method)
+  ).toEqual(["conversations.replies"]);
 });
 
 test("a legacy desktop comment page does not replace the browser's paginated page", async ({

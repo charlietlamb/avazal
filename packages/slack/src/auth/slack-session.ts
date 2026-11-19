@@ -32,7 +32,10 @@ import { makeSearch } from "../provider/reads/slack-search";
 import { makeSurfaces } from "../provider/reads/slack-surfaces";
 import { readTaskCommentPage } from "../provider/reads/task-comment-page";
 import { makeAdmin } from "../provider/writes/slack-admin";
-import { makeTaskComments } from "../provider/writes/slack-task-comments";
+import {
+  makeTaskComments,
+  taskCommentsSince,
+} from "../provider/writes/slack-task-comments";
 import { makeWrites } from "../provider/writes/slack-writes";
 import type { AuthTest } from "../schemas/auth-test";
 import {
@@ -348,6 +351,21 @@ export const makeSession = (
   };
   return {
     ...session,
+    taskCommentsSince: taskCommentsSince((channel, ts, oldest) =>
+      Effect.map(
+        read(
+          "conversations.replies",
+          {
+            channel,
+            ts,
+            oldest,
+            limit: pageLimit("conversations.replies", deps.appListed, 15),
+          },
+          MessagePage
+        ),
+        ({ result }) => result
+      )
+    ),
     ...makeTaskComments({
       send: session.send,
       replies: (channel, ts, before) =>

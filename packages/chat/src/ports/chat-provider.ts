@@ -216,6 +216,14 @@ export interface ChatSession {
     page: TaskCommentThread,
     itemId?: ExternalId
   ) => Write<TaskThread>;
+  readonly taskCommentsSince?: (
+    fileId: ExternalId,
+    itemId: ExternalId,
+    since: Date
+  ) => Read<{
+    readonly changes: readonly ChatChange[];
+    readonly hasMore: boolean;
+  }>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (
