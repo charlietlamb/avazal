@@ -187,7 +187,8 @@ export const todoSheetBackend = (
         : reply(() => ({
             messages: commentsOn(itemId),
             members: TODO_SHEET_MEMBERS,
-            more: false,
+            hasMore: false,
+            nextCursor: null,
           })),
     commentOnTask: (conversationId, _fileId, itemId, content) =>
       reply(() => {

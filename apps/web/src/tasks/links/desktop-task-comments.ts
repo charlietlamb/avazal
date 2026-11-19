@@ -17,7 +17,8 @@ const isCommentRoot = Schema.is(CommentRoot);
 export const readTaskCommentThread = (
   workspaceId: ChatWorkspaceId,
   fileId: ExternalId,
-  itemId: ExternalId
+  itemId: ExternalId,
+  cursor?: string
 ): Promise<TaskCommentThread | null> => {
   const call = desktop?.call;
   if (call === undefined) {
@@ -25,7 +26,7 @@ export const readTaskCommentThread = (
   }
   return askSlack(
     call,
-    new ReadListComments({ workspaceId, fileId, itemId })
+    new ReadListComments({ workspaceId, fileId, itemId, cursor })
   ).catch(() => null);
 };
 

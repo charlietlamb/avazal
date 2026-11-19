@@ -1,7 +1,5 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import type { ReactNode } from "react";
-import { useServiceLabel } from "@/components/chat/shell/chat-context";
-import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
 import { TaskCommentMessage } from "@/components/tasks/comments/task-comment-message";
@@ -41,25 +39,6 @@ function CommentsSection({
   );
 }
 
-function CommentsElsewhere() {
-  const { source } = useTasks();
-  const where = useServiceLabel() ?? "the original list";
-  return (
-    <div className="flex h-8 items-center gap-2 px-5">
-      <span className="flex-1 truncate text-ink-muted text-label leading-4.5">
-        {`Comments are in ${where}`}
-      </span>
-      <ProviderLinkOut
-        className="font-medium text-ink text-label leading-4.5"
-        link={source.link}
-        look="quiet"
-      >
-        {`Open in ${where}`}
-      </ProviderLinkOut>
-    </div>
-  );
-}
-
 function CommentsLoading() {
   return (
     <div className="flex gap-2 px-5 py-1.5" role="status">
@@ -73,12 +52,20 @@ function CommentsLoading() {
 }
 
 function NativeComments({ task }: { readonly task: Task }) {
-  const { source } = useTasks();
-  const { comments, failed, loading, post } = useTaskComments(task);
+  const {
+    comments,
+    failed,
+    loading,
+    post,
+    hasMore,
+    loadingMore,
+    loadMoreFailed,
+    loadMore,
+  } = useTaskComments(task);
   if (failed) {
     return (
       <CommentsSection composer={null} count={null}>
-        <CommentsElsewhere />
+        <p className={NOTE}>Comments are unavailable right now.</p>
       </CommentsSection>
     );
   }
@@ -100,6 +87,21 @@ function NativeComments({ task }: { readonly task: Task }) {
   return (
     <WithMembers members={comments.members}>
       <CommentsSection composer={composer} count={comments.messages.length}>
+        {hasMore ? (
+          <button
+            className="mx-5 self-start text-ink-muted text-label hover:text-ink disabled:opacity-50"
+            disabled={loadingMore}
+            onClick={loadMore}
+            type="button"
+          >
+            {loadingMore ? "Loading comments…" : "Load more comments"}
+          </button>
+        ) : null}
+        {loadMoreFailed ? (
+          <p className={NOTE} role="status">
+            Could not load more comments.
+          </p>
+        ) : null}
         {comments.messages.length === 0 ? (
           <p className={NOTE}>No comments yet</p>
         ) : (
@@ -107,15 +109,6 @@ function NativeComments({ task }: { readonly task: Task }) {
             <TaskCommentMessage key={message.id} message={message} />
           ))
         )}
-        {comments.more ? (
-          <ProviderLinkOut
-            className="mx-5 self-start"
-            link={source.link}
-            look="quiet"
-          >
-            More comments in the original list ↗
-          </ProviderLinkOut>
-        ) : null}
       </CommentsSection>
     </WithMembers>
   );
@@ -132,7 +125,7 @@ export function TaskComments({ task }: { readonly task: Task }) {
   }
   return (
     <CommentsSection composer={null} count={null}>
-      <CommentsElsewhere />
+      <p className={NOTE}>Comments are unavailable here.</p>
     </CommentsSection>
   );
 }

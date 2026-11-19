@@ -33,7 +33,8 @@ export interface TaskCommentsShape {
     session: Session,
     conversationId: ConversationId,
     fileId: ExternalId,
-    itemId: ExternalId
+    itemId: ExternalId,
+    cursor?: string
   ) => Effect.Effect<TaskComments, WriteError>;
   readonly thread: (
     session: Session,
@@ -55,7 +56,7 @@ interface Known {
 
 const FRESH = Duration.seconds(20);
 const UNSUPPORTED = new Rejected({
-  reason: "Comments for this item open in the original list",
+  reason: "Comments for this item aren't available here",
 });
 
 const keyOf = (writer: Writer, fileId: ExternalId, itemId: ExternalId) =>
@@ -90,11 +91,16 @@ export const TaskCommentsLive = Layer.effect(
         Ref.update(known, (map) => new Map(map).set(key, { at, thread }))
       );
 
-    const fetch = (writer: Writer, fileId: ExternalId, itemId: ExternalId) =>
+    const fetch = (
+      writer: Writer,
+      fileId: ExternalId,
+      itemId: ExternalId,
+      cursor?: string
+    ) =>
       writer.run((chat) =>
         chat.taskComments === undefined
           ? Effect.fail(UNSUPPORTED)
-          : chat.taskComments(fileId, itemId)
+          : chat.taskComments(fileId, itemId, cursor)
       );
 
     const threadFor = (
@@ -132,7 +138,8 @@ export const TaskCommentsLive = Layer.effect(
         return {
           messages,
           members: yield* reads.members(writer.viewer, memberIdsOf(messages)),
-          more: thread.more,
+          nextCursor: thread.nextCursor,
+          hasMore: thread.nextCursor !== null,
         };
       });
 
@@ -140,11 +147,14 @@ export const TaskCommentsLive = Layer.effect(
       session,
       conversationId,
       fileId,
-      itemId
+      itemId,
+      cursor
     ) =>
       Effect.gen(function* () {
         const writer = yield* inLists(session, conversationId);
-        const thread = yield* threadFor(writer, fileId, itemId);
+        const thread = yield* cursor === undefined
+          ? threadFor(writer, fileId, itemId)
+          : fetch(writer, fileId, itemId, cursor);
         return yield* present(writer, conversationId, thread);
       }).pipe(
         Effect.withSpan("TaskComments.comments"),
@@ -164,9 +174,15 @@ export const TaskCommentsLive = Layer.effect(
         const read = yield* writer.run((chat) =>
           chat.taskCommentsFrom === undefined
             ? Effect.fail(UNSUPPORTED)
-            : chat.taskCommentsFrom(fileId, page)
+            : chat.taskCommentsFrom(
+                fileId,
+                page,
+                page.cursor ? itemId : undefined
+              )
         );
-        yield* remember(keyOf(writer, fileId, itemId), read);
+        if (!page.cursor) {
+          yield* remember(keyOf(writer, fileId, itemId), read);
+        }
         return yield* present(writer, conversationId, read);
       }).pipe(
         Effect.withSpan("TaskComments.thread"),

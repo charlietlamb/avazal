@@ -1,5 +1,5 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import {
   useChatDirectory,
@@ -20,15 +20,39 @@ export function useTaskComments(task: Task) {
     fileId: source.ref.fileId,
   };
   const native = source.capabilities.comments === "native";
-  const query = useQuery({
+  const query = useInfiniteQuery({
     ...taskCommentsQuery(backend, key, task.id),
     enabled: native,
   });
   const post = useCommentOnTask(key, task.id, service);
+  const pages = query.data?.pages;
   return {
-    comments: query.data ?? null,
+    comments: pages
+      ? {
+          messages: [
+            ...new Map(
+              pages.flatMap((page) =>
+                page.messages.map((message) => [message.id, message] as const)
+              )
+            ).values(),
+          ].sort((a, b) => a.sentAt.getTime() - b.sentAt.getTime()),
+          members: [
+            ...new Map(
+              pages.flatMap((page) =>
+                page.members.map(
+                  (member) => [member.externalId, member] as const
+                )
+              )
+            ).values(),
+          ],
+        }
+      : null,
     failed: query.isError && query.data === undefined,
     loading: native && query.data === undefined && !query.isError,
+    hasMore: query.hasNextPage,
+    loadingMore: query.isFetchingNextPage,
+    loadMoreFailed: query.isFetchNextPageError,
+    loadMore: () => query.fetchNextPage(),
     post,
   };
 }

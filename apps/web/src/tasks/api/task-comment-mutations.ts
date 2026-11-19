@@ -2,7 +2,11 @@ import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { TaskComments } from "@avazal/schema/tasks/comments";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { blankMessage } from "@/chat/messages/blank-message";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { failureNotice } from "@/components/chat/feedback/chat-toasts";
@@ -34,9 +38,15 @@ export function useCommentOnTask(
   const patch = (
     update: (messages: readonly ChatMessage[]) => readonly ChatMessage[]
   ) =>
-    queryClient.setQueryData<TaskComments>(
+    queryClient.setQueryData<InfiniteData<TaskComments>>(
       queryKey,
-      (comments) => comments && withMessages(comments, update)
+      (comments) =>
+        comments && {
+          ...comments,
+          pages: comments.pages.map((page, index) =>
+            index === 0 ? withMessages(page, update) : page
+          ),
+        }
     );
 
   const mutation = useMutation({
@@ -60,7 +70,7 @@ export function useCommentOnTask(
           );
     },
     onMutate: async (vars) => {
-      await snapshotOf<TaskComments>(queryClient, queryKey);
+      await snapshotOf<InfiniteData<TaskComments>>(queryClient, queryKey);
       patch((messages) => [...messages, vars.draft]);
     },
     onSuccess: (saved, vars) => {

@@ -203,13 +203,15 @@ export const fixtureSurfacesBackend = (
       reply(() => ({
         messages: commentsOn(conversationId, itemId),
         members: tasks.members,
-        more: false,
+        hasMore: false,
+        nextCursor: null,
       })),
     fetchTaskComments: (conversationId, _fileId, itemId) =>
       reply(() => ({
         messages: commentsOn(conversationId, itemId),
         members: tasks.members,
-        more: false,
+        hasMore: false,
+        nextCursor: null,
       })),
     commentOnTask: (conversationId, _fileId, itemId, content) =>
       reply(() => {

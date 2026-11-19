@@ -207,11 +207,13 @@ export interface ChatSession {
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
   readonly taskComments?: (
     fileId: ExternalId,
-    itemId: ExternalId
+    itemId: ExternalId,
+    cursor?: string
   ) => Write<TaskThread>;
   readonly taskCommentsFrom?: (
     fileId: ExternalId,
-    page: TaskCommentThread
+    page: TaskCommentThread,
+    itemId?: ExternalId
   ) => Write<TaskThread>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;

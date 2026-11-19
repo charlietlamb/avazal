@@ -43,7 +43,10 @@ describe("SlackListComments", () => {
   test("reads the record's thread from the list's comment channel through the session", async () => {
     const { asked, read } = setup();
     const outcome = await read(request);
-    expect(outcome).toMatchObject({ _tag: "Done", value: { more: false } });
+    expect(outcome).toMatchObject({
+      _tag: "Done",
+      value: { hasMore: false, nextCursor: null },
+    });
     expect(
       outcome._tag === "Done"
         ? (outcome.value as { messages: unknown[] }).messages.length

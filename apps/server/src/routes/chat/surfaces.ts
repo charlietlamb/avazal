@@ -254,13 +254,14 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             Effect.annotateLogs(path)
           )
         )
-        .handle("taskComments", ({ path }) =>
+        .handle("taskComments", ({ path, urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
             comments.comments(
               member,
               path.conversationId,
               path.fileId,
-              path.itemId
+              path.itemId,
+              urlParams.cursor
             )
           ).pipe(
             answered("ChatSurfacesApi.taskComments"),

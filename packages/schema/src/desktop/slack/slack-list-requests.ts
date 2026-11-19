@@ -41,6 +41,7 @@ export class ReadListComments extends Schema.TaggedRequest<ReadListComments>()(
       ...WorkspaceTarget,
       fileId: Schema.String,
       itemId: Schema.String,
+      cursor: Schema.optional(Schema.String),
     },
   }
 ) {}

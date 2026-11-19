@@ -24,23 +24,40 @@ const decodePage = Schema.decodeUnknown(MessagePage);
 export const makeTaskComments = ({
   replies,
   send,
-}: Pick<ChatSession, "replies" | "send">): TaskCommentMethods => {
-  const taskComments = (fileId: ExternalId, itemId: ExternalId) =>
+}: {
+  readonly replies: (
+    channel: ExternalId,
+    root: ExternalId,
+    cursor?: string
+  ) => ReturnType<ChatSession["replies"]>;
+  readonly send: ChatSession["send"];
+}): TaskCommentMethods => {
+  const taskComments = (
+    fileId: ExternalId,
+    itemId: ExternalId,
+    cursor?: string
+  ) =>
     Effect.gen(function* () {
       const channel = commentChannel(fileId);
       if (channel === null) {
         return yield* NO_COMMENTS;
       }
-      const page = yield* replies(channel, commentThread(fileId, itemId));
+      const root = commentThread(fileId, itemId);
+      const page = yield* replies(channel, root, cursor);
       const thread = taskThreadOf(
         channel,
         page.changes,
-        Option.isSome(page.next)
+        Option.getOrNull(page.next),
+        cursor === undefined ? undefined : root
       );
       return thread ?? (yield* NO_COMMENTS);
     });
 
-  const taskCommentsFrom = (fileId: ExternalId, page: TaskCommentThread) =>
+  const taskCommentsFrom = (
+    fileId: ExternalId,
+    page: TaskCommentThread,
+    itemId?: ExternalId
+  ) =>
     Effect.gen(function* () {
       const channel = commentChannel(fileId);
       const read = yield* decodePage({ messages: page.messages }).pipe(
@@ -52,7 +69,8 @@ export const makeTaskComments = ({
           : taskThreadOf(
               channel,
               historyChanges(channel, read.messages),
-              page.more
+              page.nextCursor,
+              itemId === undefined ? undefined : commentThread(fileId, itemId)
             );
       return thread ?? (yield* NO_COMMENTS);
     }).pipe(Effect.withSpan("SlackSession.taskCommentsFrom"));

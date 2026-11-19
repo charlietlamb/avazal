@@ -1,6 +1,6 @@
 import type { WriteListView } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { SlackWeb } from "../transport/web-api";
 import { callSlack } from "./call-slack";
 import type { SlackHandlers } from "./slack-handler";
@@ -47,11 +47,14 @@ export const listHandlers: SlackHandlers<"WriteListView" | "ReadListComments"> =
             channel: `C${request.fileId.slice(1)}`,
             rootId: `${request.fileId}-${request.itemId}`,
             limit: COMMENTS_PAGE,
+            cursor: request.cursor,
           })
         ).pipe(
           Effect.map((page) => ({
             messages: page.messages,
-            more: page.hasMore,
+            cursor: request.cursor,
+            nextCursor: Option.getOrNull(page.next),
+            hasMore: Option.isSome(page.next),
           }))
         ),
     },

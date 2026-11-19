@@ -103,11 +103,12 @@ export const fetchTaskComments = (
   conversationId: ConversationId,
   fileId: ExternalId,
   itemId: ExternalId,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  cursor?: string
 ) =>
   requestJson(
     TaskComments,
-    `${itemPath(conversationId, fileId, itemId)}/comments`,
+    `${itemPath(conversationId, fileId, itemId)}/comments${cursor === undefined ? "" : `?${new URLSearchParams({ cursor })}`}`,
     {
       signal,
     }

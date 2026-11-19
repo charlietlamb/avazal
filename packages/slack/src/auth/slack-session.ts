@@ -345,5 +345,25 @@ export const makeSession = (
       ),
     }),
   };
-  return { ...session, ...makeTaskComments(session) };
+  return {
+    ...session,
+    ...makeTaskComments({
+      send: session.send,
+      replies: (channel, ts, cursor) =>
+        Effect.map(
+          read(
+            "conversations.replies",
+            {
+              channel,
+              ts,
+              cursor,
+              limit: pageLimit("conversations.replies", deps.appListed, 15),
+            },
+            MessagePage
+          ),
+          ({ result }) =>
+            page(historyChanges(channel, result.messages), nextCursor(result))
+        ),
+    }),
+  };
 };
