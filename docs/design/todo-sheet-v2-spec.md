@@ -134,11 +134,11 @@ Loading keeps the real toolbar and header with skeleton rows. "No items yet" wit
 
 ## Pane (05, 43–48)
 
-Unchanged from `todo-sheet-spec.md`, plus the ellipsis menu between next and close, replacing the Open in Slack arrow. Rename in the pane works the same way. "Item 3 of 8" counts the current view only. Comments in Slack only: no composer.
+The ellipsis sits between next and close. Rename in the pane works the same way. "Item 3 of 8" counts the current view only. The source message, comments, and reply composer are rendered in Avazal; see the source and comments Data table in `side-panes-spec.md`.
 
 ## Comments
 
-Slack shows a count on the row. Records carry `thread_ts` but no count in the fields seen, so find the source. On real lists Avazal currently shows "Comments live in Slack"; find out why and enable comments if the API allows.
+Slack shows a count on the row. Avazal reads the newest comments through the Slack bridge, posts replies into that thread, and loads older comments using the cursor on the previous page.
 
 ## Not in this build
 
@@ -165,7 +165,7 @@ Decisions the boards settled where the spec was silent:
 
 - **Row order on real lists.** Slack's public API gives no row position to OAuth tokens (see "Checked with a real token"). Real lists show API order; the fake and any future token that sends `position` or `view_positions` get Slack order. Options: read positions through the desktop app's web session (`lists.records.list`), or wait for Slack.
 - **Comment counts and the history budget.** Counts come from one `conversations.history` page on the list's comment channel, read beside the items with a 2s cap; on any error or timeout the counts stay empty. Unlisted Slack apps get one history read per minute per workspace, and this read takes that slot.
-- **"Comments live in Slack" on real lists.** The cause was the same budget: `conversations.replies` is limited to one call a minute per workspace for unlisted apps and shared with sync, and the wire waits at most 10s, so the pane fell back. In the desktop app the pane now reads and posts comments through the app's own Slack session (`readSlackListComments`, then `POST …/comments/thread` maps the thread on the server; posting uses `sendSlackMessage` into the record's thread), which that limit doesn't apply to. In a browser the server read still competes for the budget and can fall back; listing the app on the Marketplace lifts it.
+- **Browser comment availability.** `conversations.replies` shares the unlisted app's one-call-per-minute workspace budget with sync. When it cannot read the thread, the pane reports that comments are unavailable without linking out. Desktop reads and posts through its own Slack session.
 - **Saving views from a browser.** View writes need Slack's web client session, which only the desktop app has; in a browser views stay in Avazal.
 - **Deleting and renaming Slack views** isn't offered yet; `lists.views.delete` works through the same session.
 - **Wrap field** (board 19's column menu) isn't built: there is no wrapped row height in the table.

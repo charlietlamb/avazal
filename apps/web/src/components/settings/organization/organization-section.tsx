@@ -9,6 +9,7 @@ import { FormSaveActions } from "@/components/settings/forms/form-save-actions";
 import { InlineTextFormElement } from "@/components/settings/forms/inline-text-row";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
+import { GithubCard } from "@/components/settings/organization/github-card";
 import { JoiningCard } from "@/components/settings/organization/joining-card";
 import {
   WorkspaceCard,
@@ -93,6 +94,10 @@ function GeneralForm({
         </SettingsQueryState>
       </InlineTextFormElement>
       <JoiningCard settings={settings} />
+      {settings.data &&
+      permits(settings.data.role, { connection: ["connect"] }) ? (
+        <GithubCard />
+      ) : null}
     </SettingsSection>
   );
 }

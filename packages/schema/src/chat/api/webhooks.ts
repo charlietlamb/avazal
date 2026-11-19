@@ -6,6 +6,14 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 
+export class GithubWebhooksApi extends HttpApiGroup.make("githubWebhooks").add(
+  HttpApiEndpoint.post("events", "/webhooks/github/events")
+    .addSuccess(HttpApiSchema.Empty(202))
+    .addError(HttpApiError.Unauthorized)
+    .addError(HttpApiError.BadRequest)
+    .addError(HttpApiError.ServiceUnavailable)
+) {}
+
 export class ChatWebhooksApi extends HttpApiGroup.make("chatWebhooks")
   .add(
     HttpApiEndpoint.post("slackEvents", "/webhooks/slack/events")

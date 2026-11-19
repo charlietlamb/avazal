@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { chatEvent, chatMessage } from "@avazal/db/schema";
+import { chatConversation, chatEvent, chatMessage } from "@avazal/db/schema";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { Document } from "@avazal/schema/documents/documents";
@@ -224,6 +224,12 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
           schema: [],
           items: [],
         });
+        const sharedList = yield* fake.surfaces.addList({
+          title: "Shared tracker",
+          user: SLACK.bob,
+          schema: [],
+          items: [],
+        });
         yield* fake.addConversation({
           id: "C0CANVTABS",
           kind: "public_channel",
@@ -251,6 +257,22 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
           archived: true,
           tabs: [{ type: "canvas", fileId: archived, label: "Old launch" }],
         });
+        yield* fake.addConversation({
+          id: "C0CANVNEW",
+          kind: "public_channel",
+          name: "canvas-newest-share",
+          members: [me, SLACK.bob],
+        });
+        yield* fake.shareFile(fake.baseUrl, {
+          channel: "C0CANVTABS",
+          fileId: sharedList.id,
+          user: SLACK.bob,
+        });
+        yield* fake.shareFile(fake.baseUrl, {
+          channel: "C0CANVNEW",
+          fileId: sharedList.id,
+          user: SLACK.bob,
+        });
         yield* fake.shareFile(fake.baseUrl, {
           channel: "C0CANVTABS",
           fileId: pilot,
@@ -263,6 +285,22 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
         });
         const { call, conversationOf, workspaceId } =
           yield* connectSlack("surf-canvases");
+        const directory = `/v1/chat/workspaces/${workspaceId}/canvases`;
+        expect(
+          (yield* call(directory, json("GET"))).body.canvases
+        ).toContainEqual(
+          expect.objectContaining({
+            fileId: sharedList.id,
+            conversationId: conversationOf("C0CANVNEW"),
+          })
+        );
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db
+            .update(chatConversation)
+            .set({ isArchived: true })
+            .where(eq(chatConversation.id, conversationOf("C0CANVNEW")))
+        );
         const connected = yield* call(
           "/v1/documents/slack/connect",
           json("POST", {
@@ -272,10 +310,7 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
         );
         expect(connected.status).toBe(200);
         const { node } = yield* Schema.decodeUnknown(Document)(connected.body);
-        const found = yield* call(
-          `/v1/chat/workspaces/${workspaceId}/canvases`,
-          json("GET")
-        );
+        const found = yield* call(directory, json("GET"));
         expect([found.status, found.body]).toEqual([
           200,
           {
@@ -300,6 +335,13 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
                 title: "Roadmap",
                 conversationId: conversationOf("C0CANVTABS"),
                 documentId: node.id,
+              },
+              {
+                kind: "list",
+                fileId: sharedList.id,
+                title: "Shared tracker",
+                conversationId: conversationOf("C0CANVTABS"),
+                documentId: null,
               },
               {
                 kind: "list",

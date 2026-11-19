@@ -49,7 +49,7 @@ const threadRootOf = (
 
 const PENDING_MS = 300;
 
-export function useJumpToMessage() {
+export function useJumpToMessage(allowSlackFallback = true) {
   const { conversations } = useChatDirectory();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -58,10 +58,14 @@ export function useJumpToMessage() {
   });
   const unavailable = (ref: TaskRef) =>
     showTodoToast({
-      action: {
-        label: "Open in Slack",
-        run: () => window.open(ref.url, "_blank", "noopener"),
-      },
+      ...(allowSlackFallback
+        ? {
+            action: {
+              label: "Open in Slack",
+              run: () => window.open(ref.url, "_blank", "noopener"),
+            },
+          }
+        : {}),
       id: "todo:message",
       title: "That message isn't available",
     });

@@ -4,12 +4,10 @@ import type { TaskThread } from "@avazal/chat/ports/chat-provider-types";
 import { ChatSurfaceReads } from "@avazal/chat/repositories/surfaces/surfaces";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import {
-  mentionTargets,
-  type RichText,
-} from "@avazal/schema/chat/messages/rich-text";
+import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
 import type { Session } from "@avazal/schema/principal";
 import type {
+  TaskCommentCreate,
   TaskComments,
   TaskCommentThread,
 } from "@avazal/schema/tasks/comments";
@@ -27,13 +25,14 @@ export interface TaskCommentsShape {
     conversationId: ConversationId,
     fileId: ExternalId,
     itemId: ExternalId,
-    content: RichText
+    input: TaskCommentCreate
   ) => Effect.Effect<ChatMessage, WriteError>;
   readonly comments: (
     session: Session,
     conversationId: ConversationId,
     fileId: ExternalId,
-    itemId: ExternalId
+    itemId: ExternalId,
+    cursor?: string
   ) => Effect.Effect<TaskComments, WriteError>;
   readonly thread: (
     session: Session,
@@ -54,8 +53,13 @@ interface Known {
 }
 
 const FRESH = Duration.seconds(20);
+const DRAFT_CLOCK_SKEW_MS = 5000;
 const UNSUPPORTED = new Rejected({
-  reason: "Comments for this item open in the original list",
+  reason: "Comments for this item aren't available here",
+});
+const STILL_UNKNOWN = new Rejected({
+  reason: "Slack hasn't confirmed this comment yet. Check before trying again",
+  outcome: "unknown",
 });
 
 const keyOf = (writer: Writer, fileId: ExternalId, itemId: ExternalId) =>
@@ -90,11 +94,16 @@ export const TaskCommentsLive = Layer.effect(
         Ref.update(known, (map) => new Map(map).set(key, { at, thread }))
       );
 
-    const fetch = (writer: Writer, fileId: ExternalId, itemId: ExternalId) =>
+    const fetch = (
+      writer: Writer,
+      fileId: ExternalId,
+      itemId: ExternalId,
+      cursor?: string
+    ) =>
       writer.run((chat) =>
         chat.taskComments === undefined
           ? Effect.fail(UNSUPPORTED)
-          : chat.taskComments(fileId, itemId)
+          : chat.taskComments(fileId, itemId, cursor)
       );
 
     const threadFor = (
@@ -132,7 +141,8 @@ export const TaskCommentsLive = Layer.effect(
         return {
           messages,
           members: yield* reads.members(writer.viewer, memberIdsOf(messages)),
-          more: thread.more,
+          nextCursor: thread.nextCursor,
+          hasMore: thread.hasMore ?? thread.nextCursor !== null,
         };
       });
 
@@ -140,11 +150,14 @@ export const TaskCommentsLive = Layer.effect(
       session,
       conversationId,
       fileId,
-      itemId
+      itemId,
+      cursor
     ) =>
       Effect.gen(function* () {
         const writer = yield* inLists(session, conversationId);
-        const thread = yield* threadFor(writer, fileId, itemId);
+        const thread = yield* cursor === undefined
+          ? threadFor(writer, fileId, itemId)
+          : fetch(writer, fileId, itemId, cursor);
         return yield* present(writer, conversationId, thread);
       }).pipe(
         Effect.withSpan("TaskComments.comments"),
@@ -164,9 +177,15 @@ export const TaskCommentsLive = Layer.effect(
         const read = yield* writer.run((chat) =>
           chat.taskCommentsFrom === undefined
             ? Effect.fail(UNSUPPORTED)
-            : chat.taskCommentsFrom(fileId, page)
+            : chat.taskCommentsFrom(
+                fileId,
+                page,
+                page.cursor ? itemId : undefined
+              )
         );
-        yield* remember(keyOf(writer, fileId, itemId), read);
+        if (!page.cursor && (!page.hasMore || page.nextCursor !== null)) {
+          yield* remember(keyOf(writer, fileId, itemId), read);
+        }
         return yield* present(writer, conversationId, read);
       }).pipe(
         Effect.withSpan("TaskComments.thread"),
@@ -178,31 +197,133 @@ export const TaskCommentsLive = Layer.effect(
       changes: [...thread.changes, ...sent],
     });
 
+    const findPosted = (
+      writer: Writer,
+      conversationId: ConversationId,
+      fileId: ExternalId,
+      itemId: ExternalId,
+      clientMessageId: string,
+      firstAttemptAt: Date
+    ) =>
+      Effect.gen(function* () {
+        const since = new Date(firstAttemptAt.getTime() - DRAFT_CLOCK_SKEW_MS);
+        const { changes, hasMore, target } = yield* writer
+          .run((chat) =>
+            chat.taskCommentsSince === undefined
+              ? Effect.fail(STILL_UNKNOWN)
+              : chat.taskCommentsSince(fileId, itemId, since)
+          )
+          .pipe(Effect.orElseFail(() => STILL_UNKNOWN));
+        const message = commentMessages(conversationId, changes).find(
+          (candidate) =>
+            candidate.clientMessageId === clientMessageId &&
+            candidate.author._tag === "Member" &&
+            candidate.author.memberId === writer.viewer.memberId
+        );
+        if (message === undefined && hasMore) {
+          return yield* STILL_UNKNOWN;
+        }
+        const key = keyOf(writer, fileId, itemId);
+        const cached = (yield* Ref.get(known)).get(key);
+        if (
+          message !== undefined &&
+          cached !== undefined &&
+          !cached.thread.changes.some(
+            (change) =>
+              change._tag === "MessageUpserted" &&
+              change.message.id === message.id
+          )
+        ) {
+          yield* remember(
+            key,
+            appended(
+              cached.thread,
+              changes.filter(
+                (change) =>
+                  (change._tag === "MessageUpserted" &&
+                    change.message.id === message.id) ||
+                  (change._tag === "ReactionsReplaced" &&
+                    change.messageId === message.id)
+              )
+            )
+          );
+        }
+        return { message, target };
+      });
+
     const comment: TaskCommentsShape["comment"] = (
       session,
       conversationId,
       fileId,
       itemId,
-      content
+      { content, clientMessageId, firstAttemptAt, retry }
     ) =>
       Effect.gen(function* () {
         const writer = yield* inLists(session, conversationId);
-        const cached = (yield* Ref.get(known)).get(
-          keyOf(writer, fileId, itemId)
-        );
+        const key = keyOf(writer, fileId, itemId);
+        const reconcile =
+          clientMessageId === undefined || firstAttemptAt === undefined
+            ? Effect.fail(STILL_UNKNOWN)
+            : findPosted(
+                writer,
+                conversationId,
+                fileId,
+                itemId,
+                clientMessageId,
+                firstAttemptAt
+              );
+        const verified = retry ? yield* reconcile : undefined;
+        if (verified?.message !== undefined) {
+          return verified.message;
+        }
+        const cached = (yield* Ref.get(known)).get(key);
         const thread =
-          cached?.thread ?? (yield* threadFor(writer, fileId, itemId));
-        const sent = yield* writer.run((chat) =>
-          chat.commentOnTask === undefined
-            ? Effect.fail(UNSUPPORTED)
-            : chat.commentOnTask(thread, content)
-        );
-        yield* remember(
-          keyOf(writer, fileId, itemId),
-          appended(thread, sent.changes)
-        );
-        const [message] = commentMessages(conversationId, sent.changes);
-        return message ?? (yield* UNSUPPORTED);
+          cached?.thread ??
+          (verified === undefined
+            ? yield* threadFor(writer, fileId, itemId)
+            : {
+                ...(verified.target ??
+                  (yield* writer
+                    .run((chat) =>
+                      chat.taskCommentTarget === undefined
+                        ? Effect.fail(STILL_UNKNOWN)
+                        : chat.taskCommentTarget(fileId, itemId)
+                    )
+                    .pipe(Effect.orElseFail(() => STILL_UNKNOWN)))),
+                changes: [],
+                nextCursor: null,
+              });
+        const sent = yield* writer
+          .run((chat) =>
+            chat.commentOnTask === undefined
+              ? Effect.fail(UNSUPPORTED)
+              : chat.commentOnTask(thread, content, clientMessageId)
+          )
+          .pipe(
+            Effect.tap((saved) =>
+              cached === undefined && verified !== undefined
+                ? Effect.void
+                : remember(key, appended(thread, saved.changes))
+            ),
+            Effect.flatMap((saved) =>
+              Effect.fromNullable(
+                commentMessages(conversationId, saved.changes)[0]
+              ).pipe(Effect.orElseFail(() => UNSUPPORTED))
+            ),
+            Effect.catchTag("Rejected", (error) =>
+              error.outcome !== "unknown" || retry
+                ? Effect.fail(error)
+                : reconcile.pipe(
+                    Effect.flatMap(({ message }) =>
+                      message === undefined
+                        ? Effect.fail(error)
+                        : Effect.succeed(message)
+                    ),
+                    Effect.orElseFail(() => error)
+                  )
+            )
+          );
+        return sent;
       }).pipe(
         Effect.withSpan("TaskComments.comment"),
         Effect.annotateLogs({ conversationId, fileId, itemId })

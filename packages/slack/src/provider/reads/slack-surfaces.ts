@@ -231,10 +231,19 @@ export const makeSurfaces = ({
           },
           Empty
         );
-        const updated = yield* findItem(fileId, itemId);
+        const updated = yield* findItem(fileId, itemId).pipe(
+          Effect.mapError(
+            () =>
+              new Rejected({
+                reason: "Slack updated the item but it could not be read back",
+                outcome: "delivered",
+              })
+          )
+        );
         if (Option.isNone(updated)) {
           return yield* new Rejected({
             reason: "This item is no longer in the list",
+            outcome: "delivered",
           });
         }
         return toTask(columns, updated.value);

@@ -47,6 +47,25 @@ const titles = (page: Page) =>
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 test.describe("todo sheet v2", () => {
+  test("the merge switch saves before GitHub or a branch is linked", async ({
+    page,
+  }) => {
+    await open(page, "merge-rule", 3);
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
+    await expect(rule).not.toBeChecked();
+    await expect(rule).toBeEnabled();
+    await rule.focus();
+    await page.keyboard.press("Space");
+    await expect(rule).toHaveAttribute("aria-busy", "false");
+    await expect(rule).toBeChecked();
+    await expect(pane.getByText("Waiting for a linked branch.")).toBeVisible();
+    await expect(page.locator(`${ROW}[data-done]`)).toHaveCount(0);
+    await page.keyboard.press("Space");
+    await expect(rule).toHaveAttribute("aria-busy", "false");
+    await expect(rule).not.toBeChecked();
+  });
+
   test("rows follow Slack position while the API returns them reversed", async ({
     page,
   }) => {

@@ -14,13 +14,18 @@ const request = {
   itemId: "Rec1",
 } satisfies SlackRequestInput;
 
-const setup = (options: { readonly signedOut?: boolean } = {}) => {
+const setup = (
+  options: {
+    readonly signedOut?: boolean;
+    readonly replies?: readonly string[];
+  } = {}
+) => {
   const slack = makeFakeSlack({
     channels: [
       {
         id: "C0LIST",
         messages: [],
-        threads: { "F0LIST-Rec1": [ts(2), ts(3)] },
+        threads: { "F0LIST-Rec1": options.replies ?? [ts(2), ts(3)] },
       },
     ],
     signedOut: options.signedOut ?? false,
@@ -43,7 +48,10 @@ describe("SlackListComments", () => {
   test("reads the record's thread from the list's comment channel through the session", async () => {
     const { asked, read } = setup();
     const outcome = await read(request);
-    expect(outcome).toMatchObject({ _tag: "Done", value: { more: false } });
+    expect(outcome).toMatchObject({
+      _tag: "Done",
+      value: { hasMore: false, nextCursor: null },
+    });
     expect(
       outcome._tag === "Done"
         ? (outcome.value as { messages: unknown[] }).messages.length
@@ -59,6 +67,36 @@ describe("SlackListComments", () => {
       reason: "no Slack session",
     });
     expect(asked()).toEqual([]);
+  });
+
+  test("starts with the newest records and uses the oldest visible reply as the next boundary", async () => {
+    const replies = Array.from({ length: 202 }, (_, i) => ts(i + 2));
+    const { read } = setup({ replies });
+    const newest = await read(request);
+    expect(newest).toMatchObject({
+      _tag: "Done",
+      value: {
+        hasMore: true,
+        nextCursor: ts(5),
+        messages: [
+          expect.objectContaining({ ts: "F0LIST-Rec1" }),
+          ...replies.slice(3).map((id) => expect.objectContaining({ ts: id })),
+        ],
+      },
+    });
+    expect(await read({ ...request, cursor: ts(5) })).toMatchObject({
+      _tag: "Done",
+      value: {
+        hasMore: false,
+        nextCursor: null,
+        messages: [
+          expect.objectContaining({ ts: "F0LIST-Rec1" }),
+          ...replies
+            .slice(0, 3)
+            .map((id) => expect.objectContaining({ ts: id })),
+        ],
+      },
+    });
   });
 
   test("a workspace this device isn't connected to isn't read", async () => {

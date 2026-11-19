@@ -1,0 +1,1 @@
+ALTER TABLE "work_development" ADD COLUMN "poll_attempted_at" timestamp with time zone;

@@ -27,7 +27,7 @@ describe("list item comments", () => {
   });
 
   test("keep the replies and drop Slack's hidden root message", () => {
-    const thread = taskThreadOf(CHANNEL, changesOf(real), false);
+    const thread = taskThreadOf(CHANNEL, changesOf(real), null);
     expect(thread?.rootId as string | undefined).toBe("1793618254.939639");
     expect(
       thread?.changes.flatMap((change) =>
@@ -39,7 +39,7 @@ describe("list item comments", () => {
   test("refuse a thread whose root isn't a list item comment root", () => {
     const [, reply] = real.messages;
     expect(
-      taskThreadOf(CHANNEL, changesOf({ ...real, messages: [reply] }), false)
+      taskThreadOf(CHANNEL, changesOf({ ...real, messages: [reply] }), null)
     ).toBeNull();
   });
 });

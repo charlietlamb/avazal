@@ -12,6 +12,7 @@ WEB_PORT="${E2E_WEB_PORT:-$(free_port)}"
 GMAIL_PORT="${E2E_GMAIL_PORT:-$(free_port)}"
 GMAIL_CONTROL_PORT="${E2E_GMAIL_CONTROL_PORT:-$(free_port)}"
 SLACK_PORT="${E2E_SLACK_PORT:-}"
+GITHUB_PORT="${E2E_GITHUB_PORT:-}"
 SLACK_CONTROL_PORT="${E2E_SLACK_CONTROL_PORT:-$((${SLACK_PORT:-0} + 1))}"
 WORK="$(mktemp -d)"
 PIDS=()
@@ -19,7 +20,7 @@ PIDS=()
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    tail_logs "$WORK" 40 migrate seed-chat gmail slack server web
+    tail_logs "$WORK" 40 migrate seed-chat gmail slack github server web
   fi
   stop_pids ${PIDS[@]+"${PIDS[@]}"}
   if [ -n "${LOCALSTACK_URL:-}" ]; then
@@ -46,7 +47,7 @@ offline() {
 }
 
 ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" \
-  ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"}
+  ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"} ${GITHUB_PORT:+"$GITHUB_PORT"}
 
 cd "$ROOT"
 services_up
@@ -107,6 +108,7 @@ wait_for "gmail fake" "curl -sf -m 10 $E2E_GMAIL_CONTROL_URL/healthz >/dev/null"
 
 if [ -n "$SLACK_PORT" ]; then
   export SLACK_SIGNING_SECRET=e2e-slack-signing-secret
+  export SLACK_APP_LISTED=true
   export SLACK_EVENTS_URL="http://127.0.0.1:$SERVER_PORT/webhooks/slack/events"
   offline bun run apps/server/scripts/e2e/stack-slack-fake.ts "$SLACK_PORT" "$SLACK_CONTROL_PORT" >"$WORK/slack.log" 2>&1 &
   PIDS+=($!)
@@ -116,6 +118,21 @@ if [ -n "$SLACK_PORT" ]; then
   export SLACK_AUTHORIZATION_URL="$SLACK_URL/oauth/v2/authorize"
   export E2E_SLACK_CONTROL_URL="http://127.0.0.1:$SLACK_CONTROL_PORT"
   wait_for "slack fake" "curl -sf -m 10 $E2E_SLACK_CONTROL_URL/healthz >/dev/null" 30
+fi
+
+if [ -n "$GITHUB_PORT" ]; then
+  export GITHUB_API_ORIGIN="http://127.0.0.1:$GITHUB_PORT"
+  export E2E_GITHUB_CONTROL_URL="$GITHUB_API_ORIGIN"
+  export E2E_GITHUB_WEBHOOK_URL="http://127.0.0.1:$SERVER_PORT/webhooks/github/events"
+  export GITHUB_APP_ID=99 GITHUB_APP_SLUG=e2e-app
+  export GITHUB_WEBHOOK_SECRET=e2e-github-webhook-secret
+  GITHUB_APP_PRIVATE_KEY="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>"$WORK/github-key.log")"
+  export GITHUB_APP_PRIVATE_KEY
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -qc "INSERT INTO github_installation (id, organization_id, github_owner_id, repository_ids, bound_at) SELECT '42', id, '1', '[\"77\"]'::jsonb, now() FROM organization WHERE slug = 'avazal-test' ON CONFLICT (id) DO NOTHING;"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -qc "UPDATE organization SET automatic_work_completion = true WHERE slug = 'avazal-test';"
+  offline bun run --cwd apps/server e2e:stack-github "$GITHUB_PORT" >"$WORK/github.log" 2>&1 &
+  PIDS+=($!)
+  wait_for "github fake" "curl -sf -m 10 $E2E_GITHUB_CONTROL_URL/healthz >/dev/null" 30
 fi
 
 offline bun run apps/server/src/server.ts >"$WORK/server.log" 2>&1 &

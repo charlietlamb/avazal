@@ -43,6 +43,9 @@ export const messageFields = (
   const edited = message.edited;
   return {
     id,
+    ...(message.client_msg_id === undefined
+      ? {}
+      : { clientMessageId: message.client_msg_id }),
     sentAt: tsToDate(id),
     author,
     kind:

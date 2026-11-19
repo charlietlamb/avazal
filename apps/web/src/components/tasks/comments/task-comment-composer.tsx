@@ -1,25 +1,67 @@
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import type { TaskCommentAttempt } from "@avazal/schema/tasks/comments";
+import { useRef, useState } from "react";
 import { useComposerEngine } from "@/chat/composer/editor/use-composer-engine";
 import { Composer } from "@/components/chat/composer/frame/composer";
 import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
 import { useTasks } from "@/components/tasks/tasks-context";
+import type { TaskCommentOutcome } from "@/tasks/api/task-comment-mutations";
 
 const PLACEHOLDER = "Add a comment…";
 
 export function TaskCommentComposer({
   onPost,
 }: {
-  readonly onPost: (content: RichText) => void;
+  readonly onPost: (
+    content: RichText,
+    attempt: TaskCommentAttempt
+  ) => Promise<TaskCommentOutcome>;
 }) {
   const { conversation } = useTasks();
+  const revision = useRef(0);
+  const attempted = useRef<{
+    draft: Omit<TaskCommentAttempt, "retry">;
+    outcome: Exclude<TaskCommentOutcome, "sent">;
+    revision: number;
+  } | null>(null);
+  const [posting, setPosting] = useState(false);
   const composer = useComposerEngine({
     attach: false,
     conversation,
     label: PLACEHOLDER,
     mode: { kind: "new" },
-    onSubmit: (submission) => {
-      onPost(submission.content);
-      return "sent";
+    onChange: () => {
+      revision.current += 1;
+    },
+    onSubmit: (submission): "held" => {
+      if (!posting) {
+        const sentRevision = revision.current;
+        const prior =
+          attempted.current?.revision === sentRevision
+            ? attempted.current
+            : null;
+        const draft = prior?.draft ?? {
+          clientMessageId: crypto.randomUUID(),
+          firstAttemptAt: new Date(),
+        };
+        setPosting(true);
+        onPost(submission.content, {
+          ...draft,
+          retry: prior?.outcome === "unknown",
+        })
+          .then((outcome) => {
+            if (outcome !== "sent") {
+              attempted.current = { draft, outcome, revision: sentRevision };
+              return;
+            }
+            attempted.current = null;
+            if (revision.current === sentRevision) {
+              composer.reset();
+            }
+          })
+          .finally(() => setPosting(false));
+      }
+      return "held";
     },
     placeholder: PLACEHOLDER,
     seed: null,
@@ -28,14 +70,17 @@ export function TaskCommentComposer({
     <ComposerProvider
       actions={composer.actions}
       meta={composer.meta}
-      state={composer.state}
+      state={posting ? { ...composer.state, ready: false } : composer.state}
     >
-      <Composer.Frame>
+      <Composer.Frame
+        className="shrink-0 bg-panel px-3 pt-2 pb-4"
+        data-design="todo-composer"
+      >
         <Composer.Suggestions />
         <Composer.Card>
-          <Composer.Body>
-            <Composer.Input />
-            <Composer.Toolbar>
+          <Composer.Body className="min-h-18 gap-1.5 px-2.5 py-2">
+            <Composer.Input className="-mx-2 text-label leading-5" />
+            <Composer.Toolbar className="gap-2 pl-0">
               <Composer.Emoji />
               <Composer.Spacer />
               <Composer.Submit />

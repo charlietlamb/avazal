@@ -6,6 +6,7 @@ import { useCanvasLive } from "@/documents/canvas/live/use-canvas-live";
 import { DocumentConflict } from "@/documents/document/document-conflict";
 import type { DocumentMode } from "@/documents/document/document-editors";
 import { DocumentHeader } from "@/documents/document/document-header";
+import { DocumentRelatedTodos } from "@/documents/document/document-related-todos";
 import { DocumentSaveIndicator } from "@/documents/document/document-save-indicator";
 import { useDocumentForm } from "@/documents/document/use-document-form";
 import { FileDocumentView } from "@/documents/files/file-document-view";
@@ -74,6 +75,7 @@ export function NativeDocument({
           saved={live.saved}
         />
       </DocumentHeader>
+      <DocumentRelatedTodos id={document.node.id} />
       {state.save.isError || (state.incoming && state.dirty) ? (
         <div
           className="mx-5 flex items-center gap-3 rounded-control bg-chip px-3 py-2 text-xs"
