@@ -1,3 +1,4 @@
+import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import { expect, type Page, test } from "@playwright/test";
@@ -36,6 +37,9 @@ type ListCells = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
 const ROW = '[data-design="todo-row"]';
 const TITLES = `${ROW} [data-design="todo-title"] button[data-cell]`;
+const DEVELOPMENT_API =
+  /\/v1\/work\/items\/[^/]+\/development(?:\/pull|\?.*)?$/u;
+const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
 const COMPLETED_1 = /Completed\s*1/;
@@ -45,6 +49,9 @@ const MESSAGE_PARAM = /message=/;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
+const SLACK_COMMENT_LINK_OUT = /Comments are in Slack|Open in Slack/;
+const SHEET_COMMENT = /^Sheet comment \d+$/;
+const GITHUB_CONTROL = process.env.E2E_GITHUB_CONTROL_URL;
 
 let workspaceId = "";
 let generalId = "";
@@ -76,6 +83,10 @@ const seedList = (posted: Posted) =>
           Col3: { date: ["2026-11-20"] },
           Col4: { message: [{ value: permalink(posted) }] },
         },
+        comments: Array.from({ length: 16 }, (_, index) => ({
+          user: SLACK.bob,
+          text: `Sheet comment ${index + 1}`,
+        })),
       },
       {
         fields: {
@@ -161,6 +172,530 @@ test.afterAll(async ({ browser }) => {
   if (SLACK_CONTROL !== undefined) {
     await disconnectSlack(browser);
   }
+});
+
+test("links a library document to a Slack todo and shows an authorized backlink", async ({
+  page,
+}) => {
+  const name = "Parity run preparation";
+  const created = await page.request.post("/v1/documents", {
+    data: { kind: "file", name, parentId: null, markdown: "Preparation notes" },
+  });
+  expect(created.ok()).toBe(true);
+  const document: { readonly id: string } = await created.json();
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const documents = pane.getByRole("region", { name: "Documents" });
+  await documents.getByRole("button", { name: "Link document" }).click();
+  await page
+    .getByRole("combobox", { name: "Search documents or paste a link" })
+    .fill(name);
+  await page.getByRole("option", { name }).click();
+  const linked = documents.getByRole("link", { name });
+  await expect(linked).toBeVisible();
+  await linked.click();
+  await expect(page).toHaveURL(new RegExp(`document=${document.id}`));
+  await expect(
+    page
+      .getByRole("region", { name: "Related todos" })
+      .getByRole("link", { name: "Book the parity run" })
+  ).toBeVisible();
+  await page.goBack();
+  await expect(linked).toBeVisible();
+  await documents
+    .getByRole("button", { name: `Remove link to ${name}` })
+    .click();
+  await expect(linked).toHaveCount(0);
+  expect((await page.request.get(`/v1/documents/${document.id}`)).ok()).toBe(
+    true
+  );
+});
+
+test("a document backlink uses another authorized channel for the same Slack list", async ({
+  page,
+}) => {
+  await slackControl("/join", { channel: SLACK.random, user: SLACK.alice });
+  await slackControl("/share", {
+    channel: SLACK.general,
+    user: SLACK.bob,
+    fileId: list.id,
+  });
+  await slackControl("/share", {
+    channel: SLACK.random,
+    user: SLACK.bob,
+    fileId: list.id,
+  });
+  let originalId = "";
+  await expect(async () => {
+    const response = await page.request.get(
+      `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
+    );
+    expect(response.ok()).toBe(true);
+    const sidebar: SidebarPage = await response.json();
+    originalId =
+      sidebar.rows.find(
+        (entry) => entry.conversation.externalId === SLACK.random
+      )?.conversation.id ?? "";
+    expect(originalId).not.toBe("");
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  const sourceUrl = `/v1/chat/conversations/${originalId}/lists/${list.id}`;
+  const source = await page.request.get(sourceUrl);
+  expect(source.ok()).toBe(true);
+  const data: {
+    readonly tasks: readonly { readonly work: { readonly id: string } }[];
+  } = await source.json();
+  const task = data.tasks[0];
+  expect(task).toBeDefined();
+  if (!task) {
+    return;
+  }
+  const created = await page.request.post("/v1/documents", {
+    data: { kind: "file", name: "Shared list notes", parentId: null },
+  });
+  expect(created.ok()).toBe(true);
+  const document: { readonly id: string } = await created.json();
+  const linked = await page.request.post(
+    `/v1/work/items/${task.work.id}/documents`,
+    {
+      data: { conversationId: originalId, documentId: document.id },
+    }
+  );
+  expect(linked.ok()).toBe(true);
+  const left = await page.request.post(
+    `/v1/chat/conversations/${originalId}/leave`
+  );
+  expect(left.ok()).toBe(true);
+  await expect(async () => {
+    expect((await page.request.get(sourceUrl)).ok()).toBe(false);
+    const backlinks = await page.request.get(
+      `/v1/documents/${document.id}/work-items`
+    );
+    expect(backlinks.ok()).toBe(true);
+    expect(await backlinks.json()).toMatchObject([
+      { id: task.work.id, conversationId: generalId, listId: list.id },
+    ]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+});
+
+test("the merge preference survives reloading a Slack todo without changing its completion", async ({
+  page,
+}) => {
+  await openList(page);
+  const detailResponse = page.waitForResponse(WORK_DETAIL_API);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
+  const detail = await detailResponse;
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  expect(detail.status()).toBe(200);
+  expect(await detail.json()).toMatchObject({
+    task: { id: list.itemIds[1] },
+    source: { ref: { conversationId: generalId, fileId: list.id } },
+    automation: { enabled: false },
+    completion: { completed: false },
+    development: null,
+    documents: [],
+  });
+  await expect(rule).not.toBeChecked();
+  if (screenshots) {
+    await expect(pane.getByText(BOOKED)).toBeVisible();
+    await pane.screenshot({ path: `${screenshots}/avazal-merge-rule-off.png` });
+  }
+  await rule.click();
+  await expect(rule).toHaveAttribute("aria-busy", "false");
+  await expect(rule).toBeChecked();
+  await page.reload();
+  await expect(rule).toBeChecked({ timeout: SYNC_TIMEOUT_MS });
+  await expect(pane.getByText("Waiting for a linked branch.")).toBeVisible();
+  if (screenshots) {
+    await expect(pane.getByText(BOOKED)).toBeVisible();
+    await expect(
+      pane.getByRole("button", { name: "Complete todo now" })
+    ).toBeEnabled();
+    await pane.screenshot({
+      path: `${screenshots}/avazal-merge-rule-waiting.png`,
+    });
+  }
+  await expect(row(page, "Book the parity run")).not.toHaveAttribute(
+    "data-done"
+  );
+  await rule.click();
+  await expect(rule).toHaveAttribute("aria-busy", "false");
+  await expect(rule).not.toBeChecked();
+});
+
+test("completes a Slack todo and undoes it after read-back", async ({
+  page,
+}) => {
+  await openList(page);
+  const todo = row(page, "Ship the sheet");
+  await todo.locator('[data-design="todo-title"] button[data-cell]').click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const complete = pane.getByRole("button", { name: "Complete todo now" });
+  await expect(complete).toBeEnabled();
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  await slackControl("/latency", { apiMs: 350, fileMs: 0 });
+  try {
+    await complete.click();
+    await expect(pane.getByText("Completion pending")).toBeVisible();
+    await expect(
+      pane.getByText("Syncing completion with the todo list.")
+    ).toBeVisible();
+    if (screenshots) {
+      await pane.screenshot({
+        path: `${screenshots}/avazal-completion-pending.png`,
+      });
+    }
+    const undo = pane.getByRole("button", { name: "Undo" });
+    await expect(undo).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(pane.getByText("Completed", { exact: true })).toBeVisible();
+    expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(true);
+    if (screenshots) {
+      await pane.screenshot({
+        path: `${screenshots}/avazal-completion-completed.png`,
+      });
+    }
+    await undo.click();
+    await expect(pane.getByText("Reopening pending")).toBeVisible();
+    if (screenshots) {
+      await pane.screenshot({
+        path: `${screenshots}/avazal-completion-undo.png`,
+      });
+    }
+    await expect(complete).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+    expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
+  } finally {
+    await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+  }
+  await slackControl("/fail-next-update", {});
+  await complete.click();
+  await expect(
+    pane.getByText("Needs attention", { exact: true })
+  ).toBeVisible();
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-completion-needs-attention.png`,
+    });
+  }
+  expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
+  await pane.getByRole("button", { name: "Check access and retry" }).click();
+  await expect(pane.getByText("Completed", { exact: true })).toBeVisible();
+  await pane.getByRole("button", { name: "Undo" }).click();
+  await expect(complete).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+  expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
+});
+
+test("links verified development, explicitly chooses a PR, and shows the compact chip", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const url = "https://github.com/acme/app/tree/dev";
+  const pull = (number: number) => ({
+    id: String(number),
+    number,
+    url: `https://github.com/acme/app/pull/${number}`,
+    base: "main",
+    head: "dev",
+    headRepositoryId: "77",
+    headSha: "head",
+    state: "open",
+    mergedAt: null,
+    mergeSha: null,
+  });
+  interface Development {
+    branch: string;
+    branchesDeleted: boolean;
+    kind: string;
+    pulls: ReturnType<typeof pull>[];
+    repository: string;
+    selectedPullId: string | null;
+    url: string;
+    version: number;
+  }
+  let projection: Development | null = null;
+  let accessUnavailable = false;
+  let firstPullClosed = false;
+  await page.route("**/v1/work/connections/github", (route) =>
+    route.fulfill({ json: { configured: true, installations: 1 } })
+  );
+  await page.route(WORK_DETAIL_API, async (route) => {
+    const response = await route.fetch();
+    const item = await response.json();
+    const visible =
+      firstPullClosed && projection
+        ? { ...projection, pulls: [pull(8)] }
+        : projection;
+    await route.fulfill({
+      response,
+      json: {
+        ...item,
+        development:
+          accessUnavailable && visible
+            ? { kind: "unavailable", version: visible.version }
+            : visible,
+      },
+    });
+  });
+  await page.route(DEVELOPMENT_API, async (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      const body = request.postDataJSON();
+      if (projection && request.url().endsWith("/pull")) {
+        expect(body).toMatchObject({ expectedVersion: 1, pullId: "8" });
+        projection = {
+          ...projection,
+          version: 2,
+          selectedPullId: body.pullId,
+        };
+      } else {
+        expect(body).toMatchObject({ expectedVersion: null, url });
+        projection = {
+          kind: "branch",
+          url,
+          repository: "acme/app",
+          branch: "dev",
+          branchesDeleted: false,
+          pulls: [pull(7), pull(8)],
+          selectedPullId: null,
+          version: 1,
+        };
+      }
+    }
+    if (request.method() === "DELETE") {
+      projection = null;
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    await route.fulfill({ json: projection });
+  });
+  await page.route(
+    `**/v1/chat/conversations/${generalId}/lists/${list.id}`,
+    async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      if (projection?.selectedPullId) {
+        for (const task of data.tasks) {
+          if (task.id === list.itemIds[1] && task.work) {
+            task.work.development = {
+              kind: "pull",
+              label: `#${projection.selectedPullId}`,
+              state: "open",
+            };
+          }
+        }
+      }
+      await route.fulfill({ response, json: data });
+    }
+  );
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
+  await rule.click();
+  await expect(rule).toHaveAttribute("aria-busy", "false");
+  await pane.getByRole("button", { name: "Link branch or PR" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Link branch or pull request",
+  });
+  await dialog.getByRole("textbox", { name: "GitHub URL" }).fill(url);
+  await dialog.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(pane.getByText("Choose a pull request to watch.")).toBeVisible();
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-merge-rule-choose-pr.jpeg`,
+    });
+  }
+  await expect(
+    pane.getByRole("button", { name: "Watch #7 into main" })
+  ).toBeVisible();
+  firstPullClosed = true;
+  await expect(
+    pane.getByRole("button", { name: "Watch #7 into main" })
+  ).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await expect(
+    pane.getByRole("button", { name: "Watch #8 into main" })
+  ).toBeVisible();
+  await pane.getByRole("button", { name: "Watch #8 into main" }).click();
+  await expect(pane.getByText("When #8 merges into main.")).toBeVisible();
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-merge-rule-watching-pr.jpeg`,
+    });
+  }
+  await expect(
+    row(page, "Book the parity run").locator('[data-design="todo-development"]')
+  ).toContainText("#8");
+  accessUnavailable = true;
+  await expect(
+    pane.getByText("Watching paused. Check GitHub access.")
+  ).toBeVisible({ timeout: 20_000 });
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-merge-rule-access-paused.jpeg`,
+    });
+  }
+  await expect(
+    pane.getByRole("link", { name: "dev", exact: true })
+  ).toHaveCount(0);
+  accessUnavailable = false;
+  await expect(pane.getByText("When #8 merges into main.")).toBeVisible({
+    timeout: 20_000,
+  });
+  await pane.getByRole("button", { name: "Unlink" }).click();
+  await expect(pane.getByText("Waiting for a linked branch.")).toBeVisible();
+  await rule.click();
+  await expect(rule).not.toBeChecked();
+  await expect(rule).toHaveAttribute("aria-busy", "false");
+  await page.unrouteAll({ behavior: "wait" });
+});
+
+test("a signed GitHub merge completes the linked Slack todo and Undo reopens it", async ({
+  page,
+}) => {
+  test.skip(GITHUB_CONTROL === undefined, "needs the hermetic GitHub fake");
+  test.setTimeout(120_000);
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
+  await rule.click();
+  await expect(rule).toBeChecked();
+  await pane.getByRole("button", { name: "Link branch or PR" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Link branch or pull request",
+  });
+  await dialog
+    .getByRole("textbox", { name: "GitHub URL" })
+    .fill("https://github.com/acme/app/tree/dev");
+  await dialog.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(pane.getByText("Waiting for a pull request.")).toBeVisible();
+  expect((await page.request.post(`${GITHUB_CONTROL}/control/open`)).ok()).toBe(
+    true
+  );
+  await expect(pane.getByText("When #7 merges into main.")).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(
+    pane.getByRole("link", { name: "#7", exact: true })
+  ).toHaveAttribute("href", "https://github.com/acme/app/pull/7");
+  expect(
+    (await page.request.post(`${GITHUB_CONTROL}/control/merge`)).ok()
+  ).toBe(true);
+  const undo = pane.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(pane.getByText("Completed after #7 merged.")).toBeVisible();
+  await expect(pane.getByText("#7 merged into main.")).toBeVisible();
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-completion-merged-pr.png`,
+    });
+  }
+  const itemId = list.itemIds[1] ?? "";
+  expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(true);
+  await undo.click();
+  await expect(
+    pane.getByRole("button", { name: "Complete todo now" })
+  ).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+  expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(false);
+});
+
+test("the browser pane shows the source and pages and posts Slack comments", async ({
+  page,
+}) => {
+  const commentsUrl = "**/items/*/comments";
+  await page.route(commentsUrl, (route) => route.fulfill({ status: 503 }));
+  await openList(page);
+  await row(page, "Ship the sheet")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await expect(pane.getByText(PINNED_TEXT)).toBeVisible();
+  await expect(pane.getByText("Couldn’t refresh comments.")).toBeVisible();
+  await page.unroute(commentsUrl);
+  await pane.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(
+    pane.getByRole("region", { name: "Source messages" }).getByRole("button", {
+      name: "Go to message",
+    })
+  ).toContainText("# general");
+  await expect(
+    pane.getByText("Sheet comment 16", { exact: true })
+  ).toBeVisible();
+  await expect(pane.getByText("Sheet comment 1", { exact: true })).toHaveCount(
+    0
+  );
+  await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
+  await expect(pane.getByText("Earlier comments")).toBeVisible();
+  const more = pane.getByRole("button", { name: "Load older" });
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-todo-comments-source.png`,
+    });
+  }
+  await more.click();
+  await expect(
+    pane.getByText("Sheet comment 1", { exact: true })
+  ).toBeVisible();
+  await expect(more).toHaveCount(0);
+  await expect(pane.getByText(SHEET_COMMENT)).toHaveText(
+    Array.from({ length: 16 }, (_, index) => `Sheet comment ${index + 1}`)
+  );
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-todo-comments-page.png`,
+    });
+  }
+  const composer = pane.getByRole("textbox", { name: "Add a comment…" });
+  await expect(
+    pane.locator('[data-design="todo-pane-body"]').getByRole("textbox")
+  ).toHaveCount(0);
+  await page.route(commentsUrl, (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 429,
+          json: {
+            _tag: "RateLimited",
+            message: "Slack is rate limiting requests",
+            retryAfterSeconds: 1,
+          },
+        })
+      : route.fallback()
+  );
+  await composer.fill(REPLY);
+  await composer.press("Enter");
+  await expect(page.getByText("Comment not posted")).toBeVisible();
+  await expect(composer).toHaveText(REPLY);
+  await expect(
+    pane
+      .locator('[data-design="todo-comments"]')
+      .getByText(REPLY, { exact: true })
+  ).toHaveCount(0);
+  await page.unroute(commentsUrl);
+  const posted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith("/comments")
+  );
+  await page.keyboard.press("Enter");
+  const retry = await posted;
+  expect(retry.ok()).toBe(true);
+  expect(retry.request().postDataJSON()).toMatchObject({ retry: false });
+  await expect(composer).toHaveText("");
+  await expect(pane.getByText(REPLY)).toBeVisible();
 });
 
 test("rows follow Slack position and columns follow each view", async ({
@@ -378,6 +913,17 @@ test("in a browser a message Avazal never imported stays on the sheet and offers
   const sheet = await seedMessageList("Archive todo", archived);
   await recordShifts(page);
   await openList(page, sheet.id);
+  await row(page, "Revisit the kickoff")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await pane.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Go to message" }).click();
+  await expect(page.getByText("That message isn't available")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open in Slack" })).toHaveCount(
+    0
+  );
+  await pane.getByRole("button", { name: "Close", exact: true }).click();
   await expectNoShift(page, "Go to an unimported message", async () => {
     await syntheticClick(page.locator(PILL).first());
     await expect(page.getByText("That message isn't available")).toBeVisible();
@@ -507,6 +1053,219 @@ const plainOf = (content: unknown) =>
     ?.map((part) => part.slice(8, -1))
     .join("") ?? "";
 
+test("retrying a comment with a lost response reuses the Slack reply", async ({
+  page,
+}) => {
+  await openList(page);
+  await row(page, "Ship the sheet")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await expect(
+    pane.getByText("Sheet comment 16", { exact: true })
+  ).toBeVisible();
+  const [itemId = ""] = list.itemIds;
+  const channel = `C${list.id.slice(1)}`;
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  const raw = await slackApi(token, "conversations.replies", {
+    channel,
+    ts: `${list.id}-${itemId}`,
+  });
+  const root = Array.isArray(raw.messages) ? raw.messages[0]?.ts : undefined;
+  expect(typeof root).toBe("string");
+  const commentsUrl = "**/items/*/comments";
+  const submitted: {
+    clientMessageId: string;
+    firstAttemptAt: string;
+    retry: boolean;
+  }[] = [];
+  const slackRequests = () =>
+    slackControl<
+      readonly { method: string; params: Record<string, unknown> }[]
+    >("/requests");
+  const reply = "This reply reached Slack before the connection dropped";
+  await page.route(commentsUrl, async (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fallback();
+    }
+    const attempt = route
+      .request()
+      .postDataJSON() as (typeof submitted)[number];
+    const { clientMessageId, retry } = attempt;
+    submitted.push(attempt);
+    if (submitted.length !== 1) {
+      expect(retry).toBe(true);
+      return route.fallback();
+    }
+    expect(retry).toBe(false);
+    expect(
+      await slackApi(token, "chat.postMessage", {
+        channel,
+        thread_ts: String(root),
+        text: reply,
+        client_msg_id: clientMessageId,
+      })
+    ).toMatchObject({ ok: true, message: { client_msg_id: clientMessageId } });
+    return route.abort();
+  });
+  const composer = pane.getByRole("textbox", { name: "Add a comment…" });
+  await composer.fill(reply);
+  await composer.press("Enter");
+  await expect(page.getByText("Comment not confirmed")).toBeVisible();
+  await expect(composer).toHaveText(reply);
+  const beforeRetry = (await slackRequests()).length;
+  await composer.press("Enter");
+  await expect(composer).toHaveText("");
+  await expect(
+    pane
+      .locator('[data-design="todo-comments"]')
+      .getByText(reply, { exact: true })
+  ).toHaveCount(1);
+  const [first] = submitted;
+  if (first === undefined) {
+    throw new Error("Expected the first comment attempt");
+  }
+  expect(submitted).toEqual([first, { ...first, retry: true }]);
+  const calls = await slackRequests();
+  expect(
+    calls.filter(
+      (call) =>
+        call.method === "chat.postMessage" &&
+        call.params.client_msg_id === first.clientMessageId
+    )
+  ).toHaveLength(1);
+  expect(
+    calls
+      .slice(beforeRetry)
+      .filter((call) => call.method === "conversations.replies")
+  ).toEqual([
+    expect.objectContaining({
+      params: expect.objectContaining({
+        oldest: ((Date.parse(first.firstAttemptAt) - 5000) / 1000).toFixed(3),
+        limit: "15",
+      }),
+    }),
+  ]);
+
+  const beforeIncomplete = calls.length;
+  const response = await page.request.post(
+    `/v1/chat/conversations/${generalId}/lists/${list.id}/items/${itemId}/comments`,
+    {
+      data: {
+        content: { blocks: [] },
+        clientMessageId: crypto.randomUUID(),
+        firstAttemptAt: new Date(
+          Date.parse(first.firstAttemptAt) - 3_600_000
+        ).toISOString(),
+        retry: true,
+      },
+    }
+  );
+  expect(response.ok()).toBe(false);
+  expect(await response.json()).toMatchObject({
+    _tag: "ChatRejected",
+    outcome: "unknown",
+  });
+  expect(
+    (await slackRequests())
+      .slice(beforeIncomplete)
+      .filter(
+        (call) =>
+          call.method === "conversations.replies" ||
+          call.method === "chat.postMessage"
+      )
+      .map((call) => call.method)
+  ).toEqual(["conversations.replies"]);
+});
+
+test("an uncertain comment can post against a cold server cache", async ({
+  page,
+}) => {
+  const cold = await seedList(message);
+  const [itemId] = cold.itemIds;
+  const clientMessageId = crypto.randomUUID();
+  const attempt = new Date(Date.now() + 6000);
+  const res = await page.request.post(
+    `/v1/chat/conversations/${generalId}/lists/${cold.id}/items/${itemId}/comments`,
+    {
+      data: {
+        clientMessageId,
+        content: textSection("Cold resend"),
+        firstAttemptAt: attempt.toISOString(),
+        retry: true,
+      },
+    }
+  );
+  expect(res.ok(), await res.text()).toBe(true);
+  const calls =
+    await slackControl<
+      readonly { method: string; params: Record<string, unknown> }[]
+    >("/requests");
+  const listCalls = calls.filter(
+    (call) => call.params.channel === `C${cold.id.slice(1)}`
+  );
+  expect(
+    listCalls.filter((call) => call.method === "conversations.replies")
+  ).toEqual([
+    expect.objectContaining({
+      params: expect.objectContaining({
+        ts: `${cold.id}-${itemId}`,
+        oldest: ((attempt.getTime() - 5000) / 1000).toFixed(3),
+      }),
+    }),
+  ]);
+  expect(
+    listCalls.filter(
+      (call) =>
+        call.method === "chat.postMessage" &&
+        call.params.client_msg_id === clientMessageId
+    )
+  ).toHaveLength(1);
+  expect(
+    listCalls.filter((call) => call.method === "conversations.history")
+  ).toHaveLength(1);
+});
+
+test("a legacy desktop comment page does not replace the browser's paginated page", async ({
+  page,
+}) => {
+  await openList(page);
+  const [itemId = ""] = list.itemIds;
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  const raw = await slackApi(token, "conversations.replies", {
+    channel: `C${list.id.slice(1)}`,
+    ts: `${list.id}-${itemId}`,
+  });
+  if (!Array.isArray(raw.messages)) {
+    throw new Error("Expected Slack's raw comment thread");
+  }
+  const commentsUrl = `/v1/chat/conversations/${generalId}/lists/${list.id}/items/${itemId}/comments`;
+  const legacy = await page.request.post(`${commentsUrl}/thread`, {
+    data: { messages: raw.messages.slice(0, 3), more: true },
+  });
+  expect(legacy.ok()).toBe(true);
+  expect(await legacy.json()).toMatchObject({
+    messages: [expect.anything(), expect.anything()],
+    more: true,
+    nextCursor: null,
+  });
+
+  await row(page, "Ship the sheet")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await expect(
+    pane.getByText("Sheet comment 16", { exact: true })
+  ).toBeVisible();
+  await expect(pane.getByText("Sheet comment 1", { exact: true })).toHaveCount(
+    0
+  );
+  await pane.getByRole("button", { name: "Load older" }).click();
+  await expect(
+    pane.getByText("Sheet comment 1", { exact: true })
+  ).toBeVisible();
+});
+
 const succeeded = (value: unknown) => ({ _tag: "Success", value });
 const refused = (reason: string) => ({
   _tag: "Failure",
@@ -552,7 +1311,11 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
           ts: `${fileId}-${String(input.itemId)}`,
         });
         return read.ok === true
-          ? succeeded({ messages: read.messages, more: false })
+          ? succeeded({
+              messages: read.messages,
+              hasMore: false,
+              nextCursor: null,
+            })
           : refused(String(read.error));
       }
       const posted = await slackApi(token, "chat.postMessage", {
@@ -568,6 +1331,7 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
     }
   );
   await page.addInitScript(() => {
+    sessionStorage.setItem("avazal:launched", "1");
     const scope = window as unknown as Record<string, unknown>;
     const call = scope.e2eDesktopCall as (
       channel: string,

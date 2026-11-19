@@ -180,6 +180,7 @@ export const MemberFields = Schema.Struct({
   externalId: ExternalId,
   orgExternalId: Schema.NullOr(ExternalId),
   kind: MemberKind,
+  appId: Schema.optional(ExternalId),
   name: Schema.String,
   displayName: Schema.NullOr(Schema.String),
   title: Schema.NullOr(Schema.String),

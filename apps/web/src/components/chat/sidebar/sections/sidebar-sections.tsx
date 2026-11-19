@@ -7,10 +7,12 @@ import { SidebarSection } from "@/components/chat/sidebar/sections/sidebar-secti
 export function SidebarSections({
   activeId,
   groups,
+  newestId,
   syncOf,
 }: {
   readonly activeId: string | null;
   readonly groups: readonly SidebarGroup[];
+  readonly newestId: string | null;
   readonly syncOf: (row: SidebarRow) => RowSync;
 }) {
   return (
@@ -23,6 +25,7 @@ export function SidebarSections({
           activeId={activeId}
           group={group}
           key={group.section.id}
+          newestId={newestId}
           syncOf={syncOf}
         />
       ))}

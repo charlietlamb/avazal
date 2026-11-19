@@ -85,21 +85,22 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
   },
 };
 
-const labelsAfter = (
+export const relabel = (
   labels: readonly string[],
-  action: ThreadAction
-): readonly string[] => {
-  const { add, remove } = ACTION_EFFECTS[action];
-  const kept = labels.filter(
-    (label) => !(remove.includes(label) || add.includes(label))
-  );
-  return [...kept, ...add];
-};
+  add: readonly string[],
+  remove: readonly string[]
+): readonly string[] => [
+  ...labels.filter((label) => !(remove.includes(label) || add.includes(label))),
+  ...add,
+];
 
-export const withPendingActions = (
-  header: ProviderMessage,
+const labelsAfter = (labels: readonly string[], action: ThreadAction) =>
+  relabel(labels, ACTION_EFFECTS[action].add, ACTION_EFFECTS[action].remove);
+
+export const withPendingActions = <H extends Pick<ProviderMessage, "labelIds">>(
+  header: H,
   actions: readonly ThreadAction[]
-): ProviderMessage => {
+): H => {
   if (actions.length === 0) {
     return header;
   }

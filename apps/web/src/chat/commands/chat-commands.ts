@@ -18,7 +18,7 @@ const CHAT_COMMANDS = {
     group: "Navigate",
   },
   "chat.activity": {
-    label: "Activity",
+    label: "Notifications",
     group: "Navigate",
     view: { kind: "activity", tab: "unread" },
   },

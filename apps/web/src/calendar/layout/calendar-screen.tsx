@@ -28,7 +28,6 @@ import { calendarMenuItems } from "@/calendar/layout/calendar-menu-items";
 import { settlingPollMs } from "@/calendar/settling-poll";
 import { CalendarSidebarPanel } from "@/calendar/sidebar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/sidebar/connect-calendar";
-import { CONNECTABLE } from "@/chat/connect/provider-display";
 import { MailHomeContext } from "@/components/mail/shell/mail-link";
 import { MailTabBar } from "@/components/mail/shell/mail-tab-bar";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
@@ -37,7 +36,6 @@ import { SettingsCommands } from "@/components/settings/layout/settings-commands
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
-import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
 import { railCount } from "@/components/shell/rail/rail-spaces";
@@ -45,7 +43,7 @@ import { SidebarBrandControls } from "@/components/shell/sidebar-brand-controls"
 import { startAddAccount } from "@/errors/show-error-toast";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useDesktopAttention } from "@/lib/desktop/use-desktop-attention";
-import { inboxNeedsReply } from "@/mail/inbox/inbox-needs-reply";
+import { inboxUnread } from "@/mail/inbox/inbox-unread";
 import { schedulingPreferencesQuery } from "@/settings/api/settings-queries";
 import { useCalendarGrant } from "@/settings/mailboxes/use-calendar-grant";
 import { useEnsureTab } from "@/tabs/navigation/use-ensure-tab";
@@ -105,10 +103,7 @@ export function CalendarScreen({
   return (
     <MailHomeContext value="/">
       <MailUiProvider>
-        <AppSidebarProvider
-          className="h-svh min-h-0 bg-background text-xs"
-          style={APP_SIDEBAR_STYLE}
-        >
+        <AppSidebarProvider>
           <SettingsCommands
             commands={calendarMenuItems({
               date,
@@ -131,10 +126,9 @@ export function CalendarScreen({
                       onClick={startAddAccount}
                     />
                   }
-                  provider={CONNECTABLE}
                   unread={{
                     chat: chatUnread,
-                    mail: railCount(inboxNeedsReply(page)),
+                    mail: railCount(inboxUnread(page)),
                   }}
                 />
                 <CalendarSidebarPanel

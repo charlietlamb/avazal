@@ -4,10 +4,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { groupRuns } from "@/agents/run-sections";
 import { AgentsNav } from "@/components/agents/sidebar/agents-nav";
-import {
-  CollapsedRunSection,
-  RunSection,
-} from "@/components/agents/sidebar/run-section";
+import { RunSection } from "@/components/agents/sidebar/run-section";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 
 export function AgentsSidebar({
@@ -52,23 +49,14 @@ export function AgentsSidebar({
         </form.Field>
         <AgentsNav canStart={canStart} onNewRun={onNewRun} toFix={toFix} />
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
-          {sections.map((section) =>
-            section.id === "archived" ? (
-              <CollapsedRunSection
-                key={section.id}
-                onSelect={onSelect}
-                section={section}
-                selectedId={selectedId}
-              />
-            ) : (
-              <RunSection
-                key={section.id}
-                onSelect={onSelect}
-                section={section}
-                selectedId={selectedId}
-              />
-            )
-          )}
+          {sections.map((section) => (
+            <RunSection
+              key={section.id}
+              onSelect={onSelect}
+              section={section}
+              selectedId={selectedId}
+            />
+          ))}
           {sections.length === 0 ? (
             <p className="px-2.5 py-4 text-ink-muted text-label">
               {query === "" ? "Runs will appear here." : "No matching runs."}

@@ -25,3 +25,27 @@ export const Target = Schema.Struct({
   label: Schema.String,
 });
 export type Target = typeof Target.Type;
+
+export const CaptainStatus = Schema.Literal(
+  "working",
+  "waiting",
+  "idle",
+  "failed"
+);
+export type CaptainStatus = typeof CaptainStatus.Type;
+
+export const CaptainAvatar = Schema.Struct({
+  background: Schema.NullOr(Schema.String),
+  emoji: Schema.NullOr(Schema.String),
+  picture: Schema.NullOr(Schema.String),
+});
+export type CaptainAvatar = typeof CaptainAvatar.Type;
+
+export const Captain = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  avatar: CaptainAvatar,
+  crew: Schema.Int,
+  status: CaptainStatus,
+});
+export type Captain = typeof Captain.Type;

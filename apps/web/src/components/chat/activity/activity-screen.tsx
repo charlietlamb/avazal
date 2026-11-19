@@ -1,4 +1,7 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import {
+  NO_SIDEBAR_THREADS,
+  type SidebarRow,
+} from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { BellIcon, ChecksIcon } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -11,11 +14,11 @@ import {
   openConversationId,
   shownRows,
   tabCount,
-  threadedConversations,
 } from "@/chat/activity/activity-groups";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
-import { withNewReplies } from "@/chat/messages/thread-rows";
+import { placeHeld } from "@/chat/sidebar/held-place";
+import { useHeldRow } from "@/chat/sidebar/use-held-row";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { ActivityGroup } from "@/components/chat/activity/list/activity-group";
@@ -63,12 +66,16 @@ export function ActivityScreen({
 }) {
   const { members } = useChatDirectory();
   const [folded, setFolded] = useState(FOLDED_BY_DEFAULT);
-  const scope = { members, threaded: threadedConversations(data.threads.data) };
+  const threaded = data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS;
+  const scope = { members, threaded: new Set(threaded.conversations) };
   const threads = !isConversationTab(tab);
   const openId = threads
     ? null
     : openConversationId(tab, requested, rows, scope);
-  const groups = threads ? [] : activityGroups(tab, rows, scope);
+  const held = useHeldRow(rows, openId);
+  const groups = threads
+    ? []
+    : placeHeld(rows, held, (placed) => activityGroups(tab, placed, scope));
   const actions = useActivityKeys({
     open: openId,
     pinned: requested !== undefined,
@@ -77,11 +84,11 @@ export function ActivityScreen({
   });
   const open = rows.find((row) => row.conversation.id === openId) ?? null;
   const loading = data.sidebar.loading && rows.length === 0;
-  /* Paper MP8: in a split pane Activity is its list; rows open inside the pane. */
+  /* Paper MP8: in a split pane Notifications is its list; rows open inside the pane. */
   const inPane = usePaneId() !== null;
   const list = (
     <nav
-      aria-label="Activity conversations"
+      aria-label="Notifications conversations"
       className="flex min-w-0 flex-1 flex-col overflow-y-auto pt-2.5 pr-2 pb-4 pl-4 [scrollbar-gutter:stable]"
     >
       {groups.map((group) => (
@@ -150,17 +157,14 @@ export function ActivityScreen({
                 />
               )
             }
-            countOf={(shown) => {
-              if (isConversationTab(shown)) {
-                return tabCount(shown, rows, scope);
-              }
-              return data.threads.data === null
-                ? null
-                : withNewReplies(data.threads.data);
-            }}
+            countOf={(shown) =>
+              isConversationTab(shown)
+                ? tabCount(shown, rows, scope)
+                : threaded.withReplies
+            }
           />
         }
-        title="Activity"
+        title="Notifications"
       />
       {body}
     </HomeScreen>

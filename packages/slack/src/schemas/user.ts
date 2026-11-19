@@ -18,6 +18,7 @@ const SlackProfile = Schema.Struct({
   status_expiration: Schema.optional(Schema.Number),
   pronouns: Schema.optional(Schema.String),
   team: Schema.optional(Schema.String),
+  api_app_id: Schema.optional(Schema.String),
   fields: Schema.optional(
     Schema.NullOr(
       Schema.Record({

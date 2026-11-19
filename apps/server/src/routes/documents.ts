@@ -5,6 +5,7 @@ import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { DocumentSourceIdentity } from "../adapters/document-source-identity";
+import { withChannelNames } from "../refs/with-channel-names";
 
 const asMember =
   (name: string) =>
@@ -60,7 +61,10 @@ export const DocumentsApiLive = HttpApiBuilder.group(
         )
         .handle("list", () =>
           asMember("list")((member) =>
-            Effect.map(documents.list(member), (nodes) => ({ nodes }))
+            documents.list(member).pipe(
+              Effect.flatMap(withChannelNames(member)),
+              Effect.map((nodes) => ({ nodes }))
+            )
           )
         )
         .handle("read", ({ path }) =>

@@ -1,0 +1,39 @@
+---
+name: update
+description: Publish main as a new Avazal desktop release to S3 and CloudFront so every user's app updates and downloads.avazal.com serves it. Use for /update, "ship an update", "push an update to users", "release the desktop app", "publish main".
+---
+
+# Publish an update
+
+Builds `origin/main`, signs it and uploads it to `s3://avazal-downloads/mac/` behind CloudFront (`downloads.avazal.com`). Installed apps check the feed on launch and every four hours, download in the background and install on quit. New users download the latest from `https://downloads.avazal.com/mac/Avazal-arm64.dmg` (Apple Silicon) or `Avazal-x64.dmg` (Intel).
+
+This is not `/update-local`, which rebuilds Charlie's own installed app and deploys the server.
+
+## Ship
+
+From the main checkout on Charlie's Mac:
+
+```bash
+cd ~/Documents/avazal/core
+bun desktop:ship
+```
+
+It builds in `~/Library/Caches/Avazal/ship/checkout`, a detached worktree at `origin/main`, so uncommitted edits in the main checkout are never shipped. The version defaults to the next patch after the published one; pass `bun desktop:ship 0.3.0` for a minor or major bump. If the published release already carries `origin/main`'s commit it prints that and stops.
+
+It needs the `Avazal Release` signing identity in the keychain (`security find-identity -v -p codesigning`) and AWS credentials that can write the bucket and invalidate the distribution (`aws sts get-caller-identity`). If either is missing, say so; don't substitute another identity.
+
+`bun desktop:ship --ci [version]` runs the same release on GitHub Actions instead (Desktop release workflow, macOS runner). Use it only when asked or when the Mac is unavailable, and check the run started: it stays blocked while the GitHub account has a billing or spending-limit problem. Report that annotation if `gh run view` shows it.
+
+## Verify
+
+```bash
+curl -fsS https://downloads.avazal.com/mac/release.json
+curl -fsS https://downloads.avazal.com/mac/latest-mac.yml | head -3
+curl -fsSI https://downloads.avazal.com/mac/Avazal-arm64.dmg | grep -i content-disposition
+```
+
+`release.json` must show the new version and `origin/main`'s commit, `latest-mac.yml` the same version, and the dmg's filename the new version.
+
+## Report
+
+The version, the commit and its subject, how it was built (Mac or CI), and the download links.

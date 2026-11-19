@@ -76,10 +76,10 @@ export function EmojiPickerPanel({
     active,
     preview,
     setSelected,
-    select,
     claimFocus,
     pick,
     move,
+    enter,
   } = useEmojiPicker(onPick);
   const empty = searching && names.length === 0;
   return (
@@ -91,6 +91,12 @@ export function EmojiPickerPanel({
       <TabsPrimitive.List
         aria-label="Emoji categories"
         className="flex h-[42px] shrink-0 border-border-subtle border-b px-2.5 pt-1"
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && !empty) {
+            event.preventDefault();
+            enter(tab);
+          }
+        }}
       >
         {TABS.map(({ name, label, Icon }) => (
           <TabsPrimitive.Tab
@@ -112,13 +118,12 @@ export function EmojiPickerPanel({
             className="h-9 w-full rounded-md border-control border-ink-subtle bg-transparent px-3 outline-none focus:border-ink-secondary"
             onChange={(event) => search(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "ArrowDown") {
-                event.preventDefault();
-                select(active ?? 0);
+              if (event.key.startsWith("Arrow")) {
+                move(event, active, false);
               } else if (event.key === "Enter") {
                 event.preventDefault();
                 const name = active === null ? undefined : names[active];
-                if (searching && name) {
+                if (name) {
                   pick(name);
                 }
               }

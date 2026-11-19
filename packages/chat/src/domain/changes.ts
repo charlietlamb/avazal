@@ -24,6 +24,7 @@ const ReactionRef = {
 
 export const IncomingMessage = Schema.Struct({
   ...MessageFields.fields,
+  clientMessageId: Schema.optional(Schema.String),
   fileIds: Schema.Array(ExternalId),
   pinned: Schema.optional(Schema.Boolean),
 });

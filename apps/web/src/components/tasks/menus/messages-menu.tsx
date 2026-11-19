@@ -8,10 +8,12 @@ import type { ReactNode } from "react";
 import { MessageItem } from "@/components/tasks/messages/message-item";
 
 export function MessagesMenu({
+  allowSlackFallback,
   children,
   refs,
   task,
 }: {
+  readonly allowSlackFallback: boolean;
   readonly children: ReactNode;
   readonly refs: readonly TaskRef[];
   readonly task: Task;
@@ -26,7 +28,12 @@ export function MessagesMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-62.5">
         {refs.map((ref) => (
-          <MessageItem key={ref.url} refValue={ref} task={task} />
+          <MessageItem
+            allowSlackFallback={allowSlackFallback}
+            key={ref.url}
+            refValue={ref}
+            task={task}
+          />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

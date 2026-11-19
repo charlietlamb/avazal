@@ -122,6 +122,9 @@ const share = (attachment: SlackAttachment): Attachment | null => {
     const fileId = toId(file.id);
     return fileId === null ? [] : [fileId];
   });
+  const blocks = (attachment.message_blocks ?? []).flatMap(
+    (block) => block.message?.blocks ?? []
+  );
   return {
     _tag: "MessageShare",
     conversationExternalId,
@@ -134,6 +137,8 @@ const share = (attachment: SlackAttachment): Attachment | null => {
             authorName: plain(attachment.author_name),
             authorIconUrl: attachment.author_icon ?? null,
             text: decodeEntities(preview),
+            ...(blocks.length === 0 ? {} : { blocks }),
+            ...(attachment.is_reply_unfurl === true ? { inThread: true } : {}),
           },
   };
 };

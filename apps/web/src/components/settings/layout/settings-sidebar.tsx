@@ -3,7 +3,6 @@ import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CONNECTABLE } from "@/chat/connect/provider-display";
 import { MailAccountMenu } from "@/components/mail/sidebar/mail-account-menu";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
@@ -13,7 +12,7 @@ import { railCount } from "@/components/shell/rail/rail-spaces";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
-import { inboxNeedsReply } from "@/mail/inbox/inbox-needs-reply";
+import { inboxUnread } from "@/mail/inbox/inbox-unread";
 import { sectionAtPath } from "@/settings/settings-sections";
 import { useSettingsGroups } from "@/settings/use-settings-groups";
 import { useChatRailUnread } from "@/tabs/unread/use-chat-rail-unread";
@@ -42,8 +41,7 @@ export function SettingsSidebar({
           plus={
             <RailPlusButton label="Add account" onClick={startAddAccount} />
           }
-          provider={CONNECTABLE}
-          unread={{ chat: chatUnread, mail: railCount(inboxNeedsReply(page)) }}
+          unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
         <nav
           aria-label="Settings"

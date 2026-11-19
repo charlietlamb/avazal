@@ -136,12 +136,14 @@ const prunePushed = (db: Db, pushedBefore: Date) =>
       )
     );
 
-export const withLocalIntent = async (
+export const withLocalIntent = async <
+  H extends Pick<ProviderMessage, "providerMessageId" | "labelIds">,
+>(
   tx: Tx,
   accountId: MailAccountId,
-  headers: readonly ProviderMessage[],
+  headers: readonly H[],
   readAt: Date
-): Promise<readonly ProviderMessage[]> => {
+): Promise<readonly H[]> => {
   if (headers.length === 0) {
     return headers;
   }

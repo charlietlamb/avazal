@@ -1,6 +1,7 @@
 import { Config, Context, Layer, Redacted } from "effect";
 
 interface DatabaseConfigShape {
+  readonly poolMax?: number;
   readonly url: Redacted.Redacted<string>;
 }
 
@@ -13,6 +14,7 @@ export const DatabaseConfigLive = Layer.effect(
   DatabaseConfig,
   Config.all({
     url: Config.redacted("DATABASE_URL"),
+    poolMax: Config.integer("DATABASE_POOL_MAX").pipe(Config.withDefault(30)),
   })
 );
 

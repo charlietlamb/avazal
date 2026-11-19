@@ -18,6 +18,7 @@ export const DatabaseLive = Layer.scoped(
       Effect.sync(() => {
         const created = new Pool({
           connectionString: Redacted.value(config.url),
+          max: config.poolMax,
         });
         created.on("error", (error) =>
           Runtime.runFork(runtime)(

@@ -15,7 +15,7 @@ import { ChatReadApi } from "../chat/api/read";
 import { RealtimeApi } from "../chat/api/realtime";
 import { ChatSearchApi } from "../chat/api/search";
 import { ChatSavedApi, ChatSurfacesApi } from "../chat/api/surfaces";
-import { ChatWebhooksApi } from "../chat/api/webhooks";
+import { ChatWebhooksApi, GithubWebhooksApi } from "../chat/api/webhooks";
 import { ChatWorkspacesApi } from "../chat/api/workspaces";
 import { ChatWriteApi } from "../chat/api/write";
 import { NoticesApi } from "../chat/notices/notice";
@@ -33,6 +33,9 @@ import { WebhooksApi } from "../mail/api/webhooks";
 import { MailSettingsApi } from "../mail/settings";
 import { OrganizationApi } from "../organization";
 import { RefsApi } from "../refs/refs-api";
+import { GithubWorkApi, WorkApi } from "../tasks/work-api";
+import { WorkDevelopmentApi } from "../tasks/work-development";
+import { WorkDocumentsApi } from "../tasks/work-documents";
 
 export class AvazalApi extends HttpApi.make("avazal")
   .add(DocumentsApi.annotate(AnyMember, true))
@@ -64,9 +67,14 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatSearchApi.annotate(AnyMember, true))
   .add(ChatSavedApi.annotate(AnyMember, true))
   .add(ChatSurfacesApi.annotate(AnyMember, true))
+  .add(WorkApi.annotate(AnyMember, true))
+  .add(WorkDevelopmentApi.annotate(AnyMember, true))
+  .add(WorkDocumentsApi.annotate(AnyMember, true))
+  .add(GithubWorkApi.annotate(AnyMember, true))
   .add(ChatEventsApi.annotate(AnyMember, true))
   .add(NoticesApi.annotate(AnyMember, true))
   .add(ChatWriteApi.annotate(AnyMember, true))
   .add(RealtimeApi.annotate(AnyMember, true))
   .add(ChatWebhooksApi.annotate(AnyMember, true))
+  .add(GithubWebhooksApi.annotate(AnyMember, true))
   .add(WebhooksApi.annotate(AnyMember, true)) {}

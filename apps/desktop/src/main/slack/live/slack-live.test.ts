@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { SlackEphemeralEvent } from "@avazal/schema/desktop/slack/slack-command-requests";
 import {
   Duration,
   Effect,
@@ -14,6 +15,8 @@ import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import { makeFakeServer, makeFakeSlack } from "../slack-fake";
 import { slackPacerLayer } from "../transport/pacer";
 import { SlackWebLive } from "../transport/web-api";
+import giphyFrames from "./fixtures/giphy-frames.json";
+import { slackEphemeralsLayer } from "./slack-ephemerals";
 import { SlackLive, SlackLiveLayer } from "./slack-live";
 import { SlackSocket } from "./slack-socket";
 
@@ -57,10 +60,18 @@ const makeGateway = () => {
   return { layer, opened, sent, push, drop };
 };
 
+const giphy = {
+  id: "B0CK2JGET1R",
+  name: "giphy",
+  app_id: "A0F827J2C",
+  icons: { image_72: "https://a.slack-edge.com/giphy_72.png" },
+};
+
 const setup = (options: { readonly signedOut?: boolean } = {}) => {
   const slack = makeFakeSlack({
     channels: [],
     signedOut: options.signedOut ?? false,
+    workspace: { bots: { [giphy.id]: giphy } },
   });
   const server = makeFakeServer({ channels: [] });
   const gateway = makeGateway();
@@ -86,8 +97,10 @@ const setup = (options: { readonly signedOut?: boolean } = {}) => {
       }),
     })
   );
+  const ephemerals: SlackEphemeralEvent[] = [];
   const layer = SlackLiveLayer.pipe(
     Layer.provide(snapshots),
+    Layer.provide(slackEphemeralsLayer((event) => ephemerals.push(event))),
     Layer.provide(web),
     Layer.provide(server.layer),
     Layer.provide(gateway.layer)
@@ -100,7 +113,15 @@ const setup = (options: { readonly signedOut?: boolean } = {}) => {
         Logger.withMinimumLogLevel(LogLevel.Error)
       )
     );
-  return { slack, server, gateway, run, syncs: () => syncs, taskSyncs };
+  return {
+    slack,
+    server,
+    gateway,
+    run,
+    syncs: () => syncs,
+    taskSyncs,
+    ephemerals,
+  };
 };
 
 const settle = TestClock.adjust(Duration.millis(10));
@@ -108,6 +129,91 @@ const settle = TestClock.adjust(Duration.millis(10));
 const connected = Effect.flatMap(SlackLive, (live) =>
   Effect.zipRight(live.connect, settle)
 );
+
+const [preview, shuffled, cancelled] = giphyFrames;
+
+const imageOf = (event: SlackEphemeralEvent | undefined) =>
+  event?._tag === "Shown" &&
+  event.message.attachments[0]?._tag === "ProviderBlocks"
+    ? (event.message.attachments[0].payload as { image_url?: string }[])[0]
+        ?.image_url
+    : undefined;
+
+describe("slack ephemeral messages", () => {
+  test("Giphy's preview reaches Avazal with its buttons, named after the bot Slack looks up", async () => {
+    const { gateway, run, ephemerals, slack } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push(preview);
+        yield* settle;
+      })
+    );
+    expect(ephemerals).toMatchObject([
+      {
+        _tag: "Shown",
+        workspaceId: "chws_1",
+        conversationId: "C0CBU6N0XKK",
+        threadRootId: null,
+        botId: giphy.id,
+        message: {
+          id: preview.ts,
+          author: {
+            _tag: "App",
+            appId: giphy.app_id,
+            name: "giphy",
+            iconUrl: giphy.icons.image_72,
+          },
+          attachments: [
+            {
+              _tag: "ProviderBlocks",
+              payload: preview.attachments?.[0]?.blocks,
+            },
+          ],
+        },
+      },
+    ]);
+    expect(
+      slack.calls.filter((call) => call.method === "bots.info")
+    ).toHaveLength(1);
+  });
+
+  test("Shuffle replaces the preview in place and Cancel removes it", async () => {
+    const { gateway, run, ephemerals, slack } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push(preview);
+        yield* gateway.push(shuffled);
+        yield* gateway.push(cancelled);
+        yield* settle;
+      })
+    );
+    expect(ephemerals.map((event) => event._tag)).toEqual([
+      "Shown",
+      "Shown",
+      "Removed",
+    ]);
+    expect(ephemerals[1]).toMatchObject({ message: { id: preview.ts } });
+    expect(imageOf(ephemerals[1])).not.toBe(imageOf(ephemerals[0]));
+    expect(ephemerals[2]).toMatchObject({ messageId: preview.ts });
+    expect(
+      slack.calls.filter((call) => call.method === "bots.info")
+    ).toHaveLength(1);
+  });
+
+  test("ordinary channel messages are not treated as private", async () => {
+    const { gateway, run, ephemerals } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push({ ...preview, is_ephemeral: undefined });
+        yield* settle;
+      })
+    );
+    expect(ephemerals).toEqual([]);
+  });
+});
 
 describe("slack live connection", () => {
   test("a teammate typing in Slack reaches Avazal with its channel and thread", async () => {

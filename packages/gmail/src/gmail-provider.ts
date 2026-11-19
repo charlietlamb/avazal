@@ -14,15 +14,7 @@ import { MailTokens } from "@avazal/mail/services/mailboxes/mail-tokens";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import { Transient } from "@avazal/schema/providers/errors";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import {
-  Array as Arr,
-  Chunk,
-  Effect,
-  Layer,
-  Option,
-  type Schema,
-  Stream,
-} from "effect";
+import { Array as Arr, Effect, Layer, Option, type Schema } from "effect";
 import { GmailConfig } from "./config";
 import {
   type AttachmentPart,
@@ -30,7 +22,7 @@ import {
   receivedFiles,
 } from "./messages/attachments";
 import { missingInlineImages, toBody } from "./messages/body";
-import { emptyChangeSet, foldHistory } from "./messages/history";
+import { foldHistory } from "./messages/history";
 import { folderLabel, OP_LABELS, toProviderMessage } from "./messages/messages";
 import { verifiedAliases } from "./messages/send-as";
 import { rawMessage, sendRequest } from "./messages/send-request";
@@ -64,6 +56,7 @@ const METADATA_QUERY = [
 ].join("&");
 const BATCH_BOUNDARY = "avazal_batch";
 const MODIFY_BATCH_SIZE = 1000;
+const HISTORY_PAGE_SIZE = 500;
 const ATTACHMENT_CONCURRENCY = 4;
 
 const notFoundAsTransient =
@@ -195,7 +188,9 @@ export const makeGmailProvider = Effect.gen(function* () {
       );
 
     const listPage = (request: PageRequest) => {
-      const label = request.folder ? folderLabel(request.folder) : undefined;
+      const label =
+        request.label ??
+        (request.folder ? folderLabel(request.folder) : undefined);
       return call(
         "messages.list",
         HttpClientRequest.get(`${api}/messages`).pipe(
@@ -228,6 +223,7 @@ export const makeGmailProvider = Effect.gen(function* () {
         HttpClientRequest.get(`${api}/history`).pipe(
           HttpClientRequest.setUrlParams({
             startHistoryId: startHistoryId.toString(),
+            maxResults: String(HISTORY_PAGE_SIZE),
             ...(pageToken ? { pageToken } : {}),
           })
         ),
@@ -236,24 +232,16 @@ export const makeGmailProvider = Effect.gen(function* () {
         Effect.catchTag("NotFound", () => Effect.fail(new CursorExpired()))
       );
 
-    const pullChanges = (cursor: SyncCursor) =>
-      Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
-        Effect.map(
-          historyPage(cursor.historyId, pageToken),
-          (page) =>
-            [Chunk.of(page), Option.fromNullable(page.nextPageToken)] as const
-        )
-      ).pipe(
-        Stream.runCollect,
-        Effect.map((pages) => {
-          const changes = emptyChangeSet();
-          for (const page of pages) {
-            foldHistory(changes, page.history);
-          }
+    const pullChanges = (cursor: SyncCursor, pageToken?: string) =>
+      historyPage(cursor.historyId, pageToken).pipe(
+        Effect.map((page) => {
+          const reached = page.nextPageToken
+            ? page.history.at(-1)?.id
+            : page.historyId;
           return {
-            upserted: [...changes.upserted],
-            deleted: [...changes.deleted],
-            cursor: gmailCursor(Chunk.unsafeHead(pages).historyId),
+            ...foldHistory(page.history),
+            cursor: reached === undefined ? cursor : gmailCursor(reached),
+            next: page.nextPageToken,
           };
         }),
         Effect.withSpan("GmailProvider.pullChanges")

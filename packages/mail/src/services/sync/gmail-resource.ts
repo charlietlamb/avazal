@@ -12,6 +12,7 @@ import type {
   Transient,
 } from "@avazal/schema/providers/errors";
 import {
+  Array as Arr,
   Chunk,
   Clock,
   DateTime,
@@ -23,7 +24,17 @@ import {
 import { isActive } from "../../domain/account";
 import type { SyncCursor } from "../../domain/cursor";
 import type { CursorExpired, ProviderUnavailable } from "../../domain/errors";
-import { MailProvider } from "../../ports/mail-provider";
+import {
+  type LabelSnapshot,
+  labelDrift,
+  RECONCILED_LABELS,
+  type ReconciledLabel,
+} from "../../domain/label-drift";
+import {
+  type LabelChange,
+  MailProvider,
+  type PageRequest,
+} from "../../ports/mail-provider";
 import { MailAccounts } from "../../repositories/accounts/mail-accounts";
 import {
   type AccountSyncState,
@@ -37,6 +48,7 @@ const HYDRATE_BATCH = 100;
 
 export interface GmailChanges {
   readonly deleted: readonly string[];
+  readonly relabeled: readonly LabelChange[];
   readonly upserted: readonly string[];
 }
 
@@ -48,7 +60,10 @@ export type GmailDependencies =
   | MailProvider
   | MailJobs;
 
-const listRecent = (accountId: MailAccountId, after: Date) =>
+const listIds = (
+  accountId: MailAccountId,
+  filter: Pick<PageRequest, "after" | "label">
+) =>
   Effect.gen(function* () {
     const mailbox = (yield* MailProvider).mailbox(accountId, "realtime");
     const ids = yield* Stream.paginateChunkEffect(
@@ -56,7 +71,7 @@ const listRecent = (accountId: MailAccountId, after: Date) =>
       (pageToken: string | undefined) =>
         mailbox
           .listPage({
-            after,
+            ...filter,
             pageSize: 500,
             includeSpamTrash: true,
             ...(pageToken ? { pageToken } : {}),
@@ -74,6 +89,46 @@ const listRecent = (accountId: MailAccountId, after: Date) =>
     return Chunk.toReadonlyArray(ids);
   });
 
+const labelSnapshot = (accountId: MailAccountId, label: ReconciledLabel) =>
+  Effect.gen(function* () {
+    const store = yield* MailStore;
+    const inGmail = new Set(yield* listIds(accountId, { label }));
+    const stored = yield* store.labelledProviderIds(accountId, label);
+    const known = yield* store.storedProviderIds(accountId, [...inGmail]);
+    return {
+      label,
+      inGmail,
+      stored,
+      storedWithout: new Set([...known].filter((id) => !stored.has(id))),
+    } satisfies LabelSnapshot;
+  });
+
+export const reconcileLabels = (account: AccountSyncState) =>
+  Effect.gen(function* () {
+    const listedAt = yield* DateTime.nowAsDate;
+    const snapshots = yield* Effect.forEach(RECONCILED_LABELS, (label) =>
+      labelSnapshot(account.accountId, label)
+    );
+    const relabeled = labelDrift(snapshots, new Set());
+    if (relabeled.length > 0) {
+      yield* (yield* MailStore).applyChanges(
+        account,
+        {
+          headers: [],
+          relabeled,
+          deleted: [],
+          cursor: undefined,
+          synced: "all",
+        },
+        [],
+        listedAt
+      );
+    }
+    yield* Effect.logInfo("labels reconciled").pipe(
+      Effect.annotateLogs({ drift: relabeled.length })
+    );
+  });
+
 export const enqueuePendingBodies = (accountId: MailAccountId) =>
   Effect.gen(function* () {
     const pending = yield* (yield* MailStore).pendingBodies(
@@ -89,11 +144,16 @@ export const enqueuePendingBodies = (accountId: MailAccountId) =>
     }
   });
 
-const onePage = (changes: GmailChanges, cursor: SyncCursor) => ({
+const syncPage = (
+  changes: GmailChanges,
+  cursor: SyncCursor,
+  next?: string
+) => ({
   changes,
   cursor: Option.some(cursor),
-  next: Option.none(),
-  size: changes.upserted.length + changes.deleted.length,
+  next: Option.fromNullable(next),
+  size:
+    changes.upserted.length + changes.deleted.length + changes.relabeled.length,
 });
 
 /* Gmail's first sync is the backfill job, so no cursor means still backfilling. */
@@ -146,9 +206,10 @@ export const makeGmailResource = Effect.gen(function* () {
     return {
       resource: GMAIL_RESOURCE,
       state: Effect.succeed(stateOf(account)),
-      incremental: (cursor) =>
-        Effect.map(mailbox.pullChanges(cursor), (changes) =>
-          onePage(changes, changes.cursor)
+      incremental: (cursor, pageToken) =>
+        Effect.map(
+          mailbox.pullChanges(cursor, Option.getOrUndefined(pageToken)),
+          (changes) => syncPage(changes, changes.cursor, changes.next)
         ),
       full: () =>
         Effect.gen(function* () {
@@ -156,24 +217,47 @@ export const makeGmailResource = Effect.gen(function* () {
           const after = new Date(
             (yield* Clock.currentTimeMillis) - Duration.toMillis(RESYNC_WINDOW)
           );
-          const upserted = yield* listRecent(account.accountId, after);
+          const upserted = yield* listIds(account.accountId, { after });
           const listed = new Set(upserted);
           const stored = yield* store.recentProviderIds(
             account.accountId,
             after
           );
-          return onePage(
-            { upserted, deleted: stored.filter((id) => !listed.has(id)) },
+          const snapshots = yield* Effect.forEach(RECONCILED_LABELS, (label) =>
+            labelSnapshot(account.accountId, label)
+          );
+          const deleted = stored.filter((id) => !listed.has(id));
+          return syncPage(
+            {
+              upserted,
+              deleted,
+              relabeled: labelDrift(
+                snapshots,
+                new Set([...listed, ...deleted])
+              ),
+            },
             cursor
           );
         }).pipe(Effect.provide(context)),
       apply: ({ changes, cursor }) =>
         Effect.gen(function* () {
-          const headers = yield* mailbox.fetchMessages(changes.upserted);
+          const stored = yield* store.storedProviderIds(
+            account.accountId,
+            changes.relabeled.map((change) => change.providerMessageId)
+          );
+          const [unknown, relabeled] = Arr.partition(
+            changes.relabeled,
+            (change) => stored.has(change.providerMessageId)
+          );
+          const headers = yield* mailbox.fetchMessages([
+            ...changes.upserted,
+            ...unknown.map((change) => change.providerMessageId),
+          ]);
           yield* store.applyChanges(
             account,
             {
               headers,
+              relabeled,
               deleted: changes.deleted,
               cursor: Option.getOrUndefined(cursor),
               synced: "all",

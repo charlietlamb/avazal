@@ -18,14 +18,13 @@ import {
 } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { Auth } from "../auth";
+import { DAY_SECONDS } from "./agent-key-options";
 import {
   type AgentKeyRow,
   decodeMetadata,
   deleteOwnedKey,
   keysOwnedBy,
 } from "./agent-key-rows";
-
-const DAY_SECONDS = 86_400;
 
 const StoredPermissions = Schema.parseJson(
   Schema.Record({ key: Schema.String, value: Schema.Array(Schema.String) })

@@ -4,7 +4,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
-import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,16 +11,17 @@ import { changeRequestAccessQuery } from "@/change-requests/change-requests-quer
 import { useStartChangeRequest } from "@/change-requests/use-start-change-request";
 import { ChangeRequestForm } from "@/components/change-requests/change-request-form";
 import { ChangeRequestRecent } from "@/components/change-requests/change-request-recent";
+import { useShortcutCommand } from "@/keyboard/use-command-keys";
 
 export function ChangeRequestMenu() {
   const available = useQuery(changeRequestAccessQuery).data?.available === true;
   const [open, setOpen] = useState(false);
   const start = useStartChangeRequest();
-  useShortcut("j", {
-    meta: true,
-    disabled: !available,
-    onTrigger: () => setOpen((current) => !current),
-  });
+  useShortcutCommand(
+    "changeRequest.toggle",
+    () => setOpen((current) => !current),
+    { disabled: !available }
+  );
   if (!available) {
     return null;
   }

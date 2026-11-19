@@ -7,6 +7,7 @@ import {
   RichText,
 } from "../chat/messages/rich-text";
 import { ProviderLink } from "../providers/link";
+import { WorkItem } from "./work";
 
 export const TaskSourceRef = Schema.Union(
   Schema.TaggedStruct("SlackList", {
@@ -116,6 +117,7 @@ export const EMPTY_VALUE: FieldValue = { _tag: "Empty" };
 
 export const Task = Schema.Struct({
   id: ExternalId,
+  work: Schema.optional(WorkItem),
   values: Schema.Record({ key: Schema.String, value: FieldValue }),
   createdAt: Schema.NullOr(Schema.Date),
   createdBy: Schema.NullOr(ExternalId),

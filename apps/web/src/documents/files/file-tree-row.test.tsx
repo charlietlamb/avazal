@@ -3,6 +3,7 @@ import { DocumentId, type FileNode } from "@avazal/schema/documents/documents";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { type FileTreeItem, fileTree } from "@/documents/files/file-tree";
 import { FileTreeRow } from "@/documents/files/file-tree-row";
 import { withDom } from "@/testing/render-hook";
 
@@ -24,13 +25,16 @@ const node = (
   updatedAt: UPDATED_AT,
 });
 
-const FOLDER = node("doc_customers", null, "folder");
+const FOLDER_ID = "doc_customers";
 const NODES = [
-  FOLDER,
+  node(FOLDER_ID, null, "folder"),
   node("doc_pilot", "doc_customers", "file"),
   node("doc_harbor", "doc_customers", "file"),
   node("doc_roadmap", null, "file"),
 ];
+const FOLDER = fileTree(NODES).find(
+  (item) => item.key === FOLDER_ID
+) as FileTreeItem;
 
 const renderTree = () => {
   const host = document.createElement("div");
@@ -44,8 +48,7 @@ const renderTree = () => {
           <ul>
             <FileTreeRow
               active={DocumentId.make(active)}
-              node={FOLDER}
-              nodes={NODES}
+              item={FOLDER}
               onSelect={() => undefined}
             />
           </ul>

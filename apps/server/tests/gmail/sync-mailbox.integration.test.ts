@@ -2,8 +2,11 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { testJobQueueConfig } from "@avazal/jobs/test-job-queue";
 import { MailStore } from "@avazal/mail/repositories/mail-store";
 import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
+import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
+import { TestQueue } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { and, eq, sql } from "drizzle-orm";
@@ -143,9 +146,56 @@ it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
   );
 });
 
+it.live(WorkerHarness, 60_000)("WorkerLive under a burst of pushes", (it) => {
+  it.effect(
+    "a burst of notifications syncs once and skips the ones already covered",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const notify = yield* NotifyMailbox;
+        const accountId = yield* connect("burst");
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        yield* jobsSettled;
+        const delivered = yield* Effect.forEach(
+          Array.from({ length: 20 }),
+          (_, index) =>
+            fake.deliver({
+              from: "burst@example.com",
+              subject: `Burst ${index}`,
+              text: "x",
+            })
+        );
+        const callsBefore = yield* historyCalls;
+
+        yield* Effect.forEach(delivered, ({ historyId }) =>
+          notify.notify({ emailAddress: "owner@example.com", historyId })
+        );
+        yield* eventually(
+          accountState(accountId),
+          (state) =>
+            (state?.cursor as { historyId?: string } | null)?.historyId ===
+            String(delivered.at(-1)?.historyId)
+        );
+        yield* jobsSettled;
+
+        expect((yield* historyCalls) - callsBefore).toBeLessThanOrEqual(
+          testJobQueueConfig(yield* TestQueue).concurrency
+        );
+        expect(
+          (yield* messagesOf(accountId)).filter((row) =>
+            row.subject.startsWith("Burst")
+          )
+        ).toHaveLength(20);
+      })
+  );
+});
+
 it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
   it.effect(
-    "resyncs the last seven days, reconciles deletions, and moves the cursor forward",
+    "resyncs the last seven days, reconciles deletions and older read and inbox state, and moves the cursor forward",
     () =>
       Effect.gen(function* () {
         const fake = yield* GmailFake;
@@ -166,6 +216,12 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
           text: "Trash body",
           labelIds: ["TRASH"],
         });
+        const old = yield* fake.deliver({
+          from: "old@example.com",
+          subject: "Older than the resync window",
+          text: "Old body",
+          internalDate: Date.now() - 10 * DAY_MS,
+        });
         const doomed = yield* fake.deliver({
           from: "doomed@example.com",
           subject: "Deleted while history expired",
@@ -178,7 +234,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
         const before = yield* eventually(
           events(accountId),
           (rows) =>
-            rows.filter((row) => row.type === "message.ready").length === 3
+            rows.filter((row) => row.type === "message.ready").length === 4
         );
         const idOf = (subject: string) =>
           Effect.map(
@@ -194,6 +250,9 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
           text: "Body",
         });
         yield* fake.modify(kept.id, { remove: ["UNREAD"] });
+        const lastChange = yield* fake.modify(old.id, {
+          remove: ["UNREAD", "INBOX"],
+        });
         yield* fake.expireHistory();
         yield* notify.notify({
           emailAddress: "owner@example.com",
@@ -204,25 +263,33 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
           (rows) => rows.length === before.length + 4
         );
         const arrivedId = yield* idOf(arrived.subject);
-        const keptId = yield* idOf(kept.subject);
+        const labelsOf = (subject: string) =>
+          Effect.map(
+            messagesOf(accountId),
+            (rows) =>
+              rows.find((row) => row.subject === subject)?.providerLabels
+          );
 
         expect(
           after
             .slice(before.length)
-            .map((row) => [
-              row.type,
-              (row.payload as { messageId: string }).messageId,
+            .map(({ type, payload }) => [
+              type,
+              (payload as { messageId?: string; count?: number }).messageId ??
+                (payload as { count?: number }).count,
             ])
         ).toEqual([
           ["message.synced", arrivedId],
-          ["message.synced", keptId],
+          ["mailbox.relabeled", 2],
           ["message.deleted", doomedId],
           ["message.ready", arrivedId],
         ]);
+        expect(yield* labelsOf(kept.subject)).not.toContain("UNREAD");
+        expect(yield* labelsOf(old.subject)).toEqual([]);
         expect(yield* idOf(trashed.subject)).toBeDefined();
         expect((yield* accountState(accountId))?.cursor).toEqual({
           _tag: "Gmail",
-          historyId: "1006",
+          historyId: String(lastChange?.historyId),
         });
       })
   );
@@ -300,6 +367,7 @@ it.live(WorkerHarness, 60_000)(
                 internalDate: new Date(orphan.internalDate),
               },
             ],
+            relabeled: [],
             deleted: [],
             cursor: { _tag: "Gmail", historyId: BigInt(orphan.historyId) },
             synced: "all",
@@ -346,6 +414,7 @@ it.live(WorkerHarness, 60_000)("MailStore cursor", (it) => {
         account as NonNullable<typeof account>,
         {
           headers: [],
+          relabeled: [],
           deleted: [],
           cursor: { _tag: "Gmail", historyId: 5n },
           synced: "all",
@@ -453,6 +522,7 @@ it.live(WorkerHarness, 60_000)("MailStore resync", (it) => {
                   internalDate: new Date(1_700_000_000_000),
                 },
               ],
+              relabeled: [],
               deleted: [],
               cursor: { _tag: "Gmail", historyId: 1n },
               synced: "all",
@@ -507,6 +577,59 @@ it.live(WorkerHarness, 60_000)("MailStore resync", (it) => {
         expect(
           opened.map((row) => [row.subject, row.snippet, row.providerLabels])
         ).toEqual([["Resync", "second", ["INBOX"]]]);
+      })
+  );
+});
+
+it.live(WorkerHarness, 60_000)("WorkerLive reconciling labels", (it) => {
+  it.effect(
+    "repairs read and inbox state Gmail changed without a history record, and changes nothing when they match",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const notify = yield* NotifyMailbox;
+        const sync = yield* MailSync;
+        const accountId = yield* connect("reconcile");
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        const missed = yield* fake.deliver({
+          from: "missed@example.com",
+          subject: "Read in Gmail, missed here",
+          text: "Body",
+        });
+        const kept = yield* fake.deliver({
+          from: "kept@example.com",
+          subject: "Still unread",
+          text: "Body",
+        });
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: kept.historyId,
+        });
+        yield* eventually(messagesOf(accountId), (rows) => rows.length === 2);
+        yield* jobsSettled;
+        const cursor = (yield* accountState(accountId))?.cursor;
+        yield* fake.modify(missed.id, { remove: ["UNREAD", "INBOX"] });
+        yield* fake.expireHistory();
+        const before = (yield* events(accountId)).length;
+        const labelsOf = (subject: string) =>
+          Effect.map(
+            messagesOf(accountId),
+            (rows) =>
+              rows.find((row) => row.subject === subject)?.providerLabels
+          );
+
+        yield* sync.reconcileLabels(accountId);
+        yield* sync.reconcileLabels(accountId);
+
+        expect(yield* labelsOf(missed.subject)).toEqual([]);
+        expect(yield* labelsOf(kept.subject)).toEqual(["INBOX", "UNREAD"]);
+        expect(
+          (yield* events(accountId)).slice(before).map((row) => row.type)
+        ).toEqual(["mailbox.relabeled"]);
+        expect((yield* accountState(accountId))?.cursor).toEqual(cursor);
       })
   );
 });

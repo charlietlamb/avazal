@@ -82,7 +82,7 @@ export function ConversationStream({
   );
   if (content.failure && content.messages.length === 0) {
     return (
-      <>
+      <div className="flex min-h-0 flex-1 flex-col pb-3">
         <div className="flex min-h-0 flex-1 items-start p-6">
           <InlineError
             error={content.failure.error}
@@ -91,7 +91,7 @@ export function ConversationStream({
           />
         </div>
         {footer}
-      </>
+      </div>
     );
   }
   return (

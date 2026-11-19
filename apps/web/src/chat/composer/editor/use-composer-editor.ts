@@ -36,6 +36,7 @@ import {
 import {
   caretIn,
   formatsAt,
+  insertText,
   insertToken,
   NO_FORMATS,
   textBefore,
@@ -209,6 +210,16 @@ export function useComposerEditor({
       withRoot((root) => {
         const selection = document.getSelection();
         if (latest.current === null || selection === null) {
+          return;
+        }
+        if (suggestion.kind === "command") {
+          insertText(
+            selection,
+            latest.current.range,
+            `${suggestion.command.name} `
+          );
+          dispatch({ type: "autocomplete", match: null });
+          changed(root);
           return;
         }
         const token = suggestionToken(suggestion);

@@ -1,6 +1,6 @@
 import { Kbd } from "@avazal/ui/components/kbd";
 import { cn } from "@avazal/ui/lib/utils";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { AgentMark } from "@/components/agents/agent-mark";
 import type { ComposerAgentValue } from "@/components/chat/composer/agent/composer-agent-context";
 import { ComposerAgentMenu } from "@/components/chat/composer/agent/composer-agent-menu";
@@ -13,10 +13,12 @@ const HALF =
 
 export function ComposerAgentSubmit({
   agent,
+  children,
   onSubmit,
   ready,
 }: {
   readonly agent: ComposerAgentValue;
+  readonly children?: ReactNode;
   readonly onSubmit: () => void;
   readonly ready: boolean;
 }) {
@@ -29,6 +31,7 @@ export function ComposerAgentSubmit({
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <ComposerProjectChip agent={agent} />
+      {children}
       <span
         className="fade-in-0 flex h-6 shrink-0 animate-in items-center rounded-sm bg-selected text-ink ring-1 ring-border ring-inset duration-150"
         data-agent-submit=""

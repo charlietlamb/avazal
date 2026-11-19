@@ -1,13 +1,13 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
+import {
+  AGENT_CHIP,
+  AGENT_CHIP_BUTTON,
+} from "@/components/chat/composer/agent/agent-chip";
 import type { ComposerAgentValue } from "@/components/chat/composer/agent/composer-agent-context";
 import { ComposerTargetMenu } from "@/components/chat/composer/agent/composer-target-menu";
 import { keepFocus } from "@/components/chat/composer/agent/keep-focus";
 import { CaretDownIcon } from "@/components/chat/composer/frame/composer-icons";
-
-const CHIP =
-  "fade-in-0 flex h-6 min-w-0 shrink animate-in items-center gap-1 rounded-sm px-1.5 text-ink-muted text-xs duration-150";
 
 export function ComposerProjectChip({
   agent,
@@ -23,7 +23,7 @@ export function ComposerProjectChip({
   const label = HARNESS_INFO[selected.harness].targetLabel;
   if (selected.targets.length < 2) {
     return (
-      <span className={CHIP} data-agent-project="" title={label}>
+      <span className={AGENT_CHIP} data-agent-project="" title={label}>
         <span className="truncate">{target.label}</span>
       </span>
     );
@@ -35,10 +35,7 @@ export function ComposerProjectChip({
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={`${label}: ${target.label}`}
-        className={cn(
-          CHIP,
-          "outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/40 aria-expanded:bg-alpha-8"
-        )}
+        className={AGENT_CHIP_BUTTON}
         data-agent-project=""
         onClick={agent.actions.projects}
         onMouseDown={keepFocus}

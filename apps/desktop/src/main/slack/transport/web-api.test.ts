@@ -245,6 +245,41 @@ describe("slack web-api", () => {
     expect((identityAt ?? started) - started).toBeGreaterThanOrEqual(140);
   });
 
+  test("checks identity once per token and again when the token changes", async () => {
+    const methods: string[] = [];
+    let token = "xoxc-one";
+    const layer = SlackWebLive.pipe(
+      Layer.provide(fastPacing),
+      Layer.provide(
+        Layer.succeed(
+          SlackTransport,
+          SlackTransport.of({
+            post: (method) =>
+              Effect.sync(() => {
+                methods.push(method);
+                return ok({ ok: true, team_id: "T1", user_id: token });
+              }),
+            token: () => Effect.sync(() => Option.some(token)),
+            refresh: () => Effect.sync(() => Option.some(token)),
+          })
+        )
+      )
+    );
+    const users = await Effect.runPromise(
+      Effect.flatMap(SlackWeb, (web) =>
+        Effect.gen(function* () {
+          const first = yield* web.identity("T1");
+          const again = yield* web.identity("T1");
+          token = "xoxc-two";
+          const switched = yield* web.identity("T1");
+          return [first.user_id, again.user_id, switched.user_id];
+        })
+      ).pipe(Effect.provide(layer))
+    );
+    expect(users).toEqual(["xoxc-one", "xoxc-one", "xoxc-two"]);
+    expect(methods).toEqual(["auth.test", "auth.test"]);
+  });
+
   test("retries a transient Slack error code", async () => {
     const slack = scripted({
       "auth.test": [identity],

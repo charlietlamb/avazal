@@ -273,7 +273,7 @@ Below `sm` the action and status lanes drop their fixed widths and wrap under th
 
 | Variant | Look | Use |
 | --- | --- | --- |
-| `count` | 16px tall, at least 18px wide, 5px sides, fully round, `brand` fill, 11 / 12 semibold `primary-foreground` tabular | Tabs, the All tabs menu, Threads new replies |
+| `count` | 16px tall, at least 18px wide, 5px sides, fully round, `brand` fill, 11 / 12 semibold `primary-foreground` tabular | Tabs, the All tabs menu, Threads new replies, chat sidebar mentions and unread DMs (`channel-row-count.tsx`) |
 | `tally` | The same box on a `selected` `rounded-tile`, 11 / 14 semibold `ink` | Sidebar People unread |
 | `dot` / `ringed-dot` | 6px `brand` circle / 7px with a 2px `background` ring (rail); `aria-hidden` | `List.Mark`, tab and command menu slots, rail tiles |
 | `status` | 24px, `bg-selected`, `border`, `rounded-sm`, 12px medium `ink-secondary`, with a `Badge.Dot` | Settings status lanes. `Badge.Dot` `tone`: `ok`, `busy` (pulsing), `warning`, `error`, `neutral` (`StatusTone`). Health states map in `apps/web/src/settings/health/health-view.ts` (`HEALTH_STATE_VIEW`), mailbox sync in `settings/mailbox-row.ts`. |
@@ -285,7 +285,7 @@ Below `sm` the action and status lanes drop their fixed widths and wrap under th
 
 ### Pills
 
-`packages/ui/src/components/pill/pill.tsx` exports `Pill` with `Pill.Icon` (`render` the glyph, `icon` tone), `Pill.Label` (truncating) and `Pill.Detail` (13 / 18 `ink-subtle`, no wrap); `pillClass(look, className)` in `lib/pill.ts` styles menu and popover triggers that cannot take `render`.
+`packages/ui/src/components/pill/pill.tsx` exports `Pill` with `Pill.Icon` (`render` the glyph, `icon` tone), `Pill.Label` (truncating) and `Pill.Detail` (13 / 18 `ink-subtle`, truncates before the label); `pillClass(look, className)` in `lib/pill.ts` styles menu and popover triggers that cannot take `render`.
 
 | Variant | Look | Use |
 | --- | --- | --- |

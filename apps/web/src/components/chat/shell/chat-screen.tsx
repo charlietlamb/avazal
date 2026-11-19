@@ -1,14 +1,11 @@
-import {
-  NO_SIDEBAR_THREADS,
-  type SidebarRow,
-} from "@avazal/schema/chat/api/read";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat/chat";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import type { ReactNode } from "react";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { useChatDesktopCommands } from "@/chat/commands/use-chat-desktop-commands";
 import { useRunChatCommand } from "@/chat/commands/use-run-chat-command";
 import { CONNECTABLE } from "@/chat/connect/provider-display";
@@ -52,7 +49,6 @@ import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import type { RailUnread } from "@/components/shell/rail/rail-spaces";
 
 const NO_PREVIEW_TABS: readonly ConversationId[] = [];
-const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
 
 export interface ChatScreenProps {
   readonly actions: MessageActions;
@@ -162,10 +158,7 @@ export function ChatScreen({
     <ChatDirectoryContext value={directory}>
       <ChatDisplayContext value={preferences}>
         <MessageActionsProvider actions={actions} initial={messageUi}>
-          <AppSidebarProvider
-            className="h-svh min-h-0 bg-background text-xs"
-            style={WITH_SIDEBAR}
-          >
+          <AppSidebarProvider>
             <ChatSidebar
               connection={connection}
               connections={data.workspaces}
@@ -173,6 +166,7 @@ export function ChatScreen({
               loading={data.connection.loading}
               rail={
                 <ChatRail
+                  active={view.kind === "activity" ? "notifications" : "chat"}
                   loading={data.connection.loading}
                   now={now}
                   provider={connection?.workspace.provider ?? CONNECTABLE}
@@ -183,7 +177,6 @@ export function ChatScreen({
               rows={data.sidebar.data?.rows ?? null}
               sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
               slackSidebar={data.sidebar.data?.slackSidebar ?? null}
-              threads={data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS}
               view={view}
             />
             <AppPanel

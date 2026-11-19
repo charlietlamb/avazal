@@ -5,8 +5,8 @@ import {
   emojiSuggestions,
   findTrigger,
   lapsedMention,
-  type Suggestion,
   suggestionToken,
+  type TokenSuggestion,
   type TriggerMatch,
 } from "@/chat/composer/mentions/autocomplete";
 import { emojiSet } from "@/chat/emoji/emoji";
@@ -22,7 +22,7 @@ const named = (name: string) => {
   return found;
 };
 
-const labels = (suggestions: readonly Suggestion[]) =>
+const labels = (suggestions: readonly TokenSuggestion[]) =>
   suggestions.map((suggestion) => {
     switch (suggestion.kind) {
       case "member":

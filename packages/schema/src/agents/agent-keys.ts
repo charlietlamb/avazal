@@ -27,6 +27,8 @@ export type AgentKey = typeof AgentKey.Type;
 
 export const MAX_KEY_DAYS = 365;
 
+export const DEFAULT_KEY_DAYS = 90;
+
 export const AGENT_KEYS_PATH = "/v1/agents/keys";
 
 export const CreateAgentKey = Schema.Struct({

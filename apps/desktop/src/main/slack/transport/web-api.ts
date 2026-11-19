@@ -1,7 +1,7 @@
 import { AuthTest } from "@avazal/slack/schemas/auth-test";
 import { paged } from "@avazal/slack/schemas/responses";
 import { nextCursor } from "@avazal/slack/transport/cursor-stream";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option, Ref, Schema } from "effect";
 import { SlackPacer } from "./pacer";
 import {
   backoff,
@@ -108,6 +108,9 @@ export const SlackWebLive = Layer.effect(
   Effect.gen(function* () {
     const transport = yield* SlackTransport;
     const pacer = yield* SlackPacer;
+    const identities = yield* Ref.make<
+      ReadonlyMap<string, { readonly auth: AuthTest; readonly token: string }>
+    >(new Map());
 
     const attempt = (
       teamId: string,
@@ -173,9 +176,21 @@ export const SlackWebLive = Layer.effect(
       );
 
     const identity = (teamId: string) =>
-      call(teamId, "auth.test", {}, AuthTest).pipe(
-        Effect.withSpan("SlackWeb.identity")
-      );
+      Effect.gen(function* () {
+        const token = yield* signedIn(transport.token(teamId));
+        const known = (yield* Ref.get(identities)).get(teamId);
+        if (known?.token === token) {
+          return known.auth;
+        }
+        const auth = yield* call(teamId, "auth.test", {}, AuthTest);
+        const current = yield* transport.token(teamId);
+        if (Option.isSome(current)) {
+          yield* Ref.update(identities, (all) =>
+            new Map(all).set(teamId, { token: current.value, auth })
+          );
+        }
+        return auth;
+      }).pipe(Effect.withSpan("SlackWeb.identity"));
 
     const counts = (teamId: string) =>
       Effect.map(

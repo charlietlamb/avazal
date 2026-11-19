@@ -3,6 +3,8 @@ import type { SlackMessage } from "../../schemas/messages/message";
 import { nonEmpty, toId } from "../ids";
 
 const APP_NAME = "App";
+const SLACKBOT_ID = "USLACKBOT";
+const SLACKBOT_ICON = "https://a.slack-edge.com/80588/img/slackbot_72.png";
 
 const ICON_SIZES = [
   "image_original",
@@ -28,8 +30,14 @@ const rootProfile = (message: SlackMessage) => {
 };
 
 const appAuthor = (message: SlackMessage): MessageAuthor | null => {
+  const slackbot = message.user === SLACKBOT_ID;
   const profile = message.bot_profile ?? rootProfile(message);
-  const appId = toId(message.app_id ?? profile?.app_id ?? message.bot_id);
+  const appId = toId(
+    message.app_id ??
+      profile?.app_id ??
+      message.bot_id ??
+      (slackbot ? SLACKBOT_ID : undefined)
+  );
   if (appId === null) {
     return null;
   }
@@ -38,8 +46,13 @@ const appAuthor = (message: SlackMessage): MessageAuthor | null => {
   return {
     _tag: "App",
     appId,
-    name: nonEmpty(message.username) ?? nonEmpty(profile?.name) ?? APP_NAME,
-    iconUrl: largestIcon(icons) ?? largestIcon(profileIcons),
+    name: slackbot
+      ? "Slackbot"
+      : (nonEmpty(message.username) ?? nonEmpty(profile?.name) ?? APP_NAME),
+    iconUrl:
+      largestIcon(icons) ??
+      largestIcon(profileIcons) ??
+      (slackbot ? SLACKBOT_ICON : null),
     iconEmoji: nonEmpty(icons.emoji),
     memberId: toId(message.user),
   };
@@ -49,6 +62,7 @@ const shownAsPerson = (message: SlackMessage) =>
   message.user !== undefined && message.display_as_bot === false;
 
 const isApp = (message: SlackMessage) =>
+  message.user === SLACKBOT_ID ||
   message.subtype === "bot_message" ||
   (message.bot_id !== undefined && !shownAsPerson(message));
 

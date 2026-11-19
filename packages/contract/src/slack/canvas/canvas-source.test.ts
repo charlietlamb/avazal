@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
+import { UNRECOGNIZED_EXPORT } from "@avazal/slack/canvas/canvas-source";
 import { SlackWire } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Redacted, Schema } from "effect";
@@ -80,7 +81,10 @@ it.live(CanvasTestLive)("Slack canvas source", (it) => {
               bodyWrite: "replace-document",
             })
             .pipe(Effect.flip);
-          expect(result._tag).toBe("SlackApiError");
+          expect(result).toMatchObject({
+            _tag: "SlackApiError",
+            error: UNRECOGNIZED_EXPORT,
+          });
           expect(
             (yield* fake.requests()).filter(
               (request) =>

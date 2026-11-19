@@ -1,0 +1,2 @@
+ALTER TABLE "work_development_suggestion" DROP CONSTRAINT "work_development_suggestion_artifact_key";--> statement-breakpoint
+CREATE UNIQUE INDEX "work_development_suggestion_target_key" ON "work_development_suggestion" USING btree ("work_item_id","generation","repository_id","pull_id","suggested_by_user_id",("artifact"->'pull'->>'base'),("artifact"->'pull'->>'head'),("artifact"->'pull'->'headRepositoryId'));

@@ -1,8 +1,9 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { MessageContent } from "@/components/mail/message/message-content";
 import { MessageHeader } from "@/components/mail/message/message-header";
+import { MessageSender } from "@/components/mail/message/message-sender";
 import { useEmailDocument } from "@/mail/email/use-email-document";
-import { type Owner, senderLabel } from "@/mail/people";
+import type { Owner } from "@/mail/people";
 
 const COLLAPSED_WHILE_MEASURING =
   "has-[[data-measuring=collapse]]:invisible has-[[data-measuring=collapse]]:absolute has-[[data-measuring=collapse]]:inset-x-0 has-[[data-measuring=collapse]]:top-7.5";
@@ -43,7 +44,6 @@ export function MessageExpanded({
         className="shrink-0"
         message={message}
         now={now}
-        owner={owner}
         sending={sending}
       >
         <button
@@ -53,7 +53,7 @@ export function MessageExpanded({
           onClick={onCollapse}
           type="button"
         >
-          {senderLabel(message)}
+          <MessageSender message={message} owner={owner} />
         </button>
       </MessageHeader>
       <MessageContent

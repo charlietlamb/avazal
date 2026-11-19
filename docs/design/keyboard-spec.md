@@ -19,12 +19,12 @@ References: Superhuman (single letters, G sequences, `?` sheet, the command menu
 
 | Section | Command | Keys |
 |---|---|---|
-| General | Command menu · Keyboard shortcuts · Toggle sidebar · Settings · Toggle theme · Jump to the message box | `⌘K` · `?` · `⌘B` · `⌘,` · `⇧T` · `⌘I` |
+| General | Command menu · Keyboard shortcuts · Toggle sidebar · Settings · Toggle theme · Jump to the message box · Request a change | `⌘K` · `?` · `⌘B` · `⌘,` · `⇧T` · `⌘I` · `⌘E` |
 | Navigation | Go to Slack, Calendar, Email, Files, Agents | `G C`, `G L`, `G M`, `G F`, `G A`; desktop also `⌘1–5` |
 | Navigation | Focus next / previous area · Back · Forward | `F6` · `⇧F6` · `⌘[` · `⌘]` (Back and Forward desktop) |
 | Tabs and panes | New, close, reopen, close others · next, previous tab · next, previous pane, zoom pane | `⌘T`, `⌘W`, `⇧⌘T`, `⌥⌘W` · `⇧⌘]` or `⌃Tab`, `⇧⌘[` or `⌃⇧Tab` · `⌥⌘→`, `⌥⌘←`, `⇧⌘↩` |
 | Mail | Thread list, actions, compose, `G I/W/U/O/D/S` views | Unchanged from the Mail keymap (`J K ↩ H L E ⇧I ⇧U R F C ⌘↩ S ⌘⌫ Z ⌘\`) |
-| Chat | React · Open thread · Forward · Save for later · Send to agent · New message | `E` or `R` · `T` · `F` · `S` · `A` (the open thread when nothing is hovered) · `C` (desktop also `⌘N`) |
+| Chat | Jump to newest unread · React · Open thread · Forward · Save for later · Send to agent · New message | `⌘J` · `E` or `R` · `T` · `F` · `S` · `A` (the open thread when nothing is hovered) · `C` (desktop also `⌘N`) |
 | Agents | New agent run | `N` |
 | Calendar | Go to today · next / previous · day, week, month view | `T` · `J` / `K` · `D`, `W`, `M` |
 

@@ -14,7 +14,7 @@ import {
 } from "@/chat/data/chat-feed";
 
 const CAPTURED = {
-  changed: '{"workspaceId":"chws_mine","seq":4}',
+  changed: '{"workspaceId":"chws_mine","seq":4,"events":[],"arrived":[]}',
   typing:
     '{"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0MAYA"}',
   threadTyping:
@@ -35,7 +35,7 @@ const maya = ExternalId.make("U0MAYA");
 describe("chat live frames captured from the server", () => {
   test("decode with the shared frame schemas", () => {
     expect(parseHint(CAPTURED.changed)).toEqual(
-      Option.some({ workspaceId, seq: 4 })
+      Option.some({ workspaceId, seq: 4, events: [], arrived: [] })
     );
     expect(Option.getOrThrow(parseTypingEvent(CAPTURED.typing))).toEqual({
       workspaceId,

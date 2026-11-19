@@ -34,6 +34,8 @@ export const MessageShare = Schema.TaggedStruct("MessageShare", {
       authorName: Schema.NullOr(Schema.String),
       authorIconUrl: Schema.optional(Schema.NullOr(Schema.String)),
       text: Schema.String,
+      blocks: Schema.optional(Schema.Array(Schema.Unknown)),
+      inThread: Schema.optional(Schema.Boolean),
       replyCount: Schema.optional(Schema.NullOr(Schema.NonNegativeInt)),
     })
   ),

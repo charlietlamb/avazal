@@ -34,7 +34,7 @@ const VIEWS: readonly string[] = [
   "/chat?tab=dms",
   "/chat?tab=mentions",
   "/chat?tab=threads",
-  "/chat?tab=threads",
+  "/chat?tab=all",
   "/chat?view=drafts",
   "/chat?view=drafts&box=scheduled",
   "/chat?view=drafts&box=sent",
@@ -44,7 +44,7 @@ const VIEWS: readonly string[] = [
   "/chat?view=huddles",
   "/chat?view=search&q=Northwind",
 ];
-const NAV_ROWS = ["Threads", "Drafts & sent", /^Later/] as const;
+const NAV_ROWS = ["Drafts & sent", /^Later/] as const;
 
 const expectFirstLoadStill = async (
   page: Page,
@@ -355,9 +355,7 @@ test("opening each chat view from the sidebar does not shift", async ({
   page,
 }) => {
   await openChat(page);
-  await expect(page.getByRole("main")).toContainText(
-    "Harbor wants the export by Friday. Is that realistic?"
-  );
+  await expect(message(page, "Northwind signed page is live")).toBeVisible();
   for (const name of NAV_ROWS) {
     await expectNoShift(
       page,

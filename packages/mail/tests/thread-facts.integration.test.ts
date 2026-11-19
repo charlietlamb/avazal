@@ -47,7 +47,13 @@ const header = (
 const batch = (
   headers: readonly ProviderMessage[],
   deleted: readonly string[] = []
-): ChangeBatch => ({ headers, deleted, cursor: undefined, synced: "all" });
+): ChangeBatch => ({
+  headers,
+  relabeled: [],
+  deleted,
+  cursor: undefined,
+  synced: "all",
+});
 
 const newIds = (headers: readonly ProviderMessage[]) =>
   headers.map((message) => ({

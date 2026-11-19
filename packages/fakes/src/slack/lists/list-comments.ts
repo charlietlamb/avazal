@@ -67,6 +67,7 @@ export const postComment = (
   now: number,
   input: {
     readonly channel: string;
+    readonly clientMessageId?: string | undefined;
     readonly text: string;
     readonly threadTs: string;
     readonly user: string;
@@ -79,7 +80,21 @@ export const postComment = (
   if (comments === undefined) {
     return;
   }
+  const earlier =
+    input.clientMessageId === undefined
+      ? undefined
+      : comments.replies.find(
+          (reply) =>
+            reply.user === input.user &&
+            reply.client_msg_id === input.clientMessageId
+        );
+  if (earlier !== undefined) {
+    return earlier;
+  }
   const message: SlackMessageJson = {
+    ...(input.clientMessageId === undefined
+      ? {}
+      : { client_msg_id: input.clientMessageId }),
     type: "message",
     user: input.user,
     text: input.text,

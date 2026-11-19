@@ -196,6 +196,7 @@ export const makeWrites = (
             "chat.postMessage",
             {
               channel: conversationId,
+              client_msg_id: request.clientMessageId,
               ...messageParams(request.content),
               ...threadParams(request),
               ...unfurlParams(request),

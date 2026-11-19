@@ -1,6 +1,7 @@
-import type {
-  AgentKeyId,
-  CreatedAgentKey,
+import {
+  type AgentKeyId,
+  type CreatedAgentKey,
+  DEFAULT_KEY_DAYS,
 } from "@avazal/schema/agents/agent-keys";
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
@@ -13,14 +14,10 @@ import { agentKeysQuery } from "@/settings/api/settings-queries";
 import { DEFAULT_SCOPES } from "@/settings/api-keys/agent-scope-options";
 
 export const EXPIRY_OPTIONS = [
-  { value: "never", label: "Never" },
   { value: "30", label: "30 days" },
   { value: "90", label: "90 days" },
   { value: "365", label: "1 year" },
 ];
-
-const expiresInDays = (value: string) =>
-  value === "never" ? {} : { expiresInDays: Number(value) };
 
 const useRefreshKeys = () => {
   const queryClient = useQueryClient();
@@ -59,7 +56,7 @@ export function useCreateAgentKey(identity?: AgentIdentity) {
   const form = useAppForm({
     defaultValues: {
       name: identity === undefined ? "" : `${identity.name} key`,
-      expiry: "90",
+      expiry: String(DEFAULT_KEY_DAYS),
       scopes: [...(identity?.permissions ?? DEFAULT_SCOPES)] as AgentScope[],
     },
     onSubmit: ({ value }) =>
@@ -67,7 +64,7 @@ export function useCreateAgentKey(identity?: AgentIdentity) {
         .mutateAsync({
           name: value.name.trim(),
           scopes: value.scopes,
-          ...expiresInDays(value.expiry),
+          expiresInDays: Number(value.expiry),
         })
         .catch(() => undefined),
   });

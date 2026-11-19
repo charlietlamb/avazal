@@ -9,6 +9,7 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 import { useComposerAgent } from "@/agents/composer/use-composer-agent";
 import { useSteer } from "@/agents/composer/use-steer";
+import { useSlackCommand } from "@/chat/commands/slack-commands";
 import { useShareSnippet } from "@/chat/composer/attachments/use-share-snippet";
 import { useDraftSync } from "@/chat/composer/drafts/use-draft-sync";
 import {
@@ -28,6 +29,7 @@ import { useTypingSignal } from "@/chat/realtime/use-realtime";
 import type { ConversationComposerValue } from "@/components/chat/composer/variants/conversation-composer-context";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { slackFailureLine } from "@/lib/desktop/ask-slack";
 
 const IGNORE = () => undefined;
 const STEER_PLACEHOLDER = "Steer the run…";
@@ -69,6 +71,7 @@ export function useConversationComposerSetup({
   const [held, setHeld] = useState<ComposerSubmission | null>(null);
   const agent = useComposerAgent(conversation.id, threadRootId);
   const steer = useSteer();
+  const runCommand = useSlackCommand(conversation, threadRootId);
   const deliver = (submission: ComposerSubmission) => {
     const pick = agent.start?.pick;
     chat.send({
@@ -108,6 +111,18 @@ export function useConversationComposerSetup({
     },
     onEditLast,
     onSubmit: (submission) => {
+      const command = slashCommandOf(submission.content);
+      if (command !== null && runCommand !== null) {
+        runCommand(submission.content).catch((error: unknown) => {
+          showChatFailure(
+            "slash-command",
+            `Couldn't run ${command}`,
+            slackFailureLine(error) ?? ""
+          );
+          restore.current(submission.content);
+        });
+        return "sent";
+      }
       if (refusedSlashCommand(submission.content)) {
         return "held";
       }

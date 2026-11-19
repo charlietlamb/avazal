@@ -85,7 +85,8 @@ export interface ChatSession {
   readonly canvas: (fileId: ExternalId) => Write<CanvasContent>;
   readonly commentOnTask?: (
     thread: TaskThread,
-    content: RichText
+    content: RichText,
+    clientMessageId?: string
   ) => Write<SentMessage>;
   readonly conversationInfo: (conversationId: ExternalId) => Read<ChangePage>;
   readonly conversationMembers: (
@@ -207,12 +208,27 @@ export interface ChatSession {
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
   readonly taskComments?: (
     fileId: ExternalId,
-    itemId: ExternalId
+    itemId: ExternalId,
+    cursor?: string
   ) => Write<TaskThread>;
   readonly taskCommentsFrom?: (
     fileId: ExternalId,
-    page: TaskCommentThread
+    page: TaskCommentThread,
+    itemId?: ExternalId
   ) => Write<TaskThread>;
+  readonly taskCommentsSince?: (
+    fileId: ExternalId,
+    itemId: ExternalId,
+    since: Date
+  ) => Read<{
+    readonly changes: readonly ChatChange[];
+    readonly hasMore: boolean;
+    readonly target: Pick<TaskThread, "conversationId" | "rootId"> | null;
+  }>;
+  readonly taskCommentTarget?: (
+    fileId: ExternalId,
+    itemId: ExternalId
+  ) => Write<Pick<TaskThread, "conversationId" | "rootId">>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (

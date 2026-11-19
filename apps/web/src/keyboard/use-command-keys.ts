@@ -54,7 +54,10 @@ export const inOverlay = ({ target }: KeyboardEvent) =>
 export function useShortcutCommand(
   id: ShortcutId,
   run: () => void,
-  { disabled = false }: { readonly disabled?: boolean } = {}
+  {
+    anyPane = false,
+    disabled = false,
+  }: { readonly anyPane?: boolean; readonly disabled?: boolean } = {}
 ) {
   useCommandKeys(
     {
@@ -64,6 +67,7 @@ export function useShortcutCommand(
       },
     },
     {
+      anyPane,
       capture: true,
       enabled: !disabled,
       ignore: inOverlay,

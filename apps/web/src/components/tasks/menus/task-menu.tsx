@@ -22,11 +22,13 @@ import { messageOf } from "@/tasks/links/task-message";
 import { isTaskDone } from "@/tasks/task-done";
 
 export function TaskMenu({
+  allowSlackFallback = true,
   children,
   className,
   onRename,
   task,
 }: {
+  readonly allowSlackFallback?: boolean;
   readonly children?: ReactNode;
   readonly className?: string;
   readonly onRename: () => void;
@@ -34,7 +36,7 @@ export function TaskMenu({
 }) {
   const { doneField, source, toggleDone } = useTasks();
   const links = useItemLinks();
-  const jump = useMessageJump();
+  const jump = useMessageJump(allowSlackFallback);
   const message = messageOf(task, source.fields);
   const done = isTaskDone(task, doneField);
   const title = fieldWithRole(source.fields, "title");

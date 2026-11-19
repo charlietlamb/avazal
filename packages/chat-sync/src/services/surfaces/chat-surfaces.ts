@@ -52,6 +52,7 @@ import { surfaceFiles } from "./chat-surface-files";
 
 type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
+type WithSourceWorkspace<A> = A & { readonly sourceWorkspaceId?: string };
 
 type Gated = "bookmarks" | "canvases" | "huddles" | "lists" | "pins";
 
@@ -86,7 +87,7 @@ export interface ChatSurfacesShape {
     conversationId: ConversationId,
     fileId: ExternalId,
     create: TaskCreate
-  ) => Surface<Task>;
+  ) => Surface<WithSourceWorkspace<Task>>;
   readonly editBookmark: (
     session: Session,
     conversationId: ConversationId,
@@ -130,14 +131,14 @@ export interface ChatSurfacesShape {
     session: Session,
     conversationId: ConversationId,
     fileId: ExternalId
-  ) => Surface<TaskSource>;
+  ) => Surface<WithSourceWorkspace<TaskSource>>;
   readonly updateTask: (
     session: Session,
     conversationId: ConversationId,
     fileId: ExternalId,
     itemId: ExternalId,
     update: TaskValueUpdate
-  ) => Surface<Task>;
+  ) => Surface<WithSourceWorkspace<Task>>;
 }
 
 export class ChatSurfaces extends Context.Tag("@avazal/chat-sync/ChatSurfaces")<
@@ -290,6 +291,7 @@ export const ChatSurfacesLive = Layer.effect(
         return {
           ref: { _tag: "SlackList" as const, conversationId, fileId },
           ...content,
+          sourceWorkspaceId: writer.viewer.workspace.externalId,
           members: yield* reads.members(
             writer.viewer,
             taskMemberIds(content.tasks)
@@ -309,7 +311,13 @@ export const ChatSurfacesLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
-        return yield* writer.run((chat) => chat.createTask(fileId, create));
+        const task = yield* writer.run((chat) =>
+          chat.createTask(fileId, create)
+        );
+        return {
+          ...task,
+          sourceWorkspaceId: writer.viewer.workspace.externalId,
+        };
       }).pipe(
         Effect.withSpan("ChatSurfaces.createTask"),
         Effect.annotateLogs({ conversationId, fileId })
@@ -324,9 +332,13 @@ export const ChatSurfacesLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
-        return yield* writer.run((chat) =>
+        const task = yield* writer.run((chat) =>
           chat.updateTask(fileId, itemId, update)
         );
+        return {
+          ...task,
+          sourceWorkspaceId: writer.viewer.workspace.externalId,
+        };
       }).pipe(
         Effect.withSpan("ChatSurfaces.updateTask"),
         Effect.annotateLogs({ conversationId, fileId, itemId })

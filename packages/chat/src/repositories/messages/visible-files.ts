@@ -1,5 +1,6 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import {
+  chatConversation,
   chatFile,
   chatMembership,
   chatMessage,
@@ -16,6 +17,7 @@ import { ChatFiles } from "../sealing/sealed-tables";
 import { fileTextQuery } from "./file-text";
 
 export interface VisibleFileFilter {
+  readonly activeConversationsOnly?: boolean;
   readonly conversationId?: string;
   readonly limit?: number;
   readonly text: string;
@@ -61,12 +63,19 @@ export const visibleFiles = (
           chatMembership,
           eq(chatMembership.conversationId, chatMessageFile.conversationId)
         )
+        .innerJoin(
+          chatConversation,
+          eq(chatConversation.id, chatMessageFile.conversationId)
+        )
         .where(
           and(
             eq(chatFile.workspaceId, viewer.workspace.id),
             isNull(chatFile.deletedAt),
             isNull(chatMessage.deletedAt),
             heldBy(viewer.accountId),
+            filter.activeConversationsOnly
+              ? eq(chatConversation.isArchived, false)
+              : undefined,
             filter.conversationId === undefined
               ? undefined
               : eq(chatMessageFile.conversationId, filter.conversationId),

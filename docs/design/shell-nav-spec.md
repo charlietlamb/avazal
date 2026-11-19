@@ -106,19 +106,19 @@ Separators are `MENU_SEPARATOR` everywhere: 1px, inset 6px, 4px above and below 
 
 ## R01 · App rail
 
-Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`, `lib/use-command-held.ts`. Spaces render in rail order Chat, Calendar, Email.
+Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`, `lib/use-command-held.ts`. Tiles render in rail order Home (chat), Notifications, Email, Calendar, Files, Agents (Paper "N0 · Rail · before → after + states", as in Slack), on ⌘1–⌘6. Notifications opens `/chat` on the Notifications home and is active there; Home is active on every other chat view.
 
 | Element | Value |
 |---|---|
 | Rail | 48px wide (`w-12`), full height, on `background` (no fill, no ring; the 1px ring on the board is presentation), column, items centred, 6px gap (`gap-1.5`), 8px top padding, 12px bottom padding. |
 | Logo | 36px box (`size-9`), Avazal mark 18px (`size-4.5`) in `ink`. |
-| Space list | column, 4px gap (`gap-1`), 6px top padding (`pt-1.5`). |
+| Space list | column, 8px gap (`gap-2`), 6px top padding (`pt-1.5`). |
 | Space tile | 34px square (`size-8.5`), 8px radius (`rounded-md`). Icon centred. |
 | Idle tile | no fill, icon `ink-faint`. |
 | Hovered tile | `alpha-4` fill, icon `ink-secondary`. |
 | Active tile | `ACTIVE_TAB` look: `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`; icon in `ink` (the Slack mark full colour or `ink`, per `ProviderMark`). |
-| Icons | Slack mark 17px; calendar 17px with today's date (`RailCalendarIcon`, the "26" is 6.6px semibold); Gmail mark 18 × 14 (`RailMailIcon`). |
-| Count badge (R01b) | `<Badge variant="count" />` with a 2px `background` ring, absolute `-top-1 -right-1` of the tile. Chat: Slack's own badge (unread mentions incl. @channel/@here, DMs, replies in followed threads, after Slack notification settings and mutes). Email: Needs reply, the same number as the Inbox row. Shows the exact number up to 99, then "99+". Stays on the active space. Appears with 150ms scale 0.6→1 + fade, ease-out; reduced motion fades only. |
+| Icons | 17px outline glyphs, stroke 1.3, from `rail-icons.tsx`: house (`RailHomeIcon`, filled when Home is active), bell (`RailBellIcon`, filled when Notifications is active), envelope (`RailMailIcon`), calendar with today's date 5.4px semibold (`RailCalendarIcon`), file (`RailFileIcon`), terminal (`RailAgentsIcon`). |
+| Count badge (R01b) | `<Badge variant="count" />` with a 2px `background` ring, absolute `-top-1 -right-1` of the tile. Notifications: Slack's own badge (unread mentions incl. @channel/@here, DMs, replies in followed threads, after Slack notification settings and mutes). Home never shows a count, only the unread dot. Email: unread threads across every inbox tab, the same number as the Inbox row (like Gmail). Shows the exact number up to 99, then "99+". Stays on the active space. Appears with 150ms scale 0.6→1 + fade, ease-out; reduced motion fades only. |
 | Unread dot | `<Badge variant="ringed-dot" />` absolute at `top-0.75 right-0.75` of the tile, only when the space has no count but unread channel chatter. Never on the active space. |
 | ⌘ held | after `use-command-held` fires, each icon crossfades (150ms opacity, `duration-150`) to a centred `<Kbd>⌘1</Kbd>`, `⌘2`, `⌘3`. Nothing moves. Already wired to `Kbd`. |
 | Tooltip | `Tooltip` on each tile, `side="right"`, 17px offset from the tile (10px past the rail edge), vertically centred on the tile, 400ms open delay. Contents: space name (12 / 16 medium `ink`), the exact count "4 for you" (`font-normal text-ink-muted`, omit when 0; also in the tile's `aria-label`), then `<Kbd>⌘3</Kbd>`. 28px tall, `pl-2.5 pr-1.25` (automatic with the trailing kbd), 8px gap. |
@@ -130,9 +130,9 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Presence: away | same 10px dot, hollow: transparent with a 1.3px inset `ink-faint` ring. |
 | Paused | replaces the dot: 13px (`size-3.25`) round `ink-ghost` badge, 2px `background` ring, absolute `-right-1 -bottom-1`, a bold 8 / 10 "z" in `ink`. Today `account-menu.tsx` draws a 16px/12px version; replace it. |
 
-States on the board: Default, ⌘ held, Hover a space (tooltip on Chat: "Chat · 3 for you · ⌘1"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
+States on the board: Default, ⌘ held, Hover a space (tooltip on Home: "Home · 3 for you · ⌘1"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
 
-Copy: tooltip names are the `RAIL_SPACES` labels: Chat, Calendar, Email.
+Copy: tooltip names are the `RAIL_SPACES` labels: Home, Email, Calendar, Files, Agents.
 
 ## R02–03 · Account, status and pause
 
@@ -316,6 +316,8 @@ Gaps: R08 does not draw the app filters with recent places; Files home and setti
 - `done-actions.tsx` keeps its 14px key tile inside the Done chip (a key printed on a filled control, like `inline`).
 
 Desktop content panels, settings panels and sidebar positioning share `--titlebar-height` (40px). Panel top padding must reference that variable rather than a fixed spacing class. Tab labels use medium (500) weight in every state.
+
+The sidebar is the first panel of the shared resizable panel group (`SidebarProvider`), and the content panel is the second. Dragging the content panel's left edge sets the sidebar width: 300px by default, 240–480px, with a 1px `line-strong` hint on hover and drag. The width keeps its pixel size when the window resizes and is remembered per device (`avazal:app-sidebar`). Dragging below the minimum collapses the sidebar, the same as the toggle. `--sidebar-width` follows the dragged width so the titlebar nav stays aligned.
 
 The far-right titlebar slot is empty until a desktop update has downloaded. Then it shows the brand Update button, labelled “Restart to update Avazal”, which restarts into the new version. There is no reload button.
 

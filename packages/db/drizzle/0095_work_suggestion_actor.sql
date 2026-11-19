@@ -1,0 +1,2 @@
+ALTER TABLE "work_development_suggestion" DROP CONSTRAINT "work_development_suggestion_artifact_key";--> statement-breakpoint
+ALTER TABLE "work_development_suggestion" ADD CONSTRAINT "work_development_suggestion_artifact_key" UNIQUE("work_item_id","generation","repository_id","pull_id","suggested_by_user_id");

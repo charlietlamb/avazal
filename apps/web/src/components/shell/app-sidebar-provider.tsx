@@ -1,4 +1,5 @@
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { useResizableLayout } from "@avazal/ui/components/ui/resizable";
 import {
   SidebarProvider,
   useSidebar,
@@ -52,8 +53,19 @@ export function AppSidebarProvider({
 }: ComponentProps<typeof SidebarProvider>) {
   const blank = useShownBlankTab();
   const showTabs = useShowTabs();
+  const { defaultLayout, onLayoutChanged } = useResizableLayout({
+    id: "avazal:app-sidebar",
+    panelIds: ["sidebar", "main"],
+    onlySaveAfterUserInteractions: true,
+  });
   return (
-    <SidebarProvider data-tabs-hidden={showTabs ? undefined : ""} {...props}>
+    <SidebarProvider
+      className="h-svh min-h-0 bg-background text-xs"
+      data-tabs-hidden={showTabs ? undefined : ""}
+      defaultLayout={defaultLayout}
+      onLayoutChanged={onLayoutChanged}
+      {...props}
+    >
       <SidebarShortcut />
       <SidebarItem.Selection value={blank === null}>
         {children}

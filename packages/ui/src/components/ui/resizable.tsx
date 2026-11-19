@@ -40,10 +40,12 @@ function ResizableHandle({
 }
 
 const useResizableLayout = ResizablePrimitive.useDefaultLayout
+const usePanelRef = ResizablePrimitive.usePanelRef
 
 export {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
+  usePanelRef,
   useResizableLayout,
 }

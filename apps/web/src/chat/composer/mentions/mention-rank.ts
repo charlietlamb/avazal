@@ -1,8 +1,11 @@
 import { bestRank, MatchTier, withoutInfix } from "@avazal/schema/match";
-import type { Suggestion } from "@/chat/composer/mentions/autocomplete";
+import type {
+  Suggestion,
+  TokenSuggestion,
+} from "@/chat/composer/mentions/autocomplete";
 import type { Candidate } from "@/chat/composer/mentions/mention-candidates";
 
-type Kind = Exclude<Suggestion["kind"], "emoji">;
+type Kind = Exclude<Suggestion["kind"], "emoji" | "command">;
 
 const KINDS: readonly Kind[] = [
   "member",
@@ -107,7 +110,7 @@ const suggestionsOf = (ordered: readonly (readonly Ranked[])[]) =>
 export const rankMentions = (
   candidates: readonly Candidate[],
   query: string
-): readonly Suggestion[] =>
+): readonly TokenSuggestion[] =>
   query.trim() === ""
     ? suggestionsOf(
         sections(

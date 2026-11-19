@@ -65,7 +65,11 @@ export type ConnectFailure = typeof ConnectFailure.Type;
 
 const isChatProvider = Schema.is(ChatProviderId);
 
-export const connectResultPath = (providerId: string) =>
-  isChatProvider(providerId) || providerId === "slack-connect"
+export const connectResultPath = (providerId: string) => {
+  if (providerId === "github-connect") {
+    return "/settings/organization";
+  }
+  return isChatProvider(providerId) || providerId === "slack-connect"
     ? CHAT_CONNECT_RESULT_PATH
     : CONNECT_RESULT_PATH;
+};

@@ -1,8 +1,10 @@
+import type { SlackEphemeralEvent } from "@avazal/schema/desktop/slack/slack-command-requests";
 import { Effect, Layer, ManagedRuntime, Option } from "effect";
 import { SlackBridgeLive } from "./bridge/slack-bridge";
 import { SlackImportLive } from "./import/import";
 import type { ImportApi } from "./import/import-api";
 import { slackSnapshotSyncLayer } from "./import/sync/snapshot-sync";
+import { slackEphemeralsLayer } from "./live/slack-ephemerals";
 import { SlackLiveLayer } from "./live/slack-live";
 import { slackSocketLayer } from "./live/slack-socket";
 import { SlackPacerLive } from "./transport/pacer";
@@ -39,7 +41,8 @@ const transportLayer = (view: SlackView) =>
 
 export const makeSlackRuntime = (
   view: SlackView,
-  api: Layer.Layer<ImportApi>
+  api: Layer.Layer<ImportApi>,
+  publishEphemeral: (event: SlackEphemeralEvent) => void
 ) => {
   const web = SlackWebLive.pipe(
     Layer.provide(transportLayer(view)),
@@ -57,7 +60,8 @@ export const makeSlackRuntime = (
       SlackBridgeLive.pipe(Layer.provide(snapshots)),
       SlackLiveLayer.pipe(
         Layer.provide(slackSocketLayer((url) => view.socketHeaders(url))),
-        Layer.provide(snapshots)
+        Layer.provide(snapshots),
+        Layer.provide(slackEphemeralsLayer(publishEphemeral))
       )
     ).pipe(
       Layer.provideMerge(SlackImportLive),

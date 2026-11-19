@@ -11,7 +11,7 @@ describe("chat desktop commands", () => {
       menu.map((command) => [command.group, command.label, command.accelerator])
     ).toEqual([
       ["Navigate", "Close tab", "CmdOrCtrl+W"],
-      ["Navigate", "Activity", undefined],
+      ["Navigate", "Notifications", undefined],
       ["Navigate", "Threads", undefined],
       ["Navigate", "Drafts & sent", undefined],
       ["Navigate", "Huddles", undefined],
