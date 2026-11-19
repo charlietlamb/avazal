@@ -49,17 +49,23 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               member: { organizationId },
             } = yield* authorized(path.id, urlParams.conversationId);
             const row = yield* developments.read(organizationId, path.id);
-            if (!row?.projection || row.projection.attention === "grant") {
+            if (!row?.projection) {
               return null;
             }
             const grants = yield* developments.listGrants(organizationId);
-            return grants.some(
-              (grant) =>
-                grant.id === row.installationId &&
-                grant.repositoryIds.includes(row.repositoryId)
-            )
+            const hasAccess =
+              row.projection.attention !== "grant" &&
+              grants.some(
+                (grant) =>
+                  grant.id === row.installationId &&
+                  grant.repositoryIds.includes(row.repositoryId)
+              );
+            return hasAccess
               ? row.projection
-              : null;
+              : {
+                  kind: "unavailable" as const,
+                  version: row.projection.version,
+                };
           }).pipe(Effect.withSpan("WorkDevelopment.read"))
         )
         .handle("link", ({ path, payload }) =>

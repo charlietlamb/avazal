@@ -1,5 +1,8 @@
 import type { WorkItem } from "@avazal/schema/tasks/work";
-import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
+import type {
+  WorkDevelopment,
+  WorkDevelopmentDetail,
+} from "@avazal/schema/tasks/work-development";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { GitBranchIcon, GitPullRequestIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,15 +24,23 @@ import {
 const openPulls = (development: WorkDevelopment) =>
   development.pulls.filter(({ state }) => state === "open");
 
+const isVerifiedDevelopment = (
+  development: WorkDevelopmentDetail | undefined
+): development is WorkDevelopment =>
+  development?.kind === "branch" || development?.kind === "pull";
+
 const mergeDetail = (
   enabled: boolean,
-  development: WorkDevelopment | null | undefined
+  development: WorkDevelopmentDetail | undefined
 ) => {
   if (!enabled) {
     return "Complete when a linked PR merges.";
   }
   if (!development) {
     return "Waiting for a linked branch.";
+  }
+  if (development.kind === "unavailable") {
+    return "Watching paused. Check GitHub access.";
   }
   if (development.branchesDeleted || development.attention) {
     return "Link a branch or pull request to resume watching.";
@@ -92,7 +103,8 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
   const [linking, setLinking] = useState(false);
   const query = workDevelopmentQuery(work.id, ref.conversationId);
   const read = useQuery(query);
-  const development = read.data;
+  const link = read.data;
+  const development = isVerifiedDevelopment(link) ? link : null;
   const publish = (value: WorkDevelopment | null) => {
     client.setQueryData(query.queryKey, value);
     return client.invalidateQueries({
@@ -109,7 +121,7 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
             work.id,
             ref.conversationId,
             change.url,
-            development?.version ?? null
+            link?.version ?? null
           );
         case "choose":
           return chooseWorkPull(
@@ -153,6 +165,11 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
       </div>
       <div className="flex min-h-8 items-center gap-2">
         {development && <VerifiedDevelopment development={development} />}
+        {link?.kind === "unavailable" && (
+          <span className="mr-auto text-ink-muted text-xs">
+            GitHub access unavailable
+          </span>
+        )}
         <Button
           disabled={read.isPending || mutation.isPending}
           onClick={() => {
@@ -162,13 +179,13 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
           size="mail"
           variant="quiet"
         >
-          {development ? "Change link" : "Link branch or PR"}
+          {link ? "Change link" : "Link branch or PR"}
         </Button>
-        {development && (
+        {link && (
           <Button
             disabled={mutation.isPending}
             onClick={() =>
-              mutation.mutate({ kind: "unlink", version: development.version })
+              mutation.mutate({ kind: "unlink", version: link.version })
             }
             size="mail"
             variant="quiet"
@@ -206,7 +223,7 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
           Couldn’t load or update the development link. Try again.
         </p>
       ) : null}
-      {development === null && (
+      {link === null && (
         <TaskDevelopmentSuggestion
           conversationId={ref.conversationId}
           disabled={mutation.isPending || linking}
@@ -215,7 +232,7 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
         />
       )}
       <TaskMergeRule
-        detailFor={(enabled) => mergeDetail(enabled, development)}
+        detailFor={(enabled) => mergeDetail(enabled, link)}
         work={work}
       />
       {linking && (

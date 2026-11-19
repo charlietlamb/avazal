@@ -2,6 +2,7 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import {
   WorkDevelopment,
+  WorkDevelopmentDetail,
   WorkDevelopmentSuggestion,
 } from "@avazal/schema/tasks/work-development";
 import { queryOptions } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ export const workDevelopmentQuery = (
     queryKey: ["work-development", id, conversationId] as const,
     queryFn: ({ signal }) =>
       requestJson(
-        detail,
+        WorkDevelopmentDetail,
         `${path(id)}?${new URLSearchParams({ conversationId })}`,
         { signal }
       ),

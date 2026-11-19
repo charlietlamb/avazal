@@ -58,7 +58,7 @@ The GitHub section sits between the item fields and comments, independent of the
 
 ### Todo pane · GitHub development (00E–00E.1)
 
-The compact row chip reports linked development without changing the checkbox lane. The pane displays the confirmed branch or PR beside the preference. No open PR keeps the rule waiting; multiple exact matches require a deliberate choice. Show the PR number and base branch while watching.
+The compact row chip reports linked development without changing the checkbox lane. The pane displays the confirmed branch or PR beside the preference. No open PR keeps the rule waiting; multiple exact matches require a deliberate choice. Show the PR number and base branch while watching. When GitHub access is unavailable, pause watching and hide the artifact details without unlinking it. A verified branch recreation requires a fresh link.
 
 | Data | Read | Write |
 |---|---|---|

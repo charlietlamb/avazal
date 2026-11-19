@@ -33,6 +33,17 @@ export const WorkDevelopment = Schema.Struct({
 });
 export type WorkDevelopment = typeof WorkDevelopment.Type;
 
+export const WorkDevelopmentDetail = Schema.NullOr(
+  Schema.Union(
+    WorkDevelopment,
+    Schema.Struct({
+      kind: Schema.Literal("unavailable"),
+      version: Schema.NonNegativeInt,
+    })
+  )
+);
+export type WorkDevelopmentDetail = typeof WorkDevelopmentDetail.Type;
+
 export const WorkDevelopmentSuggestion = Schema.Struct({
   id: Schema.UUID,
   pull: WorkPull,
@@ -49,7 +60,7 @@ export class WorkDevelopmentApi extends HttpApiGroup.make("workDevelopment")
     HttpApiEndpoint.get("read", development)
       .setPath(path)
       .setUrlParams(scope)
-      .addSuccess(Schema.NullOr(WorkDevelopment))
+      .addSuccess(WorkDevelopmentDetail)
   )
   .add(
     HttpApiEndpoint.put("link", development)

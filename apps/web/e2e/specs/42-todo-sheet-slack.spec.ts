@@ -298,6 +298,7 @@ test("the merge preference survives reloading a Slack todo without changing its 
 test("links verified development, explicitly chooses a PR, and shows the compact chip", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   const url = "https://github.com/acme/app/tree/dev";
   const pull = (number: number) => ({
     id: String(number),
@@ -322,6 +323,7 @@ test("links verified development, explicitly chooses a PR, and shows the compact
     version: number;
   }
   let projection: Development | null = null;
+  let accessUnavailable = false;
   await page.route("**/v1/work/connections/github", (route) =>
     route.fulfill({ json: { configured: true, installations: 1 } })
   );
@@ -355,7 +357,12 @@ test("links verified development, explicitly chooses a PR, and shows the compact
       await route.fulfill({ status: 204 });
       return;
     }
-    await route.fulfill({ json: projection });
+    await route.fulfill({
+      json:
+        accessUnavailable && projection
+          ? { kind: "unavailable", version: projection.version }
+          : projection,
+    });
   });
   await page.route(
     `**/v1/chat/conversations/${generalId}/lists/${list.id}`,
@@ -396,6 +403,17 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   await expect(
     row(page, "Book the parity run").locator('[data-design="todo-development"]')
   ).toContainText("#8");
+  accessUnavailable = true;
+  await expect(
+    pane.getByText("Watching paused. Check GitHub access.")
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(
+    pane.getByRole("link", { name: "dev", exact: true })
+  ).toHaveCount(0);
+  accessUnavailable = false;
+  await expect(pane.getByText("When #8 merges into main.")).toBeVisible({
+    timeout: 20_000,
+  });
   await pane.getByRole("button", { name: "Unlink" }).click();
   await expect(pane.getByText("Waiting for a linked branch.")).toBeVisible();
   await rule.click();
