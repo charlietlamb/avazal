@@ -9,7 +9,7 @@ const sameTarget = (baseline: WorkPull | undefined, selected: WorkPull) =>
   baseline.head === selected.head &&
   baseline.headRepositoryId === selected.headRepositoryId;
 
-type SelectedPull = WorkPull | "unavailable" | undefined;
+type SelectedPull = WorkPull | "unavailable" | "transient" | undefined;
 
 const firstMissingAt = (...timestamps: (string | undefined)[]) =>
   timestamps.reduce<string | undefined>(
@@ -34,6 +34,13 @@ const projectMissingBranch = (
   const baseline = previous.pulls.find(
     ({ id }) => id === previous.selectedPullId
   );
+  if (
+    selected === "transient" &&
+    baseline?.state === "merged" &&
+    !previous.attention
+  ) {
+    return missing;
+  }
   const invalidated = {
     ...missing,
     attention: "identity" as const,
@@ -59,6 +66,7 @@ const projectMissingBranch = (
     return invalidated;
   }
   const mergeOrder =
+    selected !== "transient" &&
     selected?.state === "merged" &&
     selected.mergedAt &&
     sameTarget(baseline, selected)
@@ -67,7 +75,7 @@ const projectMissingBranch = (
   if (mergeOrder > 0) {
     return invalidated;
   }
-  if (!(mergeOrder < 0 && selected)) {
+  if (!(mergeOrder < 0 && selected && selected !== "transient")) {
     return {
       ...missing,
       attention: "target",
@@ -116,7 +124,9 @@ export const reconcileGithubProjection = (
   const baseline = previous.pulls.find(
     ({ id }) => id === previous.selectedPullId
   );
-  if (!(selected && sameTarget(baseline, selected))) {
+  if (
+    !(selected && selected !== "transient" && sameTarget(baseline, selected))
+  ) {
     return {
       ...previous,
       branchesDeleted: current.branchesDeleted,

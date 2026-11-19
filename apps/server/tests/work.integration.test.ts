@@ -376,6 +376,21 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               "Missing auto-deleted branch merge"
             );
           }
+          const verifiedLink = yield* development.read(
+            organizationId,
+            workItemId
+          );
+          if (!verifiedLink) {
+            return yield* Effect.dieMessage("Missing verified merge target");
+          }
+          const retryAt = new Date(refreshedAt.getTime() + 1000);
+          expect(
+            yield* reconciliation.publish(
+              verifiedLink,
+              reconcileGithubProjection(absent, missing, "transient"),
+              retryAt
+            )
+          ).toHaveLength(1);
           const claimed = yield* leases.claim(completed, refreshedAt);
           expect(claimed?.state).toBe("applying");
         })

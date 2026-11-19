@@ -98,9 +98,14 @@ const refreshSelected = (
     const verified = yield* resolve(identity).pipe(
       Effect.catchTag("Forbidden", () => Effect.succeed(null)),
       Effect.catchTag("ServiceUnavailable", (error) =>
-        branchesDeleted ? Effect.succeed(undefined) : Effect.fail(error)
+        branchesDeleted
+          ? Effect.succeed("transient" as const)
+          : Effect.fail(error)
       )
     );
+    if (verified === "transient") {
+      return verified;
+    }
     return verified === null
       ? ("unavailable" as const)
       : verified?.projection.pulls[0];
