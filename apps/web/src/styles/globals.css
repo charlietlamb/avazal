@@ -218,7 +218,7 @@
 }
 
 @utility animate-send-stalled {
-  animation: send-stalled 200ms ease-out 1s forwards;
+  animation: send-stalled 200ms ease-out var(--send-grace, 1s) forwards;
 
   @media (prefers-reduced-motion: reduce) {
     animation-duration: 1ms;

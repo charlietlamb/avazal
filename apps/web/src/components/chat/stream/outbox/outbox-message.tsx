@@ -61,7 +61,8 @@ export function OutboxMessage({
               "flex flex-col [&>*+*]:mt-1",
               entry.status._tag === "Sending"
                 ? "animate-send-stalled"
-                : "opacity-55"
+                : "opacity-55",
+              entry.files.length > 0 && "[--send-grace:4s]"
             )}
           >
             <Message.Body tone={inset === "reply" ? "quiet" : "default"} />
