@@ -192,7 +192,6 @@ export const makeSandboxProvider = Effect.gen(function* () {
     listPage: () =>
       Effect.succeed({ providerMessageIds: [], nextPageToken: undefined }),
     fetchMessages: () => Effect.succeed([]),
-    inboxUnreadThreads: () => store.inboxUnreadThreads(accountId),
     fetchAttachment: () => Effect.succeedNone,
     fetchAttachments: () => Effect.succeed([]),
     fetchBodies: () => Effect.succeed([]),

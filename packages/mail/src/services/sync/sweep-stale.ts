@@ -22,19 +22,18 @@ export const sweepUnpushed = Effect.gen(function* () {
   yield* store.prunePushed(new Date(now - Duration.toMillis(PUSHED_RETENTION)));
   yield* store.pruneEvents(new Date(now - Duration.toMillis(EVENTS_KEPT)));
   const unclassified = yield* (yield* ReadyMessages).sweep();
-  const onlyIfDrifted =
-    now % Duration.toMillis(RECONCILE_EVERY) >=
-    Duration.toMillis(RECONCILE_SLOT);
-  const reconciles = yield* store.syncableAccounts();
+  const reconciles =
+    now % Duration.toMillis(RECONCILE_EVERY) < Duration.toMillis(RECONCILE_SLOT)
+      ? yield* store.syncableAccounts()
+      : [];
   yield* Effect.forEach(reconciles, (accountId) =>
-    jobs.enqueue({ _tag: "ReconcileLabels", accountId, onlyIfDrifted })
+    jobs.enqueue({ _tag: "ReconcileLabels", accountId })
   );
   yield* Effect.logInfo("sweep enqueued").pipe(
     Effect.annotateLogs({
       pushes: unpushed.length,
       ready: unclassified,
       reconciles: reconciles.length,
-      onlyIfDrifted,
     })
   );
   return unpushed.length;

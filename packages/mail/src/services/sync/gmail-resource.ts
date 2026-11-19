@@ -29,7 +29,6 @@ import {
   labelDrift,
   RECONCILED_LABELS,
   type ReconciledLabel,
-  unstoredInAll,
 } from "../../domain/label-drift";
 import {
   type LabelChange,
@@ -104,53 +103,8 @@ const labelSnapshot = (accountId: MailAccountId, label: ReconciledLabel) =>
     } satisfies LabelSnapshot;
   });
 
-const unreadCounts = (accountId: MailAccountId) =>
+export const reconcileLabels = (account: AccountSyncState) =>
   Effect.gen(function* () {
-    const provider = yield* MailProvider;
-    const store = yield* MailStore;
-    return yield* Effect.all({
-      gmail: provider.mailbox(accountId, "realtime").inboxUnreadThreads(),
-      avazal: store.inboxUnreadThreads(accountId),
-    });
-  });
-
-const importUnstored = (account: AccountSyncState, ids: readonly string[]) =>
-  Effect.gen(function* () {
-    if (ids.length === 0) {
-      return;
-    }
-    const headers = yield* (yield* MailProvider)
-      .mailbox(account.accountId, "realtime")
-      .fetchMessages(ids);
-    yield* (yield* MailStore).applyChanges(
-      account,
-      {
-        headers,
-        relabeled: [],
-        deleted: [],
-        cursor: undefined,
-        synced: "imported",
-      },
-      yield* newIdsFor(headers),
-      yield* DateTime.nowAsDate
-    );
-    yield* enqueuePendingBodies(account.accountId);
-  });
-
-export const reconcileLabels = (
-  account: AccountSyncState,
-  onlyIfDrifted: boolean
-) =>
-  Effect.gen(function* () {
-    if (onlyIfDrifted) {
-      const counts = yield* unreadCounts(account.accountId);
-      if (counts.gmail === counts.avazal) {
-        return;
-      }
-      yield* Effect.logInfo("unread count drifted").pipe(
-        Effect.annotateLogs(counts)
-      );
-    }
     const listedAt = yield* DateTime.nowAsDate;
     const snapshots = yield* Effect.forEach(RECONCILED_LABELS, (label) =>
       labelSnapshot(account.accountId, label)
@@ -170,13 +124,8 @@ export const reconcileLabels = (
         listedAt
       );
     }
-    const unstored = unstoredInAll(snapshots);
-    yield* importUnstored(account, unstored);
     yield* Effect.logInfo("labels reconciled").pipe(
-      Effect.annotateLogs({
-        drift: relabeled.length,
-        imported: unstored.length,
-      })
+      Effect.annotateLogs({ drift: relabeled.length })
     );
   });
 

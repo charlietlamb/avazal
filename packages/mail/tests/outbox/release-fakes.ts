@@ -25,7 +25,6 @@ const releasingMailbox = (
     fetchBodies: unused,
     fetchMessages: unused,
     findByMessageId: unused,
-    inboxUnreadThreads: unused,
     listPage: unused,
     modify: unused,
     profile: unused,

@@ -49,10 +49,7 @@ export interface MailSyncShape {
     messageIds: readonly MailMessageId[]
   ) => JobResult;
   readonly pushChanges: (accountId: MailAccountId) => JobResult;
-  readonly reconcileLabels: (
-    accountId: MailAccountId,
-    onlyIfDrifted: boolean
-  ) => JobResult;
+  readonly reconcileLabels: (accountId: MailAccountId) => JobResult;
   readonly renewWatch: (accountId: MailAccountId) => JobResult;
   readonly renewWatches: () => Effect.Effect<number, Transient>;
   readonly sweepStale: () => Effect.Effect<number, Transient>;
@@ -159,11 +156,9 @@ export const MailSyncLive = Layer.effect(
             Effect.zipRight(enqueuePendingBodies(accountId))
           )
         ),
-      reconcileLabels: (accountId, onlyIfDrifted) =>
+      reconcileLabels: (accountId) =>
         run(accountId, "reconcileLabels", (account) =>
-          account.cursor === undefined
-            ? Effect.void
-            : reconcileLabels(account, onlyIfDrifted)
+          account.cursor === undefined ? Effect.void : reconcileLabels(account)
         ),
       backfillPage: (accountId, page) =>
         run(accountId, "backfillPage", (account) =>

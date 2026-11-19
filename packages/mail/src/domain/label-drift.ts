@@ -10,19 +10,6 @@ export interface LabelSnapshot {
   readonly storedWithout: ReadonlySet<string>;
 }
 
-export const unstoredInAll = (
-  snapshots: readonly LabelSnapshot[]
-): readonly string[] => {
-  const [first, ...rest] = snapshots;
-  const stored = (id: string) =>
-    snapshots.some(
-      (snapshot) => snapshot.stored.has(id) || snapshot.storedWithout.has(id)
-    );
-  return [...(first?.inGmail ?? [])].filter(
-    (id) => rest.every((snapshot) => snapshot.inGmail.has(id)) && !stored(id)
-  );
-};
-
 export const labelDrift = (
   snapshots: readonly LabelSnapshot[],
   skip: ReadonlySet<string>

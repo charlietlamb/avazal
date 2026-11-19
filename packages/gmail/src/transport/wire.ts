@@ -5,8 +5,6 @@ export const Profile = Schema.Struct({
   historyId: Schema.String,
 });
 
-export const Label = Schema.Struct({ threadsUnread: Schema.Number });
-
 const Header = Schema.Struct({ name: Schema.String, value: Schema.String });
 
 interface Part {
