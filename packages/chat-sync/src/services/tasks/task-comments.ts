@@ -207,7 +207,7 @@ export const TaskCommentsLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const since = new Date(firstAttemptAt.getTime() - DRAFT_CLOCK_SKEW_MS);
-        const { changes, hasMore } = yield* writer
+        const { changes, hasMore, target } = yield* writer
           .run((chat) =>
             chat.taskCommentsSince === undefined
               ? Effect.fail(STILL_UNKNOWN)
@@ -248,7 +248,7 @@ export const TaskCommentsLive = Layer.effect(
             )
           );
         }
-        return message;
+        return { message, target };
       });
 
     const comment: TaskCommentsShape["comment"] = (
@@ -272,16 +272,27 @@ export const TaskCommentsLive = Layer.effect(
                 clientMessageId,
                 firstAttemptAt
               );
-        if (retry) {
-          const existing = yield* reconcile;
-          if (existing !== undefined) {
-            return existing;
-          }
+        const verified = retry ? yield* reconcile : undefined;
+        if (verified?.message !== undefined) {
+          return verified.message;
         }
         const cached = (yield* Ref.get(known)).get(key);
         const thread =
           cached?.thread ??
-          (yield* retry ? STILL_UNKNOWN : threadFor(writer, fileId, itemId));
+          (verified === undefined
+            ? yield* threadFor(writer, fileId, itemId)
+            : {
+                ...(verified.target ??
+                  (yield* writer
+                    .run((chat) =>
+                      chat.taskCommentTarget === undefined
+                        ? Effect.fail(STILL_UNKNOWN)
+                        : chat.taskCommentTarget(fileId, itemId)
+                    )
+                    .pipe(Effect.orElseFail(() => STILL_UNKNOWN)))),
+                changes: [],
+                nextCursor: null,
+              });
         const sent = yield* writer
           .run((chat) =>
             chat.commentOnTask === undefined
@@ -290,7 +301,9 @@ export const TaskCommentsLive = Layer.effect(
           )
           .pipe(
             Effect.tap((saved) =>
-              remember(key, appended(thread, saved.changes))
+              cached === undefined && verified !== undefined
+                ? Effect.void
+                : remember(key, appended(thread, saved.changes))
             ),
             Effect.flatMap((saved) =>
               Effect.fromNullable(
@@ -301,7 +314,7 @@ export const TaskCommentsLive = Layer.effect(
               error.outcome !== "unknown" || retry
                 ? Effect.fail(error)
                 : reconcile.pipe(
-                    Effect.flatMap((message) =>
+                    Effect.flatMap(({ message }) =>
                       message === undefined
                         ? Effect.fail(error)
                         : Effect.succeed(message)

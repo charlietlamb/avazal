@@ -35,9 +35,11 @@ import { makeAdmin } from "../provider/writes/slack-admin";
 import {
   makeTaskComments,
   taskCommentsSince,
+  taskCommentTarget,
 } from "../provider/writes/slack-task-comments";
 import { makeWrites } from "../provider/writes/slack-writes";
 import type { AuthTest } from "../schemas/auth-test";
+import { CommentRoots } from "../schemas/lists/list-comments";
 import {
   ConversationInfo,
   ConversationOpen,
@@ -351,6 +353,23 @@ export const makeSession = (
   };
   return {
     ...session,
+    taskCommentTarget: taskCommentTarget((channel) =>
+      Effect.map(
+        read(
+          "conversations.history",
+          {
+            channel,
+            limit: pageLimit(
+              "conversations.history",
+              deps.appListed,
+              PAGE_SIZE
+            ),
+          },
+          CommentRoots
+        ),
+        ({ result }) => result
+      )
+    ),
     taskCommentsSince: taskCommentsSince((channel, ts, oldest) =>
       Effect.map(
         read(

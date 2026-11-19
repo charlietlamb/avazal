@@ -223,7 +223,12 @@ export interface ChatSession {
   ) => Read<{
     readonly changes: readonly ChatChange[];
     readonly hasMore: boolean;
+    readonly target: Pick<TaskThread, "conversationId" | "rootId"> | null;
   }>;
+  readonly taskCommentTarget?: (
+    fileId: ExternalId,
+    itemId: ExternalId
+  ) => Write<Pick<TaskThread, "conversationId" | "rootId">>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (

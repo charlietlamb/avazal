@@ -1,3 +1,4 @@
+import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import { expect, type Page, test } from "@playwright/test";
@@ -1173,6 +1174,54 @@ test("retrying a comment with a lost response reuses the Slack reply", async ({
       )
       .map((call) => call.method)
   ).toEqual(["conversations.replies"]);
+});
+
+test("an uncertain comment can post against a cold server cache", async ({
+  page,
+}) => {
+  const cold = await seedList(message);
+  const [itemId] = cold.itemIds;
+  const clientMessageId = crypto.randomUUID();
+  const attempt = new Date(Date.now() + 6000);
+  const res = await page.request.post(
+    `/v1/chat/conversations/${generalId}/lists/${cold.id}/items/${itemId}/comments`,
+    {
+      data: {
+        clientMessageId,
+        content: textSection("Cold resend"),
+        firstAttemptAt: attempt.toISOString(),
+        retry: true,
+      },
+    }
+  );
+  expect(res.ok(), await res.text()).toBe(true);
+  const calls =
+    await slackControl<
+      readonly { method: string; params: Record<string, unknown> }[]
+    >("/requests");
+  const listCalls = calls.filter(
+    (call) => call.params.channel === `C${cold.id.slice(1)}`
+  );
+  expect(
+    listCalls.filter((call) => call.method === "conversations.replies")
+  ).toEqual([
+    expect.objectContaining({
+      params: expect.objectContaining({
+        ts: `${cold.id}-${itemId}`,
+        oldest: ((attempt.getTime() - 5000) / 1000).toFixed(3),
+      }),
+    }),
+  ]);
+  expect(
+    listCalls.filter(
+      (call) =>
+        call.method === "chat.postMessage" &&
+        call.params.client_msg_id === clientMessageId
+    )
+  ).toHaveLength(1);
+  expect(
+    listCalls.filter((call) => call.method === "conversations.history")
+  ).toHaveLength(1);
 });
 
 test("a legacy desktop comment page does not replace the browser's paginated page", async ({
