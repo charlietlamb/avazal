@@ -6,6 +6,42 @@ import { Effect, Redacted } from "effect";
 import { githubDevelopmentIdentity } from "../src/routes/github-development-identity";
 import { resolveGithubDevelopment } from "../src/routes/github-development-provider";
 import { reconcileGithubProjection } from "../src/worker/github-projection";
+import { eligibleMerge } from "../src/worker/work-merge-observer";
+
+test("a PR observed open can merge in the same GitHub timestamp second", () => {
+  const baseline = {
+    ruleRevision: 1,
+    linkRevision: 2,
+    repositoryId: "22",
+    pullId: "71",
+    base: "main",
+    head: "dev",
+    headRepositoryId: "22",
+    fieldId: "done",
+    boundAt: "2026-01-01T00:00:01.999Z",
+  };
+  const merged = {
+    id: "71",
+    number: 7,
+    url: "https://github.com/acme/app/pull/7",
+    base: "main",
+    head: "dev",
+    headRepositoryId: "22",
+    headSha: "head",
+    state: "merged" as const,
+    mergedAt: "2026-01-01T00:00:01Z",
+    mergeSha: "merged",
+  };
+  expect(eligibleMerge(baseline, merged, "22", "done")).toBe(true);
+  expect(
+    eligibleMerge(
+      baseline,
+      { ...merged, mergedAt: "2026-01-01T00:00:00Z" },
+      "22",
+      "done"
+    )
+  ).toBe(false);
+});
 
 test("reconciliation retains the exact selected PR and pauses a changed target or deleted branch", () => {
   const selected = {

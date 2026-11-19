@@ -41,7 +41,10 @@ const samePull = (baseline: WorkMergeBaseline, pull: WorkPull) =>
   baseline.head === pull.head &&
   baseline.headRepositoryId === pull.headRepositoryId;
 
-const eligibleMerge = (
+const timestampSeconds = (isoTime: string) =>
+  Math.floor(Date.parse(isoTime) / 1000);
+
+export const eligibleMerge = (
   baseline: WorkMergeBaseline,
   pull: WorkPull,
   repositoryId: string,
@@ -53,7 +56,7 @@ const eligibleMerge = (
   baseline.repositoryId === repositoryId &&
   baseline.fieldId === fieldId &&
   samePull(baseline, pull) &&
-  Date.parse(pull.mergedAt) > Date.parse(baseline.boundAt);
+  timestampSeconds(pull.mergedAt) >= timestampSeconds(baseline.boundAt);
 
 const currentDevelopment = async (
   tx: CompletionTransaction,
