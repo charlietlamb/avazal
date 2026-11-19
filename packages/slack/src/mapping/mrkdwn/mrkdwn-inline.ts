@@ -1,25 +1,45 @@
 import type { Inline, TextStyle } from "@avazal/schema/chat/messages/rich-text";
 import { domainStyle, text } from "../rich-text/rich-text-inline";
 import { decodeEntities } from "./mrkdwn-angle";
-import { MARKER_STYLE, type Token, tokenize } from "./mrkdwn-tokens";
+import {
+  MARKER_STYLE,
+  type Marker,
+  type Token,
+  tokenize,
+} from "./mrkdwn-tokens";
 
 const styled = (value: string, style: TextStyle) =>
   text(value, domainStyle(style));
 
+const WRAPPED_LABEL = /^([*_~])(\S(?:.*\S)?)\1$/;
+
+const styledInline = (inline: Inline, style: TextStyle): Inline => {
+  if (inline._tag !== "Link") {
+    return inline;
+  }
+  const [, marker, label] = WRAPPED_LABEL.exec(inline.text ?? "") ?? [];
+  const labelStyle =
+    marker === undefined || label === undefined
+      ? style
+      : { ...style, [MARKER_STYLE[marker as Marker]]: true };
+  const linkStyle = domainStyle(labelStyle);
+  return {
+    ...inline,
+    ...(label === undefined ? {} : { text: label }),
+    ...(linkStyle === undefined ? {} : { style: linkStyle }),
+  };
+};
+
 const tokenInline = (token: Token, style: TextStyle): Inline => {
   switch (token.kind) {
+    case "inline":
+      return styledInline(token.inline, style);
     case "text":
       return styled(decodeEntities(token.text), style);
     case "code":
       return styled(decodeEntities(token.text), { ...style, code: true });
     case "marker":
       return styled(token.char, style);
-    case "inline": {
-      const linkStyle = domainStyle(style);
-      return token.inline._tag === "Link" && linkStyle !== undefined
-        ? { ...token.inline, style: linkStyle }
-        : token.inline;
-    }
     default:
       return token satisfies never;
   }

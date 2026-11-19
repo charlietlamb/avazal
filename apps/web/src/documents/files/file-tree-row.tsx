@@ -3,40 +3,67 @@ import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CaretRightIcon,
+  ChatCircleIcon,
   FolderIcon,
   FolderOpenIcon,
+  HashIcon,
+  type Icon,
+  LockSimpleIcon,
   MarkdownLogoIcon,
+  SlackLogoIcon,
 } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { documentQuery } from "@/documents/api/documents-queries";
-import { containsNode } from "@/documents/files/file-tree";
+import {
+  type FilePlace,
+  type FileTreeItem,
+  holdsNode,
+} from "@/documents/files/file-tree";
+
+const PLACE_ICONS: Partial<Record<FilePlace, Icon>> = {
+  file: MarkdownLogoIcon,
+  provider: SlackLogoIcon,
+  channel: HashIcon,
+  private: LockSimpleIcon,
+};
+
+const placeIcon = (place: FilePlace, open: boolean) => {
+  if (place === "folder") {
+    return open ? FolderOpenIcon : FolderIcon;
+  }
+  return PLACE_ICONS[place] ?? ChatCircleIcon;
+};
+
+const opensByDefault = (item: FileTreeItem, filtering: boolean) =>
+  item.children.length > 0 &&
+  (filtering || item.place === "folder" || item.place === "provider");
 
 export function FileTreeRow({
-  node,
-  nodes,
+  item,
   active,
   onSelect,
   depth = 0,
+  filtering = false,
 }: {
-  readonly node: FileNode;
-  readonly nodes: readonly FileNode[];
+  readonly item: FileTreeItem;
   readonly active: DocumentId | null;
   readonly onSelect: (node: FileNode) => void;
   readonly depth?: number;
+  readonly filtering?: boolean;
 }) {
-  const folder = node.kind === "folder";
+  const { node } = item;
+  const folder = item.place !== "file";
   const queryClient = useQueryClient();
   const prefetch = () => {
-    if (!folder) {
+    if (!folder && node !== null) {
       queryClient.prefetchQuery(documentQuery(node.id)).catch(() => undefined);
     }
   };
-  const children = nodes.filter(
-    (item) => item.parentId === node.id && item.id !== node.id
+  const holdsActive = holdsNode(item, active);
+  const [open, setOpen] = useState(
+    opensByDefault(item, filtering) || holdsActive
   );
-  const holdsActive = containsNode(nodes, node.id, active);
-  const [open, setOpen] = useState(children.length > 0 || holdsActive);
   const [revealed, setRevealed] = useState(active);
   if (revealed !== active) {
     setRevealed(active);
@@ -44,25 +71,25 @@ export function FileTreeRow({
       setOpen(true);
     }
   }
-  let NodeIcon = MarkdownLogoIcon;
-  if (folder) {
-    NodeIcon = open ? FolderOpenIcon : FolderIcon;
-  }
+  const current = node !== null && active === node.id;
+  const PlaceIcon = placeIcon(item.place, open);
   return (
     <li>
       <button
-        aria-current={active === node.id ? "page" : undefined}
+        aria-current={current ? "page" : undefined}
         aria-expanded={folder ? open : undefined}
         className={cn(
           "flex h-6.5 w-full items-center gap-1.5 rounded-sm pr-2 text-left text-ink-secondary text-label outline-none hover:bg-alpha-4",
           FOCUS_RING,
-          active === node.id && "bg-selected text-ink hover:bg-selected"
+          current && "bg-selected text-ink hover:bg-selected"
         )}
         onClick={() => {
           if (folder) {
             setOpen(!open);
           }
-          onSelect(node);
+          if (node !== null) {
+            onSelect(node);
+          }
         }}
         onFocus={prefetch}
         onPointerEnter={prefetch}
@@ -77,24 +104,24 @@ export function FileTreeRow({
             />
           </span>
         ) : null}
-        <NodeIcon
+        <PlaceIcon
           className={cn(
             "shrink-0",
             folder ? "size-3.75 text-icon" : "size-4 text-ink-faint",
-            active === node.id && "text-ink"
+            current && "text-ink"
           )}
         />
-        <span className="truncate">{node.name}</span>
+        <span className="truncate">{item.name}</span>
       </button>
       {folder && open && depth < 32 ? (
         <ul>
-          {children.map((child) => (
+          {item.children.map((child) => (
             <FileTreeRow
               active={active}
               depth={depth + 1}
-              key={child.id}
-              node={child}
-              nodes={nodes}
+              filtering={filtering}
+              item={child}
+              key={child.key}
               onSelect={onSelect}
             />
           ))}

@@ -6,6 +6,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
+import { ChatFollowUp } from "./follow-ups";
 
 export const ChatJob = Schema.Union(
   Schema.TaggedStruct("ChatIngest", {
@@ -13,6 +14,10 @@ export const ChatJob = Schema.Union(
     provider: ChatProviderId,
     deliveryId: Schema.String,
     sealedPayload: Schema.String,
+  }),
+  Schema.TaggedStruct("ChatFollowUps", {
+    workspaceId: ChatWorkspaceId,
+    followUps: Schema.Array(ChatFollowUp),
   }),
   Schema.TaggedStruct("ChatWorkspaceSync", {
     workspaceId: ChatWorkspaceId,
@@ -82,6 +87,8 @@ export const chatGroupOf = (job: ChatJob) => {
       return `chat:${job.workspaceId}:search`;
     case "ChatFetchReplies":
       return `chat:${job.workspaceId}:replies`;
+    case "ChatFollowUps":
+      return `chat:${job.workspaceId}:follow-ups`;
     case "ChatHistoryStep":
     case "ChatReconcile":
       return `chat:${job.workspaceId}:history`;

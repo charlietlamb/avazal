@@ -3,15 +3,19 @@ import { clock12, dayLabel } from "@avazal/ui/lib/time/time-label";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { SourceIcon } from "@/components/chat/sources/source-icon";
 
+export const legacyFooter = (card: typeof Card.Type, now: Date) => {
+  const at = card.at ?? null;
+  const stamp = at === null ? null : `${dayLabel(at, now)} at ${clock12(at)}`;
+  return [card.footer, stamp].filter(Boolean).join(" · ");
+};
+
 export function LegacyCardSource({
   card,
 }: {
   readonly card: typeof Card.Type;
 }) {
   const { now } = useChatDirectory();
-  const at = card.at ?? null;
-  const stamp = at === null ? null : `${dayLabel(at, now)} at ${clock12(at)}`;
-  const rest = [card.footer, stamp].filter(Boolean).join(" · ");
+  const rest = legacyFooter(card, now);
   if (card.authorName === null && rest === "") {
     return null;
   }

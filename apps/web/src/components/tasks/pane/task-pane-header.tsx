@@ -51,6 +51,7 @@ export function TaskPaneHeader({
         <PaneDownGlyph />
       </IconButton>
       <TaskMenu
+        allowSlackFallback={false}
         className="size-7 rounded-sm hover:bg-alpha-4"
         onRename={() => setEditing({ itemId: task.id, fieldId: PANE_TITLE })}
         task={task}

@@ -32,18 +32,20 @@ const aboutMessage = (change: ChatChange): string | null => {
 export const taskThreadOf = (
   conversationId: ExternalId,
   changes: readonly ChatChange[],
-  more: boolean
+  nextCursor: string | null,
+  continuationRoot?: ExternalId
 ): TaskThread | null => {
   const root = changes.find(isCommentRoot);
-  if (root?._tag !== "MessageUpserted") {
+  const rootId =
+    root?._tag === "MessageUpserted" ? root.message.id : continuationRoot;
+  if (rootId === undefined) {
     return null;
   }
-  const rootId = root.message.id;
   return {
     conversationId,
     rootId,
     changes: changes.filter((change) => aboutMessage(change) !== rootId),
-    more,
+    nextCursor,
   };
 };
 

@@ -76,7 +76,7 @@ describe("chatMenuGroups", () => {
         "Go to",
         "always",
         [
-          ["Activity", null],
+          ["Notifications", null],
           ["Threads", null],
           ["Later", null],
           ["Drafts & sent", null],

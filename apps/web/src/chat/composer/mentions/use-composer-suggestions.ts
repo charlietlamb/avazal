@@ -1,10 +1,13 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { SlackCommand } from "@avazal/schema/desktop/slack/slack-command-requests";
 import { isPaneSummary } from "@avazal/schema/refs/object-summary";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { runsQuery } from "@/agents/agents-queries";
+import { slackCommandsQuery } from "@/chat/channels/slack-query";
+import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import type { Autocomplete } from "@/chat/composer/editor/composer-state";
 import {
   type TokenLabels,
@@ -13,6 +16,7 @@ import {
 import {
   broadcastRanges,
   channelSuggestions,
+  commandSuggestions,
   emojiSuggestions,
   type MemberPriority,
   mentionPriority,
@@ -38,6 +42,7 @@ const MENTION_OBJECTS = 8;
 const MIN_OBJECT_QUERY = 2;
 const NO_MEMBERS: readonly Member[] = [];
 const NO_RUNS: readonly RunView[] = [];
+const NO_COMMANDS: readonly SlackCommand[] = [];
 
 const distinctMembers = (members: Iterable<Member>) => [
   ...new Map(
@@ -148,6 +153,11 @@ export function useComposerSuggestions(
   const runs =
     useQuery({ ...runsQuery(), enabled: mentioning }).data ?? NO_RUNS;
   const signals = useMentionSignals(conversation, listed, rootId, mentioning);
+  const commands =
+    useQuery({
+      ...slackCommandsQuery(useSlackSession()),
+      enabled: autocomplete?.trigger === "/",
+    }).data ?? NO_COMMANDS;
   switch (autocomplete?.trigger) {
     case "@":
       return rankMentions(
@@ -168,6 +178,8 @@ export function useComposerSuggestions(
       return channelSuggestions(conversations.values(), query);
     case ":":
       return emojiSuggestions(query, emoji);
+    case "/":
+      return commandSuggestions(commands, query);
     default:
       return [];
   }

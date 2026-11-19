@@ -9,7 +9,6 @@ import { SettingsTabBar } from "@/components/settings/layout/settings-tab-bar";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
-import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 
 export function SettingsFrame({
   children,
@@ -24,10 +23,7 @@ export function SettingsFrame({
   return (
     <MailHomeContext value="/">
       <MailUiProvider>
-        <AppSidebarProvider
-          className="h-svh min-h-0 bg-background text-xs"
-          style={APP_SIDEBAR_STYLE}
-        >
+        <AppSidebarProvider>
           <SettingsCommands>
             <SettingsSidebar now={now} page={page} user={user} />
             <AppPanel bar={<SettingsTabBar />}>

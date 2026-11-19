@@ -149,9 +149,12 @@ it.live(ChatApiHarness, 60_000)("chat events", (it) => {
       );
       expect(yield* other.next).toBe(": connected\nretry: 3000");
       yield* react(workspaceId, "rocket");
-      expect(yield* stream.next).toBe(
-        `data: ${JSON.stringify({ workspaceId, seq: last + 1 })}`
-      );
+      const hint = JSON.parse((yield* stream.next).replace("data: ", ""));
+      expect(hint).toMatchObject({ workspaceId, seq: last + 1 });
+      expect(hint.events.at(-1)).toMatchObject({
+        seq: last + 1,
+        event: { _tag: "reactions.changed", messageId: "1.000000" },
+      });
       const silent = yield* other.next.pipe(
         Effect.timeout("1 second"),
         Effect.option

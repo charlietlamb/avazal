@@ -218,6 +218,38 @@ test("a reaction can be added and removed", async ({ page }) => {
   await expect(hands).toBeVisible();
 });
 
+test("arrow keys move around the emoji picker and Enter picks", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  const notes = message(page, "Call notes attached");
+  await notes.getByRole("button", { name: "Add reaction" }).click();
+  const search = page.getByRole("textbox", { name: "Search emoji" });
+  const selected = page
+    .getByRole("group", { name: "Emoji results" })
+    .locator('[data-selected="true"]');
+  await expect(search).toBeFocused();
+  await search.fill("face");
+  await expect(selected).toHaveAttribute("data-index", "0");
+  for (const [key, index] of [
+    ["ArrowRight", "1"],
+    ["ArrowDown", "10"],
+    ["ArrowLeft", "9"],
+    ["ArrowUp", "0"],
+    ["ArrowRight", "1"],
+  ] as const) {
+    await search.press(key);
+    await expect(selected).toHaveAttribute("data-index", index);
+  }
+  await expect(search).toBeFocused();
+  await search.press("Enter");
+  await expect(search).toBeHidden();
+  await expect(
+    notes.getByRole("button", { pressed: true }).first()
+  ).toBeVisible();
+});
+
 test("the emoji picker heading hides emoji scrolling under it", async ({
   page,
 }) => {
@@ -272,9 +304,9 @@ test("the emoji picker heading hides emoji scrolling under it", async ({
 test("each Activity tab lists its rows", async ({ page }) => {
   await openChat(page);
   const main = page.getByRole("main");
-  const tabs = main.getByRole("navigation", { name: "Activity" });
+  const tabs = main.getByRole("navigation", { name: "Notifications" });
   const list = main.getByRole("navigation", {
-    name: "Activity conversations",
+    name: "Notifications conversations",
   });
   const listed = (name: string) => list.getByRole("link", { name });
   await expect(listed("customers")).toBeVisible();

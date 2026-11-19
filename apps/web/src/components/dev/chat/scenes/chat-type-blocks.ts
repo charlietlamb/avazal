@@ -475,7 +475,168 @@ export const typeBlocks = (logo: LogoUrl) =>
         ],
       },
     ],
+    sentry: SENTRY_ISSUE_BLOCKS,
+    sazabi: SAZABI_ISSUE_BLOCKS,
+    release: RELEASE_BLOCKS,
   }) as const;
+
+const RELEASE_BLOCKS = [
+  { type: "divider" },
+  { type: "context", elements: [mrkdwn("Release #6250 · `a135570f`")] },
+  {
+    type: "section",
+    text: mrkdwn("*3/3 services confirmed*\nserver, workers, cron"),
+  },
+  {
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: plain("Open dashboard"),
+        action_id: "dashboard",
+        url: "https://example.com/dashboard",
+      },
+      {
+        type: "button",
+        text: plain("View PR"),
+        action_id: "pr",
+        url: "https://github.com/autumn/autumn/pull/6250",
+      },
+    ],
+  },
+  { type: "context", elements: [mrkdwn("Finished")] },
+];
+
+const SAZABI_ISSUE_BLOCKS = [
+  {
+    type: "section",
+    text: mrkdwn(
+      "*Reopened: server billing.attach: attach fails because the plan's Stripe product is inactive*"
+    ),
+  },
+  {
+    type: "section",
+    fields: [
+      mrkdwn("*Severity*\nMedium"),
+      mrkdwn("*Type*\nReliability"),
+      mrkdwn("*Status*\nOpen"),
+      mrkdwn("*Component*\nserver"),
+    ],
+  },
+  {
+    type: "context",
+    elements: [mrkdwn("Reopened by Sazabi after it was resolved")],
+  },
+  {
+    type: "section",
+    text: mrkdwn(
+      "One live-org customer hit 17 failed billing.attach calls on 5 November. The product's likely archived in their Stripe account; reactivating it should unblock attaches."
+    ),
+  },
+  {
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: plain("View in Sazabi"),
+        action_id: "view",
+        url: "https://sazabi.com/issues/123",
+        style: "primary",
+      },
+      { type: "button", text: plain("Copy Prompt"), action_id: "copy_prompt" },
+      { type: "button", text: plain("Mute"), action_id: "mute" },
+      {
+        type: "button",
+        text: plain("Resolve"),
+        action_id: "resolve",
+        style: "danger",
+      },
+    ],
+  },
+  {
+    type: "context",
+    elements: [mrkdwn("*Organization:* Autumn  |  *Project:* Autumn")],
+  },
+];
+
+const SENTRY = "https://useautumn.sentry.io";
+const SENTRY_BLOCK_ID = '{"issue":6941022,"rule":182}';
+
+const SENTRY_ISSUE_BLOCKS = [
+  {
+    type: "section",
+    text: mrkdwn(`:red_circle: <${SENTRY}/issues/6941022/|*Error*>`),
+  },
+  {
+    type: "context",
+    elements: [mrkdwn("generateV1Error(stripe.esm:Error)")],
+  },
+  {
+    type: "section",
+    text: mrkdwn(
+      "```In order to use Checkout, you must set an account or business name at https://dashboard.stripe.com/account.```"
+    ),
+  },
+  {
+    type: "section",
+    block_id: SENTRY_BLOCK_ID,
+    text: mrkdwn(
+      "env: `live`  operation: `POST /v1/billing.attach`  org_slug: `gradpanda`  service: `server`"
+    ),
+  },
+  {
+    type: "context",
+    elements: [
+      mrkdwn(
+        "Events: *633*   Users Affected: *67*   State: *Ongoing*   First Seen: *2026-10-01*"
+      ),
+    ],
+  },
+  {
+    type: "actions",
+    block_id: SENTRY_BLOCK_ID,
+    elements: [
+      {
+        type: "button",
+        text: plain("Resolve"),
+        action_id: "resolve_dialog",
+        value: "resolve_dialog",
+      },
+      {
+        type: "button",
+        text: plain("Archive"),
+        action_id: "archive_dialog",
+        value: "archive_dialog",
+      },
+      {
+        type: "external_select",
+        placeholder: plain("Select Assignee..."),
+        action_id: "assign",
+      },
+      {
+        type: "button",
+        text: plain("Fix with Seer"),
+        action_id: "seer_autofix_start",
+        value: "autofix_start",
+        style: "primary",
+      },
+    ],
+  },
+  {
+    type: "section",
+    text: mrkdwn(
+      "notes: :rotating_light: spreading: hit more than 3 unique Sentry users in the last hour"
+    ),
+  },
+  {
+    type: "context",
+    elements: [
+      mrkdwn(
+        `Project: <${SENTRY}/projects/autumn-server/|autumn-server>    Alert: <${SENTRY}/alerts/rules/autumn-server/182/details/|Bug spreading>    Short ID: AUTUMN-SERVER-H0`
+      ),
+    ],
+  },
+];
 
 export const APP_UNFURL_BLOCKS = [
   {

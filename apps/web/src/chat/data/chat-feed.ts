@@ -1,5 +1,9 @@
 import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat/chat";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
 import {
   ChatAgentStatusFrame,
   ChatCanvasFrame,
@@ -23,7 +27,15 @@ export const parseTypingEvent = parseEvent(ChatTypingFrame);
 export const parseAgentStatusEvent = parseEvent(ChatAgentStatusFrame);
 export const parseCanvasEvent = parseEvent(ChatCanvasFrame);
 
-const keysFor = (workspaceId: ChatWorkspaceId) => {
+export const deliveredKey = (
+  conversationId: ConversationId,
+  messageId: ExternalId
+) => `${conversationId}:${messageId}`;
+
+const keysFor = (
+  workspaceId: ChatWorkspaceId,
+  delivered: ReadonlySet<string>
+) => {
   const sidebar = chatKeys.sidebar(workspaceId);
   const activity = chatKeys.activity(workspaceId);
   const workspace = chatKeys.workspace(workspaceId);
@@ -37,7 +49,10 @@ const keysFor = (workspaceId: ChatWorkspaceId) => {
     readonly conversationId: ConversationId;
   }) => [...messages(conversationId), sidebar, activity];
   return Match.typeTags<ChatFeedEvent, readonly QueryKey[]>()({
-    "message.upserted": messageChanged,
+    "message.upserted": (event) =>
+      delivered.has(deliveredKey(event.conversationId, event.messageId))
+        ? [sidebar, activity]
+        : messageChanged(event),
     "message.deleted": messageChanged,
     "reactions.changed": ({ conversationId }) => [
       ...messages(conversationId),
@@ -72,9 +87,10 @@ const keysFor = (workspaceId: ChatWorkspaceId) => {
 
 export const staleKeys = (
   workspaceId: ChatWorkspaceId,
-  events: readonly StoredChatEvent[]
+  events: readonly StoredChatEvent[],
+  delivered: ReadonlySet<string> = new Set()
 ): readonly QueryKey[] => {
-  const forEvent = keysFor(workspaceId);
+  const forEvent = keysFor(workspaceId, delivered);
   const unique = new Map<string, QueryKey>();
   for (const stored of events) {
     for (const key of forEvent(stored.event)) {

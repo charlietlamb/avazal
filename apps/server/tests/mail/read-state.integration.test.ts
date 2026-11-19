@@ -38,6 +38,7 @@ const inbox = (call: ApiCall) =>
         (total, tab) => total + Number(pages[0]?.body.unreadCounts[tab]),
         0
       ),
+      primaryUnread: Number(pages[0]?.body.primaryUnread),
     })
   );
 
@@ -59,6 +60,15 @@ const batchModifyCalls = Effect.flatMap(GmailFake, (fake) =>
     fake.requests(),
     (requests) =>
       requests.filter((request) => request.path.endsWith("/batchModify")).length
+  )
+);
+
+const messageFetches = Effect.flatMap(GmailFake, (fake) =>
+  Effect.map(
+    fake.requests(),
+    (requests) =>
+      requests.filter((request) => request.query.includes("format=metadata"))
+        .length
   )
 );
 
@@ -171,6 +181,36 @@ it.live(ApiHarness, 90_000)("read state", (it) => {
   );
 
   it.effect(
+    "the badge counts unread Gmail Primary threads only, like Gmail",
+    () =>
+      Effect.gen(function* () {
+        const { accountId, call, threadId } = yield* setup("primary");
+        const before = yield* inbox(call);
+        const promo = yield* (yield* GmailFake).deliver({
+          from: "deals@shop.example",
+          subject: "Sale",
+          text: "50% off",
+          labelIds: ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"],
+        });
+        yield* notify(accountId, promo.historyId);
+        const withPromo = yield* eventually(
+          inbox(call),
+          (page) => page.unread === before.unread + 1
+        );
+        yield* act(call, threadId, "markRead");
+        const afterRead = yield* inbox(call);
+
+        expect(withPromo.primaryUnread).toBe(before.primaryUnread);
+        expect(afterRead.primaryUnread).toBe(before.primaryUnread - 1);
+        yield* act(call, threadId, "archive");
+        const promoThread = withPromo.rows.find(
+          (row) => row.subject === "Sale"
+        );
+        yield* act(call, promoThread?.id ?? "", "archive");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "a read change made in Gmail flows back with a live event, and the echo of our own change adds none",
     () =>
       Effect.gen(function* () {
@@ -191,6 +231,7 @@ it.live(ApiHarness, 90_000)("read state", (it) => {
         const afterEcho = yield* synced;
         const stillRead = yield* unreadOf(call, threadId);
 
+        const fetchesBefore = yield* messageFetches;
         yield* fake.modify(ids[1] ?? "", { add: ["UNREAD"] });
         const changed = yield* fake.modify(ids[0] ?? "", { add: ["STARRED"] });
         yield* notify(accountId, changed?.historyId ?? 0);
@@ -200,13 +241,14 @@ it.live(ApiHarness, 90_000)("read state", (it) => {
         );
         const afterGmail = yield* synced;
 
+        expect((yield* messageFetches) - fetchesBefore).toBe(0);
+
         expect(beforeEcho.at(-1)).toBe("thread.changed");
         expect(afterEcho.slice(beforeEcho.length)).toEqual(["message.synced"]);
         expect(stillRead).toBe(false);
         expect(fromGmail).toBe(true);
         expect(afterGmail.slice(afterEcho.length)).toEqual([
-          "message.synced",
-          "message.synced",
+          "mailbox.relabeled",
         ]);
         yield* act(call, threadId, "archive");
       }).pipe(Effect.scoped)

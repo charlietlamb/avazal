@@ -234,6 +234,7 @@ export const ThreadRow = Schema.Struct({
   tab: Tab,
   draft: Schema.optional(ThreadDraftSummary),
   sorting: Schema.optional(Schema.Literal(true)),
+  primary: Schema.optional(Schema.Literal(true)),
 });
 export type ThreadRow = typeof ThreadRow.Type;
 

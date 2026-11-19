@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, composer, prepareChat } from "../chat";
 
 const CONVERSATION_URL = /\/chat\?.*conversation=chcv_/;
-const ACTIVITY_URL = /\/chat$/;
+const NOTIFICATIONS_URL = /\/chat$/;
 
 test.use({ storageState: CHAT_STATE });
 
@@ -20,25 +20,26 @@ const chooseHome = async (page: Page, search: string, shown: string) => {
   await expect(trigger).toHaveText(shown);
 };
 
-const goToSlack = async (page: Page, landing: RegExp) => {
+const go = async (page: Page, key: string, landing: RegExp) => {
   await page.goto("/settings/keyboard");
   await expect(
     page.getByRole("heading", { level: 1, name: "Keyboard shortcuts" })
   ).toBeVisible();
   await expect(async () => {
     await page.keyboard.press("g");
-    await page.keyboard.press("s");
+    await page.keyboard.press(key);
     await expect(page).toHaveURL(landing, { timeout: 1000 });
   }).toPass();
 };
 
-test("g s opens the channel chosen in settings, or Activity by default", async ({
+test("g s opens the channel chosen in settings, or the first channel; g n opens Notifications", async ({
   page,
 }) => {
   await chooseHome(page, "desi", "#design");
-  await goToSlack(page, CONVERSATION_URL);
+  await go(page, "s", CONVERSATION_URL);
   await expect(composer(page, "Message #design")).toBeVisible();
 
-  await chooseHome(page, "Activity", "Activity");
-  await goToSlack(page, ACTIVITY_URL);
+  await chooseHome(page, "First", "First channel");
+  await go(page, "s", CONVERSATION_URL);
+  await go(page, "n", NOTIFICATIONS_URL);
 });

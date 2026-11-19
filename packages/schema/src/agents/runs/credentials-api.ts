@@ -2,7 +2,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { Authentication } from "../../principal";
 import { AgentRejected, CredentialNotFound, KeyNotRecognised } from "./errors";
-import { HarnessId, Target } from "./harness";
+import { Captain, HarnessId, Target } from "./harness";
 import { AgentCredentialId } from "./ids";
 
 export const CredentialStatus = Schema.Literal("ok", "broken");
@@ -30,6 +30,11 @@ export type ConnectCredential = typeof ConnectCredential.Type;
 
 export const CREDENTIALS_PATH = "/v1/agents/credentials";
 
+export const captainsPath = (credentialId: AgentCredentialId) =>
+  `${CREDENTIALS_PATH}/${encodeURIComponent(credentialId)}/captains`;
+
+const CredentialPath = Schema.Struct({ credentialId: AgentCredentialId });
+
 export class AgentCredentialsApi extends HttpApiGroup.make("agentCredentials")
   .add(
     HttpApiEndpoint.get("list", CREDENTIALS_PATH).addSuccess(
@@ -44,8 +49,19 @@ export class AgentCredentialsApi extends HttpApiGroup.make("agentCredentials")
       .addError(AgentRejected)
   )
   .add(
+    HttpApiEndpoint.get(
+      "captains",
+      `${CREDENTIALS_PATH}/:credentialId/captains`
+    )
+      .setPath(CredentialPath)
+      .setUrlParams(Schema.Struct({ targetId: Schema.String }))
+      .addSuccess(Schema.Array(Captain))
+      .addError(CredentialNotFound)
+      .addError(AgentRejected)
+  )
+  .add(
     HttpApiEndpoint.del("remove", `${CREDENTIALS_PATH}/:credentialId`)
-      .setPath(Schema.Struct({ credentialId: AgentCredentialId }))
+      .setPath(CredentialPath)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(CredentialNotFound)
   )

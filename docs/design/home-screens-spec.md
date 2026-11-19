@@ -8,8 +8,8 @@ Decisions the boards carry:
 
 - Brand is logo blue `#1200FF` (`brand`), never purple.
 - Files is not in the sidebar. Files live only on each channel's Files tab (board 22). There is no all-files screen, route, ⌘K entry or home tab.
-- Sidebar nav: New message, Activity, Drafts & sent, Later ("Only in Avazal"). Huddles is not in the sidebar; it opens from ⌘K and the desktop menu ("Huddles", `chat.huddles`) and the screen still checks `capabilities.huddles`.
-- Activity: five tabs Unread (default), Mentions, DMs, Threads, All. No filters, no toolbar, no "+" tab. Every tab is the E1.1 list + pane (section 19a); tabs filter it.
+- Sidebar nav: New message, Notifications (was Activity), Drafts & sent, Later ("Only in Avazal"). Huddles is not in the sidebar; it opens from ⌘K and the desktop menu ("Huddles", `chat.huddles`) and the screen still checks `capabilities.huddles`.
+- Notifications (was Activity; Paper "Shell · Notifications in the sidebar", F1–F3): five tabs Unread (default), Mentions, DMs, Threads, All. No filters, no toolbar, no "+" tab. Every tab is the E1.1 list + pane (section 19a); tabs filter it.
 - Every list row is one line, 36px (`h-9`), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`List.Actions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20 AM", "Done · Undo") are content, not hover actions: pass `always`.
 - Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu").
 - The list starts 8px under the tabs (`HomeBody` `pt-2`). No heading repeats the tab name. Day groups (Today, Yesterday, Monday) where the board shows them.
@@ -82,13 +82,13 @@ Owner: `chat/chat-sidebar-nav.tsx`, `chat/chat-commands.ts`, `chat/chat-menu-ite
 
 | Element | Value |
 |---|---|
-| Nav | New message (`C` keycap), Activity (count 3), Drafts & sent (count 2), Later ("Only in Avazal"). All `SIDEBAR_ITEM` rows, unchanged from section 2. |
+| Nav | New message (`C` keycap), Notifications (count 3), Drafts & sent (count 2), Later ("Only in Avazal"). All `SIDEBAR_ITEM` rows, unchanged from section 2. |
 | Tab bar | home tab 86px with the screen's glyph and name (Activity, Threads, Drafts & sent, Later, Huddles, Directory → Activity, Search → query). Unchanged. |
 | Main | 1132×844 panel; each board below is its content slot (1130 wide). |
 
-## 19 · Activity
+## 19 · Notifications (was Activity)
 
-Every Activity tab is the 19a list + pane; tabs only change which conversations are listed. The old per-message feed (day groups, Done / Undo, app action rows) is retired and its boards are history.
+Every Notifications tab is the 19a list + pane; tabs only change which conversations are listed. The old per-message feed (day groups, Done / Undo, app action rows) is retired and its boards are history.
 
 ## 19a · Activity (E1.1)
 

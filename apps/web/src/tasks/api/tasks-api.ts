@@ -2,6 +2,7 @@ import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import {
+  type TaskCommentAttempt,
   TaskCommentCreate,
   TaskComments,
   TaskCommentThread,
@@ -13,6 +14,11 @@ import {
   TaskValueUpdate,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
+import {
+  MergeRule,
+  type MergeRuleUpdate,
+  type WorkItemId,
+} from "@avazal/schema/tasks/work";
 import { Schema } from "effect";
 import { jsonBody, requestJson } from "@/lib/network/api";
 
@@ -30,6 +36,13 @@ const itemPath = (
   fileId: ExternalId,
   itemId: ExternalId
 ) => `${listPath(conversationId, fileId)}/items/${encodeURIComponent(itemId)}`;
+
+export const setMergeRule = (id: WorkItemId, update: MergeRuleUpdate) =>
+  requestJson(
+    MergeRule,
+    `/v1/work/items/${id}/merge-rule`,
+    jsonBody("PUT", update)
+  );
 
 export const fetchTasks = (
   conversationId: ConversationId,
@@ -91,11 +104,12 @@ export const fetchTaskComments = (
   conversationId: ConversationId,
   fileId: ExternalId,
   itemId: ExternalId,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  cursor?: string
 ) =>
   requestJson(
     TaskComments,
-    `${itemPath(conversationId, fileId, itemId)}/comments`,
+    `${itemPath(conversationId, fileId, itemId)}/comments${cursor === undefined ? "" : `?${new URLSearchParams({ cursor })}`}`,
     {
       signal,
     }
@@ -105,12 +119,13 @@ export const commentOnTask = (
   conversationId: ConversationId,
   fileId: ExternalId,
   itemId: ExternalId,
-  content: RichText
+  content: RichText,
+  attempt: TaskCommentAttempt
 ) =>
   requestJson(
     ChatMessage,
     `${itemPath(conversationId, fileId, itemId)}/comments`,
-    jsonBody("POST", encodeComment({ content }))
+    jsonBody("POST", encodeComment({ content, ...attempt }))
   );
 
 export const postTaskCommentThread = (

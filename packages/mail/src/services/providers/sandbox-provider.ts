@@ -121,7 +121,13 @@ export const makeSandboxProvider = Effect.gen(function* () {
       };
       const [stored] = yield* store.applyChanges(
         account,
-        { headers: [header], deleted: [], cursor: undefined, synced: "all" },
+        {
+          headers: [header],
+          relabeled: [],
+          deleted: [],
+          cursor: undefined,
+          synced: "all",
+        },
         yield* newIdsFor([header]),
         at
       );
@@ -176,7 +182,13 @@ export const makeSandboxProvider = Effect.gen(function* () {
     stopWatch: () => Effect.void,
     revokeAccess: () => Effect.void,
     pullChanges: () =>
-      Effect.succeed({ cursor: SANDBOX_CURSOR, upserted: [], deleted: [] }),
+      Effect.succeed({
+        cursor: SANDBOX_CURSOR,
+        upserted: [],
+        deleted: [],
+        relabeled: [],
+        next: undefined,
+      }),
     listPage: () =>
       Effect.succeed({ providerMessageIds: [], nextPageToken: undefined }),
     fetchMessages: () => Effect.succeed([]),

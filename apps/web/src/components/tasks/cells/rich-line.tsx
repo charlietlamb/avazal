@@ -18,42 +18,13 @@ const lineOf = (rich: RichText): readonly Inline[] =>
     index === 0 ? blockInlines(block) : [SPACE, ...blockInlines(block)]
   );
 
-/* In the pane each Slack block keeps its own line, as the editor shows it. */
-function RichLines({
-  className,
-  rich,
-}: {
-  readonly className?: string;
-  readonly rich: RichText;
-}) {
-  return (
-    <span className={cn("flex min-w-0 flex-col", className)}>
-      {rich.blocks.map((block, row) => (
-        <span
-          className="min-h-5 whitespace-pre-wrap [overflow-wrap:anywhere]"
-          key={`${block._tag}:${row}`}
-        >
-          {blockInlines(block).map((inline, index) => (
-            <SheetInline inline={inline} key={`${inline._tag}:${index}`} />
-          ))}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 export function RichLine({
   className,
-  lines = false,
   rich,
 }: {
   readonly className?: string;
-  readonly lines?: boolean;
   readonly rich: RichText;
 }) {
-  if (lines) {
-    return <RichLines className={className} rich={rich} />;
-  }
   return (
     <span className={cn("min-w-0 truncate", className)}>
       {lineOf(rich).map((inline, index) => (

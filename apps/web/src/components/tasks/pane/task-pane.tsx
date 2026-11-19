@@ -1,7 +1,13 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { TaskComments } from "@/components/tasks/comments/task-comments";
-import { TaskPaneFields } from "@/components/tasks/pane/task-pane-fields";
+import { TaskCompletion } from "@/components/tasks/pane/task-completion";
+import { TaskDevelopment } from "@/components/tasks/pane/task-development";
+import { TaskDocuments } from "@/components/tasks/pane/task-documents";
+import {
+  TaskPaneFields,
+  TaskPaneSource,
+} from "@/components/tasks/pane/task-pane-fields";
 import { TaskPaneHeader } from "@/components/tasks/pane/task-pane-header";
 import { TaskPaneTitle } from "@/components/tasks/pane/task-pane-title";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -37,13 +43,20 @@ export function TaskPane({
         position={position}
         task={task}
       />
-      <SidePane.Body data-design="todo-pane-body">
+      <TaskComments task={task}>
         {title === undefined ? null : (
           <TaskPaneTitle field={title} task={task} />
         )}
         <TaskPaneFields task={task} />
-        <TaskComments task={task} />
-      </SidePane.Body>
+        {task.work && <TaskDevelopment key={task.id} work={task.work} />}
+        {task.work && (
+          <TaskCompletion key={`completion:${task.work.id}`} work={task.work} />
+        )}
+        {task.work && (
+          <TaskDocuments id={task.work.id} key={`documents:${task.work.id}`} />
+        )}
+        <TaskPaneSource task={task} />
+      </TaskComments>
     </SidePane>
   );
 }

@@ -3,6 +3,12 @@ import { SlackFile } from "./file";
 
 const NumberOrString = Schema.Union(Schema.Number, Schema.String);
 
+const SlackMessageBlock = Schema.Struct({
+  message: Schema.optional(
+    Schema.Struct({ blocks: Schema.optional(Schema.Array(Schema.Unknown)) })
+  ),
+});
+
 const SlackAttachmentField = Schema.Struct({
   title: Schema.optional(Schema.String),
   value: Schema.optional(Schema.String),
@@ -39,8 +45,9 @@ export const SlackAttachment = Schema.Struct({
   service_icon: Schema.optional(Schema.String),
   is_msg_unfurl: Schema.optional(Schema.Boolean),
   is_share: Schema.optional(Schema.Boolean),
+  is_reply_unfurl: Schema.optional(Schema.Boolean),
   channel_id: Schema.optional(Schema.String),
-  message_blocks: Schema.optional(Schema.Array(Schema.Unknown)),
+  message_blocks: Schema.optional(Schema.Array(SlackMessageBlock)),
   file_id: Schema.optional(Schema.String),
   files: Schema.optional(Schema.Array(SlackFile)),
   list_record: Schema.optional(Schema.Unknown),

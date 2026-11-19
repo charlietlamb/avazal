@@ -34,7 +34,8 @@ const from = (messages: readonly unknown[]) =>
     Effect.either(
       comments.taskCommentsFrom(ExternalId.make("F0CDU18FCTF"), {
         messages,
-        more: false,
+        hasMore: false,
+        nextCursor: null,
       })
     )
   );

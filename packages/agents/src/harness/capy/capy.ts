@@ -1,14 +1,20 @@
+import {
+  type Captain,
+  CaptainStatus,
+} from "@avazal/schema/agents/runs/harness";
 import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import { Effect, Option, Redacted, Stream } from "effect";
+import { Chunk, Effect, Option, Redacted, Schema, Stream } from "effect";
 import type { Framed, Harness, HarnessClient, Requester } from "../harness";
 import { vendorSetting } from "../harness-config";
 import { harnessError, unlessHidden } from "../harness-error";
 import { imageBytes } from "../image-blob";
 import { sseFrames } from "../sse-frames";
 import { type VendorHttp, vendorHttp } from "../vendor-http";
+import { captainAvatar } from "./capy-avatar";
 import { capyDecoder } from "./capy-events";
 import {
+  CapyCaptains,
   CapyMessages,
   CapyProjects,
   CapyThread,
@@ -21,6 +27,8 @@ const SILENCE = "45 seconds";
 const PAGE = 50;
 const RECENT = 10;
 const PROJECTS_AT_ONCE = 4;
+
+const isCaptainStatus = Schema.is(CaptainStatus);
 
 const memberOf = (api: VendorHttp, requester: Requester) =>
   api.json(HttpClientRequest.get("/users"), CapyUsers).pipe(
@@ -150,22 +158,34 @@ const capyClient = (
       }
       const authorId = yield* memberOf(api, input.requester);
       const files = yield* uploadImages(api, http, input.images);
-      const created = yield* api.json(
-        HttpClientRequest.post("/threads").pipe(
-          HttpClientRequest.bodyUnsafeJson({
-            requestId: input.requestId,
-            projectId: input.targetId,
-            title: input.title,
-            message: input.prompt,
-            authorId,
-            visibility: "private",
-            environmentVariables: Object.entries(input.secrets).map(
-              ([name, value]) => ({ name, value })
-            ),
-          })
-        ),
-        CapyThread
-      );
+      const created = yield* api
+        .json(
+          HttpClientRequest.post("/threads").pipe(
+            HttpClientRequest.bodyUnsafeJson({
+              requestId: input.requestId,
+              projectId: input.targetId,
+              title: input.title,
+              message: input.prompt,
+              authorId,
+              captainId: input.captainId ?? undefined,
+              visibility: "private",
+              environmentVariables: Object.entries(input.secrets).map(
+                ([name, value]) => ({ name, value })
+              ),
+            })
+          ),
+          CapyThread
+        )
+        .pipe(
+          Effect.mapError((error) =>
+            input.captainId !== null && error.reason === "rejected"
+              ? harnessError(
+                  "rejected",
+                  "Capy wouldn't add this run to that captain's crew."
+                )
+              : error
+          )
+        );
       const thread = yield* api.json(
         HttpClientRequest.get(threadPath(created.id)),
         CapyThread
@@ -202,6 +222,46 @@ const capyClient = (
 
   const projects = api.json(HttpClientRequest.get("/projects"), CapyProjects);
 
+  const captainPage = (cursor: string | null) =>
+    api
+      .json(
+        HttpClientRequest.get("/captains").pipe(
+          HttpClientRequest.setUrlParams({
+            limit: PAGE,
+            ...(cursor === null ? {} : { cursor }),
+          })
+        ),
+        CapyCaptains
+      )
+      .pipe(
+        Effect.map(
+          ({ items, cursor: next }) =>
+            [Chunk.fromIterable(items), Option.fromNullable(next)] as const
+        )
+      );
+
+  const captains = Effect.fn("Capy.captains")(function* (targetId: string) {
+    const items = yield* Stream.runCollect(
+      Stream.paginateChunkEffect(null as string | null, captainPage)
+    );
+    return Chunk.toReadonlyArray(items).flatMap(
+      (captain): readonly Captain[] =>
+        captain.projectId === targetId &&
+        !captain.archived &&
+        isCaptainStatus(captain.status)
+          ? [
+              {
+                id: captain.id,
+                name: captain.name,
+                avatar: captainAvatar(captain.avatar),
+                crew: captain.crewCount,
+                status: captain.status,
+              },
+            ]
+          : []
+    );
+  });
+
   const recent = Effect.fn("Capy.recent")(function* (requester: Requester) {
     const authorId = yield* memberOf(api, requester);
     const pages = yield* Effect.forEach(
@@ -215,16 +275,21 @@ const capyClient = (
         ),
       { concurrency: PROJECTS_AT_ONCE }
     );
-    return pages
+    const mine = pages
       .flatMap(({ items }) => items)
-      .filter((thread) => thread.authorId === authorId && !thread.archived)
-      .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, RECENT)
+      .filter((thread) => thread.authorId === authorId)
+      .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .map((thread) => ({
         id: thread.id,
         url: null,
         title: thread.title ?? "Capy thread",
+        activeAt: thread.updatedAt,
+        archived: thread.archived,
       }));
+    return [
+      ...mine.filter(({ archived }) => !archived).slice(0, RECENT),
+      ...mine.filter(({ archived }) => archived),
+    ];
   });
 
   return {
@@ -235,6 +300,7 @@ const capyClient = (
       }))
     ),
     recent,
+    captains,
     start,
     find: (threadId) =>
       unlessHidden(

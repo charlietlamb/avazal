@@ -14,6 +14,7 @@ import {
 } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import {
+  newestUnreadId,
   type SidebarGroup,
   sidebarGroups,
 } from "@/chat/sidebar/sidebar-groups";
@@ -230,15 +231,19 @@ describe("sidebarGroups with imported sections", () => {
     ]);
   });
 
-  test("shared conversations land in External when that section exists", () => {
+  test("shared channels land in External and shared DMs stay in Direct messages", () => {
     const groups = sidebarGroups(
       [section("slack_connect"), ...DEFAULT_SECTIONS],
-      [row("general"), row("acme", { shared: "external" })]
+      [
+        row("general"),
+        row("acme", { shared: "external" }),
+        row("dominik", { kind: "dm", shared: "external" }),
+      ]
     );
     expect(layout(groups)).toEqual([
       ["External", ["acme"]],
       ["Channels", ["general"]],
-      ["Direct messages", []],
+      ["Direct messages", ["dominik"]],
     ]);
   });
 
@@ -572,5 +577,31 @@ describe("sidebarGroups with Slack's Apps section", () => {
         "Direct messages"
       )
     ).toEqual(["helper", "maya"]);
+  });
+});
+
+describe("newestUnreadId", () => {
+  const at = (iso: string) => ({ latestMessageAt: new Date(iso) });
+  const rows = [
+    row("old", at("2026-11-18T09:00:00Z"), { unread: 2 }),
+    row("new", at("2026-11-18T10:00:00Z"), { unread: 1 }),
+    row("muted", at("2026-11-18T11:00:00Z"), { unread: 4, muted: true }),
+    row("read", at("2026-11-18T12:00:00Z")),
+  ];
+
+  test("picks the unread conversation with the latest message", () => {
+    expect(newestUnreadId(rows, new Set())).toBe(
+      ConversationId.make("chcv_new")
+    );
+  });
+
+  test("skips conversations already on screen", () => {
+    expect(newestUnreadId(rows, new Set(["chcv_new"]))).toBe(
+      ConversationId.make("chcv_old")
+    );
+  });
+
+  test("is null when nothing is unread", () => {
+    expect(newestUnreadId(rows.slice(2), new Set())).toBeNull();
   });
 });

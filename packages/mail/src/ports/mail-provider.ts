@@ -72,13 +72,22 @@ export interface PageRequest {
   readonly after?: Date;
   readonly folder?: Exclude<Folder, "archive">;
   readonly includeSpamTrash?: boolean;
+  readonly label?: string;
   readonly pageSize?: number;
   readonly pageToken?: string;
+}
+
+export interface LabelChange {
+  readonly added: readonly string[];
+  readonly providerMessageId: string;
+  readonly removed: readonly string[];
 }
 
 export interface Changes {
   readonly cursor: SyncCursor;
   readonly deleted: readonly string[];
+  readonly next: string | undefined;
+  readonly relabeled: readonly LabelChange[];
   readonly upserted: readonly string[];
 }
 
@@ -143,7 +152,8 @@ export interface ProviderMailbox {
     ProviderError
   >;
   readonly pullChanges: (
-    cursor: SyncCursor
+    cursor: SyncCursor,
+    pageToken?: string
   ) => Effect.Effect<Changes, CursorExpired | ProviderError>;
   readonly revokeAccess: () => Effect.Effect<void, ProviderError>;
   readonly send: (

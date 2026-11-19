@@ -20,6 +20,7 @@
     "e2e:fake-gmail": "bun scripts/e2e/ai-fake-gmail.ts",
     "e2e:first-run": "bun scripts/e2e/first-run-fake-gmail.ts",
     "e2e:stack-gmail": "bun scripts/e2e/stack-gmail-fake.ts",
+    "e2e:stack-github": "bun scripts/e2e/stack-github-fake.ts",
     "e2e:stack-slack": "bun scripts/e2e/stack-slack-fake.ts",
     "perf:push": "bash scripts/perf/push-lane.sh",
     "perf:push-signer": "bun scripts/perf/push-signer.ts",
@@ -28,6 +29,7 @@
     "db:seed:chat": "bun --env-file=../../.env --env-file=../../.env.local run scripts/seed-chat.ts",
     "bench:chat-reads": "bun --env-file=../../.env --env-file=../../.env.local run scripts/chat-read-timings.ts",
     "bench:chat-search": "bun scripts/perf/bench-chat-search.ts",
+    "bench:chat-send": "bun scripts/perf/bench-chat-send.ts",
     "keys:restore-drill": "bun scripts/keys/restore-drill.ts",
     "keys:rotate": "bun scripts/keys/rotate.ts"
   },

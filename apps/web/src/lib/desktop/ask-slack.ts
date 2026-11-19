@@ -14,6 +14,7 @@ export type DesktopCaller = NonNullable<DesktopBridge["call"]>;
 
 const SLACK_REASONS: Readonly<Record<string, string>> = {
   restricted_action: "Your workspace only lets admins do this",
+  invalid_command: "Slack doesn't have that command here",
   "no Slack session": "Sign in to Slack in the desktop app",
   not_in_channel: "Join the channel first",
   channel_not_found: "Slack couldn't find this channel",

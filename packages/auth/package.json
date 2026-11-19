@@ -14,6 +14,7 @@
     "./config": "./src/config.ts",
     "./connections/chat-providers": "./src/connections/chat-providers.ts",
     "./connections/connections": "./src/connections/connections.ts",
+    "./connections/github-provider": "./src/connections/github-provider.ts",
     "./connections/late-connections": "./src/connections/late-connections.ts",
     "./membership/member-lifecycle": "./src/membership/member-lifecycle.ts",
     "./membership/member-queries": "./src/membership/member-queries.ts",

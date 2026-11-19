@@ -4,7 +4,10 @@ import type { MemberKind } from "@avazal/schema/chat/chat";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { conversationTitle } from "@/chat/directory/chat-directory";
-import { sidebarGroups } from "@/chat/sidebar/sidebar-groups";
+import { placeHeld } from "@/chat/sidebar/held-place";
+import { newestUnreadId, sidebarGroups } from "@/chat/sidebar/sidebar-groups";
+import { useHeldRow } from "@/chat/sidebar/use-held-row";
+import { shownConversations } from "@/chat/view/shown-conversations";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import {
   isUnsynced,
@@ -13,6 +16,8 @@ import {
   workspaceState,
 } from "@/chat/workspace/workspace-state";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { panesOf } from "@/panes/pane-layout";
+import { usePaneLayout } from "@/panes/pane-store";
 
 const READY = (): RowSync => "ready";
 
@@ -37,42 +42,51 @@ const syncOfRows = (
 export function useSidebarGroups({
   activeId,
   connection,
+  openId,
   rows,
   sections,
   slackSidebar,
 }: {
   readonly activeId: string | null;
   readonly connection: WorkspaceConnection | null;
+  readonly openId: string | null;
   readonly rows: readonly SidebarRow[];
   readonly sections: readonly SidebarSection[];
   readonly slackSidebar: SlackSidebarPrefs | null;
 }) {
   const { members, now } = useChatDirectory();
   const { preferences } = useChatPreferences();
+  const paneHrefs = panesOf(usePaneLayout()).map((pane) => pane.href);
   const state = connection === null ? null : workspaceState(connection);
-  const groups = sidebarGroups(sections, rows, activeId, {
-    hideMuted: preferences.hideMuted,
-    isApp: (conversation) => {
-      const memberId = conversation.dmMemberId ?? "";
-      const kind = members.get(memberId)?.kind;
-      return (
-        kind !== undefined &&
-        APP_KINDS.has(kind) &&
-        (slackSidebar?.agentsInApps === true ||
-          !(slackSidebar?.agents ?? []).includes(memberId))
-      );
-    },
-    now: now.getTime(),
-    show: preferences.sidebarFilter,
-    slack: slackSidebar,
-    sort: preferences.sidebarSort,
-    title: (conversation) => conversationTitle(conversation, members),
-  }).filter(
+  const held = useHeldRow(rows, openId);
+  const groups = placeHeld(rows, held, (placed) =>
+    sidebarGroups(sections, placed, activeId, {
+      hideMuted: preferences.hideMuted,
+      isApp: (conversation) => {
+        const memberId = conversation.dmMemberId ?? "";
+        const kind = members.get(memberId)?.kind;
+        return (
+          kind !== undefined &&
+          APP_KINDS.has(kind) &&
+          (slackSidebar?.agentsInApps === true ||
+            !(slackSidebar?.agents ?? []).includes(memberId))
+        );
+      },
+      now: now.getTime(),
+      show: preferences.sidebarFilter,
+      slack: slackSidebar,
+      sort: preferences.sidebarSort,
+      title: (conversation) => conversationTitle(conversation, members),
+    })
+  ).filter(
     (group) => !(preferences.dmsTab && group.section.type === "direct_messages")
   );
-  const syncOf = syncOfRows(
+  const ordered = groups.flatMap((group) => group.rows);
+  const syncOf = syncOfRows(state, ordered);
+  return {
+    groups,
+    newestId: newestUnreadId(ordered, shownConversations(activeId, paneHrefs)),
     state,
-    groups.flatMap((group) => group.rows)
-  );
-  return { groups, state, syncOf };
+    syncOf,
+  };
 }

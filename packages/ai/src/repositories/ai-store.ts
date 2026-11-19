@@ -115,6 +115,7 @@ const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
   counterpart: row.counterpart_from,
   draft: draftOf(row),
   unread: row.unread,
+  primary: row.in_primary,
   lastMessageAt: new Date(row.last_message_at),
   messageCount: Number(row.message_count),
   ownerSentLast: row.owner_sent_last,

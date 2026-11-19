@@ -1,8 +1,11 @@
 name: Desktop release
 
 on:
-  push:
-    tags: ["desktop-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, defaults to the next patch
+        required: false
 
 concurrency:
   group: desktop-release
@@ -50,4 +53,5 @@ jobs:
       - name: Build, sign and publish
         env:
           NODE_OPTIONS: --max-old-space-size=6144
-        run: bash apps/desktop/scripts/release.sh "${GITHUB_REF_NAME#desktop-v}"
+          VERSION: ${{ inputs.version }}
+        run: bash apps/desktop/scripts/release.sh $VERSION

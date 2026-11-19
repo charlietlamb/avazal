@@ -9,6 +9,7 @@ import { Authentication } from "../../principal";
 import {
   TaskCommentCreate,
   TaskComments,
+  TaskCommentsQuery,
   TaskCommentThread,
 } from "../../tasks/comments";
 import {
@@ -281,6 +282,7 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments"
     )
       .setPath(ListItemPath)
+      .setUrlParams(TaskCommentsQuery)
       .addSuccess(TaskComments)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)

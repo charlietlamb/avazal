@@ -165,6 +165,7 @@ const SCENES = {
   "46-pane-comments-loading": scene({ comments: "pending" }),
   "47-pane-comments-in-slack-only": scene({ comments: "link" }),
   "48-pane-pane-menu": scene({}),
+  "merge-rule": scene({}),
   "49-views-save-to-slack": scene({
     slackWrites: true,
     tab: "View0MINE",

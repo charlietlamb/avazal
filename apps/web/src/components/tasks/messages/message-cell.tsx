@@ -45,7 +45,8 @@ export function MessageCell({
 }) {
   const { doneField, save, setEditing } = useTasks();
   const { active, start, value } = useCellEdit(task, field);
-  const jump = useMessageJump();
+  const allowSlackFallback = look.place === "sheet";
+  const jump = useMessageJump(allowSlackFallback);
   const [bad, setBad] = useState(false);
   const cell = cellKey(task.id, field.id);
   const refs = value._tag === "Refs" ? value.refs : [];
@@ -123,13 +124,17 @@ export function MessageCell({
   );
   const more =
     rest.length === 0 ? null : (
-      <MessagesMenu refs={refs} task={task}>
+      <MessagesMenu
+        allowSlackFallback={allowSlackFallback}
+        refs={refs}
+        task={task}
+      >
         <span className={MORE}>+{rest.length}</span>
       </MessagesMenu>
     );
   if (look.place === "pane") {
     return (
-      <span
+      <div
         className={cn(look.lane, "flex-col items-start gap-1.5")}
         data-design={design}
       >
@@ -139,7 +144,7 @@ export function MessageCell({
           refValue={first}
         />
         {more}
-      </span>
+      </div>
     );
   }
   return (

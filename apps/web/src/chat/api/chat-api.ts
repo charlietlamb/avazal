@@ -1,4 +1,3 @@
-import { ChatEventPage } from "@avazal/schema/chat/api/events";
 import {
   ActivityPage,
   type ActivityTab,
@@ -122,14 +121,3 @@ export const fetchEmoji = async (
   requestJson(Schema.Array(ChatEmoji), `${workspacePath(workspaceId)}/emoji`, {
     signal,
   });
-
-export const fetchChatEvents = async (
-  workspaceId: ChatWorkspaceId,
-  after: number,
-  signal?: AbortSignal
-) =>
-  requestJson(
-    ChatEventPage,
-    `/v1/chat/events/list?${new URLSearchParams({ workspaceId, after: String(after) })}`,
-    { signal }
-  );

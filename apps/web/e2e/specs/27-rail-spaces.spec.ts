@@ -21,7 +21,7 @@ const CALENDAR: Space = {
 };
 
 const connectedChat: Space = {
-  label: "Chat",
+  label: "Home",
   path: /\/chat(\?.*)?$/,
   shown: (page) => expect(chatSidebar(page)).toBeVisible(),
 };
@@ -62,7 +62,7 @@ test.describe("with Slack connected", () => {
     await prepareChat(browser);
   });
 
-  test("the rail switches Mail, Chat, Calendar and back to Mail", async ({
+  test("the rail switches Mail, Home, Calendar and back to Mail", async ({
     page,
   }) => {
     await clickThrough(page, connectedChat);

@@ -5,6 +5,7 @@ import {
   type SlackAgentStatusSeen,
 } from "@avazal/schema/chat/api/realtime";
 import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
+import { SlackMessage } from "@avazal/slack/schemas/messages/message";
 import { Schema } from "effect";
 
 const MS_PER_SECOND = 1000;
@@ -53,12 +54,40 @@ const DraftChanged = Schema.Struct({
   type: Schema.Literal("draft_create", "draft_update", "draft_delete"),
 });
 
+const EphemeralMessage = Schema.Struct({
+  ...SlackMessage.fields,
+  is_ephemeral: Schema.Literal(true),
+});
+
+/* Ephemeral messages never reach history; the live socket is the only place they arrive, change and go. */
+export const EphemeralChanged = Schema.Union(
+  Schema.Struct({
+    ...EphemeralMessage.fields,
+    type: Schema.Literal("message"),
+    channel: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("message"),
+    subtype: Schema.Literal("message_changed"),
+    channel: Schema.String,
+    message: EphemeralMessage,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("message"),
+    subtype: Schema.Literal("message_deleted"),
+    channel: Schema.String,
+    deleted_ts: Schema.String,
+  })
+);
+export type EphemeralChanged = typeof EphemeralChanged.Type;
+
 const Frame = Schema.Union(
   UserTyping,
   AiAssistantStatus,
   Goodbye,
   StateChanged,
-  DraftChanged
+  DraftChanged,
+  EphemeralChanged
 );
 export type LiveFrame = typeof Frame.Type;
 

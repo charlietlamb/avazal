@@ -7,6 +7,7 @@ import { useRunReplies } from "@/agents/use-run-replies";
 import { rowKey } from "@/chat/composer/outbox/outbox";
 import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
 import type { LoadFailure } from "@/chat/data/chat-data";
+import { followsUp } from "@/chat/messages/stream-items";
 import { useTypingClearsOnMessage } from "@/chat/realtime/use-realtime";
 import { ThreadAgentStatus } from "@/components/chat/agent-status/thread-agent-status";
 import { ThreadComposer } from "@/components/chat/composer/variants/thread-composer";
@@ -23,6 +24,7 @@ import {
 } from "@/components/chat/message/run-card/run-sight";
 import { ThreadReplyMessage } from "@/components/chat/message/threads/thread-reply-message";
 import { ThreadRootMessage } from "@/components/chat/message/threads/thread-root-message";
+import { EphemeralMessages } from "@/components/chat/stream/ephemeral/ephemeral-messages";
 import { RepliesImporting } from "@/components/chat/stream/lines/replies-importing";
 import { RepliesRule } from "@/components/chat/stream/lines/replies-rule";
 import { OutboxMessage } from "@/components/chat/stream/outbox/outbox-message";
@@ -72,11 +74,14 @@ export function ThreadPane({
   const replies = loading
     ? []
     : thread.replies.filter((reply) => !runReplies.has(reply.id));
-  const replyCount = loading ? 0 : replies.length + pending.messages.length;
+  const rows = [...replies, ...pending.messages];
+  const replyCount = loading ? 0 : rows.length;
+  const grouped = (row: number) => {
+    const message = rows[row];
+    return message !== undefined && followsUp(rows[row - 1] ?? null, message);
+  };
   const stream = useStreamVirtualizer({
-    keys: [...replies, ...pending.messages].map((message) =>
-      rowKey(message.id)
-    ),
+    keys: rows.map((message) => rowKey(message.id)),
     scroller,
   });
   const target = threadTarget(replies, search.message);
@@ -120,7 +125,11 @@ export function ThreadPane({
     </ComposerSlot>
   );
   return (
-    <SidePane aria-label="Thread" className="relative" data-chat-dropzone="">
+    <SidePane
+      aria-label="Thread"
+      className="relative pb-3"
+      data-chat-dropzone=""
+    >
       <ThreadPaneHeader
         conversation={conversation}
         loading={loading}
@@ -154,9 +163,13 @@ export function ThreadPane({
                 linked={target}
                 renderRow={(row) => {
                   const reply = replies[row];
+                  const run = {
+                    continued: grouped(row + 1),
+                    grouped: grouped(row),
+                  };
                   if (reply !== undefined) {
                     return reply.deletedAt === null ? (
-                      <ThreadReplyMessage message={reply} />
+                      <ThreadReplyMessage {...run} message={reply} />
                     ) : (
                       <DeletedMessage
                         className={THREAD_REPLY_INSET}
@@ -171,6 +184,7 @@ export function ThreadPane({
                       : pending.entries.get(message.id);
                   return message === undefined || entry === undefined ? null : (
                     <OutboxMessage
+                      {...run}
                       conversation={conversation}
                       entry={entry}
                       inset="reply"
@@ -179,6 +193,10 @@ export function ThreadPane({
                   );
                 }}
                 stream={stream}
+              />
+              <EphemeralMessages
+                conversation={conversation}
+                threadRootId={thread.root.id}
               />
               {loading ? null : (
                 <ThreadAgentStatus

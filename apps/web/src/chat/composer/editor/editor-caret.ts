@@ -14,6 +14,7 @@ import {
   enclosing,
   removeLeading,
   startsLine,
+  startsMessage,
   textBefore,
 } from "@/chat/composer/editor/editor-dom";
 import { findTrigger } from "@/chat/composer/mentions/autocomplete";
@@ -43,10 +44,13 @@ export const detect = (
           textBefore(caret),
           current?.trigger === ":" ? ANY_EMOJI_QUERY : undefined
         );
+  const misplacedCommand =
+    match?.trigger === "/" &&
+    (caret === null || !startsMessage(root, caret.node));
   dispatch({
     type: "autocomplete",
     match:
-      caret === null || match === null
+      caret === null || match === null || misplacedCommand
         ? null
         : {
             trigger: match.trigger,

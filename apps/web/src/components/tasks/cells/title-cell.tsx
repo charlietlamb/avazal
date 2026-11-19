@@ -1,5 +1,6 @@
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
+import { GitBranchIcon, GitPullRequestIcon } from "@phosphor-icons/react";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
 import { TaskCheck } from "@/components/tasks/cells/task-check";
@@ -20,6 +21,9 @@ export function TitleCell({
   const { active, commit, initial, start } = useCellEdit(task, field);
   const done = isTaskDone(task, doneField);
   const withCheck = doneField !== undefined;
+  const development = task.work?.development;
+  const DevelopmentIcon =
+    development?.kind === "pull" ? GitPullRequestIcon : GitBranchIcon;
   return (
     <span
       className={cn(
@@ -49,6 +53,16 @@ export function TitleCell({
           type="button"
         >
           <TitleText done={done} field={field} task={task} />
+          {development && (
+            <span
+              className="ml-auto flex max-w-28 shrink-0 items-center gap-1 rounded-item bg-chip px-1.5 py-0.5 text-ink-muted text-xs leading-4"
+              data-design="todo-development"
+            >
+              <DevelopmentIcon aria-hidden className="size-3 shrink-0" />
+              <span className="truncate">{development.label}</span>
+              <span className="sr-only"> ({development.state})</span>
+            </span>
+          )}
         </button>
       )}
       {active ? null : (

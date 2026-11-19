@@ -226,25 +226,20 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
           trusted: false,
         })
         .pipe(Effect.flip);
-      expect(first.enqueued).toBeGreaterThanOrEqual(1);
-      expect(retried.enqueued).toBe(0);
+      expect(first.applied).toBeGreaterThanOrEqual(1);
+      expect(first.enqueued).toBe(0);
+      expect(retried).toMatchObject({ applied: 0, enqueued: 0 });
       expect([forged._tag, stale._tag]).toEqual([
         "InvalidSignature",
         "InvalidSignature",
       ]);
-      const queued = (yield* queuedJobs).filter(
-        (job) => job._tag === "ChatIngest"
-      );
-      expect(queued.length).toBeGreaterThanOrEqual(1);
-      for (const job of queued) {
+      const stored = yield* messageIdsOf(workspaceId, general);
+      expect(stored.map((row) => row.id)).toContain(posted.ts);
+      for (const job of yield* queuedJobs) {
         expect(encodeChatJob(job).includes("fresh from the webhook")).toBe(
           false
         );
       }
-
-      yield* drainJobs();
-      const stored = yield* messageIdsOf(workspaceId, general);
-      expect(stored.map((row) => row.id)).toContain(posted.ts);
     })
   );
 
@@ -313,11 +308,11 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         yield* ingest.receive(SLACK_PROVIDER_ID, signed(reply.envelope, now), {
           trusted: false,
         });
-        const ingested = yield* takeJobs;
-        expect(new Set(ingested.map((job) => job._tag))).toEqual(
-          new Set(["ChatIngest"])
+        const followUps = yield* takeJobs;
+        expect(new Set(followUps.map((job) => job._tag))).toEqual(
+          new Set(["ChatFollowUps"])
         );
-        yield* Effect.forEach(ingested, sync.handle, { discard: true });
+        yield* Effect.forEach(followUps, sync.handle, { discard: true });
         expect(new Set((yield* takeJobs).map((job) => job._tag))).toEqual(
           new Set(["ChatFetchReplies"])
         );

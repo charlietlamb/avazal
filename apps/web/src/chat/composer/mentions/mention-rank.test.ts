@@ -7,8 +7,8 @@ import type { PaneSummary } from "@avazal/schema/refs/object-summary";
 import {
   broadcastRanges,
   mentionPriority,
-  type Suggestion,
   suggestionToken,
+  type TokenSuggestion,
 } from "@/chat/composer/mentions/autocomplete";
 import {
   type MentionSignals,
@@ -144,7 +144,7 @@ const ranked = (
   );
 };
 
-const label = (suggestion: Suggestion) => {
+const label = (suggestion: TokenSuggestion) => {
   switch (suggestion.kind) {
     case "member":
       return suggestion.member.name;
@@ -163,7 +163,8 @@ const label = (suggestion: Suggestion) => {
   }
 };
 
-const labels = (suggestions: readonly Suggestion[]) => suggestions.map(label);
+const labels = (suggestions: readonly TokenSuggestion[]) =>
+  suggestions.map(label);
 
 describe("the @hi menu from the recording", () => {
   const teammates = [

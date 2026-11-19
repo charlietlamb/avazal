@@ -55,7 +55,10 @@ export function SearchHeader({
         type="text"
         value={search.draft}
       />
-      <span className="shrink-0 text-ink-subtle text-xs tabular-nums">
+      <span
+        className="min-w-20 shrink-0 text-right text-ink-subtle text-xs tabular-nums"
+        key={note}
+      >
         {note}
       </span>
     </HeaderBar>

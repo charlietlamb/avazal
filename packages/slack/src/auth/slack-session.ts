@@ -30,10 +30,16 @@ import { setProfilePhoto } from "../provider/reads/slack-profile-photo";
 import { threadReplies } from "../provider/reads/slack-replies";
 import { makeSearch } from "../provider/reads/slack-search";
 import { makeSurfaces } from "../provider/reads/slack-surfaces";
+import { readTaskCommentPage } from "../provider/reads/task-comment-page";
 import { makeAdmin } from "../provider/writes/slack-admin";
-import { makeTaskComments } from "../provider/writes/slack-task-comments";
+import {
+  makeTaskComments,
+  taskCommentsSince,
+  taskCommentTarget,
+} from "../provider/writes/slack-task-comments";
 import { makeWrites } from "../provider/writes/slack-writes";
 import type { AuthTest } from "../schemas/auth-test";
+import { CommentRoots } from "../schemas/lists/list-comments";
 import {
   ConversationInfo,
   ConversationOpen,
@@ -345,5 +351,70 @@ export const makeSession = (
       ),
     }),
   };
-  return { ...session, ...makeTaskComments(session) };
+  return {
+    ...session,
+    taskCommentTarget: taskCommentTarget((channel) =>
+      Effect.map(
+        read(
+          "conversations.history",
+          {
+            channel,
+            limit: pageLimit(
+              "conversations.history",
+              deps.appListed,
+              PAGE_SIZE
+            ),
+          },
+          CommentRoots
+        ),
+        ({ result }) => result
+      )
+    ),
+    taskCommentsSince: taskCommentsSince((channel, ts, oldest) =>
+      Effect.map(
+        read(
+          "conversations.replies",
+          {
+            channel,
+            ts,
+            oldest,
+            limit: pageLimit("conversations.replies", deps.appListed, 15),
+          },
+          MessagePage
+        ),
+        ({ result }) => result
+      )
+    ),
+    ...makeTaskComments({
+      send: session.send,
+      replies: (channel, ts, before) =>
+        Effect.map(
+          readTaskCommentPage(
+            (cursor) =>
+              Effect.map(
+                read(
+                  "conversations.replies",
+                  {
+                    channel,
+                    ts,
+                    cursor,
+                    latest: before,
+                    limit: pageLimit(
+                      "conversations.replies",
+                      deps.appListed,
+                      15
+                    ),
+                  },
+                  MessagePage
+                ),
+                ({ result }) => result
+              ),
+            ts,
+            14,
+            before
+          ),
+          ({ messages, next }) => page(historyChanges(channel, messages), next)
+        ),
+    }),
+  };
 };

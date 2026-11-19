@@ -1,4 +1,5 @@
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
+import type { Captain } from "@avazal/schema/agents/runs/harness";
 import { Effect, Option, Schedule, Stream } from "effect";
 import type {
   ExternalSession,
@@ -21,6 +22,22 @@ const FAKE_TARGETS = [
   { id: "demo", label: "acme/demo" },
   { id: "docs", label: "acme/docs" },
 ];
+export const FAKE_CAPTAINS: readonly Captain[] = [
+  {
+    id: "cap_ada",
+    name: "Ada",
+    avatar: { background: "#E0A033", emoji: "🦫", picture: null },
+    crew: 4,
+    status: "working",
+  },
+  {
+    id: "cap_marlow",
+    name: "Marlow",
+    avatar: { background: null, emoji: null, picture: null },
+    crew: 2,
+    status: "idle",
+  },
+];
 const ADOPTED_PROMPT = "the request from Slack";
 const ADOPTED_URL = "https://agents.avazal.test/runs";
 export const HIDDEN = "hidden";
@@ -29,9 +46,25 @@ const elsewhere = new Map<string, ExternalSession[]>();
 
 export const startElsewhere = (email: string, id: string, title: string) =>
   elsewhere.set(email, [
-    { id, url: `${ADOPTED_URL}/${id}`, title },
+    {
+      id,
+      url: `${ADOPTED_URL}/${id}`,
+      title,
+      activeAt: new Date(),
+      archived: false,
+    },
     ...(elsewhere.get(email) ?? []),
   ]);
+
+export const archiveElsewhere = (email: string, id: string) =>
+  elsewhere.set(
+    email,
+    (elsewhere.get(email) ?? []).map((session) =>
+      session.id === id
+        ? { ...session, activeAt: new Date(), archived: true }
+        : session
+    )
+  );
 
 const scriptFor = (turn: number, text: string): readonly RunEvent[] => {
   const step = `s${turn}`;
@@ -92,13 +125,24 @@ export const fakeHarness = (): Harness => {
       principal: "Scripted agent",
       targets: FAKE_TARGETS,
     }),
+    captains: (targetId) =>
+      Effect.succeed(targetId === FAKE_TARGETS[0]?.id ? FAKE_CAPTAINS : []),
     start: (input) =>
       Effect.sync(() => {
         const id = `fake_${input.requestId}`;
+        const captain = FAKE_CAPTAINS.find(
+          (candidate) => candidate.id === input.captainId
+        );
         turns.set(id, [
-          input.images.length === 0
-            ? input.prompt
-            : `${input.prompt} with ${input.images.length} image`,
+          [
+            input.prompt,
+            input.images.length === 0
+              ? null
+              : `with ${input.images.length} image`,
+            captain === undefined ? null : `for ${captain.name}'s crew`,
+          ]
+            .filter((part) => part !== null)
+            .join(" "),
         ]);
         return { id, url: null };
       }),

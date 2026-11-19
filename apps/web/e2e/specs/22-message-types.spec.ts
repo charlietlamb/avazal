@@ -320,3 +320,98 @@ test("a long plan title wraps inside its disclosure, clear of the header", async
     title.y + title.height
   );
 });
+
+const ALERTS = [
+  {
+    app: "sentry",
+    anchor: "AUTUMN-SERVER-H0",
+    texts: ["generateV1Error(stripe.esm:Error)", "Events: 633", "Resolve"],
+  },
+  {
+    app: "sazabi",
+    anchor: "Reopened: server billing.attach: attach fails",
+    texts: ["Severity", "Medium", "Component", "Copy Prompt"],
+  },
+  {
+    app: "github",
+    anchor: "#418 Hide proration for annual plans",
+    texts: ["Reviewers", "mayachen", "Changes"],
+  },
+  {
+    app: "release",
+    anchor: "Blue/green swap completed",
+    texts: ["Release #6250", "3/3 services confirmed", "View PR"],
+  },
+] as const;
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every app alert with fields or buttons renders in the same card (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await openScene(page);
+    const looks: string[] = [];
+    for (const alert of ALERTS) {
+      const row = await reveal(page, alert.anchor);
+      const card = row.locator("[data-app-card]");
+      await expect(card).toHaveCount(1);
+      for (const text of alert.texts) {
+        await expect(card).toContainText(text);
+      }
+      await expect(row.getByText(FALLBACK)).toHaveCount(0);
+      looks.push(
+        await card.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return [
+            style.backgroundColor,
+            style.borderRadius,
+            style.boxShadow,
+          ].join("|");
+        })
+      );
+      await page.mouse.move(0, 0);
+      await row.screenshot({
+        path: test.info().outputPath(`${alert.app}-${colorScheme}.png`),
+      });
+    }
+    expect(new Set(looks).size).toBe(1);
+  });
+}
+
+test("no app field grid or button row is drawn outside the shared card", async ({
+  page,
+}) => {
+  await openScene(page);
+  const stray = await page
+    .locator("[data-message]")
+    .first()
+    .evaluate(async (element, step) => {
+      const stream = element.closest(".overflow-y-auto");
+      if (stream === null) {
+        return ["no stream"];
+      }
+      const frame = () =>
+        new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      const found = new Set<string>();
+      const sweep = () => {
+        for (const block of document.querySelectorAll("[data-app-block]")) {
+          if (!block.closest("[data-app-card], [data-rich-card]")) {
+            const row = block.closest("[data-message]");
+            found.add(row?.textContent?.slice(0, 80) ?? "unknown row");
+          }
+        }
+      };
+      stream.scrollTo({ top: 0 });
+      await frame();
+      await frame();
+      sweep();
+      while (stream.scrollTop + stream.clientHeight < stream.scrollHeight) {
+        stream.scrollBy({ top: step });
+        await frame();
+        await frame();
+        sweep();
+      }
+      return [...found];
+    }, STREAM_STEP_PX);
+  expect(stray).toEqual([]);
+});

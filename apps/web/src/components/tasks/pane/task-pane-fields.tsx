@@ -7,7 +7,10 @@ import { useTasks } from "@/components/tasks/tasks-context";
 export function TaskPaneFields({ task }: { readonly task: Task }) {
   const { source } = useTasks();
   const fields = source.fields.filter(
-    (field) => field.role !== "title" && field.role !== "done"
+    (field) =>
+      field.role !== "title" &&
+      field.role !== "done" &&
+      field.type._tag !== "Ref"
   );
   return (
     <dl
@@ -15,7 +18,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
       data-design="todo-pane-fields"
     >
       {fields.map((field) => {
-        const wraps = field.type._tag === "Text" || field.type._tag === "Ref";
+        const wraps = field.type._tag === "Text";
         return (
           <div
             className={cn(
@@ -35,5 +38,20 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
         );
       })}
     </dl>
+  );
+}
+
+export function TaskPaneSource({ task }: { readonly task: Task }) {
+  const { source } = useTasks();
+  const fields = source.fields.filter(({ type }) => type._tag === "Ref");
+  return fields.length === 0 ? null : (
+    <section
+      aria-label="Source messages"
+      className="flex flex-col gap-3 px-5 pb-4"
+    >
+      {fields.map((field) => (
+        <FieldCell field={field} key={field.id} look={PANE_LOOK} task={task} />
+      ))}
+    </section>
   );
 }

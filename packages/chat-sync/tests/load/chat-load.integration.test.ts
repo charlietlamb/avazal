@@ -76,7 +76,8 @@ const burst = (pacing: string) =>
     );
     const envelopes = cycles.flatMap((cycle) => cycle.envelopes);
 
-    const receivedAt = new Map<string, number>();
+    const latencies: number[] = [];
+    let applied = 0;
     const started = yield* Clock.currentTimeMillis;
     for (const envelope of envelopes) {
       const at = yield* Clock.currentTimeMillis;
@@ -85,14 +86,12 @@ const burst = (pacing: string) =>
         signed(envelope, at),
         { trusted: false }
       );
-      expect(received.enqueued).toBe(1);
-      receivedAt.set(envelope.event_id, at);
+      expect(received.enqueued).toBe(0);
+      applied += Math.min(received.applied, 1);
+      latencies.push((yield* Clock.currentTimeMillis) - at);
     }
     const drained = yield* drainTimed;
     const totalMillis = (yield* Clock.currentTimeMillis) - started;
-    const latencies = [...receivedAt].map(
-      ([deliveryId, at]) => (drained.ingestedAt.get(deliveryId) ?? at) - at
-    );
     yield* Console.log(
       JSON.stringify({
         scenario: "burst",
@@ -132,7 +131,7 @@ const burst = (pacing: string) =>
       wordOf("m", index * BURST_CYCLE + slot);
 
     expect({
-      ingested: drained.ingestedAt.size,
+      ingested: applied,
       stored: rows.length,
       storedOnce: expected.every((id) => counts.get(id) === 1),
       deleted: rows.filter((row) => row.deletedAt !== null).length,

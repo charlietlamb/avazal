@@ -18,7 +18,6 @@ import { desktop } from "@/lib/desktop/desktop";
 import { useDesktopBadge } from "@/lib/desktop/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/desktop/use-desktop-tab-keys";
 import { usePressNavigation } from "@/lib/input/use-press-navigation";
-import { usePrimaryInputKey } from "@/lib/input/use-primary-input-key";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
 import { useNeedsSlack } from "@/onboarding/use-needs-slack";
@@ -50,7 +49,6 @@ function WindowLayout() {
   useNotices(live.data?.user.id ?? null);
   useRunNotices(live.data?.user.id ?? null);
   useDesktopTabKeys();
-  usePrimaryInputKey();
   usePressNavigation();
   useTabNavigation();
   useRefreshAfterLink();

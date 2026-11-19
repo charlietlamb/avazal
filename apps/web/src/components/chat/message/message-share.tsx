@@ -6,9 +6,13 @@ import { mrkdwnToRichText } from "@avazal/slack/mapping/mrkdwn/mrkdwn";
 import { optionalTsDate } from "@avazal/slack/mapping/ts";
 import { Dot } from "@avazal/ui/components/dot";
 import { plural } from "@avazal/ui/lib/text/plural";
-import { dayLabel } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
-import { sharedMessagePlace } from "@/chat/messages/shared-message-content";
+import { APP_CONTENT } from "@/chat/app-content/decoders";
+import {
+  sharedMessagePlace,
+  sharedMessageTime,
+} from "@/chat/messages/shared-message-content";
+import { AppCard } from "@/components/chat/blocks/app-card";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ATTACHMENT_SURFACE } from "@/components/chat/files/attachment-source";
 import { SharedMessageFiles } from "@/components/chat/files/shared-message-files";
@@ -17,6 +21,28 @@ import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { SharedMessageLink } from "@/components/chat/message/shared-message-link";
 import { RichTextView } from "@/components/chat/rich-text";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+
+function SharedMessageBody({
+  share,
+}: {
+  readonly share: typeof MessageShareAttachment.Type;
+}) {
+  const { provider } = useChatDirectory();
+  const blocks =
+    provider === null || share.preview?.blocks === undefined
+      ? []
+      : APP_CONTENT[provider](share.preview.blocks);
+  if (blocks.length > 0) {
+    return <AppCard blocks={blocks} />;
+  }
+  const content = mrkdwnToRichText(share.preview?.text ?? "Shared message");
+  return (
+    <>
+      <RichTextView className="leading-5.5" content={content} />
+      <LinkScreenshots content={content} />
+    </>
+  );
+}
 
 export function MessageShare({
   message,
@@ -32,8 +58,7 @@ export function MessageShare({
   const sentAt = optionalTsDate(share.messageId);
   const author = share.preview?.authorName ?? null;
   const replyCount = share.preview?.replyCount ?? 0;
-  const content = mrkdwnToRichText(share.preview?.text ?? "Shared message");
-  const place = sharedMessagePlace(conversation);
+  const place = sharedMessagePlace(conversation, share.preview?.inThread);
   const fileIds = new Set(share.fileIds ?? []);
   const files = message.files.filter((file) => fileIds.has(file.id));
   return (
@@ -78,7 +103,7 @@ export function MessageShare({
                 </span>
                 {sentAt === null ? null : (
                   <span className="shrink-0 text-ink-faint text-label leading-5">
-                    {dayLabel(sentAt, now)}
+                    {sharedMessageTime(sentAt, now)}
                   </span>
                 )}
               </span>
@@ -90,8 +115,7 @@ export function MessageShare({
             </span>
           </span>
         )}
-        <RichTextView className="leading-5.5" content={content} />
-        <LinkScreenshots content={content} />
+        <SharedMessageBody share={share} />
         <SharedMessageFiles files={files} message={message} />
         {conversation === undefined &&
         sourceUrl === undefined &&

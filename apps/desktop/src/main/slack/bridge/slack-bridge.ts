@@ -6,7 +6,7 @@ import {
   resultOf,
   type SlackRequest,
 } from "@avazal/schema/desktop/slack/slack-request";
-import { Context, Effect, type Exit, Layer, Schema } from "effect";
+import { Context, Duration, Effect, type Exit, Layer, Schema } from "effect";
 import { ImportApi } from "../import/import-api";
 import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import { sessionTeam } from "../session/session-team";
@@ -16,6 +16,8 @@ import type { SlackHandler } from "./slack-handler";
 import { slackHandlers } from "./slack-handlers";
 
 const isSlackFailure = Schema.is(SlackFailure);
+
+const CONNECTIONS_TTL = Duration.minutes(5);
 
 const asFailure = (error: SlackFailure | SlackWebError): SlackFailure =>
   isSlackFailure(error) ? error : toSlackFailure(error);
@@ -46,10 +48,15 @@ export const SlackBridgeLive = Layer.effect(
     const web = yield* SlackWeb;
     const api = yield* ImportApi;
     const snapshots = yield* SlackSnapshotSync;
+    const [current, refresh] = yield* Effect.cachedInvalidateWithTTL(
+      api.connections,
+      CONNECTIONS_TTL
+    );
+    const connections = { current, refresh };
 
     const execute = <R extends SlackRequest>(request: R) => {
       const handler = slackHandlers[request._tag] as unknown as SlackHandler<R>;
-      return sessionTeam(web, api, request.workspaceId).pipe(
+      return sessionTeam(web, connections, request.workspaceId).pipe(
         Effect.mapError((reason) => new SlackNotDone({ reason })),
         Effect.flatMap((teamId) =>
           handler.run(teamId, request).pipe(Effect.mapError(asFailure))

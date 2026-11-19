@@ -18,7 +18,7 @@ export interface HintFormat<Signal> {
 
 const sse = (line: string) => `${line}\n\n`;
 
-const latestPerKey =
+export const latestPerKey =
   <Signal>(key: (signal: Signal) => string) =>
   (signals: Chunk.Chunk<Signal>) => [
     ...new Map(

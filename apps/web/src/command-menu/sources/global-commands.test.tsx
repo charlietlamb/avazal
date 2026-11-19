@@ -21,16 +21,16 @@ describe("globalCommandGroups", () => {
     }
     expect(visited).toEqual([
       "/chat",
-      "/calendar",
       "/",
+      "/calendar",
       "/files",
       "/agents",
       "/settings",
     ]);
     expect(items.slice(0, 7).map((item) => [item.label, item.hint])).toEqual([
       ["Go to Slack", "G S"],
-      ["Go to Calendar", "G L"],
       ["Go to Email", "G M"],
+      ["Go to Calendar", "G L"],
       ["Go to Files", "G F"],
       ["Go to Agents", "G A"],
       ["Settings", "⌘,"],

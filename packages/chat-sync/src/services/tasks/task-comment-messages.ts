@@ -1,9 +1,7 @@
 import type { ChatChange } from "@avazal/chat/domain/changes";
 import type { ConversationId } from "@avazal/schema/chat/ids";
-import type {
-  ChatMessage,
-  Reaction,
-} from "@avazal/schema/chat/messages/message";
+import type { Reaction } from "@avazal/schema/chat/messages/message";
+import type { TaskComments } from "@avazal/schema/tasks/comments";
 
 const reactionsOf = (
   changes: readonly ChatChange[]
@@ -27,7 +25,7 @@ const reactionsOf = (
 export const commentMessages = (
   conversationId: ConversationId,
   changes: readonly ChatChange[]
-): readonly ChatMessage[] => {
+): TaskComments["messages"] => {
   const reactions = reactionsOf(changes);
   return changes.flatMap((change) => {
     if (change._tag !== "MessageUpserted") {

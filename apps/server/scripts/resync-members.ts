@@ -6,7 +6,7 @@ import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import { BunRuntime } from "@effect/platform-bun";
-import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { Console, Effect, Layer } from "effect";
 
 const apply = process.argv.includes("--apply");
@@ -20,8 +20,16 @@ const staleWorkspaces = Effect.flatMap(Database, (db) =>
       .where(
         and(
           eq(chatWorkspace.status, "live"),
-          isNotNull(chatMember.avatarUrl),
-          isNull(chatMember.avatarImages)
+          or(
+            and(
+              isNotNull(chatMember.avatarUrl),
+              isNull(chatMember.avatarImages)
+            ),
+            and(
+              inArray(chatMember.kind, ["bot", "app"]),
+              isNull(chatMember.appExternalId)
+            )
+          )
         )
       )
       .groupBy(chatWorkspace.id)

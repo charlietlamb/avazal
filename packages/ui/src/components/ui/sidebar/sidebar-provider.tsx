@@ -1,6 +1,7 @@
 import * as React from "react"
 import "@avazal/ui/lib/theme/css-variables"
 
+import { ResizablePanelGroup } from "@avazal/ui/components/ui/resizable"
 import { useIsMobile } from "@avazal/ui/hooks/use-mobile"
 import {
   SIDEBAR_COOKIE_MAX_AGE,
@@ -9,7 +10,7 @@ import {
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope"
 import { cn } from "@avazal/ui/lib/utils"
 
-const SIDEBAR_WIDTH = "14rem"
+const SIDEBAR_WIDTH = 300
 const SIDEBAR_WIDTH_ICON = "3rem"
 
 type SidebarContextProps = {
@@ -20,6 +21,7 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  setWidth: (width: number) => void
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
@@ -60,16 +62,23 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  defaultLayout,
+  onLayoutChanged,
   className,
   style,
   children,
   ...props
-}: React.ComponentProps<"div"> & {
-  defaultOpen?: boolean
-}) {
+}: React.ComponentProps<"div"> &
+  Pick<
+    React.ComponentProps<typeof ResizablePanelGroup>,
+    "defaultLayout" | "onLayoutChanged"
+  > & {
+    defaultOpen?: boolean
+  }) {
   const isMobile = useIsMobile()
   const { inPane } = usePaneScope()
   const [openMobile, setOpenMobile] = React.useState(false)
+  const [width, setWidth] = React.useState(SIDEBAR_WIDTH)
   const open = React.useSyncExternalStore(
     subscribeOpen,
     readOpen,
@@ -96,30 +105,43 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      setWidth,
     }),
     [state, open, setOpen, isMobile, openMobile, toggleSidebar]
   )
 
+  const wrapper = {
+    "data-slot": "sidebar-wrapper",
+    style: {
+      ...style,
+      "--sidebar-width": `${width}px`,
+      "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
+    },
+    className: cn(
+      "group/sidebar-wrapper flex h-svh w-full overflow-hidden has-data-[variant=inset]:bg-sidebar",
+      className,
+      inPane && "h-full bg-transparent"
+    ),
+    ...props,
+  }
+
   return (
     <SidebarContext value={contextValue}>
-      <div
-        data-slot="sidebar-wrapper"
-        style={{
-          "--sidebar-width": SIDEBAR_WIDTH,
-          "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
-          ...style,
-        }}
-        className={cn(
-          "group/sidebar-wrapper flex h-svh w-full overflow-hidden has-data-[variant=inset]:bg-sidebar",
-          className,
-          inPane && "h-full bg-transparent"
-        )}
-        {...props}
-      >
-        {children}
-      </div>
+      {inPane ? (
+        <div {...wrapper}>{children}</div>
+      ) : (
+        <ResizablePanelGroup
+          {...wrapper}
+          style={{ ...wrapper.style, height: undefined }}
+          defaultLayout={defaultLayout}
+          onLayoutChanged={onLayoutChanged}
+          orientation="horizontal"
+        >
+          {children}
+        </ResizablePanelGroup>
+      )}
     </SidebarContext>
   )
 }
 
-export { SidebarProvider, useSidebar }
+export { SIDEBAR_WIDTH, SidebarProvider, useSidebar }
