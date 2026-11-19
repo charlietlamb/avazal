@@ -24,10 +24,14 @@ const projectMissingBranch = (
   const baseline = previous.pulls.find(
     ({ id }) => id === previous.selectedPullId
   );
-  if (selected?.state !== "merged" || !sameTarget(baseline, selected)) {
+  if (
+    selected?.state !== "merged" ||
+    !sameTarget(baseline, selected) ||
+    (previous.branchAbsenceVerified && baseline?.state !== "merged")
+  ) {
     return {
       ...missing,
-      attention: baseline?.state === "merged" ? "target" : undefined,
+      attention: "identity",
     };
   }
   return {
