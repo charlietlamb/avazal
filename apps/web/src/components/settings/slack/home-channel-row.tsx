@@ -6,7 +6,7 @@ import {
 } from "@avazal/ui/components/overlays/popover";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, HashIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { sidebarQuery, workspacesQuery } from "@/chat/data/chat-queries";
@@ -20,14 +20,13 @@ import {
 } from "@/components/pickers/picker-list";
 import { SETTINGS_SELECT_TRIGGER } from "@/components/settings/forms/option-select";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
-import { BellMark } from "@/components/tabs/tab-icons";
 
-const ACTIVITY = "activity";
+const FIRST = "first";
 
-const ACTIVITY_OPTION: PickerOption<string> = {
-  id: ACTIVITY,
-  label: "Notifications",
-  leading: <BellMark className="size-3.5 text-ink-subtle" />,
+const FIRST_OPTION: PickerOption<string> = {
+  id: FIRST,
+  label: "First channel",
+  leading: <HashIcon className="size-3.5 text-ink-subtle" />,
 };
 
 export function HomeChannelRow() {
@@ -49,7 +48,7 @@ export function HomeChannelRow() {
           (channel) => channelKey(channel.name) === channelKey(value)
         );
   const options = [
-    ACTIVITY_OPTION,
+    FIRST_OPTION,
     ...channels.map(
       (channel): PickerOption<string> => ({
         id: channel.id,
@@ -65,7 +64,7 @@ export function HomeChannelRow() {
   ];
   const pick = (id: string) => {
     onChange(
-      id === ACTIVITY
+      id === FIRST
         ? null
         : (channels.find((channel) => channel.id === id)?.name ?? null)
     );
@@ -76,7 +75,7 @@ export function HomeChannelRow() {
       <List.Content>
         <List.Title>Open Slack to</List.Title>
         <List.Description>
-          Where Go to Slack lands. Falls back to Notifications if the channel is
+          Where Home lands. Falls back to your first channel if this one is
           missing.
         </List.Description>
       </List.Content>
@@ -90,7 +89,7 @@ export function HomeChannelRow() {
             )}
           >
             <span className="min-w-0 flex-1 truncate text-left">
-              {value === null ? "Notifications" : `#${saved?.name ?? value}`}
+              {value === null ? "First channel" : `#${saved?.name ?? value}`}
             </span>
             <CaretDownIcon className="pointer-events-none" />
           </PopoverTrigger>
@@ -102,7 +101,7 @@ export function HomeChannelRow() {
               onPick={pick}
               options={options}
               placeholder="Find a channel"
-              value={value === null ? ACTIVITY : (saved?.id ?? null)}
+              value={value === null ? FIRST : (saved?.id ?? null)}
             />
           </PopoverContent>
         </Popover>
