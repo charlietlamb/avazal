@@ -22,6 +22,7 @@ export const MailJob = Schema.Union(
   }),
   Schema.TaggedStruct("RenewWatch", { accountId: MailAccountId }),
   Schema.TaggedStruct("PushChanges", { accountId: MailAccountId }),
+  Schema.TaggedStruct("ReconcileLabels", { accountId: MailAccountId }),
   Schema.TaggedStruct("RenewWatches", {}),
   Schema.TaggedStruct("SweepStale", {})
 );
@@ -42,8 +43,9 @@ export const encodeMailJob = Schema.encodeSync(Schema.parseJson(MailJob));
 export const decodeMailJob = Schema.decodeUnknown(Schema.parseJson(MailJob));
 
 const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
 
-type DedupWindow = "content" | "minute" | "unique";
+type DedupWindow = "content" | "hour" | "minute" | "unique";
 
 const windowOf = (job: MailJob): DedupWindow => {
   switch (job._tag) {
@@ -54,6 +56,8 @@ const windowOf = (job: MailJob): DedupWindow => {
     case "RenewWatches":
     case "SweepStale":
       return "minute";
+    case "ReconcileLabels":
+      return "hour";
     case "RenewWatch":
     case "PushChanges":
       return "unique";
@@ -64,6 +68,7 @@ const windowOf = (job: MailJob): DedupWindow => {
 
 const windowKey: Record<DedupWindow, (nowMillis: number) => string> = {
   content: () => "",
+  hour: (nowMillis) => `|${Math.floor(nowMillis / HOUR_MS)}`,
   minute: (nowMillis) => `|${Math.floor(nowMillis / MINUTE_MS)}`,
   unique: (nowMillis) => `|${nowMillis}`,
 };

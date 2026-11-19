@@ -103,6 +103,32 @@ const labelSnapshot = (accountId: MailAccountId, label: ReconciledLabel) =>
     } satisfies LabelSnapshot;
   });
 
+export const reconcileLabels = (account: AccountSyncState) =>
+  Effect.gen(function* () {
+    const listedAt = yield* DateTime.nowAsDate;
+    const snapshots = yield* Effect.forEach(RECONCILED_LABELS, (label) =>
+      labelSnapshot(account.accountId, label)
+    );
+    const relabeled = labelDrift(snapshots, new Set());
+    if (relabeled.length > 0) {
+      yield* (yield* MailStore).applyChanges(
+        account,
+        {
+          headers: [],
+          relabeled,
+          deleted: [],
+          cursor: undefined,
+          synced: "all",
+        },
+        [],
+        listedAt
+      );
+    }
+    yield* Effect.logInfo("labels reconciled").pipe(
+      Effect.annotateLogs({ drift: relabeled.length })
+    );
+  });
+
 export const enqueuePendingBodies = (accountId: MailAccountId) =>
   Effect.gen(function* () {
     const pending = yield* (yield* MailStore).pendingBodies(
