@@ -5,6 +5,11 @@ import {
   ReadChannelAutomations,
   ReadChannelPrefs,
 } from "./slack-channel-requests";
+import {
+  ListCommands,
+  PressAppAction,
+  RunCommand,
+} from "./slack-command-requests";
 import { ReadConnectInvitations } from "./slack-connect-requests";
 import type { SlackFailure } from "./slack-failure";
 import { ReadListComments, WriteListView } from "./slack-list-requests";
@@ -30,7 +35,10 @@ export const SlackRequest = Schema.Union(
   ReadChannelAutomations,
   ReadChannelPrefs,
   ConvertToPrivate,
-  ReadConnectInvitations
+  ReadConnectInvitations,
+  RunCommand,
+  ListCommands,
+  PressAppAction
 );
 export type SlackRequest = typeof SlackRequest.Type;
 export type SlackRequestTag = SlackRequest["_tag"];

@@ -17,12 +17,14 @@ const PANEL: Readonly<Record<Trigger, string>> = {
   "@": "w-95",
   "#": "w-70",
   ":": "w-105 max-h-[min(220px,var(--available-height))] rounded-sm px-0 py-2",
+  "/": "w-105",
 };
 
 const NOTHING: Readonly<Record<Trigger, string>> = {
   "@": "Nobody or nothing called",
   "#": "No channel called",
   ":": "No emoji called",
+  "/": "No command called",
 };
 
 export function ComposerSuggestions() {
@@ -30,7 +32,8 @@ export function ComposerSuggestions() {
   const { autocomplete, suggestions } = state;
   if (
     autocomplete === null ||
-    (suggestions.length === 0 && autocomplete.query === "")
+    (suggestions.length === 0 &&
+      (autocomplete.query === "" || autocomplete.trigger === "/"))
   ) {
     return null;
   }

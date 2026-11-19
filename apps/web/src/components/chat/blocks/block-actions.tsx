@@ -41,6 +41,11 @@ const modeOf = (
 
 const ActionScopeContext = createContext<ActionScope | null>(null);
 
+export type AppPress = (action: AppAction) => Promise<unknown>;
+
+/* Messages the server never stores, such as Slack's private replies, press their buttons through the provider directly. */
+export const AppPressContext = createContext<AppPress | null>(null);
+
 interface Request {
   readonly action: AppAction | null;
   readonly confirm: AppConfirm;
@@ -60,14 +65,19 @@ function useActionState() {
   const target = useMessageTarget();
   const value = useMessageActions();
   const [phase, setPhase] = useState<ActionPhase>(IDLE);
+  const press = use(AppPressContext);
   const message = target?.message ?? null;
-  const mode = modeOf(
-    message === null || value === null,
-    (operations?.appAction._tag === "Available" || provider === "sandbox") &&
-      message !== null &&
-      isOwnApp(message, ownAppId),
-    capabilities?.linkOut !== undefined && capabilities.linkOut !== null
-  );
+  const mode =
+    press === null
+      ? modeOf(
+          message === null || value === null,
+          (operations?.appAction._tag === "Available" ||
+            provider === "sandbox") &&
+            message !== null &&
+            isOwnApp(message, ownAppId),
+          capabilities?.linkOut !== undefined && capabilities.linkOut !== null
+        )
+      : "inline";
   const perform = (key: string, action: AppAction | null) => {
     if (message === null || value === null) {
       return Promise.resolve();
@@ -80,7 +90,9 @@ function useActionState() {
       return Promise.resolve();
     }
     setPhase({ _tag: "Pending", key });
-    return value.actions.runAction(message, action).then(
+    return (press ?? ((next) => value.actions.runAction(message, next)))(
+      action
+    ).then(
       () => setPhase(IDLE),
       () => setPhase({ _tag: "Failed" })
     );

@@ -1,0 +1,158 @@
+[
+  {
+    "type": "message",
+    "subtype": "bot_message",
+    "channel": "C0CBU6N0XKK",
+    "text": "",
+    "bot_id": "B0CK2JGET1R",
+    "ts": "1795095134.000900",
+    "attachments": [
+      {
+        "id": 1,
+        "blocks": [
+          {
+            "type": "image",
+            "block_id": "3vOJ5",
+            "image_url": "https://media0.giphy.com/media/ZSC7Padc60Irbs24gd/giphy.gif?cid=6104955elnw0v7m69h0oadqlar1hoovud7s4y5hgub7r2j4m&ep=v1_gifs_translate&rid=giphy.gif&ct=g",
+            "alt_text": "hi",
+            "title": {
+              "type": "plain_text",
+              "text": "hi",
+              "emoji": true
+            },
+            "image_width": 374,
+            "image_height": 352,
+            "image_bytes": 1772553,
+            "fallback": "374x352px image",
+            "is_animated": true
+          },
+          {
+            "type": "actions",
+            "block_id": "giphy:ephemeral_preview",
+            "elements": [
+              {
+                "type": "button",
+                "action_id": "post",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Send",
+                  "emoji": true
+                },
+                "style": "primary",
+                "value": "{\"command\":\"\\/giphy\",\"text\":\"hi\",\"giphy_id\":\"ZSC7Padc60Irbs24gd\",\"giphy_url\":\"https:\\/\\/giphy.com\\/gifs\\/freck-freckleston-freckleston1-ZSC7Padc60Irbs24gd\",\"image_url\":\"https:\\/\\/media0.giphy.com\\/media\\/ZSC7Padc60Irbs24gd\\/giphy.gif?cid=6104955elnw0v7m69h0oadqlar1hoovud7s4y5hgub7r2j4m&ep=v1_gifs_translate&rid=giphy.gif&ct=g\",\"attribution\":{\"name\":\"evyn\",\"url\":\"https:\\/\\/giphy.com\\/channel\\/varayaadi\\/\",\"is_clip\":false},\"giphy_session_id\":\"c8ca48d4-0681-4997-911f-25e87e4b2c3d\",\"rating\":\"g\",\"type\":\"gif\",\"image\":{\"send\":{\"width\":\"374\",\"height\":\"352\",\"size\":\"1772553\"}}}"
+              },
+              {
+                "type": "button",
+                "action_id": "shuffle",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Shuffle",
+                  "emoji": true
+                },
+                "value": "{\"command\":\"\\/giphy\",\"text\":\"hi\",\"giphy_id\":\"ZSC7Padc60Irbs24gd\",\"giphy_url\":\"https:\\/\\/giphy.com\\/gifs\\/freck-freckleston-freckleston1-ZSC7Padc60Irbs24gd\",\"image_url\":\"https:\\/\\/media0.giphy.com\\/media\\/ZSC7Padc60Irbs24gd\\/giphy.gif?cid=6104955elnw0v7m69h0oadqlar1hoovud7s4y5hgub7r2j4m&ep=v1_gifs_translate&rid=giphy.gif&ct=g\",\"attribution\":{\"name\":\"evyn\",\"url\":\"https:\\/\\/giphy.com\\/channel\\/varayaadi\\/\",\"is_clip\":false},\"giphy_session_id\":\"c8ca48d4-0681-4997-911f-25e87e4b2c3d\",\"rating\":\"g\",\"type\":\"gif\",\"image\":{\"send\":{\"width\":\"374\",\"height\":\"352\",\"size\":\"1772553\"}}}"
+              },
+              {
+                "type": "button",
+                "action_id": "cancel",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Cancel",
+                  "emoji": true
+                },
+                "value": "{\"command\":\"\\/giphy\",\"text\":\"hi\",\"giphy_id\":\"ZSC7Padc60Irbs24gd\",\"giphy_url\":\"https:\\/\\/giphy.com\\/gifs\\/freck-freckleston-freckleston1-ZSC7Padc60Irbs24gd\",\"image_url\":\"https:\\/\\/media0.giphy.com\\/media\\/ZSC7Padc60Irbs24gd\\/giphy.gif?cid=6104955elnw0v7m69h0oadqlar1hoovud7s4y5hgub7r2j4m&ep=v1_gifs_translate&rid=giphy.gif&ct=g\",\"attribution\":{\"name\":\"evyn\",\"url\":\"https:\\/\\/giphy.com\\/channel\\/varayaadi\\/\",\"is_clip\":false},\"giphy_session_id\":\"c8ca48d4-0681-4997-911f-25e87e4b2c3d\",\"rating\":\"g\",\"type\":\"gif\",\"image\":{\"send\":{\"width\":\"374\",\"height\":\"352\",\"size\":\"1772553\"}}}"
+              }
+            ]
+          }
+        ],
+        "fallback": "giphy: https://giphy.com/gifs/freck-freckleston-freckleston1-ZSC7Padc60Irbs24gd"
+      }
+    ],
+    "is_ephemeral": true,
+    "event_ts": "1795095134.001700"
+  },
+  {
+    "type": "message",
+    "subtype": "message_changed",
+    "message": {
+      "subtype": "bot_message",
+      "text": "",
+      "is_ephemeral": true,
+      "attachments": [
+        {
+          "id": 1,
+          "blocks": [
+            {
+              "type": "image",
+              "block_id": "7EL/d",
+              "image_url": "https://media0.giphy.com/media/xT9IgG50Fb7Mi0prBC/giphy.gif?cid=6104955er0phhi19kszwtfbd52qlfwi7p094b9xkojeoamib&ep=v1_gifs_translate&rid=giphy.gif&ct=g",
+              "alt_text": "hi",
+              "title": {
+                "type": "plain_text",
+                "text": "hi",
+                "emoji": true
+              },
+              "image_width": 400,
+              "image_height": 200,
+              "image_bytes": 966149,
+              "fallback": "400x200px image",
+              "is_animated": true
+            },
+            {
+              "type": "actions",
+              "block_id": "giphy:ephemeral_preview",
+              "elements": [
+                {
+                  "type": "button",
+                  "action_id": "post",
+                  "text": {
+                    "type": "plain_text",
+                    "text": "Send",
+                    "emoji": true
+                  },
+                  "style": "primary",
+                  "value": "{\"command\":\"\\/giphy\",\"text\":\"hi\",\"giphy_id\":\"xT9IgG50Fb7Mi0prBC\",\"giphy_url\":\"https:\\/\\/giphy.com\\/gifs\\/hello-hi-wave-xT9IgG50Fb7Mi0prBC\",\"image_url\":\"https:\\/\\/media0.giphy.com\\/media\\/xT9IgG50Fb7Mi0prBC\\/giphy.gif?cid=6104955er0phhi19kszwtfbd52qlfwi7p094b9xkojeoamib&ep=v1_gifs_translate&rid=giphy.gif&ct=g\",\"attribution\":null,\"giphy_session_id\":\"c8ca48d4-0681-4997-911f-25e87e4b2c3d\",\"rating\":\"g\",\"type\":\"gif\",\"image\":{\"send\":{\"width\":\"400\",\"height\":\"200\",\"size\":\"966149\"}}}"
+                },
+                {
+                  "type": "button",
+                  "action_id": "shuffle",
+                  "text": {
+                    "type": "plain_text",
+                    "text": "Shuffle",
+                    "emoji": true
+                  },
+                  "value": "{\"command\":\"\\/giphy\",\"text\":\"hi\",\"giphy_id\":\"xT9IgG50Fb7Mi0prBC\",\"giphy_url\":\"https:\\/\\/giphy.com\\/gifs\\/hello-hi-wave-xT9IgG50Fb7Mi0prBC\",\"image_url\":\"https:\\/\\/media0.giphy.com\\/media\\/xT9IgG50Fb7Mi0prBC\\/giphy.gif?cid=6104955er0phhi19kszwtfbd52qlfwi7p094b9xkojeoamib&ep=v1_gifs_translate&rid=giphy.gif&ct=g\",\"attribution\":null,\"giphy_session_id\":\"c8ca48d4-0681-4997-911f-25e87e4b2c3d\",\"rating\":\"g\",\"type\":\"gif\",\"image\":{\"send\":{\"width\":\"400\",\"height\":\"200\",\"size\":\"966149\"}}}"
+                },
+                {
+                  "type": "button",
+                  "action_id": "cancel",
+                  "text": {
+                    "type": "plain_text",
+                    "text": "Cancel",
+                    "emoji": true
+                  },
+                  "value": "{\"command\":\"\\/giphy\",\"text\":\"hi\",\"giphy_id\":\"xT9IgG50Fb7Mi0prBC\",\"giphy_url\":\"https:\\/\\/giphy.com\\/gifs\\/hello-hi-wave-xT9IgG50Fb7Mi0prBC\",\"image_url\":\"https:\\/\\/media0.giphy.com\\/media\\/xT9IgG50Fb7Mi0prBC\\/giphy.gif?cid=6104955er0phhi19kszwtfbd52qlfwi7p094b9xkojeoamib&ep=v1_gifs_translate&rid=giphy.gif&ct=g\",\"attribution\":null,\"giphy_session_id\":\"c8ca48d4-0681-4997-911f-25e87e4b2c3d\",\"rating\":\"g\",\"type\":\"gif\",\"image\":{\"send\":{\"width\":\"400\",\"height\":\"200\",\"size\":\"966149\"}}}"
+                }
+              ]
+            }
+          ],
+          "fallback": "giphy: https://giphy.com/gifs/hello-hi-wave-xT9IgG50Fb7Mi0prBC"
+        }
+      ],
+      "type": "message",
+      "bot_id": "B0CK2JGET1R",
+      "ts": "1795095134.000900"
+    },
+    "channel": "C0CBU6N0XKK",
+    "hidden": true,
+    "ts": "1795095137.000000",
+    "event_ts": "1795095137.001800"
+  },
+  {
+    "type": "message",
+    "subtype": "message_deleted",
+    "channel": "C0CBU6N0XKK",
+    "hidden": true,
+    "deleted_ts": "1795095134.000900",
+    "event_ts": "1795095141.001900"
+  }
+]

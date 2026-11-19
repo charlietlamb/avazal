@@ -9,6 +9,7 @@ const LABEL: Readonly<Record<SuggestionKind, string | null>> = {
   object: "Email, events and files",
   run: "Agent runs",
   emoji: "Emoji",
+  command: null,
   broadcast: null,
 };
 

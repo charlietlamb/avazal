@@ -182,6 +182,7 @@ const start = async () => {
       importApiLayer({ apiUrl: config.apiUrl, jar: ready })
     ),
     emit: (statuses) => send("slackImport", statuses),
+    emitEphemeral: (event) => send("slackEphemeral", event),
     fullSync: makeFullSyncSwitch(
       join(app.getPath("userData"), "slack-full-sync-off.json")
     ),
