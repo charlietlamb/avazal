@@ -130,21 +130,31 @@ const observe = (
   app: App,
   origin: string,
   grant: Grant,
-  identity: DevelopmentIdentity
+  identity: DevelopmentIdentity,
+  expectedRepositoryId?: string
 ) =>
   Effect.gen(function* () {
     const token = yield* githubInstallationToken(app, grant.id, origin);
     const get: RepositoryRead["get"] = (path, schema) =>
       githubRequest(path, Redacted.value(token), schema, origin);
-    const path = `/repos/${identity.owner}/${identity.repo}`;
-    const repo = yield* get(path, GithubRepository);
+    const repo = yield* get(
+      expectedRepositoryId === undefined
+        ? `/repos/${identity.owner}/${identity.repo}`
+        : `/repositories/${encodeURIComponent(expectedRepositoryId)}`,
+      GithubRepository
+    );
     const repositoryId = String(repo.id);
-    if (!grant.repositoryIds.includes(repositoryId)) {
+    if (
+      !grant.repositoryIds.includes(repositoryId) ||
+      (expectedRepositoryId !== undefined &&
+        repositoryId !== expectedRepositoryId)
+    ) {
       return yield* new HttpApiError.Forbidden();
     }
+    const canonical = `${repo.owner.login}/${repo.name}`;
     const repository = {
-      canonical: `${repo.owner.login}/${repo.name}`,
-      path,
+      canonical,
+      path: `/repos/${canonical}`,
       repo,
       get,
     };
@@ -158,13 +168,14 @@ export const resolveGithubDevelopment = (
   app: App,
   origin: string,
   grants: readonly Grant[],
-  identity: DevelopmentIdentity
+  identity: DevelopmentIdentity,
+  expectedRepositoryId?: string
 ) =>
   Effect.gen(function* () {
     let unavailable = false;
     for (const grant of grants) {
       const result = yield* Effect.either(
-        observe(app, origin, grant, identity)
+        observe(app, origin, grant, identity, expectedRepositoryId)
       );
       if (result._tag === "Right") {
         return { ...result.right, installationId: grant.id };

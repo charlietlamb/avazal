@@ -76,24 +76,34 @@ export const githubRequest = <A, I>(
   origin: string,
   method: "GET" | "POST" = "GET"
 ) =>
-  Effect.tryPromise({
-    try: async (signal) => {
-      const response = await fetch(`${origin}${path}`, {
-        method,
-        signal,
-        redirect: "error",
-        headers: {
-          accept: "application/vnd.github+json",
-          authorization: `Bearer ${token}`,
-          "x-github-api-version": "2022-11-28",
-        },
-      });
-      if (!response.ok) {
-        throw new Error("GitHub request rejected");
+  Effect.gen(function* () {
+    const response = yield* Effect.tryPromise({
+      try: (signal) =>
+        fetch(`${origin}${path}`, {
+          method,
+          signal,
+          redirect: "error",
+          headers: {
+            accept: "application/vnd.github+json",
+            authorization: `Bearer ${token}`,
+            "x-github-api-version": "2022-11-28",
+          },
+        }),
+      catch: () => new HttpApiError.ServiceUnavailable(),
+    });
+    if (!response.ok) {
+      const limited =
+        response.headers.has("retry-after") ||
+        response.headers.get("x-ratelimit-remaining") === "0";
+      if (!limited && [401, 403, 404].includes(response.status)) {
+        return yield* new HttpApiError.Forbidden();
       }
-      return Schema.decodeUnknownSync(schema)(await response.json());
-    },
-    catch: () => new HttpApiError.Forbidden(),
+      return yield* new HttpApiError.ServiceUnavailable();
+    }
+    return yield* Effect.tryPromise({
+      try: async () => Schema.decodeUnknownSync(schema)(await response.json()),
+      catch: () => new HttpApiError.ServiceUnavailable(),
+    });
   }).pipe(
     Effect.timeoutFail({
       duration: "8 seconds",

@@ -1,6 +1,7 @@
 import { optionalRedacted } from "@avazal/config";
 import { Database } from "@avazal/db/client";
 import { githubDelivery } from "@avazal/db/schema";
+import { JobQueue } from "@avazal/jobs";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   HttpApiBuilder,
@@ -8,6 +9,7 @@ import {
   HttpServerRequest,
 } from "@effect/platform";
 import { Clock, Effect, Option, Redacted, Stream } from "effect";
+import { githubDeliveryEnqueuer } from "../../worker/github-jobs";
 import { githubDeliveryFacts, githubSignatureMatches } from "./github-delivery";
 
 const GITHUB_MAX_DELIVERY_BYTES = 25 * 1024 * 1024;
@@ -40,6 +42,7 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const db = yield* Database;
+      const enqueue = githubDeliveryEnqueuer(yield* JobQueue);
       const secret = yield* optionalRedacted("GITHUB_WEBHOOK_SECRET");
       return handlers.handle("events", () =>
         Effect.gen(function* () {
@@ -62,14 +65,21 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
             return yield* new HttpApiError.BadRequest();
           }
           const receivedAt = new Date(yield* Clock.currentTimeMillis);
-          yield* Effect.tryPromise({
+          const inserted = yield* Effect.tryPromise({
             try: () =>
               db
                 .insert(githubDelivery)
-                .values({ ...delivery, receivedAt })
-                .onConflictDoNothing({ target: githubDelivery.id }),
+                .values({ ...delivery, receivedAt, dueAt: receivedAt })
+                .onConflictDoNothing({ target: githubDelivery.id })
+                .returning({ id: githubDelivery.id }),
             catch: () => new HttpApiError.ServiceUnavailable(),
           });
+          if (inserted.length > 0 && delivery.installationId) {
+            yield* enqueue({
+              _tag: "ReconcileGithubDelivery",
+              deliveryId: delivery.id,
+            }).pipe(Effect.ignoreLogged);
+          }
         }).pipe(Effect.withSpan("Webhooks.githubEvents"))
       );
     })

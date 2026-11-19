@@ -25,6 +25,7 @@ export const WorkDevelopment = Schema.Struct({
   repository: Schema.String,
   branch: Schema.String,
   branchesDeleted: Schema.Boolean,
+  attention: Schema.optional(Schema.Literal("grant", "identity", "target")),
   pulls: Schema.Array(WorkPull),
   selectedPullId: Schema.NullOr(Schema.String),
   version: Schema.NonNegativeInt,

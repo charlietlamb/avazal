@@ -9,6 +9,8 @@ const Envelope = Schema.Struct({
   action: Schema.optional(Schema.String),
   installation: Schema.optional(GithubId),
   repository: Schema.optional(GithubId),
+  ref: Schema.optional(Schema.String),
+  ref_type: Schema.optional(Schema.String),
 });
 const PullRequest = Schema.Struct({
   id,
@@ -59,7 +61,7 @@ export const githubDeliveryFacts = (
   if (Either.isLeft(envelope)) {
     return null;
   }
-  const { action, installation, repository } = envelope.right;
+  const { action, installation, repository, ref, ref_type } = envelope.right;
   const pr = event === "pull_request" ? parsePullRequest(json) : undefined;
   if (pr && Either.isLeft(pr)) {
     return null;
@@ -69,6 +71,11 @@ export const githubDeliveryFacts = (
     event,
     installationId: installation ? String(installation.id) : null,
     repositoryId: repository ? String(repository.id) : null,
-    facts: { action, pullRequest: pr?.right.pull_request },
+    facts: {
+      action,
+      pullRequest: pr?.right.pull_request,
+      deletedBranch:
+        event === "delete" && ref_type === "branch" ? ref : undefined,
+    },
   };
 };

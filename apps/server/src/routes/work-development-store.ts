@@ -17,6 +17,16 @@ type NewLink = Omit<
   "projection" | "revision"
 >;
 type Projection = Omit<WorkDevelopment, "version">;
+const visibleVersion = (projection: WorkDevelopment | null | undefined) =>
+  projection?.attention === "grant" ? null : (projection?.version ?? null);
+const matchesLink = (
+  row: typeof workDevelopment.$inferSelect | undefined,
+  version: number | null,
+  observation: Date | undefined
+) =>
+  visibleVersion(row?.projection) === version &&
+  (observation === undefined ||
+    row?.observedAt.getTime() === observation.getTime());
 
 export const workDevelopmentStore = (db: typeof Database.Service) => ({
   listGrants: (organizationId: string) =>
@@ -41,7 +51,8 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
   link: (
     target: NewLink,
     projection: Projection,
-    expectedVersion: number | null
+    expectedVersion: number | null,
+    expectedObservation?: Date
   ) =>
     query("link")(() =>
       db.transaction(async (tx) => {
@@ -63,7 +74,7 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
           .from(workDevelopment)
           .where(item(target.organizationId, target.workItemId))
           .for("update");
-        if ((previous?.projection?.version ?? null) !== expectedVersion) {
+        if (!matchesLink(previous, expectedVersion, expectedObservation)) {
           return null;
         }
         const version = (previous?.revision ?? 0) + 1;

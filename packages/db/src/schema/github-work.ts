@@ -1,4 +1,12 @@
-import { jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { organization } from "./auth/organizations";
 import { session } from "./auth/sessions";
 import { user } from "./auth/users";
@@ -35,11 +43,18 @@ export const githubInstallation = pgTable(
   ]
 );
 
-export const githubDelivery = pgTable("github_delivery", {
-  id: uuid("id").primaryKey(),
-  event: text("event").notNull(),
-  installationId: text("installation_id"),
-  repositoryId: text("repository_id"),
-  facts: jsonb("facts").notNull(),
-  receivedAt: instant("received_at").notNull(),
-});
+export const githubDelivery = pgTable(
+  "github_delivery",
+  {
+    id: uuid("id").primaryKey(),
+    event: text("event").notNull(),
+    installationId: text("installation_id"),
+    repositoryId: text("repository_id"),
+    facts: jsonb("facts").notNull(),
+    receivedAt: instant("received_at").notNull(),
+    reconciledAt: instant("reconciled_at"),
+    dueAt: instant("due_at").notNull().defaultNow(),
+    fence: integer("fence").notNull().default(0),
+  },
+  (t) => [index("github_delivery_due_idx").on(t.reconciledAt, t.dueAt)]
+);

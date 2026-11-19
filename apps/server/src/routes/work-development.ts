@@ -47,7 +47,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               urlParams.conversationId
             );
             const row = yield* developments.read(organizationId, path.id);
-            if (!row?.projection) {
+            if (!row?.projection || row.projection.attention === "grant") {
               return null;
             }
             const grants = yield* developments.listGrants(organizationId);
@@ -115,6 +115,8 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               !(
                 row &&
                 projection &&
+                !projection.branchesDeleted &&
+                projection.attention !== "grant" &&
                 identity &&
                 selected &&
                 projection.version === payload.expectedVersion
@@ -132,7 +134,8 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               app.value,
               origin,
               grants,
-              identity
+              identity,
+              row.repositoryId
             );
             const [pull] = confirmed.projection.pulls;
             if (
@@ -159,7 +162,8 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
                   candidate.id === pull.id ? pull : candidate
                 ),
               },
-              payload.expectedVersion
+              payload.expectedVersion,
+              row.observedAt
             );
             return result ?? (yield* new HttpApiError.Conflict());
           }).pipe(Effect.withSpan("WorkDevelopment.choose"))

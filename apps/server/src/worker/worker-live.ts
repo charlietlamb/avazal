@@ -15,7 +15,16 @@ import { JobQueue, Outcome } from "@avazal/jobs";
 import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
-import { Config, Duration, Effect, Layer, Match, Option, Schema } from "effect";
+import {
+  Config,
+  Duration,
+  Effect,
+  Layer,
+  Match,
+  Option,
+  Schedule,
+  Schema,
+} from "effect";
 import { SlackLinksLive } from "@/agents/slack-links";
 import { KeyJob, keyGroupOf } from "@/keys/jobs";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
@@ -23,7 +32,10 @@ import { CanvasChangesLive } from "../adapters/canvas-changes";
 import { AiWorkerLive } from "./ai-worker-live";
 import { attemptEach } from "./attempt-each";
 import { finishWhenScopeDestroyed } from "./destroyed-scope";
+import { GithubDeliveryJob } from "./github-jobs";
+import { makeGithubReconciliation } from "./github-reconciliation";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
+import { keepRunning } from "./keep-running";
 import { LocalSchedulesLive } from "./local-schedules";
 import { OutboxWorkerLive } from "./outbox-worker-live";
 
@@ -32,7 +44,8 @@ const WorkerJob = Schema.Union(
   ContactJob,
   CalendarJob,
   ChatJob,
-  KeyJob
+  KeyJob,
+  GithubDeliveryJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const tagOfBody = Schema.decodeUnknownOption(
@@ -55,7 +68,9 @@ const isCalendarJob = Schema.is(CalendarJob);
 const isChatJob = Schema.is(ChatJob);
 const isKeyJob = Schema.is(KeyJob);
 
-const groupOfJob = (job: Exclude<typeof WorkerJob.Type, KeyJob>) => {
+const groupOfJob = (
+  job: Exclude<typeof WorkerJob.Type, KeyJob | typeof GithubDeliveryJob.Type>
+) => {
   if (isChatJob(job)) {
     return chatGroupOf(job);
   }
@@ -78,9 +93,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const proposalChecks = yield* ProposalChecks;
     const chatSync = yield* ChatSync;
     const keys = yield* KeyLifecycle;
+    const github = yield* makeGithubReconciliation;
 
     const handle = (job: typeof WorkerJob.Type) =>
       Effect.gen(function* () {
+        if (job._tag === "ReconcileGithubDelivery") {
+          yield* github.process(job.deliveryId).pipe(Effect.ignoreLogged);
+          return Outcome.Done();
+        }
         if (isKeyJob(job)) {
           return yield* keys
             .handle(job)
@@ -165,6 +185,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
         )
       );
 
+    yield* Effect.forkScoped(
+      github
+        .recover()
+        .pipe(
+          keepRunning("GitHub reconciliation recovery failed"),
+          Effect.repeat(Schedule.spaced("15 seconds"))
+        )
+    );
     yield* Effect.forkScoped(
       queue.consume(({ body }) =>
         decodeWorkerJob(body).pipe(

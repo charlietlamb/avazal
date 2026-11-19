@@ -3,6 +3,53 @@ import { generateKeyPairSync } from "node:crypto";
 import { Effect, Redacted } from "effect";
 import { githubDevelopmentIdentity } from "../src/routes/github-development-identity";
 import { resolveGithubDevelopment } from "../src/routes/github-development-provider";
+import { reconcileGithubProjection } from "../src/worker/github-projection";
+
+test("reconciliation retains the exact selected PR and pauses a changed target or deleted branch", () => {
+  const selected = {
+    id: "71",
+    number: 7,
+    url: "https://github.com/acme/app/pull/7",
+    base: "main",
+    head: "dev",
+    headRepositoryId: "22",
+    headSha: "head",
+    state: "open" as const,
+    mergedAt: null,
+    mergeSha: null,
+  };
+  const old = {
+    kind: "branch" as const,
+    repository: "acme/app",
+    branch: "dev",
+    url: "https://github.com/acme/app/tree/dev",
+    branchesDeleted: false,
+    version: 2,
+    pulls: [selected],
+    selectedPullId: selected.id,
+  };
+  const later = { ...selected, id: "72", number: 8 };
+  const next = { ...old, pulls: [later], selectedPullId: later.id };
+  const merged = {
+    ...selected,
+    state: "merged" as const,
+    mergedAt: "2026-01-01T00:00:00Z",
+    mergeSha: "merged",
+  };
+  expect(reconcileGithubProjection(old, next, merged)).toEqual({
+    ...next,
+    pulls: [merged, later],
+    selectedPullId: selected.id,
+  });
+  expect(
+    reconcileGithubProjection(old, next, { ...selected, base: "release" })
+  ).toEqual({
+    ...old,
+    attention: "target",
+  });
+  const deleted = { ...old, branchesDeleted: true };
+  expect(reconcileGithubProjection(deleted, next, merged)).toEqual(deleted);
+});
 
 test("GitHub development URLs preserve full branches and reject noncanonical identities", () => {
   expect(
@@ -58,14 +105,14 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
         return Promise.resolve(Response.json({ token: "fixture" }));
       case "/repos/acme/app":
         return Promise.resolve(Response.json(repo));
-      case "/repos/acme/app/git/ref/heads/dev/ABC-2":
+      case "/repos/Acme/app/git/ref/heads/dev/ABC-2":
         return Promise.resolve(
           Response.json({
             ref: "refs/heads/dev/ABC-2",
             object: { sha: "head" },
           })
         );
-      case "/repos/acme/app/pulls":
+      case "/repos/Acme/app/pulls":
         expect(url.searchParams.get("head")).toBe("Acme:dev/ABC-2");
         return Promise.resolve(
           Response.json([

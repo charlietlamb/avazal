@@ -17,6 +17,8 @@ import { githubInstallStore } from "../src/routes/github-install-store";
 import { workDevelopmentStore } from "../src/routes/work-development-store";
 import { workDocumentsStore } from "../src/routes/work-documents-store";
 import { workItemsStore } from "../src/routes/work-items-store";
+import { githubInbox } from "../src/worker/github-inbox";
+import { githubReconciliationStore } from "../src/worker/github-reconciliation-store";
 import { apiClient, apiWithoutWorker } from "./api-client";
 import { signUpAsOwner } from "./worker/worker-harness";
 
@@ -149,6 +151,35 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         ).toBeNull();
         const saved = yield* store.link(target, link, null);
         expect(saved?.version).toBe(1);
+        const baseline = yield* store.read(organizationId, target.workItemId);
+        const reconcile = githubReconciliationStore(db);
+        if (!(saved && baseline)) {
+          return yield* Effect.dieMessage("Missing saved development link");
+        }
+        const newerAt = new Date(observedAt.getTime() + 2);
+        const olderAt = new Date(observedAt.getTime() + 1);
+        const updated = { ...saved, repository: "acme/renamed" };
+        yield* reconcile.publish(baseline, updated, newerAt);
+        yield* reconcile.publish(baseline, saved, olderAt);
+        yield* reconcile.publish(
+          baseline,
+          saved,
+          new Date(newerAt.getTime() + 1)
+        );
+        expect(
+          (yield* store.read(organizationId, target.workItemId))?.projection
+        ).toEqual(updated);
+        yield* reconcile.markDeleted(baseline, "another-branch");
+        expect(
+          (yield* store.read(organizationId, target.workItemId))?.projection
+        ).toEqual(updated);
+        yield* reconcile.markDeleted(baseline, "dev");
+        expect(
+          (yield* store.read(organizationId, target.workItemId))?.projection
+        ).toEqual({ ...updated, branchesDeleted: true });
+        expect(
+          yield* store.link(target, link, 1, baseline.observedAt)
+        ).toBeNull();
         expect(yield* store.link(target, link, null)).toBeNull();
         expect(
           yield* store.read(other.organizationId, target.workItemId)
@@ -336,6 +367,24 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         );
         expect(rows).toHaveLength(1);
         expect(rows[0]?.event).toBe("ping");
+        const inbox = githubInbox(db);
+        const now = new Date(yield* Clock.currentTimeMillis);
+        expect((yield* inbox.due(now)).map(({ id }) => id)).toContain(
+          deliveryId
+        );
+        expect((yield* inbox.claim(deliveryId, now))?.fence).toBe(1);
+        expect(yield* inbox.claim(deliveryId, now)).toBeUndefined();
+        const expired = new Date(now.getTime() + 5 * 60_000);
+        expect((yield* inbox.claim(deliveryId, expired))?.fence).toBe(2);
+        yield* inbox.settle(deliveryId, 1, expired);
+        const nextExpiry = new Date(expired.getTime() + 5 * 60_000);
+        expect((yield* inbox.due(nextExpiry)).map(({ id }) => id)).toContain(
+          deliveryId
+        );
+        yield* inbox.settle(deliveryId, 2, expired);
+        expect(
+          (yield* inbox.due(nextExpiry)).map(({ id }) => id)
+        ).not.toContain(deliveryId);
       }).pipe(Effect.scoped)
   );
 });
