@@ -1,7 +1,15 @@
 import * as React from "react"
 import "@avazal/ui/lib/theme/css-variables"
 
-import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider"
+import {
+  ResizableHandle,
+  ResizablePanel,
+  usePanelRef,
+} from "@avazal/ui/components/ui/resizable"
+import {
+  SIDEBAR_WIDTH,
+  useSidebar,
+} from "@avazal/ui/components/ui/sidebar/sidebar-provider"
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope"
 import {
   Sheet,
@@ -13,6 +21,9 @@ import {
 import { cn } from "@avazal/ui/lib/utils"
 
 const SIDEBAR_WIDTH_MOBILE = "18rem"
+const SIDEBAR_MIN_WIDTH = 240
+const SIDEBAR_MAX_WIDTH = 480
+const SIDEBAR_PANEL = "sidebar"
 
 function Sidebar({
   className,
@@ -20,8 +31,29 @@ function Sidebar({
   dir,
   ...props
 }: React.ComponentProps<"div">) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const {
+    isMobile,
+    open,
+    state,
+    openMobile,
+    setOpen,
+    setOpenMobile,
+    setWidth,
+  } = useSidebar()
   const { inPane } = usePaneScope()
+  const panel = usePanelRef()
+
+  React.useEffect(() => {
+    const handle = panel.current
+    if (handle === null || handle.isCollapsed() !== open) {
+      return
+    }
+    if (open) {
+      handle.expand()
+    } else {
+      handle.collapse()
+    }
+  }, [open, panel])
 
   if (inPane) {
     return null
@@ -50,36 +82,56 @@ function Sidebar({
   }
 
   return (
-    <div
-      className="group peer hidden text-sidebar-foreground md:block"
-      data-state={state}
-      data-collapsible={state === "collapsed" ? "offcanvas" : ""}
-      data-variant="inset"
-      data-side="left"
-      data-slot="sidebar"
-    >
-      <div
-        data-slot="sidebar-gap"
-        className="relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear group-data-[collapsible=offcanvas]:w-0"
-      />
-      <div
-        data-slot="sidebar-container"
-        data-side="left"
-        className={cn(
-          "fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] md:flex",
-          className
-        )}
-        {...props}
+    <>
+      <ResizablePanel
+        collapsible
+        defaultSize={SIDEBAR_WIDTH}
+        groupResizeBehavior="preserve-pixel-size"
+        id={SIDEBAR_PANEL}
+        maxSize={SIDEBAR_MAX_WIDTH}
+        minSize={SIDEBAR_MIN_WIDTH}
+        onResize={({ inPixels }) => {
+          if (inPixels > 0) {
+            setWidth(inPixels)
+          }
+          if ((inPixels > 0) !== open) {
+            setOpen(inPixels > 0)
+          }
+        }}
+        panelRef={panel}
       >
         <div
-          data-sidebar="sidebar"
-          data-slot="sidebar-inner"
-          className="flex size-full flex-col bg-sidebar"
+          className="group peer h-full text-sidebar-foreground"
+          data-state={state}
+          data-collapsible={state === "collapsed" ? "offcanvas" : ""}
+          data-variant="inset"
+          data-side="left"
+          data-slot="sidebar"
         >
-          {children}
+          <div
+            data-slot="sidebar-container"
+            data-side="left"
+            className={cn(
+              "fixed inset-y-0 left-0 z-10 flex h-svh w-(--sidebar-width) transition-[left,right] duration-200 ease-linear group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
+              className
+            )}
+            {...props}
+          >
+            <div
+              data-sidebar="sidebar"
+              data-slot="sidebar-inner"
+              className="flex size-full flex-col bg-sidebar"
+            >
+              {children}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </ResizablePanel>
+      <ResizableHandle
+        aria-label="Resize sidebar"
+        className="z-20 bg-transparent transition-colors after:w-3 hover:bg-line-strong focus-visible:bg-line-strong data-[separator=active]:bg-line-strong"
+      />
+    </>
   )
 }
 

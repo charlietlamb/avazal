@@ -17,7 +17,6 @@ import { SettingsCommands } from "@/components/settings/layout/settings-commands
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
-import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { useShortcutCommand } from "@/keyboard/use-command-keys";
 import { usePaneId } from "@/panes/pane-context";
@@ -61,10 +60,7 @@ export function AgentsScreen({
   return (
     <MailUiProvider>
       <SettingsCommands>
-        <AppSidebarProvider
-          className="h-svh min-h-0 bg-background text-xs"
-          style={APP_SIDEBAR_STYLE}
-        >
+        <AppSidebarProvider>
           <Sidebar>
             <div className="flex h-full">
               <AppRail

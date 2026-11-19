@@ -8,7 +8,6 @@ import {
 } from "@/components/mail/message/content/mail-frame";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
-import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { composeListQuery, scheduledQuery } from "@/mail/data/mail-queries";
 import { rowEntries } from "@/mail/list/list-entries";
 import { orderedRows } from "@/mail/list/list-items";
@@ -45,10 +44,7 @@ export function MailScreen({ actions, children, ...frame }: MailScreenProps) {
   return (
     <MailActionsProvider actions={actions}>
       <MailUiProvider>
-        <AppSidebarProvider
-          className="h-svh min-h-0 bg-background text-xs"
-          style={APP_SIDEBAR_STYLE}
-        >
+        <AppSidebarProvider>
           <MailCommandsProvider
             detail={detail}
             entries={entries}
