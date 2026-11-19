@@ -86,8 +86,6 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           Effect.as(
             publish({
               ...previous,
-              branchesDeleted:
-                previous.kind === "branch" || previous.branchesDeleted,
               attention: "grant",
             }),
             null
