@@ -94,7 +94,9 @@ const refreshSelected = (previous: Projection, resolve: Resolve) =>
     const verified = yield* resolve(identity).pipe(
       Effect.catchTag("Forbidden", () => Effect.succeed(null))
     );
-    return verified?.projection.pulls[0];
+    return verified === null
+      ? ("unavailable" as const)
+      : verified.projection.pulls[0];
   });
 
 export const makeGithubReconciliation = Effect.gen(function* () {

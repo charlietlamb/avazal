@@ -9,34 +9,48 @@ const sameTarget = (baseline: WorkPull | undefined, selected: WorkPull) =>
   baseline.head === selected.head &&
   baseline.headRepositoryId === selected.headRepositoryId;
 
+type SelectedPull = WorkPull | "unavailable" | undefined;
+
 const projectMissingBranch = (
   previous: WorkDevelopment,
-  selected: WorkPull | undefined
+  selected: SelectedPull
 ): WorkDevelopment => {
   const missing = {
     ...previous,
     branchesDeleted: true,
     branchAbsenceVerified: true,
   };
-  if (previous.attention === "identity") {
-    return missing;
-  }
   const baseline = previous.pulls.find(
     ({ id }) => id === previous.selectedPullId
   );
+  const invalidated = {
+    ...missing,
+    attention: "identity" as const,
+    branchMergeStatus: "invalidated" as const,
+  };
   if (
-    selected?.state !== "merged" ||
-    !sameTarget(baseline, selected) ||
-    (previous.branchAbsenceVerified && baseline?.state !== "merged")
+    previous.attention === "identity" ||
+    previous.branchMergeStatus === "invalidated" ||
+    (previous.branchAbsenceVerified &&
+      previous.branchMergeStatus !== "unverified" &&
+      !(previous.branchesDeleted && baseline?.state === "merged"))
   ) {
+    return invalidated;
+  }
+  if (selected === "unavailable") {
     return {
       ...missing,
-      attention: "identity",
+      attention: "grant",
+      branchMergeStatus: "unverified",
     };
+  }
+  if (selected?.state !== "merged" || !sameTarget(baseline, selected)) {
+    return invalidated;
   }
   return {
     ...missing,
     attention: undefined,
+    branchMergeStatus: undefined,
     pulls: previous.pulls.map((pull) =>
       pull.id === selected.id ? selected : pull
     ),
@@ -46,13 +60,21 @@ const projectMissingBranch = (
 export const reconcileGithubProjection = (
   previous: WorkDevelopment,
   current: Omit<WorkDevelopment, "version">,
-  selected: WorkPull | undefined
+  selected: SelectedPull
 ): WorkDevelopment => {
   if (current.branchesDeleted) {
     return projectMissingBranch(previous, selected);
   }
   if (previous.branchAbsenceVerified) {
-    return { ...previous, branchesDeleted: false, attention: "identity" };
+    return {
+      ...previous,
+      branchesDeleted: false,
+      attention: "identity",
+      branchMergeStatus: "invalidated",
+    };
+  }
+  if (selected === "unavailable") {
+    return { ...previous, attention: "grant" };
   }
   if (!previous.selectedPullId) {
     const selectedPullId = current.selectedPullId;
