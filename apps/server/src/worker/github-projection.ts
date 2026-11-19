@@ -8,10 +8,8 @@ export const reconcileGithubProjection = (
   current: Omit<WorkDevelopment, "version">,
   selected: WorkPull | undefined
 ): WorkDevelopment => {
-  if (previous.branchesDeleted && previous.branchAbsenceVerified) {
-    return previous.attention === "grant"
-      ? { ...previous, attention: undefined }
-      : previous;
+  if (previous.branchAbsenceVerified) {
+    return { ...previous, branchesDeleted: false, attention: "identity" };
   }
   if (!previous.selectedPullId) {
     const selectedPullId = current.selectedPullId;

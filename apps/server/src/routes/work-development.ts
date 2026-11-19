@@ -116,6 +116,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
                 row &&
                 projection &&
                 !projection.branchesDeleted &&
+                !projection.branchAbsenceVerified &&
                 projection.attention !== "grant" &&
                 identity &&
                 selected &&
