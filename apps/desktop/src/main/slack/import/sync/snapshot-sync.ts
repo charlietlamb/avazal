@@ -90,25 +90,24 @@ export class SlackSnapshotSync extends Context.Tag(
 >() {}
 
 const coalesced = <A>(run: Effect.Effect<A>) =>
-  Effect.map(
-    SynchronizedRef.make(Option.none<Fiber.RuntimeFiber<A>>()),
-    (inflight) =>
-      SynchronizedRef.modifyEffect(inflight, (current) =>
-        Option.match(current, {
-          onSome: (fiber) => Effect.succeed([fiber, current] as const),
-          onNone: () =>
-            Effect.map(
-              Effect.forkDaemon(
-                Effect.ensuring(
-                  run,
-                  SynchronizedRef.set(inflight, Option.none())
-                )
-              ),
-              (fiber) => [fiber, Option.some(fiber)] as const
-            ),
-        })
-      ).pipe(Effect.flatMap(Fiber.join))
-  );
+  Effect.gen(function* () {
+    const lock = yield* Effect.makeSemaphore(1);
+    const waiting = yield* SynchronizedRef.make(
+      Option.none<Fiber.RuntimeFiber<A>>()
+    );
+    const next = Effect.forkDaemon(
+      lock.withPermits(1)(
+        Effect.zipRight(SynchronizedRef.set(waiting, Option.none()), run)
+      )
+    );
+    return SynchronizedRef.modifyEffect(waiting, (current) =>
+      Option.match(current, {
+        onSome: (fiber) => Effect.succeed([fiber, current] as const),
+        onNone: () =>
+          Effect.map(next, (fiber) => [fiber, Option.some(fiber)] as const),
+      })
+    ).pipe(Effect.flatMap(Fiber.join));
+  });
 
 export const slackSnapshotSyncLayer = (tasks: readonly SnapshotTask[]) =>
   Layer.scoped(
