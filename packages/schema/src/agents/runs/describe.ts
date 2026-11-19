@@ -146,8 +146,10 @@ export const openQuestion = (transcript: Transcript) => {
 export const askingNow = (transcript: Transcript) =>
   transcript.state === "needs_input" ? openQuestion(transcript) : undefined;
 
+export const stepSubject = (step: Step) => step.detail ?? step.title;
+
 export const stepText = (step: Step) =>
-  `${stepVerb(step)} ${oneLine(step.title, STEP_LENGTH)}`.trim();
+  `${stepVerb(step)} ${oneLine(stepSubject(step), STEP_LENGTH)}`.trim();
 
 export const transcriptSteps = (transcript: Transcript) =>
   transcript.parts.flatMap((part) => (part._tag === "Steps" ? part.steps : []));

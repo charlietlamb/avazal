@@ -122,6 +122,30 @@ describe("capy decoder, on unusual frames", () => {
     ]);
   });
 
+  test("a tool entry's inner calls and their time become the step summary", () => {
+    const steps = decode(
+      "transcript",
+      JSON.stringify({
+        id: "t2",
+        source: "tool",
+        tool: "execute",
+        text: "",
+        calls: [
+          { tool: "bash", durationMs: 1200 },
+          { tool: "read_file", durationMs: 300 },
+          { tool: "bash", durationMs: "Infinity" },
+        ],
+      })
+    );
+    expect(Array.isArray(steps) && steps[1]?.event).toEqual({
+      _tag: "StepFinished",
+      stepId: "t2",
+      outcome: "ok",
+      title: "execute",
+      summary: "bash, read_file · 1.5s",
+    });
+  });
+
   test("a user entry is the member's message from Capy", () => {
     expect(
       decode(
