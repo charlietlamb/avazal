@@ -43,4 +43,24 @@ describe("cardLayout", () => {
       footer: [5, 2],
     });
   });
+
+  test("dividers break sections and are not drawn inside the card", () => {
+    expect(
+      shape([
+        block("divider"),
+        block("context"),
+        block("text"),
+        block("divider"),
+        block("text"),
+        block("actions"),
+      ])
+    ).toEqual({
+      sections: [
+        [1, ["context", "text"]],
+        [4, ["text"]],
+        [5, ["actions"]],
+      ],
+      footer: [6, 0],
+    });
+  });
 });
