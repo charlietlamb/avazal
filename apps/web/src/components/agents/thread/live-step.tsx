@@ -1,6 +1,7 @@
-import { stepVerb } from "@avazal/schema/agents/runs/describe";
+import { stepSubject, stepVerb } from "@avazal/schema/agents/runs/describe";
 import type { Step } from "@avazal/schema/agents/runs/transcript";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
+import { StepOutput } from "@/components/agents/thread/step-output";
 
 export function LiveStep({ step }: { readonly step: Step }) {
   return (
@@ -13,15 +14,14 @@ export function LiveStep({ step }: { readonly step: Step }) {
         <RingSpinner className="text-ink-muted" size={12} strokeWidth={1.6} />
         <span className="shrink-0 text-ink-muted">{stepVerb(step)}</span>
         <span className="min-w-0 truncate font-mono text-ink-body">
-          {step.title}
+          {stepSubject(step)}
         </span>
       </div>
       {step.output === "" ? null : (
-        <div className="flex max-h-28 flex-col-reverse overflow-y-auto border-border-subtle border-t">
-          <pre className="whitespace-pre-wrap break-all px-3 py-2 font-mono text-2xs text-ink-muted leading-4">
-            {step.output}
-          </pre>
-        </div>
+        <StepOutput
+          className="border-border-subtle border-t"
+          text={step.output}
+        />
       )}
     </div>
   );
