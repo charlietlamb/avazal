@@ -56,17 +56,7 @@ const recordedDeletion = ({
 
 type Deletion = ReturnType<typeof recordedDeletion>;
 
-class DeleteProjectionConflict extends Data.TaggedError(
-  "DeleteProjectionConflict"
-) {}
-
-const requireDeletionPublication = (
-  published: readonly unknown[],
-  deletion: Deletion
-) =>
-  published.length > 0 || !deletion
-    ? Effect.void
-    : new DeleteProjectionConflict();
+class ProjectionConflict extends Data.TaggedError("ProjectionConflict") {}
 
 const affectsLink = (deletion: Deletion, row: Target["row"]) =>
   deletion &&
@@ -123,7 +113,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const store = githubReconciliationStore(database);
   const app = yield* githubAppConfig;
   const origin = yield* githubApiOrigin;
-  const observeMerge = yield* makeWorkMergeObserver;
+  const publishObservation = yield* makeWorkMergeObserver;
   const knownDeletion = (row: Target["row"], deletion: Deletion) =>
     Effect.gen(function* () {
       const branch = row.projection?.kind === "branch" && row.projection.branch;
@@ -144,7 +134,11 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       }
       const startedAt = yield* observeTime;
       const publish = (projection: typeof previous) =>
-        store.publish(row, projection, startedAt);
+        Effect.filterOrFail(
+          publishObservation(row, projection, startedAt),
+          (published) => published.length > 0,
+          () => new ProjectionConflict()
+        );
       const identity = githubDevelopmentIdentity(previous.url);
       if (!identity) {
         yield* publish({ ...previous, attention: "identity" });
@@ -174,7 +168,9 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       const deleted = yield* knownDeletion(row, deletion);
       if (selectedRead === "transient") {
         yield* store.deferPoll(row, startedAt);
-        yield* requireDeletionPublication([], deleted);
+        if (deleted) {
+          return yield* new ProjectionConflict();
+        }
         return;
       }
       const evidence = selectedEvidence(selectedRead);
@@ -191,16 +187,12 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           selectedDescendant: evidence.descendant,
         }
       );
-      const published = yield* publish(projection);
-      yield* requireDeletionPublication(published, deleted);
-      if (published.length > 0) {
-        yield* observeMerge(row, projection, startedAt);
-      }
+      yield* publish(projection);
     }).pipe(Effect.withSpan("GithubReconciliation.refresh"));
 
   const refreshDeliveryTarget = (target: Target, deletion: Deletion) =>
     refresh(target, deletion).pipe(
-      Effect.catchTag("DeleteProjectionConflict", () =>
+      Effect.catchTag("ProjectionConflict", () =>
         Effect.gen(function* () {
           const { organizationId, workItemId } = target.row;
           const latest = yield* store.forWork(organizationId, workItemId);

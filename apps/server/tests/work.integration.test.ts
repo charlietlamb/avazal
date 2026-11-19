@@ -15,7 +15,7 @@ import { FileNode } from "@avazal/schema/documents/documents";
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Clock, ConfigProvider, Effect, Schema } from "effect";
+import { Clock, ConfigProvider, Deferred, Effect, Fiber, Schema } from "effect";
 import { githubInstallStore } from "../src/routes/github-install-store";
 import {
   type CompletionDraft,
@@ -305,7 +305,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               repositoryId,
               conversationId,
               linkedByUserId: userId,
-              observedAt: boundAt,
+              observedAt: new Date(boundAt.getTime() - 250),
             },
             {
               kind: "branch",
@@ -313,8 +313,8 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               repository: "acme/app",
               branch: pull.head,
               branchesDeleted: false,
-              pulls: [pull],
-              selectedPullId: pull.id,
+              pulls: [],
+              selectedPullId: null,
             },
             null
           );
@@ -322,10 +322,44 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           if (!(link && linked)) {
             return yield* Effect.dieMessage("Missing merge target");
           }
-          const observe = yield* makeWorkMergeObserver.pipe(
+          const publish = yield* makeWorkMergeObserver.pipe(
             Effect.provideService(ChatSurfaces, fake)
           );
-          yield* observe(linked, link, boundAt);
+          const readingSource = yield* Deferred.make<void>();
+          const readSource = yield* Deferred.make<void>();
+          const publishOpen = yield* makeWorkMergeObserver.pipe(
+            Effect.provideService(
+              ChatSurfaces,
+              ChatSurfaces.of({
+                ...fake,
+                tasks: (...args) =>
+                  Deferred.succeed(readingSource, undefined).pipe(
+                    Effect.zipRight(Deferred.await(readSource)),
+                    Effect.zipRight(fake.tasks(...args))
+                  ),
+              })
+            )
+          );
+          const open = { ...link, pulls: [pull], selectedPullId: pull.id };
+          const opening = yield* Effect.fork(
+            publishOpen(linked, open, boundAt)
+          );
+          yield* Deferred.await(readingSource);
+          const closingSnapshot = yield* development.read(
+            organizationId,
+            workItemId
+          );
+          expect(closingSnapshot?.projection?.selectedPullId).toBeNull();
+          yield* Deferred.succeed(readSource, undefined);
+          expect(yield* Fiber.join(opening)).toHaveLength(1);
+          expect(
+            (yield* items.find(organizationId, workItemId))?.mergeBaseline
+              ?.pullId
+          ).toBe(pull.id);
+          const openLink = yield* development.read(organizationId, workItemId);
+          if (!(closingSnapshot && openLink)) {
+            return yield* Effect.dieMessage("Missing overlapping observations");
+          }
           const pollStartedAt = new Date(boundAt.getTime() + 500);
           const deleteReceivedAt = new Date(mergedAt.getTime() + 1000);
           const refreshedAt = new Date(deleteReceivedAt.getTime() + 1000);
@@ -335,12 +369,14 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             pulls: [],
             selectedPullId: null,
           };
-          const pending = reconcileGithubProjection(link, missing, pull);
+          const pending = reconcileGithubProjection(open, missing, pull);
           const reconciliation = githubReconciliationStore(db);
           expect(
-            yield* reconciliation.publish(linked, pending, pollStartedAt)
-          ).toHaveLength(1);
-          yield* observe(linked, pending, pollStartedAt);
+            yield* publish(closingSnapshot, pending, pollStartedAt)
+          ).toHaveLength(0);
+          expect(yield* publish(openLink, pending, pollStartedAt)).toHaveLength(
+            1
+          );
           expect(
             yield* store.newest(organizationId, workItemId, reopen.version + 1)
           ).toBeUndefined();
@@ -363,10 +399,9 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             },
             deleteReceivedAt
           );
-          expect(
-            yield* reconciliation.publish(pendingLink, absent, refreshedAt)
-          ).toHaveLength(1);
-          yield* observe(pendingLink, absent, refreshedAt);
+          expect(yield* publish(pendingLink, absent, refreshedAt)).toHaveLength(
+            1
+          );
           const completed = yield* store.newest(
             organizationId,
             workItemId,

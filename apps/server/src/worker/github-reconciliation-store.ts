@@ -8,11 +8,32 @@ import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { and, eq, gt, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import type { CompletionTransaction } from "../routes/work-completion-store";
 
 const BATCH_SIZE = 20;
 const linked = isNotNull(workDevelopment.projection);
 const query = tracedQuery("GithubReconciliationStore");
 const lastPoll = sql`greatest(${workDevelopment.observedAt}, ${workDevelopment.pollAttemptedAt})`;
+
+export const publishGithubObservation = (
+  db: Pick<CompletionTransaction, "update">,
+  row: typeof workDevelopment.$inferSelect,
+  projection: WorkDevelopment,
+  startedAt: Date
+) =>
+  db
+    .update(workDevelopment)
+    .set({ projection, observedAt: startedAt })
+    .where(
+      and(
+        eq(workDevelopment.workItemId, row.workItemId),
+        eq(workDevelopment.organizationId, row.organizationId),
+        eq(workDevelopment.revision, row.revision),
+        eq(workDevelopment.observedAt, row.observedAt),
+        lt(workDevelopment.observedAt, startedAt)
+      )
+    )
+    .returning({ id: workDevelopment.workItemId });
 
 export const githubReconciliationStore = (db: typeof Database.Service) => {
   const rows = () =>
@@ -113,19 +134,7 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
       startedAt: Date
     ) =>
       query("publish")(() =>
-        db
-          .update(workDevelopment)
-          .set({ projection, observedAt: startedAt })
-          .where(
-            and(
-              eq(workDevelopment.workItemId, row.workItemId),
-              eq(workDevelopment.organizationId, row.organizationId),
-              eq(workDevelopment.revision, row.revision),
-              eq(workDevelopment.observedAt, row.observedAt),
-              lt(workDevelopment.observedAt, startedAt)
-            )
-          )
-          .returning({ id: workDevelopment.workItemId })
+        publishGithubObservation(db, row, projection, startedAt)
       ),
   };
 };

@@ -1,5 +1,5 @@
 import { Database } from "@avazal/db/client";
-import { workDevelopment, workItem } from "@avazal/db/schema";
+import { type workDevelopment, workItem } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import { JobQueue } from "@avazal/jobs";
 import type { WorkMergeBaseline } from "@avazal/schema/tasks/work-completion";
@@ -7,7 +7,6 @@ import type {
   WorkDevelopment,
   WorkPull,
 } from "@avazal/schema/tasks/work-development";
-import { and, eq } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import {
   completionField,
@@ -20,6 +19,7 @@ import {
   lockCompletionItem,
 } from "../routes/work-completion-store";
 import { workItemsStore } from "../routes/work-items-store";
+import { publishGithubObservation } from "./github-reconciliation-store";
 import { workCompletionEnqueuer } from "./work-completion-jobs";
 
 type DevelopmentRow = typeof workDevelopment.$inferSelect;
@@ -56,26 +56,6 @@ export const eligibleMerge = (
   baseline.fieldId === fieldId &&
   samePull(baseline, pull) &&
   timestampSeconds(pull.mergedAt) >= timestampSeconds(baseline.boundAt);
-
-const currentDevelopment = async (
-  tx: CompletionTransaction,
-  target: DevelopmentRow,
-  now: Date
-) => {
-  const [current] = await tx
-    .select({ id: workDevelopment.workItemId })
-    .from(workDevelopment)
-    .where(
-      and(
-        eq(workDevelopment.workItemId, target.workItemId),
-        eq(workDevelopment.organizationId, target.organizationId),
-        eq(workDevelopment.revision, target.revision),
-        eq(workDevelopment.observedAt, now)
-      )
-    )
-    .for("share");
-  return current !== undefined;
-};
 
 const mergeActor = (item: ItemRow, ruleRevision: number, now: Date) =>
   item.mergeEnabled &&
@@ -124,68 +104,92 @@ const bindOpenPull = async (
     .where(completionItem(target));
 };
 
+interface VerifiedPull {
+  readonly actorId: string;
+  readonly fieldId: string;
+  readonly pull: WorkPull;
+  readonly ruleRevision: number;
+}
+
+const applyVerifiedPull = async (
+  tx: CompletionTransaction,
+  item: ItemRow,
+  target: DevelopmentRow,
+  { pull, ruleRevision, fieldId, actorId }: VerifiedPull,
+  now: Date
+) => {
+  if (mergeActor(item, ruleRevision, now) !== actorId) {
+    return;
+  }
+  const baseline = baselineFor(item, ruleRevision, target.revision);
+  if (!baseline) {
+    await bindOpenPull(tx, target, pull, ruleRevision, fieldId, now);
+    return;
+  }
+  if (!eligibleMerge(baseline, pull, target.repositoryId, fieldId)) {
+    return;
+  }
+  return enqueueWorkCompletion(
+    tx,
+    item,
+    {
+      organizationId: target.organizationId,
+      workItemId: target.workItemId,
+      actorId,
+      conversationId: target.conversationId,
+      fieldId,
+      causeKey: `merge:${ruleRevision}:${target.revision}:${pull.id}:${pull.mergeSha}`,
+      origin: "merge",
+      desired: true,
+      ruleRevision,
+      linkRevision: target.revision,
+      pullNumber: pull.number,
+    },
+    item.completionVersion,
+    now
+  );
+};
+
 export const makeWorkMergeObserver = Effect.gen(function* () {
   const db = yield* Database;
   const enqueue = workCompletionEnqueuer(yield* JobQueue);
   const source = yield* makeWorkCompletionSource;
   const items = workItemsStore(db);
 
-  const record = (
+  const publish = (
     target: DevelopmentRow,
-    pull: WorkPull,
-    ruleRevision: number,
-    fieldId: string,
-    now: Date
+    projection: WorkDevelopment,
+    now: Date,
+    verified?: VerifiedPull
   ) =>
-    query("record")(() =>
+    query("publish")(() =>
       db.transaction(async (tx) => {
         const item = await lockCompletionItem(tx, target);
         if (!item) {
-          return;
+          return { published: [] };
         }
-        const actorId = mergeActor(item, ruleRevision, now);
-        if (!actorId) {
-          return;
-        }
-        if (!(await currentDevelopment(tx, target, now))) {
-          return;
-        }
-        const baseline = baselineFor(item, ruleRevision, target.revision);
-        if (!baseline) {
-          await bindOpenPull(tx, target, pull, ruleRevision, fieldId, now);
-          return;
-        }
-        if (!eligibleMerge(baseline, pull, target.repositoryId, fieldId)) {
-          return;
-        }
-        return enqueueWorkCompletion(
+        const published = await publishGithubObservation(
           tx,
-          item,
-          {
-            organizationId: target.organizationId,
-            workItemId: target.workItemId,
-            actorId,
-            conversationId: target.conversationId,
-            fieldId,
-            causeKey: `merge:${ruleRevision}:${target.revision}:${pull.id}:${pull.mergeSha}`,
-            origin: "merge",
-            desired: true,
-            ruleRevision,
-            linkRevision: target.revision,
-            pullNumber: pull.number,
-          },
-          item.completionVersion,
+          target,
+          projection,
           now
         );
+        if (published.length === 0 || !verified) {
+          return { published };
+        }
+        const operation = await applyVerifiedPull(
+          tx,
+          item,
+          target,
+          verified,
+          now
+        );
+        return { published, operation };
       })
     );
 
-  return (target: DevelopmentRow, projection: WorkDevelopment, now: Date) =>
+  const verify = (target: DevelopmentRow, pull: WorkPull) =>
     Effect.gen(function* () {
-      const pull = selectedActivePull(projection);
-      if (!pull) {
-        return;
-      }
       const item = yield* items.find(target.organizationId, target.workItemId);
       if (!(item?.mergeEnabled && item.mergeActorId)) {
         return;
@@ -204,11 +208,30 @@ export const makeWorkMergeObserver = Effect.gen(function* () {
       if (!fieldId) {
         return;
       }
-      const op = yield* record(target, pull, item.mergeRevision, fieldId, now);
-      if (op?.state === "queued") {
-        yield* enqueue({ _tag: "CompleteWorkItem", operationId: op.id }).pipe(
-          Effect.ignoreLogged
-        );
+      return {
+        pull,
+        fieldId,
+        actorId: item.mergeActorId,
+        ruleRevision: item.mergeRevision,
+      };
+    });
+
+  return (target: DevelopmentRow, projection: WorkDevelopment, now: Date) =>
+    Effect.gen(function* () {
+      const pull = selectedActivePull(projection);
+      const verified = pull ? yield* verify(target, pull) : undefined;
+      const { published, operation } = yield* publish(
+        target,
+        projection,
+        now,
+        verified
+      );
+      if (operation?.state === "queued") {
+        yield* enqueue({
+          _tag: "CompleteWorkItem",
+          operationId: operation.id,
+        }).pipe(Effect.ignoreLogged);
       }
-    }).pipe(Effect.withSpan("WorkMergeObserver.observe"));
+      return published;
+    }).pipe(Effect.withSpan("WorkMergeObserver.publish"));
 });
