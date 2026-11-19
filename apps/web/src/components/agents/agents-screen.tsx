@@ -51,7 +51,8 @@ export function AgentsScreen({
     () => !inPane && matchMedia(WIDE).matches
   );
   const [draft, setDraft] = useState({ prompt: "", version: 0 });
-  const ready = credentials.some(isUsable) || deviceOptions(devices, undefined).length > 0;
+  const ready =
+    credentials.some(isUsable) || deviceOptions(devices, undefined).length > 0;
   const openNewRun = () => {
     onSelect(null);
     document.getElementById("prompt")?.focus();

@@ -7,7 +7,9 @@ import type { AgentChoice } from "@/agents/composer/agent-choices";
 const NO_CAPTAINS: readonly Captain[] = [];
 
 const scopeOf = (selected: AgentChoice | undefined): CaptainScope | null =>
-  selected?.target && HARNESS_INFO[selected.harness].captains
+  selected?.kind !== "device" &&
+  selected?.target &&
+  HARNESS_INFO[selected.harness].captains
     ? { connectionId: selected.id, targetId: selected.target.id }
     : null;
 
