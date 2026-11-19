@@ -3,7 +3,8 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
-import { queryOptions } from "@tanstack/react-query";
+import type { TaskComments } from "@avazal/schema/tasks/comments";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/data/chat-keys";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { polled, STREAMED } from "@/data/policy";
@@ -60,15 +61,17 @@ export const taskCommentsQuery = (
   key: TaskSourceKey,
   itemId: ExternalId
 ) =>
-  queryOptions({
+  infiniteQueryOptions({
     queryKey: taskCommentsKey(key, itemId),
-    queryFn: async ({ signal }) => {
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ signal, pageParam }): Promise<TaskComments> => {
       const fromServer = () =>
         backend.fetchTaskComments(
           key.conversationId,
           key.fileId,
           itemId,
-          signal
+          signal,
+          pageParam
         );
       const thread =
         key.workspaceId === null
@@ -76,7 +79,8 @@ export const taskCommentsQuery = (
           : await backend.readTaskCommentThread(
               key.workspaceId,
               key.fileId,
-              itemId
+              itemId,
+              pageParam
             );
       return thread === null
         ? fromServer()
@@ -89,6 +93,8 @@ export const taskCommentsQuery = (
             )
             .catch(fromServer);
     },
+    getNextPageParam: (last) =>
+      last.hasMore ? (last.nextCursor ?? undefined) : undefined,
     staleTime: COMMENTS_STALE_MS,
     retry: false,
     meta: INLINE_ERRORS,

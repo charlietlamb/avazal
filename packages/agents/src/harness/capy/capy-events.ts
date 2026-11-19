@@ -42,6 +42,32 @@ const decodeError = json(ErrorFrame);
 const stepTitle = (text: string | undefined, tool: string) =>
   text?.trim() || tool;
 
+const SECOND_MS = 1000;
+
+const callsSummary = (
+  calls: TranscriptFrame["calls"],
+  tool: string
+): string | undefined => {
+  if (calls === undefined || calls.length === 0) {
+    return;
+  }
+  const names = [...new Set(calls.map((call) => call.tool))].filter(
+    (name) => name !== tool
+  );
+  const ms = calls.reduce(
+    (total, { durationMs }) =>
+      typeof durationMs === "number" && Number.isFinite(durationMs)
+        ? total + durationMs
+        : total,
+    0
+  );
+  const parts = [
+    names.length > 0 ? names.join(", ") : undefined,
+    ms > 0 ? `${(ms / SECOND_MS).toFixed(1)}s` : undefined,
+  ].filter((part) => part !== undefined);
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+};
+
 const framed = (
   event: Framed["event"],
   key: string | null,
@@ -84,13 +110,20 @@ const fromTranscript = (
     const tool = entry.tool ?? "tool";
     const stepId = entry.callId ?? entry.id;
     const title = stepTitle(entry.text, tool);
+    const summary = callsSummary(entry.calls, tool);
     return [
       framed(
         { _tag: "StepStarted", stepId, kind: stepKind(tool), title },
         `s:${stepId}`
       ),
       framed(
-        { _tag: "StepFinished", stepId, outcome: "ok", title },
+        {
+          _tag: "StepFinished",
+          stepId,
+          outcome: "ok",
+          title,
+          ...(summary === undefined ? {} : { summary }),
+        },
         `f:${stepId}`,
         cursor
       ),

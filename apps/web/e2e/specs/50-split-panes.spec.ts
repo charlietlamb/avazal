@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
+  chatSidebar,
   message,
   openChat,
   prepareChat,
@@ -562,18 +563,18 @@ test("a thread from the Activity preview opens beside Activity", async ({
   await openChat(page);
   const main = mainCard(page);
   await main
-    .getByRole("navigation", { name: "Activity", exact: true })
+    .getByRole("navigation", { name: "Notifications", exact: true })
     .getByRole("link", { name: "All" })
     .click();
   await main
-    .getByRole("navigation", { name: "Activity conversations" })
+    .getByRole("navigation", { name: "Notifications conversations" })
     .getByRole("link", { name: "design" })
     .click();
   await expect(main).toContainText("Northwind signed page is live");
   await pause(page);
   await openThread(page, main);
   await expect(
-    main.getByRole("navigation", { name: "Activity conversations" })
+    main.getByRole("navigation", { name: "Notifications conversations" })
   ).toBeVisible();
   await expect(page).not.toHaveURL(THREAD_URL);
   await pause(page, 1500);
@@ -720,7 +721,9 @@ test("the Activity list and preview share a divider that remembers its width", a
 }) => {
   await openChat(page);
   const main = mainCard(page);
-  const list = main.getByRole("navigation", { name: "Activity conversations" });
+  const list = main.getByRole("navigation", {
+    name: "Notifications conversations",
+  });
   await expect(list).toBeVisible();
   const before = (await list.boundingBox())?.width ?? 0;
   const divider = main.getByRole("separator", { name: "Resize list" });
@@ -907,4 +910,37 @@ test("the sidebar stays collapsed across sections and reloads", async ({
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
   await page.reload();
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+});
+
+const jumpRow = (page: Page) =>
+  chatSidebar(page)
+    .getByRole("link")
+    .filter({ has: page.locator('[data-design="jump-newest"]') });
+
+const paneTitle = (page: Page) =>
+  panes(page).first().locator("[data-pane-title]").first();
+
+test("⌘J opens the newest unread in the main card, skipping what panes show", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const shown = (await jumpRow(page).getAttribute("href")) ?? "";
+  await jumpRow(page).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Open in new pane" }).click();
+  await expect(panes(page)).toHaveCount(1);
+  const side = (await paneTitle(page).textContent()) ?? "";
+  await expect(jumpRow(page)).not.toHaveAttribute("href", shown);
+  const next = new URL(
+    (await jumpRow(page).getAttribute("href")) ?? "",
+    "http://chat"
+  ).searchParams.get("conversation");
+  await page.screenshot({ path: test.info().outputPath("jump-before.png") });
+
+  await panes(page).first().click();
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(page).toHaveURL(new RegExp(`conversation=${next}`));
+  await expect(panes(page)).toHaveCount(1);
+  await expect(paneTitle(page)).toHaveText(side);
+  await expect(mainCard(page)).toHaveAttribute("data-focused", "");
+  await page.screenshot({ path: test.info().outputPath("jump-after.png") });
 });

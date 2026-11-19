@@ -1,12 +1,12 @@
-import type { FileNode } from "@avazal/schema/documents/documents";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, MarkdownLogoIcon } from "@phosphor-icons/react";
 import { Fragment } from "react";
+import type { FileCrumb } from "@/documents/files/file-tree";
 
 export function DocumentBreadcrumb({
   trail,
 }: {
-  readonly trail: readonly Pick<FileNode, "id" | "name">[];
+  readonly trail: readonly FileCrumb[];
 }) {
   const current = trail.at(-1);
   return (
@@ -19,7 +19,7 @@ export function DocumentBreadcrumb({
         className="size-4 shrink-0 text-icon"
       />
       {trail.map((node, index) => (
-        <Fragment key={node.id}>
+        <Fragment key={node.key}>
           {index === 0 ? null : (
             <CaretRightIcon
               aria-hidden="true"

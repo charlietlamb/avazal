@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { documentQuery } from "@/documents/api/documents-queries";
 import { DocumentLoading } from "@/documents/document/document-loading";
 import { NativeDocument } from "@/documents/document/native-document";
-import { fileAncestors } from "@/documents/files/file-tree";
+import { fileTrail } from "@/documents/files/file-tree";
 
 export function OpenDocument({
   id,
@@ -18,7 +18,7 @@ export function OpenDocument({
 }) {
   const document = useQuery(documentQuery(id));
   if (document.isPending) {
-    return <DocumentLoading trail={fileAncestors(nodes, id)} />;
+    return <DocumentLoading trail={fileTrail(nodes, id)} />;
   }
   if (document.data === undefined) {
     return (

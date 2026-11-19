@@ -24,6 +24,7 @@ import {
 } from "@/components/chat/message/run-card/run-sight";
 import { ThreadReplyMessage } from "@/components/chat/message/threads/thread-reply-message";
 import { ThreadRootMessage } from "@/components/chat/message/threads/thread-root-message";
+import { EphemeralMessages } from "@/components/chat/stream/ephemeral/ephemeral-messages";
 import { RepliesImporting } from "@/components/chat/stream/lines/replies-importing";
 import { RepliesRule } from "@/components/chat/stream/lines/replies-rule";
 import { OutboxMessage } from "@/components/chat/stream/outbox/outbox-message";
@@ -192,6 +193,10 @@ export function ThreadPane({
                   );
                 }}
                 stream={stream}
+              />
+              <EphemeralMessages
+                conversation={conversation}
+                threadRootId={thread.root.id}
               />
               {loading ? null : (
                 <ThreadAgentStatus

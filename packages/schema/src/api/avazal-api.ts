@@ -15,7 +15,7 @@ import { ChatReadApi } from "../chat/api/read";
 import { RealtimeApi } from "../chat/api/realtime";
 import { ChatSearchApi } from "../chat/api/search";
 import { ChatSavedApi, ChatSurfacesApi } from "../chat/api/surfaces";
-import { ChatWebhooksApi } from "../chat/api/webhooks";
+import { ChatWebhooksApi, GithubWebhooksApi } from "../chat/api/webhooks";
 import { ChatWorkspacesApi } from "../chat/api/workspaces";
 import { ChatWriteApi } from "../chat/api/write";
 import { NoticesApi } from "../chat/notices/notice";
@@ -33,6 +33,9 @@ import { WebhooksApi } from "../mail/api/webhooks";
 import { MailSettingsApi } from "../mail/settings";
 import { OrganizationApi } from "../organization";
 import { RefsApi } from "../refs/refs-api";
+import { GithubWorkApi, WorkApi } from "../tasks/work-api";
+import { WorkDevelopmentApi } from "../tasks/work-development";
+import { WorkDocumentsApi } from "../tasks/work-documents";
 
 export class AvazalApi extends HttpApi.make("avazal")
   .add(DocumentsApi)
@@ -65,9 +68,14 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatSearchApi)
   .add(ChatSavedApi)
   .add(ChatSurfacesApi)
+  .add(WorkApi)
+  .add(WorkDevelopmentApi)
+  .add(WorkDocumentsApi)
+  .add(GithubWorkApi)
   .add(ChatEventsApi)
   .add(NoticesApi)
   .add(ChatWriteApi)
   .add(RealtimeApi)
   .add(ChatWebhooksApi)
+  .add(GithubWebhooksApi)
   .add(WebhooksApi) {}

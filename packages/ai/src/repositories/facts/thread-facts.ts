@@ -1,7 +1,9 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import {
+  hasLabel,
   isInbound,
+  isPrimary,
   isSent,
 } from "@avazal/mail/repositories/messages/provider-labels";
 import { MailDrafts } from "@avazal/mail/repositories/sealing/sealed-drafts";
@@ -31,6 +33,7 @@ export interface ThreadFactsRow {
   readonly draft_id: string | null;
   readonly draft_status: DraftStatus | null;
   readonly id: string;
+  readonly in_primary: boolean;
   readonly last_message_at: Date;
   readonly message_count: number;
   readonly owner_sent_last: boolean;
@@ -48,6 +51,7 @@ interface StoredThreadRow {
   readonly draft_id: string | null;
   readonly draft_status: Uint8Array | null;
   readonly id: string;
+  readonly in_primary: boolean;
   readonly inbound_from: Uint8Array | null;
   readonly inbound_provider_message_id: string | null;
   readonly last_message_at: Date;
@@ -78,6 +82,10 @@ const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
         inbound.provider_message_id AS inbound_provider_message_id,
         inbound.from_address AS inbound_from,
         classified.tab AS classified_tab,
+        EXISTS (
+          SELECT 1 FROM mail_messages pm WHERE pm.thread_id = t.id
+            AND ${hasLabel(labelsOf("pm"), "INBOX")} AND ${isPrimary(labelsOf("pm"))}
+        ) AS in_primary,
         d.id AS draft_id, d.status AS draft_status, d.edited_body AS draft_edited_body,
         COALESCE(inbound.internal_date > ${sortSince} AND NOT EXISTS (
           SELECT 1 FROM mail_classifications sc WHERE sc.message_id = inbound.id
@@ -223,6 +231,7 @@ const openThreads = (
         ...draftFacts(row.draft_id, draftOf),
         message_count: row.message_count,
         unread: row.unread,
+        in_primary: row.in_primary,
         sorting: row.sorting,
       };
     });

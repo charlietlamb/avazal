@@ -22,6 +22,10 @@ import {
   withDraft,
   withoutDraft,
 } from "@/chat/composer/drafts/draft-sync";
+import {
+  type DraftStore,
+  writeDraft,
+} from "@/chat/composer/drafts/draft-writes";
 import { writeSlackDraft } from "@/chat/composer/drafts/slack-draft";
 import {
   uploadedAttachment,
@@ -126,25 +130,26 @@ export function useDraftSync(
       queryClient.cancelQueries({ queryKey: options.queryKey }).catch(IGNORE);
       queryClient.setQueryData(options.queryKey, update);
     };
-    if (decision.kind === "save") {
-      const body = decision.body;
-      saved.current = body;
-      writeSlackDraft(session, conversation, key, body.content)
-        .then((source) =>
-          backend.saveDraft({ ...key, ...body, source }, { keepalive })
-        )
-        .then(
-          (draft) => patch((page) => withDraft(page ?? { drafts: [] }, draft)),
-          IGNORE
-        );
+    if (decision.kind === "skip") {
+      return;
     }
+    const store: DraftStore = {
+      cache: (draft) =>
+        patch((page) => withDraft(page ?? { drafts: [] }, draft)),
+      remove: () => backend.deleteDraft(key, { keepalive }),
+      save: (body, source) =>
+        backend.saveDraft({ ...key, ...body, source }, { keepalive }),
+      writeSlack: (content) =>
+        writeSlackDraft(session, conversation, key, content),
+    };
     if (decision.kind === "delete") {
       saved.current = null;
       patch((page) => (page === undefined ? page : withoutDraft(page, key)));
-      writeSlackDraft(session, conversation, key, null)
-        .then(() => backend.deleteDraft(key, { keepalive }))
-        .catch(IGNORE);
+      writeDraft(key, null, store);
+      return;
     }
+    saved.current = decision.body;
+    writeDraft(key, decision.body, store);
   };
   flushRef.current = flush;
   const laterRef = useRef(later);

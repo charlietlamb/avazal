@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { ReadAgentMembers } from "@avazal/schema/desktop/slack/slack-channel-requests";
+import { ListCommands } from "@avazal/schema/desktop/slack/slack-command-requests";
 import type { SlackRequest } from "@avazal/schema/desktop/slack/slack-request";
 import { queryOptions, skipToken } from "@tanstack/react-query";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
@@ -45,24 +46,33 @@ export const channelSlackQuery = <R extends SlackRequest>(
     })
   );
 
-/* Slack only says which bots it shows as agents to the desktop session; elsewhere the read stays idle. */
-export const agentMembersQuery = (session: SlackSession | null) =>
+type WorkspaceRead<R extends SlackRequest> = (new (target: {
+  readonly workspaceId: string;
+}) => R) & { readonly _tag: R["_tag"] };
+
+/* Workspace-wide reads only the desktop session can answer; elsewhere they stay idle. */
+const workspaceSlackQuery = <R extends SlackRequest>(
+  session: SlackSession | null,
+  Read: WorkspaceRead<R>
+) =>
   queryOptions({
-    queryKey: [
-      "chat",
-      session?.workspaceId ?? null,
-      "slack",
-      "ReadAgentMembers",
-    ],
+    queryKey: ["chat", session?.workspaceId ?? null, "slack", Read._tag],
     queryFn:
       session === null
         ? skipToken
         : () =>
             askSlack(
               session.call,
-              new ReadAgentMembers({ workspaceId: session.workspaceId })
+              new Read({ workspaceId: session.workspaceId })
             ),
     staleTime: SLACK_READ_STALE_MS,
     retry: false,
     meta: { inlineErrors: true },
   });
+
+/* Slack only says which bots it shows as agents to the desktop session. */
+export const agentMembersQuery = (session: SlackSession | null) =>
+  workspaceSlackQuery(session, ReadAgentMembers);
+
+export const slackCommandsQuery = (session: SlackSession | null) =>
+  workspaceSlackQuery(session, ListCommands);

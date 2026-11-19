@@ -37,6 +37,7 @@ export const InboxPage = Schema.Struct({
   threads: Schema.Array(ThreadRow),
   counts: TabCounts,
   unreadCounts: TabCounts,
+  primaryUnread: Schema.optionalWith(Schema.Number, { default: () => 0 }),
   drafts: Schema.Number,
 });
 export type InboxPage = typeof InboxPage.Type;

@@ -5,6 +5,7 @@ import type {
   SlackTypingRequest,
   SlackWorkspaceRef,
 } from "@avazal/schema/desktop/desktop";
+import type { SlackEphemeralEvent } from "@avazal/schema/desktop/slack/slack-command-requests";
 import type { SlackRequest } from "@avazal/schema/desktop/slack/slack-request";
 import {
   Cause,
@@ -38,15 +39,17 @@ export const makeDesktopSlack = ({
   view,
   api,
   emit,
+  emitEphemeral,
   fullSync,
 }: {
   readonly view: SlackView;
   readonly api: Promise<Layer.Layer<ImportApi>>;
   readonly emit: (statuses: SlackImportStatuses) => void;
+  readonly emitEphemeral: (event: SlackEphemeralEvent) => void;
   readonly fullSync: FullSyncSwitch;
 }) => {
   const runtime = api.then((layer) =>
-    makeSlackRuntime(gateFullSync(view, fullSync), layer)
+    makeSlackRuntime(gateFullSync(view, fullSync), layer, emitEphemeral)
   );
   let statuses: SlackImportStatuses = [];
 

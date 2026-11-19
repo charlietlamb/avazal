@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { Notice } from "../chat/notices/notice";
 import { CliCommand, LocalAgentState } from "./local-mcp";
+import { SlackEphemeralEvent } from "./slack/slack-command-requests";
 import { SlackRequest } from "./slack/slack-request";
 
 export const SignInFlow = Schema.Literal("signIn", "addAccount");
@@ -157,6 +158,7 @@ export const DesktopEvent = {
   update: UpdateState,
   slackImport: SlackImportStatuses,
   notice: Notice,
+  slackEphemeral: SlackEphemeralEvent,
 } as const;
 export type DesktopEvent = {
   readonly [K in keyof typeof DesktopEvent]: (typeof DesktopEvent)[K]["Type"];

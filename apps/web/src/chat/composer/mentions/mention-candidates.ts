@@ -5,8 +5,8 @@ import type { BroadcastRange } from "@avazal/schema/chat/messages/rich-text";
 import type { PaneSummary } from "@avazal/schema/refs/object-summary";
 import {
   isChannel,
-  type Suggestion,
   suggestionKey,
+  type TokenSuggestion,
 } from "@/chat/composer/mentions/autocomplete";
 
 const DAY = 86_400_000;
@@ -42,7 +42,7 @@ export interface Candidate {
   readonly band: number;
   readonly boost: number;
   readonly labels: readonly (string | null)[];
-  readonly suggestion: Suggestion;
+  readonly suggestion: TokenSuggestion;
 }
 
 const recency = (at: number | null, now: number, halfLifeDays: number) =>
@@ -50,7 +50,7 @@ const recency = (at: number | null, now: number, halfLifeDays: number) =>
     ? 0
     : RECENCY_WEIGHT * 0.5 ** (Math.abs(now - at) / (halfLifeDays * DAY));
 
-const affinityOf = (signals: MentionSignals, suggestion: Suggestion) => {
+const affinityOf = (signals: MentionSignals, suggestion: TokenSuggestion) => {
   const score = signals.affinity.get(suggestionKey(suggestion)) ?? 0;
   return (AFFINITY_WEIGHT * score) / (score + AFFINITY_HALF);
 };
@@ -72,21 +72,21 @@ const objectAt = (summary: PaneSummary): readonly [number | null, number] => {
 };
 
 const candidate = (
-  suggestion: Suggestion,
+  suggestion: TokenSuggestion,
   labels: readonly (string | null)[],
   boost = 0,
   band = 0
 ): Candidate => ({ suggestion, labels, boost, band });
 
 const withAffinity = (
-  suggestion: Suggestion,
+  suggestion: TokenSuggestion,
   labels: readonly (string | null)[],
   signals: MentionSignals,
   extra = 0
 ) => candidate(suggestion, labels, affinityOf(signals, suggestion) + extra);
 
 const memberCandidate = (member: Member, signals: MentionSignals) => {
-  const suggestion: Suggestion = {
+  const suggestion: TokenSuggestion = {
     kind: "member",
     member,
     outside: signals.outside(member),

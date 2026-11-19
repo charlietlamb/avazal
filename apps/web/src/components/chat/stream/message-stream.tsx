@@ -12,6 +12,7 @@ import type { PendingEntries } from "@/chat/composer/outbox/use-pending-messages
 import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
 import type { StreamItem } from "@/chat/messages/stream-items";
 import { MessageLoading } from "@/components/chat/message/message-loading";
+import { EphemeralMessages } from "@/components/chat/stream/ephemeral/ephemeral-messages";
 import { HistoryEdge } from "@/components/chat/stream/lines/history-edge";
 import { MessageStreamRow } from "@/components/chat/stream/message-stream-row";
 import { JumpToUnread } from "@/components/chat/stream/reading/jump-to-unread";
@@ -215,6 +216,7 @@ export function MessageStream({
             }}
             stream={stream}
           />
+          <EphemeralMessages conversation={conversation} threadRootId={null} />
           {footer ? (
             <StreamFooter className="mt-1">{footer}</StreamFooter>
           ) : null}

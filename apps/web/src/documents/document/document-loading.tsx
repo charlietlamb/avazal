@@ -1,14 +1,14 @@
-import type { FileNode } from "@avazal/schema/documents/documents";
 import { CanvasSkeleton } from "@/documents/canvas/canvas-skeleton";
 import { DocumentHeader } from "@/documents/document/document-header";
 import { DocumentSaveIndicator } from "@/documents/document/document-save-indicator";
+import type { FileCrumb } from "@/documents/files/file-tree";
 
 const idle = () => undefined;
 
 export function DocumentLoading({
   trail,
 }: {
-  readonly trail: readonly Pick<FileNode, "id" | "name">[];
+  readonly trail: readonly FileCrumb[];
 }) {
   return (
     <section

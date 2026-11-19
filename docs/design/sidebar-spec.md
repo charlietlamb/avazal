@@ -35,8 +35,8 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx` (`ChatSidebar
 | Trailing slot | one 18px slot (`SidebarItem.Slot variant="count"`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
 | New message | compose glyph, "New message", `<KbdKeys keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
-| Activity | bell glyph, count = channel mentions (muted channels too), unread DMs, and mentions plus unread replies in threads you follow, as Slack counts them. Equals the Chat rail count. With a count the label is semibold `ink` and the count is `Badge variant="count"` (capped at 99+), like Slack's attention rows; other nav counts stay quiet `ink-faint` numbers. |
-| Threads | removed: followed threads are the Threads tab in Activity, as in Slack (Paper page "Activity · Threads tab"). |
+| Notifications | moved to the app rail as the bell tile under Home, as in Slack (shell-nav R01). No sidebar row. |
+| Threads | removed: followed threads are the Threads tab in Notifications, as in Slack (Paper page "Activity · Threads tab"). |
 | Drafts & sent | paper-plane glyph, count = drafts. |
 | Files | removed in section 3; files live on each channel's Files tab. |
 | Huddles | removed in section 3 (master shell); opens from ⌘K. |
@@ -53,7 +53,8 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-row.tsx`, `channels/ch
 | Sections | `px-2 pt-2.5 pb-4`; header `h-7 pl-2 pr-1` 12 / 16 medium `ink-faint` ("Channels", "Direct messages"); 1px gap rows; 12px spacer between sections. |
 | Row | `SIDEBAR_ITEM`, same as nav. Name 13 / 16 medium `ink-muted`, truncates. |
 | Icon | 14px slot: `#` (stroke 1.4), lock (private), two squares (shared), clock in `ink-subtle` (pending share). |
-| Unread | name semibold `ink`, count in the 18px slot = mentions, else unread messages (11 / 14 `ink-faint`). |
+| Unread | name semibold `ink`; the 18px slot shows unread messages as a quiet 11 / 14 `ink-faint` number. |
+| Mentioned | name semibold `ink`; the slot shows the mention count as `Badge variant="count"` (blue `brand` pill, capped at 99+), like Slack. Muted channels still show it. |
 | Muted | whole row 60% (`opacity-60`), no bold, no count. |
 | Pending | name and icon `ink-subtle`, slot shows "Pending" (`ink-subtle`, `min-w-4.5` so it grows left). |
 | Newest unread | the unread, unmuted conversation (channel or DM) with the latest message, other than the open one, swaps its trailing slot for the `chat.jumpNewest` keycap (`⌘J`, `Kbd` in an 18px count slot that grows left). One row at a time; pressing it opens that conversation at the New line, and the keycap moves to the next-newest. Hidden when nothing is unread or the shortcut is turned off. Source: Paper "Chat · Jump to newest (⌘J)". |
@@ -66,6 +67,7 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-row.tsx`, `channels/ch
 | Leading | 16px avatar (`ChatAvatar size="xs"`, 4px `rounded-tile`, `avatar-edge`), initials 9 / 12 medium at `avatar-ink`. With avatars off, a 8px hollow `ink-faint` ring. |
 | Name | 13 / 16 `font-book` (450) `ink-muted`; unread semibold `ink`. "you" 12 / 16 regular `ink-faint` after self DMs. External company is a corner tile on the avatar plus a row tooltip, see "DM company marker" below. |
 | Time | 28px slot (`w-7`), right-aligned, 11 / 14 regular `ink-faint`, `tabular-nums`, clips with an ellipsis ("Oct…"). |
+| Unread | the time is replaced by the unread count as `Badge variant="count"`, since Slack counts every DM message as a mention. Muted DMs keep the time. |
 
 ## 14 · Channel right-click
 
@@ -114,8 +116,8 @@ States come from what the app has: no connection (not connected); a chat link st
 |---|---|---|
 | Not connected | Head: "Connect Slack" brand button, 34px (`h-8.5`), `pl-2.5 pr-1.5`, 8px radius, 8px gap, 14px Slack mark in `primary-foreground`, 13 / 20 medium `primary-foreground`, fills the head beside the sidebar toggle. Body: placeholder rows. | `ConnectState`: `ChatArt`, "Chat", "Connect Slack to read, reply and triage every channel and DM here. Avazal acts as you; Slack stays the source of truth.", brand "Connect Slack" + `<Kbd variant="brand">⌘↵</Kbd>`. Unavailable: same layout, "Connecting a Slack workspace isn't switched on yet. Email and Calendar work as usual.", no button. |
 | Connecting | Head: "Waiting for Slack…" status, same 34px box, `chip` fill, 1px inset `border` ring, 14px spinner (track `line-strong`, arc `ink-secondary`, stroke 1.6), 13 / 20 medium `ink-secondary`. Body: placeholder rows. | `ConnectState`: `ChatArt`, "Finish in your browser", "Approve Avazal in the Slack tab we opened. This page carries on by itself once you do.", "Reopen Slack" (32px `line` button: `chip` fill, 1px `border` ring, 13 / 16 medium `ink-menu`) and "Cancel" (32px, `px-2`, 13 / 20 `ink-muted`). |
-| First sync | Below the head: sync strip `px-4 pb-2.5`, 8px gap: 3px bar (`h-0.75`, 2px radius, `border` track, `ink` fill scaled to the percent, no layout change as it fills), "Syncing 38%" 12 / 16 `ink-faint`, tabular. Rows with no messages yet (`latestMessageAt === null`) are unsynced: icon and name `ink-subtle` (Paper icon `#5C5C61` has no token), and the first of them shows a 12px spinner (track `line-strong`, arc `ink-faint`, stroke 1.8) in the count slot. | Unchanged: conversations render; the default view keeps `SyncCard`. |
-| Disconnected | Below the head: card `mx-2 mt-0.5 mb-2 p-2.5`, 8px radius, `fill-fold`, 1px inset `border` ring, 6px gap: 14px unplugged glyph `ink-muted` + "Slack disconnected" 13 / 20 medium `ink`; "Reading works. Sending is paused." 12 / 16 `ink-faint`; "Reconnect" brand button 28px (`h-7`), full width, 7px radius, `mt-0.5`, 12 / 16 medium. Rows unchanged. | Conversations render; the composer is replaced by "Reconnect Slack to send": 44px (`h-11`), `px-3` inside the composer slot padding, 10px radius (`rounded-lg`), `fill-card`, 1px inset `border-subtle` ring, 8px gap, 14px unplugged glyph `ink-faint`, 13 / 20 `ink-subtle`. The default view keeps `DisconnectedCard`. |
+| First sync | Pinned under the list, outside its scroll area, so the strip, the full-sync card and their removal never move a row: sync strip `px-4 pb-2.5`, 8px gap: 3px bar (`h-0.75`, 2px radius, `border` track, `ink` fill scaled to the percent, no layout change as it fills), "Syncing 38%" 12 / 16 `ink-faint`, tabular. Rows with no messages yet (`latestMessageAt === null`) are unsynced: icon and name `ink-subtle` (Paper icon `#5C5C61` has no token), and the first of them shows a 12px spinner (track `line-strong`, arc `ink-faint`, stroke 1.8) in the count slot. | Unchanged: conversations render; the default view keeps `SyncCard`. |
+| Disconnected | Pinned under the list: card `mx-2 mt-0.5 mb-2 p-2.5`, 8px radius, `fill-fold`, 1px inset `border` ring, 6px gap: 14px unplugged glyph `ink-muted` + "Slack disconnected" 13 / 20 medium `ink`; "Reading works. Sending is paused." 12 / 16 `ink-faint`; "Reconnect" brand button 28px (`h-7`), full width, 7px radius, `mt-0.5`, 12 / 16 medium. Rows unchanged. | Conversations render; the composer is replaced by "Reconnect Slack to send": 44px (`h-11`), `px-3` inside the composer slot padding, 10px radius (`rounded-lg`), `fill-card`, 1px inset `border-subtle` ring, 8px gap, 14px unplugged glyph `ink-faint`, 13 / 20 `ink-subtle`. The default view keeps `DisconnectedCard`. |
 
 Placeholder rows: `px-2.5 pt-0.5`, after a 10px spacer; three rows then a "Channels" label (`pt-3 pb-1 px-2`, 12 / 16 medium `ink-ghost`) then four rows. Row: 28px (`h-7`), `px-2`, 10px gap: 14px `rounded-tile` square and an 8px tall `rounded-tile` bar, both `alpha-4`. Bar widths 84, 64, 96 / 70, 92, 58, 80px.
 
@@ -145,7 +147,7 @@ Charlie 2 → avazal chat, board `2G6F-0` direction 01 and context board `2GH7-0
 
 ## Compact density · 4 November 2026
 
-Chat sidebar rows are 26px (`h-6.5`) with no gap, section labels 28px and sections 12px apart. Text stays 13px. The override lives in the chat rows, so `SIDEBAR_ITEM` stays 28px for mail, calendar and settings. Source: Paper Charlie 2 → "Avazal chat · compact", Option B. Counts are unchanged until Charlie decides on mentions only.
+Chat sidebar rows are 26px (`h-6.5`) with no gap, section labels 28px and sections 12px apart. Text stays 13px. The override lives in the chat rows, so `SIDEBAR_ITEM` stays 28px for mail, calendar and settings. Source: Paper Charlie 2 → "Avazal chat · compact", Option B.
 
 ## DM company marker · Option A built, 4 November 2026
 

@@ -304,9 +304,9 @@ test("the emoji picker heading hides emoji scrolling under it", async ({
 test("each Activity tab lists its rows", async ({ page }) => {
   await openChat(page);
   const main = page.getByRole("main");
-  const tabs = main.getByRole("navigation", { name: "Activity" });
+  const tabs = main.getByRole("navigation", { name: "Notifications" });
   const list = main.getByRole("navigation", {
-    name: "Activity conversations",
+    name: "Notifications conversations",
   });
   const listed = (name: string) => list.getByRole("link", { name });
   await expect(listed("customers")).toBeVisible();

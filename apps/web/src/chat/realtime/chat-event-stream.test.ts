@@ -118,7 +118,7 @@ const connect = () => {
   return { close, source: () => sources.at(-1) as FakeSource };
 };
 
-test("a pushed message paints into the open conversation before any refetch", () => {
+test("a pushed message paints into the open conversation without a refetch", () => {
   const key = chatKeys.messages(workspaceId, conversationId);
   const earlier = chatMessage("1.0", "2026-01-01T00:00:00.000Z");
   queryClient.setQueryData(key, page([earlier]));
@@ -133,7 +133,6 @@ test("a pushed message paints into the open conversation before any refetch", ()
       ?.messages.map((shown) => shown.id)
   ).toEqual([ExternalId.make("1.0"), ExternalId.make("2.0")]);
   expect(invalidated).toEqual([
-    key,
     chatKeys.sidebar(workspaceId),
     chatKeys.activity(workspaceId),
   ]);

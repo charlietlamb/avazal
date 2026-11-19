@@ -18,7 +18,7 @@ interface HomeTab {
 
 const ACTIVITY: HomeTab = {
   icon: <BellMark />,
-  label: "Activity",
+  label: "Notifications",
   to: { kind: "activity", tab: "unread" },
 };
 

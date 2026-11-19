@@ -131,6 +131,10 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     await run(fake.setFileLatency(Duration.millis(fileMs)));
     return { apiMs, fileMs };
   },
+  "POST /fail-next-update": async ({ fake, run }) => {
+    await run(fake.refuseNext("slackLists.items.update", "missing_scope"));
+    return "ok";
+  },
   "POST /cdn-faults": async ({ fake, request, run }) => {
     const faults = (await request.json()) as FakeCdnFaults;
     await run(fake.setCdnFaults(faults));

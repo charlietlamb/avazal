@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { FollowedThreadKey } from "@avazal/schema/chat/sidebar/followed-threads";
 import {
+  Deferred,
   Duration,
   Effect,
+  Fiber,
   HashMap,
   Layer,
   Logger,
@@ -188,10 +190,50 @@ describe("slack snapshot sync", () => {
     ]);
   });
 
-  test("concurrent syncs share one run", async () => {
+  test("syncs that queue behind a run share one follow-up run", async () => {
     const { server, run } = setup();
-    await run(Effect.all([syncNow, syncNow], { concurrency: "unbounded" }));
-    expect(server.threadSnapshots).toHaveLength(1);
+    await run(
+      Effect.all([syncNow, syncNow, syncNow, syncNow], {
+        concurrency: "unbounded",
+      })
+    );
+    expect(server.threadSnapshots.length).toBeLessThanOrEqual(2);
+  });
+
+  test("a sync asked for mid-read reads again once that read ends", async () => {
+    const reads: number[] = [];
+    let version = 0;
+    const reading = Effect.runSync(Deferred.make<void>());
+    const gate = Effect.runSync(Deferred.make<void>());
+    const task = snapshotTask({
+      name: "drafts",
+      every: Duration.hours(1),
+      read: () =>
+        Effect.gen(function* () {
+          const seen = version;
+          if (reads.length === 0) {
+            yield* Deferred.succeed(reading, undefined);
+            yield* Deferred.await(gate);
+          }
+          reads.push(seen);
+          return seen;
+        }),
+      push: () => Effect.void,
+    });
+    const { run } = setup({ tasks: [task] });
+    await run(
+      Effect.gen(function* () {
+        const sync = yield* SlackSnapshotSync;
+        const first = yield* Effect.fork(sync.sync("drafts"));
+        yield* Deferred.await(reading);
+        version = 1;
+        const second = yield* Effect.fork(sync.sync("drafts"));
+        yield* Deferred.succeed(gate, undefined);
+        yield* Fiber.join(first);
+        yield* Fiber.join(second);
+      })
+    );
+    expect(reads).toEqual([0, 1]);
   });
 
   test("each task repeats on its own schedule", async () => {

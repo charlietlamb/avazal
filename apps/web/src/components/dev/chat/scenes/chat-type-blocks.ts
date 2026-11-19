@@ -477,7 +477,35 @@ export const typeBlocks = (logo: LogoUrl) =>
     ],
     sentry: SENTRY_ISSUE_BLOCKS,
     sazabi: SAZABI_ISSUE_BLOCKS,
+    release: RELEASE_BLOCKS,
   }) as const;
+
+const RELEASE_BLOCKS = [
+  { type: "divider" },
+  { type: "context", elements: [mrkdwn("Release #6250 · `a135570f`")] },
+  {
+    type: "section",
+    text: mrkdwn("*3/3 services confirmed*\nserver, workers, cron"),
+  },
+  {
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: plain("Open dashboard"),
+        action_id: "dashboard",
+        url: "https://example.com/dashboard",
+      },
+      {
+        type: "button",
+        text: plain("View PR"),
+        action_id: "pr",
+        url: "https://github.com/autumn/autumn/pull/6250",
+      },
+    ],
+  },
+  { type: "context", elements: [mrkdwn("Finished")] },
+];
 
 const SAZABI_ISSUE_BLOCKS = [
   {

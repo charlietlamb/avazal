@@ -1,68 +1,40 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import type { ReactNode } from "react";
-import { useServiceLabel } from "@/components/chat/shell/chat-context";
-import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
 import { TaskCommentMessage } from "@/components/tasks/comments/task-comment-message";
 import { useTaskComments } from "@/components/tasks/comments/use-task-comments";
 import { useTasks } from "@/components/tasks/tasks-context";
 
-const NOTE = "px-5 text-ink-faint text-label leading-4.5";
+const NOTE = "text-ink-muted text-xs leading-4.5";
 
 function CommentsSection({
   children,
   count,
-  composer,
 }: {
   readonly children: ReactNode;
-  readonly composer: ReactNode;
   readonly count: number | null;
 }) {
   return (
     <section
-      className="flex min-h-fit flex-1 flex-col border-border border-t pt-3"
+      className="flex shrink-0 flex-col gap-3 px-5 pb-4"
       data-design="todo-comments"
     >
-      <h3 className="flex items-center gap-1.5 px-5 pb-1.5">
-        <span className="font-medium text-ink text-label leading-5">
-          Comments
-        </span>
-        {count === null || count === 0 ? null : (
-          <span className="text-ink-subtle text-label tabular-nums leading-4.5">
-            {count}
-          </span>
+      <h3 className="flex h-5 items-center gap-2">
+        <span className="font-medium text-ink-muted text-xs">Comments</span>
+        {count === null ? null : (
+          <span className="text-2xs text-ink-muted tabular-nums">{count}</span>
         )}
       </h3>
       {children}
-      <span className="flex-1" />
-      {composer}
     </section>
-  );
-}
-
-function CommentsElsewhere() {
-  const { source } = useTasks();
-  const where = useServiceLabel() ?? "the original list";
-  return (
-    <div className="flex h-8 items-center gap-2 px-5">
-      <span className="flex-1 truncate text-ink-muted text-label leading-4.5">
-        {`Comments are in ${where}`}
-      </span>
-      <ProviderLinkOut
-        className="font-medium text-ink text-label leading-4.5"
-        link={source.link}
-        look="quiet"
-      >
-        {`Open in ${where}`}
-      </ProviderLinkOut>
-    </div>
   );
 }
 
 function CommentsLoading() {
   return (
-    <div className="flex gap-2 px-5 py-1.5" role="status">
+    <div className="flex gap-2.5" role="status">
       <span className="size-6 shrink-0 rounded-tile bg-alpha-4" />
       <span className="flex flex-col gap-2 pt-1">
         <span className="h-2.5 w-30 rounded-tile bg-alpha-4" />
@@ -72,67 +44,107 @@ function CommentsLoading() {
   );
 }
 
-function NativeComments({ task }: { readonly task: Task }) {
-  const { source } = useTasks();
-  const { comments, failed, loading, post } = useTaskComments(task);
-  if (failed) {
-    return (
-      <CommentsSection composer={null} count={null}>
-        <CommentsElsewhere />
-      </CommentsSection>
-    );
-  }
-  const composer = (
-    <div
-      className="sticky bottom-0 bg-panel px-3 pt-2 pb-3"
-      data-design="todo-composer"
-    >
-      <TaskCommentComposer onPost={post} />
-    </div>
-  );
-  if (loading || comments === null) {
-    return (
-      <CommentsSection composer={composer} count={null}>
-        <CommentsLoading />
-      </CommentsSection>
-    );
-  }
+function NativeComments({
+  children,
+  task,
+}: {
+  readonly children: ReactNode;
+  readonly task: Task;
+}) {
+  const {
+    comments,
+    unavailable,
+    refreshFailed,
+    retry,
+    loading,
+    post,
+    hasMore,
+    loadingMore,
+    loadMoreFailed,
+    loadMore,
+  } = useTaskComments(task);
   return (
-    <WithMembers members={comments.members}>
-      <CommentsSection composer={composer} count={comments.messages.length}>
-        {comments.messages.length === 0 ? (
-          <p className={NOTE}>No comments yet</p>
-        ) : (
-          comments.messages.map((message) => (
-            <TaskCommentMessage key={message.id} message={message} />
-          ))
-        )}
-        {comments.more ? (
-          <ProviderLinkOut
-            className="mx-5 self-start"
-            link={source.link}
-            look="quiet"
-          >
-            More comments in the original list ↗
-          </ProviderLinkOut>
-        ) : null}
-      </CommentsSection>
-    </WithMembers>
+    <>
+      <SidePane.Body data-design="todo-pane-body">
+        {children}
+        <CommentsSection count={comments?.messages.length ?? null}>
+          {unavailable && (
+            <p className={NOTE}>Comments aren’t available for this item.</p>
+          )}
+          {!unavailable && refreshFailed && (
+            <div
+              className="flex min-h-8 items-center justify-between gap-2 text-ink-muted text-xs"
+              role="status"
+            >
+              <span>Couldn’t refresh comments.</span>
+              <button
+                className="font-medium hover:text-ink"
+                onClick={retry}
+                type="button"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {loading && <CommentsLoading />}
+          {hasMore && (
+            <div className="flex min-h-8 items-center justify-between gap-2 text-ink-muted text-xs">
+              <span>Earlier comments</span>
+              <button
+                className="font-medium hover:text-ink disabled:opacity-50"
+                disabled={loadingMore}
+                onClick={loadMore}
+                type="button"
+              >
+                {loadingMore ? "Loading…" : "Load older"}
+              </button>
+            </div>
+          )}
+          {loadMoreFailed && (
+            <p className={NOTE} role="status">
+              Could not load more comments.
+            </p>
+          )}
+          {comments && (
+            <WithMembers members={comments.members}>
+              {comments.messages.length === 0 ? (
+                <p className={NOTE}>No comments yet.</p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {comments.messages.map((message) => (
+                    <TaskCommentMessage key={message.id} message={message} />
+                  ))}
+                </div>
+              )}
+            </WithMembers>
+          )}
+        </CommentsSection>
+      </SidePane.Body>
+      {!unavailable && <TaskCommentComposer key={task.id} onPost={post} />}
+    </>
   );
 }
 
-export function TaskComments({ task }: { readonly task: Task }) {
+export function TaskComments({
+  children,
+  task,
+}: {
+  readonly children: ReactNode;
+  readonly task: Task;
+}) {
   const { source } = useTasks();
   const access = source.capabilities.comments;
-  if (access === "none") {
-    return null;
-  }
   if (access === "native") {
-    return <NativeComments task={task} />;
+    return <NativeComments task={task}>{children}</NativeComments>;
   }
   return (
-    <CommentsSection composer={null} count={null}>
-      <CommentsElsewhere />
-    </CommentsSection>
+    <SidePane.Body data-design="todo-pane-body">
+      {children}
+      {access !== "none" && (
+        <CommentsSection count={null}>
+          <p className={NOTE}>Comments aren’t available for this item.</p>
+        </CommentsSection>
+      )}
+    </SidePane.Body>
   );
 }

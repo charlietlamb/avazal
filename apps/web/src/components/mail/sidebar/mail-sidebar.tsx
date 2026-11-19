@@ -3,7 +3,6 @@ import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { memo } from "react";
-import { CONNECTABLE } from "@/chat/connect/provider-display";
 import {
   ComposeIcon,
   DraftsIcon,
@@ -52,7 +51,6 @@ export const MailSidebar = memo(function MailSidebar({
           plus={
             <RailPlusButton label="Add account" onClick={startAddAccount} />
           }
-          provider={CONNECTABLE}
           unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
         <div className={SIDEBAR_PANEL} data-design="sidebar">

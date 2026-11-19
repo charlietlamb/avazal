@@ -1,8 +1,19 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import type { TaskComments } from "@avazal/schema/tasks/comments";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type {
+  TaskCommentAttempt,
+  TaskComments,
+} from "@avazal/schema/tasks/comments";
+import {
+  type InfiniteData,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  sendFailureStatus,
+  unconfirmedWrite,
+} from "@/chat/composer/sending/send-failure";
 import { blankMessage } from "@/chat/messages/blank-message";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { failureNotice } from "@/components/chat/feedback/chat-toasts";
@@ -12,9 +23,12 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, taskCommentsKey } from "@/tasks/api/tasks-queries";
 
 interface CommentVars {
+  readonly attempt: TaskCommentAttempt;
   readonly content: RichText;
   readonly draft: ChatMessage;
 }
+
+export type TaskCommentOutcome = "sent" | "rejected" | "unknown";
 
 const withMessages = (
   comments: TaskComments,
@@ -34,9 +48,15 @@ export function useCommentOnTask(
   const patch = (
     update: (messages: readonly ChatMessage[]) => readonly ChatMessage[]
   ) =>
-    queryClient.setQueryData<TaskComments>(
+    queryClient.setQueryData<InfiniteData<TaskComments>>(
       queryKey,
-      (comments) => comments && withMessages(comments, update)
+      (comments) =>
+        comments && {
+          ...comments,
+          pages: comments.pages.map((page, index) =>
+            index === 0 ? withMessages(page, update) : page
+          ),
+        }
     );
 
   const mutation = useMutation({
@@ -48,7 +68,9 @@ export function useCommentOnTask(
           key.workspaceId,
           key.fileId,
           itemId,
-          vars.content
+          vars.content,
+          vars.attempt.clientMessageId,
+          vars.attempt.retry
         ));
       return sent
         ? null
@@ -56,47 +78,89 @@ export function useCommentOnTask(
             key.conversationId,
             key.fileId,
             itemId,
-            vars.content
+            vars.content,
+            vars.attempt
           );
     },
     onMutate: async (vars) => {
-      await snapshotOf<TaskComments>(queryClient, queryKey);
+      await snapshotOf<InfiniteData<TaskComments>>(queryClient, queryKey);
       patch((messages) => [...messages, vars.draft]);
     },
     onSuccess: (saved, vars) => {
       if (saved === null) {
+        patch((messages) =>
+          messages.filter((message) => message.id !== vars.draft.id)
+        );
         queryClient
           .invalidateQueries({ queryKey, exact: true })
           .catch(() => undefined);
         return;
       }
-      patch((messages) =>
-        messages.map((message) =>
-          message.id === vars.draft.id ? saved : message
-        )
-      );
+      patch((messages) => {
+        const other = messages.filter(
+          (message) => message.id !== vars.draft.id
+        );
+        return other.some((message) => message.id === saved.id)
+          ? other
+          : [...other, saved];
+      });
     },
-    onError: (error, vars) => {
+    onError: async (error, vars) => {
       patch((messages) =>
         messages.filter((message) => message.id !== vars.draft.id)
       );
-      queryClient
-        .invalidateQueries({ queryKey, exact: true })
-        .catch(() => undefined);
-      notice(`task:${itemId}:comment`, "Comment not posted", error);
+      if (unconfirmedWrite(error) === null) {
+        await queryClient
+          .invalidateQueries({ queryKey, exact: true })
+          .catch(() => undefined);
+      }
     },
   });
 
-  return (content: RichText) =>
-    mutation.mutate({
-      content,
-      draft: blankMessage({
-        conversationId: key.conversationId,
-        id: ExternalId.make(`draft-${crypto.randomUUID()}`),
-        sentAt: now,
-        author:
-          me === null ? { _tag: "Unknown" } : { _tag: "Member", memberId: me },
+  return (
+    content: RichText,
+    attempt: TaskCommentAttempt
+  ): Promise<TaskCommentOutcome> =>
+    mutation
+      .mutateAsync({
+        attempt,
         content,
-      }),
-    });
+        draft: blankMessage({
+          conversationId: key.conversationId,
+          id: ExternalId.make(`draft-${attempt.clientMessageId}`),
+          sentAt: now,
+          author:
+            me === null
+              ? { _tag: "Unknown" }
+              : { _tag: "Member", memberId: me },
+          content,
+        }),
+      })
+      .then(
+        () => "sent",
+        (error: unknown) => {
+          const status = sendFailureStatus(error, service)._tag;
+          const comments =
+            queryClient.getQueryData<InfiniteData<TaskComments>>(queryKey);
+          if (
+            status === "Unsynced" ||
+            comments?.pages.some((page) =>
+              page.messages.some(
+                (message) => message.clientMessageId === attempt.clientMessageId
+              )
+            )
+          ) {
+            return "sent";
+          }
+          const outcome = status === "Unconfirmed" ? "unknown" : "rejected";
+          notice(
+            `task:${itemId}:comment`,
+            outcome === "unknown"
+              ? "Comment not confirmed"
+              : "Comment not posted",
+            error
+          );
+          return outcome;
+        }
+      );
 }

@@ -35,13 +35,13 @@
   },
   {
     "name": "avazal · slow API",
-    "description": "p95 latency of non-streaming requests above 2 seconds in most minutes of the last 15, counting only minutes with at least 20 requests and needing at least 5 of them, so a reload burst after a deploy or a few slow requests overnight do not alert.",
+    "description": "p95 latency of non-streaming requests above 2 seconds in most minutes of the last 15, counting only minutes with at least 20 requests and needing at least 5 of them, so a few slow requests overnight do not alert. Requests a revision serves in its first 3 minutes are left out, so a cold start after a deploy does not alert; the 18-minute range keeps 15 warm minutes when no deploy happened.",
     "type": "Threshold",
-    "aplQuery": "['avazal-prod-traces'] | where name startswith 'http.server' and not(['attributes.http.route'] endswith '/events') | summarize p95 = percentile(duration / 1ms, 95), requests = count() by bin(_time, 1m) | where requests >= 20 | summarize p95 = percentile(p95, 50), minutes = count() | where minutes >= 5",
+    "aplQuery": "['avazal-prod-traces'] | where name startswith 'http.server' and not(['attributes.http.route'] endswith '/events') | extend revision = tostring(['service.version']) | join kind=inner (['avazal-prod-traces'] | where name startswith 'http.server' | summarize serving = min(_time) by revision = tostring(['service.version'])) on revision | where _time - serving >= 3m | summarize p95 = percentile(duration / 1ms, 95), requests = count() by bin(_time, 1m) | where requests >= 20 | summarize p95 = percentile(p95, 50), minutes = count() | where minutes >= 5",
     "columnName": "p95",
     "operator": "Above",
     "threshold": 2000,
     "intervalMinutes": 5,
-    "rangeMinutes": 15
+    "rangeMinutes": 18
   }
 ]

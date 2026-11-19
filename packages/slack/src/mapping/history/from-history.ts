@@ -1,5 +1,6 @@
 import type { ChatChange, IncomingMessage } from "@avazal/chat/domain/changes";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { MessageFields } from "@avazal/schema/chat/messages/message";
 import type { SlackFile } from "../../schemas/messages/file";
 import type { SlackMessage } from "../../schemas/messages/message";
 import { toId, toIds } from "../ids";
@@ -33,17 +34,18 @@ const pinnedOf = (message: SlackMessage, pins: PinKnowledge) => {
   return pins === "complete" ? { pinned: false } : {};
 };
 
-const incomingMessage = (
+export const messageFields = (
   id: ExternalId,
-  message: SlackMessage,
-  fileIds: readonly ExternalId[],
-  pins: PinKnowledge
-): IncomingMessage => {
+  message: SlackMessage
+): MessageFields => {
   const author = messageAuthor(message);
   const meaning = readSubtype(message);
   const edited = message.edited;
   return {
     id,
+    ...(message.client_msg_id === undefined
+      ? {}
+      : { clientMessageId: message.client_msg_id }),
     sentAt: tsToDate(id),
     author,
     kind:
@@ -56,10 +58,19 @@ const incomingMessage = (
     editedAt:
       edited === undefined || !isTs(edited.ts) ? null : tsToDate(edited.ts),
     restricted: meaning.restricted,
-    fileIds,
-    ...pinnedOf(message, pins),
   };
 };
+
+const incomingMessage = (
+  id: ExternalId,
+  message: SlackMessage,
+  fileIds: readonly ExternalId[],
+  pins: PinKnowledge
+): IncomingMessage => ({
+  ...messageFields(id, message),
+  fileIds,
+  ...pinnedOf(message, pins),
+});
 
 export const reactionsReplaced = (
   conversationId: ExternalId,

@@ -124,6 +124,8 @@ export const fixtureSurfacesBackend = (
     return bookmark;
   };
   return {
+    setMergeRule: () =>
+      Promise.reject(rejected("work", "Work item not found.")),
     fetchFiles: (_workspaceId, input) =>
       reply(() => files(input.kind, input.sort)),
     fetchConversationFiles: (conversationId) =>
@@ -201,13 +203,15 @@ export const fixtureSurfacesBackend = (
       reply(() => ({
         messages: commentsOn(conversationId, itemId),
         members: tasks.members,
-        more: false,
+        hasMore: false,
+        nextCursor: null,
       })),
     fetchTaskComments: (conversationId, _fileId, itemId) =>
       reply(() => ({
         messages: commentsOn(conversationId, itemId),
         members: tasks.members,
-        more: false,
+        hasMore: false,
+        nextCursor: null,
       })),
     commentOnTask: (conversationId, _fileId, itemId, content) =>
       reply(() => {

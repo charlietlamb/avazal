@@ -1,6 +1,7 @@
 import { HttpApiSchema } from "@effect/platform";
 import { identity, Option, Schema } from "effect";
-import { ChatWorkspaceId } from "../chat/ids";
+import { ConversationKind } from "../chat/chat";
+import { ChatWorkspaceId, ConversationId } from "../chat/ids";
 
 export const DocumentId = Schema.TemplateLiteral("doc_", Schema.String).pipe(
   Schema.brand("DocumentId")
@@ -29,6 +30,14 @@ export const DocumentRevisionOrigin = Schema.Literal(
   "remote"
 );
 export type DocumentRevisionOrigin = typeof DocumentRevisionOrigin.Type;
+export const FileSource = Schema.Struct({
+  provider: Schema.String,
+  conversationId: Schema.NullOr(ConversationId),
+  channel: Schema.NullOr(
+    Schema.Struct({ name: Schema.String, kind: ConversationKind })
+  ),
+});
+export type FileSource = typeof FileSource.Type;
 export const FileNode = Schema.Struct({
   id: DocumentId,
   parentId: Schema.NullOr(DocumentId),
@@ -37,6 +46,7 @@ export const FileNode = Schema.Struct({
   revisionId: Schema.NullOr(DocumentRevisionId),
   version: Schema.Int,
   updatedAt: Schema.String,
+  source: Schema.optional(FileSource),
 });
 export type FileNode = typeof FileNode.Type;
 export const DocumentDraft = Schema.Struct({
