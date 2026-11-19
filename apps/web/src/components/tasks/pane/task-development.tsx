@@ -1,0 +1,231 @@
+import type { WorkItem } from "@avazal/schema/tasks/work";
+import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { GitBranchIcon, GitPullRequestIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { TaskDevelopmentLink } from "@/components/tasks/pane/task-development-link";
+import { TaskDevelopmentSuggestion } from "@/components/tasks/pane/task-development-suggestion";
+import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
+import { useTasks } from "@/components/tasks/tasks-context";
+import { INLINE_ERRORS } from "@/errors/error-policy";
+import { tasksKey } from "@/tasks/api/tasks-queries";
+import {
+  chooseWorkPull,
+  linkWorkDevelopment,
+  unlinkWorkDevelopment,
+  workDevelopmentQuery,
+} from "@/tasks/api/work-development";
+
+const openPulls = (development: WorkDevelopment) =>
+  development.pulls.filter(({ state }) => state === "open");
+
+const mergeDetail = (
+  enabled: boolean,
+  development: WorkDevelopment | null | undefined
+) => {
+  if (!enabled) {
+    return "Complete when a linked PR merges.";
+  }
+  if (!development) {
+    return "Waiting for a linked branch.";
+  }
+  if (development.branchesDeleted || development.attention) {
+    return "Link a branch or pull request to resume watching.";
+  }
+  const pulls = openPulls(development);
+  const selected = pulls.find(({ id }) => id === development.selectedPullId);
+  if (selected) {
+    return `When #${selected.number} merges into ${selected.base}.`;
+  }
+  if (pulls.length > 1) {
+    return "Choose a pull request to watch.";
+  }
+  return "Waiting for a pull request.";
+};
+
+function VerifiedDevelopment({
+  development,
+}: {
+  readonly development: WorkDevelopment;
+}) {
+  const pull = development.pulls[0];
+  const label =
+    development.kind === "pull" && pull
+      ? `#${pull.number}`
+      : development.branch;
+  const Icon = development.kind === "pull" ? GitPullRequestIcon : GitBranchIcon;
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2 text-label">
+      <Icon aria-hidden className="size-3.5 shrink-0 text-ink-muted" />
+      <a
+        className="min-w-0 truncate text-ink-body hover:underline"
+        href={development.url}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {label}
+      </a>
+      <span className="min-w-0 truncate text-ink-muted text-xs">
+        {development.repository}
+      </span>
+    </div>
+  );
+}
+
+type Change =
+  | { readonly kind: "link"; readonly url: string }
+  | {
+      readonly kind: "choose";
+      readonly pullId: string;
+      readonly version: number;
+    }
+  | { readonly kind: "unlink"; readonly version: number };
+
+export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
+  const {
+    source: { ref },
+  } = useTasks();
+  const { workspaceId } = useChatDirectory();
+  const client = useQueryClient();
+  const [linking, setLinking] = useState(false);
+  const query = workDevelopmentQuery(work.id, ref.conversationId);
+  const read = useQuery(query);
+  const development = read.data;
+  const publish = (value: WorkDevelopment | null) => {
+    client.setQueryData(query.queryKey, value);
+    return client.invalidateQueries({
+      queryKey: tasksKey({ workspaceId, ...ref }),
+      exact: true,
+    });
+  };
+  const mutation = useMutation({
+    meta: INLINE_ERRORS,
+    mutationFn: (change: Change) => {
+      switch (change.kind) {
+        case "link":
+          return linkWorkDevelopment(
+            work.id,
+            ref.conversationId,
+            change.url,
+            development?.version ?? null
+          );
+        case "choose":
+          return chooseWorkPull(
+            work.id,
+            ref.conversationId,
+            change.pullId,
+            change.version
+          );
+        case "unlink":
+          return unlinkWorkDevelopment(
+            work.id,
+            ref.conversationId,
+            change.version
+          ).then(() => null);
+        default:
+          return change satisfies never;
+      }
+    },
+    onSuccess: (value) => {
+      if (linking) {
+        setLinking(false);
+      }
+      return publish(value);
+    },
+    onError: () => client.invalidateQueries({ queryKey: query.queryKey }),
+  });
+  const choices =
+    development &&
+    !development.branchesDeleted &&
+    !development.attention &&
+    !development.selectedPullId
+      ? openPulls(development)
+      : [];
+  return (
+    <section
+      aria-label="GitHub"
+      className="flex shrink-0 flex-col gap-1 px-5 pb-3"
+    >
+      <div className="flex h-7 items-center text-ink-muted text-xs leading-4">
+        GitHub
+      </div>
+      <div className="flex min-h-8 items-center gap-2">
+        {development && <VerifiedDevelopment development={development} />}
+        <Button
+          disabled={read.isPending || mutation.isPending}
+          onClick={() => {
+            mutation.reset();
+            setLinking(true);
+          }}
+          size="mail"
+          variant="quiet"
+        >
+          {development ? "Change link" : "Link branch or PR"}
+        </Button>
+        {development && (
+          <Button
+            disabled={mutation.isPending}
+            onClick={() =>
+              mutation.mutate({ kind: "unlink", version: development.version })
+            }
+            size="mail"
+            variant="quiet"
+          >
+            Unlink
+          </Button>
+        )}
+      </div>
+      {development && choices.length > 1 && (
+        <fieldset
+          aria-label="Choose a pull request to watch"
+          className="flex flex-wrap gap-1.5"
+        >
+          {choices.map((pull) => (
+            <Button
+              disabled={mutation.isPending}
+              key={pull.id}
+              onClick={() =>
+                mutation.mutate({
+                  kind: "choose",
+                  pullId: pull.id,
+                  version: development.version,
+                })
+              }
+              size="mail"
+              variant="line"
+            >
+              Watch #{pull.number} into {pull.base}
+            </Button>
+          ))}
+        </fieldset>
+      )}
+      {read.isError || (mutation.isError && !linking) ? (
+        <p className="text-ink-muted text-xs" role="alert">
+          Couldn’t load or update the development link. Try again.
+        </p>
+      ) : null}
+      {development === null && (
+        <TaskDevelopmentSuggestion
+          conversationId={ref.conversationId}
+          disabled={mutation.isPending || linking}
+          id={work.id}
+          onConfirm={publish}
+        />
+      )}
+      <TaskMergeRule
+        detailFor={(enabled) => mergeDetail(enabled, development)}
+        work={work}
+      />
+      {linking && (
+        <TaskDevelopmentLink
+          error={mutation.error}
+          onClose={() => setLinking(false)}
+          onLink={(url) => mutation.mutate({ kind: "link", url })}
+          pending={mutation.isPending}
+        />
+      )}
+    </section>
+  );
+}

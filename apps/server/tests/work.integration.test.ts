@@ -15,6 +15,7 @@ import { eq } from "drizzle-orm";
 import { Clock, ConfigProvider, Effect, Schema } from "effect";
 import { githubInstallStore } from "../src/routes/github-install-store";
 import { workDevelopmentStore } from "../src/routes/work-development-store";
+import { workDevelopmentSuggestionStore } from "../src/routes/work-development-suggestion-store";
 import { workDocumentsStore } from "../src/routes/work-documents-store";
 import { workItemsStore } from "../src/routes/work-items-store";
 import { githubInbox } from "../src/worker/github-inbox";
@@ -169,16 +170,30 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         expect(
           (yield* store.read(organizationId, target.workItemId))?.projection
         ).toEqual(updated);
-        yield* reconcile.markDeleted(baseline, "another-branch");
+        yield* reconcile.publish(
+          baseline,
+          { ...saved, branchesDeleted: true },
+          new Date(newerAt.getTime() + 1)
+        );
         expect(
           (yield* store.read(organizationId, target.workItemId))?.projection
         ).toEqual(updated);
-        yield* reconcile.markDeleted(baseline, "dev");
+        const observed = yield* store.read(organizationId, target.workItemId);
+        if (!observed) {
+          return yield* Effect.dieMessage("Missing updated development link");
+        }
+        yield* reconcile.publish(
+          observed,
+          { ...updated, branchesDeleted: true },
+          new Date(newerAt.getTime() + 2)
+        );
         expect(
           (yield* store.read(organizationId, target.workItemId))?.projection
         ).toEqual({ ...updated, branchesDeleted: true });
         expect(
-          yield* store.link(target, link, 1, baseline.observedAt)
+          yield* store.link(target, link, 1, {
+            observedAt: baseline.observedAt,
+          })
         ).toBeNull();
         expect(yield* store.link(target, link, null)).toBeNull();
         expect(
@@ -190,7 +205,74 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         expect(yield* store.unlink(organizationId, target.workItemId, 1)).toBe(
           false
         );
+        const suggestions = workDevelopmentSuggestionStore(db);
+        const scope = {
+          organizationId,
+          workItemId: target.workItemId,
+          generation: 2,
+        };
+        const proposal = {
+          ...scope,
+          pullId: "91",
+          repositoryId: "77",
+          suggestedByUserId: userId,
+          artifact: {
+            repository: "acme/app",
+            pull: {
+              id: "91",
+              number: 9,
+              url: "https://github.com/acme/app/pull/9",
+              base: "main",
+              head: "dev",
+              headRepositoryId: "77",
+              headSha: "head",
+              state: "open" as const,
+              mergeSha: null,
+              mergedAt: null,
+            },
+          },
+        };
+        const suggested = yield* suggestions.save(proposal);
+        if (!suggested) {
+          return yield* Effect.dieMessage("Missing development suggestion");
+        }
+        yield* suggestions.reject(scope, other.userId, suggested.id);
+        expect((yield* suggestions.list(scope))[0]?.rejected).toBe(false);
+        yield* suggestions.reject(scope, userId, suggested.id);
+        expect((yield* suggestions.list(scope))[0]?.rejected).toBe(true);
+        expect(yield* suggestions.save(proposal)).toBeUndefined();
+        expect(
+          yield* store.link(target, link, null, {
+            revision: 2,
+            suggestionId: suggested.id,
+          })
+        ).toBeNull();
         expect((yield* store.link(target, link, null))?.version).toBe(3);
+        yield* reconcile.publish(
+          observed,
+          { ...updated, branchesDeleted: true },
+          new Date(newerAt.getTime() + 3)
+        );
+        const [withChip] = yield* workItemsStore(db).attach(
+          { organizationId, sourceListId: "F2", sourceWorkspaceId: "T1" },
+          [row]
+        );
+        expect(withChip?.work?.development).toEqual({
+          kind: "branch",
+          label: "dev",
+          state: "linked",
+        });
+        yield* Effect.promise(() =>
+          db
+            .update(githubInstallation)
+            .set({ repositoryIds: [] })
+            .where(eq(githubInstallation.id, target.installationId))
+        );
+        const [revoked] = yield* workItemsStore(db).attach(
+          { organizationId, sourceListId: "F2", sourceWorkspaceId: "T1" },
+          [row]
+        );
+        expect(revoked?.work?.development).toBeUndefined();
       })
   );
 

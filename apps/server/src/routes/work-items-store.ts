@@ -1,8 +1,13 @@
 import type { Database } from "@avazal/db/client";
-import { workItem } from "@avazal/db/schema";
+import {
+  githubInstallation,
+  workDevelopment,
+  workItem,
+} from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { Task } from "@avazal/schema/tasks/tasks";
-import { WorkItemId } from "@avazal/schema/tasks/work";
+import { type DevelopmentChip, WorkItemId } from "@avazal/schema/tasks/work";
+import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 
@@ -25,6 +30,55 @@ const mergeRule = (row: typeof workItem.$inferSelect) => ({
   enabled: row.mergeEnabled,
   revision: row.mergeRevision,
 });
+
+const chipOf = (projection: WorkDevelopment): DevelopmentChip => {
+  const pull =
+    projection.pulls.find(({ id }) => id === projection.selectedPullId) ??
+    (projection.kind === "pull" ? projection.pulls[0] : undefined);
+  return {
+    kind: pull ? "pull" : "branch",
+    label: pull ? `#${pull.number}` : projection.branch,
+    state:
+      projection.branchesDeleted || projection.attention
+        ? "paused"
+        : (pull?.state ?? "linked"),
+  };
+};
+
+const listChips = (
+  db: typeof Database.Service,
+  organizationId: string,
+  ids: WorkItemId[]
+) =>
+  query("developmentChips")(async () => {
+    const rows = await db
+      .select({
+        id: workDevelopment.workItemId,
+        projection: workDevelopment.projection,
+      })
+      .from(workDevelopment)
+      .innerJoin(
+        githubInstallation,
+        and(
+          eq(githubInstallation.id, workDevelopment.installationId),
+          eq(githubInstallation.organizationId, workDevelopment.organizationId),
+          sql`${githubInstallation.repositoryIds} ? ${workDevelopment.repositoryId}`
+        )
+      )
+      .where(
+        and(
+          eq(workDevelopment.organizationId, organizationId),
+          inArray(workDevelopment.workItemId, ids)
+        )
+      );
+    return new Map(
+      rows.flatMap(({ id, projection }) =>
+        projection && projection.attention !== "grant"
+          ? [[id, chipOf(projection)] as const]
+          : []
+      )
+    );
+  });
 
 export const workItemsStore = (db: typeof Database.Service) => ({
   attach: (source: Source, tasks: readonly Task[]) => {
@@ -57,22 +111,34 @@ export const workItemsStore = (db: typeof Database.Service) => ({
         return rows;
       })
     ).pipe(
-      Effect.map((rows) => {
-        const byRow = new Map(rows.map((row) => [row.sourceRowId, row]));
-        return tasks.map((task) => {
-          const row = byRow.get(task.id);
-          return row === undefined
-            ? task
-            : {
+      Effect.flatMap((rows) =>
+        Effect.map(
+          listChips(
+            db,
+            source.organizationId,
+            rows.map(({ id }) => WorkItemId.make(id))
+          ),
+          (chips) => {
+            const byRow = new Map(rows.map((row) => [row.sourceRowId, row]));
+            return tasks.map((task) => {
+              const row = byRow.get(task.id);
+              if (row === undefined) {
+                return task;
+              }
+              const id = WorkItemId.make(row.id);
+              return {
                 ...task,
                 work: {
-                  id: WorkItemId.make(row.id),
+                  id,
                   key: `WORK-${row.keyNumber}`,
                   mergeRule: mergeRule(row),
+                  development: chips.get(id),
                 },
               };
-        });
-      })
+            });
+          }
+        )
+      )
     );
   },
   find: (organizationId: string, id: WorkItemId) =>

@@ -2,6 +2,7 @@ import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces"
 import { Database } from "@avazal/db/client";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import type { ConversationId } from "@avazal/schema/chat/ids";
+import { previewText } from "@avazal/schema/chat/messages/rich-text";
 import { CurrentMember } from "@avazal/schema/principal";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
@@ -11,6 +12,7 @@ import { githubApiOrigin, githubAppConfig } from "./github-app";
 import { githubDevelopmentIdentity } from "./github-development-identity";
 import { resolveGithubDevelopment } from "./github-development-provider";
 import { workDevelopmentStore } from "./work-development-store";
+import { makeWorkDevelopmentSuggestions } from "./work-development-suggestions";
 import { readWorkItemSource } from "./work-item-source";
 import { workItemsStore } from "./work-items-store";
 
@@ -22,6 +24,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
       const db = yield* Database;
       const work = workItemsStore(db);
       const developments = workDevelopmentStore(db);
+      const suggestions = yield* makeWorkDevelopmentSuggestions(db);
       const surfaces = yield* ChatSurfaces;
       const app = yield* githubAppConfig;
       const origin = yield* githubApiOrigin;
@@ -29,23 +32,22 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
       const authorized = (id: WorkItemId, conversationId: ConversationId) =>
         Effect.gen(function* () {
           const member = yield* CurrentMember;
-          yield* readWorkItemSource(
+          const source = yield* readWorkItemSource(
             work,
             surfaces,
             member,
             id,
             conversationId
           ).pipe(answered("WorkDevelopment.authorize"));
-          return member;
+          return { member, ...source };
         });
 
       return handlers
         .handle("read", ({ path, urlParams }) =>
           Effect.gen(function* () {
-            const { organizationId } = yield* authorized(
-              path.id,
-              urlParams.conversationId
-            );
+            const {
+              member: { organizationId },
+            } = yield* authorized(path.id, urlParams.conversationId);
             const row = yield* developments.read(organizationId, path.id);
             if (!row?.projection || row.projection.attention === "grant") {
               return null;
@@ -62,10 +64,9 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
         )
         .handle("link", ({ path, payload }) =>
           Effect.gen(function* () {
-            const { organizationId, userId } = yield* authorized(
-              path.id,
-              payload.conversationId
-            );
+            const {
+              member: { organizationId, userId },
+            } = yield* authorized(path.id, payload.conversationId);
             const identity = githubDevelopmentIdentity(payload.url);
             if (!identity) {
               return yield* new HttpApiError.BadRequest();
@@ -100,10 +101,9 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
         )
         .handle("choose", ({ path, payload }) =>
           Effect.gen(function* () {
-            const { organizationId, userId } = yield* authorized(
-              path.id,
-              payload.conversationId
-            );
+            const {
+              member: { organizationId, userId },
+            } = yield* authorized(path.id, payload.conversationId);
             const row = yield* developments.read(organizationId, path.id);
             const projection = row?.projection;
             const selected = projection?.pulls.find(
@@ -163,17 +163,16 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
                 ),
               },
               payload.expectedVersion,
-              row.observedAt
+              { observedAt: row.observedAt }
             );
             return result ?? (yield* new HttpApiError.Conflict());
           }).pipe(Effect.withSpan("WorkDevelopment.choose"))
         )
         .handle("unlink", ({ path, urlParams }) =>
           Effect.gen(function* () {
-            const { organizationId } = yield* authorized(
-              path.id,
-              urlParams.conversationId
-            );
+            const {
+              member: { organizationId },
+            } = yield* authorized(path.id, urlParams.conversationId);
             if (
               !(yield* developments.unlink(
                 organizationId,
@@ -184,6 +183,47 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               return yield* new HttpApiError.Conflict();
             }
           }).pipe(Effect.withSpan("WorkDevelopment.unlink"))
+        )
+        .handle("suggest", ({ path, payload }) =>
+          Effect.gen(function* () {
+            const { member, row, source, task } = yield* authorized(
+              path.id,
+              payload.conversationId
+            );
+            const titleField = source.fields.find(
+              ({ role }) => role === "title"
+            );
+            const title = titleField && task.values[titleField.id];
+            return yield* suggestions.suggest(
+              {
+                member,
+                conversationId: payload.conversationId,
+                workItemId: path.id,
+              },
+              {
+                key: `WORK-${row.keyNumber}`,
+                title:
+                  title?._tag === "Text" ? (previewText(title.rich) ?? "") : "",
+              }
+            );
+          })
+        )
+        .handle("decideSuggestion", ({ path, payload }) =>
+          Effect.gen(function* () {
+            const { member } = yield* authorized(
+              path.id,
+              payload.conversationId
+            );
+            return yield* suggestions.decide(
+              {
+                member,
+                conversationId: payload.conversationId,
+                workItemId: path.id,
+              },
+              payload.id,
+              payload.accept
+            );
+          })
         );
     })
 );

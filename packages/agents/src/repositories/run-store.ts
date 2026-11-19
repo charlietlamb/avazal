@@ -18,6 +18,7 @@ import {
   gt,
   inArray,
   isNull,
+  like,
   lt,
   notInArray,
   or,
@@ -86,6 +87,10 @@ export interface RunStoreShape {
     externalId: string
   ) => Effect.Effect<readonly RunRow[]>;
   readonly list: (member: Member) => Effect.Effect<readonly RunView[]>;
+  readonly recentPullRequests: (
+    member: Member,
+    runId: AgentRunId
+  ) => Effect.Effect<readonly string[]>;
   readonly release: (
     runId: string,
     owner: string,
@@ -345,6 +350,42 @@ export const RunStoreLive = Layer.effect(
 
     return RunStore.of({
       create,
+      recentPullRequests: (member, runId) =>
+        Effect.promise(() =>
+          db
+            .select({ event: agentRunEvent })
+            .from(agentRunEvent)
+            .innerJoin(
+              agentRun,
+              and(
+                eq(agentRun.id, agentRunEvent.runId),
+                eq(agentRun.organizationId, agentRunEvent.organizationId)
+              )
+            )
+            .where(
+              and(
+                eq(agentRun.id, runId),
+                eq(agentRun.organizationId, member.organizationId),
+                eq(agentRun.requesterUserId, member.userId),
+                like(agentRunEvent.key, "pr:%")
+              )
+            )
+            .orderBy(desc(agentRunEvent.seq))
+            .limit(5)
+        ).pipe(
+          Effect.flatMap((rows) =>
+            sealed.open(
+              SealedRunEvents,
+              rows.map(({ event }) => event)
+            )
+          ),
+          Effect.map((rows) =>
+            rows.flatMap(({ event }) =>
+              event._tag === "PullRequest" ? [event.url] : []
+            )
+          ),
+          Effect.withSpan("RunStore.recentPullRequests")
+        ),
       list: (member) =>
         rows(
           and(

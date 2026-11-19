@@ -1,5 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
+import { Jev, suggestDevelopmentCandidate } from "@avazal/ai/services/jev/jev";
+import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
 import { Effect, Redacted } from "effect";
 import { githubDevelopmentIdentity } from "../src/routes/github-development-identity";
 import { resolveGithubDevelopment } from "../src/routes/github-development-provider";
@@ -47,8 +49,22 @@ test("reconciliation retains the exact selected PR and pauses a changed target o
     ...old,
     attention: "target",
   });
-  const deleted = { ...old, branchesDeleted: true };
+  const deleted = {
+    ...old,
+    branchesDeleted: true,
+    branchAbsenceVerified: true,
+  };
   expect(reconcileGithubProjection(deleted, next, merged)).toEqual(deleted);
+  const unverified = {
+    ...old,
+    branchesDeleted: true,
+    attention: "grant" as const,
+  };
+  expect(reconcileGithubProjection(unverified, next, merged)).toEqual({
+    ...next,
+    pulls: [merged, later],
+    selectedPullId: selected.id,
+  });
 });
 
 test("GitHub development URLs preserve full branches and reject noncanonical identities", () => {
@@ -88,6 +104,10 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
     key: Redacted.make(privateKey.export({ type: "pkcs8", format: "pem" })),
   };
   const repo = { id: 22, owner: { login: "Acme" }, name: "app" };
+  let branchExists = true;
+  let refsAllowed = true;
+  let secondPull = false;
+  const branchRef = { ref: "refs/heads/dev/ABC-2", object: { sha: "head" } };
   const pull = (id: number, headRepo = repo, ref = "dev/ABC-2") => ({
     id,
     number: id,
@@ -104,19 +124,29 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
         expect(init?.method).toBe("POST");
         return Promise.resolve(Response.json({ token: "fixture" }));
       case "/repos/acme/app":
+      case "/repositories/22":
         return Promise.resolve(Response.json(repo));
       case "/repos/Acme/app/git/ref/heads/dev/ABC-2":
+        if (!branchExists) {
+          return Promise.resolve(new Response(null, { status: 404 }));
+        }
+        return Promise.resolve(Response.json(branchRef));
+      case "/repos/Acme/app/git/matching-refs/heads/dev/ABC-2":
+        if (!refsAllowed) {
+          return Promise.resolve(new Response(null, { status: 404 }));
+        }
         return Promise.resolve(
-          Response.json({
-            ref: "refs/heads/dev/ABC-2",
-            object: { sha: "head" },
-          })
+          Response.json([
+            { ...branchRef, ref: "refs/heads/dev/ABC-20" },
+            ...(branchExists ? [branchRef] : []),
+          ])
         );
       case "/repos/Acme/app/pulls":
         expect(url.searchParams.get("head")).toBe("Acme:dev/ABC-2");
         return Promise.resolve(
           Response.json([
             pull(7),
+            ...(secondPull ? [pull(10)] : []),
             pull(8, { ...repo, id: 23 }),
             pull(9, repo, "ABC-2"),
           ])
@@ -129,19 +159,83 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
     Object.assign(respond, { preconnect: () => undefined })
   );
   try {
-    const resolve = (repositoryIds: readonly string[]) =>
+    const resolve = (repositoryIds: readonly string[], reconcile = false) =>
       resolveGithubDevelopment(
         config,
         "https://api.github.com",
         [{ id: "42", repositoryIds }],
-        { kind: "branch", owner: "acme", repo: "app", branch: "dev/ABC-2" }
+        { kind: "branch", owner: "acme", repo: "app", branch: "dev/ABC-2" },
+        reconcile ? "22" : undefined,
+        reconcile
       );
     const verified = await Effect.runPromise(resolve(["22"]));
     expect(verified.projection.pulls.map(({ id }) => id)).toEqual(["7"]);
     expect(verified.projection.selectedPullId).toBe("7");
+    secondPull = true;
+    expect(
+      (await Effect.runPromise(resolve(["22"], true))).projection.selectedPullId
+    ).toBeNull();
+    branchExists = false;
+    expect(
+      (await Effect.runPromise(resolve(["22"], true))).projection
+        .branchesDeleted
+    ).toBe(true);
+    expect((await Effect.runPromise(Effect.flip(resolve(["22"]))))._tag).toBe(
+      "Forbidden"
+    );
+    branchExists = true;
+    expect(
+      (await Effect.runPromise(resolve(["22"], true))).projection
+        .branchesDeleted
+    ).toBe(false);
+    refsAllowed = false;
+    expect(
+      (await Effect.runPromise(Effect.flip(resolve(["22"], true))))._tag
+    ).toBe("Forbidden");
+    refsAllowed = true;
     const denied = await Effect.runPromise(Effect.flip(resolve(["23"])));
     expect(denied._tag).toBe("Forbidden");
   } finally {
     fetch.mockRestore();
   }
+});
+
+test("Jev can suggest only one of the bounded verified candidates", async () => {
+  const candidate = {
+    runTitle: "Ship the feature",
+    repository: "acme/app",
+    branch: "dev",
+  };
+  const candidates = Array.from({ length: 5 }, (_, index) => ({
+    ...candidate,
+    id: String(index),
+  }));
+  const run = (answers: Readonly<Record<string, number>>) => {
+    const memory = makeJevMemory((request) => {
+      expect(Object.keys(request.questions)).toEqual([
+        "candidate_1",
+        "candidate_2",
+        "candidate_3",
+        "candidate_4",
+      ]);
+      return answers;
+    });
+    return Effect.runPromise(
+      Effect.flatMap(Jev, (jev) =>
+        suggestDevelopmentCandidate(
+          jev,
+          { key: "WORK-1", title: "Ship the feature" },
+          candidates
+        )
+      ).pipe(Effect.provide(memory.layer))
+    );
+  };
+  const scores = {
+    candidate_1: 0.99,
+    candidate_2: 0.02,
+    candidate_3: 0.03,
+    candidate_4: 0.04,
+  };
+  expect(await run({ ...scores, candidate_5: 0.99 })).toBe("0");
+  expect(await run({ ...scores, candidate_2: 0.91 })).toBeNull();
 });

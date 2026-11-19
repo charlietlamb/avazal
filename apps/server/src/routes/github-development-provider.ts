@@ -31,6 +31,7 @@ const GithubRef = Schema.Struct({
   ref: Schema.String,
   object: Schema.Struct({ sha: Schema.NonEmptyString }),
 });
+const GithubRefs = Schema.Array(GithubRef);
 const pullPage = Schema.Array(GithubPull);
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
@@ -104,23 +105,31 @@ const exactOpenHeads = (
     return yield* new HttpApiError.ServiceUnavailable();
   });
 
-const observeBranch = (read: RepositoryRead, branch: string) =>
+const observeBranch = (
+  read: RepositoryRead,
+  branch: string,
+  allowAbsent: boolean
+) =>
   Effect.gen(function* () {
     const suffix = branch.split("/").map(encodeURIComponent).join("/");
-    const providerRef = yield* read.get(
-      `${read.path}/git/ref/heads/${suffix}`,
-      GithubRef
-    );
-    if (providerRef.ref !== `refs/heads/${branch}`) {
+    const ref = `refs/heads/${branch}`;
+    const providerRef = allowAbsent
+      ? (yield* read.get(
+          `${read.path}/git/matching-refs/heads/${suffix}`,
+          GithubRefs
+        )).find((match) => match.ref === ref)
+      : yield* read.get(`${read.path}/git/ref/heads/${suffix}`, GithubRef);
+    if (providerRef && providerRef.ref !== ref) {
       return yield* new HttpApiError.Forbidden();
     }
-    const pulls = yield* exactOpenHeads(read, branch);
+    const pulls = providerRef ? yield* exactOpenHeads(read, branch) : [];
     return {
       kind: "branch" as const,
       repository: read.canonical,
       url: `https://github.com/${read.canonical}/tree/${suffix}`,
       branch,
-      branchesDeleted: false,
+      branchesDeleted: providerRef === undefined,
+      ...(providerRef ? {} : { branchAbsenceVerified: true }),
       pulls,
       selectedPullId: pulls.length === 1 ? (pulls[0]?.id ?? null) : null,
     };
@@ -131,7 +140,8 @@ const observe = (
   origin: string,
   grant: Grant,
   identity: DevelopmentIdentity,
-  expectedRepositoryId?: string
+  expectedRepositoryId?: string,
+  allowAbsentBranch = false
 ) =>
   Effect.gen(function* () {
     const token = yield* githubInstallationToken(app, grant.id, origin);
@@ -160,7 +170,7 @@ const observe = (
     };
     const projection = yield* identity.kind === "pull"
       ? observePull(repository, identity.number)
-      : observeBranch(repository, identity.branch);
+      : observeBranch(repository, identity.branch, allowAbsentBranch);
     return { repositoryId, projection };
   });
 
@@ -169,13 +179,21 @@ export const resolveGithubDevelopment = (
   origin: string,
   grants: readonly Grant[],
   identity: DevelopmentIdentity,
-  expectedRepositoryId?: string
+  expectedRepositoryId?: string,
+  allowAbsentBranch = false
 ) =>
   Effect.gen(function* () {
     let unavailable = false;
     for (const grant of grants) {
       const result = yield* Effect.either(
-        observe(app, origin, grant, identity, expectedRepositoryId)
+        observe(
+          app,
+          origin,
+          grant,
+          identity,
+          expectedRepositoryId,
+          allowAbsentBranch
+        )
       );
       if (result._tag === "Right") {
         return { ...result.right, installationId: grant.id };

@@ -8,8 +8,10 @@ export const reconcileGithubProjection = (
   current: Omit<WorkDevelopment, "version">,
   selected: WorkPull | undefined
 ): WorkDevelopment => {
-  if (previous.branchesDeleted) {
-    return previous;
+  if (previous.branchesDeleted && previous.branchAbsenceVerified) {
+    return previous.attention === "grant"
+      ? { ...previous, attention: undefined }
+      : previous;
   }
   if (!previous.selectedPullId) {
     const selectedPullId = current.selectedPullId;
@@ -25,7 +27,11 @@ export const reconcileGithubProjection = (
     selected.head !== baseline.head ||
     selected.headRepositoryId !== baseline.headRepositoryId
   ) {
-    return { ...previous, attention: "target" };
+    return {
+      ...previous,
+      branchesDeleted: current.branchesDeleted,
+      attention: "target",
+    };
   }
   const pulls = current.pulls.filter(({ id }) => id !== selected.id);
   return {

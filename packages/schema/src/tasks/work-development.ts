@@ -25,12 +25,20 @@ export const WorkDevelopment = Schema.Struct({
   repository: Schema.String,
   branch: Schema.String,
   branchesDeleted: Schema.Boolean,
+  branchAbsenceVerified: Schema.optional(Schema.Boolean),
   attention: Schema.optional(Schema.Literal("grant", "identity", "target")),
   pulls: Schema.Array(WorkPull),
   selectedPullId: Schema.NullOr(Schema.String),
   version: Schema.NonNegativeInt,
 });
 export type WorkDevelopment = typeof WorkDevelopment.Type;
+
+export const WorkDevelopmentSuggestion = Schema.Struct({
+  id: Schema.UUID,
+  pull: WorkPull,
+  repository: Schema.String,
+});
+export type WorkDevelopmentSuggestion = typeof WorkDevelopmentSuggestion.Type;
 
 const path = Schema.Struct({ id: WorkItemId });
 const scope = Schema.Struct({ conversationId: ConversationId });
@@ -79,6 +87,27 @@ export class WorkDevelopmentApi extends HttpApiGroup.make("workDevelopment")
           ),
         })
       )
+  )
+  .add(
+    HttpApiEndpoint.post("suggest", "/v1/work/items/:id/development/suggestion")
+      .setPath(path)
+      .setPayload(scope)
+      .addSuccess(Schema.NullOr(WorkDevelopmentSuggestion))
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "decideSuggestion",
+      "/v1/work/items/:id/development/suggestion"
+    )
+      .setPath(path)
+      .setPayload(
+        Schema.Struct({
+          ...scope.fields,
+          id: Schema.UUID,
+          accept: Schema.Boolean,
+        })
+      )
+      .addSuccess(Schema.NullOr(WorkDevelopment))
   )
   .addError(HttpApiError.NotFound)
   .addError(HttpApiError.BadRequest)

@@ -69,13 +69,12 @@ export const githubApiOrigin = Config.string("GITHUB_API_ORIGIN").pipe(
   })
 );
 
-const readGithubResponse = <A, I, M>(
+export const githubRequest = <A, I>(
   path: string,
   token: string,
   schema: Schema.Schema<A, I>,
   origin: string,
-  method: "GET" | "POST",
-  missing: (() => M) | undefined
+  method: "GET" | "POST" = "GET"
 ) =>
   Effect.gen(function* () {
     const { response, body } = yield* Effect.tryPromise({
@@ -101,9 +100,6 @@ const readGithubResponse = <A, I, M>(
       const limited =
         response.headers.has("retry-after") ||
         response.headers.get("x-ratelimit-remaining") === "0";
-      if (!limited && response.status === 404 && missing) {
-        return missing();
-      }
       if (!limited && [401, 403, 404].includes(response.status)) {
         return yield* new HttpApiError.Forbidden();
       }
@@ -119,29 +115,6 @@ const readGithubResponse = <A, I, M>(
       onTimeout: () => new HttpApiError.ServiceUnavailable(),
     })
   );
-
-export const githubRequest = <A, I>(
-  path: string,
-  token: string,
-  schema: Schema.Schema<A, I>,
-  origin: string,
-  method: "GET" | "POST" = "GET"
-) =>
-  readGithubResponse<A, I, never>(
-    path,
-    token,
-    schema,
-    origin,
-    method,
-    undefined
-  );
-
-export const githubRequestOptional = <A, I>(
-  path: string,
-  token: string,
-  schema: Schema.Schema<A, I>,
-  origin: string
-) => readGithubResponse(path, token, schema, origin, "GET", () => null);
 
 const REPOSITORIES_PER_PAGE = 100;
 

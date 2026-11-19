@@ -1,8 +1,8 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { TaskComments } from "@/components/tasks/comments/task-comments";
+import { TaskDevelopment } from "@/components/tasks/pane/task-development";
 import { TaskDocuments } from "@/components/tasks/pane/task-documents";
-import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
 import { TaskPaneFields } from "@/components/tasks/pane/task-pane-fields";
 import { TaskPaneHeader } from "@/components/tasks/pane/task-pane-header";
 import { TaskPaneTitle } from "@/components/tasks/pane/task-pane-title";
@@ -44,7 +44,7 @@ export function TaskPane({
           <TaskPaneTitle field={title} task={task} />
         )}
         <TaskPaneFields task={task} />
-        {task.work && <TaskMergeRule key={task.id} work={task.work} />}
+        {task.work && <TaskDevelopment key={task.id} work={task.work} />}
         {task.work && <TaskDocuments id={task.work.id} key={task.work.id} />}
         <TaskComments task={task} />
       </SidePane.Body>

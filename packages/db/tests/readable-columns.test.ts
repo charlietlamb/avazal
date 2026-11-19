@@ -46,6 +46,12 @@ const READABLE: Readonly<Record<string, string>> = {
   "work_development.repository_id": ID,
   "work_development.conversation_id": ID,
   "work_development.linked_by_user_id": ID,
+  "work_development_suggestion.organization_id": ID,
+  "work_development_suggestion.repository_id": ID,
+  "work_development_suggestion.pull_id": ID,
+  "work_development_suggestion.suggested_by_user_id": ID,
+  "work_development_suggestion.artifact":
+    "verified GitHub artifact metadata; no todo or run content",
   "work_development.projection":
     "Verified GitHub identities and lifecycle without PR prose",
   "agent_identities.id": ID,

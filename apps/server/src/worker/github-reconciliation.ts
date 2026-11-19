@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
-import { Clock, Effect, Option, Schema } from "effect";
+import { Clock, Effect, Option } from "effect";
 import { githubApiOrigin, githubAppConfig } from "../routes/github-app";
 import {
   type DevelopmentIdentity,
@@ -14,11 +14,6 @@ import { githubReconciliationStore } from "./github-reconciliation-store";
 const POLL_MS = 5 * 60_000;
 const observeTime = Clock.currentTimeMillis.pipe(
   Effect.map((now) => new Date(now))
-);
-const decodeDeletion = Schema.decodeUnknownOption(
-  Schema.Struct({
-    deletedBranch: Schema.String,
-  })
 );
 const repoEvents = new Set([
   "pull_request",
@@ -63,7 +58,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const app = yield* githubAppConfig;
   const origin = yield* githubApiOrigin;
 
-  const refresh = ({ row, grant }: Target, deletedBranch?: string) =>
+  const refresh = ({ row, grant }: Target) =>
     Effect.gen(function* () {
       const previous = row.projection;
       if (Option.isNone(app) || !previous) {
@@ -72,10 +67,6 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       const startedAt = yield* observeTime;
       const publish = (projection: typeof previous) =>
         store.publish(row, projection, startedAt);
-      if (previous.kind === "branch" && deletedBranch === previous.branch) {
-        yield* store.markDeleted(row, deletedBranch);
-        return;
-      }
       const identity = githubDevelopmentIdentity(previous.url);
       if (!identity) {
         yield* publish({ ...previous, attention: "identity" });
@@ -87,7 +78,8 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           origin,
           [grant],
           requested,
-          row.repositoryId
+          row.repositoryId,
+          true
         );
       const current = yield* resolve(identity).pipe(
         Effect.catchTag("Forbidden", () =>
@@ -105,6 +97,15 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       if (!current) {
         return;
       }
+      if (current.projection.branchesDeleted) {
+        yield* publish({
+          ...previous,
+          branchesDeleted: true,
+          branchAbsenceVerified: true,
+          attention: undefined,
+        });
+        return;
+      }
       const selected =
         identity.kind === "branch"
           ? yield* refreshSelected(previous, resolve)
@@ -114,11 +115,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       );
     }).pipe(Effect.withSpan("GithubReconciliation.refresh"));
 
-  const refreshScope = (
-    installationId: string,
-    repositoryId: string | null,
-    branch: string | undefined
-  ) =>
+  const refreshScope = (installationId: string, repositoryId: string | null) =>
     Effect.gen(function* () {
       let after: WorkItemId | null = null;
       for (;;) {
@@ -131,7 +128,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         if (!last) {
           break;
         }
-        yield* Effect.forEach(targets, (target) => refresh(target, branch), {
+        yield* Effect.forEach(targets, refresh, {
           concurrency: 4,
           discard: true,
         });
@@ -154,11 +151,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         (installationEvents.has(event) ||
           (repositoryId && repoEvents.has(event)))
       ) {
-        const deletion = decodeDeletion(delivery.facts);
-        const branch = Option.isSome(deletion)
-          ? deletion.value.deletedBranch
-          : undefined;
-        yield* refreshScope(installationId, repositoryId, branch);
+        yield* refreshScope(installationId, repositoryId);
       }
       yield* inbox.settle(id, delivery.fence, yield* observeTime);
     }).pipe(

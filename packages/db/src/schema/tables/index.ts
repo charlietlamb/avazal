@@ -32,5 +32,6 @@ export * from "../mail/sync-states";
 export * from "../mail/threads";
 export * from "../scheduling/preferences";
 export * from "../work-development";
+export * from "../work-development-suggestions";
 export * from "../work-documents";
 export * from "../work-items";

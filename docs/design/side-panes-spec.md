@@ -63,10 +63,12 @@ The compact row chip reports linked development without changing the checkbox la
 | Data | Read | Write |
 |---|---|---|
 | Verified development link | `GET /v1/work/items/:id/development` | `PUT /v1/work/items/:id/development`, `DELETE /v1/work/items/:id/development` |
+| Compact development chip | Authorized list response, alongside the work ID | Opens the todo pane |
 | Selected pull request | Development projection | `PUT /v1/work/items/:id/development/pull` |
+| Jev suggestion | Verified open PR from a relevant run; explicit request | `POST /v1/work/items/:id/development/suggestion`, `PUT /v1/work/items/:id/development/suggestion` to confirm or dismiss |
 | Signed GitHub delivery | — | `POST /webhooks/github/events`; refreshes the scoped development projection |
 
-Parked: the development chip and pane controls, readiness details, and merge-triggered completion.
+Parked: readiness details and merge-triggered completion.
 
 ### Todo pane · Linked documents (00E.2–00E.4)
 

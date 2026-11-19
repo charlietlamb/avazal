@@ -36,6 +36,8 @@ type ListCells = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
 const ROW = '[data-design="todo-row"]';
 const TITLES = `${ROW} [data-design="todo-title"] button[data-cell]`;
+const DEVELOPMENT_API =
+  /\/v1\/work\/items\/[^/]+\/development(?:\/pull|\?.*)?$/u;
 const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
 const COMPLETED_1 = /Completed\s*1/;
@@ -203,6 +205,72 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   );
 });
 
+test("a document backlink uses another authorized channel for the same Slack list", async ({
+  page,
+}) => {
+  await slackControl("/join", { channel: SLACK.random, user: SLACK.alice });
+  await slackControl("/share", {
+    channel: SLACK.general,
+    user: SLACK.bob,
+    fileId: list.id,
+  });
+  await slackControl("/share", {
+    channel: SLACK.random,
+    user: SLACK.bob,
+    fileId: list.id,
+  });
+  let originalId = "";
+  await expect(async () => {
+    const response = await page.request.get(
+      `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
+    );
+    expect(response.ok()).toBe(true);
+    const sidebar: SidebarPage = await response.json();
+    originalId =
+      sidebar.rows.find(
+        (entry) => entry.conversation.externalId === SLACK.random
+      )?.conversation.id ?? "";
+    expect(originalId).not.toBe("");
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  const sourceUrl = `/v1/chat/conversations/${originalId}/lists/${list.id}`;
+  const source = await page.request.get(sourceUrl);
+  expect(source.ok()).toBe(true);
+  const data: {
+    readonly tasks: readonly { readonly work: { readonly id: string } }[];
+  } = await source.json();
+  const task = data.tasks[0];
+  expect(task).toBeDefined();
+  if (!task) {
+    return;
+  }
+  const created = await page.request.post("/v1/documents", {
+    data: { kind: "file", name: "Shared list notes", parentId: null },
+  });
+  expect(created.ok()).toBe(true);
+  const document: { readonly id: string } = await created.json();
+  const linked = await page.request.post(
+    `/v1/work/items/${task.work.id}/documents`,
+    {
+      data: { conversationId: originalId, documentId: document.id },
+    }
+  );
+  expect(linked.ok()).toBe(true);
+  const left = await page.request.post(
+    `/v1/chat/conversations/${originalId}/leave`
+  );
+  expect(left.ok()).toBe(true);
+  await expect(async () => {
+    expect((await page.request.get(sourceUrl)).ok()).toBe(false);
+    const backlinks = await page.request.get(
+      `/v1/documents/${document.id}/work-items`
+    );
+    expect(backlinks.ok()).toBe(true);
+    expect(await backlinks.json()).toMatchObject([
+      { id: task.work.id, conversationId: generalId, listId: list.id },
+    ]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+});
+
 test("the merge preference survives reloading a Slack todo without changing its completion", async ({
   page,
 }) => {
@@ -225,6 +293,115 @@ test("the merge preference survives reloading a Slack todo without changing its 
   await rule.click();
   await expect(rule).toHaveAttribute("aria-busy", "false");
   await expect(rule).not.toBeChecked();
+});
+
+test("links verified development, explicitly chooses a PR, and shows the compact chip", async ({
+  page,
+}) => {
+  const url = "https://github.com/acme/app/tree/dev";
+  const pull = (number: number) => ({
+    id: String(number),
+    number,
+    url: `https://github.com/acme/app/pull/${number}`,
+    base: "main",
+    head: "dev",
+    headRepositoryId: "77",
+    headSha: "head",
+    state: "open",
+    mergedAt: null,
+    mergeSha: null,
+  });
+  interface Development {
+    branch: string;
+    branchesDeleted: boolean;
+    kind: string;
+    pulls: ReturnType<typeof pull>[];
+    repository: string;
+    selectedPullId: string | null;
+    url: string;
+    version: number;
+  }
+  let projection: Development | null = null;
+  await page.route("**/v1/work/connections/github", (route) =>
+    route.fulfill({ json: { configured: true, installations: 1 } })
+  );
+  await page.route(DEVELOPMENT_API, async (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      const body = request.postDataJSON();
+      if (projection && request.url().endsWith("/pull")) {
+        expect(body).toMatchObject({ expectedVersion: 1, pullId: "8" });
+        projection = {
+          ...projection,
+          version: 2,
+          selectedPullId: body.pullId,
+        };
+      } else {
+        expect(body).toMatchObject({ expectedVersion: null, url });
+        projection = {
+          kind: "branch",
+          url,
+          repository: "acme/app",
+          branch: "dev",
+          branchesDeleted: false,
+          pulls: [pull(7), pull(8)],
+          selectedPullId: null,
+          version: 1,
+        };
+      }
+    }
+    if (request.method() === "DELETE") {
+      projection = null;
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    await route.fulfill({ json: projection });
+  });
+  await page.route(
+    `**/v1/chat/conversations/${generalId}/lists/${list.id}`,
+    async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      if (projection?.selectedPullId) {
+        for (const task of data.tasks) {
+          if (task.id === list.itemIds[1] && task.work) {
+            task.work.development = {
+              kind: "pull",
+              label: `#${projection.selectedPullId}`,
+              state: "open",
+            };
+          }
+        }
+      }
+      await route.fulfill({ response, json: data });
+    }
+  );
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
+  await rule.click();
+  await expect(rule).toHaveAttribute("aria-busy", "false");
+  await pane.getByRole("button", { name: "Link branch or PR" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Link branch or pull request",
+  });
+  await dialog.getByRole("textbox", { name: "GitHub URL" }).fill(url);
+  await dialog.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(pane.getByText("Choose a pull request to watch.")).toBeVisible();
+  await pane.getByRole("button", { name: "Watch #8 into main" }).click();
+  await expect(pane.getByText("When #8 merges into main.")).toBeVisible();
+  await expect(
+    row(page, "Book the parity run").locator('[data-design="todo-development"]')
+  ).toContainText("#8");
+  await pane.getByRole("button", { name: "Unlink" }).click();
+  await expect(pane.getByText("Waiting for a linked branch.")).toBeVisible();
+  await rule.click();
+  await expect(rule).not.toBeChecked();
+  await expect(rule).toHaveAttribute("aria-busy", "false");
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("rows follow Slack position and columns follow each view", async ({

@@ -10,10 +10,18 @@ export const MergeRule = Schema.Struct({
 });
 export type MergeRule = typeof MergeRule.Type;
 
+export const DevelopmentChip = Schema.Struct({
+  kind: Schema.Literal("branch", "pull"),
+  label: Schema.String,
+  state: Schema.Literal("linked", "open", "closed", "merged", "paused"),
+});
+export type DevelopmentChip = typeof DevelopmentChip.Type;
+
 export const WorkItem = Schema.Struct({
   id: WorkItemId,
   key: Schema.String,
   mergeRule: MergeRule,
+  development: Schema.optional(DevelopmentChip),
 });
 export type WorkItem = typeof WorkItem.Type;
 

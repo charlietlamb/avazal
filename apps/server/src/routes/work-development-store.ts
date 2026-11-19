@@ -1,5 +1,9 @@
 import type { Database } from "@avazal/db/client";
-import { githubInstallation, workDevelopment } from "@avazal/db/schema";
+import {
+  githubInstallation,
+  workDevelopment,
+  workDevelopmentSuggestion,
+} from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
@@ -17,16 +21,53 @@ type NewLink = Omit<
   "projection" | "revision"
 >;
 type Projection = Omit<WorkDevelopment, "version">;
+type Transaction = Parameters<
+  Parameters<typeof Database.Service.transaction>[0]
+>[0];
+interface ExpectedLink {
+  readonly observedAt?: Date;
+  readonly revision?: number;
+  readonly suggestionId?: string;
+}
 const visibleVersion = (projection: WorkDevelopment | null | undefined) =>
   projection?.attention === "grant" ? null : (projection?.version ?? null);
 const matchesLink = (
   row: typeof workDevelopment.$inferSelect | undefined,
   version: number | null,
-  observation: Date | undefined
+  expected: ExpectedLink | undefined
 ) =>
   visibleVersion(row?.projection) === version &&
-  (observation === undefined ||
-    row?.observedAt.getTime() === observation.getTime());
+  (expected?.observedAt === undefined ||
+    row?.observedAt.getTime() === expected.observedAt.getTime()) &&
+  (expected?.revision === undefined ||
+    (row?.revision ?? 0) === expected.revision);
+
+const lockSuggestion = async (
+  tx: Transaction,
+  target: NewLink,
+  generation: number,
+  suggestionId: string | undefined
+) => {
+  if (!suggestionId) {
+    return true;
+  }
+  const [suggestion] = await tx
+    .select({ id: workDevelopmentSuggestion.id })
+    .from(workDevelopmentSuggestion)
+    .where(
+      and(
+        eq(workDevelopmentSuggestion.id, suggestionId),
+        eq(workDevelopmentSuggestion.organizationId, target.organizationId),
+        eq(workDevelopmentSuggestion.workItemId, target.workItemId),
+        eq(workDevelopmentSuggestion.generation, generation),
+        eq(workDevelopmentSuggestion.repositoryId, target.repositoryId),
+        eq(workDevelopmentSuggestion.suggestedByUserId, target.linkedByUserId),
+        eq(workDevelopmentSuggestion.rejected, false)
+      )
+    )
+    .for("update");
+  return suggestion !== undefined;
+};
 
 export const workDevelopmentStore = (db: typeof Database.Service) => ({
   listGrants: (organizationId: string) =>
@@ -52,7 +93,7 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
     target: NewLink,
     projection: Projection,
     expectedVersion: number | null,
-    expectedObservation?: Date
+    expected?: ExpectedLink
   ) =>
     query("link")(() =>
       db.transaction(async (tx) => {
@@ -74,7 +115,17 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
           .from(workDevelopment)
           .where(item(target.organizationId, target.workItemId))
           .for("update");
-        if (!matchesLink(previous, expectedVersion, expectedObservation)) {
+        if (!matchesLink(previous, expectedVersion, expected)) {
+          return null;
+        }
+        if (
+          !(await lockSuggestion(
+            tx,
+            target,
+            previous?.revision ?? 0,
+            expected?.suggestionId
+          ))
+        ) {
           return null;
         }
         const version = (previous?.revision ?? 0) + 1;
