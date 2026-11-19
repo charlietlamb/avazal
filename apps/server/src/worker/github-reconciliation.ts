@@ -139,7 +139,8 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           [grant],
           requested,
           row.repositoryId,
-          true
+          true,
+          !previous.selectedPullId || previous.automaticallySelected === true
         );
       const current = yield* resolve(identity).pipe(
         Effect.tapErrorTag("ServiceUnavailable", () =>
@@ -161,7 +162,11 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         previous,
         current?.projection ?? "unavailable",
         selected,
-        deleted?.receivedAt
+        deleted?.receivedAt,
+        {
+          linkedAt: row.linkedAt,
+          branchCreatedAt: current?.branchCreatedAt,
+        }
       );
       const published = yield* publish(projection);
       yield* requireDeletionPublication(published, deleted);

@@ -191,6 +191,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               },
               {
                 ...projection,
+                automaticallySelected: undefined,
                 selectedPullId: pull.id,
                 pulls: projection.pulls.map((candidate) =>
                   candidate.id === pull.id ? pull : candidate

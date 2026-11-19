@@ -35,6 +35,12 @@ const GithubRef = Schema.Struct({
   object: Schema.Struct({ sha: Schema.NonEmptyString }),
 });
 const GithubRefs = Schema.Array(GithubRef);
+const BranchCreations = Schema.Array(
+  Schema.Struct({
+    ref: Schema.String,
+    timestamp: Schema.DateFromString,
+  })
+);
 const pullPage = Schema.Array(GithubPull);
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
@@ -47,6 +53,7 @@ const workPull = (pull: GithubPull, repoUrl: string): WorkPull => ({
   head: pull.head.ref,
   headRepositoryId: pull.head.repo ? String(pull.head.repo.id) : null,
   headSha: pull.head.sha,
+  createdAt: pull.created_at,
   state: pull.merged && pull.merged_at ? "merged" : pull.state,
   mergedAt: pull.merged_at,
   mergeSha: pull.merge_commit_sha,
@@ -111,7 +118,8 @@ const exactOpenHeads = (
 const observeBranch = (
   read: RepositoryRead,
   branch: string,
-  allowAbsent: boolean
+  allowAbsent: boolean,
+  verifyGeneration: boolean
 ) =>
   Effect.gen(function* () {
     const suffix = branch.split("/").map(encodeURIComponent).join("/");
@@ -131,14 +139,24 @@ const observeBranch = (
           (pull) => pull.headSha === branchHeadSha
         )
       : [];
+    const creations = verifyGeneration
+      ? yield* read.get(
+          `${read.path}/activity?activity_type=branch_creation&ref=${encodeURIComponent(ref)}&per_page=1`,
+          BranchCreations
+        )
+      : [];
     return {
-      kind: "branch" as const,
-      repository: read.canonical,
-      url: `https://github.com/${read.canonical}/tree/${suffix}`,
-      branch,
-      branchesDeleted: providerRef === undefined,
-      pulls,
-      selectedPullId: pulls.length === 1 ? (pulls[0]?.id ?? null) : null,
+      branchCreatedAt: creations.find((creation) => creation.ref === ref)
+        ?.timestamp,
+      projection: {
+        kind: "branch" as const,
+        repository: read.canonical,
+        url: `https://github.com/${read.canonical}/tree/${suffix}`,
+        branch,
+        branchesDeleted: providerRef === undefined,
+        pulls,
+        selectedPullId: pulls.length === 1 ? (pulls[0]?.id ?? null) : null,
+      },
     };
   });
 
@@ -148,7 +166,8 @@ const observe = (
   grant: Grant,
   identity: DevelopmentIdentity,
   expectedRepositoryId?: string,
-  allowAbsentBranch = false
+  allowAbsentBranch = false,
+  verifyGeneration = false
 ) =>
   Effect.gen(function* () {
     const token = yield* githubInstallationToken(app, grant.id, origin);
@@ -175,11 +194,20 @@ const observe = (
       repo,
       get,
     };
-    const projection: Omit<WorkDevelopment, "version"> =
-      yield* identity.kind === "pull"
-        ? observePull(repository, identity.number)
-        : observeBranch(repository, identity.branch, allowAbsentBranch);
-    return { repositoryId, projection };
+    const observation: {
+      readonly branchCreatedAt?: Date;
+      readonly projection: Omit<WorkDevelopment, "version">;
+    } = yield* identity.kind === "pull"
+      ? observePull(repository, identity.number).pipe(
+          Effect.map((projection) => ({ projection }))
+        )
+      : observeBranch(
+          repository,
+          identity.branch,
+          allowAbsentBranch,
+          verifyGeneration
+        );
+    return { repositoryId, ...observation };
   });
 
 export const resolveGithubDevelopment = (
@@ -188,7 +216,8 @@ export const resolveGithubDevelopment = (
   grants: readonly Grant[],
   identity: DevelopmentIdentity,
   expectedRepositoryId?: string,
-  allowAbsentBranch = false
+  allowAbsentBranch = false,
+  verifyGeneration = false
 ) =>
   Effect.gen(function* () {
     let unavailable = false;
@@ -200,7 +229,8 @@ export const resolveGithubDevelopment = (
           grant,
           identity,
           expectedRepositoryId,
-          allowAbsentBranch
+          allowAbsentBranch,
+          verifyGeneration
         )
       );
       if (result._tag === "Right") {

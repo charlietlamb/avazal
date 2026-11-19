@@ -345,6 +345,84 @@ test.each(generationCases)("$name", ({ reads, result, url }) => {
   }
 });
 
+const waitingForPull = {
+  ...watchedBranch,
+  selectedPullId: null,
+  pulls: [],
+};
+const linkedAt = new Date("2026-01-01T00:00:00Z");
+const recreatedAt = new Date("2026-01-01T00:00:01Z");
+const candidate = {
+  ...watchedPull,
+  createdAt: "2026-01-01T00:00:02Z",
+};
+const candidateRead = {
+  ...watchedBranch,
+  pulls: [candidate],
+};
+
+test.each([
+  {
+    name: "rejects a candidate that predates the link",
+    read: {
+      ...candidateRead,
+      pulls: [{ ...candidate, createdAt: "2025-12-31T23:59:59Z" }],
+    },
+    generation: { linkedAt },
+    expected: null,
+  },
+  {
+    name: "selects a new PR in the linked generation",
+    read: candidateRead,
+    generation: { linkedAt },
+    expected: candidate.id,
+  },
+  {
+    name: "rejects a replacement even before the delete delivery arrives at the same SHA",
+    read: candidateRead,
+    generation: { linkedAt, branchCreatedAt: recreatedAt },
+    expected: null,
+  },
+])("$name", ({ read, generation, expected }) => {
+  const result = reconcileGithubProjection(
+    waitingForPull,
+    read,
+    undefined,
+    undefined,
+    generation
+  );
+  expect(result.selectedPullId).toBe(expected);
+});
+
+test.each([
+  {
+    name: "late generation evidence invalidates an automatic selection",
+    creation: recreatedAt,
+    expected: { attention: "identity", selectedPullId: null },
+  },
+  {
+    name: "a later recreation cannot veto the same-generation selected PR merge",
+    creation: new Date("2026-01-01T00:00:03Z"),
+    expected: { attention: undefined, selectedPullId: candidate.id },
+  },
+])("$name", ({ creation, expected }) => {
+  const watched = reconcileGithubProjection(
+    waitingForPull,
+    candidateRead,
+    undefined,
+    undefined,
+    { linkedAt }
+  );
+  const merged = reconcileGithubProjection(
+    watched,
+    absentBranch,
+    { ...candidate, ...earlyMerge },
+    recreatedAt,
+    { linkedAt, branchCreatedAt: creation }
+  );
+  expect(merged).toMatchObject(expected);
+});
+
 test("GitHub development URLs preserve full branches and reject noncanonical identities", () => {
   expect(
     githubDevelopmentIdentity("https://github.com/acme/app/tree/dev%2FABC-2")
@@ -385,11 +463,13 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
   let branchExists = true;
   let refsAllowed = true;
   let secondPull = false;
+  const creation = "2026-01-01T00:00:00Z";
   const branchRef = { ref: "refs/heads/dev/ABC-2", object: { sha: "head" } };
   const pull = (id: number, headRepo = repo, ref = "dev/ABC-2") => ({
     id,
     number: id,
     state: "open",
+    created_at: creation,
     merged_at: null,
     merge_commit_sha: "preview",
     head: { ref, repo: headRepo, sha: "head" },
@@ -429,6 +509,12 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
             pull(9, repo, "ABC-2"),
           ])
         );
+      case "/repos/Acme/app/activity":
+        expect(url.searchParams.get("ref")).toBe(branchRef.ref);
+        expect(url.searchParams.get("activity_type")).toBe("branch_creation");
+        return Promise.resolve(
+          Response.json([{ ref: branchRef.ref, timestamp: creation }])
+        );
       default:
         throw new Error("Unexpected path");
     }
@@ -444,11 +530,16 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
         [{ id: "42", repositoryIds }],
         { kind: "branch", owner: "acme", repo: "app", branch: "dev/ABC-2" },
         reconcile ? "22" : undefined,
+        reconcile,
         reconcile
       );
     const verified = await Effect.runPromise(resolve(["22"]));
     expect(verified.projection.pulls.map(({ id }) => id)).toEqual(["7"]);
     expect(verified.projection.selectedPullId).toBe("7");
+    expect(verified.projection.pulls[0]?.createdAt).toBe(creation);
+    expect(
+      (await Effect.runPromise(resolve(["22"], true))).branchCreatedAt
+    ).toEqual(new Date(creation));
     secondPull = true;
     expect(
       (await Effect.runPromise(resolve(["22"], true))).projection.selectedPullId

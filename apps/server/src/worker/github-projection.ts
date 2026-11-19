@@ -11,11 +11,55 @@ const sameSelection = (baseline: WorkPull | undefined, selected: WorkPull) =>
 type SelectedPull = WorkPull | "unavailable" | "transient" | undefined;
 type Observation = Omit<WorkDevelopment, "version"> | "unavailable";
 
+interface BranchGeneration {
+  readonly branchCreatedAt?: Date;
+  readonly linkedAt: Date;
+}
+
+const createdAt = (pull: WorkPull) => Date.parse(pull.createdAt ?? "");
+
+const replacementGeneration = (
+  generation: BranchGeneration | undefined,
+  before = Number.POSITIVE_INFINITY
+) => {
+  if (!generation?.branchCreatedAt) {
+    return false;
+  }
+  const creation = generation.branchCreatedAt.getTime();
+  return (
+    Math.floor(creation / 1000) >=
+      Math.floor(generation.linkedAt.getTime() / 1000) && creation <= before
+  );
+};
+
+const selectWaitingBranch = (
+  previous: WorkDevelopment,
+  current: Exclude<Observation, "unavailable">,
+  generation?: BranchGeneration
+): WorkDevelopment => {
+  const candidate = current.pulls.find(
+    (pull) => pull.id === current.selectedPullId && pull.state === "open"
+  );
+  const selected =
+    candidate &&
+    generation &&
+    createdAt(candidate) >= generation.linkedAt.getTime()
+      ? candidate.id
+      : null;
+  return {
+    ...current,
+    version: previous.version,
+    selectedPullId: selected,
+    automaticallySelected: selected === null ? undefined : true,
+  };
+};
+
 export const reconcileGithubProjection = (
   previous: WorkDevelopment,
   current: Observation,
   selected: SelectedPull,
-  recordedDeletionAt?: Date
+  recordedDeletionAt?: Date,
+  generation?: BranchGeneration
 ): WorkDevelopment => {
   if (selected === "transient") {
     return previous;
@@ -24,7 +68,8 @@ export const reconcileGithubProjection = (
   const absence =
     previous.branchAbsenceVerified ||
     branch.branchesDeleted ||
-    recordedDeletionAt !== undefined;
+    recordedDeletionAt !== undefined ||
+    replacementGeneration(generation);
   const observed = {
     ...previous,
     repository: branch.repository,
@@ -35,6 +80,19 @@ export const reconcileGithubProjection = (
   const baseline = previous.pulls.find(
     ({ id }) => id === previous.selectedPullId
   );
+  const invalidSelection =
+    previous.automaticallySelected &&
+    baseline &&
+    replacementGeneration(generation, createdAt(baseline));
+  if (invalidSelection || (!baseline && replacementGeneration(generation))) {
+    return {
+      ...observed,
+      branchAbsenceVerified: true,
+      selectedPullId: null,
+      automaticallySelected: undefined,
+      attention: "identity",
+    };
+  }
   const exact =
     selected && selected !== "unavailable" && sameSelection(baseline, selected)
       ? selected
@@ -55,7 +113,9 @@ export const reconcileGithubProjection = (
     return { ...observed, attention: "identity" };
   }
   if (!previous.selectedPullId) {
-    return { ...current, version: previous.version };
+    return current.kind === "branch"
+      ? selectWaitingBranch(previous, current, generation)
+      : { ...current, version: previous.version };
   }
   if (
     !exact ||
@@ -67,6 +127,7 @@ export const reconcileGithubProjection = (
   const pulls = current.pulls.filter(({ id }) => id !== exact.id);
   return {
     ...current,
+    automaticallySelected: previous.automaticallySelected,
     pulls: [exact, ...pulls],
     selectedPullId: exact.id,
     version: previous.version,

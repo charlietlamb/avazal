@@ -787,6 +787,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
                         { ref: "refs/heads/dev", object: { sha: "new" } },
                       ]);
                     case "/repos/acme/app/pulls":
+                    case "/repos/acme/app/activity":
                       return Response.json([]);
                     default:
                       return new Response(null, { status: 404 });

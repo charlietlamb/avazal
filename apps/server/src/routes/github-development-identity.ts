@@ -16,6 +16,7 @@ export const GithubPull = Schema.Struct({
   id: numericId,
   number: numericId,
   state: Schema.Literal("open", "closed"),
+  created_at: Schema.optional(Schema.String),
   merged: Schema.optional(Schema.Boolean),
   merged_at: Schema.NullOr(Schema.String),
   merge_commit_sha: Schema.NullOr(Schema.String),
