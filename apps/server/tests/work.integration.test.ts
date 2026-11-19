@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { createHmac } from "node:crypto";
+import { createHmac, generateKeyPairSync } from "node:crypto";
 import { Rejected } from "@avazal/chat/domain/errors";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { Database } from "@avazal/db/client";
@@ -29,6 +29,7 @@ import { workDocumentsStore } from "../src/routes/work-documents-store";
 import { workItemsStore } from "../src/routes/work-items-store";
 import { githubInbox } from "../src/worker/github-inbox";
 import { reconcileGithubProjection } from "../src/worker/github-projection";
+import { makeGithubReconciliation } from "../src/worker/github-reconciliation";
 import { githubReconciliationStore } from "../src/worker/github-reconciliation-store";
 import { workCompletionLease } from "../src/worker/work-completion-lease";
 import { makeWorkCompletionWorker } from "../src/worker/work-completion-worker";
@@ -643,6 +644,149 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         );
         expect(revoked?.work?.development).toBeUndefined();
       })
+  );
+
+  it.effect(
+    "a racing live observation cannot drop a durably received branch deletion",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { owner } = yield* signUpAsOwner("work-delete-race");
+          const db = yield* Database;
+          const { organizationId, userId } = owner;
+          const [task] = yield* workItemsStore(db).attach(
+            { organizationId, sourceWorkspaceId: "T1", sourceListId: "FDR" },
+            [row]
+          );
+          if (!task?.work) {
+            return yield* Effect.dieMessage("Missing work identity");
+          }
+          const { id: workItemId } = task.work;
+          const now = yield* Clock.currentTimeMillis;
+          const observedAt = new Date(now - 2000);
+          const installationId = "909002";
+          const repositoryId = "77";
+          yield* Effect.promise(() =>
+            db.insert(githubInstallation).values({
+              id: installationId,
+              organizationId,
+              githubOwnerId: "555",
+              repositoryIds: [repositoryId],
+              boundAt: observedAt,
+            })
+          );
+          const developments = workDevelopmentStore(db);
+          const linked = yield* developments.link(
+            {
+              organizationId,
+              workItemId,
+              installationId,
+              repositoryId,
+              conversationId: toConversationId("chcv_work_delete"),
+              linkedByUserId: userId,
+              observedAt,
+            },
+            {
+              kind: "branch",
+              repository: "acme/app",
+              url: "https://github.com/acme/app/tree/dev",
+              branch: "dev",
+              branchesDeleted: false,
+              pulls: [],
+              selectedPullId: null,
+            },
+            null
+          );
+          const before = yield* developments.read(organizationId, workItemId);
+          if (!(linked && before)) {
+            return yield* Effect.dieMessage("Missing initial link");
+          }
+          const store = githubReconciliationStore(db);
+          let observations = 0;
+          const server = yield* Effect.acquireRelease(
+            Effect.sync(() =>
+              Bun.serve({
+                hostname: "127.0.0.1",
+                port: 0,
+                fetch: async (request) => {
+                  switch (new URL(request.url).pathname) {
+                    case "/app/installations/909002/access_tokens":
+                      return Response.json({ token: "fixture" });
+                    case "/repositories/77":
+                      return Response.json({
+                        id: 77,
+                        owner: { login: "acme" },
+                        name: "app",
+                      });
+                    case "/repos/acme/app/git/matching-refs/heads/dev":
+                      observations += 1;
+                      if (observations === 1) {
+                        const winner = await Effect.runPromise(
+                          store.publish(before, linked, new Date(now - 1000))
+                        );
+                        expect(winner).toHaveLength(1);
+                        return Response.json([]);
+                      }
+                      return Response.json([
+                        { ref: "refs/heads/dev", object: { sha: "new" } },
+                      ]);
+                    case "/repos/acme/app/pulls":
+                      return Response.json([]);
+                    default:
+                      return new Response(null, { status: 404 });
+                  }
+                },
+              })
+            ),
+            (server) => Effect.promise(() => server.stop(true))
+          );
+          const { privateKey } = generateKeyPairSync("rsa", {
+            modulusLength: 2048,
+          });
+          const worker = yield* makeGithubReconciliation.pipe(
+            Effect.withConfigProvider(
+              ConfigProvider.fromMap(
+                new Map([
+                  ["GITHUB_APP_ID", "1"],
+                  ["GITHUB_APP_SLUG", "fixture"],
+                  [
+                    "GITHUB_APP_PRIVATE_KEY",
+                    privateKey.export({ type: "pkcs8", format: "pem" }),
+                  ],
+                  ["GITHUB_API_ORIGIN", server.url.origin],
+                ])
+              )
+            )
+          );
+          const id = crypto.randomUUID();
+          yield* Effect.promise(() =>
+            db.insert(githubDelivery).values({
+              id,
+              event: "delete",
+              installationId,
+              repositoryId,
+              facts: { deletedBranch: "dev" },
+              receivedAt: new Date(now),
+              dueAt: new Date(now),
+            })
+          );
+          yield* worker.process(id);
+          expect(observations).toBe(2);
+          expect(
+            (yield* developments.read(organizationId, workItemId))?.projection
+          ).toMatchObject({
+            branchAbsenceVerified: true,
+            attention: "identity",
+            version: 2,
+          });
+          const receipt = yield* Effect.promise(() =>
+            db.query.githubDelivery.findFirst({
+              where: eq(githubDelivery.id, id),
+            })
+          );
+          expect(receipt?.reconciledAt).toBeInstanceOf(Date);
+        })
+      )
   );
 
   it.effect(

@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
-import { Clock, Effect, Option } from "effect";
+import { Clock, Data, Effect, Option } from "effect";
 import { githubApiOrigin, githubAppConfig } from "../routes/github-app";
 import {
   type DevelopmentIdentity,
@@ -55,6 +55,18 @@ const recordedDeletion = ({
     : undefined;
 
 type Deletion = ReturnType<typeof recordedDeletion>;
+
+class DeleteProjectionConflict extends Data.TaggedError(
+  "DeleteProjectionConflict"
+) {}
+
+const requireDeletionPublication = (
+  published: readonly unknown[],
+  deletion: Deletion
+) =>
+  published.length > 0 || !deletion
+    ? Effect.void
+    : new DeleteProjectionConflict();
 
 const affectsLink = (deletion: Deletion, row: Target["row"]) =>
   deletion &&
@@ -155,10 +167,24 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         selected
       );
       const published = yield* publish(projection);
+      yield* requireDeletionPublication(published, deleted);
       if (published.length > 0) {
         yield* observeMerge(row, projection, startedAt);
       }
     }).pipe(Effect.withSpan("GithubReconciliation.refresh"));
+
+  const refreshDeliveryTarget = (target: Target, deletion: Deletion) =>
+    refresh(target, deletion).pipe(
+      Effect.catchTag("DeleteProjectionConflict", () =>
+        Effect.gen(function* () {
+          const { organizationId, workItemId } = target.row;
+          const latest = yield* store.forWork(organizationId, workItemId);
+          if (latest) {
+            yield* refresh(latest, deletion);
+          }
+        })
+      )
+    );
 
   const refreshScope = (
     installationId: string,
@@ -177,10 +203,11 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         if (!last) {
           break;
         }
-        yield* Effect.forEach(targets, (target) => refresh(target, deletion), {
-          concurrency: 4,
-          discard: true,
-        });
+        yield* Effect.forEach(
+          targets,
+          (target) => refreshDeliveryTarget(target, deletion),
+          { concurrency: 4, discard: true }
+        );
         after = last.row.workItemId;
       }
     });
