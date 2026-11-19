@@ -42,7 +42,11 @@ const mergeDetail = (
   if (development.kind === "unavailable") {
     return "Watching paused. Check GitHub access.";
   }
-  if (development.branchesDeleted || development.attention) {
+  if (
+    development.branchAbsenceVerified ||
+    development.branchesDeleted ||
+    development.attention
+  ) {
     return "Link a branch or pull request to resume watching.";
   }
   const pulls = openPulls(development);
@@ -150,6 +154,7 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
   });
   const choices =
     development &&
+    !development.branchAbsenceVerified &&
     !development.branchesDeleted &&
     !development.attention &&
     !development.selectedPullId

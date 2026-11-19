@@ -7,7 +7,7 @@ import {
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
-import { and, eq, gt, gte, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
+import { and, eq, gt, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 const BATCH_SIZE = 20;
 const linked = isNotNull(workDevelopment.projection);
@@ -54,39 +54,6 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
           .limit(1);
         return delivery?.receivedAt;
       }),
-    recordBranchDeletion: (
-      installationId: string,
-      repositoryId: string,
-      branch: string,
-      receivedAt: Date,
-      workItemId: WorkItemId
-    ) =>
-      query("recordBranchDeletion")(() =>
-        db
-          .update(workDevelopment)
-          .set({
-            revision: sql`${workDevelopment.revision} + 1`,
-            projection: sql`${workDevelopment.projection} || jsonb_build_object(
-              'version', ${workDevelopment.revision} + 1,
-              'branchAbsenceVerified', true,
-              'attention', CASE
-                WHEN ${workDevelopment.projection}->>'attention' = 'grant' THEN 'grant'
-                ELSE 'identity'
-              END
-            )`,
-          })
-          .where(
-            and(
-              eq(workDevelopment.installationId, installationId),
-              eq(workDevelopment.repositoryId, repositoryId),
-              eq(workDevelopment.workItemId, workItemId),
-              lte(workDevelopment.linkedAt, receivedAt),
-              sql`${workDevelopment.projection}->>'kind' = 'branch'`,
-              sql`${workDevelopment.projection}->>'branch' = ${branch}`,
-              sql`${workDevelopment.projection}->>'branchAbsenceVerified' IS DISTINCT FROM 'true'`
-            )
-          )
-      ),
     forWork: (organizationId: string, workItemId: WorkItemId) =>
       query("forWork")(async () => {
         const [target] = await rows().where(

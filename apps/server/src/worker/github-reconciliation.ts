@@ -76,12 +76,6 @@ const affectsLink = (deletion: Deletion, row: Target["row"]) =>
     ? deletion
     : undefined;
 
-const requiresRelink = (
-  deletion: Deletion,
-  previous: Projection,
-  current: Omit<Projection, "version">
-) => deletion && !current.branchesDeleted && !previous.branchAbsenceVerified;
-
 const refreshSelected = (previous: Projection, resolve: Resolve) =>
   Effect.gen(function* () {
     const url = previous.pulls.find(
@@ -124,19 +118,6 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         ? { branch, receivedAt: pending }
         : incoming;
     });
-  const recordDeletedLink = (row: Target["row"], deletion: Deletion) =>
-    deletion
-      ? store
-          .recordBranchDeletion(
-            row.installationId,
-            row.repositoryId,
-            deletion.branch,
-            deletion.receivedAt,
-            row.workItemId
-          )
-          .pipe(Effect.asVoid)
-      : Effect.void;
-
   const refresh = ({ row, grant }: Target, deletion?: Deletion) =>
     Effect.gen(function* () {
       const previous = row.projection;
@@ -163,29 +144,24 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       const current = yield* resolve(identity).pipe(
         Effect.catchTag("Forbidden", () => Effect.succeed(null))
       );
-      if (!current) {
-        yield* publish({ ...previous, attention: "grant" });
-        yield* recordDeletedLink(row, yield* knownDeletion(row, deletion));
-        return;
-      }
       const selected =
         identity.kind === "branch"
           ? yield* refreshSelected(previous, resolve)
-          : current.projection.pulls[0];
+          : current?.projection.pulls[0];
       const deleted = yield* knownDeletion(row, deletion);
-      if (requiresRelink(deleted, previous, current.projection)) {
-        yield* recordDeletedLink(row, deleted);
+      if (selected === "transient") {
+        yield* requireDeletionPublication([], deleted);
         return;
       }
       const projection = reconcileGithubProjection(
         previous,
-        current.projection,
+        current?.projection ?? "unavailable",
         selected,
         deleted?.receivedAt
       );
       const published = yield* publish(projection);
       yield* requireDeletionPublication(published, deleted);
-      if (published.length > 0 && selected !== "transient") {
+      if (published.length > 0) {
         yield* observeMerge(row, projection, startedAt);
       }
     }).pipe(Effect.withSpan("GithubReconciliation.refresh"));

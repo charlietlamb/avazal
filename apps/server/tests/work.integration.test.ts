@@ -312,7 +312,6 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               url: "https://github.com/acme/app/tree/dev",
               repository: "acme/app",
               branch: pull.head,
-              branchHeadSha: pull.headSha,
               branchesDeleted: false,
               pulls: [pull],
               selectedPullId: pull.id,
@@ -328,12 +327,11 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           );
           yield* observe(linked, link, boundAt);
           const pollStartedAt = new Date(boundAt.getTime() + 500);
-          const firstMissingAt = new Date(mergedAt.getTime() + 1000);
-          const refreshedAt = new Date(firstMissingAt.getTime() + 1000);
+          const deleteReceivedAt = new Date(mergedAt.getTime() + 1000);
+          const refreshedAt = new Date(deleteReceivedAt.getTime() + 1000);
           const missing = {
             ...link,
             branchesDeleted: true,
-            branchMissingAt: firstMissingAt.toISOString(),
             pulls: [],
             selectedPullId: null,
           };
@@ -355,13 +353,15 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           }
           const absent = reconcileGithubProjection(
             pending,
-            { ...missing, branchMissingAt: refreshedAt.toISOString() },
+            { ...missing, branchesDeleted: false },
             {
               ...pull,
               state: "merged",
               mergedAt: mergedAt.toISOString(),
               mergeSha: "merged",
-            }
+              headSha: "advanced",
+            },
+            deleteReceivedAt
           );
           expect(
             yield* reconciliation.publish(pendingLink, absent, refreshedAt)
@@ -644,35 +644,50 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           state: "linked",
         });
         const recordDeletion = (branch: string, receivedAt: Date) =>
-          reconcile.recordBranchDeletion(
-            target.installationId,
-            target.repositoryId,
-            branch,
-            receivedAt,
-            target.workItemId
+          Effect.promise(() =>
+            db.insert(githubDelivery).values({
+              id: crypto.randomUUID(),
+              event: "delete",
+              installationId: target.installationId,
+              repositoryId: target.repositoryId,
+              facts: { deletedBranch: branch },
+              receivedAt,
+              dueAt: receivedAt,
+            })
           );
-        const readProjection = () =>
-          Effect.map(
-            store.read(organizationId, target.workItemId),
-            (row) => row?.projection
-          );
+        const beforeDeletion = yield* store.read(
+          organizationId,
+          target.workItemId
+        );
+        if (!beforeDeletion) {
+          return yield* Effect.dieMessage("Missing branch before deletion");
+        }
         yield* recordDeletion("other", newerAt);
         yield* recordDeletion("dev", new Date(observedAt.getTime() - 1));
-        expect((yield* readProjection())?.version).toBe(3);
-        yield* recordDeletion("dev", newerAt);
-        yield* recordDeletion("dev", newerAt);
-        expect(yield* readProjection()).toEqual({
-          ...link,
-          version: 4,
-          branchAbsenceVerified: true,
-          attention: "identity",
-        });
         expect(
-          (yield* store.link({ ...target, observedAt: newerAt }, link, 4))
-            ?.version
-        ).toBe(5);
+          yield* reconcile.pendingBranchDeletion(beforeDeletion, "dev")
+        ).toBeUndefined();
+        yield* recordDeletion("dev", newerAt);
+        yield* recordDeletion("dev", newerAt);
+        expect(
+          yield* reconcile.pendingBranchDeletion(beforeDeletion, "dev")
+        ).toEqual(newerAt);
+        expect(
+          (yield* store.link(
+            { ...target, observedAt: new Date(newerAt.getTime() + 1) },
+            link,
+            3
+          ))?.version
+        ).toBe(4);
         yield* recordDeletion("dev", olderAt);
-        expect(yield* readProjection()).toEqual({ ...link, version: 5 });
+        const relinked = yield* store.read(organizationId, target.workItemId);
+        if (!relinked) {
+          return yield* Effect.dieMessage("Missing relinked branch");
+        }
+        expect(
+          yield* reconcile.pendingBranchDeletion(relinked, "dev")
+        ).toBeUndefined();
+        expect(relinked.projection).toEqual({ ...link, version: 4 });
         yield* Effect.promise(() =>
           db
             .update(githubInstallation)
@@ -830,7 +845,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           ).toMatchObject({
             branchAbsenceVerified: true,
             attention: "identity",
-            version: 2,
+            version: linked.version,
           });
           yield* worker.process(id);
           const receipt = yield* Effect.promise(() =>

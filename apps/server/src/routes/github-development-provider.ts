@@ -3,7 +3,7 @@ import type {
   WorkPull,
 } from "@avazal/schema/tasks/work-development";
 import { HttpApiError } from "@effect/platform";
-import { Clock, Effect, Redacted, Schema } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { githubInstallationToken, githubRequest } from "./github-app";
 import {
   type DevelopmentIdentity,
@@ -136,16 +136,7 @@ const observeBranch = (
       repository: read.canonical,
       url: `https://github.com/${read.canonical}/tree/${suffix}`,
       branch,
-      branchHeadSha,
       branchesDeleted: providerRef === undefined,
-      ...(providerRef
-        ? {}
-        : {
-            branchAbsenceVerified: true,
-            branchMissingAt: new Date(
-              yield* Clock.currentTimeMillis
-            ).toISOString(),
-          }),
       pulls,
       selectedPullId: pulls.length === 1 ? (pulls[0]?.id ?? null) : null,
     };

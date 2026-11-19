@@ -24,13 +24,8 @@ export const WorkDevelopment = Schema.Struct({
   url: Schema.String,
   repository: Schema.String,
   branch: Schema.String,
-  branchHeadSha: Schema.optional(Schema.String),
   branchesDeleted: Schema.Boolean,
   branchAbsenceVerified: Schema.optional(Schema.Boolean),
-  branchMissingAt: Schema.optional(Schema.String),
-  branchMergeStatus: Schema.optional(
-    Schema.Literal("unverified", "invalidated")
-  ),
   attention: Schema.optional(Schema.Literal("grant", "identity", "target")),
   pulls: Schema.Array(WorkPull),
   selectedPullId: Schema.NullOr(Schema.String),

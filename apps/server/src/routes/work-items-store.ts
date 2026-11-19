@@ -39,7 +39,8 @@ const chipOf = (projection: WorkDevelopment): DevelopmentChip => {
     kind: pull ? "pull" : "branch",
     label: pull ? `#${pull.number}` : projection.branch,
     state:
-      projection.branchesDeleted || projection.attention
+      projection.attention ||
+      (projection.branchesDeleted && pull?.state !== "merged")
         ? "paused"
         : (pull?.state ?? "linked"),
   };

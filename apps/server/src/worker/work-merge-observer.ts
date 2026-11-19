@@ -38,10 +38,7 @@ const selectedActivePull = (projection: WorkDevelopment) => {
 };
 
 const samePull = (baseline: WorkMergeBaseline, pull: WorkPull) =>
-  baseline.pullId === pull.id &&
-  baseline.base === pull.base &&
-  baseline.head === pull.head &&
-  baseline.headRepositoryId === pull.headRepositoryId;
+  baseline.pullId === pull.id && baseline.base === pull.base;
 
 const timestampSeconds = (isoTime: string) =>
   Math.floor(Date.parse(isoTime) / 1000);
