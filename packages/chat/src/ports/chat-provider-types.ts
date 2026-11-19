@@ -35,6 +35,7 @@ export interface HistoryRequest {
 
 export interface SendRequest {
   readonly broadcast: boolean;
+  readonly clientMessageId?: string | undefined;
   readonly content: RichText;
   readonly fileIds: readonly ExternalId[];
   readonly threadRootId?: ExternalId;

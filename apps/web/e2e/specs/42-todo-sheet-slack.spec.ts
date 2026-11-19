@@ -1050,6 +1050,79 @@ const plainOf = (content: unknown) =>
     ?.map((part) => part.slice(8, -1))
     .join("") ?? "";
 
+test("retrying a comment with a lost response reuses the Slack reply", async ({
+  page,
+}) => {
+  await openList(page);
+  await row(page, "Ship the sheet")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await expect(
+    pane.getByText("Sheet comment 16", { exact: true })
+  ).toBeVisible();
+  const [itemId = ""] = list.itemIds;
+  const channel = `C${list.id.slice(1)}`;
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  const raw = await slackApi(token, "conversations.replies", {
+    channel,
+    ts: `${list.id}-${itemId}`,
+  });
+  const root = Array.isArray(raw.messages) ? raw.messages[0]?.ts : undefined;
+  expect(typeof root).toBe("string");
+  const commentsUrl = "**/items/*/comments";
+  const submitted: string[] = [];
+  const reply = "This reply reached Slack before the connection dropped";
+  await page.route(commentsUrl, async (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fallback();
+    }
+    const { clientMessageId, retry } = route.request().postDataJSON() as {
+      clientMessageId: string;
+      retry: boolean;
+    };
+    submitted.push(clientMessageId);
+    if (submitted.length !== 1) {
+      expect(retry).toBe(true);
+      return route.fallback();
+    }
+    expect(retry).toBe(false);
+    expect(
+      await slackApi(token, "chat.postMessage", {
+        channel,
+        thread_ts: String(root),
+        text: reply,
+        client_msg_id: clientMessageId,
+      })
+    ).toMatchObject({ ok: true, message: { client_msg_id: clientMessageId } });
+    return route.abort();
+  });
+  const composer = pane.getByRole("textbox", { name: "Add a comment…" });
+  await composer.fill(reply);
+  await composer.press("Enter");
+  await expect(page.getByText("Comment not posted")).toBeVisible();
+  await expect(composer).toHaveText(reply);
+  await composer.press("Enter");
+  await expect(composer).toHaveText("");
+  await expect(
+    pane
+      .locator('[data-design="todo-comments"]')
+      .getByText(reply, { exact: true })
+  ).toHaveCount(1);
+  expect(submitted).toEqual([expect.any(String), submitted[0]]);
+  const calls =
+    await slackControl<
+      readonly { method: string; params: Record<string, unknown> }[]
+    >("/requests");
+  expect(
+    calls.filter(
+      (call) =>
+        call.method === "chat.postMessage" &&
+        call.params.client_msg_id === submitted[0]
+    )
+  ).toHaveLength(1);
+});
+
 test("a legacy desktop comment page does not replace the browser's paginated page", async ({
   page,
 }) => {

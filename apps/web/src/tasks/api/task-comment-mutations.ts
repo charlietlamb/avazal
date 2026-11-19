@@ -16,8 +16,10 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, taskCommentsKey } from "@/tasks/api/tasks-queries";
 
 interface CommentVars {
+  readonly clientMessageId: string;
   readonly content: RichText;
   readonly draft: ChatMessage;
+  readonly retry: boolean;
 }
 
 const withMessages = (
@@ -58,7 +60,9 @@ export function useCommentOnTask(
           key.workspaceId,
           key.fileId,
           itemId,
-          vars.content
+          vars.content,
+          vars.clientMessageId,
+          vars.retry
         ));
       return sent
         ? null
@@ -66,7 +70,9 @@ export function useCommentOnTask(
             key.conversationId,
             key.fileId,
             itemId,
-            vars.content
+            vars.content,
+            vars.clientMessageId,
+            vars.retry
           );
     },
     onMutate: async (vars) => {
@@ -75,38 +81,63 @@ export function useCommentOnTask(
     },
     onSuccess: (saved, vars) => {
       if (saved === null) {
+        patch((messages) =>
+          messages.filter((message) => message.id !== vars.draft.id)
+        );
         queryClient
           .invalidateQueries({ queryKey, exact: true })
           .catch(() => undefined);
         return;
       }
-      patch((messages) =>
-        messages.map((message) =>
-          message.id === vars.draft.id ? saved : message
-        )
-      );
+      patch((messages) => {
+        const other = messages.filter(
+          (message) => message.id !== vars.draft.id
+        );
+        return other.some((message) => message.id === saved.id)
+          ? other
+          : [...other, saved];
+      });
     },
-    onError: (error, vars) => {
+    onError: async (_error, vars) => {
       patch((messages) =>
         messages.filter((message) => message.id !== vars.draft.id)
       );
-      queryClient
+      await queryClient
         .invalidateQueries({ queryKey, exact: true })
         .catch(() => undefined);
-      notice(`task:${itemId}:comment`, "Comment not posted", error);
     },
   });
 
-  return (content: RichText) =>
-    mutation.mutateAsync({
-      content,
-      draft: blankMessage({
-        conversationId: key.conversationId,
-        id: ExternalId.make(`draft-${crypto.randomUUID()}`),
-        sentAt: now,
-        author:
-          me === null ? { _tag: "Unknown" } : { _tag: "Member", memberId: me },
+  return (content: RichText, clientMessageId: string, retry: boolean) =>
+    mutation
+      .mutateAsync({
+        clientMessageId,
         content,
-      }),
-    });
+        retry,
+        draft: blankMessage({
+          conversationId: key.conversationId,
+          id: ExternalId.make(`draft-${clientMessageId}`),
+          sentAt: now,
+          author:
+            me === null
+              ? { _tag: "Unknown" }
+              : { _tag: "Member", memberId: me },
+          content,
+        }),
+      })
+      .catch((error: unknown) => {
+        const comments =
+          queryClient.getQueryData<InfiniteData<TaskComments>>(queryKey);
+        if (
+          comments?.pages.some((page) =>
+            page.messages.some(
+              (message) => message.clientMessageId === clientMessageId
+            )
+          )
+        ) {
+          return;
+        }
+        notice(`task:${itemId}:comment`, "Comment not posted", error);
+        throw error;
+      });
 }

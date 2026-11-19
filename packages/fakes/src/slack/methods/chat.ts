@@ -82,6 +82,7 @@ export const chatMethods: MethodFamily = {
   "chat.postMessage": userMethod(({ state, params, now, emit }, caller) => {
     const comment = postComment(state.workspace, now, {
       channel: requiredParam(params, "channel"),
+      clientMessageId: textParam(params, "client_msg_id"),
       text: textParam(params, "text") ?? "",
       threadTs: textParam(params, "thread_ts") ?? "",
       user: caller.userId,

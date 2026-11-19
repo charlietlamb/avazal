@@ -289,7 +289,7 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
               path.conversationId,
               path.fileId,
               path.itemId,
-              payload.content
+              payload
             )
           ).pipe(
             answered("ChatSurfacesApi.commentOnTask"),

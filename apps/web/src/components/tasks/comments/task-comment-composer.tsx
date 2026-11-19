@@ -10,10 +10,15 @@ const PLACEHOLDER = "Add a comment…";
 export function TaskCommentComposer({
   onPost,
 }: {
-  readonly onPost: (content: RichText) => Promise<unknown>;
+  readonly onPost: (
+    content: RichText,
+    clientMessageId: string,
+    retry: boolean
+  ) => Promise<unknown>;
 }) {
   const { conversation } = useTasks();
   const revision = useRef(0);
+  const attempted = useRef<{ id: string; revision: number } | null>(null);
   const [posting, setPosting] = useState(false);
   const composer = useComposerEngine({
     attach: false,
@@ -26,10 +31,15 @@ export function TaskCommentComposer({
     onSubmit: (submission): "held" => {
       if (!posting) {
         const sentRevision = revision.current;
+        const prior = attempted.current;
+        const retry = prior?.revision === sentRevision;
+        const id = retry ? prior.id : crypto.randomUUID();
+        attempted.current = { id, revision: sentRevision };
         setPosting(true);
-        onPost(submission.content)
+        onPost(submission.content, id, retry)
           .then(
             () => {
+              attempted.current = null;
               if (revision.current === sentRevision) {
                 composer.reset();
               }

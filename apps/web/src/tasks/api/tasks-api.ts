@@ -118,12 +118,14 @@ export const commentOnTask = (
   conversationId: ConversationId,
   fileId: ExternalId,
   itemId: ExternalId,
-  content: RichText
+  content: RichText,
+  clientMessageId: string,
+  retry: boolean
 ) =>
   requestJson(
     ChatMessage,
     `${itemPath(conversationId, fileId, itemId)}/comments`,
-    jsonBody("POST", encodeComment({ content }))
+    jsonBody("POST", encodeComment({ content, clientMessageId, retry }))
   );
 
 export const postTaskCommentThread = (

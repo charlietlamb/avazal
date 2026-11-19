@@ -4,12 +4,10 @@ import type { TaskThread } from "@avazal/chat/ports/chat-provider-types";
 import { ChatSurfaceReads } from "@avazal/chat/repositories/surfaces/surfaces";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import {
-  mentionTargets,
-  type RichText,
-} from "@avazal/schema/chat/messages/rich-text";
+import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
 import type { Session } from "@avazal/schema/principal";
 import type {
+  TaskCommentCreate,
   TaskComments,
   TaskCommentThread,
 } from "@avazal/schema/tasks/comments";
@@ -27,7 +25,7 @@ export interface TaskCommentsShape {
     conversationId: ConversationId,
     fileId: ExternalId,
     itemId: ExternalId,
-    content: RichText
+    input: TaskCommentCreate
   ) => Effect.Effect<ChatMessage, WriteError>;
   readonly comments: (
     session: Session,
@@ -194,31 +192,89 @@ export const TaskCommentsLive = Layer.effect(
       changes: [...thread.changes, ...sent],
     });
 
+    const findPosted = (
+      writer: Writer,
+      conversationId: ConversationId,
+      fileId: ExternalId,
+      itemId: ExternalId,
+      clientMessageId: string
+    ) =>
+      Effect.gen(function* () {
+        const first = yield* fetch(writer, fileId, itemId);
+        yield* remember(keyOf(writer, fileId, itemId), first);
+        let page = first;
+        for (;;) {
+          const message = commentMessages(conversationId, page.changes).find(
+            (candidate) =>
+              candidate.clientMessageId === clientMessageId &&
+              candidate.author._tag === "Member" &&
+              candidate.author.memberId === writer.viewer.memberId
+          );
+          if (message !== undefined || page.nextCursor === null) {
+            return { thread: first, message };
+          }
+          page = yield* fetch(writer, fileId, itemId, page.nextCursor);
+        }
+      });
+
     const comment: TaskCommentsShape["comment"] = (
       session,
       conversationId,
       fileId,
       itemId,
-      content
+      { content, clientMessageId, retry }
     ) =>
       Effect.gen(function* () {
         const writer = yield* inLists(session, conversationId);
-        const cached = (yield* Ref.get(known)).get(
-          keyOf(writer, fileId, itemId)
-        );
+        const key = keyOf(writer, fileId, itemId);
+        const reconcile = (id: string) =>
+          findPosted(writer, conversationId, fileId, itemId, id);
+        const existing =
+          retry && clientMessageId !== undefined
+            ? yield* reconcile(clientMessageId)
+            : undefined;
+        if (existing?.message !== undefined) {
+          return existing.message;
+        }
+        const cached = (yield* Ref.get(known)).get(key);
         const thread =
-          cached?.thread ?? (yield* threadFor(writer, fileId, itemId));
-        const sent = yield* writer.run((chat) =>
-          chat.commentOnTask === undefined
-            ? Effect.fail(UNSUPPORTED)
-            : chat.commentOnTask(thread, content)
-        );
-        yield* remember(
-          keyOf(writer, fileId, itemId),
-          appended(thread, sent.changes)
-        );
-        const [message] = commentMessages(conversationId, sent.changes);
-        return message ?? (yield* UNSUPPORTED);
+          existing?.thread ??
+          cached?.thread ??
+          (yield* threadFor(writer, fileId, itemId));
+        const sent = yield* writer
+          .run((chat) =>
+            chat.commentOnTask === undefined
+              ? Effect.fail(UNSUPPORTED)
+              : chat.commentOnTask(thread, content, clientMessageId)
+          )
+          .pipe(
+            Effect.tap((saved) =>
+              remember(key, appended(thread, saved.changes))
+            ),
+            Effect.flatMap((saved) =>
+              Effect.fromNullable(
+                commentMessages(conversationId, saved.changes)[0]
+              ).pipe(Effect.orElseFail(() => UNSUPPORTED))
+            ),
+            Effect.catchTag("Rejected", (error) =>
+              error.outcome !== "unknown" || clientMessageId === undefined
+                ? Effect.fail(error)
+                : Ref.update(known, (map) => {
+                    const next = new Map(map);
+                    next.delete(key);
+                    return next;
+                  }).pipe(
+                    Effect.zipRight(reconcile(clientMessageId)),
+                    Effect.flatMap(({ message }) =>
+                      message === undefined
+                        ? Effect.fail(error)
+                        : Effect.succeed(message)
+                    ),
+                    Effect.orElseFail(() => error)
+                  )
+            )
+          );
+        return sent;
       }).pipe(
         Effect.withSpan("TaskComments.comment"),
         Effect.annotateLogs({ conversationId, fileId, itemId })

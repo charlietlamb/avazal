@@ -12,6 +12,7 @@ const CommentRoot = Schema.Struct({
   subtype: Schema.Literal("list_record_comment"),
 });
 const isCommentRoot = Schema.is(CommentRoot);
+const isSentReply = Schema.is(Schema.Struct({ client_msg_id: Schema.String }));
 
 /* Inside the desktop app the thread is read through its Slack session; elsewhere this answers null and the server reads it. */
 export const readTaskCommentThread = (
@@ -35,7 +36,9 @@ export const commentThroughDesktop = async (
   workspaceId: ChatWorkspaceId,
   fileId: ExternalId,
   itemId: ExternalId,
-  content: RichText
+  content: RichText,
+  clientMessageId: string,
+  retry: boolean
 ): Promise<boolean> => {
   const call = desktop?.call;
   const thread =
@@ -46,6 +49,34 @@ export const commentThroughDesktop = async (
   if (call === undefined || root === undefined) {
     return false;
   }
+  if (retry) {
+    let page = thread;
+    while (page !== null) {
+      if (
+        page.messages.some(
+          (message) =>
+            isSentReply(message) && message.client_msg_id === clientMessageId
+        )
+      ) {
+        return true;
+      }
+      if (!page.hasMore) {
+        break;
+      }
+      page =
+        page.nextCursor === null
+          ? null
+          : await readTaskCommentThread(
+              workspaceId,
+              fileId,
+              itemId,
+              page.nextCursor
+            );
+    }
+    if (page === null) {
+      return false;
+    }
+  }
   return askSlack(
     call,
     new SendMessage({
@@ -54,7 +85,7 @@ export const commentThroughDesktop = async (
       content,
       threadRootId: root.ts,
       broadcast: false,
-      clientMessageId: crypto.randomUUID(),
+      clientMessageId,
     })
   ).then(
     () => true,

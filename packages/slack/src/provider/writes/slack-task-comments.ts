@@ -78,9 +78,10 @@ export const makeTaskComments = ({
   return {
     taskComments,
     taskCommentsFrom,
-    commentOnTask: (thread, content) =>
+    commentOnTask: (thread, content, clientMessageId) =>
       send(thread.conversationId, {
         broadcast: false,
+        clientMessageId,
         content,
         fileIds: [],
         threadRootId: thread.rootId,

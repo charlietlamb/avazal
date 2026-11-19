@@ -37,8 +37,13 @@ export const TaskCommentsQuery = Schema.Struct({
   cursor: Schema.optional(Schema.String),
 });
 
+const TaskCommentMessage = Schema.extend(
+  ChatMessage,
+  Schema.Struct({ clientMessageId: Schema.optional(Schema.String) })
+);
+
 const CommentsFields = {
-  messages: Schema.Array(ChatMessage),
+  messages: Schema.Array(TaskCommentMessage),
   members: Schema.Array(Member),
 };
 export const TaskComments = Schema.transform(
@@ -48,7 +53,11 @@ export const TaskComments = Schema.transform(
 );
 export type TaskComments = typeof TaskComments.Type;
 
-export const TaskCommentCreate = Schema.Struct({ content: RichText });
+export const TaskCommentCreate = Schema.Struct({
+  content: RichText,
+  clientMessageId: Schema.optional(Schema.UUID),
+  retry: Schema.optional(Schema.Boolean),
+});
 export type TaskCommentCreate = typeof TaskCommentCreate.Type;
 
 /* A comment thread read through the desktop app's Slack session, as Slack returned it. */

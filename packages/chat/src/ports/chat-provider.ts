@@ -85,7 +85,8 @@ export interface ChatSession {
   readonly canvas: (fileId: ExternalId) => Write<CanvasContent>;
   readonly commentOnTask?: (
     thread: TaskThread,
-    content: RichText
+    content: RichText,
+    clientMessageId?: string
   ) => Write<SentMessage>;
   readonly conversationInfo: (conversationId: ExternalId) => Read<ChangePage>;
   readonly conversationMembers: (
