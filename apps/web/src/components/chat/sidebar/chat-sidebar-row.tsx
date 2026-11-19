@@ -26,6 +26,8 @@ import { SidebarRowCompany } from "@/components/chat/sidebar/sidebar-row-company
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
 import { chatAttention, chatUnreadOf } from "@/tabs/bar/tab-indicator";
 
+const WIDEST_STAMP = "12:00 AM";
+
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
   newest = false,
@@ -53,8 +55,14 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
     : channelExternalOrgs(row, orgsById(orgs));
   const trailing =
     direct && attention === 0 ? (
-      <SidebarItem.Slot className="w-auto" variant="time">
-        {latestLabel}
+      <SidebarItem.Slot
+        className="grid w-auto *:col-start-1 *:row-start-1"
+        variant="time"
+      >
+        <span aria-hidden="true" className="invisible">
+          {WIDEST_STAMP}
+        </span>
+        <span>{latestLabel}</span>
       </SidebarItem.Slot>
     ) : (
       <ChannelRowCount
