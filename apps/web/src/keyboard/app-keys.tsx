@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
 import { toggleCommandMenu } from "@/command-menu/command-menu-state";
-import { RAIL_TILES } from "@/components/shell/rail/rail-spaces";
+import { RAIL_SPACES } from "@/components/shell/rail/rail-spaces";
 import { stepFocusArea } from "@/keyboard/focus-areas";
 import { isSingleKey } from "@/keyboard/keybindings";
 import { useSyncKeyboard } from "@/keyboard/keyboard-store";
@@ -19,7 +19,6 @@ import { focusedPaneCard } from "@/panes/pane-store";
 
 const SPACE_COMMANDS = {
   "go.chat": "chat",
-  "go.notifications": "notifications",
   "go.calendar": "calendar",
   "go.mail": "mail",
   "go.files": "files",
@@ -70,7 +69,7 @@ export function AppKeys(): null {
   };
 
   const spaceOf = (id: keyof typeof SPACE_COMMANDS) =>
-    RAIL_TILES.find((space) => space.id === SPACE_COMMANDS[id]);
+    RAIL_SPACES.find((space) => space.id === SPACE_COMMANDS[id]);
 
   const run = (id: AppCommandId): boolean => {
     switch (id) {

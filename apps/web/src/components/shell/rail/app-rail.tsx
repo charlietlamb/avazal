@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
 import {
   RailAgentsIcon,
-  RailBellIcon,
   RailCalendarIcon,
   RailFileIcon,
   RailHomeIcon,
@@ -14,10 +13,10 @@ import {
 } from "@/components/chat/rail/rail-icons";
 import { RailLink } from "@/components/shell/rail/rail-link";
 import {
-  RAIL_TILES,
-  type RailTile,
+  NO_ATTENTION,
+  RAIL_SPACES,
+  type RailSpace,
   type RailUnread,
-  tileAttention,
 } from "@/components/shell/rail/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { useCommandHeld } from "@/lib/input/use-command-held";
@@ -31,7 +30,7 @@ export function AppRail({
   unread = {},
 }: {
   readonly account: ReactNode;
-  readonly active: RailTile | null;
+  readonly active: RailSpace | null;
   readonly now: Date;
   readonly plus: ReactNode;
   readonly unread?: RailUnread;
@@ -39,9 +38,8 @@ export function AppRail({
   const { toggle } = useToggleTheme();
   const commandHeld = useCommandHeld();
   const spaceSearch = useSpaceSearch();
-  const icons: Readonly<Record<RailTile, ReactNode>> = {
+  const icons: Readonly<Record<RailSpace, ReactNode>> = {
     chat: <RailHomeIcon filled={active === "chat"} />,
-    notifications: <RailBellIcon filled={active === "notifications"} />,
     mail: <RailMailIcon />,
     calendar: <RailCalendarIcon day={now.getDate()} />,
     files: <RailFileIcon />,
@@ -56,7 +54,7 @@ export function AppRail({
         <Logo className="size-4.5 text-ink" />
       </span>
       <div className="flex flex-col gap-2 pt-1.5">
-        {RAIL_TILES.map((space, index) => (
+        {RAIL_SPACES.map((space, index) => (
           <RailLink
             active={active === space.id}
             hint={index + 1}
@@ -65,7 +63,7 @@ export function AppRail({
             search={spaceSearch(space.id)}
             showHint={commandHeld}
             to={space.to}
-            unread={tileAttention(unread, space.id)}
+            unread={unread[space.id] ?? NO_ATTENTION}
           >
             {icons[space.id]}
           </RailLink>
