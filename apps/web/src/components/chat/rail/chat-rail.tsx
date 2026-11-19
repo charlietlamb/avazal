@@ -62,7 +62,6 @@ export function ChatRail({
           workspaceId={workspaceId}
         />
       }
-      provider={provider}
       unread={unread}
     />
   );

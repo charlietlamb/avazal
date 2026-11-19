@@ -28,7 +28,6 @@ import { calendarMenuItems } from "@/calendar/layout/calendar-menu-items";
 import { settlingPollMs } from "@/calendar/settling-poll";
 import { CalendarSidebarPanel } from "@/calendar/sidebar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/sidebar/connect-calendar";
-import { CONNECTABLE } from "@/chat/connect/provider-display";
 import { MailHomeContext } from "@/components/mail/shell/mail-link";
 import { MailTabBar } from "@/components/mail/shell/mail-tab-bar";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
@@ -127,7 +126,6 @@ export function CalendarScreen({
                       onClick={startAddAccount}
                     />
                   }
-                  provider={CONNECTABLE}
                   unread={{
                     chat: chatUnread,
                     mail: railCount(inboxUnread(page)),

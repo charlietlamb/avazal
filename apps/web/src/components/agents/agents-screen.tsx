@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { isUsable } from "@/agents/agent-labels";
 import { credentialsQuery, runsQuery } from "@/agents/agents-queries";
-import { CONNECTABLE } from "@/chat/connect/provider-display";
 import { AgentsEmpty } from "@/components/agents/agents-empty";
 import { AgentsHome } from "@/components/agents/agents-home";
 import { AgentsTabBar } from "@/components/agents/agents-tab-bar";
@@ -68,7 +67,6 @@ export function AgentsScreen({
                 active="agents"
                 now={new Date()}
                 plus={null}
-                provider={CONNECTABLE}
               />
               <AgentsSidebar
                 canStart={ready}
