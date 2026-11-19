@@ -471,6 +471,40 @@ describe("messageChanges on hand-made messages", () => {
     ]);
   });
 
+  test("a shared reply keeps its blocks so it renders the way Slack does", () => {
+    const blocks = [
+      {
+        type: "header",
+        text: { type: "plain_text", text: "AI investigation" },
+      },
+      { type: "section", text: { type: "mrkdwn", text: "*Verdict:* Real" } },
+    ];
+    const [attachment] = upserted(
+      mapOne({
+        ...human.share,
+        attachments: [
+          {
+            ...human.share.attachments[0],
+            is_reply_unfurl: true,
+            message_blocks: [
+              {
+                team: "T0CB9435L4X",
+                channel: "C0CBU6N0XKK",
+                ts: "1792800000.000100",
+                message: { blocks },
+              },
+            ],
+          },
+        ],
+      }),
+      "1792900500.000600"
+    ).attachments;
+    expect(attachment).toMatchObject({
+      _tag: "MessageShare",
+      preview: { blocks, inThread: true },
+    });
+  });
+
   test("a shared message keeps its files inside the share and upserts them first", () => {
     const all = mapOne(human.privateShare);
     const file = all[0];

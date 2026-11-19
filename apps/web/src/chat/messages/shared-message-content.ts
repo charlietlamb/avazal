@@ -6,6 +6,8 @@ import type {
   RichTextBlock,
 } from "@avazal/schema/chat/messages/rich-text";
 import { parseSlackLink } from "@avazal/schema/chat/slack/link";
+import { sameDayIn } from "@avazal/ui/lib/time/format-date";
+import { clock12, dayLabel } from "@avazal/ui/lib/time/time-label";
 
 type Attachments = ChatMessage["attachments"];
 
@@ -114,14 +116,23 @@ export const sharedFileIds = (
     )
   );
 
+export const sharedMessageTime = (at: Date, now: Date) =>
+  sameDayIn(at, now) ? clock12(at) : `${dayLabel(at, now)} at ${clock12(at)}`;
+
 export const sharedMessagePlace = (
-  conversation: Pick<Conversation, "kind" | "name"> | undefined
+  conversation: Pick<Conversation, "kind" | "name"> | undefined,
+  inThread = false
 ) => {
   if (conversation === undefined) {
     return "From a private conversation";
   }
   if (conversation.kind === "channel" || conversation.kind === "private") {
-    return conversation.name ? `Posted in #${conversation.name}` : null;
+    if (!conversation.name) {
+      return null;
+    }
+    return inThread
+      ? `From a thread in #${conversation.name}`
+      : `Posted in #${conversation.name}`;
   }
   return "Direct message";
 };
