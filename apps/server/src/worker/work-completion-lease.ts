@@ -8,7 +8,7 @@ import {
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkCompletionState } from "@avazal/schema/tasks/work-completion";
-import { and, eq, isNotNull, lte, ne, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
 import {
   type CompletionRow,
   type CompletionTransaction,
@@ -160,9 +160,27 @@ export const workCompletionLease = (db: typeof Database.Service) => ({
     dueAt: Date | null
   ) =>
     query("settle")(() =>
-      db
-        .update(workCompletion)
-        .set({ state, changed, dueAt, leaseUntil: null })
-        .where(and(operation(op), eq(workCompletion.state, op.state)))
+      db.transaction(async (tx) => {
+        const [settled] = await tx
+          .update(workCompletion)
+          .set({ state, changed, dueAt, leaseUntil: null })
+          .where(and(operation(op), eq(workCompletion.state, op.state)))
+          .returning({ id: workCompletion.id });
+        if (settled && state === "verified" && op.origin === "repair") {
+          await tx
+            .update(workCompletion)
+            .set({ state: "cancelled" })
+            .where(
+              and(
+                completionScope(op),
+                lt(workCompletion.version, op.version),
+                eq(workCompletion.fieldId, op.fieldId),
+                eq(workCompletion.desired, op.desired),
+                eq(workCompletion.state, "unknown"),
+                isNull(workCompletion.dueAt)
+              )
+            );
+        }
+      })
     ),
 });

@@ -222,9 +222,23 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           }
           yield* worker.processId(repair.id);
           expect((yield* leases.read(repair.id))?.state).toBe("failed");
+          expect((yield* leases.read(unknown.id))?.state).toBe("unknown");
+          mode = "success";
+          const fixed = yield* store.request(
+            { ...manual, origin: "repair", causeKey: "repair-again" },
+            repair.version,
+            repair.id,
+            now
+          );
+          if (!fixed) {
+            return yield* Effect.dieMessage("Missing retry operation");
+          }
+          yield* worker.processId(fixed.id);
+          expect((yield* leases.read(fixed.id))?.state).toBe("verified");
+          expect((yield* leases.read(unknown.id))?.state).toBe("cancelled");
           const stale = yield* store.request(
             { ...manual, causeKey: "stale" },
-            repair.version,
+            fixed.version,
             undefined,
             now
           );
@@ -251,7 +265,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             (yield* items.find(organizationId, workItemId))?.mergeEnabled
           ).toBe(false);
           expect(checked).toBe(false);
-          expect(writes).toBe(3);
+          expect(writes).toBe(4);
         })
       )
   );
