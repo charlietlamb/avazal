@@ -82,11 +82,11 @@ The source message is shown as an inline card that navigates within Avazal. Slac
 |---|---|---|
 | Todo identity, source and fields | `GET /v1/work/items/:id?conversationId=…` | Existing Slack list item writes |
 | Linked source message | Chat thread read resolves the linked message for the card | — |
-| Comment thread | `GET /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments?cursor=…`; each page returns `nextCursor` and `hasMore`. Desktop reads through its Slack session and maps the page through `POST …/comments/thread`. | `POST …/comments` replies to the record thread; desktop can send through its Slack session. |
+| Comment thread | `GET /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments?cursor=…`; the first page contains the newest comments, and `nextCursor` and `hasMore` let the pane load older comments. Desktop reads through its Slack session and maps the page through `POST …/comments/thread`. | `POST …/comments` replies to the record thread; desktop can send through its Slack session. |
 
 Hermetic verification uses signed deliveries from the GitHub fake, real reconciliation, and Slack fake read-back through completion and Undo. The test seeds an installation grant; it does not exercise the live OAuth or App installation UI.
 
-Gaps: The browser shares the unlisted Slack app's reply rate limit. Slack returns its cursor pages in provider order; loading older-first from a newest-first initial view still requires a different retrieval strategy.
+Gaps: The browser shares the unlisted Slack app's reply rate limit. Long threads may need several Slack requests to find the newest comments and may hit that limit.
 
 ### Todo pane · Linked documents (00E.2–00E.4)
 

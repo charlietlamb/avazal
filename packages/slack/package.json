@@ -23,6 +23,7 @@
     "./mapping/history/from-history": "./src/mapping/history/from-history.ts",
     "./mapping/history/imported-history": "./src/mapping/history/imported-history.ts",
     "./mapping/lists/list-view-writes": "./src/mapping/lists/list-view-writes.ts",
+    "./provider/reads/task-comment-page": "./src/provider/reads/task-comment-page.ts",
     "./mapping/messages/app-actions": "./src/mapping/messages/app-actions.ts",
     "./mapping/messages/post-params": "./src/mapping/messages/post-params.ts",
     "./mapping/mrkdwn/mrkdwn": "./src/mapping/mrkdwn/mrkdwn.ts",

@@ -30,6 +30,7 @@ import { setProfilePhoto } from "../provider/reads/slack-profile-photo";
 import { threadReplies } from "../provider/reads/slack-replies";
 import { makeSearch } from "../provider/reads/slack-search";
 import { makeSurfaces } from "../provider/reads/slack-surfaces";
+import { readTaskCommentPage } from "../provider/reads/task-comment-page";
 import { makeAdmin } from "../provider/writes/slack-admin";
 import { makeTaskComments } from "../provider/writes/slack-task-comments";
 import { makeWrites } from "../provider/writes/slack-writes";
@@ -349,20 +350,33 @@ export const makeSession = (
     ...session,
     ...makeTaskComments({
       send: session.send,
-      replies: (channel, ts, cursor) =>
+      replies: (channel, ts, before) =>
         Effect.map(
-          read(
-            "conversations.replies",
-            {
-              channel,
-              ts,
-              cursor,
-              limit: pageLimit("conversations.replies", deps.appListed, 15),
-            },
-            MessagePage
+          readTaskCommentPage(
+            (cursor) =>
+              Effect.map(
+                read(
+                  "conversations.replies",
+                  {
+                    channel,
+                    ts,
+                    cursor,
+                    latest: before,
+                    limit: pageLimit(
+                      "conversations.replies",
+                      deps.appListed,
+                      15
+                    ),
+                  },
+                  MessagePage
+                ),
+                ({ result }) => result
+              ),
+            ts,
+            14,
+            before
           ),
-          ({ result }) =>
-            page(historyChanges(channel, result.messages), nextCursor(result))
+          ({ messages, next }) => page(historyChanges(channel, messages), next)
         ),
     }),
   };

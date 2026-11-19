@@ -601,9 +601,9 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   const pane = page.getByRole("complementary", { name: "Item details" });
   await expect(pane.getByText(PINNED_TEXT)).toBeVisible();
   await expect(
-    pane.getByText("Sheet comment 1", { exact: true })
+    pane.getByText("Sheet comment 16", { exact: true })
   ).toBeVisible();
-  await expect(pane.getByText("Sheet comment 16", { exact: true })).toHaveCount(
+  await expect(pane.getByText("Sheet comment 1", { exact: true })).toHaveCount(
     0
   );
   await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
@@ -616,7 +616,7 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   }
   await more.click();
   await expect(
-    pane.getByText("Sheet comment 16", { exact: true })
+    pane.getByText("Sheet comment 1", { exact: true })
   ).toBeVisible();
   await expect(more).toHaveCount(0);
   if (screenshots) {

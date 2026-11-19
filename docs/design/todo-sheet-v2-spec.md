@@ -138,7 +138,7 @@ The ellipsis sits between next and close. Rename in the pane works the same way.
 
 ## Comments
 
-Slack shows a count on the row. Avazal reads the record thread through the Slack bridge, posts replies into that thread, and loads additional pages using the cursor on the previous page.
+Slack shows a count on the row. Avazal reads the newest comments through the Slack bridge, posts replies into that thread, and loads older comments using the cursor on the previous page.
 
 ## Not in this build
 
