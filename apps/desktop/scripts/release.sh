@@ -2,7 +2,6 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-version="${1:?Usage: release.sh <version>}"
 bucket="${AVAZAL_DOWNLOADS_BUCKET:-avazal-downloads}"
 distribution="${AVAZAL_DOWNLOADS_DISTRIBUTION:-E1FUA606LPSZ1H}"
 feed="https://downloads.avazal.com/mac"
@@ -10,7 +9,18 @@ out=release/publish
 fresh="public, max-age=60"
 immutable="public, max-age=31536000, immutable"
 
-published=$(curl -fsS "$feed/release.json" 2>/dev/null | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true)
+commit=$(git rev-parse HEAD)
+release=$(curl -fsS "$feed/release.json" 2>/dev/null || echo '{}')
+published=$(jq -r '.version // empty' <<<"$release")
+if [[ "$(jq -r '.commit // empty' <<<"$release")" == "$commit" ]]; then
+  echo "Avazal $published already ships $(git rev-parse --short HEAD)."
+  exit 0
+fi
+version="${1:-}"
+if [[ -z "$version" ]]; then
+  IFS=. read -r major minor patch <<<"${published:-0.1.-1}"
+  version="$major.$minor.$((patch + 1))"
+fi
 if [[ -n "$published" && "$(printf '%s\n%s\n' "$published" "$version" | sort -V | tail -1)" != "$version" || "$published" == "$version" ]]; then
   echo "Version $version must be newer than the published $published." >&2
   exit 1
@@ -35,7 +45,7 @@ for arch in arm64 x64; do
     --cache-control "$fresh" \
     --content-disposition "attachment; filename=\"Avazal-$version-$arch.dmg\""
 done
-printf '{"version":"%s","publishedAt":"%s"}\n' "$version" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" |
+printf '{"version":"%s","commit":"%s","publishedAt":"%s"}\n' "$version" "$commit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" |
   aws s3 cp - "s3://$bucket/mac/release.json" --cache-control "$fresh" --content-type application/json
 aws s3 cp "$out/latest-mac.yml" "s3://$bucket/mac/latest-mac.yml" --cache-control "$fresh"
 aws cloudfront create-invalidation --distribution-id "$distribution" \
