@@ -29,6 +29,22 @@ const watch = ({ state, now }: RouteContext) =>
     expiration: String(now + WATCH_TTL_MS),
   });
 
+const inboxLabel = ({ state }: RouteContext) => {
+  const messages = [...state.mailbox.messages.values()];
+  const threadsWith = (label: string) =>
+    new Set(
+      messages
+        .filter((message) => message.labelIds.includes(label))
+        .map((message) => message.threadId)
+    );
+  const unread = threadsWith("UNREAD");
+  return Response.json({
+    id: "INBOX",
+    threadsUnread: [...threadsWith("INBOX")].filter((id) => unread.has(id))
+      .length,
+  });
+};
+
 const stop = () => new Response(null, { status: 204 });
 
 const sendAs = ({ state }: RouteContext) =>
@@ -82,6 +98,7 @@ const routes: readonly Route[] = [
     pattern: /^\/history$/,
     run: ({ state, url }) => listHistory(state, url),
   },
+  { method: "GET", pattern: /^\/labels\/INBOX$/, run: inboxLabel },
   { method: "GET", pattern: /^\/settings\/sendAs$/, run: sendAs },
   { method: "POST", pattern: /^\/watch$/, run: watch },
   { method: "POST", pattern: /^\/stop$/, run: stop },

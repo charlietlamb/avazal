@@ -230,6 +230,20 @@ export const makeMessageLookups = Effect.gen(function* () {
         Effect.withSpan("MailStore.storedProviderIds"),
         Effect.annotateLogs({ accountId })
       ),
+    inboxUnreadThreads: (accountId) =>
+      Effect.promise(() =>
+        db.$count(
+          mailThread,
+          and(
+            eq(mailThread.accountId, accountId),
+            eq(mailThread.inInbox, true),
+            eq(mailThread.hasUnread, true)
+          )
+        )
+      ).pipe(
+        Effect.withSpan("MailStore.inboxUnreadThreads"),
+        Effect.annotateLogs({ accountId })
+      ),
     labelledProviderIds: (accountId, label) =>
       Effect.promise(() =>
         db
@@ -249,6 +263,7 @@ export const makeMessageLookups = Effect.gen(function* () {
   } satisfies Pick<
     MailStoreShape,
     | "storedProviderIds"
+    | "inboxUnreadThreads"
     | "labelledProviderIds"
     | "knownAddresses"
     | "sentAddressesSince"
