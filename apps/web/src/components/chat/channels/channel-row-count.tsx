@@ -1,12 +1,16 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { badgeCount } from "@/lib/badge-count";
 
 export function ChannelRowCount({
+  attention,
   row,
   syncing,
   unread,
 }: {
+  readonly attention: number;
   readonly row: SidebarRow;
   readonly syncing: boolean;
   readonly unread: boolean;
@@ -30,9 +34,16 @@ export function ChannelRowCount({
       </SidebarItem.Slot>
     );
   }
+  if (attention > 0) {
+    return (
+      <SidebarItem.Slot variant="count">
+        <Badge variant="count">{badgeCount(attention)}</Badge>
+      </SidebarItem.Slot>
+    );
+  }
   return (
     <SidebarItem.Slot variant="count">
-      {unread ? row.mentions || row.unread : null}
+      {unread ? row.unread : null}
     </SidebarItem.Slot>
   );
 }

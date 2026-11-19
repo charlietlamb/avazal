@@ -24,6 +24,7 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { SidebarJumpKey } from "@/components/chat/sidebar/sidebar-jump-key";
 import { SidebarRowCompany } from "@/components/chat/sidebar/sidebar-row-company";
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
+import { chatAttention, chatUnreadOf } from "@/tabs/bar/tab-indicator";
 
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
@@ -40,6 +41,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   const { dmAvatars } = useChatDisplay();
   const { conversation } = row;
   const unread = row.unread > 0 && !row.muted;
+  const attention = chatAttention(chatUnreadOf(row));
   const direct = isDirect(conversation);
   const latestLabel =
     conversation.latestMessageAt === null
@@ -49,19 +51,25 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   const companies = direct
     ? rowExternalOrgs(row, members, orgsById(orgs))
     : channelExternalOrgs(row, orgsById(orgs));
-  const trailing = direct ? (
-    <SidebarItem.Slot className="w-auto" variant="time">
-      {latestLabel}
-    </SidebarItem.Slot>
-  ) : (
-    <ChannelRowCount row={row} syncing={sync === "active"} unread={unread} />
-  );
+  const trailing =
+    direct && attention === 0 ? (
+      <SidebarItem.Slot className="w-auto" variant="time">
+        {latestLabel}
+      </SidebarItem.Slot>
+    ) : (
+      <ChannelRowCount
+        attention={attention}
+        row={row}
+        syncing={sync === "active"}
+        unread={unread}
+      />
+    );
   const button = (
     <SidebarItem.Button
       active={active}
       className={cn(
         "h-6.5",
-        unread && "font-semibold text-ink",
+        (unread || attention > 0) && "font-semibold text-ink",
         row.muted && "opacity-60",
         sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"
       )}
