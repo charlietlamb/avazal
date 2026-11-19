@@ -126,6 +126,11 @@ export interface AppFile {
   readonly url: string | null;
 }
 
+export interface AppImageSize {
+  readonly height: number;
+  readonly width: number;
+}
+
 export type AppImageSource =
   | { readonly kind: "url"; readonly url: string }
   | { readonly kind: "file"; readonly fileId: string };
@@ -202,6 +207,7 @@ type AppBlockContent =
   | {
       readonly kind: "image";
       readonly alt: string;
+      readonly size?: AppImageSize;
       readonly source: AppImageSource;
       readonly title: string | null;
     }

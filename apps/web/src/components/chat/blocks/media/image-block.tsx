@@ -25,7 +25,9 @@ export function ImageBlock({ block }: BlockProps<"image">) {
       {block.title === null ? null : (
         <span className="text-ink-muted text-xs">{block.title}</span>
       )}
-      {src === null ? null : <BlockImage alt={block.alt} src={src} />}
+      {src === null ? null : (
+        <BlockImage alt={block.alt} size={block.size} src={src} />
+      )}
     </div>
   );
 }
