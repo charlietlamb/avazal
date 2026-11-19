@@ -468,6 +468,18 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           rejected: false,
         });
         expect(yield* suggestions.save(collaborator)).toBeUndefined();
+        const retargeted = {
+          ...proposal,
+          artifact: {
+            ...proposal.artifact,
+            pull: { ...proposal.artifact.pull, base: "release" },
+          },
+        };
+        expect(yield* suggestions.save(retargeted)).toMatchObject({
+          artifact: { pull: { id: proposal.pullId, base: "release" } },
+          rejected: false,
+        });
+        expect(yield* suggestions.save(retargeted)).toBeUndefined();
         expect(
           yield* store.link(target, link, null, {
             revision: 2,

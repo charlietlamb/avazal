@@ -4,6 +4,7 @@ import type { Database } from "@avazal/db/client";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
+import type { WorkPull } from "@avazal/schema/tasks/work-development";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
 import { githubApiOrigin, githubAppConfig } from "./github-app";
@@ -27,6 +28,10 @@ type Stored = NonNullable<
   >
 >;
 const expose = (row: Stored) => ({ id: row.id, ...row.artifact });
+const pullTarget = (pull: WorkPull) =>
+  JSON.stringify([pull.id, pull.base, pull.head, pull.headRepositoryId]);
+const storageTarget = (repositoryId: string, pull: WorkPull) =>
+  `${repositoryId}:${pullTarget(pull)}`;
 
 export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
   Effect.gen(function* () {
@@ -121,7 +126,7 @@ export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
         return [
           ...new Map(
             observed.flatMap((entry) =>
-              entry && !seen.has(`${entry.repositoryId}:${entry.pull.id}`)
+              entry && !seen.has(storageTarget(entry.repositoryId, entry.pull))
                 ? [[entry.pull.id, entry] as const]
                 : []
             )
@@ -144,7 +149,7 @@ export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
             grants,
             row.repositoryId
           );
-          if (live?.pull.id === row.pullId) {
+          if (live && pullTarget(live.pull) === pullTarget(row.artifact.pull)) {
             return expose(row);
           }
         }
@@ -166,7 +171,7 @@ export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
           (row) => row.suggestedByUserId === context.member.userId
         );
         const seen = new Set(
-          own.map((row) => `${row.repositoryId}:${row.pullId}`)
+          own.map((row) => storageTarget(row.repositoryId, row.artifact.pull))
         );
         const pending = yield* livePending(
           stored,
@@ -234,13 +239,9 @@ export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
           grants,
           suggestion.repositoryId
         );
-        const baseline = suggestion.artifact.pull;
         if (
           !live ||
-          live.pull.id !== suggestion.pullId ||
-          live.pull.base !== baseline.base ||
-          live.pull.head !== baseline.head ||
-          live.pull.headRepositoryId !== baseline.headRepositoryId
+          pullTarget(live.pull) !== pullTarget(suggestion.artifact.pull)
         ) {
           return yield* new HttpApiError.Conflict();
         }

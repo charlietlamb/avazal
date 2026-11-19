@@ -673,6 +673,13 @@
       "when": 1795102442947,
       "tag": "0095_work_suggestion_actor",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795102637876,
+      "tag": "0096_work_suggestion_identity",
+      "breakpoints": true
     }
   ]
 }

@@ -1,12 +1,13 @@
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopmentSuggestion } from "@avazal/schema/tasks/work-development";
+import { sql } from "drizzle-orm";
 import {
   boolean,
   integer,
   jsonb,
   pgTable,
   text,
-  unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { sameTenant } from "./columns";
@@ -28,12 +29,15 @@ export const workDevelopmentSuggestion = pgTable(
     rejected: boolean("rejected").notNull().default(false),
   },
   (t) => [
-    unique("work_development_suggestion_artifact_key").on(
+    uniqueIndex("work_development_suggestion_target_key").on(
       t.workItemId,
       t.generation,
       t.repositoryId,
       t.pullId,
-      t.suggestedByUserId
+      t.suggestedByUserId,
+      sql`(${t.artifact}->'pull'->>'base')`,
+      sql`(${t.artifact}->'pull'->>'head')`,
+      sql`(${t.artifact}->'pull'->'headRepositoryId')`
     ),
     sameTenant(
       "work_development_suggestion_item_tenant_fk",
