@@ -53,7 +53,8 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-row.tsx`, `channels/ch
 | Sections | `px-2 pt-2.5 pb-4`; header `h-7 pl-2 pr-1` 12 / 16 medium `ink-faint` ("Channels", "Direct messages"); 1px gap rows; 12px spacer between sections. |
 | Row | `SIDEBAR_ITEM`, same as nav. Name 13 / 16 medium `ink-muted`, truncates. |
 | Icon | 14px slot: `#` (stroke 1.4), lock (private), two squares (shared), clock in `ink-subtle` (pending share). |
-| Unread | name semibold `ink`, count in the 18px slot = mentions, else unread messages (11 / 14 `ink-faint`). |
+| Unread | name semibold `ink`; the 18px slot shows unread messages as a quiet 11 / 14 `ink-faint` number. |
+| Mentioned | name semibold `ink`; the slot shows the mention count as `Badge variant="count"` (blue `brand` pill, capped at 99+), like Slack. Muted channels still show it. |
 | Muted | whole row 60% (`opacity-60`), no bold, no count. |
 | Pending | name and icon `ink-subtle`, slot shows "Pending" (`ink-subtle`, `min-w-4.5` so it grows left). |
 | Newest unread | the unread, unmuted conversation (channel or DM) with the latest message, other than the open one, swaps its trailing slot for the `chat.jumpNewest` keycap (`⌘J`, `Kbd` in an 18px count slot that grows left). One row at a time; pressing it opens that conversation at the New line, and the keycap moves to the next-newest. Hidden when nothing is unread or the shortcut is turned off. Source: Paper "Chat · Jump to newest (⌘J)". |
@@ -66,6 +67,7 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-row.tsx`, `channels/ch
 | Leading | 16px avatar (`ChatAvatar size="xs"`, 4px `rounded-tile`, `avatar-edge`), initials 9 / 12 medium at `avatar-ink`. With avatars off, a 8px hollow `ink-faint` ring. |
 | Name | 13 / 16 `font-book` (450) `ink-muted`; unread semibold `ink`. "you" 12 / 16 regular `ink-faint` after self DMs. External company is a corner tile on the avatar plus a row tooltip, see "DM company marker" below. |
 | Time | 28px slot (`w-7`), right-aligned, 11 / 14 regular `ink-faint`, `tabular-nums`, clips with an ellipsis ("Oct…"). |
+| Unread | the time is replaced by the unread count as `Badge variant="count"`, since Slack counts every DM message as a mention. Muted DMs keep the time. |
 
 ## 14 · Channel right-click
 
@@ -145,7 +147,7 @@ Charlie 2 → avazal chat, board `2G6F-0` direction 01 and context board `2GH7-0
 
 ## Compact density · 4 November 2026
 
-Chat sidebar rows are 26px (`h-6.5`) with no gap, section labels 28px and sections 12px apart. Text stays 13px. The override lives in the chat rows, so `SIDEBAR_ITEM` stays 28px for mail, calendar and settings. Source: Paper Charlie 2 → "Avazal chat · compact", Option B. Counts are unchanged until Charlie decides on mentions only.
+Chat sidebar rows are 26px (`h-6.5`) with no gap, section labels 28px and sections 12px apart. Text stays 13px. The override lives in the chat rows, so `SIDEBAR_ITEM` stays 28px for mail, calendar and settings. Source: Paper Charlie 2 → "Avazal chat · compact", Option B.
 
 ## DM company marker · Option A built, 4 November 2026
 
