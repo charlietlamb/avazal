@@ -329,6 +329,17 @@ const generationCases: {
     result: "merged",
     url: "https://github.com/acme/renamed/tree/dev",
   },
+  {
+    name: "the exact merged PR refreshes the canonical URL even when the branch lookup is denied",
+    reads: [
+      [
+        "unavailable",
+        { ...earlyMerge, url: "https://github.com/acme/renamed/pull/7" },
+      ],
+    ],
+    result: "merged",
+    url: "https://github.com/acme/renamed/tree/dev",
+  },
 ];
 
 test.each(generationCases)("$name", ({ reads, result, url }) => {

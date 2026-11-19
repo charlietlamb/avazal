@@ -2,6 +2,7 @@ import type {
   WorkDevelopment,
   WorkPull,
 } from "@avazal/schema/tasks/work-development";
+import { githubDevelopmentIdentity } from "../routes/github-development-identity";
 
 const sameSelection = (baseline: WorkPull | undefined, selected: WorkPull) =>
   baseline?.id === selected.id &&
@@ -10,6 +11,29 @@ const sameSelection = (baseline: WorkPull | undefined, selected: WorkPull) =>
 
 type SelectedPull = WorkPull | "unavailable" | "transient" | undefined;
 type Observation = Omit<WorkDevelopment, "version"> | "unavailable";
+
+const canonicalArtifact = (
+  previous: WorkDevelopment,
+  current: Observation,
+  selected?: WorkPull
+) => {
+  if (current !== "unavailable") {
+    return { repository: current.repository, url: current.url };
+  }
+  const identity = selected && githubDevelopmentIdentity(selected.url);
+  if (identity?.kind !== "pull") {
+    return { repository: previous.repository, url: previous.url };
+  }
+  const repository = `${identity.owner}/${identity.repo}`;
+  const branch = previous.branch.split("/").map(encodeURIComponent).join("/");
+  return {
+    repository,
+    url:
+      previous.kind === "branch"
+        ? `https://github.com/${repository}/tree/${branch}`
+        : (selected?.url ?? previous.url),
+  };
+};
 
 interface BranchGeneration {
   readonly branchCreatedAt?: Date;
@@ -70,16 +94,19 @@ export const reconcileGithubProjection = (
     branch.branchesDeleted ||
     recordedDeletionAt !== undefined ||
     replacementGeneration(generation);
-  const observed = {
-    ...previous,
-    repository: branch.repository,
-    url: branch.url,
-    branchesDeleted: branch.branchesDeleted,
-    ...(absence ? { branchAbsenceVerified: true } : {}),
-  };
   const baseline = previous.pulls.find(
     ({ id }) => id === previous.selectedPullId
   );
+  const exact =
+    selected && selected !== "unavailable" && sameSelection(baseline, selected)
+      ? selected
+      : undefined;
+  const observed = {
+    ...previous,
+    ...canonicalArtifact(previous, current, exact),
+    branchesDeleted: branch.branchesDeleted,
+    ...(absence ? { branchAbsenceVerified: true } : {}),
+  };
   const invalidSelection =
     previous.automaticallySelected &&
     baseline &&
@@ -93,10 +120,6 @@ export const reconcileGithubProjection = (
       attention: "identity",
     };
   }
-  const exact =
-    selected && selected !== "unavailable" && sameSelection(baseline, selected)
-      ? selected
-      : undefined;
   if (exact?.state === "merged") {
     return {
       ...observed,
