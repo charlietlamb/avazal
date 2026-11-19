@@ -8,24 +8,57 @@ const CommentPage = {
   hasMore: Schema.Boolean,
 };
 
+const WirePage = {
+  nextCursor: Schema.optional(CommentPage.nextCursor),
+  hasMore: Schema.optional(CommentPage.hasMore),
+  more: Schema.optional(Schema.Boolean),
+};
+
+const decodePage = <
+  A extends {
+    readonly nextCursor?: string | null | undefined;
+    readonly hasMore?: boolean | undefined;
+    readonly more?: boolean | undefined;
+  },
+>(
+  page: A
+) => ({
+  ...page,
+  nextCursor: page.nextCursor ?? null,
+  hasMore: page.hasMore ?? page.more ?? page.nextCursor != null,
+});
+
+const encodePage = <A extends { readonly hasMore: boolean }>(page: A) => ({
+  ...page,
+  more: page.hasMore,
+});
+
 export const TaskCommentsQuery = Schema.Struct({
   cursor: Schema.optional(Schema.String),
 });
 
-export const TaskComments = Schema.Struct({
+const CommentsFields = {
   messages: Schema.Array(ChatMessage),
   members: Schema.Array(Member),
-  ...CommentPage,
-});
+};
+export const TaskComments = Schema.transform(
+  Schema.Struct({ ...CommentsFields, ...WirePage }),
+  Schema.typeSchema(Schema.Struct({ ...CommentsFields, ...CommentPage })),
+  { decode: decodePage, encode: encodePage }
+);
 export type TaskComments = typeof TaskComments.Type;
 
 export const TaskCommentCreate = Schema.Struct({ content: RichText });
 export type TaskCommentCreate = typeof TaskCommentCreate.Type;
 
 /* A comment thread read through the desktop app's Slack session, as Slack returned it. */
-export const TaskCommentThread = Schema.Struct({
+const ThreadFields = {
   messages: Schema.Array(Schema.Unknown),
   cursor: Schema.optional(Schema.String),
-  ...CommentPage,
-});
+};
+export const TaskCommentThread = Schema.transform(
+  Schema.Struct({ ...ThreadFields, ...WirePage }),
+  Schema.Struct({ ...ThreadFields, ...CommentPage }),
+  { decode: decodePage, encode: encodePage }
+);
 export type TaskCommentThread = typeof TaskCommentThread.Type;

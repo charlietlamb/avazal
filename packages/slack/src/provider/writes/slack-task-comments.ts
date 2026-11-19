@@ -72,7 +72,7 @@ export const makeTaskComments = ({
               page.nextCursor,
               itemId === undefined ? undefined : commentThread(fileId, itemId)
             );
-      return thread ?? (yield* NO_COMMENTS);
+      return thread ? { ...thread, hasMore: page.hasMore } : yield* NO_COMMENTS;
     }).pipe(Effect.withSpan("SlackSession.taskCommentsFrom"));
 
   return {

@@ -225,6 +225,7 @@ export interface TaskContent {
 export interface TaskThread {
   readonly changes: readonly ChatChange[];
   readonly conversationId: ExternalId;
+  readonly hasMore?: boolean;
   readonly nextCursor: string | null;
   readonly rootId: ExternalId;
 }

@@ -139,7 +139,7 @@ export const TaskCommentsLive = Layer.effect(
           messages,
           members: yield* reads.members(writer.viewer, memberIdsOf(messages)),
           nextCursor: thread.nextCursor,
-          hasMore: thread.nextCursor !== null,
+          hasMore: thread.hasMore ?? thread.nextCursor !== null,
         };
       });
 
