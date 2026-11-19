@@ -166,7 +166,9 @@ export function MessageStream({
     return () => clearInterval(timer);
   }, [backfilling]);
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div
+      className={cn("relative flex min-h-0 flex-1 flex-col", footer && "pb-3")}
+    >
       <div
         className="data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
         onScroll={() => {
