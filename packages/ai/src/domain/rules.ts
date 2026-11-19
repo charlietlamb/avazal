@@ -1,3 +1,4 @@
+import { GMAIL_TAB_CATEGORIES } from "@avazal/mail/repositories/messages/provider-labels";
 import type { MessageFacts } from "./facts/facts";
 
 type RuleName =
@@ -10,12 +11,7 @@ type RuleName =
   | "mailing_service"
   | "no_reply_sender";
 
-const AUTOMATED_CATEGORIES = new Set([
-  "CATEGORY_PROMOTIONS",
-  "CATEGORY_SOCIAL",
-  "CATEGORY_UPDATES",
-  "CATEGORY_FORUMS",
-]);
+const AUTOMATED_CATEGORIES: ReadonlySet<string> = new Set(GMAIL_TAB_CATEGORIES);
 
 const BULK_PRECEDENCE = new Set(["bulk", "list", "junk"]);
 
