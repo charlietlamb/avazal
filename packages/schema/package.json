@@ -142,6 +142,7 @@
     "./tasks/comments": "./src/tasks/comments.ts",
     "./tasks/tasks": "./src/tasks/tasks.ts",
     "./tasks/work": "./src/tasks/work.ts",
+    "./tasks/work-completion": "./src/tasks/work-completion.ts",
     "./tasks/work-development": "./src/tasks/work-development.ts",
     "./tasks/work-documents": "./src/tasks/work-documents.ts",
     "./time/format-date": "./src/time/format-date.ts",

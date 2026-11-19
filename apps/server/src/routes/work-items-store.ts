@@ -168,6 +168,7 @@ export const workItemsStore = (db: typeof Database.Service) => ({
             mergeEnabledAt: enabled
               ? sql`coalesce(${workItem.mergeEnabledAt}, ${new Date(now).toISOString()}::timestamptz)`
               : null,
+            mergeBaseline: enabled ? workItem.mergeBaseline : null,
             mergeRevision: sql`${workItem.mergeRevision} +
             case when ${workItem.mergeEnabled} = ${enabled} then 0 else 1 end`,
           })

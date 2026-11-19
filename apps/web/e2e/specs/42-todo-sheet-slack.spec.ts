@@ -295,6 +295,64 @@ test("the merge preference survives reloading a Slack todo without changing its 
   await expect(rule).not.toBeChecked();
 });
 
+test("completes a Slack todo and undoes it after read-back", async ({
+  page,
+}) => {
+  await openList(page);
+  const todo = row(page, "Ship the sheet");
+  await todo.locator('[data-design="todo-title"] button[data-cell]').click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const complete = pane.getByRole("button", { name: "Complete todo now" });
+  await expect(complete).toBeEnabled();
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  await slackControl("/latency", { apiMs: 350, fileMs: 0 });
+  try {
+    await complete.click();
+    await expect(pane.getByText("Completion pending")).toBeVisible();
+    if (screenshots) {
+      await pane.screenshot({
+        path: `${screenshots}/avazal-completion-pending.png`,
+      });
+    }
+    const undo = pane.getByRole("button", { name: "Undo" });
+    await expect(undo).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(pane.getByText("Completed", { exact: true })).toBeVisible();
+    expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(true);
+    if (screenshots) {
+      await pane.screenshot({
+        path: `${screenshots}/avazal-completion-completed.png`,
+      });
+    }
+    await undo.click();
+    await expect(pane.getByText("Reopening pending")).toBeVisible();
+    if (screenshots) {
+      await pane.screenshot({
+        path: `${screenshots}/avazal-completion-undo.png`,
+      });
+    }
+    await expect(complete).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+    expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
+  } finally {
+    await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+  }
+  await slackControl("/fail-next-update", {});
+  await complete.click();
+  await expect(
+    pane.getByText("Needs attention", { exact: true })
+  ).toBeVisible();
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-completion-needs-attention.png`,
+    });
+  }
+  expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
+  await pane.getByRole("button", { name: "Check access and retry" }).click();
+  await expect(pane.getByText("Completed", { exact: true })).toBeVisible();
+  await pane.getByRole("button", { name: "Undo" }).click();
+  await expect(complete).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+  expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
+});
+
 test("links verified development, explicitly chooses a PR, and shows the compact chip", async ({
   page,
 }) => {

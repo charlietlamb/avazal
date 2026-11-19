@@ -1,4 +1,10 @@
-import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { instant } from "../columns";
 
 export const organization = pgTable(
@@ -10,6 +16,9 @@ export const organization = pgTable(
     logo: text("logo"),
     metadata: text("metadata"),
     autoJoinDomain: text("auto_join_domain"),
+    automaticWorkCompletion: boolean("automatic_work_completion")
+      .notNull()
+      .default(false),
     createdAt: instant("created_at").notNull(),
   },
   (table) => [

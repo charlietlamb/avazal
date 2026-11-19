@@ -28,6 +28,17 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
         )
       );
   return {
+    forWork: (organizationId: string, workItemId: WorkItemId) =>
+      query("forWork")(async () => {
+        const [target] = await rows().where(
+          and(
+            linked,
+            eq(workDevelopment.organizationId, organizationId),
+            eq(workDevelopment.workItemId, workItemId)
+          )
+        );
+        return target;
+      }),
     scope: (
       installationId: string,
       repositoryId: string | null,
@@ -73,6 +84,7 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
               lt(workDevelopment.observedAt, startedAt)
             )
           )
+          .returning({ id: workDevelopment.workItemId })
       ),
   };
 };

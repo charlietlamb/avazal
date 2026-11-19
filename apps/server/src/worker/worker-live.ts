@@ -38,6 +38,8 @@ import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { keepRunning } from "./keep-running";
 import { LocalSchedulesLive } from "./local-schedules";
 import { OutboxWorkerLive } from "./outbox-worker-live";
+import { RefreshWorkMergeJob, WorkCompletionJob } from "./work-completion-jobs";
+import { makeWorkCompletionWorker } from "./work-completion-worker";
 
 const WorkerJob = Schema.Union(
   MailJob,
@@ -45,7 +47,9 @@ const WorkerJob = Schema.Union(
   CalendarJob,
   ChatJob,
   KeyJob,
-  GithubDeliveryJob
+  GithubDeliveryJob,
+  RefreshWorkMergeJob,
+  WorkCompletionJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const tagOfBody = Schema.decodeUnknownOption(
@@ -69,7 +73,13 @@ const isChatJob = Schema.is(ChatJob);
 const isKeyJob = Schema.is(KeyJob);
 
 const groupOfJob = (
-  job: Exclude<typeof WorkerJob.Type, KeyJob | typeof GithubDeliveryJob.Type>
+  job: Exclude<
+    typeof WorkerJob.Type,
+    | KeyJob
+    | typeof GithubDeliveryJob.Type
+    | typeof WorkCompletionJob.Type
+    | typeof RefreshWorkMergeJob.Type
+  >
 ) => {
   if (isChatJob(job)) {
     return chatGroupOf(job);
@@ -94,11 +104,24 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const chatSync = yield* ChatSync;
     const keys = yield* KeyLifecycle;
     const github = yield* makeGithubReconciliation;
+    const completion = yield* makeWorkCompletionWorker;
 
     const handle = (job: typeof WorkerJob.Type) =>
       Effect.gen(function* () {
         if (job._tag === "ReconcileGithubDelivery") {
           yield* github.process(job.deliveryId).pipe(Effect.ignoreLogged);
+          return Outcome.Done();
+        }
+        if (job._tag === "CompleteWorkItem") {
+          yield* completion
+            .processId(job.operationId)
+            .pipe(Effect.ignoreLogged);
+          return Outcome.Done();
+        }
+        if (job._tag === "RefreshWorkMerge") {
+          yield* github
+            .refreshWork(job.organizationId, job.workItemId)
+            .pipe(Effect.ignoreLogged);
           return Outcome.Done();
         }
         if (isKeyJob(job)) {
@@ -191,6 +214,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
         .pipe(
           keepRunning("GitHub reconciliation recovery failed"),
           Effect.repeat(Schedule.spaced("15 seconds"))
+        )
+    );
+    yield* Effect.forkScoped(
+      completion
+        .recover()
+        .pipe(
+          keepRunning("Work completion recovery failed"),
+          Effect.repeat(Schedule.spaced("5 seconds"))
         )
     );
     yield* Effect.forkScoped(

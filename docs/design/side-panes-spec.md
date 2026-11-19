@@ -65,6 +65,8 @@ The compact row chip reports linked development without changing the checkbox la
 | Verified development link | `GET /v1/work/items/:id/development` | `PUT /v1/work/items/:id/development`, `DELETE /v1/work/items/:id/development` |
 | Compact development chip | Authorized list response, alongside the work ID | Opens the todo pane |
 | Selected pull request | Development projection | `PUT /v1/work/items/:id/development/pull` |
+| Completion pending, completed, needs attention and Undo | `GET /v1/work/items/:id/completion` returns the Slack checkbox and the latest authorized operation | `PUT /v1/work/items/:id/completion` submits an explicit completion, reopen or repair intention |
+| Organization automatic dispatch | Completion read includes the current setting | Owners and admins can set it using `PUT /v1/work/completion/automatic`; defaults off and does not block manual repair |
 | Jev suggestion | Verified open PR from a relevant run; explicit request | `POST /v1/work/items/:id/development/suggestion`, `PUT /v1/work/items/:id/development/suggestion` to confirm or dismiss |
 | Signed GitHub delivery | — | `POST /webhooks/github/events`; refreshes the scoped development projection |
 

@@ -1,6 +1,8 @@
+import type { WorkMergeBaseline } from "@avazal/schema/tasks/work-completion";
 import {
   boolean,
   integer,
+  jsonb,
   pgTable,
   serial,
   text,
@@ -29,6 +31,8 @@ export const workItem = pgTable(
       onDelete: "set null",
     }),
     mergeEnabledAt: instant("merge_enabled_at"),
+    mergeBaseline: jsonb("merge_baseline").$type<WorkMergeBaseline>(),
+    completionVersion: integer("completion_version").notNull().default(0),
   },
   (table) => [
     unique("work_item_tenant_unique").on(table.id, table.organizationId),

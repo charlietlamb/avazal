@@ -1,12 +1,14 @@
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { Database } from "@avazal/db/client";
+import { JobQueue } from "@avazal/jobs";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { previewText } from "@avazal/schema/chat/messages/rich-text";
-import { CurrentMember } from "@avazal/schema/principal";
+import { CurrentMember, OrganizationId } from "@avazal/schema/principal";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
+import { refreshWorkMergeEnqueuer } from "../worker/work-completion-jobs";
 import { answered } from "./chat/chat-errors";
 import { githubApiOrigin, githubAppConfig } from "./github-app";
 import { githubDevelopmentIdentity } from "./github-development-identity";
@@ -28,6 +30,25 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
       const surfaces = yield* ChatSurfaces;
       const app = yield* githubAppConfig;
       const origin = yield* githubApiOrigin;
+      const refresh = refreshWorkMergeEnqueuer(yield* JobQueue);
+      const refreshBinding = (
+        row: {
+          readonly mergeEnabled: boolean;
+          readonly mergeRevision: number;
+          readonly organizationId: string;
+        },
+        workItemId: WorkItemId,
+        linkVersion: number
+      ) =>
+        row.mergeEnabled
+          ? refresh({
+              _tag: "RefreshWorkMerge",
+              organizationId: OrganizationId.make(row.organizationId),
+              workItemId,
+              ruleRevision: row.mergeRevision,
+              linkVersion,
+            }).pipe(Effect.ignoreLogged)
+          : Effect.void;
 
       const authorized = (id: WorkItemId, conversationId: ConversationId) =>
         Effect.gen(function* () {
@@ -72,6 +93,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const {
               member: { organizationId, userId },
+              row: item,
             } = yield* authorized(path.id, payload.conversationId);
             const identity = githubDevelopmentIdentity(payload.url);
             if (!identity) {
@@ -102,13 +124,18 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               projection,
               payload.expectedVersion
             );
-            return result ?? (yield* new HttpApiError.Conflict());
+            if (!result) {
+              return yield* new HttpApiError.Conflict();
+            }
+            yield* refreshBinding(item, path.id, result.version);
+            return result;
           }).pipe(Effect.withSpan("WorkDevelopment.link"))
         )
         .handle("choose", ({ path, payload }) =>
           Effect.gen(function* () {
             const {
               member: { organizationId, userId },
+              row: item,
             } = yield* authorized(path.id, payload.conversationId);
             const row = yield* developments.read(organizationId, path.id);
             const projection = row?.projection;
@@ -172,7 +199,11 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               payload.expectedVersion,
               { observedAt: row.observedAt }
             );
-            return result ?? (yield* new HttpApiError.Conflict());
+            if (!result) {
+              return yield* new HttpApiError.Conflict();
+            }
+            yield* refreshBinding(item, path.id, result.version);
+            return result;
           }).pipe(Effect.withSpan("WorkDevelopment.choose"))
         )
         .handle("unlink", ({ path, urlParams }) =>
@@ -217,11 +248,11 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
         )
         .handle("decideSuggestion", ({ path, payload }) =>
           Effect.gen(function* () {
-            const { member } = yield* authorized(
+            const { member, row: item } = yield* authorized(
               path.id,
               payload.conversationId
             );
-            return yield* suggestions.decide(
+            const result = yield* suggestions.decide(
               {
                 member,
                 conversationId: payload.conversationId,
@@ -230,6 +261,10 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               payload.id,
               payload.accept
             );
+            if (result) {
+              yield* refreshBinding(item, path.id, result.version);
+            }
+            return result;
           })
         );
     })

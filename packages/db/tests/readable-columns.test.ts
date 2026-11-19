@@ -38,6 +38,16 @@ const READABLE: Readonly<Record<string, string>> = {
   "work_item.source_list_id": ID,
   "work_item.source_row_id": ID,
   "work_item.merge_actor_id": ID,
+  "work_item.merge_baseline":
+    "Verified GitHub target and Slack completion field identities, without content",
+  "work_completion.organization_id": ID,
+  "work_completion.actor_id": "user id for source authorization rechecks",
+  "work_completion.conversation_id": ID,
+  "work_completion.field_id": ID,
+  "work_completion.cause_key":
+    "request UUID or verified merge identity for deduplication",
+  "work_completion.origin": ENUM,
+  "work_completion.state": ENUM,
   "work_document.organization_id": ID,
   "work_document.document_id": ID,
   "work_document.conversation_id": ID,

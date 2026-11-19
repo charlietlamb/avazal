@@ -10,6 +10,7 @@ import { resolveGithubDevelopment } from "../routes/github-development-provider"
 import { githubInbox } from "./github-inbox";
 import { reconcileGithubProjection } from "./github-projection";
 import { githubReconciliationStore } from "./github-reconciliation-store";
+import { makeWorkMergeObserver } from "./work-merge-observer";
 
 const POLL_MS = 5 * 60_000;
 const observeTime = Clock.currentTimeMillis.pipe(
@@ -57,6 +58,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const store = githubReconciliationStore(database);
   const app = yield* githubAppConfig;
   const origin = yield* githubApiOrigin;
+  const observeMerge = yield* makeWorkMergeObserver;
 
   const refresh = ({ row, grant }: Target) =>
     Effect.gen(function* () {
@@ -108,9 +110,15 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         identity.kind === "branch"
           ? yield* refreshSelected(previous, resolve)
           : current.projection.pulls[0];
-      yield* publish(
-        reconcileGithubProjection(previous, current.projection, selected)
+      const projection = reconcileGithubProjection(
+        previous,
+        current.projection,
+        selected
       );
+      const published = yield* publish(projection);
+      if (published.length > 0) {
+        yield* observeMerge(row, projection, startedAt);
+      }
     }).pipe(Effect.withSpan("GithubReconciliation.refresh"));
 
   const refreshScope = (installationId: string, repositoryId: string | null) =>
@@ -177,5 +185,13 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       );
     }).pipe(Effect.withSpan("GithubReconciliation.recover"));
 
-  return { process, recover };
+  const refreshWork = (organizationId: string, workItemId: WorkItemId) =>
+    Effect.gen(function* () {
+      const target = yield* store.forWork(organizationId, workItemId);
+      if (target) {
+        yield* refresh(target);
+      }
+    }).pipe(Effect.withSpan("GithubReconciliation.refreshWork"));
+
+  return { process, recover, refreshWork };
 });

@@ -16,6 +16,13 @@ import {
   MergeRuleUpdate,
   WorkItemId,
 } from "./work";
+import {
+  AutomaticWorkCompletion,
+  WorkCompletion,
+  WorkCompletionRequest,
+  WorkCompletionScope,
+  WorkCompletionStatus,
+} from "./work-completion";
 
 export class GithubWorkApi extends HttpApiGroup.make("githubWork")
   .add(
@@ -57,5 +64,28 @@ export class WorkApi extends HttpApiGroup.make("work")
       .addSuccess(MergeRule)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get("completion", "/v1/work/items/:id/completion")
+      .setPath(Schema.Struct({ id: WorkItemId }))
+      .setUrlParams(WorkCompletionScope)
+      .addSuccess(WorkCompletionStatus)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put("complete", "/v1/work/items/:id/completion")
+      .setPath(Schema.Struct({ id: WorkItemId }))
+      .setPayload(WorkCompletionRequest)
+      .addSuccess(WorkCompletion, { status: 202 })
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Conflict)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put("automaticCompletion", "/v1/work/completion/automatic")
+      .setPayload(AutomaticWorkCompletion)
+      .addSuccess(AutomaticWorkCompletion)
+      .addError(HttpApiError.Forbidden)
   )
   .middleware(Authentication) {}

@@ -1,10 +1,13 @@
 import { expect } from "bun:test";
 import { createHmac } from "node:crypto";
+import { Rejected } from "@avazal/chat/domain/errors";
+import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { Database } from "@avazal/db/client";
 import {
   account,
   githubDelivery,
   githubInstallation,
+  organization,
   session,
 } from "@avazal/db/schema";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
@@ -14,12 +17,20 @@ import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Clock, ConfigProvider, Effect, Schema } from "effect";
 import { githubInstallStore } from "../src/routes/github-install-store";
+import {
+  type CompletionDraft,
+  enqueueWorkCompletion,
+  lockCompletionItem,
+  workCompletionStore,
+} from "../src/routes/work-completion-store";
 import { workDevelopmentStore } from "../src/routes/work-development-store";
 import { workDevelopmentSuggestionStore } from "../src/routes/work-development-suggestion-store";
 import { workDocumentsStore } from "../src/routes/work-documents-store";
 import { workItemsStore } from "../src/routes/work-items-store";
 import { githubInbox } from "../src/worker/github-inbox";
 import { githubReconciliationStore } from "../src/worker/github-reconciliation-store";
+import { workCompletionLease } from "../src/worker/work-completion-lease";
+import { makeWorkCompletionWorker } from "../src/worker/work-completion-worker";
 import { apiClient, apiWithoutWorker } from "./api-client";
 import { signUpAsOwner } from "./worker/worker-harness";
 
@@ -35,6 +46,215 @@ const row: Task = {
 };
 
 it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
+  it.effect(
+    "deduplicates merge intentions, cancels stale dispatches, and reconciles Slack outcomes",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { owner, session: signedIn } =
+            yield* signUpAsOwner("work-completion");
+          const call = yield* apiClient(signedIn);
+          const { organizationId, userId } = owner;
+          const db = yield* Database;
+          const items = workItemsStore(db);
+          const [task] = yield* items.attach(
+            { organizationId, sourceWorkspaceId: "T1", sourceListId: "FC" },
+            [row]
+          );
+          if (!task?.work) {
+            return yield* Effect.dieMessage("Missing work identity");
+          }
+          const workItemId = task.work.id;
+          const conversationId = toConversationId("chcv_work_complete");
+          const fieldId = "done";
+          const store = workCompletionStore(db);
+          const leases = workCompletionLease(db);
+          const surfaces = yield* ChatSurfaces;
+          let checked = false;
+          let writes = 0;
+          let mode: "reject" | "unknown" | "success" = "unknown";
+          const slackTask = (): Task => ({
+            ...row,
+            values: { done: { _tag: "Checkbox", checked } },
+          });
+          const fake = ChatSurfaces.of({
+            ...surfaces,
+            tasks: () =>
+              Effect.sync(() => ({
+                sourceWorkspaceId: "T1",
+                ref: {
+                  _tag: "SlackList",
+                  conversationId,
+                  fileId: toExternalId("FC"),
+                },
+                title: "Todos",
+                fields: [
+                  {
+                    id: fieldId,
+                    name: "Done",
+                    type: { _tag: "Checkbox" },
+                    role: "done",
+                    editable: true,
+                    system: false,
+                  },
+                ],
+                tasks: [slackTask()],
+                members: [],
+                link: null,
+                capabilities: { create: true, comments: "native" },
+                views: [],
+                defaultView: null,
+              })),
+            updateTask: (_session, _conversation, _file, _row, update) =>
+              Effect.suspend(() => {
+                writes += 1;
+                if (mode === "unknown") {
+                  return Effect.fail(
+                    new Rejected({ reason: "timeout", outcome: "unknown" })
+                  );
+                }
+                if (mode === "reject") {
+                  return Effect.fail(new Rejected({ reason: "read-only" }));
+                }
+                checked =
+                  update.value._tag === "Checkbox" && update.value.checked;
+                return Effect.succeed({
+                  ...slackTask(),
+                  sourceWorkspaceId: "T1",
+                });
+              }),
+          });
+          const worker = yield* makeWorkCompletionWorker.pipe(
+            Effect.provideService(ChatSurfaces, fake)
+          );
+          const now = new Date(yield* Clock.currentTimeMillis);
+          const manual: CompletionDraft = {
+            organizationId,
+            workItemId,
+            actorId: userId,
+            conversationId,
+            fieldId,
+            desired: true,
+            origin: "manual",
+            causeKey: "manual",
+            pullNumber: null,
+            ruleRevision: null,
+            linkRevision: null,
+          };
+          const enable = items.setMergeRule(
+            organizationId,
+            workItemId,
+            userId,
+            true
+          );
+          const rule = yield* enable;
+          const merge = {
+            ...manual,
+            origin: "merge" as const,
+            causeKey: "merge:1:1:8:sha",
+            pullNumber: 8,
+            ruleRevision: rule?.revision ?? 0,
+            linkRevision: 1,
+          };
+          const enqueueMerge = Effect.promise(() =>
+            db.transaction(async (tx) => {
+              const item = await lockCompletionItem(tx, merge);
+              return (
+                item &&
+                enqueueWorkCompletion(
+                  tx,
+                  item,
+                  merge,
+                  item.completionVersion,
+                  now
+                )
+              );
+            })
+          );
+          const [first, duplicate] = yield* Effect.all(
+            [enqueueMerge, enqueueMerge],
+            { concurrency: 2 }
+          );
+          if (!first) {
+            return yield* Effect.dieMessage("Missing merge operation");
+          }
+          expect(duplicate?.id).toBe(first.id);
+          expect(
+            (yield* call("/v1/work/completion/automatic", {
+              method: "PUT",
+              body: JSON.stringify({ enabled: true }),
+            })).status
+          ).toBe(200);
+          expect(
+            (yield* Effect.promise(() =>
+              db.query.organization.findFirst({
+                where: eq(organization.id, organizationId),
+              })
+            ))?.automaticWorkCompletion
+          ).toBe(true);
+          yield* items.setMergeRule(organizationId, workItemId, userId, false);
+          yield* worker.processId(first.id);
+          expect((yield* leases.read(first.id))?.state).toBe("cancelled");
+          expect(writes).toBe(0);
+          const unknown = yield* store.request(
+            manual,
+            first.version,
+            undefined,
+            now
+          );
+          if (!unknown) {
+            return yield* Effect.dieMessage("Missing manual operation");
+          }
+          yield* worker.processId(unknown.id);
+          yield* worker.processId(unknown.id);
+          expect((yield* leases.read(unknown.id))?.state).toBe("unknown");
+          expect((yield* leases.read(unknown.id))?.dueAt).toBeNull();
+          expect(writes).toBe(1);
+          mode = "reject";
+          const repair = yield* store.request(
+            { ...manual, origin: "repair", causeKey: "repair" },
+            unknown.version,
+            unknown.id,
+            now
+          );
+          if (!repair) {
+            return yield* Effect.dieMessage("Missing repair operation");
+          }
+          yield* worker.processId(repair.id);
+          expect((yield* leases.read(repair.id))?.state).toBe("failed");
+          const stale = yield* store.request(
+            { ...manual, causeKey: "stale" },
+            repair.version,
+            undefined,
+            now
+          );
+          if (!stale) {
+            return yield* Effect.dieMessage("Missing queued operation");
+          }
+          yield* enable;
+          const reopen = yield* store.request(
+            { ...manual, causeKey: "reopen", desired: false },
+            stale.version,
+            undefined,
+            now
+          );
+          if (!reopen) {
+            return yield* Effect.dieMessage("Missing reopen operation");
+          }
+          yield* worker.processId(stale.id);
+          mode = "success";
+          checked = true;
+          yield* worker.processId(reopen.id);
+          expect((yield* leases.read(stale.id))?.state).toBe("cancelled");
+          expect((yield* leases.read(reopen.id))?.state).toBe("verified");
+          expect(
+            (yield* items.find(organizationId, workItemId))?.mergeEnabled
+          ).toBe(false);
+          expect(checked).toBe(false);
+          expect(writes).toBe(3);
+        })
+      )
+  );
   it.effect(
     "document relations are idempotent and enforce tenant boundaries",
     () =>
