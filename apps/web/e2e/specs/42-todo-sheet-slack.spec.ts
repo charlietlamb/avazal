@@ -691,7 +691,9 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
       response.url().endsWith("/comments")
   );
   await page.keyboard.press("Enter");
-  expect((await posted).ok()).toBe(true);
+  const retry = await posted;
+  expect(retry.ok()).toBe(true);
+  expect(retry.request().postDataJSON()).toMatchObject({ retry: false });
   await expect(composer).toHaveText("");
   await expect(pane.getByText(REPLY)).toBeVisible();
 });
@@ -1109,7 +1111,7 @@ test("retrying a comment with a lost response reuses the Slack reply", async ({
   const composer = pane.getByRole("textbox", { name: "Add a comment…" });
   await composer.fill(reply);
   await composer.press("Enter");
-  await expect(page.getByText("Comment not posted")).toBeVisible();
+  await expect(page.getByText("Comment not confirmed")).toBeVisible();
   await expect(composer).toHaveText(reply);
   const beforeRetry = (await slackRequests()).length;
   await composer.press("Enter");

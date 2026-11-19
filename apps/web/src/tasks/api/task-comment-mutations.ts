@@ -10,7 +10,10 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { unconfirmedWrite } from "@/chat/composer/sending/send-failure";
+import {
+  sendFailureStatus,
+  unconfirmedWrite,
+} from "@/chat/composer/sending/send-failure";
 import { blankMessage } from "@/chat/messages/blank-message";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { failureNotice } from "@/components/chat/feedback/chat-toasts";
@@ -24,6 +27,8 @@ interface CommentVars {
   readonly content: RichText;
   readonly draft: ChatMessage;
 }
+
+export type TaskCommentOutcome = "sent" | "rejected" | "unknown";
 
 const withMessages = (
   comments: TaskComments,
@@ -112,7 +117,10 @@ export function useCommentOnTask(
     },
   });
 
-  return (content: RichText, attempt: TaskCommentAttempt) =>
+  return (
+    content: RichText,
+    attempt: TaskCommentAttempt
+  ): Promise<TaskCommentOutcome> =>
     mutation
       .mutateAsync({
         attempt,
@@ -128,25 +136,31 @@ export function useCommentOnTask(
           content,
         }),
       })
-      .catch((error: unknown) => {
-        const comments =
-          queryClient.getQueryData<InfiniteData<TaskComments>>(queryKey);
-        if (
-          comments?.pages.some((page) =>
-            page.messages.some(
-              (message) => message.clientMessageId === attempt.clientMessageId
+      .then(
+        () => "sent",
+        (error: unknown) => {
+          const status = sendFailureStatus(error, service)._tag;
+          const comments =
+            queryClient.getQueryData<InfiniteData<TaskComments>>(queryKey);
+          if (
+            status === "Unsynced" ||
+            comments?.pages.some((page) =>
+              page.messages.some(
+                (message) => message.clientMessageId === attempt.clientMessageId
+              )
             )
-          )
-        ) {
-          return;
+          ) {
+            return "sent";
+          }
+          const outcome = status === "Unconfirmed" ? "unknown" : "rejected";
+          notice(
+            `task:${itemId}:comment`,
+            outcome === "unknown"
+              ? "Comment not confirmed"
+              : "Comment not posted",
+            error
+          );
+          return outcome;
         }
-        notice(
-          `task:${itemId}:comment`,
-          unconfirmedWrite(error) === null
-            ? "Comment not posted"
-            : "Comment not confirmed",
-          error
-        );
-        throw error;
-      });
+      );
 }

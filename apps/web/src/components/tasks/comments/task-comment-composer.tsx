@@ -5,6 +5,7 @@ import { useComposerEngine } from "@/chat/composer/editor/use-composer-engine";
 import { Composer } from "@/components/chat/composer/frame/composer";
 import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
 import { useTasks } from "@/components/tasks/tasks-context";
+import type { TaskCommentOutcome } from "@/tasks/api/task-comment-mutations";
 
 const PLACEHOLDER = "Add a comment…";
 
@@ -14,13 +15,15 @@ export function TaskCommentComposer({
   readonly onPost: (
     content: RichText,
     attempt: TaskCommentAttempt
-  ) => Promise<unknown>;
+  ) => Promise<TaskCommentOutcome>;
 }) {
   const { conversation } = useTasks();
   const revision = useRef(0);
-  const attempted = useRef<(TaskCommentAttempt & { revision: number }) | null>(
-    null
-  );
+  const attempted = useRef<{
+    draft: Omit<TaskCommentAttempt, "retry">;
+    outcome: Exclude<TaskCommentOutcome, "sent">;
+    revision: number;
+  } | null>(null);
   const [posting, setPosting] = useState(false);
   const composer = useComposerEngine({
     attach: false,
@@ -33,25 +36,29 @@ export function TaskCommentComposer({
     onSubmit: (submission): "held" => {
       if (!posting) {
         const sentRevision = revision.current;
-        const prior = attempted.current;
-        const retry = prior?.revision === sentRevision;
-        const attempt = {
-          clientMessageId: retry ? prior.clientMessageId : crypto.randomUUID(),
-          firstAttemptAt: retry ? prior.firstAttemptAt : new Date(),
-          retry,
+        const prior =
+          attempted.current?.revision === sentRevision
+            ? attempted.current
+            : null;
+        const draft = prior?.draft ?? {
+          clientMessageId: crypto.randomUUID(),
+          firstAttemptAt: new Date(),
         };
-        attempted.current = { ...attempt, revision: sentRevision };
         setPosting(true);
-        onPost(submission.content, attempt)
-          .then(
-            () => {
-              attempted.current = null;
-              if (revision.current === sentRevision) {
-                composer.reset();
-              }
-            },
-            () => undefined
-          )
+        onPost(submission.content, {
+          ...draft,
+          retry: prior?.outcome === "unknown",
+        })
+          .then((outcome) => {
+            if (outcome !== "sent") {
+              attempted.current = { draft, outcome, revision: sentRevision };
+              return;
+            }
+            attempted.current = null;
+            if (revision.current === sentRevision) {
+              composer.reset();
+            }
+          })
           .finally(() => setPosting(false));
       }
       return "held";
