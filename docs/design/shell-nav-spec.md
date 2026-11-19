@@ -317,6 +317,8 @@ Gaps: R08 does not draw the app filters with recent places; Files home and setti
 
 Desktop content panels, settings panels and sidebar positioning share `--titlebar-height` (40px). Panel top padding must reference that variable rather than a fixed spacing class. Tab labels use medium (500) weight in every state.
 
+The sidebar is the first panel of the shared resizable panel group (`SidebarProvider`), and the content panel is the second. Dragging the content panel's left edge sets the sidebar width: 300px by default, 240–480px, with a 1px `line-strong` hint on hover and drag. The width keeps its pixel size when the window resizes and is remembered per device (`avazal:app-sidebar`). Dragging below the minimum collapses the sidebar, the same as the toggle. `--sidebar-width` follows the dragged width so the titlebar nav stays aligned.
+
 The far-right titlebar slot is empty until a desktop update has downloaded. Then it shows the brand Update button, labelled “Restart to update Avazal”, which restarts into the new version. There is no reload button.
 
 Tabs are a desktop feature. In a browser the strip and the Show tabs setting are hidden, as if Show tabs were off (`tabs/bar/use-show-tabs.ts`). Web builds with `VITE_WEB_TABS=true` keep them; the web e2e stack sets it so tab specs run in a browser.

@@ -8,7 +8,7 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import type { ReactNode } from "react";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { useChatDesktopCommands } from "@/chat/commands/use-chat-desktop-commands";
 import { useRunChatCommand } from "@/chat/commands/use-run-chat-command";
 import { CONNECTABLE } from "@/chat/connect/provider-display";
@@ -52,7 +52,6 @@ import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import type { RailUnread } from "@/components/shell/rail/rail-spaces";
 
 const NO_PREVIEW_TABS: readonly ConversationId[] = [];
-const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
 
 export interface ChatScreenProps {
   readonly actions: MessageActions;
@@ -162,10 +161,7 @@ export function ChatScreen({
     <ChatDirectoryContext value={directory}>
       <ChatDisplayContext value={preferences}>
         <MessageActionsProvider actions={actions} initial={messageUi}>
-          <AppSidebarProvider
-            className="h-svh min-h-0 bg-background text-xs"
-            style={WITH_SIDEBAR}
-          >
+          <AppSidebarProvider>
             <ChatSidebar
               connection={connection}
               connections={data.workspaces}

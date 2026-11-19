@@ -1,4 +1,5 @@
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { ResizablePanel } from "@avazal/ui/components/ui/resizable";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
@@ -16,6 +17,10 @@ import { MAIN_PANE } from "@/panes/pane-layout";
 import { usePaneLayout } from "@/panes/pane-store";
 import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
 import { useShownBlankTab } from "@/tabs/store/tab-store";
+
+const MAIN_PANEL = "main";
+const MAIN_MIN_WIDTH = 360;
+const VISIBLE = { overflow: "visible" } as const;
 
 export function AppPanel({
   bar,
@@ -42,11 +47,14 @@ export function AppPanel({
     return <div className="flex min-h-0 min-w-0 flex-1">{content}</div>;
   }
   return (
-    <div
+    <ResizablePanel
       className={cn(
-        "flex min-w-0 flex-1 flex-col px-1 pb-1",
+        "flex min-w-0 flex-col px-1 pb-1",
         barHidden ? "pt-1" : "desktop:pt-(--titlebar-height)"
       )}
+      id={MAIN_PANEL}
+      minSize={MAIN_MIN_WIDTH}
+      style={VISIBLE}
     >
       {bar}
       <PaneGrid
@@ -70,6 +78,6 @@ export function AppPanel({
           </main>
         }
       />
-    </div>
+    </ResizablePanel>
   );
 }
