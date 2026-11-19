@@ -38,6 +38,7 @@ const ROW = '[data-design="todo-row"]';
 const TITLES = `${ROW} [data-design="todo-title"] button[data-cell]`;
 const DEVELOPMENT_API =
   /\/v1\/work\/items\/[^/]+\/development(?:\/pull|\?.*)?$/u;
+const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
 const COMPLETED_1 = /Completed\s*1/;
@@ -47,6 +48,8 @@ const MESSAGE_PARAM = /message=/;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
+const SLACK_COMMENT_LINK_OUT = /Comments are in Slack|Open in Slack/;
+const GITHUB_CONTROL = process.env.E2E_GITHUB_CONTROL_URL;
 
 let workspaceId = "";
 let generalId = "";
@@ -78,6 +81,10 @@ const seedList = (posted: Posted) =>
           Col3: { date: ["2026-11-20"] },
           Col4: { message: [{ value: permalink(posted) }] },
         },
+        comments: Array.from({ length: 16 }, (_, index) => ({
+          user: SLACK.bob,
+          text: `Sheet comment ${index + 1}`,
+        })),
       },
       {
         fields: {
@@ -275,18 +282,38 @@ test("the merge preference survives reloading a Slack todo without changing its 
   page,
 }) => {
   await openList(page);
+  const detailResponse = page.waitForResponse(WORK_DETAIL_API);
   await row(page, "Book the parity run")
     .locator('[data-design="todo-title"] button[data-cell]')
     .click();
   const pane = page.getByRole("complementary", { name: "Item details" });
   const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
+  const detail = await detailResponse;
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  expect(detail.status()).toBe(200);
+  expect(await detail.json()).toMatchObject({
+    task: { id: list.itemIds[1] },
+    source: { ref: { conversationId: generalId, fileId: list.id } },
+    automation: { enabled: false },
+    completion: { completed: false },
+    development: null,
+    documents: [],
+  });
   await expect(rule).not.toBeChecked();
+  if (screenshots) {
+    await pane.screenshot({ path: `${screenshots}/avazal-merge-rule-off.png` });
+  }
   await rule.click();
   await expect(rule).toHaveAttribute("aria-busy", "false");
   await expect(rule).toBeChecked();
   await page.reload();
   await expect(rule).toBeChecked({ timeout: SYNC_TIMEOUT_MS });
   await expect(pane.getByText("Waiting for a linked branch.")).toBeVisible();
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-merge-rule-waiting.png`,
+    });
+  }
   await expect(row(page, "Book the parity run")).not.toHaveAttribute(
     "data-done"
   );
@@ -386,6 +413,24 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   await page.route("**/v1/work/connections/github", (route) =>
     route.fulfill({ json: { configured: true, installations: 1 } })
   );
+  await page.route(WORK_DETAIL_API, async (route) => {
+    const response = await route.fetch();
+    const item = await response.json();
+    const visible =
+      firstPullClosed && projection
+        ? { ...projection, pulls: [pull(8)] }
+        : projection;
+    await route.fulfill({
+      response,
+      json: {
+        ...item,
+        development:
+          accessUnavailable && visible
+            ? { kind: "unavailable", version: visible.version }
+            : visible,
+      },
+    });
+  });
   await page.route(DEVELOPMENT_API, async (route) => {
     const request = route.request();
     if (request.method() === "PUT") {
@@ -416,16 +461,7 @@ test("links verified development, explicitly chooses a PR, and shows the compact
       await route.fulfill({ status: 204 });
       return;
     }
-    const visible =
-      firstPullClosed && projection
-        ? { ...projection, pulls: [pull(8)] }
-        : projection;
-    await route.fulfill({
-      json:
-        accessUnavailable && visible
-          ? { kind: "unavailable", version: visible.version }
-          : visible,
-    });
+    await route.fulfill({ json: projection });
   });
   await page.route(
     `**/v1/chat/conversations/${generalId}/lists/${list.id}`,
@@ -461,6 +497,12 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   await dialog.getByRole("textbox", { name: "GitHub URL" }).fill(url);
   await dialog.getByRole("button", { name: "Link", exact: true }).click();
   await expect(pane.getByText("Choose a pull request to watch.")).toBeVisible();
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-merge-rule-choose-pr.jpeg`,
+    });
+  }
   await expect(
     pane.getByRole("button", { name: "Watch #7 into main" })
   ).toBeVisible();
@@ -475,6 +517,11 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   ).toBeVisible();
   await pane.getByRole("button", { name: "Watch #8 into main" }).click();
   await expect(pane.getByText("When #8 merges into main.")).toBeVisible();
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-merge-rule-watching-pr.jpeg`,
+    });
+  }
   await expect(
     row(page, "Book the parity run").locator('[data-design="todo-development"]')
   ).toContainText("#8");
@@ -482,6 +529,11 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   await expect(
     pane.getByText("Watching paused. Check GitHub access.")
   ).toBeVisible({ timeout: 20_000 });
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-merge-rule-access-paused.jpeg`,
+    });
+  }
   await expect(
     pane.getByRole("link", { name: "dev", exact: true })
   ).toHaveCount(0);
@@ -495,6 +547,92 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   await expect(rule).not.toBeChecked();
   await expect(rule).toHaveAttribute("aria-busy", "false");
   await page.unrouteAll({ behavior: "wait" });
+});
+
+test("a signed GitHub merge completes the linked Slack todo and Undo reopens it", async ({
+  page,
+}) => {
+  test.skip(GITHUB_CONTROL === undefined, "needs the hermetic GitHub fake");
+  test.setTimeout(120_000);
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
+  await rule.click();
+  await expect(rule).toBeChecked();
+  await pane.getByRole("button", { name: "Link branch or PR" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Link branch or pull request",
+  });
+  await dialog
+    .getByRole("textbox", { name: "GitHub URL" })
+    .fill("https://github.com/acme/app/tree/dev");
+  await dialog.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(pane.getByText("Waiting for a pull request.")).toBeVisible();
+  expect((await page.request.post(`${GITHUB_CONTROL}/control/open`)).ok()).toBe(
+    true
+  );
+  await expect(pane.getByText("When #7 merges into main.")).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  expect(
+    (await page.request.post(`${GITHUB_CONTROL}/control/merge`)).ok()
+  ).toBe(true);
+  const undo = pane.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  const itemId = list.itemIds[1] ?? "";
+  expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(true);
+  await undo.click();
+  await expect(
+    pane.getByRole("button", { name: "Complete todo now" })
+  ).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+  expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(false);
+});
+
+test("the browser pane shows the source and pages and posts Slack comments", async ({
+  page,
+}) => {
+  await openList(page);
+  await row(page, "Ship the sheet")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await expect(pane.getByText(PINNED_TEXT)).toBeVisible();
+  await expect(
+    pane.getByText("Sheet comment 1", { exact: true })
+  ).toBeVisible();
+  await expect(pane.getByText("Sheet comment 16", { exact: true })).toHaveCount(
+    0
+  );
+  await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
+  const more = pane.getByRole("button", { name: "Load more comments" });
+  const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-todo-comments-source.png`,
+    });
+  }
+  await more.click();
+  await expect(
+    pane.getByText("Sheet comment 16", { exact: true })
+  ).toBeVisible();
+  await expect(more).toHaveCount(0);
+  if (screenshots) {
+    await pane.screenshot({
+      path: `${screenshots}/avazal-todo-comments-page.png`,
+    });
+  }
+  const posted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith("/comments")
+  );
+  await pane.getByRole("textbox", { name: "Add a comment…" }).fill(REPLY);
+  await page.keyboard.press("Enter");
+  expect((await posted).ok()).toBe(true);
+  await expect(pane.getByText(REPLY)).toBeVisible();
 });
 
 test("rows follow Slack position and columns follow each view", async ({
@@ -712,6 +850,17 @@ test("in a browser a message Avazal never imported stays on the sheet and offers
   const sheet = await seedMessageList("Archive todo", archived);
   await recordShifts(page);
   await openList(page, sheet.id);
+  await row(page, "Revisit the kickoff")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await pane.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Go to message" }).click();
+  await expect(page.getByText("That message isn't available")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open in Slack" })).toHaveCount(
+    0
+  );
+  await pane.getByRole("button", { name: "Close", exact: true }).click();
   await expectNoShift(page, "Go to an unimported message", async () => {
     await syntheticClick(page.locator(PILL).first());
     await expect(page.getByText("That message isn't available")).toBeVisible();
@@ -886,7 +1035,11 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
           ts: `${fileId}-${String(input.itemId)}`,
         });
         return read.ok === true
-          ? succeeded({ messages: read.messages, more: false })
+          ? succeeded({
+              messages: read.messages,
+              hasMore: false,
+              nextCursor: null,
+            })
           : refused(String(read.error));
       }
       const posted = await slackApi(token, "chat.postMessage", {
@@ -902,6 +1055,7 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
     }
   );
   await page.addInitScript(() => {
+    sessionStorage.setItem("avazal:launched", "1");
     const scope = window as unknown as Record<string, unknown>;
     const call = scope.e2eDesktopCall as (
       channel: string,

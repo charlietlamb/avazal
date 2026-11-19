@@ -9,8 +9,8 @@ const scrollTopOf = () =>
   document.querySelector(`[data-design="${TODO_SCROLLER}"] table`)?.scrollTop ??
   0;
 
-export function useMessageJump() {
-  const jump = useJumpToMessage();
+export function useMessageJump(allowSlackFallback = true) {
+  const jump = useJumpToMessage(allowSlackFallback);
   const { conversation, source, tab } = useTasks();
   return (task: Task, ref: TaskRef, newTab: boolean) =>
     jump(ref, newTab, (target) => {

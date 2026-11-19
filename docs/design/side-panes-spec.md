@@ -54,25 +54,39 @@ The GitHub section sits between the item fields and comments, independent of the
 
 | Data | Read | Write |
 |---|---|---|
-| Work ID and merge preference | `GET /v1/chat/conversations/:conversationId/lists/:fileId` | `PUT /v1/work/items/:id/merge-rule` with the current conversation and desired boolean |
+| Work ID and merge preference | The list supplies the work ID; `GET /v1/work/items/:id?conversationId=…` supplies the pane's automation rule | `PUT /v1/work/items/:id/merge-rule` with the current conversation and desired boolean |
 
 ### Todo pane · GitHub development (00E–00E.1)
 
 The compact row chip reports linked development without changing the checkbox lane. The pane displays the confirmed branch or PR beside the preference. No open PR keeps the rule waiting; multiple eligible matches require a deliberate choice. Show the PR number and base branch while watching. When GitHub access is unavailable, pause watching and hide the artifact details without unlinking it. A verified branch recreation requires a fresh link.
 
-After a PR is selected and observed open, only GitHub's confirmation of that exact PR merging into the watched base can complete the todo. A waiting link automatically selects the sole eligible PR: it was opened at or after the link's GitHub second and its head matches the exact live ref. Any remaining unselected open PR can be chosen explicitly while the link is active. Newer GitHub branch creation activity can hold automatic selection, but only a verified missing ref or signed delete establishes a branch absence. That absence can invalidate a later-generation automatic selection, but cannot veto the merge of the original selection. Transient errors leave the stored projection unchanged.
+After a PR is selected and observed open, only GitHub's confirmation of that exact PR merging into the watched base can complete the todo. A waiting link automatically selects the sole eligible PR: it was opened at or after the link's GitHub second, matches the exact live ref head, and descends from the linked head. Contradictory generation or ancestry evidence sticks and sends the pane back to PR choice. Watch explicitly confirms an open PR; later branch deletion does not invalidate that exact selection. Transient errors leave the stored projection unchanged.
 
 | Data | Read | Write |
 |---|---|---|
-| Verified development link | `GET /v1/work/items/:id/development` | `PUT /v1/work/items/:id/development`, `DELETE /v1/work/items/:id/development` |
+| Verified development link | Development section of `GET /v1/work/items/:id?conversationId=…` | `PUT /v1/work/items/:id/development`, `DELETE /v1/work/items/:id/development` |
 | Compact development chip | Authorized list response, alongside the work ID | Opens the todo pane |
 | Selected pull request | Development projection | `PUT /v1/work/items/:id/development/pull` |
-| Completion pending, completed, needs attention and Undo | `GET /v1/work/items/:id/completion` returns the Slack checkbox and the latest authorized operation | `PUT /v1/work/items/:id/completion` submits an explicit completion, reopen or repair intention |
+| Completion pending, completed, needs attention and Undo | Completion section of the work detail returns the Slack checkbox and the latest authorized operation separately | `PUT /v1/work/items/:id/completion` submits an explicit completion, reopen or repair intention |
 | Organization automatic dispatch | Completion read includes the current setting | Owners and admins can set it using `PUT /v1/work/completion/automatic`; defaults off and does not block manual repair |
 | Jev suggestion | Verified open PR from a relevant run; explicit request | `POST /v1/work/items/:id/development/suggestion`, `PUT /v1/work/items/:id/development/suggestion` to confirm or dismiss |
 | Signed GitHub delivery | — | `POST /webhooks/github/events`; refreshes the scoped development projection |
 
-Parked: readiness details and merge-triggered completion.
+Gaps: review-readiness details and live GitHub App verification.
+
+## Todo pane · Source and comments (00C, 00E)
+
+The source message is shown as an inline card that navigates within Avazal. Slack-backed comments and the reply composer stay in the pane; unavailable comments show an in-pane status rather than a Slack link.
+
+| Data | Read | Write |
+|---|---|---|
+| Todo identity, source and fields | `GET /v1/work/items/:id?conversationId=…` | Existing Slack list item writes |
+| Linked source message | Chat thread read resolves the linked message for the card | — |
+| Comment thread | `GET /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments?cursor=…`; each page returns `nextCursor` and `hasMore`. Desktop reads through its Slack session and maps the page through `POST …/comments/thread`. | `POST …/comments` replies to the record thread; desktop can send through its Slack session. |
+
+Hermetic verification uses signed deliveries from the GitHub fake, real reconciliation, and Slack fake read-back through completion and Undo. The test seeds an installation grant; it does not exercise the live OAuth or App installation UI.
+
+Gaps: The browser shares the unlisted Slack app's reply rate limit. Slack returns its cursor pages in provider order; loading older-first from a newest-first initial view still requires a different retrieval strategy.
 
 ### Todo pane · Linked documents (00E.2–00E.4)
 
@@ -81,7 +95,7 @@ Use the flat Documents list: three quiet title/location rows before Show more. S
 | Data | Read | Write |
 |---|---|---|
 | Document candidates | `GET /v1/documents` | — |
-| Todo document links | `GET /v1/work/items/:id/documents` | `POST /v1/work/items/:id/documents`, `DELETE /v1/work/items/:id/documents/:documentId` |
+| Todo document links | Documents section of the work detail | `POST /v1/work/items/:id/documents`, `DELETE /v1/work/items/:id/documents/:documentId` |
 | Reader and related todos | `GET /v1/documents/:id`, `GET /v1/documents/:id/work-items` | — |
 
 ## Profile pane (74)
