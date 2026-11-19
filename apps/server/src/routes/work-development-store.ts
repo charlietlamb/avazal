@@ -8,6 +8,7 @@ import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { and, eq, sql } from "drizzle-orm";
+import { Effect } from "effect";
 
 const query = tracedQuery("WorkDevelopmentStore");
 const item = (organizationId: string, workItemId: WorkItemId) =>
@@ -173,3 +174,26 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
       return updated !== undefined;
     }),
 });
+
+export const readVisibleDevelopment = (
+  developments: ReturnType<typeof workDevelopmentStore>,
+  organizationId: string,
+  id: WorkItemId
+) =>
+  Effect.gen(function* () {
+    const row = yield* developments.read(organizationId, id);
+    if (!row?.projection) {
+      return null;
+    }
+    const grants = yield* developments.listGrants(organizationId);
+    const hasAccess =
+      row.projection.attention !== "grant" &&
+      grants.some(
+        (grant) =>
+          grant.id === row.installationId &&
+          grant.repositoryIds.includes(row.repositoryId)
+      );
+    return hasAccess
+      ? row.projection
+      : { kind: "unavailable" as const, version: row.projection.version };
+  });

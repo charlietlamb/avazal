@@ -6,6 +6,7 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { tasksKey } from "@/tasks/api/tasks-queries";
+import { workDetailQuery } from "@/tasks/api/work-detail";
 
 export function useMergeRule(work: WorkItem) {
   const {
@@ -34,6 +35,13 @@ export function useMergeRule(work: WorkItem) {
       queryClient.setQueryData<TaskSource>(
         queryKey,
         (source) => source && { ...source, tasks: source.tasks.map(update) }
+      );
+      queryClient.setQueryData(
+        workDetailQuery(id, ref.conversationId).queryKey,
+        (detail) =>
+          detail && detail.automation.revision <= mergeRule.revision
+            ? { ...detail, automation: mergeRule, task: update(detail.task) }
+            : detail
       );
     },
     scope: { id: work.id },

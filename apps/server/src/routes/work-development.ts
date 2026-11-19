@@ -14,7 +14,10 @@ import { answered } from "./chat/chat-errors";
 import { githubApiOrigin, githubAppConfig } from "./github-app";
 import { githubDevelopmentIdentity } from "./github-development-identity";
 import { resolveGithubDevelopment } from "./github-development-provider";
-import { workDevelopmentStore } from "./work-development-store";
+import {
+  readVisibleDevelopment,
+  workDevelopmentStore,
+} from "./work-development-store";
 import { makeWorkDevelopmentSuggestions } from "./work-development-suggestions";
 import { readWorkItemSource } from "./work-item-source";
 import { workItemsStore } from "./work-items-store";
@@ -75,24 +78,11 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
             const {
               member: { organizationId },
             } = yield* authorized(path.id, urlParams.conversationId);
-            const row = yield* developments.read(organizationId, path.id);
-            if (!row?.projection) {
-              return null;
-            }
-            const grants = yield* developments.listGrants(organizationId);
-            const hasAccess =
-              row.projection.attention !== "grant" &&
-              grants.some(
-                (grant) =>
-                  grant.id === row.installationId &&
-                  grant.repositoryIds.includes(row.repositoryId)
-              );
-            return hasAccess
-              ? row.projection
-              : {
-                  kind: "unavailable" as const,
-                  version: row.projection.version,
-                };
+            return yield* readVisibleDevelopment(
+              developments,
+              organizationId,
+              path.id
+            );
           }).pipe(Effect.withSpan("WorkDevelopment.read"))
         )
         .handle("link", ({ path, payload }) =>

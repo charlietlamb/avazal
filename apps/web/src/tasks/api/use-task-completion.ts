@@ -3,16 +3,15 @@ import type {
   WorkCompletion,
   WorkCompletionStatus,
 } from "@avazal/schema/tasks/work-completion";
+import type { WorkItemDetail } from "@avazal/schema/tasks/work-detail";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { tasksKey } from "@/tasks/api/tasks-queries";
-import {
-  requestWorkCompletion,
-  workCompletionQuery,
-} from "@/tasks/api/work-completion";
+import { requestWorkCompletion } from "@/tasks/api/work-completion";
+import { workDetailQuery } from "@/tasks/api/work-detail";
 
 const pending = (operation: WorkCompletion | null | undefined) =>
   operation?.state === "queued" ||
@@ -61,11 +60,12 @@ export function useTaskCompletion(work: WorkItem) {
   } = useTasks();
   const { workspaceId } = useChatDirectory();
   const client = useQueryClient();
-  const query = workCompletionQuery(work.id, ref.conversationId);
+  const query = workDetailQuery(work.id, ref.conversationId);
   const read = useQuery({
     ...query,
+    select: (item) => item.completion,
     refetchInterval: (current) =>
-      pending(current.state.data?.operation) ? 1500 : 15_000,
+      pending(current.state.data?.completion.operation) ? 1500 : 15_000,
   });
   const write = useMutation({
     meta: INLINE_ERRORS,
@@ -84,10 +84,17 @@ export function useTaskCompletion(work: WorkItem) {
         repair,
       }),
     onSuccess: (operation) => {
-      client.setQueryData<WorkCompletionStatus>(query.queryKey, (status) =>
-        status && status.version < operation.version
-          ? { ...status, operation, version: operation.version }
-          : status
+      client.setQueryData<WorkItemDetail>(query.queryKey, (item) =>
+        item && item.completion.version < operation.version
+          ? {
+              ...item,
+              completion: {
+                ...item.completion,
+                operation,
+                version: operation.version,
+              },
+            }
+          : item
       );
     },
     onSettled: () =>

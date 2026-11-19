@@ -3,10 +3,12 @@ import { WriteNotFound } from "@avazal/chat-sync/services/writes/write-context";
 import { Database } from "@avazal/db/client";
 import { organization } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
+import { Documents } from "@avazal/documents/documents";
 import { JobQueue } from "@avazal/jobs";
 import { permits } from "@avazal/schema/access/org-permissions";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
+import type { WorkItemId } from "@avazal/schema/tasks/work";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
@@ -17,8 +19,16 @@ import {
 import { answered } from "./chat/chat-errors";
 import { completedAtSource, completionField } from "./work-completion-source";
 import { receiptOf, workCompletionStore } from "./work-completion-store";
+import {
+  readVisibleDevelopment,
+  workDevelopmentStore,
+} from "./work-development-store";
+import { readWorkDocuments } from "./work-documents-read";
+import { workDocumentsStore } from "./work-documents-store";
 import { readWorkItemSource } from "./work-item-source";
-import { workItemsStore } from "./work-items-store";
+import { mergeRule, workItemsStore } from "./work-items-store";
+
+type WorkSource = Effect.Effect.Success<ReturnType<typeof readWorkItemSource>>;
 
 export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
   Effect.gen(function* () {
@@ -26,11 +36,79 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
     const store = workItemsStore(db);
     const completion = workCompletionStore(db);
     const surfaces = yield* ChatSurfaces;
+    const documents = yield* Documents;
+    const links = workDocumentsStore(db);
+    const developments = workDevelopmentStore(db);
     const queue = yield* JobQueue;
     const refresh = refreshWorkMergeEnqueuer(queue);
     const notify = workCompletionEnqueuer(queue);
     const query = tracedQuery("WorkApi");
+    const completionStatus = (
+      organizationId: string,
+      id: WorkItemId,
+      { row, source, task }: WorkSource
+    ) =>
+      Effect.gen(function* () {
+        const [org] = yield* query("automaticEnabled")(() =>
+          db
+            .select({ enabled: organization.automaticWorkCompletion })
+            .from(organization)
+            .where(eq(organization.id, organizationId))
+        );
+        const op = yield* completion.newest(
+          organizationId,
+          id,
+          row.completionVersion
+        );
+        const fieldId = completionField(source);
+        return {
+          version: row.completionVersion,
+          operation: op ? receiptOf(op) : null,
+          writable: fieldId !== undefined,
+          completed: fieldId !== undefined && completedAtSource(task, fieldId),
+          automaticEnabled: org?.enabled ?? false,
+        };
+      });
     return handlers
+      .handle("detail", ({ path, urlParams }) =>
+        Effect.gen(function* () {
+          const member = yield* CurrentMember;
+          const read = yield* readWorkItemSource(
+            store,
+            surfaces,
+            member,
+            path.id,
+            urlParams.conversationId
+          ).pipe(answered("WorkApi.detail.source"));
+          const automation = mergeRule(read.row);
+          return yield* Effect.all(
+            {
+              task: Effect.succeed({
+                ...read.task,
+                work: {
+                  id: path.id,
+                  key: `WORK-${read.row.keyNumber}`,
+                  mergeRule: automation,
+                },
+              }),
+              source: Effect.succeed(read.source),
+              automation: Effect.succeed(automation),
+              completion: completionStatus(
+                member.organizationId,
+                path.id,
+                read
+              ),
+              development: readVisibleDevelopment(
+                developments,
+                member.organizationId,
+                path.id
+              ),
+              documents: readWorkDocuments(links, documents, member, path.id),
+            },
+            { concurrency: "unbounded" }
+          );
+        }).pipe(Effect.withSpan("WorkApi.detail"))
+      )
       .handle("setMergeRule", ({ path, payload }) =>
         Effect.gen(function* () {
           const member = yield* CurrentMember;
@@ -64,33 +142,14 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
       .handle("completion", ({ path, urlParams }) =>
         Effect.gen(function* () {
           const member = yield* CurrentMember;
-          const { row, source, task } = yield* readWorkItemSource(
+          const read = yield* readWorkItemSource(
             store,
             surfaces,
             member,
             path.id,
             urlParams.conversationId
           );
-          const [org] = yield* query("automaticEnabled")(() =>
-            db
-              .select({ enabled: organization.automaticWorkCompletion })
-              .from(organization)
-              .where(eq(organization.id, member.organizationId))
-          );
-          const op = yield* completion.newest(
-            member.organizationId,
-            path.id,
-            row.completionVersion
-          );
-          const fieldId = completionField(source);
-          return {
-            version: row.completionVersion,
-            operation: op ? receiptOf(op) : null,
-            writable: fieldId !== undefined,
-            completed:
-              fieldId !== undefined && completedAtSource(task, fieldId),
-            automaticEnabled: org?.enabled ?? false,
-          };
+          return yield* completionStatus(member.organizationId, path.id, read);
         }).pipe(answered("WorkApi.completion"))
       )
       .handle("complete", ({ path, payload }) =>

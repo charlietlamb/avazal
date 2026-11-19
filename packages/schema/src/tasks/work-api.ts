@@ -23,6 +23,7 @@ import {
   WorkCompletionScope,
   WorkCompletionStatus,
 } from "./work-completion";
+import { WorkItemDetail } from "./work-detail";
 
 export class GithubWorkApi extends HttpApiGroup.make("githubWork")
   .add(
@@ -57,6 +58,15 @@ export class GithubWorkApi extends HttpApiGroup.make("githubWork")
   .addError(HttpApiError.ServiceUnavailable) {}
 
 export class WorkApi extends HttpApiGroup.make("work")
+  .add(
+    HttpApiEndpoint.get("detail", "/v1/work/items/:id")
+      .setPath(Schema.Struct({ id: WorkItemId }))
+      .setUrlParams(WorkCompletionScope)
+      .addSuccess(WorkItemDetail)
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.ServiceUnavailable)
+      .addError(ChatRejected)
+  )
   .add(
     HttpApiEndpoint.put("setMergeRule", "/v1/work/items/:id/merge-rule")
       .setPath(Schema.Struct({ id: WorkItemId }))

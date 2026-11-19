@@ -26,7 +26,7 @@ const belongsTo = (source: Source) =>
     eq(workItem.sourceListId, source.sourceListId)
   );
 
-const mergeRule = (row: typeof workItem.$inferSelect) => ({
+export const mergeRule = (row: typeof workItem.$inferSelect) => ({
   enabled: row.mergeEnabled,
   revision: row.mergeRevision,
 });

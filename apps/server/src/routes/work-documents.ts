@@ -4,16 +4,12 @@ import { Documents } from "@avazal/documents/documents";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { toExternalId, toWorkspaceId } from "@avazal/schema/chat/ids";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
-import {
-  type DocumentId,
-  DocumentNotFound,
-} from "@avazal/schema/documents/documents";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { WorkItemId } from "@avazal/schema/tasks/work";
-import type { WorkDocument } from "@avazal/schema/tasks/work-documents";
-import { HttpApiBuilder, HttpApiError } from "@effect/platform";
+import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Array as EffectArray, Option } from "effect";
 import { answered } from "./chat/chat-errors";
+import { readWorkDocument, readWorkDocuments } from "./work-documents-read";
 import { workDocumentsStore } from "./work-documents-store";
 import { readWorkItemSource } from "./work-item-source";
 import { workItemsStore } from "./work-items-store";
@@ -62,23 +58,6 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
             : Option.none();
         });
 
-      const readableFile = (member: Member, id: DocumentId) =>
-        documents.read(member, id).pipe(
-          Effect.flatMap(({ node }) =>
-            node.kind === "file"
-              ? Effect.succeed(node)
-              : Effect.fail(new DocumentNotFound())
-          ),
-          Effect.catchTags({
-            DocumentConflict: () =>
-              Effect.fail(new HttpApiError.ServiceUnavailable()),
-            DocumentInvalid: () =>
-              Effect.fail(new HttpApiError.ServiceUnavailable()),
-            DocumentStorageFailed: () =>
-              Effect.fail(new HttpApiError.ServiceUnavailable()),
-          })
-        );
-
       return handlers
         .handle("list", ({ path, urlParams }) =>
           Effect.gen(function* () {
@@ -90,23 +69,7 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
               path.id,
               urlParams.conversationId
             ).pipe(answered("WorkDocuments.authorizeList"));
-            const rows = yield* links.list(member.organizationId, path.id);
-            return yield* Effect.forEach(
-              rows,
-              ({
-                documentId,
-              }): Effect.Effect<
-                WorkDocument,
-                HttpApiError.ServiceUnavailable
-              > =>
-                readableFile(member, documentId).pipe(
-                  Effect.map((node) => ({ _tag: "Readable" as const, node })),
-                  Effect.catchTag("DocumentNotFound", () =>
-                    Effect.succeed({ _tag: "Restricted" as const, documentId })
-                  )
-                ),
-              { concurrency: 4 }
-            );
+            return yield* readWorkDocuments(links, documents, member, path.id);
           }).pipe(Effect.withSpan("WorkDocuments.list"))
         )
         .handle("link", ({ path, payload }) =>
@@ -119,7 +82,11 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
               path.id,
               payload.conversationId
             ).pipe(answered("WorkDocuments.authorizeLink"));
-            const node = yield* readableFile(member, payload.documentId);
+            const node = yield* readWorkDocument(
+              documents,
+              member,
+              payload.documentId
+            );
             yield* links.link(
               member.organizationId,
               path.id,
@@ -139,7 +106,7 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
               path.id,
               urlParams.conversationId
             ).pipe(answered("WorkDocuments.authorizeUnlink"));
-            yield* readableFile(member, path.documentId);
+            yield* readWorkDocument(documents, member, path.documentId);
             yield* links.unlink(
               member.organizationId,
               path.id,
@@ -150,7 +117,7 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
         .handle("backlinks", ({ path }) =>
           Effect.gen(function* () {
             const member = yield* CurrentMember;
-            yield* readableFile(member, path.documentId);
+            yield* readWorkDocument(documents, member, path.documentId);
             const rows = yield* links.backlinks(
               member.organizationId,
               path.documentId

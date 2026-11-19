@@ -15,21 +15,7 @@ import { refOf, refQuery } from "@/objects/ref-queries";
 const workPath = (id: WorkItemId) => `/v1/work/items/${id}/documents`;
 const scope = (conversationId: ConversationId) =>
   new URLSearchParams({ conversationId }).toString();
-const linkedDocuments = Schema.Array(WorkDocument);
 const relatedTodos = Schema.Array(DocumentWorkItem);
-
-export const workDocumentsQuery = (
-  id: WorkItemId,
-  conversationId: ConversationId
-) =>
-  queryOptions({
-    queryKey: ["work-documents", id, conversationId] as const,
-    queryFn: ({ signal }) =>
-      requestJson(linkedDocuments, `${workPath(id)}?${scope(conversationId)}`, {
-        signal,
-      }),
-    meta: INLINE_ERRORS,
-  });
 
 export const documentWorkItemsQuery = (id: DocumentId) =>
   queryOptions({

@@ -46,8 +46,12 @@ export function TaskPane({
         )}
         <TaskPaneFields task={task} />
         {task.work && <TaskDevelopment key={task.id} work={task.work} />}
-        {task.work && <TaskCompletion key={task.work.id} work={task.work} />}
-        {task.work && <TaskDocuments id={task.work.id} key={task.work.id} />}
+        {task.work && (
+          <TaskCompletion key={`completion:${task.work.id}`} work={task.work} />
+        )}
+        {task.work && (
+          <TaskDocuments id={task.work.id} key={`documents:${task.work.id}`} />
+        )}
         <TaskComments task={task} />
       </SidePane.Body>
     </SidePane>

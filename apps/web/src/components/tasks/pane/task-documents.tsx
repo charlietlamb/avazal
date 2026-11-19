@@ -12,12 +12,12 @@ import { useTasks } from "@/components/tasks/tasks-context";
 import { documentsQuery } from "@/documents/api/documents-queries";
 import { fileTrail } from "@/documents/files/file-tree";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { workDetailQuery } from "@/tasks/api/work-detail";
 import {
   documentWorkItemsQuery,
   linkWorkDocument,
   resolveDocumentLink,
   unlinkWorkDocument,
-  workDocumentsQuery,
 } from "@/tasks/api/work-documents";
 
 const documentIdOf = (entry: WorkDocument) =>
@@ -29,8 +29,8 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
   const { conversation } = useTasks();
   const [expanded, setExpanded] = useState(false);
   const client = useQueryClient();
-  const options = workDocumentsQuery(id, conversation.id);
-  const links = useQuery(options);
+  const options = workDetailQuery(id, conversation.id);
+  const links = useQuery({ ...options, select: (item) => item.documents });
   const visible = links.isError ? [] : (links.data ?? []);
   const library = useQuery({
     ...documentsQuery(),

@@ -14,11 +14,11 @@ import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { tasksKey } from "@/tasks/api/tasks-queries";
+import { workDetailQuery } from "@/tasks/api/work-detail";
 import {
   chooseWorkPull,
   linkWorkDevelopment,
   unlinkWorkDevelopment,
-  workDevelopmentQuery,
 } from "@/tasks/api/work-development";
 
 const openPulls = (development: WorkDevelopment) =>
@@ -105,16 +105,26 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
   const { workspaceId } = useChatDirectory();
   const client = useQueryClient();
   const [linking, setLinking] = useState(false);
-  const query = workDevelopmentQuery(work.id, ref.conversationId);
-  const read = useQuery(query);
-  const link = read.data;
+  const query = workDetailQuery(work.id, ref.conversationId);
+  const read = useQuery({
+    ...query,
+    select: ({ development, automation }) => ({ development, automation }),
+  });
+  const link = read.data?.development;
+  const rule = read.data?.automation;
   const development = isVerifiedDevelopment(link) ? link : null;
   const publish = (value: WorkDevelopment | null) => {
-    client.setQueryData(query.queryKey, value);
-    return client.invalidateQueries({
-      queryKey: tasksKey({ workspaceId, ...ref }),
-      exact: true,
-    });
+    client.setQueryData(
+      query.queryKey,
+      (item) => item && { ...item, development: value }
+    );
+    return Promise.all([
+      client.invalidateQueries({ queryKey: query.queryKey }),
+      client.invalidateQueries({
+        queryKey: tasksKey({ workspaceId, ...ref }),
+        exact: true,
+      }),
+    ]);
   };
   const mutation = useMutation({
     meta: INLINE_ERRORS,
@@ -238,7 +248,11 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
       )}
       <TaskMergeRule
         detailFor={(enabled) => mergeDetail(enabled, link)}
-        work={work}
+        work={
+          rule && rule.revision >= work.mergeRule.revision
+            ? { ...work, mergeRule: rule }
+            : work
+        }
       />
       {linking && (
         <TaskDevelopmentLink
