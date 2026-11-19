@@ -9,7 +9,7 @@ import { DocumentHeader } from "@/documents/document/document-header";
 import { DocumentSaveIndicator } from "@/documents/document/document-save-indicator";
 import { useDocumentForm } from "@/documents/document/use-document-form";
 import { FileDocumentView } from "@/documents/files/file-document-view";
-import { fileAncestors } from "@/documents/files/file-tree";
+import { fileTrail } from "@/documents/files/file-tree";
 import { SlackDocumentDirectory } from "@/documents/slack/slack-document-directory";
 
 export function NativeDocument({
@@ -64,7 +64,7 @@ export function NativeDocument({
             <CanvasSyncStatus state={live.state} />
           )
         }
-        trail={fileAncestors(nodes, document.node.id)}
+        trail={fileTrail(nodes, document.node.id)}
       >
         <DocumentConflict
           document={document}

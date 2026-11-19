@@ -5,6 +5,7 @@ import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-change
 import { Database } from "@avazal/db/client";
 import { account, chatAccount, chatMembership } from "@avazal/db/schema";
 import { ExternalId } from "@avazal/schema/chat/ids";
+import { DocumentNodes } from "@avazal/schema/documents/api";
 import { Document } from "@avazal/schema/documents/documents";
 import { DocumentOperation } from "@avazal/schema/documents/sync";
 import { it } from "@avazal/testing/effect-test";
@@ -392,6 +393,25 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
         });
         expect(revoked.status).toBe(404);
       }).pipe(Effect.scoped)
+  );
+
+  it.effect("lists a connected canvas under its Slack channel", () =>
+    Effect.gen(function* () {
+      const f = yield* documentFixture("document-channel");
+      const listed = yield* f.call("/v1/documents");
+      expect(listed.status).toBe(200);
+      const { nodes } = yield* Schema.decodeUnknown(DocumentNodes)(listed.body);
+      expect(nodes.map((node) => [node.id, node.source])).toEqual([
+        [
+          f.document.node.id,
+          {
+            provider: "slack",
+            conversationId: f.conversationOf(SLACK.general),
+            channel: { name: "general", kind: "channel" },
+          },
+        ],
+      ]);
+    }).pipe(Effect.scoped)
   );
 
   it.effect(

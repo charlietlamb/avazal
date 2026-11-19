@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { ConversationId } from "@avazal/schema/chat/ids";
 import {
   type CreateDocument,
   DocumentId,
@@ -6,7 +7,7 @@ import {
 } from "@avazal/schema/documents/documents";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { DateTime, Effect, Layer } from "effect";
+import { DateTime, Effect, Layer, Schema } from "effect";
 import { documentContent } from "./document-content";
 import { Documents } from "./documents";
 import { databaseCall } from "./repositories/database-call";
@@ -15,6 +16,8 @@ import { makeDocumentRepository } from "./repository";
 import { sourceVisibility } from "./sources/source-visibility";
 import { documentHistory } from "./sync/document-history";
 import { type DraftMode, makeRevisionWrites } from "./sync/revision-writes";
+
+const isConversationId = Schema.is(ConversationId);
 
 export const DocumentsLive = Layer.effect(
   Documents,
@@ -96,14 +99,27 @@ export const DocumentsLive = Layer.effect(
           { concurrency: 2 }
         );
         const bound = new Set(bindings.map((binding) => binding.documentId));
-        const shown = new Set(
-          (yield* visibility.visible(member, bindings)).map(
-            (binding) => binding.documentId
-          )
+        const shown = new Map(
+          (yield* visibility.visible(member, bindings)).map((binding) => [
+            binding.documentId,
+            {
+              provider: binding.provider,
+              conversationId: isConversationId(binding.conversationId)
+                ? binding.conversationId
+                : null,
+              channel: null,
+            },
+          ])
         );
         return yield* Effect.forEach(
           rows.filter((row) => !bound.has(row.id) || shown.has(row.id)),
-          codec.node,
+          (row) =>
+            codec.node(row).pipe(
+              Effect.map((node) => {
+                const source = shown.get(row.id);
+                return source === undefined ? node : { ...node, source };
+              })
+            ),
           { concurrency: 8 }
         );
       }).pipe(Effect.withSpan("Documents.list"));
