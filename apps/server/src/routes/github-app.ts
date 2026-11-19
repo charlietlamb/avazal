@@ -80,22 +80,28 @@ const githubGet = <A, I>(
     })
   );
 
+const REPOSITORIES_PER_PAGE = 100;
+
 const repositoryIds = (installationId: string, userToken: string) =>
   Effect.gen(function* () {
     const ids = new Set<string>();
-    for (let page = 1; page <= 10; page++) {
+    for (let page = 1; ; page++) {
       const result = yield* githubGet(
-        `/user/installations/${installationId}/repositories?per_page=100&page=${page}`,
+        `/user/installations/${installationId}/repositories?per_page=${REPOSITORIES_PER_PAGE}&page=${page}`,
         userToken,
         Repositories
       );
+      const previousSize = ids.size;
       for (const repo of result.repositories) {
         ids.add(String(repo.id));
       }
       if (ids.size === result.total_count && ids.size > 0) {
         return [...ids];
       }
-      if (result.repositories.length < 100) {
+      if (
+        result.repositories.length < REPOSITORIES_PER_PAGE ||
+        ids.size === previousSize
+      ) {
         break;
       }
     }
