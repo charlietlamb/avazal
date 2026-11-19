@@ -45,8 +45,14 @@ const ROWS = [
 ];
 
 describe("chatHomeSearch", () => {
-  test("no channel opens Activity", () => {
-    expect(chatHomeSearch(null, ROWS)).toEqual({});
+  const FIRST = { conversation: ConversationId.make("chcv_general") };
+
+  test("no saved channel opens the first channel", () => {
+    expect(chatHomeSearch(null, ROWS)).toEqual(FIRST);
+  });
+
+  test("a workspace without channels opens Notifications", () => {
+    expect(chatHomeSearch(null, [ROWS[3] as SidebarRow])).toEqual({});
   });
 
   test("opens the channel matching the saved name, ignoring # and case", () => {
@@ -55,9 +61,9 @@ describe("chatHomeSearch", () => {
     });
   });
 
-  test("falls back to Activity when the workspace has no such channel", () => {
-    expect(chatHomeSearch("random", ROWS)).toEqual({});
-    expect(chatHomeSearch("old", ROWS)).toEqual({});
+  test("falls back to the first channel when the workspace has no such channel", () => {
+    expect(chatHomeSearch("random", ROWS)).toEqual(FIRST);
+    expect(chatHomeSearch("old", ROWS)).toEqual(FIRST);
   });
 });
 
