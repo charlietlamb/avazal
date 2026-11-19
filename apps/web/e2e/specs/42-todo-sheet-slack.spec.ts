@@ -1028,6 +1028,46 @@ const plainOf = (content: unknown) =>
     ?.map((part) => part.slice(8, -1))
     .join("") ?? "";
 
+test("a legacy desktop comment page does not replace the browser's paginated page", async ({
+  page,
+}) => {
+  await openList(page);
+  const [itemId = ""] = list.itemIds;
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  const raw = await slackApi(token, "conversations.replies", {
+    channel: `C${list.id.slice(1)}`,
+    ts: `${list.id}-${itemId}`,
+  });
+  if (!Array.isArray(raw.messages)) {
+    throw new Error("Expected Slack's raw comment thread");
+  }
+  const commentsUrl = `/v1/chat/conversations/${generalId}/lists/${list.id}/items/${itemId}/comments`;
+  const legacy = await page.request.post(`${commentsUrl}/thread`, {
+    data: { messages: raw.messages.slice(0, 3), more: true },
+  });
+  expect(legacy.ok()).toBe(true);
+  expect(await legacy.json()).toMatchObject({
+    messages: [expect.anything(), expect.anything()],
+    more: true,
+    nextCursor: null,
+  });
+
+  await row(page, "Ship the sheet")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await expect(
+    pane.getByText("Sheet comment 16", { exact: true })
+  ).toBeVisible();
+  await expect(pane.getByText("Sheet comment 1", { exact: true })).toHaveCount(
+    0
+  );
+  await pane.getByRole("button", { name: "Load older" }).click();
+  await expect(
+    pane.getByText("Sheet comment 1", { exact: true })
+  ).toBeVisible();
+});
+
 const succeeded = (value: unknown) => ({ _tag: "Success", value });
 const refused = (reason: string) => ({
   _tag: "Failure",

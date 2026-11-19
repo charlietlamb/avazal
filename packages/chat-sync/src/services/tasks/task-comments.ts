@@ -180,7 +180,7 @@ export const TaskCommentsLive = Layer.effect(
                 page.cursor ? itemId : undefined
               )
         );
-        if (!page.cursor) {
+        if (!page.cursor && (!page.hasMore || page.nextCursor !== null)) {
           yield* remember(keyOf(writer, fileId, itemId), read);
         }
         return yield* present(writer, conversationId, read);
