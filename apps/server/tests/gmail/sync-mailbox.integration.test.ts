@@ -583,12 +583,20 @@ it.live(WorkerHarness, 60_000)("MailStore resync", (it) => {
 
 it.live(WorkerHarness, 60_000)("WorkerLive reconciling labels", (it) => {
   it.effect(
-    "repairs read and inbox state Gmail changed without a history record, and changes nothing when they match",
+    "when the unread count differs from Gmail, repairs read and inbox state and imports older unread inbox mail, then changes nothing once they match",
     () =>
       Effect.gen(function* () {
         const fake = yield* GmailFake;
         const notify = yield* NotifyMailbox;
         const sync = yield* MailSync;
+        const store = yield* MailStore;
+        const now = yield* Clock.currentTimeMillis;
+        const old = yield* fake.deliver({
+          from: "old@example.com",
+          subject: "Unread from two months ago",
+          text: "Body",
+          internalDate: now - 60 * DAY_MS,
+        });
         const accountId = yield* connect("reconcile");
         yield* eventually(
           accountState(accountId),
@@ -621,14 +629,21 @@ it.live(WorkerHarness, 60_000)("WorkerLive reconciling labels", (it) => {
               rows.find((row) => row.subject === subject)?.providerLabels
           );
 
-        yield* sync.reconcileLabels(accountId);
-        yield* sync.reconcileLabels(accountId);
+        expect(yield* store.inboxUnreadThreads(accountId)).toBe(2);
+        yield* sync.reconcileLabels(accountId, true);
+        yield* sync.reconcileLabels(accountId, true);
+        yield* sync.reconcileLabels(accountId, false);
 
         expect(yield* labelsOf(missed.subject)).toEqual([]);
         expect(yield* labelsOf(kept.subject)).toEqual(["INBOX", "UNREAD"]);
+        expect(yield* labelsOf(old.subject)).toEqual(["INBOX", "UNREAD"]);
+        expect(yield* store.inboxUnreadThreads(accountId)).toBe(2);
         expect(
-          (yield* events(accountId)).slice(before).map((row) => row.type)
-        ).toEqual(["mailbox.relabeled"]);
+          (yield* events(accountId))
+            .slice(before)
+            .map((row) => row.type)
+            .sort()
+        ).toEqual(["mailbox.imported", "mailbox.relabeled"]);
         expect((yield* accountState(accountId))?.cursor).toEqual(cursor);
       })
   );

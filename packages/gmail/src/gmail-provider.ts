@@ -39,6 +39,7 @@ import { failureFor, modifyFailureFor } from "./transport/responses";
 import {
   AttachmentBody,
   HistoryList,
+  Label,
   Message,
   MessageList,
   Profile,
@@ -358,6 +359,16 @@ export const makeGmailProvider = Effect.gen(function* () {
           Effect.withSpan("GmailProvider.profile")
         ),
       listPage,
+      inboxUnreadThreads: () =>
+        call(
+          "labels.get",
+          HttpClientRequest.get(`${api}/labels/INBOX`),
+          Label
+        ).pipe(
+          Effect.map((label) => label.threadsUnread),
+          notFoundAsTransient("labels"),
+          Effect.withSpan("GmailProvider.inboxUnreadThreads")
+        ),
       fetchMessages: (ids) =>
         fetchAll(ids, METADATA_QUERY).pipe(
           Effect.map((messages) => messages.map(toProviderMessage)),

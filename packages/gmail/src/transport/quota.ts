@@ -12,6 +12,7 @@ import {
 
 const METHOD_UNITS = {
   "users.getProfile": 1,
+  "labels.get": 1,
   "messages.list": 5,
   "messages.get": 5,
   "messages.batchModify": 50,

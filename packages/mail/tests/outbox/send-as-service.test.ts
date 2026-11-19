@@ -48,6 +48,7 @@ const countingProvider = (
     fetchBodies: dieUnused,
     fetchMessages: dieUnused,
     findByMessageId: dieUnused,
+    inboxUnreadThreads: dieUnused,
     listPage: dieUnused,
     modify: dieUnused,
     profile: dieUnused,
