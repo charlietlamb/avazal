@@ -2,6 +2,7 @@ import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
+import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat/backends/chat-surfaces-backend";
 import { taskComment } from "@/components/dev/chat/fixtures/chat-task-comments-fixture";
@@ -110,8 +111,26 @@ const loadOutcome = (scene: TodoSheetScene, source: TaskSource) => {
   }
 };
 
-export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
+export const todoSheetBackend = (
+  scene: TodoSheetScene,
+  mergeRule = false
+): SurfacesBackend => {
   let source = sourceOf(scene);
+  if (mergeRule) {
+    source = {
+      ...source,
+      tasks: source.tasks.map((task, index) => ({
+        ...task,
+        work: {
+          id: WorkItemId.make(
+            `00000000-0000-4000-a000-${(index + 1).toString().padStart(12, "0")}`
+          ),
+          key: `WORK-${index + 1}`,
+          mergeRule: { enabled: false, revision: 0 },
+        },
+      })),
+    };
+  }
   const views = new Map<string, TaskView>();
   let comments = COMMENTS;
   let created = 0;
@@ -128,6 +147,16 @@ export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
       : [];
   return {
     ...fixtureSurfacesBackend(),
+    setMergeRule: (id, { enabled }) =>
+      reply(() => {
+        const task = source.tasks.find((entry) => entry.work?.id === id);
+        if (!task?.work) {
+          throw rejected("Work item not found.");
+        }
+        const saved = { enabled, revision: task.work.mergeRule.revision + 1 };
+        replace({ ...task, work: { ...task.work, mergeRule: saved } });
+        return saved;
+      }),
     fetchTasks: () => loadOutcome(scene, source),
     canWriteSlackViews: () => scene.slackWrites,
     writeSlackListView: (write) =>

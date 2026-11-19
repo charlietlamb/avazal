@@ -1,0 +1,41 @@
+import { Schema } from "effect";
+import { ConversationId } from "../chat/ids";
+
+export const WorkItemId = Schema.UUID.pipe(Schema.brand("WorkItemId"));
+export type WorkItemId = typeof WorkItemId.Type;
+
+export const MergeRule = Schema.Struct({
+  enabled: Schema.Boolean,
+  revision: Schema.NonNegativeInt,
+});
+export type MergeRule = typeof MergeRule.Type;
+
+export const WorkItem = Schema.Struct({
+  id: WorkItemId,
+  key: Schema.String,
+  mergeRule: MergeRule,
+});
+export type WorkItem = typeof WorkItem.Type;
+
+export const MergeRuleUpdate = Schema.Struct({
+  conversationId: ConversationId,
+  enabled: Schema.Boolean,
+});
+export type MergeRuleUpdate = typeof MergeRuleUpdate.Type;
+
+export const GithubConnectStart = Schema.Struct({
+  next: Schema.String,
+  linkAccount: Schema.Boolean,
+});
+
+export const GithubConnectStatus = Schema.Struct({
+  configured: Schema.Boolean,
+  installations: Schema.NonNegativeInt,
+});
+
+export const GithubInstallState = Schema.Struct({ state: Schema.UUID });
+
+export const GithubSetupParams = Schema.Struct({
+  ...GithubInstallState.fields,
+  installation_id: Schema.String.pipe(Schema.pattern(/^[1-9]\d*$/)),
+});

@@ -13,6 +13,11 @@ import {
   TaskValueUpdate,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
+import {
+  MergeRule,
+  type MergeRuleUpdate,
+  type WorkItemId,
+} from "@avazal/schema/tasks/work";
 import { Schema } from "effect";
 import { jsonBody, requestJson } from "@/lib/network/api";
 
@@ -30,6 +35,13 @@ const itemPath = (
   fileId: ExternalId,
   itemId: ExternalId
 ) => `${listPath(conversationId, fileId)}/items/${encodeURIComponent(itemId)}`;
+
+export const setMergeRule = (id: WorkItemId, update: MergeRuleUpdate) =>
+  requestJson(
+    MergeRule,
+    `/v1/work/items/${id}/merge-rule`,
+    jsonBody("PUT", update)
+  );
 
 export const fetchTasks = (
   conversationId: ConversationId,

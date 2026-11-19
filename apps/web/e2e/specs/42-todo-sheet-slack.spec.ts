@@ -163,6 +163,30 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("the merge preference survives reloading a Slack todo without changing its completion", async ({
+  page,
+}) => {
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
+  await expect(rule).not.toBeChecked();
+  await rule.click();
+  await expect(rule).toHaveAttribute("aria-busy", "false");
+  await expect(rule).toBeChecked();
+  await page.reload();
+  await expect(rule).toBeChecked({ timeout: SYNC_TIMEOUT_MS });
+  await expect(pane.getByText("Waiting for a linked branch.")).toBeVisible();
+  await expect(row(page, "Book the parity run")).not.toHaveAttribute(
+    "data-done"
+  );
+  await rule.click();
+  await expect(rule).toHaveAttribute("aria-busy", "false");
+  await expect(rule).not.toBeChecked();
+});
+
 test("rows follow Slack position and columns follow each view", async ({
   page,
 }) => {

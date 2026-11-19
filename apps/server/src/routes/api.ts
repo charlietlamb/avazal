@@ -30,6 +30,7 @@ import { ChatSurfacesApiLive } from "./chat/surfaces";
 import { ChatWorkspacesApiLive } from "./chat/workspaces";
 import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
+import { GithubWorkApiLive } from "./github-work";
 import { LinksApiLive } from "./links";
 import { AttachmentsApiLive } from "./mail/attachments";
 import { ComposeApiLive } from "./mail/compose";
@@ -43,8 +44,10 @@ import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
+import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
 import { ChatWebhooksApiLive } from "./webhooks/slack";
+import { WorkApiLive } from "./work-items";
 
 const MCP_PATH = "/mcp";
 const PUBLIC_PATH = /^\/v1\/(?:[a-z_]+\.[a-z_]+|openapi\.json|docs)$/;
@@ -79,11 +82,14 @@ const GroupsLive = Layer.mergeAll(
   ChatSearchApiLive,
   ChatSavedApiLive,
   ChatSurfacesApiLive,
+  WorkApiLive,
+  GithubWorkApiLive,
   ChatEventsApiLive,
   NoticesApiLive,
   ChatWriteApiLive,
   RealtimeApiLive,
   ChatWebhooksApiLive,
+  GithubWebhooksApiLive,
   WebhooksApiLive
 );
 

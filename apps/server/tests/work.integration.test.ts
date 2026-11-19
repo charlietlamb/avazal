@@ -1,0 +1,199 @@
+import { expect } from "bun:test";
+import { createHmac } from "node:crypto";
+import { Database } from "@avazal/db/client";
+import { account, githubDelivery, session } from "@avazal/db/schema";
+import { toExternalId } from "@avazal/schema/chat/ids";
+import type { Task } from "@avazal/schema/tasks/tasks";
+import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
+import { ConfigProvider, Effect } from "effect";
+import { githubInstallStore } from "../src/routes/github-install-store";
+import { workItemsStore } from "../src/routes/work-items-store";
+import { apiClient, apiWithoutWorker } from "./api-client";
+import { signUpAsOwner } from "./worker/worker-harness";
+
+const row: Task = {
+  id: toExternalId("row-1"),
+  values: {},
+  createdAt: null,
+  createdBy: null,
+  updatedAt: null,
+  comments: null,
+  position: null,
+  viewPositions: {},
+};
+
+it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
+  it.effect(
+    "concurrent Slack attachments converge and saving a rule requires no GitHub link",
+    () =>
+      Effect.gen(function* () {
+        const first = yield* signUpAsOwner("work-first");
+        const second = yield* signUpAsOwner("work-second");
+        const store = workItemsStore(yield* Database);
+        const source = {
+          organizationId: first.owner.organizationId,
+          sourceWorkspaceId: "T1",
+          sourceListId: "F1",
+        };
+        const [one, two] = yield* Effect.all(
+          [store.attach(source, [row]), store.attach(source, [row])],
+          { concurrency: 2 }
+        );
+        const work = one[0]?.work;
+        if (!work) {
+          throw new Error("Slack row did not resolve to work");
+        }
+        expect(work.mergeRule).toEqual({ enabled: false, revision: 0 });
+        expect(two[0]?.work).toEqual(work);
+        const [other] = yield* store.attach(
+          { ...source, organizationId: second.owner.organizationId },
+          [row]
+        );
+        expect(other?.work?.id).not.toBe(work.id);
+        expect(
+          yield* store.setMergeRule(
+            second.owner.organizationId,
+            work.id,
+            second.owner.userId,
+            true
+          )
+        ).toBeUndefined();
+        const set = (enabled: boolean) =>
+          store.setMergeRule(
+            source.organizationId,
+            work.id,
+            first.owner.userId,
+            enabled
+          );
+        expect(yield* set(true)).toEqual({ enabled: true, revision: 1 });
+        expect(yield* set(true)).toEqual({ enabled: true, revision: 1 });
+        expect((yield* store.attach(source, [row]))[0]?.work).toEqual({
+          ...work,
+          mergeRule: { enabled: true, revision: 1 },
+        });
+        expect(yield* set(false)).toEqual({ enabled: false, revision: 2 });
+      })
+  );
+
+  it.effect(
+    "an installation intent is bound to its actor, organization, session and lifetime and is consumed once",
+    () =>
+      Effect.gen(function* () {
+        const { owner } = yield* signUpAsOwner("installation");
+        const db = yield* Database;
+        const now = new Date();
+        const [signedIn] = yield* Effect.promise(() =>
+          db.select().from(session).where(eq(session.userId, owner.userId))
+        );
+        if (!signedIn) {
+          throw new Error("Missing session");
+        }
+        yield* Effect.promise(() =>
+          db
+            .update(session)
+            .set({ activeOrganizationId: owner.organizationId })
+            .where(eq(session.id, signedIn.id))
+        );
+        yield* Effect.promise(() =>
+          db.insert(account).values({
+            id: crypto.randomUUID(),
+            accountId: "123",
+            providerId: "github-connect",
+            userId: owner.userId,
+            createdAt: now,
+            updatedAt: now,
+          })
+        );
+        const store = githubInstallStore(db);
+        const actor = { ...owner, sessionId: signedIn.id };
+        const expires = new Date(now.getTime() + 60_000);
+        const state = yield* store.begin(actor, expires);
+        if (!state) {
+          throw new Error("Missing intent");
+        }
+        const grant = { githubOwnerId: "222", repositoryIds: ["333"] };
+        expect(yield* store.ready(actor, state, now, "123")).toBe(false);
+        expect(
+          yield* store.prepare(
+            { ...actor, organizationId: "wrong" },
+            state,
+            now,
+            "123"
+          )
+        ).toBe(false);
+        expect(
+          yield* store.prepare(
+            { ...actor, sessionId: "wrong" },
+            state,
+            now,
+            "123"
+          )
+        ).toBe(false);
+        expect(
+          yield* store.prepare({ ...actor, userId: "wrong" }, state, now, "123")
+        ).toBe(false);
+        expect(yield* store.prepare(actor, state, expires, "123")).toBe(false);
+        expect(yield* store.prepare(actor, state, now, "123")).toBe(true);
+        expect(yield* store.ready(actor, state, now, "999")).toBe(false);
+        const bind = store.bind(actor, state, now, "123", "55", grant);
+        const outcomes = yield* Effect.all([bind, bind], { concurrency: 2 });
+        expect(outcomes.sort()).toEqual(["bound", "forbidden"]);
+        expect(yield* store.count(owner.organizationId)).toBe(1);
+      })
+  );
+
+  it.effect(
+    "the public setup URL only redirects; confirmation requires the active session",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* apiClient({ jar: { header: () => "" } });
+        const query =
+          "?state=4b71948f-4f2d-42f9-986e-b110214f4346&installation_id=55";
+        expect(
+          (yield* call(`/v1/work/connections/github/setup${query}`)).status
+        ).toBe(302);
+        expect(
+          (yield* call(`/v1/work/connections/github/confirm${query}`)).status
+        ).toBe(401);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "signed webhook retries acknowledge one durable delivery; an unsigned body never lands",
+    () =>
+      Effect.gen(function* () {
+        const secret = "fixture-webhook-secret";
+        const call = yield* apiClient({ jar: { header: () => "" } }).pipe(
+          Effect.withConfigProvider(
+            ConfigProvider.fromMap(new Map([["GITHUB_WEBHOOK_SECRET", secret]]))
+          )
+        );
+        const db = yield* Database;
+        const body = '{ "zen": "fixture" }';
+        const deliveryId = "4b71948f-4f2d-42f9-986e-b110214f4346";
+        const send = (value: string) =>
+          call("/webhooks/github/events", {
+            method: "POST",
+            headers: {
+              "x-github-delivery": deliveryId,
+              "x-github-event": "ping",
+              "x-hub-signature-256": value,
+            },
+            body,
+          });
+        expect((yield* send("sha256=1234")).status).toBe(401);
+        const signature = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
+        expect((yield* send(signature)).status).toBe(202);
+        expect((yield* send(signature)).status).toBe(202);
+        const rows = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(githubDelivery)
+            .where(eq(githubDelivery.id, deliveryId))
+        );
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.event).toBe("ping");
+      }).pipe(Effect.scoped)
+  );
+});

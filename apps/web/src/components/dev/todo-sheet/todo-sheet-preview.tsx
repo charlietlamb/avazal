@@ -86,7 +86,7 @@ export function TodoSheetPreview({
       scrollTop: 0,
       tabId: scene.tab,
     });
-    return todoSheetBackend(scene);
+    return todoSheetBackend(scene, board === "merge-rule");
   });
   if (TEAM === undefined) {
     return null;

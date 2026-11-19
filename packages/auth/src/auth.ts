@@ -39,6 +39,11 @@ import {
   chatLinkOrigins,
   chatProviders,
 } from "./connections/chat-providers";
+import {
+  GITHUB_CONNECT_PROVIDER_ID,
+  githubConnectProvider,
+  githubLinkOnly,
+} from "./connections/github-provider";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import { makeMemberResolver } from "./membership/ensure-membership";
@@ -152,15 +157,26 @@ const makeAuth = Effect.gen(function* () {
     }
   );
 
+  const linkOrigins = {
+    ...chatLinkOrigins(config),
+    ...(config.githubConnect?.redirectUrl
+      ? {
+          [GITHUB_CONNECT_PROVIDER_ID]: new URL(
+            config.githubConnect.redirectUrl
+          ).origin,
+        }
+      : {}),
+  };
   const auth = betterAuth({
     baseURL: config.url,
     trustedOrigins: [
       ...config.trustedOrigins,
-      ...Object.values(chatLinkOrigins(config)),
+      ...Object.values(linkOrigins),
       `${DESKTOP_SCHEME}:/`,
       `${DEV_DESKTOP_SCHEME}:/`,
     ],
     disabledPaths: [...AGENT_KEY_PATHS],
+    hooks: { before: githubLinkOnly },
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
       cookiePrefix: "avazal",
@@ -173,6 +189,17 @@ const makeAuth = Effect.gen(function* () {
       },
     },
     databaseHooks: {
+      user: {
+        update: {
+          before: (_user, context) =>
+            Promise.resolve(
+              context?.path === "/oauth2/callback/:providerId" &&
+                context.params?.providerId === GITHUB_CONNECT_PROVIDER_ID
+                ? false
+                : undefined
+            ),
+        },
+      },
       account: {
         create: {
           after: (linked, context) =>
@@ -237,6 +264,9 @@ const makeAuth = Effect.gen(function* () {
       genericOAuth({
         config: [
           ...(config.gmail ? [gmailProvider(config.gmail)] : []),
+          ...(config.githubConnect
+            ? [githubConnectProvider(config.githubConnect)]
+            : []),
           ...chatProviders(config, run),
         ],
       }),
@@ -302,9 +332,13 @@ const makeAuth = Effect.gen(function* () {
         redirectCookieExpiresIn: HANDOFF_SECONDS,
       }),
       desktopLink({
-        linkOrigins: chatLinkOrigins(config),
+        linkOrigins,
         now: () => clock.unsafeCurrentTimeMillis(),
-        providerIds: [GMAIL_PROVIDER_ID, ...CHAT_PROVIDER_IDS],
+        providerIds: [
+          GMAIL_PROVIDER_ID,
+          GITHUB_CONNECT_PROVIDER_ID,
+          ...CHAT_PROVIDER_IDS,
+        ],
       }),
     ],
     secret: Redacted.value(config.secret),

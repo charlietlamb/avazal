@@ -46,6 +46,18 @@ Decisions the boards carry:
 | Composer | `ComposerSlot` `px-5 pt-2 pb-3`, placeholder "Reply…", Also send to #channel (or the DM name) as a 14px checkbox row inside the composer, typing row reserved under it. Like the stream it sits in `StreamFooter` (sticky at the bottom of the scroller, `mt-auto`), so replies scroll under the composer card instead of being cut off above it. |
 | Behaviour | Opens at the bottom and sticks while replies arrive (`useStickToBottom`); reading marks the thread read (`useAutoRead`). |
 
+## Todo pane · GitHub preference (00E.5)
+
+Source: [Charlie 2 → Tickets · Minimal detail](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-1Z-0), board 00E.5 (`AW36-1`).
+
+The GitHub section sits between the item fields and comments, independent of the completion checkbox. The switch row has a subtle top rule, a 52px minimum height, a 16px gap, and the shared 32 × 18 switch. Use the 13/20 medium label and 12/16 quiet helper: “Complete when a linked PR merges.” when off and “Waiting for a linked branch.” when on without a link.
+
+| Data | Read | Write |
+|---|---|---|
+| Work ID and merge preference | `GET /v1/chat/conversations/:conversationId/lists/:fileId` | `PUT /v1/work/items/:id/merge-rule` with the current conversation and desired boolean |
+
+Parked for a later slice: branch linking, the watching state, merge-triggered completion, and linked documents.
+
 ## Profile pane (74)
 
 | Element | Value |

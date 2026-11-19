@@ -1,0 +1,42 @@
+import {
+  boolean,
+  integer,
+  pgTable,
+  serial,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { organization } from "./auth/organizations";
+import { user } from "./auth/users";
+import { instant } from "./columns";
+
+export const workItem = pgTable(
+  "work_item",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    keyNumber: serial("key_number").notNull().unique(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    sourceProvider: text("source_provider").notNull(),
+    sourceWorkspaceId: text("source_workspace_id").notNull(),
+    sourceListId: text("source_list_id").notNull(),
+    sourceRowId: text("source_row_id").notNull(),
+    mergeEnabled: boolean("merge_enabled").notNull().default(false),
+    mergeRevision: integer("merge_revision").notNull().default(0),
+    mergeActorId: text("merge_actor_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    mergeEnabledAt: instant("merge_enabled_at"),
+  },
+  (table) => [
+    unique("work_item_source_unique").on(
+      table.organizationId,
+      table.sourceProvider,
+      table.sourceWorkspaceId,
+      table.sourceListId,
+      table.sourceRowId
+    ),
+  ]
+);
