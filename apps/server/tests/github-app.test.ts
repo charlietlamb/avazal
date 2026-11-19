@@ -1,7 +1,59 @@
 import { expect, spyOn, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
-import { Effect, Redacted } from "effect";
-import { verifyGithubInstallation } from "../src/routes/github-app";
+import { it } from "@avazal/testing/effect-test";
+import { Deferred, Effect, Fiber, Redacted, Schema, TestClock } from "effect";
+import {
+  githubRequest,
+  verifyGithubInstallation,
+} from "../src/routes/github-app";
+
+it.effect("GitHub request timeout aborts a stalled response body", () =>
+  Effect.gen(function* () {
+    const started = yield* Deferred.make<AbortSignal>();
+    const respond = (_input: RequestInfo | URL, init?: RequestInit) => {
+      const signal = init?.signal;
+      if (!signal) {
+        return Promise.reject(new Error("Expected an abort signal"));
+      }
+      return Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              signal.addEventListener(
+                "abort",
+                () => controller.error(signal.reason),
+                { once: true }
+              );
+              Effect.runSync(Deferred.succeed(started, signal));
+            },
+          })
+        )
+      );
+    };
+    const request = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(respond, { preconnect: () => undefined })
+    );
+    try {
+      const pending = yield* Effect.fork(
+        Effect.either(
+          githubRequest(
+            "/test",
+            "fixture-token",
+            Schema.String,
+            "https://api.github.com"
+          )
+        )
+      );
+      const signal = yield* Deferred.await(started);
+      yield* TestClock.adjust("8 seconds");
+      const result = yield* Fiber.join(pending);
+      expect(result._tag).toBe("Left");
+      expect(signal.aborted).toBe(true);
+    } finally {
+      request.mockRestore();
+    }
+  })
+);
 
 test("GitHub installation verification collects more than 1,000 repositories", async () => {
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });

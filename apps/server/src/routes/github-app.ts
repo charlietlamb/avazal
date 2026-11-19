@@ -69,17 +69,18 @@ export const githubApiOrigin = Config.string("GITHUB_API_ORIGIN").pipe(
   })
 );
 
-export const githubRequest = <A, I>(
+const readGithubResponse = <A, I, M>(
   path: string,
   token: string,
   schema: Schema.Schema<A, I>,
   origin: string,
-  method: "GET" | "POST" = "GET"
+  method: "GET" | "POST",
+  missing: (() => M) | undefined
 ) =>
   Effect.gen(function* () {
-    const response = yield* Effect.tryPromise({
-      try: (signal) =>
-        fetch(`${origin}${path}`, {
+    const { response, body } = yield* Effect.tryPromise({
+      try: async (signal) => {
+        const result = await fetch(`${origin}${path}`, {
           method,
           signal,
           redirect: "error",
@@ -88,20 +89,28 @@ export const githubRequest = <A, I>(
             authorization: `Bearer ${token}`,
             "x-github-api-version": "2022-11-28",
           },
-        }),
+        });
+        return {
+          response: result,
+          body: result.ok ? await result.json() : undefined,
+        };
+      },
       catch: () => new HttpApiError.ServiceUnavailable(),
     });
     if (!response.ok) {
       const limited =
         response.headers.has("retry-after") ||
         response.headers.get("x-ratelimit-remaining") === "0";
+      if (!limited && response.status === 404 && missing) {
+        return missing();
+      }
       if (!limited && [401, 403, 404].includes(response.status)) {
         return yield* new HttpApiError.Forbidden();
       }
       return yield* new HttpApiError.ServiceUnavailable();
     }
-    return yield* Effect.tryPromise({
-      try: async () => Schema.decodeUnknownSync(schema)(await response.json()),
+    return yield* Effect.try({
+      try: () => Schema.decodeUnknownSync(schema)(body),
       catch: () => new HttpApiError.ServiceUnavailable(),
     });
   }).pipe(
@@ -110,6 +119,29 @@ export const githubRequest = <A, I>(
       onTimeout: () => new HttpApiError.ServiceUnavailable(),
     })
   );
+
+export const githubRequest = <A, I>(
+  path: string,
+  token: string,
+  schema: Schema.Schema<A, I>,
+  origin: string,
+  method: "GET" | "POST" = "GET"
+) =>
+  readGithubResponse<A, I, never>(
+    path,
+    token,
+    schema,
+    origin,
+    method,
+    undefined
+  );
+
+export const githubRequestOptional = <A, I>(
+  path: string,
+  token: string,
+  schema: Schema.Schema<A, I>,
+  origin: string
+) => readGithubResponse(path, token, schema, origin, "GET", () => null);
 
 const REPOSITORIES_PER_PAGE = 100;
 
