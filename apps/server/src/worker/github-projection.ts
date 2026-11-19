@@ -37,7 +37,10 @@ const canonicalArtifact = (
 
 interface BranchGeneration {
   readonly branchCreatedAt?: Date;
+  readonly branchCreationId?: number;
+  readonly descendant?: boolean;
   readonly linkedAt: Date;
+  readonly selectedDescendant?: boolean;
 }
 
 const seconds = (milliseconds: number) => Math.floor(milliseconds / 1000);
@@ -45,14 +48,16 @@ const createdAt = (pull: WorkPull) => seconds(Date.parse(pull.createdAt ?? ""));
 
 const possibleReplacement = (
   generation: BranchGeneration | undefined,
-  before = Number.POSITIVE_INFINITY
+  before = Number.POSITIVE_INFINITY,
+  ties = false
 ) => {
   if (!generation?.branchCreatedAt) {
     return false;
   }
   const creation = seconds(generation.branchCreatedAt.getTime());
+  const linked = seconds(generation.linkedAt.getTime());
   return (
-    creation > seconds(generation.linkedAt.getTime()) && creation <= before
+    (creation > linked || (ties && creation === linked)) && creation <= before
   );
 };
 
@@ -62,7 +67,7 @@ const selectWaitingBranch = (
   generation?: BranchGeneration
 ): WorkDevelopment => {
   const eligible =
-    generation && !possibleReplacement(generation)
+    generation?.descendant === true && !possibleReplacement(generation)
       ? current.pulls.filter(
           (pull) =>
             pull.state === "open" &&
@@ -72,11 +77,43 @@ const selectWaitingBranch = (
   const selected = eligible.length === 1 ? (eligible[0]?.id ?? null) : null;
   return {
     ...current,
+    linkedHeadSha: previous.linkedHeadSha,
+    linkedCreationId: previous.linkedCreationId,
     version: previous.version,
     selectedPullId: selected,
     automaticallySelected: selected === null ? undefined : true,
   };
 };
+
+const disputesAutomaticSelection = (
+  previous: WorkDevelopment,
+  baseline: WorkPull | undefined,
+  exact: WorkPull | undefined,
+  generation: BranchGeneration | undefined,
+  absence: boolean
+) =>
+  previous.automaticallySelected &&
+  baseline &&
+  ((exact && generation?.selectedDescendant !== true) ||
+    ((previous.linkedCreationId === undefined ||
+      generation?.branchCreationId !== previous.linkedCreationId) &&
+      possibleReplacement(generation, createdAt(baseline), absence)));
+
+const chooseDisputedPull = (
+  observed: WorkDevelopment,
+  current: Observation,
+  selected: SelectedPull
+): WorkDevelopment => ({
+  ...observed,
+  selectedPullId: null,
+  automaticallySelected: undefined,
+  selectionDisputed: true,
+  attention:
+    current === "unavailable" || selected === "unavailable"
+      ? "grant"
+      : undefined,
+  pulls: current === "unavailable" ? observed.pulls : current.pulls,
+});
 
 export const reconcileGithubProjection = (
   previous: WorkDevelopment,
@@ -106,20 +143,11 @@ export const reconcileGithubProjection = (
     branchesDeleted: branch.branchesDeleted,
     ...(absence ? { branchAbsenceVerified: true } : {}),
   };
-  const disputedSelection =
-    previous.automaticallySelected &&
-    baseline &&
-    possibleReplacement(generation, createdAt(baseline));
-  if (disputedSelection) {
-    if (!absence) {
-      return observed;
-    }
-    return {
-      ...observed,
-      selectedPullId: null,
-      automaticallySelected: undefined,
-      attention: "identity",
-    };
+  if (
+    previous.selectionDisputed ||
+    disputesAutomaticSelection(previous, baseline, exact, generation, absence)
+  ) {
+    return chooseDisputedPull(observed, current, selected);
   }
   if (exact?.state === "merged") {
     return {
@@ -151,6 +179,8 @@ export const reconcileGithubProjection = (
   const pulls = current.pulls.filter(({ id }) => id !== exact.id);
   return {
     ...current,
+    linkedHeadSha: previous.linkedHeadSha,
+    linkedCreationId: previous.linkedCreationId,
     automaticallySelected: previous.automaticallySelected,
     pulls: [exact, ...pulls],
     selectedPullId: exact.id,

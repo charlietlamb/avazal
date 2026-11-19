@@ -385,13 +385,13 @@ test.each([
       ...candidateRead,
       pulls: [{ ...candidate, createdAt: "2025-12-31T23:59:59Z" }],
     },
-    generation: { linkedAt },
+    generation: { linkedAt, descendant: true },
     expected: null,
   },
   {
     name: "selects a new PR in the linked generation",
     read: candidateRead,
-    generation: { linkedAt },
+    generation: { linkedAt, descendant: true },
     expected: candidate.id,
   },
   {
@@ -401,13 +401,13 @@ test.each([
       selectedPullId: null,
       pulls: [preExisting, candidate],
     },
-    generation: { linkedAt },
+    generation: { linkedAt, descendant: true },
     expected: candidate.id,
   },
   {
     name: "rejects a replacement even before the delete delivery arrives at the same SHA",
     read: candidateRead,
-    generation: { linkedAt, branchCreatedAt: recreatedAt },
+    generation: { linkedAt, descendant: true, branchCreatedAt: recreatedAt },
     expected: null,
   },
   {
@@ -418,6 +418,7 @@ test.each([
     },
     generation: {
       linkedAt: new Date(linkedAt.getTime() + 750),
+      descendant: true,
       branchCreatedAt: linkedAt,
     },
     expected: candidate.id,
@@ -435,33 +436,36 @@ test.each([
   expect(result.attention).toBeUndefined();
 });
 
-test("a newer branch timestamp alone holds selection without recording an absence", () => {
+test("an observed dispute remains sticky after branch activity changes", () => {
   const watched = reconcileGithubProjection(
     waitingForPull,
     candidateRead,
     undefined,
     undefined,
-    { linkedAt }
+    { linkedAt, descendant: true }
   );
   const disputed = reconcileGithubProjection(
     watched,
     candidateRead,
     { ...candidate, ...earlyMerge },
     undefined,
-    { linkedAt, branchCreatedAt: recreatedAt }
+    { linkedAt, branchCreatedAt: recreatedAt, selectedDescendant: true }
   );
   expect(disputed.attention).toBeUndefined();
   expect(disputed.pulls[0]?.state).toBe("open");
-  expect(disputed.selectedPullId).toBe(candidate.id);
+  expect(disputed.selectedPullId).toBeNull();
+  expect(disputed.selectionDisputed).toBe(true);
   expect(disputed.branchAbsenceVerified).toBeUndefined();
   const confirmed = reconcileGithubProjection(
     disputed,
     candidateRead,
     { ...candidate, ...earlyMerge },
     undefined,
-    { linkedAt }
+    { linkedAt, descendant: true, selectedDescendant: true }
   );
-  expect(confirmed.pulls[0]?.state).toBe("merged");
+  expect(confirmed.pulls[0]?.state).toBe("open");
+  expect(confirmed.selectionDisputed).toBe(true);
+  expect(confirmed.selectedPullId).toBeNull();
   expect(confirmed.attention).toBeUndefined();
 });
 
@@ -469,7 +473,12 @@ test.each([
   {
     name: "late generation evidence invalidates an automatic selection",
     creation: recreatedAt,
-    expected: { attention: "identity", selectedPullId: null },
+    expected: { selectionDisputed: true, selectedPullId: null },
+  },
+  {
+    name: "a confirmed delete disqualifies a same-second replacement",
+    creation: linkedAt,
+    expected: { selectionDisputed: true, selectedPullId: null },
   },
   {
     name: "a later recreation cannot veto the same-generation selected PR merge",
@@ -482,16 +491,42 @@ test.each([
     candidateRead,
     undefined,
     undefined,
-    { linkedAt }
+    { linkedAt, descendant: true }
   );
   const merged = reconcileGithubProjection(
     watched,
     absentBranch,
     { ...candidate, ...earlyMerge },
     recreatedAt,
-    { linkedAt, branchCreatedAt: creation }
+    {
+      linkedAt,
+      branchCreatedAt: creation,
+      branchCreationId: 2,
+      selectedDescendant: true,
+    }
   );
   expect(merged).toMatchObject(expected);
+});
+
+test("an automatic selection is disputed if its exact PR no longer descends from the linked head", () => {
+  const watched = reconcileGithubProjection(
+    waitingForPull,
+    candidateRead,
+    undefined,
+    undefined,
+    { linkedAt, descendant: true }
+  );
+  const merged = reconcileGithubProjection(
+    watched,
+    candidateRead,
+    { ...candidate, ...earlyMerge },
+    undefined,
+    { linkedAt, selectedDescendant: false }
+  );
+  expect(merged).toMatchObject({
+    selectionDisputed: true,
+    selectedPullId: null,
+  });
 });
 
 test("GitHub development URLs preserve full branches and reject noncanonical identities", () => {
@@ -584,8 +619,12 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
         expect(url.searchParams.get("ref")).toBe(branchRef.ref);
         expect(url.searchParams.get("activity_type")).toBe("branch_creation");
         return Promise.resolve(
-          Response.json([{ ref: branchRef.ref, timestamp: creation }])
+          Response.json([{ id: 12, ref: branchRef.ref, timestamp: creation }])
         );
+      case "/repos/Acme/app/compare/linked...head":
+        return Promise.resolve(Response.json({ status: "ahead" }));
+      case "/repos/Acme/app/compare/unrelated...head":
+        return Promise.resolve(Response.json({ status: "diverged" }));
       default:
         throw new Error("Unexpected path");
     }
@@ -594,7 +633,11 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
     Object.assign(respond, { preconnect: () => undefined })
   );
   try {
-    const resolve = (repositoryIds: readonly string[], reconcile = false) =>
+    const resolve = (
+      repositoryIds: readonly string[],
+      reconcile = false,
+      linkedHead?: string
+    ) =>
       resolveGithubDevelopment(
         config,
         "https://api.github.com",
@@ -602,7 +645,8 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
         { kind: "branch", owner: "acme", repo: "app", branch: "dev/ABC-2" },
         reconcile ? "22" : undefined,
         reconcile,
-        reconcile
+        reconcile,
+        linkedHead
       );
     const verified = await Effect.runPromise(resolve(["22"]));
     expect(verified.projection.pulls.map(({ id }) => id)).toEqual(["7"]);
@@ -611,6 +655,17 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
     expect(
       (await Effect.runPromise(resolve(["22"], true))).branchCreatedAt
     ).toEqual(new Date(creation));
+    expect(
+      await Effect.runPromise(resolve(["22"], true, "linked"))
+    ).toMatchObject({
+      branchCreationId: 12,
+      descendant: true,
+    });
+    expect(
+      await Effect.runPromise(resolve(["22"], true, "unrelated"))
+    ).toMatchObject({
+      descendant: false,
+    });
     secondPull = true;
     expect(
       (await Effect.runPromise(resolve(["22"], true))).projection.selectedPullId

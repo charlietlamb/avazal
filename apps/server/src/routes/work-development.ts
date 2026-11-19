@@ -6,6 +6,7 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import { previewText } from "@avazal/schema/chat/messages/rich-text";
 import { CurrentMember, OrganizationId } from "@avazal/schema/principal";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
+import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
 import { refreshWorkMergeEnqueuer } from "../worker/work-completion-jobs";
@@ -17,6 +18,11 @@ import { workDevelopmentStore } from "./work-development-store";
 import { makeWorkDevelopmentSuggestions } from "./work-development-suggestions";
 import { readWorkItemSource } from "./work-item-source";
 import { workItemsStore } from "./work-items-store";
+
+const canChoosePull = (projection: WorkDevelopment) =>
+  !projection.branchesDeleted &&
+  (!projection.branchAbsenceVerified || projection.selectionDisputed) &&
+  projection.attention !== "grant";
 
 export const WorkDevelopmentApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -108,7 +114,10 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
                 app.value,
                 origin,
                 grants,
-                identity
+                identity,
+                undefined,
+                false,
+                true
               );
             const observedAt = new Date(yield* Clock.currentTimeMillis);
             const result = yield* developments.link(
@@ -148,9 +157,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               !(
                 row &&
                 projection &&
-                !projection.branchesDeleted &&
-                !projection.branchAbsenceVerified &&
-                projection.attention !== "grant" &&
+                canChoosePull(projection) &&
                 identity &&
                 selected &&
                 projection.version === payload.expectedVersion
@@ -192,6 +199,8 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
               {
                 ...projection,
                 automaticallySelected: undefined,
+                selectionDisputed: undefined,
+                branchAbsenceVerified: undefined,
                 selectedPullId: pull.id,
                 pulls: projection.pulls.map((candidate) =>
                   candidate.id === pull.id ? pull : candidate

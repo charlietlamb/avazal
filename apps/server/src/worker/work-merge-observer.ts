@@ -27,7 +27,7 @@ type ItemRow = typeof workItem.$inferSelect;
 const query = tracedQuery("WorkMergeObserver");
 
 const selectedActivePull = (projection: WorkDevelopment) => {
-  if (projection.attention) {
+  if (projection.selectionDisputed || projection.attention) {
     return;
   }
   return projection.pulls.find(

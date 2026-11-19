@@ -43,7 +43,7 @@ const mergeDetail = (
     return "Watching paused. Check GitHub access.";
   }
   if (
-    development.branchAbsenceVerified ||
+    (development.branchAbsenceVerified && !development.selectionDisputed) ||
     development.branchesDeleted ||
     development.attention
   ) {
@@ -154,7 +154,7 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
   });
   const choices =
     development &&
-    !development.branchAbsenceVerified &&
+    (!development.branchAbsenceVerified || development.selectionDisputed) &&
     !development.branchesDeleted &&
     !development.attention &&
     !development.selectedPullId

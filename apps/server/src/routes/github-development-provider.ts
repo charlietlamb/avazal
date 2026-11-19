@@ -37,10 +37,32 @@ const GithubRef = Schema.Struct({
 const GithubRefs = Schema.Array(GithubRef);
 const BranchCreations = Schema.Array(
   Schema.Struct({
+    id: Schema.optional(Schema.Number),
     ref: Schema.String,
     timestamp: Schema.DateFromString,
   })
 );
+const Compare = Schema.Struct({
+  status: Schema.Literal("ahead", "identical", "behind", "diverged"),
+});
+
+const descendsFrom = (read: RepositoryRead, base?: string, head?: string) => {
+  if (!(base && head)) {
+    return Effect.succeed(undefined);
+  }
+  if (base === head) {
+    return Effect.succeed(true);
+  }
+  return read
+    .get(
+      `${read.path}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`,
+      Compare
+    )
+    .pipe(
+      Effect.map(({ status }) => status === "ahead" || status === "identical"),
+      Effect.catchTag("Forbidden", () => Effect.succeed(undefined))
+    );
+};
 const pullPage = Schema.Array(GithubPull);
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
@@ -119,7 +141,8 @@ const observeBranch = (
   read: RepositoryRead,
   branch: string,
   allowAbsent: boolean,
-  verifyGeneration: boolean
+  verifyGeneration: boolean,
+  linkedHead?: string
 ) =>
   Effect.gen(function* () {
     const suffix = branch.split("/").map(encodeURIComponent).join("/");
@@ -145,15 +168,23 @@ const observeBranch = (
           BranchCreations
         )
       : [];
+    const creation = creations.find((entry) => entry.ref === ref);
     return {
-      branchCreatedAt: creations.find((creation) => creation.ref === ref)
-        ?.timestamp,
+      branchCreatedAt: creation?.timestamp,
+      branchCreationId: creation?.id,
+      descendant:
+        pulls.length > 0
+          ? yield* descendsFrom(read, linkedHead, branchHeadSha)
+          : undefined,
       projection: {
         kind: "branch" as const,
         repository: read.canonical,
         url: `https://github.com/${read.canonical}/tree/${suffix}`,
         branch,
         branchesDeleted: providerRef === undefined,
+        linkedHeadSha: branchHeadSha,
+        linkedCreationId: creation?.id,
+        automaticallySelected: pulls.length === 1 ? true : undefined,
         pulls,
         selectedPullId: pulls.length === 1 ? (pulls[0]?.id ?? null) : null,
       },
@@ -167,7 +198,8 @@ const observe = (
   identity: DevelopmentIdentity,
   expectedRepositoryId?: string,
   allowAbsentBranch = false,
-  verifyGeneration = false
+  verifyGeneration = false,
+  linkedHead?: string
 ) =>
   Effect.gen(function* () {
     const token = yield* githubInstallationToken(app, grant.id, origin);
@@ -196,16 +228,25 @@ const observe = (
     };
     const observation: {
       readonly branchCreatedAt?: Date;
+      readonly branchCreationId?: number;
+      readonly descendant?: boolean;
       readonly projection: Omit<WorkDevelopment, "version">;
     } = yield* identity.kind === "pull"
-      ? observePull(repository, identity.number).pipe(
-          Effect.map((projection) => ({ projection }))
-        )
+      ? Effect.gen(function* () {
+          const projection = yield* observePull(repository, identity.number);
+          const descendant = yield* descendsFrom(
+            repository,
+            linkedHead,
+            projection.pulls[0]?.headSha
+          );
+          return { projection, descendant };
+        })
       : observeBranch(
           repository,
           identity.branch,
           allowAbsentBranch,
-          verifyGeneration
+          verifyGeneration,
+          linkedHead
         );
     return { repositoryId, ...observation };
   });
@@ -217,7 +258,8 @@ export const resolveGithubDevelopment = (
   identity: DevelopmentIdentity,
   expectedRepositoryId?: string,
   allowAbsentBranch = false,
-  verifyGeneration = false
+  verifyGeneration = false,
+  linkedHead?: string
 ) =>
   Effect.gen(function* () {
     let unavailable = false;
@@ -230,7 +272,8 @@ export const resolveGithubDevelopment = (
           identity,
           expectedRepositoryId,
           allowAbsentBranch,
-          verifyGeneration
+          verifyGeneration,
+          linkedHead
         )
       );
       if (result._tag === "Right") {

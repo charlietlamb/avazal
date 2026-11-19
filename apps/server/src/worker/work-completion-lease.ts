@@ -50,6 +50,7 @@ const allowsAutomatic = async (
   if (
     !dev?.projection ||
     dev.revision !== op.linkRevision ||
+    dev.projection.selectionDisputed ||
     dev.projection.attention ||
     (dev.projection.branchesDeleted &&
       !dev.projection.pulls.some(

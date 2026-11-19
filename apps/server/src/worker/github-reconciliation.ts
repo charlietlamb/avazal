@@ -96,8 +96,26 @@ const refreshSelected = (previous: Projection, resolve: Resolve) =>
     }
     return verified === null
       ? ("unavailable" as const)
-      : verified?.projection.pulls[0];
+      : { pull: verified.projection.pulls[0], descendant: verified.descendant };
   });
+
+const selectedEvidence = (
+  read:
+    | { pull?: Projection["pulls"][number]; descendant?: boolean }
+    | "unavailable"
+    | undefined
+) =>
+  read === "unavailable"
+    ? { pull: read, descendant: undefined }
+    : { pull: read?.pull, descendant: read?.descendant };
+
+const linkedHeadFor = (
+  requested: Parameters<Resolve>[0],
+  previous: Projection
+) =>
+  requested.kind === "branch" || previous.automaticallySelected
+    ? previous.linkedHeadSha
+    : undefined;
 
 export const makeGithubReconciliation = Effect.gen(function* () {
   const database = yield* Database;
@@ -140,7 +158,8 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           requested,
           row.repositoryId,
           true,
-          !previous.selectedPullId || previous.automaticallySelected === true
+          !previous.selectedPullId || previous.automaticallySelected === true,
+          linkedHeadFor(requested, previous)
         );
       const current = yield* resolve(identity).pipe(
         Effect.tapErrorTag("ServiceUnavailable", () =>
@@ -148,24 +167,28 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         ),
         Effect.catchTag("Forbidden", () => Effect.succeed(null))
       );
-      const selected =
+      const selectedRead =
         identity.kind === "branch"
           ? yield* refreshSelected(previous, resolve)
-          : current?.projection.pulls[0];
+          : { pull: current?.projection.pulls[0], descendant: undefined };
       const deleted = yield* knownDeletion(row, deletion);
-      if (selected === "transient") {
+      if (selectedRead === "transient") {
         yield* store.deferPoll(row, startedAt);
         yield* requireDeletionPublication([], deleted);
         return;
       }
+      const evidence = selectedEvidence(selectedRead);
       const projection = reconcileGithubProjection(
         previous,
         current?.projection ?? "unavailable",
-        selected,
+        evidence.pull,
         deleted?.receivedAt,
         {
           linkedAt: row.linkedAt,
           branchCreatedAt: current?.branchCreatedAt,
+          branchCreationId: current?.branchCreationId,
+          descendant: current?.descendant,
+          selectedDescendant: evidence.descendant,
         }
       );
       const published = yield* publish(projection);
