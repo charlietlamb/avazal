@@ -9,9 +9,9 @@ export interface RailSpaceLink {
 }
 
 export const RAIL_SPACES: readonly RailSpaceLink[] = [
-  { id: "chat", label: "Chat", to: "/chat" },
-  { id: "calendar", label: "Calendar", to: "/calendar" },
+  { id: "chat", label: "Home", to: "/chat" },
   { id: "mail", label: "Email", to: "/" },
+  { id: "calendar", label: "Calendar", to: "/calendar" },
   { id: "files", label: "Files", to: "/files" },
   { id: "agents", label: "Agents", to: "/agents" },
 ];

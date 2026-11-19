@@ -112,7 +112,7 @@ test("entering chat from another app never waits for workspace metadata", async 
   });
   try {
     const rail = page.getByRole("navigation", { name: "Apps" });
-    await rail.getByRole("link", { name: "Chat", exact: true }).click();
+    await rail.getByRole("link", { name: "Home", exact: true }).click();
     await expect
       .poll(() => new URL(page.url()).pathname, { timeout: 1500 })
       .toBe("/chat");

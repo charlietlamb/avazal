@@ -2,7 +2,6 @@ import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import type { ReactNode } from "react";
-import { CONNECTABLE } from "@/chat/connect/provider-display";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
 import { MailAccountMenu } from "@/components/mail/sidebar/mail-account-menu";
 import { SettingsCommands } from "@/components/settings/layout/settings-commands";
@@ -43,7 +42,6 @@ export function FilesScreen({
                 active="files"
                 now={new Date()}
                 plus={null}
-                provider={CONNECTABLE}
               />
               <FilesSidebar
                 active={active}

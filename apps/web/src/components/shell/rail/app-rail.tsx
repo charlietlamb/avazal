@@ -1,17 +1,16 @@
-import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import { Logo } from "@avazal/ui/components/brand/logo";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { FileTextIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
 import {
+  RailAgentsIcon,
   RailCalendarIcon,
+  RailFileIcon,
+  RailHomeIcon,
   RailMailIcon,
   RailMoonIcon,
 } from "@/components/chat/rail/rail-icons";
-import { ProviderMark } from "@/components/chat/sources/provider-mark";
-import { AgentsIcon } from "@/components/icons/agents-icon";
 import { RailLink } from "@/components/shell/rail/rail-link";
 import {
   NO_ATTENTION,
@@ -28,25 +27,23 @@ export function AppRail({
   active,
   now,
   plus,
-  provider,
   unread = {},
 }: {
   readonly account: ReactNode;
   readonly active: RailSpace | null;
   readonly now: Date;
   readonly plus: ReactNode;
-  readonly provider: ChatProviderId;
   readonly unread?: RailUnread;
 }) {
   const { toggle } = useToggleTheme();
   const commandHeld = useCommandHeld();
   const spaceSearch = useSpaceSearch();
   const icons: Readonly<Record<RailSpace, ReactNode>> = {
-    chat: <ProviderMark provider={provider} />,
-    calendar: <RailCalendarIcon day={now.getDate()} />,
+    chat: <RailHomeIcon filled={active === "chat"} />,
     mail: <RailMailIcon />,
-    files: <FileTextIcon className="size-4.5" />,
-    agents: <AgentsIcon />,
+    calendar: <RailCalendarIcon day={now.getDate()} />,
+    files: <RailFileIcon />,
+    agents: <RailAgentsIcon />,
   };
   return (
     <nav
@@ -56,7 +53,7 @@ export function AppRail({
       <span className="flex size-9 items-center justify-center">
         <Logo className="size-4.5 text-ink" />
       </span>
-      <div className="flex flex-col gap-1 pt-1.5">
+      <div className="flex flex-col gap-2 pt-1.5">
         {RAIL_SPACES.map((space, index) => (
           <RailLink
             active={active === space.id}

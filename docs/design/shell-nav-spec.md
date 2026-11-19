@@ -106,18 +106,18 @@ Separators are `MENU_SEPARATOR` everywhere: 1px, inset 6px, 4px above and below 
 
 ## R01 · App rail
 
-Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`, `lib/use-command-held.ts`. Spaces render in rail order Chat, Calendar, Email.
+Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`, `lib/use-command-held.ts`. Spaces render in rail order Home (chat), Email, Calendar, Files, Agents (Paper "Shell · Notifications in the sidebar"), on ⌘1–⌘5.
 
 | Element | Value |
 |---|---|
 | Rail | 48px wide (`w-12`), full height, on `background` (no fill, no ring; the 1px ring on the board is presentation), column, items centred, 6px gap (`gap-1.5`), 8px top padding, 12px bottom padding. |
 | Logo | 36px box (`size-9`), Avazal mark 18px (`size-4.5`) in `ink`. |
-| Space list | column, 4px gap (`gap-1`), 6px top padding (`pt-1.5`). |
+| Space list | column, 8px gap (`gap-2`), 6px top padding (`pt-1.5`). |
 | Space tile | 34px square (`size-8.5`), 8px radius (`rounded-md`). Icon centred. |
 | Idle tile | no fill, icon `ink-faint`. |
 | Hovered tile | `alpha-4` fill, icon `ink-secondary`. |
 | Active tile | `ACTIVE_TAB` look: `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`; icon in `ink` (the Slack mark full colour or `ink`, per `ProviderMark`). |
-| Icons | Slack mark 17px; calendar 17px with today's date (`RailCalendarIcon`, the "26" is 6.6px semibold); Gmail mark 18 × 14 (`RailMailIcon`). |
+| Icons | 17px outline glyphs, stroke 1.3, from `rail-icons.tsx`: house (`RailHomeIcon`, filled when Home is active), envelope (`RailMailIcon`), calendar with today's date 5.4px semibold (`RailCalendarIcon`), file (`RailFileIcon`), terminal (`RailAgentsIcon`). |
 | Count badge (R01b) | `<Badge variant="count" />` with a 2px `background` ring, absolute `-top-1 -right-1` of the tile. Chat: Slack's own badge (unread mentions incl. @channel/@here, DMs, replies in followed threads, after Slack notification settings and mutes). Email: unread threads across every inbox tab, the same number as the Inbox row (like Gmail). Shows the exact number up to 99, then "99+". Stays on the active space. Appears with 150ms scale 0.6→1 + fade, ease-out; reduced motion fades only. |
 | Unread dot | `<Badge variant="ringed-dot" />` absolute at `top-0.75 right-0.75` of the tile, only when the space has no count but unread channel chatter. Never on the active space. |
 | ⌘ held | after `use-command-held` fires, each icon crossfades (150ms opacity, `duration-150`) to a centred `<Kbd>⌘1</Kbd>`, `⌘2`, `⌘3`. Nothing moves. Already wired to `Kbd`. |
@@ -130,9 +130,9 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Presence: away | same 10px dot, hollow: transparent with a 1.3px inset `ink-faint` ring. |
 | Paused | replaces the dot: 13px (`size-3.25`) round `ink-ghost` badge, 2px `background` ring, absolute `-right-1 -bottom-1`, a bold 8 / 10 "z" in `ink`. Today `account-menu.tsx` draws a 16px/12px version; replace it. |
 
-States on the board: Default, ⌘ held, Hover a space (tooltip on Chat: "Chat · 3 for you · ⌘1"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
+States on the board: Default, ⌘ held, Hover a space (tooltip on Home: "Home · 3 for you · ⌘1"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
 
-Copy: tooltip names are the `RAIL_SPACES` labels: Chat, Calendar, Email.
+Copy: tooltip names are the `RAIL_SPACES` labels: Home, Email, Calendar, Files, Agents.
 
 ## R02–03 · Account, status and pause
 
