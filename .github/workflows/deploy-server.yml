@@ -31,8 +31,6 @@ jobs:
         with:
           bun-version-file: package.json
 
-      - run: bun install --frozen-lockfile
-
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
