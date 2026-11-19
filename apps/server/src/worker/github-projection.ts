@@ -61,15 +61,14 @@ const selectWaitingBranch = (
   current: Exclude<Observation, "unavailable">,
   generation?: BranchGeneration
 ): WorkDevelopment => {
-  const candidate = current.pulls.find(
-    (pull) => pull.id === current.selectedPullId && pull.state === "open"
-  );
-  const selected =
-    candidate &&
-    generation &&
-    createdAt(candidate) >= generation.linkedAt.getTime()
-      ? candidate.id
-      : null;
+  const eligible = generation
+    ? current.pulls.filter(
+        (pull) =>
+          pull.state === "open" &&
+          createdAt(pull) >= generation.linkedAt.getTime()
+      )
+    : [];
+  const selected = eligible.length === 1 ? (eligible[0]?.id ?? null) : null;
   return {
     ...current,
     version: previous.version,

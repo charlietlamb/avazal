@@ -382,6 +382,7 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   }
   let projection: Development | null = null;
   let accessUnavailable = false;
+  let firstPullClosed = false;
   await page.route("**/v1/work/connections/github", (route) =>
     route.fulfill({ json: { configured: true, installations: 1 } })
   );
@@ -415,11 +416,15 @@ test("links verified development, explicitly chooses a PR, and shows the compact
       await route.fulfill({ status: 204 });
       return;
     }
+    const visible =
+      firstPullClosed && projection
+        ? { ...projection, pulls: [pull(8)] }
+        : projection;
     await route.fulfill({
       json:
-        accessUnavailable && projection
-          ? { kind: "unavailable", version: projection.version }
-          : projection,
+        accessUnavailable && visible
+          ? { kind: "unavailable", version: visible.version }
+          : visible,
     });
   });
   await page.route(
@@ -456,6 +461,18 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   await dialog.getByRole("textbox", { name: "GitHub URL" }).fill(url);
   await dialog.getByRole("button", { name: "Link", exact: true }).click();
   await expect(pane.getByText("Choose a pull request to watch.")).toBeVisible();
+  await expect(
+    pane.getByRole("button", { name: "Watch #7 into main" })
+  ).toBeVisible();
+  firstPullClosed = true;
+  await expect(
+    pane.getByRole("button", { name: "Watch #7 into main" })
+  ).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await expect(
+    pane.getByRole("button", { name: "Watch #8 into main" })
+  ).toBeVisible();
   await pane.getByRole("button", { name: "Watch #8 into main" }).click();
   await expect(pane.getByText("When #8 merges into main.")).toBeVisible();
   await expect(

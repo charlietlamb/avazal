@@ -54,7 +54,7 @@ const mergeDetail = (
   if (selected) {
     return `When #${selected.number} merges into ${selected.base}.`;
   }
-  if (pulls.length > 1) {
+  if (pulls.length > 0) {
     return "Choose a pull request to watch.";
   }
   return "Waiting for a pull request.";
@@ -199,7 +199,7 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
           </Button>
         )}
       </div>
-      {development && choices.length > 1 && (
+      {development && choices.length > 0 && (
         <fieldset
           aria-label="Choose a pull request to watch"
           className="flex flex-wrap gap-1.5"

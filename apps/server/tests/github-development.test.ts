@@ -371,6 +371,12 @@ const candidateRead = {
   ...watchedBranch,
   pulls: [candidate],
 };
+const preExisting = {
+  ...candidate,
+  id: "72",
+  number: 8,
+  createdAt: "2025-12-31T23:59:59Z",
+};
 
 test.each([
   {
@@ -385,6 +391,16 @@ test.each([
   {
     name: "selects a new PR in the linked generation",
     read: candidateRead,
+    generation: { linkedAt },
+    expected: candidate.id,
+  },
+  {
+    name: "selects the sole eligible PR when GitHub returns multiple open PRs",
+    read: {
+      ...candidateRead,
+      selectedPullId: null,
+      pulls: [preExisting, candidate],
+    },
     generation: { linkedAt },
     expected: candidate.id,
   },
