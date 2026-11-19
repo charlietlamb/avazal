@@ -5,6 +5,7 @@ import { AppBlocks } from "@/components/chat/blocks/app-blocks";
 import { BlockList } from "@/components/chat/blocks/block-list";
 import { BlocksColumn } from "@/components/chat/blocks/blocks-column";
 import { FrameSource } from "@/components/chat/blocks/frame-source";
+import { FramedBlocks } from "@/components/chat/blocks/framed-blocks";
 
 const SECTION =
   "flex flex-col gap-2.5 border-border not-first:border-t px-3.5 py-3";
@@ -18,7 +19,11 @@ export function AppCard({
 }) {
   const layout = cardLayout(blocks);
   if (layout === null) {
-    return <AppBlocks blocks={blocks} />;
+    return frame === null ? (
+      <AppBlocks blocks={blocks} />
+    ) : (
+      <FramedBlocks blocks={blocks} frame={frame} />
+    );
   }
   return (
     <BlocksColumn>

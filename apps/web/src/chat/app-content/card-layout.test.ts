@@ -64,3 +64,14 @@ describe("cardLayout", () => {
     });
   });
 });
+
+test("fields or buttons nested in a container still form a card", () => {
+  const container = {
+    ...block("container"),
+    blocks: [block("text"), block("actions")],
+  } as AppBlock;
+  expect(shape([block("text"), container])).toEqual({
+    sections: [[0, ["text", "container"]]],
+    footer: [2, 0],
+  });
+});

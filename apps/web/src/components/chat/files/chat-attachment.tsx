@@ -2,7 +2,8 @@ import type {
   Attachment,
   ChatMessage,
 } from "@avazal/schema/chat/messages/message";
-import { FramedBlocks } from "@/components/chat/blocks/framed-blocks";
+import { APP_CONTENT } from "@/chat/app-content/decoders";
+import { AppCard } from "@/components/chat/blocks/app-card";
 import { LegacyCard } from "@/components/chat/blocks/legacy/legacy-card";
 import { TaskPreviewCard } from "@/components/chat/blocks/task-preview-card";
 import { UnfurlCard } from "@/components/chat/blocks/unfurl-card";
@@ -41,6 +42,11 @@ export function ChatAttachment({
         />
       );
     default:
-      return <FramedBlocks attachment={attachment} />;
+      return (
+        <AppCard
+          blocks={APP_CONTENT[attachment.provider](attachment.payload)}
+          frame={attachment.frame ?? null}
+        />
+      );
   }
 }
