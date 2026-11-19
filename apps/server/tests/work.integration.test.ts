@@ -326,22 +326,46 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             Effect.provideService(ChatSurfaces, fake)
           );
           yield* observe(linked, link, boundAt);
+          const pollStartedAt = new Date(boundAt.getTime() + 500);
+          const firstMissingAt = new Date(mergedAt.getTime() + 1000);
+          const refreshedAt = new Date(firstMissingAt.getTime() + 1000);
+          const missing = {
+            ...link,
+            branchesDeleted: true,
+            branchMissingAt: firstMissingAt.toISOString(),
+            pulls: [],
+            selectedPullId: null,
+          };
+          const pending = reconcileGithubProjection(link, missing, pull);
+          const reconciliation = githubReconciliationStore(db);
+          expect(
+            yield* reconciliation.publish(linked, pending, pollStartedAt)
+          ).toHaveLength(1);
+          yield* observe(linked, pending, pollStartedAt);
+          expect(
+            yield* store.newest(organizationId, workItemId, reopen.version + 1)
+          ).toBeUndefined();
+          const pendingLink = yield* development.read(
+            organizationId,
+            workItemId
+          );
+          if (!pendingLink) {
+            return yield* Effect.dieMessage("Missing pending merge target");
+          }
           const absent = reconcileGithubProjection(
-            link,
-            { ...link, branchesDeleted: true, pulls: [], selectedPullId: null },
+            pending,
+            { ...missing, branchMissingAt: refreshedAt.toISOString() },
             {
               ...pull,
               state: "merged",
               mergedAt: mergedAt.toISOString(),
               mergeSha: "merged",
-            },
-            new Date(mergedAt.getTime() + 1000)
+            }
           );
-          const reconciliation = githubReconciliationStore(db);
           expect(
-            yield* reconciliation.publish(linked, absent, mergedAt)
+            yield* reconciliation.publish(pendingLink, absent, refreshedAt)
           ).toHaveLength(1);
-          yield* observe(linked, absent, mergedAt);
+          yield* observe(pendingLink, absent, refreshedAt);
           const completed = yield* store.newest(
             organizationId,
             workItemId,
@@ -352,7 +376,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               "Missing auto-deleted branch merge"
             );
           }
-          const claimed = yield* leases.claim(completed, mergedAt);
+          const claimed = yield* leases.claim(completed, refreshedAt);
           expect(claimed?.state).toBe("applying");
         })
       )

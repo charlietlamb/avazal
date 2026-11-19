@@ -82,7 +82,11 @@ const requiresRelink = (
   current: Omit<Projection, "version">
 ) => deletion && !current.branchesDeleted && !previous.branchAbsenceVerified;
 
-const refreshSelected = (previous: Projection, resolve: Resolve) =>
+const refreshSelected = (
+  previous: Projection,
+  resolve: Resolve,
+  branchesDeleted: boolean
+) =>
   Effect.gen(function* () {
     const url = previous.pulls.find(
       ({ id }) => id === previous.selectedPullId
@@ -92,11 +96,14 @@ const refreshSelected = (previous: Projection, resolve: Resolve) =>
       return;
     }
     const verified = yield* resolve(identity).pipe(
-      Effect.catchTag("Forbidden", () => Effect.succeed(null))
+      Effect.catchTag("Forbidden", () => Effect.succeed(null)),
+      Effect.catchTag("ServiceUnavailable", (error) =>
+        branchesDeleted ? Effect.succeed(undefined) : Effect.fail(error)
+      )
     );
     return verified === null
       ? ("unavailable" as const)
-      : verified.projection.pulls[0];
+      : verified?.projection.pulls[0];
   });
 
 export const makeGithubReconciliation = Effect.gen(function* () {
@@ -161,13 +168,17 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       }
       const selected =
         identity.kind === "branch"
-          ? yield* refreshSelected(previous, resolve)
+          ? yield* refreshSelected(
+              previous,
+              resolve,
+              current.projection.branchesDeleted
+            )
           : current.projection.pulls[0];
       const projection = reconcileGithubProjection(
         previous,
         current.projection,
         selected,
-        deleted?.receivedAt ?? startedAt
+        deleted?.receivedAt
       );
       const published = yield* publish(projection);
       yield* requireDeletionPublication(published, deleted);

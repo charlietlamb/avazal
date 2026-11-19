@@ -11,24 +11,20 @@ const sameTarget = (baseline: WorkPull | undefined, selected: WorkPull) =>
 
 type SelectedPull = WorkPull | "unavailable" | undefined;
 
-const firstMissingAt = (previous: WorkDevelopment, observedMissingAt: Date) => {
-  const observedAt = observedMissingAt.toISOString();
-  return previous.branchMissingAt && previous.branchMissingAt < observedAt
-    ? previous.branchMissingAt
-    : observedAt;
-};
+const firstMissingAt = (...timestamps: (string | undefined)[]) =>
+  timestamps.reduce<string | undefined>(
+    (earliest, time) =>
+      time && (!earliest || time < earliest) ? time : earliest,
+    undefined
+  );
 
-const mergedBeforeAbsence = (pull: WorkPull, missingAt: string) =>
-  pull.mergedAt !== null &&
-  Math.floor(Date.parse(pull.mergedAt) / 1000) <
-    Math.floor(Date.parse(missingAt) / 1000);
+const timestampSeconds = (time: string) => Math.floor(Date.parse(time) / 1000);
 
 const projectMissingBranch = (
   previous: WorkDevelopment,
   selected: SelectedPull,
-  observedMissingAt: Date
+  branchMissingAt: string | undefined
 ): WorkDevelopment => {
-  const branchMissingAt = firstMissingAt(previous, observedMissingAt);
   const missing = {
     ...previous,
     branchesDeleted: true,
@@ -59,12 +55,24 @@ const projectMissingBranch = (
       branchMergeStatus: "unverified",
     };
   }
-  if (
-    selected?.state !== "merged" ||
-    !sameTarget(baseline, selected) ||
-    !mergedBeforeAbsence(selected, branchMissingAt)
-  ) {
+  if (!(baseline && branchMissingAt)) {
     return invalidated;
+  }
+  const mergeOrder =
+    selected?.state === "merged" &&
+    selected.mergedAt &&
+    sameTarget(baseline, selected)
+      ? timestampSeconds(selected.mergedAt) - timestampSeconds(branchMissingAt)
+      : 0;
+  if (mergeOrder > 0) {
+    return invalidated;
+  }
+  if (!(mergeOrder < 0 && selected)) {
+    return {
+      ...missing,
+      attention: "target",
+      branchMergeStatus: "unverified",
+    };
   }
   return {
     ...missing,
@@ -80,10 +88,15 @@ export const reconcileGithubProjection = (
   previous: WorkDevelopment,
   current: Omit<WorkDevelopment, "version">,
   selected: SelectedPull,
-  observedMissingAt: Date
+  recordedDeletionAt?: Date
 ): WorkDevelopment => {
   if (current.branchesDeleted) {
-    return projectMissingBranch(previous, selected, observedMissingAt);
+    const missingAt = firstMissingAt(
+      previous.branchMissingAt,
+      current.branchMissingAt,
+      recordedDeletionAt?.toISOString()
+    );
+    return projectMissingBranch(previous, selected, missingAt);
   }
   if (previous.branchAbsenceVerified) {
     return {

@@ -5,7 +5,7 @@ import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
 import { Effect, Redacted } from "effect";
 import { githubDevelopmentIdentity } from "../src/routes/github-development-identity";
 import { resolveGithubDevelopment } from "../src/routes/github-development-provider";
-import { reconcileGithubProjection as reconcileAt } from "../src/worker/github-projection";
+import { reconcileGithubProjection } from "../src/worker/github-projection";
 import { eligibleMerge } from "../src/worker/work-merge-observer";
 
 test("a PR observed open can merge in the same GitHub timestamp second", () => {
@@ -45,11 +45,6 @@ test("a PR observed open can merge in the same GitHub timestamp second", () => {
 
 test("reconciliation retains the exact selected PR and pauses a changed target or deleted branch", () => {
   const observedMissingAt = new Date("2026-01-01T00:00:01.500Z");
-  const reconcileGithubProjection = (
-    ...args: Parameters<typeof reconcileAt> extends [...infer Args, Date]
-      ? Args
-      : never
-  ) => reconcileAt(...args, observedMissingAt);
   const selected = {
     id: "71",
     number: 7,
@@ -102,28 +97,46 @@ test("reconciliation retains the exact selected PR and pauses a changed target o
     attention: "identity" as const,
     branchMergeStatus: "invalidated" as const,
   };
-  expect(reconcileGithubProjection(old, deleted, merged)).toMatchObject({
-    branchesDeleted: true,
-    branchAbsenceVerified: true,
-    selectedPullId: selected.id,
-    pulls: [merged],
-  });
+  const observedMissing = {
+    ...deleted,
+    branchMissingAt: observedMissingAt.toISOString(),
+  };
+  expect(reconcileGithubProjection(old, observedMissing, merged)).toMatchObject(
+    {
+      branchesDeleted: true,
+      branchAbsenceVerified: true,
+      selectedPullId: selected.id,
+      pulls: [merged],
+    }
+  );
   expect(
-    reconcileGithubProjection(old, deleted, { ...merged, base: "release" })
+    reconcileGithubProjection(old, observedMissing, {
+      ...merged,
+      base: "release",
+    })
   ).toMatchObject({ branchesDeleted: true, pulls: [selected] });
-  const missingBeforeMerge = reconcileGithubProjection(old, deleted, selected);
+  const missingBeforeMerge = reconcileGithubProjection(
+    old,
+    observedMissing,
+    selected
+  );
   expect(missingBeforeMerge).toMatchObject({
     branchesDeleted: true,
-    attention: "identity",
+    attention: "target",
+    branchMergeStatus: "unverified",
     pulls: [selected],
   });
   expect(
     reconcileGithubProjection(missingBeforeMerge, deleted, merged)
-  ).toEqual(missingBeforeMerge);
-  expect(reconcileGithubProjection(deleted, deleted, merged)).toEqual(
-    missingBeforeMerge
-  );
-  const paused = reconcileGithubProjection(old, deleted, "unavailable");
+  ).toMatchObject({ attention: undefined, pulls: [merged] });
+  const afterAbsence = { ...merged, mergedAt: "2026-01-01T00:00:02Z" };
+  expect(
+    reconcileGithubProjection(missingBeforeMerge, observedMissing, afterAbsence)
+  ).toMatchObject({ attention: "identity", pulls: [selected] });
+  expect(
+    reconcileGithubProjection(deleted, observedMissing, merged)
+  ).toMatchObject({ attention: "identity", pulls: [selected] });
+  const paused = reconcileGithubProjection(old, observedMissing, "unavailable");
   expect(paused).toMatchObject({
     branchesDeleted: true,
     branchAbsenceVerified: true,
@@ -137,28 +150,25 @@ test("reconciliation retains the exact selected PR and pauses a changed target o
   expect(
     reconcileGithubProjection(paused, deleted, merged).attention
   ).toBeUndefined();
-  const recheckedAt = new Date("2026-01-01T00:00:05Z");
-  const stillPaused = reconcileAt(paused, deleted, "unavailable", recheckedAt);
+  const rechecked = { ...deleted, branchMissingAt: "2026-01-01T00:00:05.000Z" };
+  const stillPaused = reconcileGithubProjection(
+    paused,
+    rechecked,
+    "unavailable"
+  );
   expect(stillPaused.branchMissingAt).toBe(observedMissingAt.toISOString());
   expect(
-    reconcileAt(
-      stillPaused,
-      deleted,
-      { ...merged, mergedAt: "2026-01-01T00:00:02Z" },
-      recheckedAt
-    )
+    reconcileGithubProjection(stillPaused, rechecked, afterAbsence)
   ).toMatchObject({ attention: "identity", pulls: [selected] });
   expect(
-    reconcileAt(stillPaused, deleted, merged, recheckedAt).attention
+    reconcileGithubProjection(stillPaused, rechecked, merged).attention
   ).toBeUndefined();
   expect(
-    reconcileAt(
-      stillPaused,
-      deleted,
-      { ...merged, mergedAt: "2026-01-01T00:00:01Z" },
-      recheckedAt
-    ).attention
-  ).toBe("identity");
+    reconcileGithubProjection(stillPaused, rechecked, {
+      ...merged,
+      mergedAt: "2026-01-01T00:00:01Z",
+    }).attention
+  ).toBe("target");
   expect(
     reconcileGithubProjection(
       {
@@ -227,6 +237,7 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
   let branchExists = true;
   let refsAllowed = true;
   let secondPull = false;
+  let refResponseAt = 0;
   const branchRef = { ref: "refs/heads/dev/ABC-2", object: { sha: "head" } };
   const pull = (id: number, headRepo = repo, ref = "dev/ABC-2") => ({
     id,
@@ -255,6 +266,7 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
         if (!refsAllowed) {
           return Promise.resolve(new Response(null, { status: 404 }));
         }
+        refResponseAt = Date.now();
         return Promise.resolve(
           Response.json([
             { ...branchRef, ref: "refs/heads/dev/ABC-20" },
@@ -296,10 +308,11 @@ test("branch resolution scopes exact open heads to the authorized immutable repo
       (await Effect.runPromise(resolve(["22"], true))).projection.selectedPullId
     ).toBeNull();
     branchExists = false;
-    expect(
-      (await Effect.runPromise(resolve(["22"], true))).projection
-        .branchesDeleted
-    ).toBe(true);
+    const missing = (await Effect.runPromise(resolve(["22"], true))).projection;
+    expect(missing.branchesDeleted).toBe(true);
+    expect(Date.parse(missing.branchMissingAt ?? "")).toBeGreaterThanOrEqual(
+      refResponseAt
+    );
     expect((await Effect.runPromise(Effect.flip(resolve(["22"]))))._tag).toBe(
       "Forbidden"
     );

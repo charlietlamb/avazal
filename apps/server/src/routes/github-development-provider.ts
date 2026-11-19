@@ -1,6 +1,9 @@
-import type { WorkPull } from "@avazal/schema/tasks/work-development";
+import type {
+  WorkDevelopment,
+  WorkPull,
+} from "@avazal/schema/tasks/work-development";
 import { HttpApiError } from "@effect/platform";
-import { Effect, Redacted, Schema } from "effect";
+import { Clock, Effect, Redacted, Schema } from "effect";
 import { githubInstallationToken, githubRequest } from "./github-app";
 import {
   type DevelopmentIdentity,
@@ -129,7 +132,14 @@ const observeBranch = (
       url: `https://github.com/${read.canonical}/tree/${suffix}`,
       branch,
       branchesDeleted: providerRef === undefined,
-      ...(providerRef ? {} : { branchAbsenceVerified: true }),
+      ...(providerRef
+        ? {}
+        : {
+            branchAbsenceVerified: true,
+            branchMissingAt: new Date(
+              yield* Clock.currentTimeMillis
+            ).toISOString(),
+          }),
       pulls,
       selectedPullId: pulls.length === 1 ? (pulls[0]?.id ?? null) : null,
     };
@@ -168,9 +178,10 @@ const observe = (
       repo,
       get,
     };
-    const projection = yield* identity.kind === "pull"
-      ? observePull(repository, identity.number)
-      : observeBranch(repository, identity.branch, allowAbsentBranch);
+    const projection: Omit<WorkDevelopment, "version"> =
+      yield* identity.kind === "pull"
+        ? observePull(repository, identity.number)
+        : observeBranch(repository, identity.branch, allowAbsentBranch);
     return { repositoryId, projection };
   });
 
