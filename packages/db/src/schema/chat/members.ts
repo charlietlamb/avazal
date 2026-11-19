@@ -12,6 +12,7 @@ export const chatMember = pgTable(
     organizationId: organizationId(),
     orgExternalId: text("org_external_id"),
     kind: text("kind").notNull(),
+    appExternalId: text("app_external_id"),
     name: sealed("name").notNull(),
     displayName: sealed("display_name"),
     title: sealed("title"),

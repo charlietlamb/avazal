@@ -44,6 +44,11 @@ const fields = (profile: Profile): MemberFields["fields"] =>
     return value === null || label === null ? [] : [{ label, value }];
   });
 
+const appIdOf = (profile: Profile) => {
+  const appId = toId(profile.api_app_id);
+  return appId === null ? {} : { appId };
+};
+
 const memberFields = (
   externalId: ExternalId,
   user: SlackUser
@@ -53,6 +58,7 @@ const memberFields = (
     externalId,
     orgExternalId: toId(user.team_id ?? profile.team),
     kind: memberKind(user),
+    ...appIdOf(profile),
     name:
       nonEmpty(user.real_name) ??
       nonEmpty(profile.real_name) ??
