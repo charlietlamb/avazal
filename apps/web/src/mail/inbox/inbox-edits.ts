@@ -16,7 +16,6 @@ const shiftUnread = (page: InboxPage, row: ThreadRow, shift: Shift) => ({
     ...page.unreadCounts,
     [row.tab]: shift(page.unreadCounts[row.tab]),
   },
-  primaryUnread: row.primary ? shift(page.primaryUnread) : page.primaryUnread,
 });
 
 export const withoutThread = (page: InboxPage, row: ThreadRow): InboxPage => ({

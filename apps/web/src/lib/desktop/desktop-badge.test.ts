@@ -50,7 +50,6 @@ const inboxWithUnread = (unread: number): InboxPage => {
   return {
     ...inbox.page,
     unreadCounts: { needs_reply: 1, updates: unread - 1, other: 0 },
-    primaryUnread: unread,
   };
 };
 
