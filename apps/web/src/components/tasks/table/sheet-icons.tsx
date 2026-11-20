@@ -84,10 +84,6 @@ export const ToolGroupGlyph = glyph(
 export const SortUpGlyph = glyph("M8 13V3M4 7l4-4 4 4", 11, 1.4);
 export const ChipCloseGlyph = glyph("m4 4 8 8M12 4l-8 8", 10, 1.4);
 export const SectionCaretGlyph = glyph("m4 6 4 4 4-4", 10, 1.6);
-export const LockGlyph = glyph(
-  "M4.5 7.5h7v5h-7zM6 7.5V5.5a2 2 0 0 1 4 0v2",
-  12
-);
 export const TickGlyph = glyph("M3.5 8.5 6.5 11.5 12.5 4.5", 10, 2);
 export const PaneTickGlyph = glyph("M3.5 8.5 6.5 11.5 12.5 4.5", 12, 2);
 export const HoverTickGlyph = glyph("M3.5 8.5 6.5 11.5 12.5 4.5", 9, 2);

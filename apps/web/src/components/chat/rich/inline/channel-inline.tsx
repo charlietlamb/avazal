@@ -1,21 +1,8 @@
-import type { Conversation } from "@avazal/schema/chat/chat";
 import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
-import { LockIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ConversationMark } from "@/components/chat/conversation/conversation-mark";
+import { ChannelGlyph } from "@/components/chat/rich/inline/channel-glyph";
 import type { InlineProps } from "@/components/chat/rich/inline/inline-props";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-
-function ChannelGlyph({
-  conversation,
-}: {
-  readonly conversation: Conversation;
-}) {
-  if (conversation.shared !== "none") {
-    return <ConversationMark conversation={conversation} />;
-  }
-  return conversation.kind === "private" ? <LockIcon /> : "#";
-}
 
 export function ChannelInline({
   inline: { conversationExternalId },

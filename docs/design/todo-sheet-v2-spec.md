@@ -120,7 +120,7 @@ Open item ↵ (rows only), Go to message G (only with a message), Copy Avazal li
 ## Message links (40–42)
 
 - Click: same tab, the conversation's Messages tab, message highlighted, with Back to Todo returning to the same row, view and scroll. ⌘ click opens a new tab.
-- Hover: pill shows an arrow and a preview card with sender, date, channel and text. Items only store the link, so this needs a lookup by permalink. If that isn't possible cleanly, leave the preview out and list it under Gaps.
+- The pill is the shared `InlineRef`: the channel's own glyph (muted `#`, lock, or the other company's icon for a shared channel) and its name. Hover fills it and shows a preview card with sender, date, channel and text. Items only store the link, so this needs a lookup by permalink. If that isn't possible cleanly, leave the preview out and list it under Gaps.
 - Several messages: "+N" and a menu of each.
 - Not found or no access: toast "That message isn't available", Open in Slack.
 
