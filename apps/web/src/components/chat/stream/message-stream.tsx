@@ -46,6 +46,14 @@ const channelName = (conversation: Conversation) =>
     ? conversation.name
     : null;
 
+const sentBy = (
+  messages: readonly ChatMessage[],
+  through: ChatMessage | null
+) =>
+  through === null
+    ? []
+    : messages.filter((message) => message.sentAt <= through.sentAt);
+
 const BACKFILL_RECHECK_MS = 10_000;
 
 const NO_PENDING: PendingEntries = new Map();
@@ -128,14 +136,17 @@ export function MessageStream({
     atBottom,
     conversationId: conversation.id,
     items,
+    landOnLine: !loading && targetMessage === undefined,
     virtualizer: stream.virtualizer,
   });
   const jump = useKeptJump(conversation.id, line.jumpable);
   useAutoRead({
     conversationId: conversation.id,
     cursor: autoRead.cursor,
-    enabled: autoRead.enabled && line.caughtUp,
-    messages: autoRead.messages,
+    enabled: autoRead.enabled && (line.caughtUp || line.seenThrough !== null),
+    messages: line.caughtUp
+      ? autoRead.messages
+      : sentBy(autoRead.messages, line.seenThrough),
     threadRootId: null,
   });
   const edge = loading ? (

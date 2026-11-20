@@ -5,7 +5,7 @@ import { Schema } from "effect";
 import {
   dropNewLine,
   followsUp,
-  keepReadLine,
+  keepLine,
   newLineKey,
   streamItems,
   withoutOpenDay,
@@ -164,7 +164,7 @@ describe("streamItems", () => {
   });
 });
 
-describe("keepReadLine", () => {
+describe("keepLine", () => {
   const messages = [
     message("1", "2026-10-25T09:00:00Z", "U0MAYA"),
     message("2", "2026-10-25T09:01:00Z", "U0MAYA"),
@@ -186,15 +186,31 @@ describe("keepReadLine", () => {
   test("puts a read line back where the New line was, with the message under it ungrouped", () => {
     const before = newLineKey(unread);
     expect(before).not.toBeNull();
-    expect(keepReadLine(read, before ?? "")).toEqual(
+    expect(keepLine(read, before ?? "", true)).toEqual(
       unread.map((item) =>
         item.kind === "new" ? { ...item, read: true } : item
       )
     );
   });
 
-  test("leaves the items alone when a New line is already there or the message is gone", () => {
-    expect(keepReadLine(unread, "2")).toBe(unread);
-    expect(keepReadLine(read, "missing")).toBe(read);
+  test("moves a New line that advanced while reading back to where it was held", () => {
+    const three = [...messages, message("3", "2026-10-25T09:02:00Z", "U0MAYA")];
+    const readTo = (id: string, at: string) =>
+      streamItems(
+        three,
+        { conversationId, messageId: ExternalId.make(id), at: new Date(at) },
+        me,
+        now,
+        "UTC"
+      );
+    const opened = readTo("1", "2026-10-25T09:00:00Z");
+    const partly = readTo("2", "2026-10-25T09:01:00Z");
+    const held = newLineKey(opened);
+    expect(newLineKey(partly)).not.toBe(held);
+    expect(keepLine(partly, held ?? "", false)).toEqual(opened);
+  });
+
+  test("leaves the items alone when the held message is gone", () => {
+    expect(keepLine(read, "missing", true)).toBe(read);
   });
 });
