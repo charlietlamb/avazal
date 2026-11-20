@@ -128,6 +128,7 @@ export function MessageStream({
     atBottom,
     conversationId: conversation.id,
     items,
+    rendered: stream.rows.length,
     virtualizer: stream.virtualizer,
   });
   const jump = useKeptJump(conversation.id, line.jumpable);

@@ -48,11 +48,13 @@ export function useUnreadLine({
   atBottom,
   conversationId,
   items,
+  rendered,
   virtualizer,
 }: {
   readonly atBottom: boolean;
   readonly conversationId: ConversationId;
   readonly items: readonly StreamItem[];
+  readonly rendered: number;
   readonly virtualizer: StreamVirtualizer;
 }) {
   const [place, setPlace] = useState<LinePlace>("none");
@@ -70,9 +72,10 @@ export function useUnreadLine({
     }
   };
   const trackLine = useEffectEvent(track);
+  /* A stream too short to scroll never fires a scroll event, so the line is checked again once its rows render. */
   useLayoutEffect(() => {
     trackLine();
-  }, [firstUnreadId]);
+  }, [firstUnreadId, rendered]);
   const jumpable =
     unread !== null && place === "above" && !unreadSeen ? unread : null;
   const markRead = () => {
