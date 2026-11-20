@@ -687,3 +687,35 @@ test(
     ),
   30_000
 );
+
+test(
+  "blank connected canvases stay out of the list until they hold content",
+  () =>
+    runSync(({ member, remote }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        yield* Ref.set(remote, { title: "Canvas", markdown: "" });
+        const blank = yield* sync.connect(member, source);
+        const native = yield* docs.create(member, {
+          parentId: null,
+          name: "Untitled",
+          kind: "file",
+        });
+        const listed = () =>
+          docs.list(member).pipe(Effect.map((nodes) => nodes.map((n) => n.id)));
+        expect(yield* listed()).toEqual([native.id]);
+        yield* docs.saveDraft(member, {
+          id: blank.node.id,
+          baseRevisionId: revision(blank.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "typing",
+        });
+        expect(yield* listed()).toContain(blank.node.id);
+        yield* Ref.set(remote, { title: "Canvas", markdown: "filled" });
+        yield* sync.refresh(member, blank.node.id);
+        expect(yield* listed()).toContain(blank.node.id);
+      })
+    ),
+  30_000
+);
