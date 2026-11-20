@@ -16,6 +16,7 @@ export interface ThreadRowModel {
   readonly preview: string;
   readonly replyCount: number;
   readonly target: ChatView;
+  readonly thread: OpenThread;
 }
 
 const rowOf = (
