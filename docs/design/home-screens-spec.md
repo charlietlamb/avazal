@@ -274,3 +274,16 @@ Every underline tab has a decorative, regular-weight Phosphor icon before its la
 | Channel | Messages: ChatCircle; Files: Paperclip; Pins: PushPin; Canvas: Note; List: ListChecks |
 
 The shared rule is shown on Paper board `2MJC-0`, "Underline tabs · shared icon rule", on [Avazal run](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0). This supersedes icon-free tab examples in older boards. Directory and details rows scroll horizontally when needed. Chrome checked all seven tab bars for leading 14px icons; evidence is `.audit/files-sync/all-tab-icons-browser.log` and `screenshots/underline-*.png`.
+
+## Notifications list in the sidebar · 20 November 2026
+
+Paper "Charlie 2", page "Shell · Notifications in the rail · list in the sidebar", boards N0–N2. On the Notifications view the inner sidebar swaps the workspace nav for the Notifications list. The panel shows only the open conversation (the 19a pane), or the list `EmptyState` "You're all caught up" when nothing is open. Threads lists followed threads in the sidebar too, grouped by day (latest replier's avatar, reply preview, new-reply count); the panel opens the thread's conversation with the thread pane on the right (`?tab=threads&open=<conversation>&thread=<root>`, defaulting to the newest followed thread). A split pane has no sidebar, so there Notifications keeps its own tabs and list (MP8).
+
+| Element | Value |
+|---|---|
+| Head | `h-9 px-2`: "Notifications" 13 / 20 semibold `ink`; Mark all read (`MarkReadButton`, `⇧E`) and the sidebar toggle. |
+| Tabs | `Tabs variant="underline" size="sm"`, 12px gap, `px-2` inset by 8px, bottom `shadow-rule`. Only the active tab shows its label; the others are icon + count with the label as a tooltip (five labels don't fit 252px). |
+| List | the 19a groups and rows, `px-2 pt-2.5 pb-4`. Folded groups are remembered (`avazal:activity-folded`) and shared with the panel's `J` / `K`. |
+| Empty | 12 / 20 `ink-faint` line per tab ("Nothing unread", "No mentions", …). |
+
+Owner: `components/chat/activity/sidebar/*`, `chat/activity/use-activity-list.ts`. The list/pane resizable split is retired.

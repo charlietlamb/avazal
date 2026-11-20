@@ -6,6 +6,7 @@ import {
 } from "@avazal/schema/access/org-permissions";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { Authentication } from "@avazal/schema/principal";
+import { CalendarAccess, GmailAccess } from "@avazal/schema/workspace-features";
 import {
   HttpApi,
   HttpRouter,
@@ -69,7 +70,11 @@ describe("authenticated endpoint permissions", () => {
       onEndpoint: ({ endpoint, middleware, mergedAnnotations }) => {
         if (
           endpoint.method !== "GET" &&
-          [...middleware].some((tag) => tag.key === Authentication.key) &&
+          [...middleware].some((tag) =>
+            [Authentication.key, GmailAccess.key, CalendarAccess.key].includes(
+              tag.key
+            )
+          ) &&
           Option.isNone(
             Context.getOption(mergedAnnotations, RequiredPermission)
           ) &&

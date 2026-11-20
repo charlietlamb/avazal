@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { viewConversationId } from "@/chat/activity/activity-groups";
+import { openThread } from "@/chat/activity/open-thread";
 import { useConnectPending } from "@/chat/connect/connect-pending";
 import { slackImporter } from "@/chat/connect/slack-importer";
 import type { ChatData } from "@/chat/data/chat-data";
@@ -57,8 +58,11 @@ export function useChatData(
   const sidebar = useQuery(sidebarQuery(workspaceId));
   const [threadLimit, setThreadLimit] = useState(THREADS_PAGE);
   const threads = useQuery(threadsQuery(workspaceId, threadLimit));
-  const conversationId = viewConversationId(view, sidebar.data);
-  const threadId = view.kind === "conversation" ? view.threadId : null;
+  const opened = openThread(view, threads.data);
+  const conversationId =
+    opened?.conversationId ?? viewConversationId(view, sidebar.data);
+  const threadId =
+    view.kind === "conversation" ? view.threadId : (opened?.threadId ?? null);
   const messageId = messageAnchor(view);
   const messages = useQuery(
     messagesQuery(workspaceId, conversationId, messageId)

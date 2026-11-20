@@ -8,6 +8,7 @@ import { Schema } from "effect";
 import { ChatRejected } from "../chat/api/chat";
 import { Authentication } from "../principal";
 import {
+  GithubCandidate,
   GithubConnectStart,
   GithubConnectStatus,
   GithubInstallState,
@@ -29,6 +30,11 @@ export class GithubWorkApi extends HttpApiGroup.make("githubWork")
   .add(
     HttpApiEndpoint.get("status", "/v1/work/connections/github")
       .addSuccess(GithubConnectStatus)
+      .middleware(Authentication)
+  )
+  .add(
+    HttpApiEndpoint.get("candidates", "/v1/work/connections/github/candidates")
+      .addSuccess(Schema.Array(GithubCandidate))
       .middleware(Authentication)
   )
   .add(

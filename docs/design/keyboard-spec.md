@@ -25,6 +25,7 @@ References: Superhuman (single letters, G sequences, `?` sheet, the command menu
 | Tabs and panes | New, close, reopen, close others · next, previous tab · next, previous pane, zoom pane | `⌘T`, `⌘W`, `⇧⌘T`, `⌥⌘W` · `⇧⌘]` or `⌃Tab`, `⇧⌘[` or `⌃⇧Tab` · `⌥⌘→`, `⌥⌘←`, `⇧⌘↩` |
 | Mail | Thread list, actions, compose, `G I/W/U/O/D/S` views | Unchanged from the Mail keymap (`J K ↩ H L E ⇧I ⇧U R F C ⌘↩ S ⌘⌫ Z ⌘\`) |
 | Chat | Jump to newest unread · React · Open thread · Forward · Save for later · Send to agent · New message | `⌘J` · `E` or `R` · `T` · `F` · `S` · `A` (the open thread when nothing is hovered) · `C` (desktop also `⌘N`) |
+| Chat · Todo tab | New item · in the New item dialog: Create, Create and open, Assignee, Priority, Due date, Branch or PR | `N` · `⌘↵`, `⌘⌥↵`, `⌃⇧A`, `⌃⌥⇧P`, `⌃⇧D`, `⌃⇧G` |
 | Agents | New agent run | `N` |
 | Calendar | Go to today · next / previous · day, week, month view | `T` · `J` / `K` · `D`, `W`, `M` |
 

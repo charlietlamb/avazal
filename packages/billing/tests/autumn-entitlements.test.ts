@@ -64,7 +64,7 @@ describe("AutumnBilling.entitled", () => {
 });
 
 describe("AutumnBilling without a secret key", () => {
-  test("every workspace has access, nothing is tracked and there is no account", async () => {
+  test("every workspace has access and every entitlement, nothing is tracked and there is no account", async () => {
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const billing = yield* Billing;
@@ -96,7 +96,7 @@ describe("AutumnBilling without a secret key", () => {
       )
     );
     expect(result).toEqual({
-      entitled: false,
+      entitled: true,
       access: true,
       registered: undefined,
       tracked: undefined,

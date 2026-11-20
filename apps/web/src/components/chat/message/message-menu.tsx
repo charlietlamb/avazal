@@ -1,5 +1,6 @@
 import { CopyLinkItem } from "@/components/chat/message-menu/copy-link-item";
 import { CopyTextItem } from "@/components/chat/message-menu/copy-text-item";
+import { CreateItemItem } from "@/components/chat/message-menu/create-item-item";
 import { DeleteItem } from "@/components/chat/message-menu/delete-item";
 import { EditItem } from "@/components/chat/message-menu/edit-item";
 import { ForwardItem } from "@/components/chat/message-menu/forward-item";
@@ -18,6 +19,7 @@ import { SendToAgentItem } from "@/components/chat/message-menu/send-to-agent-it
 export const MessageMenu = Object.assign(MessageMenuRoot, {
   CopyLink: CopyLinkItem,
   CopyText: CopyTextItem,
+  CreateItem: CreateItemItem,
   Delete: DeleteItem,
   Edit: EditItem,
   Forward: ForwardItem,

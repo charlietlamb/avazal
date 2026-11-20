@@ -1,12 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
+  chatSidebar,
   message,
   openChat,
   prepareChat,
-  sidebarLink,
 } from "../chat";
 import { expectNoShift, recordShifts, syntheticClick } from "../layout-shift";
 
@@ -15,13 +15,16 @@ const SEED_SCRIPT = fileURLToPath(
   new URL("../../../server/scripts/seed-chat.ts", import.meta.url)
 );
 const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
-const CHANNEL = "load-10k";
 const NEWEST = "Bulk message 9999 about the Harbor export and pricing";
 const LAST_READ = "Bulk message 9980 about the Harbor export and pricing";
 const FIRST_UNREAD = "Bulk message 9981 about the Harbor export and pricing";
 const UNREAD = 19;
 const PAST_AUTO_READ_MS = 1500;
 const JUMP_PILL = /new messages since/;
+const COUNT = /(\d+)$/;
+const CHANNEL_LINK = /^load-10k/;
+const DESIGN_LINK = /^design/;
+const READ_REQUEST = "**/v1/realtime/read";
 
 test.use({ storageState: CHAT_STATE });
 
@@ -34,6 +37,9 @@ const seedUnread = () =>
 
 test.beforeAll(async ({ browser }) => {
   await prepareChat(browser);
+});
+
+test.beforeEach(() => {
   seedUnread();
 });
 
@@ -42,16 +48,32 @@ const newLine = (page: Page) => stream(page).locator("[data-new-line]");
 const readLine = (page: Page) => stream(page).locator("[data-read-line]");
 const jumpPill = (page: Page) => page.getByRole("button", { name: JUMP_PILL });
 const markRead = (page: Page) => page.getByRole("button", { name: MARK_READ });
+const channelLink = (page: Page) =>
+  chatSidebar(page).getByRole("link", { name: CHANNEL_LINK }).first();
 
-const sidebarUnread = async (link: Locator) => {
-  const text = (await link.textContent()) ?? "";
-  return Number(text.replace(CHANNEL, "").trim() || "0");
-};
+const sidebarUnread = async (page: Page) =>
+  Math.max(
+    0,
+    ...(await chatSidebar(page)
+      .getByRole("link", { name: CHANNEL_LINK })
+      .allInnerTexts()
+      .then((texts) =>
+        texts.map((text) => Number(text.trim().match(COUNT)?.[1] ?? 0))
+      ))
+  );
 
-const openChannel = async (page: Page) => {
-  await openChat(page);
-  await sidebarLink(page, CHANNEL).click();
-  await expect(message(page, NEWEST)).toBeInViewport();
+const savedUnread = async (page: Page) => {
+  const sidebar = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith("/v1/chat/sidebar")
+  );
+  await page.reload();
+  const { rows } = (await (await sidebar).json()) as {
+    readonly rows: readonly {
+      readonly conversation: { readonly name?: string };
+      readonly unread: number;
+    }[];
+  };
+  return rows.find((row) => row.conversation.name === "load-10k")?.unread;
 };
 
 const linesAround = (page: Page) =>
@@ -63,70 +85,74 @@ const linesAround = (page: Page) =>
     ];
   });
 
-const rowUnderTopEdge = (page: Page) =>
-  stream(page).evaluate((scroller) => {
-    const pane = scroller.parentElement?.getBoundingClientRect();
-    if (pane === undefined) {
-      return false;
-    }
-    const hit = scroller.ownerDocument.elementFromPoint(
-      pane.left + pane.width / 2,
-      pane.top + 4
-    );
-    return hit?.closest("[data-index]") != null;
-  });
+const scrollBy = (page: Page, pixels: number) =>
+  stream(page).evaluate((scroller, by) => {
+    scroller.scrollTop += by;
+  }, pixels);
 
 const scrollToBottom = (page: Page) =>
   stream(page).evaluate((scroller) => {
     scroller.scrollTop = scroller.scrollHeight;
   });
 
-test("the unread divider sits above the first unread and the jump pill takes you there", async ({
+const bottomGap = (page: Page) =>
+  stream(page).evaluate(
+    (scroller) =>
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+  );
+
+const lineTop = (page: Page) =>
+  newLine(page)
+    .or(readLine(page))
+    .evaluate((line) => Math.round(line.getBoundingClientRect().top));
+
+test("a backlog taller than the screen opens at the New line and reads as you scroll down", async ({
   page,
 }) => {
   await recordShifts(page);
-  await openChannel(page);
-  const link = sidebarLink(page, CHANNEL);
+  await openChat(page);
+  await channelLink(page).click();
 
-  await test.step("the pill shows while the first unread is off screen", async () => {
-    await expect(message(page, NEWEST)).toBeInViewport();
-    await expect(jumpPill(page)).toHaveText(
-      new RegExp(`^${UNREAD} new messages since`)
+  await test.step("opens at the New line, not the bottom", async () => {
+    await expect(newLine(page)).toBeInViewport();
+    await expect(message(page, FIRST_UNREAD)).toBeInViewport();
+    expect(await bottomGap(page), "opened above the bottom").toBeGreaterThan(
+      100
     );
-    await page.waitForTimeout(PAST_AUTO_READ_MS);
-    await expect(jumpPill(page)).toBeVisible();
-    expect(await sidebarUnread(link), "still unread").toBe(UNREAD);
-  });
-
-  await test.step("the pill survives a reload", async () => {
-    await page.reload();
-    await expect(message(page, NEWEST)).toBeInViewport();
-    await expect(jumpPill(page)).toBeVisible();
-  });
-
-  await test.step("the pill scrolls to the divider between the last read and first unread message", async () => {
-    await expectNoShift(page, "jumping to the New line", async () => {
-      await jumpPill(page).click();
-      await expect(newLine(page)).toBeInViewport();
-      await expect(message(page, FIRST_UNREAD)).toBeInViewport();
-      await expect(jumpPill(page)).toBeHidden();
-    });
+    await expect(jumpPill(page)).toBeHidden();
     const [above, below] = await linesAround(page);
     expect(above).toContain(LAST_READ);
     expect(below).toContain(FIRST_UNREAD);
+    await page.screenshot({ path: test.info().outputPath("opened.png") });
   });
 
-  await test.step("reading to the bottom clears the divider and the unread count", async () => {
+  await test.step("what you have seen is read, the rest stays unread", async () => {
+    await expect.poll(() => sidebarUnread(page)).toBeLessThan(UNREAD);
+    const left = await sidebarUnread(page);
+    expect(left, "messages below the screen stay unread").toBeGreaterThan(0);
+  });
+
+  await test.step("the New line holds its place while you read through", async () => {
+    const before = await lineTop(page);
+    await scrollBy(page, 200);
+    await page.waitForTimeout(PAST_AUTO_READ_MS);
+    expect(await lineTop(page)).toBe(before - 200);
+    await expect(newLine(page)).toHaveCount(1);
+    const [, below] = await linesAround(page);
+    expect(below).toContain(FIRST_UNREAD);
+  });
+
+  await test.step("reaching the bottom reads the rest without moving the stream", async () => {
     await scrollToBottom(page);
     await expectNoShift(page, "clearing the New line", async () => {
       await expect(newLine(page)).toHaveCount(0);
-      await expect.poll(() => sidebarUnread(link)).toBe(0);
+      await expect.poll(() => sidebarUnread(page)).toBe(0);
     });
-    await expect(readLine(page)).toBeVisible();
-    await expect(jumpPill(page)).toBeHidden();
+    await expect(readLine(page)).toHaveCount(1);
+    await page.screenshot({ path: test.info().outputPath("read.png") });
   });
 
-  await test.step("a reload after reading shows no divider and no pill", async () => {
+  await test.step("a reload after reading shows no line and lands at the bottom", async () => {
     await page.reload();
     await expect(message(page, NEWEST)).toBeInViewport();
     await page.waitForTimeout(PAST_AUTO_READ_MS);
@@ -136,12 +162,47 @@ test("the unread divider sits above the first unread and the jump pill takes you
   });
 });
 
+test("leaving part way keeps the unread rest for next time", async ({
+  page,
+}) => {
+  await openChat(page);
+  await channelLink(page).click();
+  await expect(newLine(page)).toBeInViewport();
+  await expect.poll(() => sidebarUnread(page)).toBeLessThan(UNREAD);
+  await page.waitForTimeout(PAST_AUTO_READ_MS);
+  const left = await sidebarUnread(page);
+  expect(left).toBeGreaterThan(0);
+  await chatSidebar(page)
+    .getByRole("link", { name: DESIGN_LINK })
+    .first()
+    .click();
+  expect(await savedUnread(page)).toBe(left);
+});
+
 test("Mark read on the pill clears the divider without scrolling", async ({
   page,
 }) => {
-  seedUnread();
   await recordShifts(page);
-  await openChannel(page);
+  await openChat(page);
+  const href = await channelLink(page).getAttribute("href");
+  const conversation = new URL(href ?? "/", "http://x").searchParams.get(
+    "conversation"
+  );
+  const loaded = page.waitForResponse((response) => {
+    const path = new URL(response.url()).pathname;
+    return path.endsWith("/messages") && path.includes(conversation ?? "");
+  });
+  await page.route(READ_REQUEST, (route) => route.abort());
+  await page.goto(href ?? "/chat");
+  const { messages } = (await (await loaded).json()) as {
+    readonly messages: readonly { readonly id: string }[];
+  };
+  await page.unroute(READ_REQUEST);
+  const [newest] = messages
+    .map((entry) => entry.id)
+    .sort((a, b) => Number(b) - Number(a));
+  await openChat(page, `${href}&message=${newest}`);
+  await expect(message(page, NEWEST)).toBeInViewport();
   await expect(jumpPill(page)).toBeVisible();
   await expectNoShift(page, "Mark as read", async () => {
     await syntheticClick(markRead(page));
@@ -149,15 +210,6 @@ test("Mark read on the pill clears the divider without scrolling", async ({
     await expect(jumpPill(page)).toBeHidden();
   });
   await expect(message(page, NEWEST)).toBeInViewport();
-  await expect
-    .poll(() => rowUnderTopEdge(page), {
-      message: "messages reach the top edge once the pill hides",
-    })
-    .toBe(true);
   await page.screenshot({ path: test.info().outputPath("pill-hidden.png") });
-  await expect.poll(() => sidebarUnread(sidebarLink(page, CHANNEL))).toBe(0);
-  await page.reload();
-  await expect(message(page, NEWEST)).toBeInViewport();
-  await expect(newLine(page)).toHaveCount(0);
-  await expect(readLine(page)).toHaveCount(0);
+  await expect.poll(() => sidebarUnread(page)).toBe(0);
 });

@@ -45,6 +45,22 @@ const decodePreferences = Schema.decodeUnknownOption(
 );
 const decodeQuery = Schema.decodeUnknownOption(Schema.String);
 
+const activityParams = (search: ChatSearchInput): ChatSearch => {
+  const tab = Option.getOrElse(
+    decodeTab(search.tab),
+    (): ShownActivityTab => "unread"
+  );
+  const open = Option.getOrUndefined(decodeConversation(search.open));
+  const thread = open
+    ? Option.getOrUndefined(decodeExternal(search.thread))
+    : undefined;
+  return {
+    ...(tab === "unread" ? {} : { tab }),
+    ...(open ? { open } : {}),
+    ...(thread ? { thread } : {}),
+  };
+};
+
 const viewParams = (search: ChatSearchInput): ChatSearch => {
   const view = Option.getOrUndefined(decodeView(search.view));
   switch (view) {
@@ -71,17 +87,8 @@ const viewParams = (search: ChatSearchInput): ChatSearch => {
         ...(type && type !== "all" ? { type } : {}),
       };
     }
-    default: {
-      const tab = Option.getOrElse(
-        decodeTab(search.tab),
-        (): ShownActivityTab => "unread"
-      );
-      const open = Option.getOrUndefined(decodeConversation(search.open));
-      return {
-        ...(tab === "unread" ? {} : { tab }),
-        ...(open ? { open } : {}),
-      };
-    }
+    default:
+      return activityParams(search);
   }
 };
 

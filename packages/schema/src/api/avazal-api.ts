@@ -36,6 +36,7 @@ import { RefsApi } from "../refs/refs-api";
 import { GithubWorkApi, WorkApi } from "../tasks/work-api";
 import { WorkDevelopmentApi } from "../tasks/work-development";
 import { WorkDocumentsApi } from "../tasks/work-documents";
+import { WorkspaceFeaturesApi } from "../workspace-features";
 
 export class AvazalApi extends HttpApi.make("avazal")
   .add(DocumentsApi.annotate(AnyMember, true))
@@ -56,6 +57,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentRunsApi.annotate(AnyMember, true))
   .add(BillingApi.annotate(AnyMember, true))
   .add(ChangeRequestsApi.annotate(AnyMember, true))
+  .add(WorkspaceFeaturesApi.annotate(AnyMember, true))
   .add(SchedulingApi.annotate(AnyMember, true))
   .add(ContactsApi.annotate(AnyMember, true))
   .add(CalendarApi.annotate(AnyMember, true))

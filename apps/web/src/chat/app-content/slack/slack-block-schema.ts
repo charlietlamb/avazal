@@ -52,6 +52,8 @@ export const Block = Schema.Union(
     slack_file: Schema.optional(SlackFileRef),
     alt_text: Schema.optional(Schema.String),
     title: Schema.optional(TextObject),
+    image_width: Schema.optional(Schema.Number),
+    image_height: Schema.optional(Schema.Number),
   }),
   TableBlock,
   Schema.Struct({

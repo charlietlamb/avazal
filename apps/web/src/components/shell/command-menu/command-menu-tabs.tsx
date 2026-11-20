@@ -6,11 +6,23 @@ import {
   commandMenuAppLabel,
 } from "@/command-menu/command-menu-apps";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
+import {
+  appShown,
+  type FeatureSwitches,
+  useWorkspaceFeatures,
+} from "@/workspace-features/use-workspace-features";
 
-export const stepCommandMenuApp = (app: CommandMenuApp, step: 1 | -1) => {
-  const count = COMMAND_MENU_APPS.length;
-  const index = COMMAND_MENU_APPS.indexOf(app);
-  return COMMAND_MENU_APPS[(index + step + count) % count] ?? "all";
+export const commandMenuApps = (features: FeatureSwitches) =>
+  COMMAND_MENU_APPS.filter((app) => appShown(features, app));
+
+export const stepCommandMenuApp = (
+  apps: readonly CommandMenuApp[],
+  app: CommandMenuApp,
+  step: 1 | -1
+) => {
+  const count = apps.length;
+  const index = apps.indexOf(app);
+  return apps[(index + step + count) % count] ?? "all";
 };
 
 export function CommandMenuTabs({
@@ -20,6 +32,7 @@ export function CommandMenuTabs({
   readonly app: CommandMenuApp;
   readonly onAppChange: (app: CommandMenuApp) => void;
 }) {
+  const apps = commandMenuApps(useWorkspaceFeatures());
   return (
     <Tabs
       aria-label="Filter by app"
@@ -27,7 +40,7 @@ export function CommandMenuTabs({
       size="md"
       variant="pill"
     >
-      {COMMAND_MENU_APPS.map((candidate) => (
+      {apps.map((candidate) => (
         <Tabs.Tab
           active={candidate === app}
           className={cn(PALETTE_TAB, candidate === app && PALETTE_TAB_ACTIVE)}

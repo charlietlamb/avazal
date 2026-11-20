@@ -24,7 +24,12 @@ import { type ShortcutId, shortcutOf } from "@/keyboard/shortcuts";
 import {
   SETTINGS_ENTRIES,
   type SettingsPath,
+  settingsEntryShown,
 } from "@/settings/settings-sections";
+import {
+  appShown,
+  type FeatureSwitches,
+} from "@/workspace-features/use-workspace-features";
 
 export type GlobalPath = RailPath | SettingsPath | "/settings";
 
@@ -53,11 +58,13 @@ const shortcutItem = (
   });
 
 export const globalCommandGroups = ({
+  features,
   go,
   mod,
   selectTheme,
   toggleTheme,
 }: {
+  readonly features: FeatureSwitches;
   readonly go: (to: GlobalPath) => void;
   readonly mod: ModKey;
   readonly selectTheme: () => void;
@@ -66,13 +73,15 @@ export const globalCommandGroups = ({
   {
     heading: "Go to",
     items: [
-      ...RAIL_SPACES.map((space) => ({
-        ...shortcutItem(`go.${space.id}`, mod, SPACE_ICONS[space.id], () =>
-          go(space.to)
-        ),
-        app: space.id,
-        key: `space:${space.id}`,
-      })),
+      ...RAIL_SPACES.filter((space) => appShown(features, space.id)).map(
+        (space) => ({
+          ...shortcutItem(`go.${space.id}`, mod, SPACE_ICONS[space.id], () =>
+            go(space.to)
+          ),
+          app: space.id,
+          key: `space:${space.id}`,
+        })
+      ),
       shortcutItem("settings.open", mod, GearSixIcon, () => go("/settings")),
     ],
   },
@@ -97,7 +106,9 @@ export const globalCommandGroups = ({
     heading: "Settings",
     shown: "searching",
     items: [
-      ...SETTINGS_ENTRIES.map((entry) =>
+      ...SETTINGS_ENTRIES.filter((entry) =>
+        settingsEntryShown(entry, features)
+      ).map((entry) =>
         commandItem({
           key: `settings:${entry.id}`,
           label: entry.command,

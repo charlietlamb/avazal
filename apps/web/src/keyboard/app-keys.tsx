@@ -16,6 +16,10 @@ import { handledElsewhere } from "@/lib/input/owns-its-keys";
 import { togglePrimaryInput } from "@/lib/input/primary-input";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { focusedPaneCard } from "@/panes/pane-store";
+import {
+  appShown,
+  useWorkspaceFeatures,
+} from "@/workspace-features/use-workspace-features";
 
 const SPACE_COMMANDS = {
   "go.chat": "chat",
@@ -62,6 +66,7 @@ export function AppKeys(): null {
   const router = useRouter();
   const { toggle: toggleTheme } = useToggleTheme();
   const spaceSearch = useSpaceSearch();
+  const features = useWorkspaceFeatures();
   useSyncKeyboard();
 
   const go = (to: string, search?: object) => {
@@ -70,7 +75,9 @@ export function AppKeys(): null {
   };
 
   const spaceOf = (id: keyof typeof SPACE_COMMANDS) =>
-    RAIL_TILES.find((space) => space.id === SPACE_COMMANDS[id]);
+    RAIL_TILES.find(
+      (space) => space.id === SPACE_COMMANDS[id] && appShown(features, space.id)
+    );
 
   const run = (id: AppCommandId): boolean => {
     switch (id) {

@@ -67,15 +67,11 @@ export function PickerMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        alignOffset={8}
         className="max-h-80 w-60 overflow-y-auto"
-        sideOffset={2}
+        sideOffset={4}
       >
         {search === undefined ? null : (
-          <>
-            <PickerSearch label={search} onChange={setQuery} value={query} />
-            <DropdownMenuSeparator />
-          </>
+          <PickerSearch label={search} onChange={setQuery} value={query} />
         )}
         {shown.map((option) => (
           <DropdownMenuCheckboxItem

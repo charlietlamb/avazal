@@ -149,14 +149,18 @@ const imageOf = (
 ): readonly AppBlock[] => {
   const url = block.image_url ?? block.slack_file?.url;
   const fileId = block.slack_file?.id ?? slackFileId(url);
-  const title = plainOf(block.title);
-  const alt = block.alt_text ?? "";
+  const base = {
+    kind: "image" as const,
+    alt: block.alt_text ?? "",
+    title: plainOf(block.title),
+    ...(block.image_width === undefined || block.image_height === undefined
+      ? {}
+      : { size: { width: block.image_width, height: block.image_height } }),
+  };
   if (fileId !== undefined) {
-    return [{ kind: "image", alt, title, source: { kind: "file", fileId } }];
+    return [{ ...base, source: { kind: "file", fileId } }];
   }
-  return url === undefined
-    ? []
-    : [{ kind: "image", alt, title, source: { kind: "url", url } }];
+  return url === undefined ? [] : [{ ...base, source: { kind: "url", url } }];
 };
 
 const TRAILING_SLASH = /\/+$/;

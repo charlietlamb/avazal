@@ -38,7 +38,6 @@ const inbox = (call: ApiCall) =>
         (total, tab) => total + Number(pages[0]?.body.unreadCounts[tab]),
         0
       ),
-      primaryUnread: Number(pages[0]?.body.primaryUnread),
     })
   );
 
@@ -177,36 +176,6 @@ it.live(ApiHarness, 90_000)("read state", (it) => {
         expect(unreadInGmailAfter).toEqual([false, true]);
         expect([missing.status, invalid.status]).toEqual([404, 400]);
         yield* act(call, threadId, "archive");
-      }).pipe(Effect.scoped)
-  );
-
-  it.effect(
-    "the badge counts unread Gmail Primary threads only, like Gmail",
-    () =>
-      Effect.gen(function* () {
-        const { accountId, call, threadId } = yield* setup("primary");
-        const before = yield* inbox(call);
-        const promo = yield* (yield* GmailFake).deliver({
-          from: "deals@shop.example",
-          subject: "Sale",
-          text: "50% off",
-          labelIds: ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"],
-        });
-        yield* notify(accountId, promo.historyId);
-        const withPromo = yield* eventually(
-          inbox(call),
-          (page) => page.unread === before.unread + 1
-        );
-        yield* act(call, threadId, "markRead");
-        const afterRead = yield* inbox(call);
-
-        expect(withPromo.primaryUnread).toBe(before.primaryUnread);
-        expect(afterRead.primaryUnread).toBe(before.primaryUnread - 1);
-        yield* act(call, threadId, "archive");
-        const promoThread = withPromo.rows.find(
-          (row) => row.subject === "Sale"
-        );
-        yield* act(call, promoThread?.id ?? "", "archive");
       }).pipe(Effect.scoped)
   );
 

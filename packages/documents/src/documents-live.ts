@@ -91,16 +91,22 @@ export const DocumentsLive = Layer.effect(
       }).pipe(Effect.withSpan("Documents.saveDraft"));
     const list = (member: Member) =>
       Effect.gen(function* () {
-        const [rows, bindings] = yield* Effect.all(
+        const [rows, bindings, blank] = yield* Effect.all(
           [
             databaseCall(() => repo.list(member.organizationId)),
             databaseCall(() => repo.bindings(member.organizationId)),
+            databaseCall(() =>
+              repo.blank(member.organizationId, member.userId)
+            ),
           ],
-          { concurrency: 2 }
+          { concurrency: 3 }
         );
         const bound = new Set(bindings.map((binding) => binding.documentId));
+        const filled = bindings.filter(
+          (binding) => !blank.has(binding.documentId)
+        );
         const shown = new Map(
-          (yield* visibility.visible(member, bindings)).map((binding) => [
+          (yield* visibility.visible(member, filled)).map((binding) => [
             binding.documentId,
             {
               provider: binding.provider,

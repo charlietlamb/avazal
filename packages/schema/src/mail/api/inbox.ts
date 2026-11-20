@@ -5,7 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
+import { GmailAccess } from "../../workspace-features";
 import {
   Folder,
   InboxTab,
@@ -37,7 +37,6 @@ export const InboxPage = Schema.Struct({
   threads: Schema.Array(ThreadRow),
   counts: TabCounts,
   unreadCounts: TabCounts,
-  primaryUnread: Schema.optionalWith(Schema.Number, { default: () => 0 }),
   drafts: Schema.Number,
 });
 export type InboxPage = typeof InboxPage.Type;
@@ -98,4 +97,4 @@ export class InboxApi extends HttpApiGroup.make("inbox")
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
   )
-  .middleware(Authentication) {}
+  .middleware(GmailAccess) {}

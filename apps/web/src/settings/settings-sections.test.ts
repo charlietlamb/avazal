@@ -18,6 +18,7 @@ describe("settings sections", () => {
       label: "Drafts",
       command: "Draft settings",
       to: "/settings/drafts",
+      feature: "gmail",
       group: "AI",
     });
   });

@@ -152,6 +152,13 @@ export const typeBlocks = (logo: LogoUrl) =>
         image_url: logo("autumn.svg"),
         alt_text: "MRR, last 12 weeks",
       },
+      {
+        type: "image",
+        image_url: "/og.png",
+        alt_text: "Avazal",
+        image_width: 2400,
+        image_height: 1260,
+      },
     ],
     table: [
       { type: "section", text: mrkdwn("Top accounts by usage this week:") },

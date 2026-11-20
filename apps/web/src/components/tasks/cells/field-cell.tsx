@@ -5,14 +5,9 @@ import type {
   TaskField,
 } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ComponentType } from "react";
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
-import { CheckboxEditor } from "@/components/tasks/cells/editors/checkbox-editor";
-import { ChoiceEditor } from "@/components/tasks/cells/editors/choice-editor";
-import { DateEditor } from "@/components/tasks/cells/editors/date-editor";
-import type { EditorProps } from "@/components/tasks/cells/editors/editor-props";
-import { PersonEditor } from "@/components/tasks/cells/editors/person-editor";
+import { FIELD_EDITORS } from "@/components/tasks/cells/editors/field-editors";
 import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
 import { FieldView } from "@/components/tasks/cells/field-view";
 import { MessageCell } from "@/components/tasks/messages/message-cell";
@@ -25,13 +20,6 @@ const HINTS: Partial<Record<FieldKind, string>> = {
   Person: "Assign",
   Date: "Set date",
   Ref: "Add link",
-};
-
-const EDITORS: Partial<Record<FieldKind, ComponentType<EditorProps>>> = {
-  Choice: ChoiceEditor,
-  Person: PersonEditor,
-  Checkbox: CheckboxEditor,
-  Date: DateEditor,
 };
 
 const blank = (value: FieldValue, field: TaskField) =>
@@ -87,7 +75,7 @@ export function FieldCell({
       </span>
     );
   }
-  const Editor = EDITORS[kind];
+  const Editor = FIELD_EDITORS[kind];
   if (Editor !== undefined) {
     return (
       <Editor

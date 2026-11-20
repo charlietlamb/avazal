@@ -75,8 +75,13 @@ build_app() {
   fi
 }
 
+deployed_image_tag() {
+  (source infra/deploy-server.sh && current_image "$(service_arn)") 2>/dev/null | sed 's/.*://' || true
+}
+
 production_revision() {
-  curl -fsS --max-time 15 "$api_url/healthz/deep" | jq -r .revision 2>/dev/null || true
+  curl -fsS --max-time 15 "$api_url/healthz/deep" 2>/dev/null | jq -er .revision 2>/dev/null ||
+    deployed_image_tag
 }
 
 ensure_docker() {

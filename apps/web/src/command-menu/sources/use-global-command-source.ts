@@ -8,12 +8,14 @@ import {
   globalCommandGroups,
 } from "@/command-menu/sources/global-commands";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 export function useGlobalCommandSource() {
   const navigate = useNavigate();
   const mod = useMetaKeyLabel();
   const { toggle } = useToggleTheme();
   const spaceSearch = useSpaceSearch();
+  const features = useWorkspaceFeatures();
   const go = (to: GlobalPath) => {
     navigate({
       to,
@@ -24,6 +26,7 @@ export function useGlobalCommandSource() {
     scope: "global",
     build: () =>
       globalCommandGroups({
+        features,
         go,
         mod,
         selectTheme: () => openCommandMenuPage("theme"),

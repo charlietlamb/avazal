@@ -53,6 +53,24 @@ const fieldOf = (cell: Readonly<Record<string, unknown>>): JsonObject => {
     : { [key]: value, value };
 };
 
+const listFor = (
+  state: MethodContext["state"],
+  params: MethodContext["params"]
+) => {
+  if (!state.workspace.surfaces.listsAllowed) {
+    throw new SlackError({ code: "not_allowed" });
+  }
+  return listOf(state.workspace, requiredParam(params, "list_id"));
+};
+
+const cellsParam = (params: MethodContext["params"], name: string) => {
+  const cells = jsonParam(params, name);
+  if (!(Array.isArray(cells) && cells.every(isRecord))) {
+    throw new SlackError({ code: "invalid_arguments" });
+  }
+  return cells;
+};
+
 const bookmarkOf = ({ state, params }: MethodContext, userId: string) => {
   const channel = requiredParam(params, "channel_id");
   joinedConversation(state.workspace, channel, userId);
@@ -192,10 +210,7 @@ export const surfacesMethods: MethodFamily = {
     return {};
   }),
   "slackLists.items.list": userMethod(({ state, params }) => {
-    if (!state.workspace.surfaces.listsAllowed) {
-      throw new SlackError({ code: "not_allowed" });
-    }
-    const list = listOf(state.workspace, requiredParam(params, "list_id"));
+    const list = listFor(state, params);
     return {
       items: inApiOrder([...list.items.values()]).map((item) =>
         listItemJson(list, item)
@@ -203,15 +218,29 @@ export const surfacesMethods: MethodFamily = {
       response_metadata: { next_cursor: "" },
     };
   }),
+  "slackLists.items.create": userMethod(({ state, params }) => {
+    const list = listFor(state, params);
+    const cells = cellsParam(params, "initial_fields");
+    const id = `Rec0${String(nextSequence(state.workspace)).padStart(6, "0")}`;
+    const last = Math.max(
+      0,
+      ...[...list.items.values()].map((item) => Number(item.position))
+    );
+    const item = {
+      id,
+      comments: undefined,
+      fields: new Map(
+        cells.map((cell) => [String(cell.column_id), fieldOf(cell)])
+      ),
+      position: String(last + 1),
+      viewPositions: {},
+    };
+    list.items.set(id, item);
+    return { item: listItemJson(list, item) };
+  }),
   "slackLists.items.update": userMethod(({ state, params }) => {
-    if (!state.workspace.surfaces.listsAllowed) {
-      throw new SlackError({ code: "not_allowed" });
-    }
-    const list = listOf(state.workspace, requiredParam(params, "list_id"));
-    const cells = jsonParam(params, "cells");
-    if (!(Array.isArray(cells) && cells.every(isRecord))) {
-      throw new SlackError({ code: "invalid_arguments" });
-    }
+    const list = listFor(state, params);
+    const cells = cellsParam(params, "cells");
     for (const cell of cells) {
       const item = list.items.get(String(cell.row_id));
       if (item === undefined) {

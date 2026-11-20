@@ -1,4 +1,3 @@
-import { parseSlackLink } from "@avazal/schema/chat/slack/link";
 import {
   EMPTY_VALUE,
   type FieldValue,
@@ -18,18 +17,17 @@ import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { cellKey } from "@/tasks/cells/cell-focus";
+import { slackMessageRef } from "@/tasks/links/task-message";
 import { isTaskDone } from "@/tasks/task-done";
 
 const NOT_A_LINK = "That isn't a Slack message link";
 
 const messageValue = (raw: string): FieldValue | null => {
-  const url = raw.trim();
-  if (url === "") {
+  if (raw.trim() === "") {
     return EMPTY_VALUE;
   }
-  return parseSlackLink(url)?.message == null
-    ? null
-    : { _tag: "Refs", refs: [{ kind: "message", url, label: null }] };
+  const ref = slackMessageRef(raw);
+  return ref === null ? null : { _tag: "Refs", refs: [ref] };
 };
 
 export function MessageCell({
