@@ -19,7 +19,7 @@ test.beforeAll(async ({ browser }) => prepareChat(browser));
 test("message permalink loads surrounding history without a navigation banner", async ({
   page,
 }) => {
-  await page.goto("/chat");
+  await openChat(page);
   const href = await sidebarLink(page, "design").getAttribute("href");
   expect(href).not.toBeNull();
   await page.goto(href ?? "/chat");
