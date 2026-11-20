@@ -55,6 +55,9 @@ const kindOf = (row: SidebarRow, scope: ActivityScope): ActivityGroupKind => {
 export const isUnreadRow = (row: SidebarRow) =>
   row.mentions > 0 || (row.unread > 0 && !(row.muted || row.closed));
 
+export const unreadIds = (rows: readonly SidebarRow[]) =>
+  rows.filter(isUnreadRow).map((row) => row.conversation.id);
+
 const needsAttention = (row: SidebarRow, scope: ActivityScope) =>
   isUnreadRow(row) || hasNewReplies(row, scope);
 
