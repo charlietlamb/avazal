@@ -40,6 +40,7 @@ const ROW = '[data-design="todo-row"]';
 const TITLES = `${ROW} [data-design="todo-title"] button[data-cell]`;
 const DEVELOPMENT_API =
   /\/v1\/work\/items\/[^/]+\/development(?:\/pull|\?.*)?$/u;
+const WORK_DOCUMENTS_API = /\/v1\/work\/items\/[^/]+\/documents/u;
 const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
@@ -208,9 +209,9 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   const documents = pane.getByRole("region", { name: "Documents" });
   await documents.getByRole("button", { name: "Link document" }).click();
   await page
-    .getByRole("combobox", { name: "Search documents or paste a link" })
+    .getByRole("textbox", { name: "Search documents or paste a link" })
     .fill(name);
-  await page.getByRole("option", { name }).click();
+  await page.getByRole("menuitem", { name }).click();
   const linked = documents.getByRole("link", { name });
   await expect(linked).toBeVisible();
   await linked.click();
@@ -522,9 +523,9 @@ test("links verified development, explicitly chooses a PR, and shows the compact
   await expect(rule).toHaveAttribute("aria-busy", "false");
   await pane.getByRole("button", { name: "Link branch or PR" }).click();
   await page
-    .getByRole("combobox", { name: "Search or paste a GitHub link" })
+    .getByRole("textbox", { name: "Search or paste a GitHub link" })
     .fill(url);
-  await page.getByRole("option", { name: "Link dev" }).click();
+  await page.getByRole("menuitem", { name: "Link dev" }).click();
   await expect(pane.getByText("Choose a pull request to watch.")).toBeVisible();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
   if (screenshots) {
@@ -593,9 +594,9 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   await expect(rule).toBeChecked();
   await pane.getByRole("button", { name: "Link branch or PR" }).click();
   await page
-    .getByRole("combobox", { name: "Search or paste a GitHub link" })
+    .getByRole("textbox", { name: "Search or paste a GitHub link" })
     .fill("https://github.com/acme/app/tree/dev");
-  await page.getByRole("option", { name: "Link dev" }).click();
+  await page.getByRole("menuitem", { name: "Link dev" }).click();
   await expect(pane.getByText("Waiting for a pull request.")).toBeVisible();
   expect((await page.request.post(`${GITHUB_CONTROL}/control/open`)).ok()).toBe(
     true
@@ -798,11 +799,11 @@ test("New item creates the title, due date and message in one Slack write", asyn
   await dialog.getByRole("button", { name: "Due date" }).click();
   await page.getByRole("button", { name: "Tomorrow" }).click();
   await dialog.getByRole("button", { name: "Attach" }).click();
-  await page.getByRole("option", { name: "Link a message" }).click();
+  await page.getByRole("menuitem", { name: "Link a message" }).click();
   await page
-    .getByRole("combobox", { name: "Paste a Slack message link" })
+    .getByRole("textbox", { name: "Paste a Slack message link" })
     .fill(permalink(message));
-  await page.getByRole("option", { name: "Link this message" }).click();
+  await page.getByRole("menuitem", { name: "Link this message" }).click();
   await page.screenshot({
     path: test.info().outputPath("new-item-filled.png"),
   });
@@ -866,19 +867,18 @@ test("Create item on a message prefills its text and link", async ({
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
 });
 
-test("an item whose GitHub link fails still saves and opens to fix the link", async ({
+test("an item whose document link fails still saves and opens to fix the link", async ({
   page,
 }) => {
-  await page.route("**/v1/work/connections/github", (route) =>
-    route.fulfill({ json: { configured: true, installations: 1 } })
-  );
-  await page.route("**/v1/work/connections/github/candidates", (route) =>
-    route.fulfill({ status: 502 })
-  );
-  await page.route(DEVELOPMENT_API, (route) =>
-    route.request().method() === "PUT"
-      ? route.fulfill({ status: 403 })
-      : route.fallback()
+  const name = "Parity review notes";
+  const document = await page.request.post("/v1/documents", {
+    data: { kind: "file", name, parentId: null, markdown: "Notes" },
+  });
+  expect(document.ok()).toBe(true);
+  await page.route(WORK_DOCUMENTS_API, (route) =>
+    route.request().method() === "GET"
+      ? route.fallback()
+      : route.fulfill({ status: 403 })
   );
   await openList(page, launch.id);
   await page.locator('[data-design="todo-new-item"]').click();
@@ -886,15 +886,13 @@ test("an item whose GitHub link fails still saves and opens to fix the link", as
   await dialog
     .getByRole("textbox", { name: "Item title" })
     .fill("Review the parity PR");
-  await dialog.getByRole("button", { name: "Branch or PR" }).click();
-  await expect(
-    page.getByText("Couldn’t load GitHub. Paste a link.")
-  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Attach" }).click();
+  await page.getByRole("menuitem", { name: "Link a document" }).click();
   await page
-    .getByRole("combobox", { name: "Search or paste a GitHub link" })
-    .fill("https://github.com/acme/app/pull/9");
-  await page.getByRole("option", { name: "Link PR #9" }).click();
-  await expect(dialog.getByRole("button", { name: "PR #9" })).toBeVisible();
+    .getByRole("textbox", { name: "Search documents or paste a link" })
+    .fill(name);
+  await page.getByRole("menuitem", { name }).click();
+  await expect(dialog.getByText(name)).toBeVisible();
   await dialog.getByRole("button", { name: "Create item" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
