@@ -25,7 +25,6 @@ export type GithubLink = Pick<GithubCandidate, "kind" | "url"> & {
 
 export interface ItemDraft {
   readonly context: string;
-  readonly development: GithubLink | null;
   readonly documents: readonly DocumentId[];
   readonly message: TaskRef | null;
   readonly title: string;
@@ -34,7 +33,6 @@ export interface ItemDraft {
 
 export const EMPTY_DRAFT: ItemDraft = {
   context: "",
-  development: null,
   documents: [],
   message: null,
   title: "",

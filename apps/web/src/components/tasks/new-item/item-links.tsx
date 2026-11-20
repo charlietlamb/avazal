@@ -1,5 +1,6 @@
 import type { TaskRef } from "@avazal/schema/tasks/tasks";
-import { ChatCircleIcon, FileTextIcon, XIcon } from "@phosphor-icons/react";
+import { FileChip } from "@avazal/ui/components/file-chip/file-chip";
+import { ChatCircleIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { useRefName } from "@/components/tasks/messages/message-refs";
@@ -17,20 +18,10 @@ function LinkChip({
   readonly onRemove: () => void;
 }) {
   return (
-    <span
-      className="inset-ring inset-ring-hairline flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-md pr-1 pl-2 text-ink-body text-xs"
-      data-design="todo-new-link"
-    >
-      {children}
-      <button
-        aria-label={`Remove ${label}`}
-        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-none hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
-        onClick={onRemove}
-        type="button"
-      >
-        <XIcon className="size-3" />
-      </button>
-    </span>
+    <FileChip className="pr-1" data-design="todo-new-link">
+      <FileChip.Body>{children}</FileChip.Body>
+      <FileChip.Remove aria-label={`Remove ${label}`} onClick={onRemove} />
+    </FileChip>
   );
 }
 
@@ -41,9 +32,9 @@ function MessageName({ refValue }: { readonly refValue: TaskRef }) {
       {glyph === "hash" ? <span className="text-ink-faint">#</span> : null}
       {glyph === "lock" ? <LockGlyph className="text-ink-faint" /> : null}
       {glyph === "none" ? (
-        <ChatCircleIcon className="size-3.5 shrink-0 text-icon" />
+        <FileChip.Icon render={<ChatCircleIcon className="text-icon" />} />
       ) : null}
-      <span className="truncate">{name}</span>
+      <FileChip.Name>{name}</FileChip.Name>
     </>
   );
 }
@@ -89,8 +80,8 @@ export function ItemLinks({
               }))
             }
           >
-            <FileTextIcon className="size-3.5 shrink-0 text-icon" />
-            <span className="truncate">{name}</span>
+            <FileChip.Icon render={<FileTextIcon className="text-icon" />} />
+            <FileChip.Name>{name}</FileChip.Name>
           </LinkChip>
         );
       })}

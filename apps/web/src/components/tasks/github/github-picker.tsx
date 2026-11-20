@@ -1,17 +1,15 @@
 import type { GithubCandidate } from "@avazal/schema/tasks/work";
 import { Button } from "@avazal/ui/components/buttons/button";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@avazal/ui/components/overlays/popover";
-import {
-  Command,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@avazal/ui/components/ui/dialog/command";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import {
   GitBranchIcon,
   GitPullRequestIcon,
@@ -19,6 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
+import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { desktop } from "@/lib/desktop/desktop";
 import {
@@ -33,7 +32,6 @@ import {
 } from "@/tasks/new-item/item-draft";
 
 const SHOWN = 20;
-const STATUS = "px-3 py-2 text-ink-muted text-xs";
 
 const GROUPS = [
   { kind: "pull", heading: "Open pull requests", Icon: GitPullRequestIcon },
@@ -45,14 +43,22 @@ const matches = (candidate: GithubCandidate, term: string) =>
     .toLowerCase()
     .includes(term.toLowerCase());
 
+const statusOf = (pending: boolean, failed: boolean) => {
+  if (pending) {
+    return "Loading GitHub…";
+  }
+  return failed
+    ? "Couldn’t load GitHub. Paste a link."
+    : "No matches. Paste a link.";
+};
+
 function ConnectGithub() {
   const connect = useMutation({
     mutationFn: beginGithubConnection,
     meta: INLINE_ERRORS,
   });
   return (
-    <div className="grid justify-items-start gap-2 p-3">
-      <p className="font-medium text-ink-muted text-xs">No GitHub connection</p>
+    <div className="grid justify-items-start gap-2 p-2">
       <p className="text-ink-body text-label">
         {connect.isError
           ? "Couldn’t connect GitHub. Try again."
@@ -96,13 +102,9 @@ export function GithubPicker({
   const shown = (candidates.data ?? [])
     .filter((candidate) => matches(candidate, term))
     .slice(0, SHOWN);
-  const choose = (run: () => void) => {
-    run();
-    setSearch("");
-    setOpen(false);
-  };
   return (
-    <Popover
+    <DropdownMenu
+      modal={false}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) {
@@ -111,78 +113,69 @@ export function GithubPicker({
       }}
       open={open}
     >
-      <PopoverTrigger render={children} />
-      <PopoverContent
-        align="start"
+      <DropdownMenuTrigger render={children} />
+      <DropdownMenuContent
         aria-label="Branch or PR"
-        className="w-80 p-0"
+        className="w-80"
         data-design="github-picker"
-        sideOffset={4}
       >
         {needsConnection ? (
           <ConnectGithub />
         ) : (
-          <Command shouldFilter={false}>
-            <CommandInput
-              aria-label="Search or paste a GitHub link"
-              onValueChange={setSearch}
-              placeholder="Search or paste a GitHub link"
+          <>
+            <PickerSearch
+              label="Search or paste a GitHub link"
+              onChange={setSearch}
               value={search}
             />
-            <CommandList>
-              {pasted === null ? null : (
-                <CommandItem
-                  onSelect={() => choose(() => onPick(pasted))}
-                  value={pasted.url}
-                >
-                  <LinkIcon />
-                  <span className="min-w-0 flex-1 truncate">
-                    Link {pasted.label}
-                  </span>
-                </CommandItem>
-              )}
-              {GROUPS.map(({ heading, Icon, kind }) => {
-                const group = shown.filter((entry) => entry.kind === kind);
-                return group.length === 0 ? null : (
-                  <CommandGroup heading={heading} key={kind}>
-                    {group.map((candidate) => (
-                      <CommandItem
-                        key={candidate.url}
-                        onSelect={() =>
-                          choose(() => onPick(candidateLink(candidate)))
-                        }
-                        value={candidate.url}
-                      >
-                        <Icon />
-                        <span className="min-w-0 flex-1 truncate">
-                          {candidate.title}
-                        </span>
-                        <span className="max-w-32 shrink-0 truncate text-ink-muted text-xs">
-                          {candidate.number === null
-                            ? candidate.repository
-                            : `#${candidate.number}`}
-                        </span>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                );
-              })}
-              {pasted === null && shown.length === 0 ? (
-                <p className={STATUS} role="status">
-                  {candidates.isPending && "Loading GitHub…"}
-                  {candidates.isError && "Couldn’t load GitHub. Paste a link."}
-                  {candidates.isSuccess && "No matches. Paste a link."}
-                </p>
-              ) : null}
-              {onClear === undefined ? null : (
-                <CommandItem onSelect={() => choose(onClear)} value="clear">
+            {pasted === null ? null : (
+              <DropdownMenuItem onClick={() => onPick(pasted)}>
+                <LinkIcon />
+                <span className="min-w-0 flex-1 truncate">
+                  Link {pasted.label}
+                </span>
+              </DropdownMenuItem>
+            )}
+            {GROUPS.map(({ heading, Icon, kind }) => {
+              const group = shown.filter((entry) => entry.kind === kind);
+              return group.length === 0 ? null : (
+                <DropdownMenuGroup key={kind}>
+                  <DropdownMenuLabel>{heading}</DropdownMenuLabel>
+                  {group.map((candidate) => (
+                    <DropdownMenuItem
+                      key={candidate.url}
+                      onClick={() => onPick(candidateLink(candidate))}
+                    >
+                      <Icon />
+                      <span className="min-w-0 flex-1 truncate">
+                        {candidate.title}
+                      </span>
+                      <span className={`${MENU_HINT} max-w-32`}>
+                        {candidate.number === null
+                          ? candidate.repository
+                          : `#${candidate.number}`}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              );
+            })}
+            {pasted === null && shown.length === 0 ? (
+              <p className={MENU_NOTE} role="status">
+                {statusOf(candidates.isPending, candidates.isError)}
+              </p>
+            ) : null}
+            {onClear === undefined ? null : (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={onClear}>
                   Remove link
-                </CommandItem>
-              )}
-            </CommandList>
-          </Command>
+                </DropdownMenuItem>
+              </>
+            )}
+          </>
         )}
-      </PopoverContent>
-    </Popover>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

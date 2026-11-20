@@ -53,14 +53,8 @@ const NOT_MESSAGES = [
   "https://github.com/acme/app/pull/1",
   "slack message",
 ] as const;
-const NOT_GITHUB = [
-  "https://gitlab.com/acme/app/pull/1",
-  "github.com/acme",
-  "https://github.com/acme/app/issues/3",
-] as const;
 const CREATE_FAILED = "Couldn’t create the item";
 const ARRIVAL_MS = 20_000;
-const LINK_OPTION = /^Link /u;
 const WHITESPACE = /\s/u;
 
 const blankDraft = (): Draft => ({
@@ -140,16 +134,16 @@ const due = async (run: Run) => {
 const attachMessage = async (run: Run, url: string) => {
   const { page } = run.plan;
   await run.dialog.getByRole("button", { name: "Attach" }).click();
-  await page.getByRole("option", { name: "Link a message" }).click();
+  await page.getByRole("menuitem", { name: "Link a message" }).click();
   await page
-    .getByRole("combobox", { name: "Paste a Slack message link" })
+    .getByRole("textbox", { name: "Paste a Slack message link" })
     .fill(url);
 };
 
 const message = async (run: Run) => {
   await attachMessage(run, run.plan.messageUrl);
   await run.plan.page
-    .getByRole("option", { name: "Link this message" })
+    .getByRole("menuitem", { name: "Link this message" })
     .click();
   run.draft.message = true;
   return "linked";
@@ -163,7 +157,7 @@ const badMessage = async (run: Run) => {
     page.getByText("That isn’t a Slack message link.")
   ).toBeVisible();
   await expect(
-    page.getByRole("option", { name: "Link this message" })
+    page.getByRole("menuitem", { name: "Link this message" })
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(run.dialog).toBeVisible();
@@ -177,21 +171,6 @@ const unlinkMessage = async (run: Run) => {
   await run.dialog.getByRole("button", { name: "Remove message" }).click();
   run.draft.message = false;
   return "removed";
-};
-
-const badGithub = async (run: Run) => {
-  const { page } = run.plan;
-  const text = run.rng.pick(NOT_GITHUB);
-  await run.dialog.getByRole("button", { name: "Branch or PR" }).click();
-  await page
-    .getByRole("combobox", { name: "Search or paste a GitHub link" })
-    .fill(text);
-  await expect(page.getByRole("option", { name: LINK_OPTION })).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(
-    run.dialog.getByRole("button", { name: "Branch or PR" })
-  ).toBeVisible();
-  return text;
 };
 
 const dismiss = async (run: Run) => {
@@ -249,7 +228,6 @@ const ACTIONS: readonly (readonly [
   ["message", message, 2],
   ["bad-message", badMessage, 1],
   ["unlink", unlinkMessage, 1],
-  ["bad-github", badGithub, 1],
   ["dismiss", dismiss, 2],
   ["create", create, 4],
 ];

@@ -69,7 +69,7 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
           busy={add.isPending}
           failed={add.isError}
           linked={new Set(visible.map(documentIdOf))}
-          onDocument={(documentId) => add.mutateAsync({ id: documentId })}
+          onDocument={(documentId) => add.mutate({ id: documentId })}
           onUrl={(url) => add.mutateAsync({ url })}
         />
       </div>
