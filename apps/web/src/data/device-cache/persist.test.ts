@@ -1,11 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { hydrateText, snapshotText } from "@/data/device-cache/persist";
+import { decodeData, encodeData } from "@/data/device-cache/codec";
+import { hydrateQueries, persistable } from "@/data/device-cache/persist";
 import { polled, STREAMED } from "@/data/policy";
 
 const AT = new Date("2026-11-02T10:00:00.000Z");
 
-describe("device cache snapshot", () => {
+const roundTrip = (queryClient: QueryClient) =>
+  persistable(queryClient).flatMap((query) => {
+    const text = encodeData(query);
+    return text === null ? [] : [decodeData(text) as typeof query];
+  });
+
+describe("device cache entries", () => {
   test("keeps long-lived queries, restores dates, and marks them stale", async () => {
     const before = new QueryClient();
     before.setQueryDefaults(["chat"], STREAMED);
@@ -20,7 +27,7 @@ describe("device cache snapshot", () => {
     before.setQueryData(["chat", "label"], new Label());
 
     const after = new QueryClient();
-    await hydrateText(after, snapshotText(before));
+    await hydrateQueries(after, roundTrip(before));
 
     const sidebar = after.getQueryData<{ rows: { at: Date }[] }>([
       "chat",
@@ -48,7 +55,7 @@ describe("device cache snapshot", () => {
       ...STREAMED,
     });
     const unsubscribe = observer.subscribe(() => undefined);
-    await hydrateText(after, snapshotText(before));
+    await hydrateQueries(after, roundTrip(before));
     unsubscribe();
     await Promise.resolve();
     expect(after.getQueryData(["chat", "canvas"])).toEqual({ text: "cached" });

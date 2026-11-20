@@ -14,6 +14,7 @@ import {
 } from "@/chat/data/chat-feed";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { refreshChat, refreshWorkspace } from "@/chat/data/chat-queries";
+import { patchCachedMessage, tombstoned } from "@/chat/messages/message-cache";
 import { withArrived } from "@/chat/messages/message-window";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
 import { documentKeys } from "@/documents/api/documents-queries";
@@ -44,6 +45,16 @@ export const connectChatEvents = ({
         { queryKey: chatKeys.messages(workspaceId, delivered.conversationId) },
         (page) => page && withArrived(page, delivered)
       );
+    }
+    for (const { event, createdAt } of events) {
+      if (event._tag === "message.deleted") {
+        patchCachedMessage(
+          queryClient,
+          workspaceId,
+          event,
+          tombstoned(createdAt)
+        );
+      }
     }
     const hydrated = new Set(
       arrived.flatMap(({ conversationId, messages }) =>

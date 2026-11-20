@@ -29,6 +29,17 @@ export const writeEntry = async (key: string, value: unknown) => {
   await done((await entries("readwrite")).put(value, key));
 };
 
+export const writeEntries = async (
+  puts: readonly (readonly [string, unknown])[],
+  deletes: readonly string[]
+) => {
+  const store = await entries("readwrite");
+  await Promise.all([
+    ...puts.map(([key, value]) => done(store.put(value, key))),
+    ...deletes.map((key) => done(store.delete(key))),
+  ]);
+};
+
 export const clearEntries = async () => {
   await done((await entries("readwrite")).clear());
 };

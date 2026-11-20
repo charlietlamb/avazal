@@ -3,6 +3,7 @@ import {
   type ActivityTab,
   ConversationDetail,
   MessagePage,
+  PagesResponse,
   SidebarPage,
   type SidebarScope,
   ThreadPage,
@@ -24,7 +25,7 @@ import {
   messagePath,
   workspacePath,
 } from "@/chat/api/chat-http";
-import { requestJson } from "@/lib/network/api";
+import { jsonBody, requestJson } from "@/lib/network/api";
 
 export const fetchWorkspaces = async (signal?: AbortSignal) =>
   requestJson(Schema.Array(WorkspaceConnection), "/v1/chat/workspaces", {
@@ -79,6 +80,18 @@ export const fetchMessages = async (
     `${conversationPath(conversationId)}/messages${messagesQueryString(older)}`,
     { signal }
   );
+
+export const fetchPages = async (
+  workspaceId: ChatWorkspaceId,
+  conversationIds: readonly ConversationId[],
+  signal?: AbortSignal
+) =>
+  (
+    await requestJson(PagesResponse, `${workspacePath(workspaceId)}/pages`, {
+      ...jsonBody("POST", { conversationIds }),
+      signal,
+    })
+  ).pages;
 
 export const fetchReplies = async (
   conversationId: ConversationId,

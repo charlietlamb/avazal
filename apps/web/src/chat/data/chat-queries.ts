@@ -12,6 +12,7 @@ import type {
 import {
   keepPreviousData,
   type QueryClient,
+  type QueryKey,
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
 import { seedRefs } from "@/objects/ref-queries";
 
 const SCHEDULED_STALE_MS = 300_000;
+const SIDEBAR_CHECK_MS = 300_000;
 const SYNC_POLL_MS = 2000;
 const IMPORT_POLL_MS = 15_000;
 const sortedBySendAt = (list: readonly ScheduledMessage[]) =>
@@ -73,7 +75,17 @@ export const sidebarQuery = (workspaceId: ChatWorkspaceId | null) =>
       ? ({ signal }) => fetchSidebar(workspaceId, signal)
       : skipToken,
     ...STREAMED,
+    refetchInterval: SIDEBAR_CHECK_MS,
   });
+
+export const latestPage = (
+  client: QueryClient,
+  queryKey: QueryKey,
+  page: MessagePage
+) => {
+  seedRefs(client, page, page.messages);
+  return withLatest(client.getQueryData<MessagePage>(queryKey), page);
+};
 
 export const messagesQuery = (
   workspaceId: ChatWorkspaceId | null,
@@ -89,8 +101,7 @@ export const messagesQuery = (
             around ? { around } : undefined,
             signal
           );
-          seedRefs(client, page, page.messages);
-          return withLatest(client.getQueryData<MessagePage>(queryKey), page);
+          return latestPage(client, queryKey, page);
         }
       : skipToken,
     ...STREAMED,

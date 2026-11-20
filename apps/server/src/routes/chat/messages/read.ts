@@ -5,6 +5,7 @@ import { ReadRefresh } from "@avazal/chat-sync/services/reconcile/read-refresh";
 import { ChatFeaturedWorkflows } from "@avazal/chat-sync/services/surfaces/chat-featured-workflows";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import type { MessagePage } from "@avazal/schema/chat/api/read";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
@@ -25,6 +26,12 @@ const messageCursor = (urlParams: {
   ...(urlParams.around === undefined ? {} : { around: urlParams.around }),
   ...(urlParams.limit === undefined ? {} : { limit: urlParams.limit }),
 });
+
+const PAGE_REFS_CONCURRENCY = 4;
+
+const withPageRefs = withRefs((page: MessagePage) =>
+  messageUrls(page.messages)
+);
 
 export const ChatReadApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -82,9 +89,28 @@ export const ChatReadApiLive = HttpApiBuilder.group(
             }
             return page;
           }).pipe(
-            withRefs((page) => messageUrls(page.messages)),
+            withPageRefs,
             Effect.withSpan("ChatReadApi.messages"),
             Effect.annotateLogs({ conversationId: path.conversationId })
+          )
+        )
+        .handle("pages", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            reads.pages(member, path.workspaceId, payload.conversationIds)
+          ).pipe(
+            Effect.flatMap((pages) =>
+              Effect.forEach(
+                pages,
+                (page) => withPageRefs(Effect.succeed(page)),
+                { concurrency: PAGE_REFS_CONCURRENCY }
+              )
+            ),
+            Effect.map((pages) => ({ pages })),
+            Effect.withSpan("ChatReadApi.pages"),
+            Effect.annotateLogs({
+              workspaceId: path.workspaceId,
+              requested: payload.conversationIds.length,
+            })
           )
         )
         .handle("replies", ({ path, urlParams }) =>

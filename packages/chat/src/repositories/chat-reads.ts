@@ -110,6 +110,11 @@ export interface ChatReadsShape {
     conversationId: ConversationId,
     cursor: StreamCursor
   ) => Effect.Effect<Option.Option<MessagePage>>;
+  readonly pages: (
+    session: Session,
+    workspaceId: ChatWorkspaceId,
+    conversationIds: readonly ConversationId[]
+  ) => Effect.Effect<readonly MessagePage[]>;
   readonly replies: (
     session: Session,
     conversationId: ConversationId,
@@ -136,6 +141,8 @@ export class ChatReads extends Context.Tag("@avazal/chat/ChatReads")<
 >() {}
 
 const traced = tracedQuery("ChatReads");
+
+const PAGES_CONCURRENCY = 4;
 
 const roleOf = (member: {
   readonly isAdmin: boolean | null;
@@ -293,6 +300,26 @@ export const ChatReadsLive = Layer.effect(
               historyCut: history.cut,
             });
           })
+      );
+
+    const pages = (
+      session: Session,
+      workspaceId: ChatWorkspaceId,
+      conversationIds: readonly ConversationId[]
+    ) =>
+      Effect.forEach(
+        conversationIds,
+        (conversationId) => messages(session, conversationId, {}),
+        { concurrency: PAGES_CONCURRENCY }
+      ).pipe(
+        Effect.map((found) =>
+          found
+            .flatMap(Option.toArray)
+            .filter((page) => page.conversation.workspaceId === workspaceId)
+        ),
+        Effect.withSpan("ChatReads.pages", {
+          attributes: { requested: conversationIds.length },
+        })
       );
 
     const arrived = (
@@ -467,6 +494,7 @@ export const ChatReadsLive = Layer.effect(
       sidebar,
       conversation,
       messages,
+      pages,
       arrived,
       replies,
       activity,

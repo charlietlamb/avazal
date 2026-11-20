@@ -5,6 +5,7 @@ import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
 import { id } from "@avazal/fixtures/chat-board-builders";
 import { BOARD_ME } from "@avazal/fixtures/chat-boards";
+import { PAGES_BATCH } from "@avazal/schema/chat/api/read";
 import {
   plainText,
   type RichText,
@@ -13,6 +14,7 @@ import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Clock, Effect, Option } from "effect";
 import { bulkConversation } from "../../src/dev/seed/chat/bulk";
+import type { ApiCall } from "../api-client";
 import {
   ChatApiHarness,
   conversationNamed,
@@ -201,6 +203,40 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       );
       expect(missing.status).toBe(404);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "the pages batch returns each visible channel's newest page and nothing else",
+    () =>
+      Effect.gen(function* () {
+        const { call, workspaceId } = yield* signedInWithBoard("chat-pages");
+        const design = yield* conversationNamed(call, workspaceId, "design");
+        const eng = yield* conversationNamed(call, workspaceId, "eng");
+        const pagesOf = (caller: ApiCall, ids: readonly string[]) =>
+          caller(`/v1/chat/workspaces/${workspaceId}/pages`, {
+            method: "POST",
+            body: JSON.stringify({ conversationIds: ids }),
+          });
+        const batch = yield* pagesOf(call, [design, "chcv_missing", eng]);
+        const single = yield* call(`/v1/chat/conversations/${design}/messages`);
+        expect(batch.status).toBe(200);
+        expect(
+          batch.body.pages.map(
+            (page: { conversation: { id: string } }) => page.conversation.id
+          )
+        ).toEqual([design, eng]);
+        expect(texts(batch.body.pages[0].messages)).toEqual(
+          texts(single.body.messages)
+        );
+        const stranger = yield* signedIn("chat-pages-stranger");
+        const foreign = yield* pagesOf(stranger.call, [design, eng]);
+        expect([foreign.status, foreign.body.pages]).toEqual([200, []]);
+        const tooMany = yield* pagesOf(
+          call,
+          Array.from({ length: PAGES_BATCH + 1 }, () => design)
+        );
+        expect(tooMany.status).toBe(400);
+      }).pipe(Effect.scoped)
   );
 
   it.effect(
