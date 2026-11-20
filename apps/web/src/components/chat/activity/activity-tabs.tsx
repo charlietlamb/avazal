@@ -1,31 +1,11 @@
-import {
-  AtIcon,
-  BellIcon,
-  ChatCircleIcon,
-  ChatsIcon,
-  type Icon,
-  TrayIcon,
-} from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { ACTIVITY_TABS, type ShownActivityTab } from "@/chat/view/chat-view";
+import {
+  ACTIVITY_TAB_ICON,
+  ACTIVITY_TAB_LABEL,
+} from "@/components/chat/activity/activity-tab-meta";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
-
-const LABEL: Record<ShownActivityTab, string> = {
-  unread: "Unread",
-  all: "All",
-  dms: "DMs",
-  mentions: "Mentions",
-  threads: "Threads",
-};
-
-const ICONS: Record<ShownActivityTab, Icon> = {
-  unread: TrayIcon,
-  all: BellIcon,
-  dms: ChatCircleIcon,
-  mentions: AtIcon,
-  threads: ChatsIcon,
-};
 
 export function ActivityTabs({
   active,
@@ -42,11 +22,11 @@ export function ActivityTabs({
         <HomeTab
           active={tab === active}
           count={countOf(tab)}
-          icon={ICONS[tab]}
+          icon={ACTIVITY_TAB_ICON[tab]}
           key={tab}
           to={{ kind: "activity", tab }}
         >
-          {LABEL[tab]}
+          {ACTIVITY_TAB_LABEL[tab]}
         </HomeTab>
       ))}
     </HomeTabBar>
