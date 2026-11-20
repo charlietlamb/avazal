@@ -9,7 +9,10 @@ import {
   conversationSearch,
   useChatNavigate,
 } from "@/chat/view/use-chat-navigate";
-import { ActivitySidebar } from "@/components/chat/activity/sidebar/activity-sidebar";
+import {
+  ActivitySidebar,
+  type FollowedThreads,
+} from "@/components/chat/activity/sidebar/activity-sidebar";
 import { ChatSidebarHead } from "@/components/chat/sidebar/chat-sidebar-head";
 import { ChatSidebarNav } from "@/components/chat/sidebar/chat-sidebar-nav";
 import { SidebarSections } from "@/components/chat/sidebar/sections/sidebar-sections";
@@ -25,6 +28,7 @@ import { focusPane } from "@/panes/pane-store";
 export function ChatSidebar({
   connection,
   connections,
+  followed,
   linking,
   loading,
   rail,
@@ -36,6 +40,7 @@ export function ChatSidebar({
 }: {
   readonly connection: WorkspaceConnection | null;
   readonly connections: readonly WorkspaceConnection[];
+  readonly followed: FollowedThreads;
   readonly linking: boolean;
   readonly loading: boolean;
   readonly rail: ReactNode;
@@ -73,6 +78,7 @@ export function ChatSidebar({
         <div className={SIDEBAR_PANEL} data-design="chat-sidebar">
           {view.kind === "activity" && connection !== null ? (
             <ActivitySidebar
+              followed={followed}
               requested={view.conversationId}
               rows={rows ?? []}
               tab={view.tab}
