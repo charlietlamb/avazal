@@ -210,6 +210,7 @@ main() {
   fi
 
   operation="$(update_service "$arn" "$image" "$data_key")"
+  [ -n "$operation" ] && [ "$operation" != None ] || fail "App Runner started no update for $tag"
   log "update operation $operation"
   if wait_for_operation "$arn" "$operation" && healthy_at "$tag"; then
     WORKER_STOPPED_ON=""
