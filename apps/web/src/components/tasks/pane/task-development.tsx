@@ -6,13 +6,13 @@ import type {
 import { Button } from "@avazal/ui/components/buttons/button";
 import { GitBranchIcon, GitPullRequestIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { TaskDevelopmentLink } from "@/components/tasks/pane/task-development-link";
+import { GithubPicker } from "@/components/tasks/github/github-picker";
 import { TaskDevelopmentSuggestion } from "@/components/tasks/pane/task-development-suggestion";
 import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { hasStatus } from "@/lib/network/api";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { workDetailQuery } from "@/tasks/api/work-detail";
 import {
@@ -20,6 +20,19 @@ import {
   linkWorkDevelopment,
   unlinkWorkDevelopment,
 } from "@/tasks/api/work-development";
+
+const linkError = (error: unknown) => {
+  if (hasStatus(error, 400)) {
+    return "Enter a GitHub branch or pull request URL.";
+  }
+  if (hasStatus(error, 403)) {
+    return "Couldn’t verify that link. Check repository access and the URL.";
+  }
+  if (hasStatus(error, 409)) {
+    return "The link changed. Try again.";
+  }
+  return "Couldn’t reach GitHub. Try again.";
+};
 
 const openPulls = (development: WorkDevelopment) =>
   development.pulls.filter(({ state }) => state === "open");
@@ -156,7 +169,6 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
   } = useTasks();
   const { workspaceId } = useChatDirectory();
   const client = useQueryClient();
-  const [linking, setLinking] = useState(false);
   const query = workDetailQuery(work.id, ref.conversationId);
   const read = useQuery({
     ...query,
@@ -206,29 +218,24 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
           return change satisfies never;
       }
     },
-    onSuccess: (value) => {
-      if (linking) {
-        setLinking(false);
-      }
-      return publish(value);
-    },
+    onSuccess: publish,
     onError: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
   const choices =
     development && canChoosePull(development) ? openPulls(development) : [];
   const actions = (
     <div className="flex shrink-0 items-center gap-2">
-      <Button
-        disabled={read.isPending || mutation.isPending}
-        onClick={() => {
-          mutation.reset();
-          setLinking(true);
-        }}
-        size="mail"
-        variant="quiet"
+      <GithubPicker
+        onPick={({ url }) => mutation.mutate({ kind: "link", url })}
       >
-        {link ? "Change link" : "Link branch or PR"}
-      </Button>
+        <Button
+          disabled={read.isPending || mutation.isPending}
+          size="mail"
+          variant="quiet"
+        >
+          {link ? "Change link" : "Link branch or PR"}
+        </Button>
+      </GithubPicker>
       {link && (
         <Button
           disabled={mutation.isPending}
@@ -286,15 +293,17 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
           ))}
         </fieldset>
       )}
-      {read.isError || (mutation.isError && !linking) ? (
+      {read.isError || mutation.isError ? (
         <p className="text-ink-muted text-xs" role="alert">
-          Couldn’t load or update the development link. Try again.
+          {mutation.isError
+            ? linkError(mutation.error)
+            : "Couldn’t load the development link. Try again."}
         </p>
       ) : null}
       {link === null && (
         <TaskDevelopmentSuggestion
           conversationId={ref.conversationId}
-          disabled={mutation.isPending || linking}
+          disabled={mutation.isPending}
           id={work.id}
           onConfirm={publish}
         />
@@ -307,14 +316,6 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
             : work
         }
       />
-      {linking && (
-        <TaskDevelopmentLink
-          error={mutation.error}
-          onClose={() => setLinking(false)}
-          onLink={(url) => mutation.mutate({ kind: "link", url })}
-          pending={mutation.isPending}
-        />
-      )}
     </section>
   );
 }

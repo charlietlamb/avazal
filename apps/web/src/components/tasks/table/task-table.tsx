@@ -48,7 +48,7 @@ export function TaskTable({
   readonly loading: boolean;
   readonly onClearFilters: () => void;
 }) {
-  const { adding, doneField, edit, selected, source, tab, view } = useTasks();
+  const { doneField, edit, selected, source, tab, view } = useTasks();
   const keys = useSheetKeys();
   const restore = useTodoRestore(
     source.ref.fileId,
@@ -87,9 +87,7 @@ export function TaskTable({
       : [{ _tag: "Rows", key: "rows", rows: group.tasks }]
   );
   const newRow =
-    canCreate && (adding || !applied.grouped) && titleField !== undefined
-      ? [full("new", <NewTaskRow titleField={titleField} />)]
-      : [];
+    canCreate && !applied.grouped ? [full("new", <NewTaskRow />)] : [];
   const bodies: Readonly<Record<TasksContent, DataBlock<Task>[]>> = {
     table: [
       ...groupBlocks,
