@@ -101,6 +101,29 @@ test("reading the New line keeps its row as a read line", async () => {
   act(() => stream.root.unmount());
 });
 
+test("reading part way holds the New line where it opened", async () => {
+  const third = message("3", 3);
+  const at = (cursor: ChatMessage) =>
+    streamItems(
+      [first, second, third],
+      { conversationId: general, messageId: cursor.id, at: cursor.sentAt },
+      me,
+      now,
+      "UTC"
+    );
+  const stream = mount();
+  await stream.render(general, at(first));
+  const opened = stream.probe.items;
+  await stream.render(general, at(second));
+  expect(stream.probe.items).toEqual(opened);
+  await stream.render(general, at(third));
+  expect(lines(stream.probe.items)).toEqual([true]);
+  expect(stream.probe.items.findIndex((item) => item.kind === "new")).toBe(
+    opened.findIndex((item) => item.kind === "new")
+  );
+  act(() => stream.root.unmount());
+});
+
 test("leaving the conversation drops the read line", async () => {
   const stream = mount();
   await stream.render(general, unread);

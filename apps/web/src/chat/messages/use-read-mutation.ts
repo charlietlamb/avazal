@@ -172,16 +172,18 @@ export function useReadMutation(
         unread: 0,
       });
     }
-    const message = queryClient
-      .getQueryData<MessagePage>(messagesKey(conversationId))
-      ?.messages.find((entry) => entry.id === messageId);
+    const messages =
+      queryClient.getQueryData<MessagePage>(messagesKey(conversationId))
+        ?.messages ?? [];
+    const message = messages.find((entry) => entry.id === messageId);
+    const cursor =
+      message === undefined
+        ? { conversationId, messageId, at: new Date() }
+        : cursorAt(message);
     return sendRead({
       body: { conversationId, messageId, unread: false },
-      cursor:
-        message === undefined
-          ? { conversationId, messageId, at: new Date() }
-          : cursorAt(message),
-      unread: 0,
+      cursor,
+      unread: unreadCount(messages, cursor, me),
     });
   };
 

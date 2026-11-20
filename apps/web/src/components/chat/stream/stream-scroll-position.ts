@@ -35,7 +35,7 @@ export const left = (
 const bottomGap = (scroller: HTMLElement) =>
   scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
 
-const isNearBottom = (scroller: HTMLElement) =>
+export const isNearBottom = (scroller: HTMLElement) =>
   bottomGap(scroller) <= NEAR_BOTTOM_PX;
 
 /* Scrolling back down within the margin settles at the bottom, but scrolling up out of it lets go at once; otherwise the next row resize pins the reader back and a trackpad's small steps never escape. Shrinking content clamps scrollTop to the end, so it never reads as leaving. */
