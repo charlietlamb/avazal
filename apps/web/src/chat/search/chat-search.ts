@@ -77,9 +77,13 @@ const viewParams = (search: ChatSearchInput): ChatSearch => {
         (): ShownActivityTab => "unread"
       );
       const open = Option.getOrUndefined(decodeConversation(search.open));
+      const thread = open
+        ? Option.getOrUndefined(decodeExternal(search.thread))
+        : undefined;
       return {
         ...(tab === "unread" ? {} : { tab }),
         ...(open ? { open } : {}),
+        ...(thread ? { thread } : {}),
       };
     }
   }

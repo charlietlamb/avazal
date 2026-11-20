@@ -8,6 +8,7 @@ import {
   type ConversationTab,
   isConversationTab,
 } from "@/chat/activity/activity-groups";
+import type { OpenThread } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
@@ -17,6 +18,7 @@ import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
 import { CheckIcon } from "@/components/chat/chat-icons";
+import { ConversationView } from "@/components/chat/conversation/conversation-view";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
@@ -39,11 +41,13 @@ export function ActivityScreen({
   requested,
   rows,
   tab,
+  thread,
 }: {
   readonly data: ChatData;
   readonly requested: ConversationId | undefined;
   readonly rows: readonly SidebarRow[];
   readonly tab: ShownActivityTab;
+  readonly thread: OpenThread | null;
 }) {
   const list = useActivityList({
     requested,
@@ -60,6 +64,36 @@ export function ActivityScreen({
   const inPane = usePaneId() !== null;
   const open = rows.find((row) => row.conversation.id === list.openId) ?? null;
   const loading = data.sidebar.loading && rows.length === 0;
+  if (!(isConversationTab(tab) || inPane)) {
+    const conversation =
+      thread === null
+        ? null
+        : (rows.find((row) => row.conversation.id === thread.conversationId)
+            ?.conversation ??
+          data.threads.data?.conversations.find(
+            (entry) => entry.id === thread.conversationId
+          ) ??
+          null);
+    if (thread === null || conversation === null) {
+      return data.threads.loading ? null : (
+        <HomeBody>
+          <ListEmpty
+            description="Threads you follow show up here after their next reply."
+            icon={<CheckIcon />}
+            title="You're all caught up"
+          />
+        </HomeBody>
+      );
+    }
+    return (
+      <ConversationView
+        conversation={conversation}
+        data={data}
+        key={`${thread.conversationId}:${thread.threadId}`}
+        threadId={thread.threadId}
+      />
+    );
+  }
   if (!isConversationTab(tab)) {
     return (
       <HomeScreen>
