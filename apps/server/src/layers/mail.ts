@@ -31,6 +31,7 @@ import { AccountHooksLive } from "../adapters/account-hooks";
 import { MailboxReleasesLive } from "../adapters/mailbox-releases";
 import { MemberAccountsLive } from "../adapters/member-accounts";
 import { DevSandbox } from "../dev/dev-sandbox";
+import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { CalendarLive } from "./calendar";
 import { ChatProvidersLive } from "./chat-providers";
 
@@ -43,6 +44,7 @@ const providers = Effect.gen(function* () {
 });
 
 const MailCoreLive = AccountHooksLive.pipe(
+  Layer.provide(WorkspaceFeaturesLive),
   Layer.provideMerge(
     ChatConnectLive.pipe(
       Layer.provideMerge(Layer.mergeAll(ChatProvidersLive, ChatJobsLive))

@@ -8,6 +8,8 @@ import { SlackStep } from "@/components/onboarding/slack-step";
 import { validateWelcomeSearch } from "@/onboarding/welcome-search";
 import { queryClient } from "@/query-client";
 import { mailboxesQuery } from "@/settings/api/settings-queries";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
+import { workspaceFeaturesQuery } from "@/workspace-features/workspace-features-queries";
 
 export const Route = createFileRoute("/_authed/welcome")({
   ssr: false,
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/_authed/welcome")({
     await Promise.allSettled([
       queryClient.ensureQueryData(workspacesQuery),
       queryClient.ensureQueryData(mailboxesQuery),
+      queryClient.ensureQueryData(workspaceFeaturesQuery),
     ]);
   },
   component: WelcomeRoute,
@@ -28,7 +31,8 @@ function WelcomeRoute() {
   const { step } = Route.useSearch();
   const workspaces = useQuery(workspacesQuery);
   const connection = selectConnection(workspaces.data ?? [], undefined);
-  if (step === "google") {
+  const { google } = useWorkspaceFeatures();
+  if (step === "google" && google) {
     return <GoogleStep />;
   }
   return connection === null ? (

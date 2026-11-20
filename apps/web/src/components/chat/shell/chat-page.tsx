@@ -12,6 +12,7 @@ import { useSessionUser } from "@/lib/auth/auth-session-actions";
 import { useMailEvents } from "@/mail/data/use-mail-events";
 import { inboxCountsQuery, inboxUnread } from "@/mail/inbox/inbox-unread";
 import { useChatRailUnread } from "@/tabs/unread/use-chat-rail-unread";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 const NO_WORKSPACES = [] as const;
 
@@ -27,7 +28,8 @@ export function ChatPage({
   const now = useMailEvents();
   const user = useSessionUser();
   const data = useChatData(view, workspace);
-  const inbox = useQuery(inboxCountsQuery());
+  const { gmail } = useWorkspaceFeatures();
+  const inbox = useQuery({ ...inboxCountsQuery(), enabled: gmail });
   const chatUnread = useChatRailUnread();
   const workspaceId = data.connection.data?.workspace.id ?? null;
   useChatEvents(workspaceId);

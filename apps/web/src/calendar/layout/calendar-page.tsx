@@ -4,6 +4,7 @@ import { CalendarScreen } from "@/calendar/layout/calendar-screen";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 import { inboxQuery } from "@/mail/data/mail-queries";
 import { useMailEvents } from "@/mail/data/use-mail-events";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 const INBOX_VIEW = { tab: "needs_reply" } as const;
 
@@ -20,7 +21,11 @@ export function CalendarPage({
 }) {
   const now = useMailEvents();
   const user = useSessionUser();
-  const { data: page } = useQuery(inboxQuery(INBOX_VIEW));
+  const { gmail } = useWorkspaceFeatures();
+  const { data: page } = useQuery({
+    ...inboxQuery(INBOX_VIEW),
+    enabled: gmail,
+  });
   return (
     <CalendarScreen
       date={date}

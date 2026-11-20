@@ -3,8 +3,10 @@ import { MailPage } from "@/components/mail/shell/mail-page";
 import { preloadMail } from "@/mail/data/mail-prefetch";
 import { mailView, validateMailSearch } from "@/mail/data/mail-search";
 import { queryClient } from "@/query-client";
+import { requireFeature } from "@/workspace-features/require-feature";
 
 export const Route = createFileRoute("/_authed/")({
+  beforeLoad: ({ context }) => requireFeature(context.session, "gmail"),
   validateSearch: validateMailSearch,
   ssr: false,
   loaderDeps: ({ search }) => search,

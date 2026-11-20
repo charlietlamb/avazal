@@ -1,0 +1,70 @@
+import { expect } from "bun:test";
+import type { WorkspaceFeature } from "@avazal/schema/workspace-features";
+import { it } from "@avazal/testing/effect-test";
+import { Effect, Option } from "effect";
+import { apiClient, apiWithoutWorker } from "./api-client";
+import { withhold } from "./test-billing";
+import { authSession, signUpAndOpen } from "./worker/worker-harness";
+
+const memberWithout = (slug: string, features: readonly WorkspaceFeature[]) =>
+  Effect.gen(function* () {
+    const session = yield* authSession;
+    const opened = yield* signUpAndOpen(session, `${slug}@${slug}.test`);
+    const organizationId = Option.match(opened, {
+      onNone: () => "",
+      onSome: (found) => found.organizationId,
+    });
+    yield* Effect.forEach(features, (feature) =>
+      withhold(organizationId, feature)
+    );
+    return yield* apiClient(session);
+  });
+
+const AI_SETTINGS = "/v1/mail/settings/ai";
+
+const statusOf = (response: { readonly status: number }) => response.status;
+
+it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
+  it.effect("reports Gmail and Calendar on and serves both", () =>
+    Effect.gen(function* () {
+      const call = yield* memberWithout("granted", []);
+
+      expect(yield* call("/v1/features")).toEqual({
+        status: 200,
+        body: { gmail: true, calendar: true },
+      });
+      expect(statusOf(yield* call(AI_SETTINGS))).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("refuses mail routes when Gmail is off", () =>
+    Effect.gen(function* () {
+      const call = yield* memberWithout("no-gmail", ["gmail"]);
+
+      expect(yield* call("/v1/features")).toEqual({
+        status: 200,
+        body: { gmail: false, calendar: true },
+      });
+      const settings = yield* call(AI_SETTINGS);
+      expect(settings.status).toBe(403);
+      expect(settings.body._tag).toBe("FeatureOff");
+      expect(settings.body.feature).toBe("gmail");
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("refuses calendar routes when Calendar is off", () =>
+    Effect.gen(function* () {
+      const call = yield* memberWithout("no-calendar", ["calendar"]);
+
+      expect(yield* call("/v1/features")).toEqual({
+        status: 200,
+        body: { gmail: true, calendar: false },
+      });
+      const event = yield* call("/v1/calendar/events/missing");
+      expect(event.status).toBe(403);
+      expect(event.body._tag).toBe("FeatureOff");
+      expect(event.body.feature).toBe("calendar");
+      expect(statusOf(yield* call(AI_SETTINGS))).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+});

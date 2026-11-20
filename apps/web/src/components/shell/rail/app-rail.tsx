@@ -22,6 +22,10 @@ import {
 import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { useCommandHeld } from "@/lib/input/use-command-held";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
+import {
+  appShown,
+  useWorkspaceFeatures,
+} from "@/workspace-features/use-workspace-features";
 
 export function AppRail({
   account,
@@ -39,6 +43,7 @@ export function AppRail({
   const { toggle } = useToggleTheme();
   const commandHeld = useCommandHeld();
   const spaceSearch = useSpaceSearch();
+  const features = useWorkspaceFeatures();
   const icons: Readonly<Record<RailTile, ReactNode>> = {
     chat: <RailHomeIcon filled={active === "chat"} />,
     notifications: <RailBellIcon filled={active === "notifications"} />,
@@ -56,20 +61,22 @@ export function AppRail({
         <Logo className="size-4.5 text-ink" />
       </span>
       <div className="flex flex-col gap-2 pt-1.5">
-        {RAIL_TILES.map((space, index) => (
-          <RailLink
-            active={active === space.id}
-            hint={index + 1}
-            key={space.id}
-            label={space.label}
-            search={spaceSearch(space.id)}
-            showHint={commandHeld}
-            to={space.to}
-            unread={tileAttention(unread, space.id)}
-          >
-            {icons[space.id]}
-          </RailLink>
-        ))}
+        {RAIL_TILES.map((space, index) =>
+          appShown(features, space.id) ? (
+            <RailLink
+              active={active === space.id}
+              hint={index + 1}
+              key={space.id}
+              label={space.label}
+              search={spaceSearch(space.id)}
+              showHint={commandHeld}
+              to={space.to}
+              unread={tileAttention(unread, space.id)}
+            >
+              {icons[space.id]}
+            </RailLink>
+          ) : null
+        )}
       </div>
       <div className="mt-auto flex flex-col items-center gap-2">
         {plus}

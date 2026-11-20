@@ -5,6 +5,7 @@ import { type MailTarget, patchSearch } from "@/mail/state/mail-navigation";
 import { stepTab } from "@/tabs/bar/tab-list";
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 import { openTabs } from "@/tabs/store/tab-store";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
   "compose.open": { compose: "new" },
@@ -17,6 +18,7 @@ const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
 export function useSettingsCommands(): (id: CommandId) => void {
   const navigate = useNavigate();
   const openTab = useOpenTab();
+  const { gmail } = useWorkspaceFeatures();
   const onCalendar = useRouterState({
     select: (state) => state.location.pathname === "/calendar",
   });
@@ -36,7 +38,7 @@ export function useSettingsCommands(): (id: CommandId) => void {
   };
   return (id) => {
     const target = INBOX_TARGETS[id];
-    if (target) {
+    if (target && gmail) {
       navigate({ to: "/", search: patchSearch(target)({}) });
       return;
     }

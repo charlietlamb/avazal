@@ -9,8 +9,10 @@ import {
 } from "@/calendar/layout/calendar-search";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { queryClient } from "@/query-client";
+import { requireFeature } from "@/workspace-features/require-feature";
 
 export const Route = createFileRoute("/_authed/calendar")({
+  beforeLoad: ({ context }) => requireFeature(context.session, "calendar"),
   ssr: false,
   validateSearch: validateCalendarSearch,
   loaderDeps: ({ search }) => ({ date: search.date, view: search.view }),

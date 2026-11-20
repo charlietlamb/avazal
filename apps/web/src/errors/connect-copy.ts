@@ -21,6 +21,10 @@ const NOT_CONNECTED: ErrorCopy = {
 
 const CONNECT_COPY: Record<ConnectFailure, ErrorCopy> &
   Readonly<Record<string, ErrorCopy>> = {
+  feature_off: {
+    title: "Gmail and Calendar aren't on for this workspace",
+    description: "Ask the Avazal team to turn them on, then connect again.",
+  },
   no_organization: {
     title: "Your account has no workspace",
     description: "Sign in again, or ask a teammate to invite you.",

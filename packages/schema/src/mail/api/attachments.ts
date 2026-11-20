@@ -10,7 +10,7 @@ import {
   ReconnectRequired,
   ServerUnreachable,
 } from "../../errors";
-import { Authentication } from "../../principal";
+import { GmailAccess } from "../../workspace-features";
 import {
   AttachmentId,
   AttachmentsTooLarge,
@@ -61,4 +61,4 @@ export class AttachmentsApi extends HttpApiGroup.make("attachments")
       .addError(RateLimited)
       .addError(ServerUnreachable)
   )
-  .middleware(Authentication) {}
+  .middleware(GmailAccess) {}

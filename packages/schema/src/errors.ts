@@ -56,6 +56,7 @@ export const CONNECT_RESULT_PATH = "/settings/mailboxes";
 export const CHAT_CONNECT_RESULT_PATH = "/chat";
 
 export const ConnectFailure = Schema.Literal(
+  "feature_off",
   "no_organization",
   "setup_failed",
   "wrong_account",

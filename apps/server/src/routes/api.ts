@@ -9,12 +9,17 @@ import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
+import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AgentCredentialsApiLive } from "./agents/credentials";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
 import { AgentPicturesApiLive } from "./agents/pictures";
 import { AgentRunsApiLive } from "./agents/runs";
-import { AuthenticationLive } from "./authentication";
+import {
+  AuthenticationLive,
+  CalendarAccessLive,
+  GmailAccessLive,
+} from "./authentication";
 import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
 import { ChatChannelsApiLive } from "./chat/channels";
@@ -50,6 +55,7 @@ import { ChatWebhooksApiLive } from "./webhooks/slack";
 import { WorkDevelopmentApiLive } from "./work-development";
 import { WorkDocumentsApiLive } from "./work-documents";
 import { WorkApiLive } from "./work-items";
+import { WorkspaceFeaturesApiLive } from "./workspace-features";
 
 const MCP_PATH = "/mcp";
 const PUBLIC_PATH = /^\/v1\/(?:[a-z_]+\.[a-z_]+|openapi\.json|docs)$/;
@@ -72,6 +78,7 @@ const GroupsLive = Layer.mergeAll(
   AgentRunsApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
+  WorkspaceFeaturesApiLive,
   SchedulingApiLive,
   ContactsApiLive,
   CalendarApiLive,
@@ -100,7 +107,10 @@ const GroupsLive = Layer.mergeAll(
 const ApiLive = Layer.mergeAll(
   HttpApiBuilder.api(AvazalApi).pipe(
     Layer.provide(GroupsLive),
-    Layer.provide(AuthenticationLive)
+    Layer.provide(
+      Layer.mergeAll(AuthenticationLive, GmailAccessLive, CalendarAccessLive)
+    ),
+    Layer.provide(WorkspaceFeaturesLive)
   ),
   HttpServer.layerContext,
   HttpApiBuilder.Router.Live,
