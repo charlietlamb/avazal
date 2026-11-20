@@ -47,7 +47,6 @@ export const pageFor = (
   threads: details.filter(inView(view)).map((detail) => detail.thread),
   counts: countsOf(details),
   unreadCounts: countsOf(details.filter((detail) => detail.thread.unread)),
-  primaryUnread: details.filter((detail) => detail.thread.unread).length,
   drafts:
     draftsToReview(details.map((detail) => detail.thread)) + composeDrafts,
 });

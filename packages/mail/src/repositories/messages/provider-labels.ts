@@ -15,13 +15,3 @@ export const outsideSpamAndTrash = (labels: SQLWrapper) =>
 
 export const isInbound = (labels: SQLWrapper) =>
   sql`NOT (${labels} && ARRAY['SENT', 'DRAFT'])`;
-
-export const GMAIL_TAB_CATEGORIES = [
-  "CATEGORY_PROMOTIONS",
-  "CATEGORY_SOCIAL",
-  "CATEGORY_UPDATES",
-  "CATEGORY_FORUMS",
-] as const;
-
-export const isPrimary = (labels: SQLWrapper) =>
-  sql`NOT (${labels} && ARRAY[${sql.raw(GMAIL_TAB_CATEGORIES.map((label) => `'${label}'`).join(", "))}])`;
