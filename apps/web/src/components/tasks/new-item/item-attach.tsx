@@ -3,13 +3,15 @@ import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { ChatCircleIcon, PlusIcon } from "@phosphor-icons/react";
+import { MENU_FOOTNOTE } from "@avazal/ui/lib/popup";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentItems } from "@/components/tasks/menus/document-items";
+import { MessageLinkItem } from "@/components/tasks/menus/message-link-item";
 import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { SQUARE_PILL } from "@/components/tasks/new-item/item-pills";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -60,7 +62,7 @@ export function ItemAttach({
       >
         <PlusIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-80" side="top">
+      <DropdownMenuContent className="w-80">
         <PickerSearch
           label="Search documents or paste a link"
           onChange={setSearch}
@@ -76,11 +78,16 @@ export function ItemAttach({
             term={term}
           />
         ) : (
-          <DropdownMenuItem onClick={() => onMessage(message)}>
-            <ChatCircleIcon />
-            Link this message
-          </DropdownMenuItem>
+          <MessageLinkItem onLink={onMessage} refValue={message} />
         )}
+        {messages && term === "" ? (
+          <>
+            <DropdownMenuSeparator />
+            <p className={MENU_FOOTNOTE}>
+              Paste a Slack message link to link the message.
+            </p>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

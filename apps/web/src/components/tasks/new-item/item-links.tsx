@@ -4,8 +4,8 @@ import { ChatCircleIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { useRefName } from "@/components/tasks/messages/message-refs";
-import { LockGlyph } from "@/components/tasks/table/sheet-icons";
 import { documentsQuery } from "@/documents/api/documents-queries";
+import { refLabel } from "@/tasks/links/ref-label";
 import type { ItemDraft } from "@/tasks/new-item/item-draft";
 
 function LinkChip({
@@ -26,15 +26,11 @@ function LinkChip({
 }
 
 function MessageName({ refValue }: { readonly refValue: TaskRef }) {
-  const { glyph, name } = useRefName(refValue);
+  const name = useRefName(refValue);
   return (
     <>
-      {glyph === "hash" ? <span className="text-ink-faint">#</span> : null}
-      {glyph === "lock" ? <LockGlyph className="text-ink-faint" /> : null}
-      {glyph === "none" ? (
-        <FileChip.Icon render={<ChatCircleIcon className="text-icon" />} />
-      ) : null}
-      <FileChip.Name>{name}</FileChip.Name>
+      <FileChip.Icon render={<ChatCircleIcon className="text-icon" />} />
+      <FileChip.Name>{refLabel(name)}</FileChip.Name>
     </>
   );
 }

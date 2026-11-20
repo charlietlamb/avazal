@@ -83,7 +83,7 @@ export function DocumentItems({
       )}
       {failed && (
         <p className={MENU_NOTE} role="alert">
-          Couldn’t link this document. Try again.
+          That link isn’t a document Avazal can open.
         </p>
       )}
     </>
