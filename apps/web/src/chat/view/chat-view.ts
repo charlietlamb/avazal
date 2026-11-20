@@ -50,6 +50,7 @@ export type ChatView =
       readonly kind: "activity";
       readonly tab: ShownActivityTab;
       readonly conversationId?: ConversationId;
+      readonly threadId?: ExternalId;
     }
   | { readonly kind: "drafts"; readonly tab: DraftsTab }
   | { readonly kind: "later"; readonly state: LaterState }
@@ -131,6 +132,7 @@ export const chatView = (search: ChatSearch): ChatView => {
         kind: "activity",
         tab: search.tab ?? "unread",
         ...(search.open ? { conversationId: search.open } : {}),
+        ...(search.open && search.thread ? { threadId: search.thread } : {}),
       };
   }
 };
