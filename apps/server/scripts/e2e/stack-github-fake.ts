@@ -24,6 +24,7 @@ let mergedAt: string | null = null;
 const pull = () => ({
   id: 7007,
   number: 7,
+  title: "Retry Slack webhooks",
   state: mergedAt ? "closed" : "open",
   merged: mergedAt !== null,
   created_at: createdAt,
@@ -89,12 +90,18 @@ Bun.serve({
         return Response.json(
           mergedAt ? [] : [{ ref, object: { sha: branchHead } }]
         );
-      case "GET /repos/acme/app/pulls":
+      case "GET /repos/acme/app/pulls": {
+        const head = url.searchParams.get("head");
         return Response.json(
-          createdAt && !mergedAt && url.searchParams.get("head") === "acme:dev"
+          createdAt && !mergedAt && (head === null || head === "acme:dev")
             ? [pull()]
             : []
         );
+      }
+      case "GET /installation/repositories":
+        return Response.json({ repositories: [repo] });
+      case "GET /repos/acme/app/branches":
+        return Response.json([{ name: branch }, { name: "main" }]);
       case "GET /repos/acme/app/pulls/7":
         return createdAt
           ? Response.json(pull())

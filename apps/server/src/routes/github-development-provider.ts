@@ -6,9 +6,12 @@ import { HttpApiError } from "@effect/platform";
 import { Effect, Redacted, Schema } from "effect";
 import { githubInstallationToken, githubRequest } from "./github-app";
 import {
+  branchPath,
   type DevelopmentIdentity,
   GithubPull,
   GithubRepository,
+  githubBranchUrl,
+  githubPullUrl,
 } from "./github-development-identity";
 
 type App = Parameters<typeof githubInstallationToken>[0];
@@ -67,10 +70,10 @@ const pullPage = Schema.Array(GithubPull);
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
 
-const workPull = (pull: GithubPull, repoUrl: string): WorkPull => ({
+const workPull = (pull: GithubPull, repository: string): WorkPull => ({
   id: String(pull.id),
   number: pull.number,
-  url: `${repoUrl}/pull/${pull.number}`,
+  url: githubPullUrl(repository, pull.number),
   base: pull.base.ref,
   head: pull.head.ref,
   headRepositoryId: pull.head.repo ? String(pull.head.repo.id) : null,
@@ -94,7 +97,7 @@ const observePull = (
     ) {
       return yield* new HttpApiError.Forbidden();
     }
-    const verified = workPull(pull, `https://github.com/${canonical}`);
+    const verified = workPull(pull, canonical);
     return {
       kind: "pull" as const,
       repository: canonical,
@@ -111,7 +114,6 @@ const exactOpenHeads = (
   branch: string
 ) =>
   Effect.gen(function* () {
-    const repoUrl = `https://github.com/${canonical}`;
     const pulls = new Map<string, WorkPull>();
     const head = encodeURIComponent(`${repo.owner.login}:${branch}`);
     for (let page = 1; page <= MAX_PAGES; page++) {
@@ -126,7 +128,7 @@ const exactOpenHeads = (
           pull.head.repo?.id === repo.id &&
           pull.head.ref === branch
         ) {
-          const verified = workPull(pull, repoUrl);
+          const verified = workPull(pull, canonical);
           pulls.set(verified.id, verified);
         }
       }
@@ -145,7 +147,7 @@ const observeBranch = (
   linkedHead?: string
 ) =>
   Effect.gen(function* () {
-    const suffix = branch.split("/").map(encodeURIComponent).join("/");
+    const suffix = branchPath(branch);
     const ref = `refs/heads/${branch}`;
     const providerRef = allowAbsent
       ? (yield* read.get(
@@ -179,7 +181,7 @@ const observeBranch = (
       projection: {
         kind: "branch" as const,
         repository: read.canonical,
-        url: `https://github.com/${read.canonical}/tree/${suffix}`,
+        url: githubBranchUrl(read.canonical, branch),
         branch,
         branchesDeleted: providerRef === undefined,
         linkedHeadSha: branchHeadSha,

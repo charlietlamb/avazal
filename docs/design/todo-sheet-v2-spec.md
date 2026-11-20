@@ -140,6 +140,36 @@ The ellipsis sits between next and close. Rename in the pane works the same way.
 
 Slack shows a count on the row. Avazal reads the newest comments through the Slack bridge, posts replies into that thread, and loads older comments using the cursor on the previous page.
 
+## New item dialog (00F, 00F.1–00F.3)
+
+Paper page "Todos · New item dialog (Linear-style)": dialog over the Todo tab (00F), states (00F.1), property menus (00F.2), keyboard map (00F.3). It replaces the inline New item row; the toolbar button and `N` open it.
+
+- `DialogFrame` at `details` (600) with `DialogFooter` ("Create item", ⌘↵) and `DialogFailure`. Header: list breadcrumb ("#team · Todo ▾", picks the list) and ×.
+- Title, then Context: the list's Context column (its first long-text field that isn't the title), edited like the pane's Context. No Context column, no box.
+- Pills are the list's editable fields in table order: role fields first (Assignee, Due date, Priority), then a rule, Branch or PR, then `···` for the rest. Each opens the cell's existing picker under the pill. A set pill shows its value with a faint fill.
+- `+` is a 28px square outlined button: Link a document (the pane's picker), Link a message (only when the list has a Message column).
+- Branch or PR needs a GitHub connection; without one the menu shows Connect GitHub and the item can still be created.
+- Esc keeps the draft for that list; the next `N` restores it. Pending: "Creating…", both buttons off, Esc ignored.
+- Failure: Slack rejected the create, so the draft stays and Create item retries. If the item is created but a link fails, the dialog closes, the item opens, and the pane shows the link error.
+- `⌘⌥↵` creates and opens the item in the pane.
+- From a message: More actions → "Create item" opens the dialog with the message text as the title, the message linked, and the breadcrumb on this conversation's list (or the last list used).
+
+| Step | Reads / writes |
+|---|---|
+| Fields, members | `TaskSource` already loaded for the tab |
+| Create | `POST /v1/chat/conversations/:conversationId/lists/:fileId/items` (`createTask`, one `slackLists.items.create` with title, Context, pills and Message) → `Task` with `work` |
+| Branch or PR | `PUT /v1/work/items/:id/development` with the pasted or picked URL |
+| Documents | `POST /v1/work/items/:id/documents` per document |
+| PR picker (new) | `GET /v1/work/connections/github/candidates?q=` → open PRs and branches across the org's installed repos |
+| List picker | Conversations with a Todo list Avazal has opened |
+
+### Build order
+
+1. **Dialog.** `components/tasks/new-item/`: dialog, field pills (reusing the cell editors), `+` menu; `useCreateItem` wraps `taskCreateMutation`, waits for the saved `Task`, then links development and documents. Remove `NewTaskRow` and `adding` from tasks context. Paste-a-URL for Branch or PR.
+2. **PR picker.** Server: candidates route in `github-work.ts`, reading through the installation client in `github-development-provider.ts` (open PRs, then branches, matched on `q`, 20 max). Web: Branch or PR menu lists them, paste still works.
+3. **From a message.** `MessageMoreMenu` item "Create item", list picker in the breadcrumb, draft prefill.
+4. **Checks.** Unit tests for the create-then-link sequence and failure split; `42-todo-sheet-slack` e2e: create with Context and pills, Esc restores draft, link failure opens the pane, from-message prefill; Paper parity screenshots light and dark on `/dev/todo-sheet`.
+
 ## Not in this build
 
 Drag to reorder, selecting several rows, subtasks, Board layout, notify when a field changes.

@@ -5,6 +5,7 @@ import {
   useMessageUi,
 } from "@/components/chat/message/message-actions-context";
 import { SendToAgentDialog } from "@/components/chat/message/send-to-agent-dialog";
+import { MessageItemDialog } from "@/components/tasks/new-item/message-item-dialog";
 
 export function MessageDialogs() {
   const value = useMessageActions();
@@ -28,6 +29,10 @@ export function MessageDialogs() {
       />
       <SendToAgentDialog
         message={active?.overlay === "agent" ? active.message : null}
+        onClose={close}
+      />
+      <MessageItemDialog
+        message={active?.overlay === "item" ? active.message : null}
         onClose={close}
       />
     </>
