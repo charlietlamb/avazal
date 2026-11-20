@@ -46,6 +46,20 @@ it.live(ApiHarness, 90_000)("dashboard mutation rate limit", (it) => {
         expect(limited.body._tag).toBe("RateLimited");
         expect(limited.body.retryAfterSeconds).toBeGreaterThanOrEqual(1);
         expect(limited.body.retryAfterSeconds).toBeLessThanOrEqual(60);
+        for (const [path, body] of [
+          ["/v1/mail/settings/ai", { draftsEnabled: true, instructions: "" }],
+          ["/v1/calendar/calendars/selection", { calendarIds: [] }],
+        ] as const) {
+          const featureLimited = yield* call(path, {
+            method: "PUT",
+            body: JSON.stringify(body),
+          });
+          expect(featureLimited.status).toBe(429);
+          expect(featureLimited.body._tag).toBe("RateLimited");
+          expect(featureLimited.body.retryAfterSeconds).toBeGreaterThanOrEqual(
+            1
+          );
+        }
         expect((yield* call("/v1/org/settings")).status).toBe(200);
         const other = yield* owner("other@rate.test");
         expect((yield* heartbeat(other.call)).status).toBe(200);
