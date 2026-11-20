@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { availableParallelism } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
@@ -15,6 +17,7 @@ const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 
 const WORKSPACE_PACKAGE = /^@avazal\//;
 const TSX = /\.tsx$/;
+const TEST_FILE = /\.test\.tsx?$/;
 
 /* On Vercel, absolute proxy rules compile to CDN rewrites, so API traffic and
    long-lived event streams skip the function. Local http stacks keep the
@@ -37,9 +40,30 @@ const HANDOFF_MODULES = [
   "./src/components/desktop/*.{ts,tsx}",
 ];
 
+/* The device cache restores decoded API payloads, so it survives any deploy
+   that leaves the shared schemas and the cache format alone. */
+const CACHE_SHAPES = ["../../packages/schema/src", "./src/data/device-cache"];
+
+const cacheVersion = () => {
+  const hash = createHash("sha256");
+  for (const dir of CACHE_SHAPES.map((path) =>
+    fileURLToPath(new URL(path, import.meta.url))
+  )) {
+    for (const file of readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((name) => !TEST_FILE.test(name))
+      .toSorted()) {
+      const path = join(dir, file);
+      if (statSync(path).isFile()) {
+        hash.update(file).update(readFileSync(path));
+      }
+    }
+  }
+  return hash.digest("hex").slice(0, 16);
+};
+
 export default defineConfig(({ command }) => ({
   define: {
-    "import.meta.env.VITE_BUILD_ID": JSON.stringify(String(Date.now())),
+    "import.meta.env.VITE_CACHE_VERSION": JSON.stringify(cacheVersion()),
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {

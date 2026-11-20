@@ -97,13 +97,26 @@ const persisted = (page: Page, needles: readonly string[]) =>
               import(modules.device),
             ]);
             const key = await device.deviceKey();
-            const snapshot = await store.readEntry<{
-              readonly sealed: Parameters<typeof seal.openText>[1];
-            }>(`cache:${localStorage.getItem(modules.user)}`);
-            if (key === null || snapshot === undefined) {
+            const prefix = `cache:${localStorage.getItem(modules.user)}`;
+            const manifest = await store.readEntry<{
+              readonly hashes?: readonly string[];
+            }>(prefix);
+            if (key === null || manifest?.hashes === undefined) {
               return false;
             }
-            const text = await seal.openText(key, snapshot.sealed);
+            const texts = await Promise.all(
+              manifest.hashes.map(async (hash) => {
+                const at = `${prefix}:${hash}`;
+                const sealed =
+                  await store.readEntry<Parameters<typeof seal.openText>[1]>(
+                    at
+                  );
+                return sealed === undefined
+                  ? ""
+                  : seal.openText(key, sealed, at);
+              })
+            );
+            const text = texts.join("\n");
             return wanted.every((needle) => text.includes(needle));
           },
           { modules: DEVICE_CACHE, wanted: needles }

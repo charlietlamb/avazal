@@ -23,10 +23,10 @@ export const openDeviceCache = (queryClient: QueryClient, userId: string) => {
   const openedIn = generation;
   opened ??= restoreDeviceCache(queryClient, userId)
     .catch(() => undefined)
-    .then(() => {
+    .then((written) => {
       performance.measure(RESTORE_MEASURE, { start: startedAt });
       if (openedIn === generation) {
-        stopKeeping = keepDeviceCache(queryClient, userId);
+        stopKeeping = keepDeviceCache(queryClient, userId, written);
       }
     });
   return Promise.race([opened, patience()]);

@@ -7,6 +7,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import { ChatChangedFrame } from "@avazal/schema/chat/live-events";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import { QueryClient, type QueryKey } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
@@ -135,6 +136,46 @@ test("a pushed message paints into the open conversation without a refetch", () 
   expect(invalidated).toEqual([
     chatKeys.sidebar(workspaceId),
     chatKeys.activity(workspaceId),
+  ]);
+  close();
+});
+
+test("a deleted message is cleared from cached pages the moment the event lands", () => {
+  const key = chatKeys.messages(workspaceId, conversationId);
+  const doomed = {
+    ...chatMessage("1.0", "2026-01-01T00:00:00.000Z"),
+    content: { blocks: [{ _tag: "text", text: "secret" }] },
+  } as unknown as ChatMessage;
+  queryClient.setQueryData(key, page([doomed]));
+  const { close, source } = connect();
+  const deletedAt = new Date("2026-01-01T00:01:00.000Z");
+  source().onmessage?.(
+    message(
+      JSON.stringify(
+        Schema.encodeSync(ChatChangedFrame)({
+          workspaceId,
+          seq: 8,
+          events: [
+            {
+              seq: 8,
+              conversationId,
+              event: {
+                _tag: "message.deleted",
+                conversationId,
+                messageId: doomed.id,
+              },
+              createdAt: deletedAt,
+            },
+          ],
+          arrived: [],
+        })
+      )
+    )
+  );
+  const [shown] = queryClient.getQueryData<MessagePage>(key)?.messages ?? [];
+  expect([shown?.content, shown?.deletedAt]).toEqual([
+    EMPTY_RICH_TEXT,
+    deletedAt,
   ]);
   close();
 });

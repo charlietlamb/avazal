@@ -97,6 +97,18 @@ export const MessagePage = Schema.Struct({
 });
 export type MessagePage = typeof MessagePage.Type;
 
+export const PAGES_BATCH = 40;
+
+export const PagesRequest = Schema.Struct({
+  conversationIds: Schema.Array(ConversationId).pipe(
+    Schema.maxItems(PAGES_BATCH)
+  ),
+});
+
+export const PagesResponse = Schema.Struct({
+  pages: Schema.Array(MessagePage),
+});
+
 export const ThreadPage = Schema.Struct({
   root: ChatMessage,
   replies: Schema.Array(ChatMessage),
@@ -236,6 +248,12 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
       )
       .addSuccess(MessagePage)
       .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("pages", "/v1/chat/workspaces/:workspaceId/pages")
+      .setPath(WorkspacePath)
+      .setPayload(PagesRequest)
+      .addSuccess(PagesResponse)
   )
   .add(
     HttpApiEndpoint.get(
