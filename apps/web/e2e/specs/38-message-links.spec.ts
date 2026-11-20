@@ -5,6 +5,7 @@ import {
   openChat,
   prepareChat,
   sidebarLink,
+  threadPane,
 } from "../chat";
 
 const MESSAGE_PARAM = /message=/;
@@ -18,7 +19,7 @@ test.beforeAll(async ({ browser }) => prepareChat(browser));
 test("message permalink loads surrounding history without a navigation banner", async ({
   page,
 }) => {
-  await page.goto("/chat");
+  await openChat(page);
   const href = await sidebarLink(page, "design").getAttribute("href");
   expect(href).not.toBeNull();
   await page.goto(href ?? "/chat");
@@ -35,7 +36,7 @@ test("message permalink loads surrounding history without a navigation banner", 
   );
   await page.goto(url.toString());
   await request;
-  const target = page.locator("[data-linked-message]");
+  const target = page.locator("[data-linked-message] [data-message]");
   await expect(target).toHaveAttribute("data-message", id ?? "");
   await expect(target).toBeInViewport();
   await expect(page.getByText("Viewing a linked message")).toHaveCount(0);
@@ -46,6 +47,45 @@ test("message permalink loads surrounding history without a navigation banner", 
   await expect(page).not.toHaveURL(MESSAGE_PARAM);
   await expect(page.locator("[data-linked-message]")).toHaveCount(0);
   await expect(page.getByText("This message is unavailable.")).toHaveCount(0);
+});
+
+test("a link to a thread reply opens its thread on that reply", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  await message(page, "Northwind signed page is live")
+    .getByRole("link", { name: "3 replies" })
+    .click();
+  const pane = threadPane(page);
+  const reply = message(pane, "Copy on the hero needs one more pass");
+  await expect(reply).toBeVisible();
+  const replyId = await reply.getAttribute("data-message");
+  expect(replyId).not.toBeNull();
+  const rootId = await message(
+    pane,
+    "Northwind signed page is live"
+  ).getAttribute("data-message");
+  const conversation = new URL(page.url()).searchParams.get("conversation");
+  expect(rootId).not.toBeNull();
+  expect(conversation).not.toBeNull();
+  await page.goto(
+    `/chat?${new URLSearchParams({ conversation: conversation ?? "", message: replyId ?? "" })}`
+  );
+  const param = (url: URL, name: string) =>
+    url.searchParams.get(name)?.replaceAll('"', "");
+  await expect(page).toHaveURL(
+    (next) =>
+      param(next, "thread") === rootId && param(next, "message") === replyId
+  );
+  const target = pane.locator("[data-linked-message] [data-message]");
+  await expect(target).toHaveAttribute("data-message", replyId ?? "");
+  await expect(target).toBeInViewport();
+  await expect(
+    page.locator(`[data-linked-message] [data-message="${rootId}"]`)
+  ).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath("thread-reply.png") });
+  await expect(page.getByText("This message is unavailable")).toHaveCount(0);
 });
 
 test("a link pill or preview menu copies with L and opens with O", async ({

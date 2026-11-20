@@ -18,7 +18,7 @@ import {
 } from "@/components/chat/shell/chat-context";
 import { HistoryLimitLine } from "@/components/chat/stream/lines/history-limit-line";
 import { MessageStream } from "@/components/chat/stream/message-stream";
-import { useUnavailableMessageToast } from "@/components/chat/stream/use-unavailable-message-toast";
+import { useLinkedMessageTarget } from "@/components/chat/stream/use-linked-message-target";
 import { InlineError } from "@/components/errors/inline-error";
 
 const placeholderFor = (
@@ -59,7 +59,7 @@ export function ConversationStream({
   const title = conversationTitle(conversation, members);
   const pending = usePendingMessages(conversation.id, null, content.messages);
   useTypingClearsOnMessage(conversation.id, null, content.messages);
-  useUnavailableMessageToast(conversation, content);
+  useLinkedMessageTarget(conversation, content);
   const messageActions = useMessageActions();
   const editLast = () => {
     const own = content.messages.findLast(
