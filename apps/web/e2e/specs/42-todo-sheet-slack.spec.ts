@@ -592,13 +592,10 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   await rule.click();
   await expect(rule).toBeChecked();
   await pane.getByRole("button", { name: "Link branch or PR" }).click();
-  const dialog = page.getByRole("dialog", {
-    name: "Link branch or pull request",
-  });
-  await dialog
-    .getByRole("textbox", { name: "GitHub URL" })
+  await page
+    .getByRole("combobox", { name: "Search or paste a GitHub link" })
     .fill("https://github.com/acme/app/tree/dev");
-  await dialog.getByRole("button", { name: "Link", exact: true }).click();
+  await page.getByRole("option", { name: "Link dev" }).click();
   await expect(pane.getByText("Waiting for a pull request.")).toBeVisible();
   expect((await page.request.post(`${GITHUB_CONTROL}/control/open`)).ok()).toBe(
     true
@@ -629,6 +626,10 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
     pane.getByRole("button", { name: "Complete todo now" })
   ).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
   expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(false);
+  await pane.getByRole("button", { name: "Unlink" }).click();
+  await expect(
+    pane.getByRole("button", { name: "Link branch or PR" })
+  ).toBeVisible();
 });
 
 test("the browser pane shows the source and pages and posts Slack comments", async ({
