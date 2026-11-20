@@ -14,6 +14,7 @@ import {
   slackWorkspaceId,
 } from "../slack";
 import { runNewItemFuzz } from "../todo-sheet/new-item-fuzz";
+import { pickDay } from "../todo-sheet/pick-day";
 
 interface SidebarPage {
   readonly rows: readonly {
@@ -40,6 +41,7 @@ const ROW = '[data-design="todo-row"]';
 const TITLES = `${ROW} [data-design="todo-title"] button[data-cell]`;
 const DEVELOPMENT_API =
   /\/v1\/work\/items\/[^/]+\/development(?:\/pull|\?.*)?$/u;
+const ATTACH_SEARCH = "Search documents or paste a link";
 const WORK_DOCUMENTS_API = /\/v1\/work\/items\/[^/]+\/documents/u;
 const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
@@ -797,11 +799,10 @@ test("New item creates the title, due date and message in one Slack write", asyn
   await expect(notes).toBeFocused();
   await notes.fill("Bring the parity report");
   await dialog.getByRole("button", { name: "Due date" }).click();
-  await page.getByRole("button", { name: "Tomorrow" }).click();
+  await pickDay(page);
   await dialog.getByRole("button", { name: "Attach" }).click();
-  await page.getByRole("menuitem", { name: "Link a message" }).click();
   await page
-    .getByRole("textbox", { name: "Paste a Slack message link" })
+    .getByRole("textbox", { name: ATTACH_SEARCH })
     .fill(permalink(message));
   await page.getByRole("menuitem", { name: "Link this message" }).click();
   await page.screenshot({
@@ -887,10 +888,7 @@ test("an item whose document link fails still saves and opens to fix the link", 
     .getByRole("textbox", { name: "Item title" })
     .fill("Review the parity PR");
   await dialog.getByRole("button", { name: "Attach" }).click();
-  await page.getByRole("menuitem", { name: "Link a document" }).click();
-  await page
-    .getByRole("textbox", { name: "Search documents or paste a link" })
-    .fill(name);
+  await page.getByRole("textbox", { name: ATTACH_SEARCH }).fill(name);
   await page.getByRole("menuitem", { name }).click();
   await expect(dialog.getByText(name)).toBeVisible();
   await dialog.getByRole("button", { name: "Create item" }).click();

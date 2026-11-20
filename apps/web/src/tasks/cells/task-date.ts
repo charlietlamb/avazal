@@ -75,9 +75,3 @@ export const isoDayOf = (date: Date) =>
     month: date.getMonth() + 1,
     day: date.getDate(),
   });
-
-export const shiftDay = (iso: string, days: number) => {
-  const date = dayOf(iso);
-  date.setDate(date.getDate() + days);
-  return isoDayOf(date);
-};

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { type ContentKind, contentOf } from "../fuzz/content";
 import { makeRng, type Rng } from "../fuzz/rng";
+import { pickDay } from "./pick-day";
 
 type Cells = Readonly<Record<string, unknown>> | null;
 
@@ -47,6 +48,7 @@ const KINDS: readonly (readonly [ContentKind, number])[] = [
   ["mentions", 1],
 ];
 const BLANKS = ["", " ", "   ", "\n", " \t \n "] as const;
+const ATTACH_SEARCH = "Search documents or paste a link";
 const NOT_MESSAGES = [
   "notion.so/acme",
   "https://fake.slack.com/archives/C0NOPE",
@@ -126,18 +128,15 @@ const due = async (run: Run) => {
     return "skip: already set";
   }
   await run.dialog.getByRole("button", { name: "Due date" }).click();
-  await run.plan.page.getByRole("button", { name: "Tomorrow" }).click();
+  await pickDay(run.plan.page);
   run.draft.due = true;
-  return "tomorrow";
+  return "picked";
 };
 
 const attachMessage = async (run: Run, url: string) => {
   const { page } = run.plan;
   await run.dialog.getByRole("button", { name: "Attach" }).click();
-  await page.getByRole("menuitem", { name: "Link a message" }).click();
-  await page
-    .getByRole("textbox", { name: "Paste a Slack message link" })
-    .fill(url);
+  await page.getByRole("textbox", { name: ATTACH_SEARCH }).fill(url);
 };
 
 const message = async (run: Run) => {
@@ -153,9 +152,6 @@ const badMessage = async (run: Run) => {
   const { page } = run.plan;
   const text = run.rng.pick(NOT_MESSAGES);
   await attachMessage(run, text);
-  await expect(
-    page.getByText("That isn’t a Slack message link.")
-  ).toBeVisible();
   await expect(
     page.getByRole("menuitem", { name: "Link this message" })
   ).toHaveCount(0);

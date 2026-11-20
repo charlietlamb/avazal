@@ -6,22 +6,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { MENU_CARET } from "@avazal/ui/lib/popup";
-import {
-  CaretRightIcon,
-  ChatCircleIcon,
-  FileTextIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { ChatCircleIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentItems } from "@/components/tasks/menus/document-items";
-import { MessageLinkItems } from "@/components/tasks/menus/message-link-items";
+import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { SQUARE_PILL } from "@/components/tasks/new-item/item-pills";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { resolveDocumentLink } from "@/tasks/api/work-documents";
-
-type Step = "menu" | "document" | "message";
+import { slackMessageRef } from "@/tasks/links/task-message";
 
 export function ItemAttach({
   disabled,
@@ -37,23 +30,27 @@ export function ItemAttach({
   readonly onMessage: (ref: TaskRef) => void;
 }) {
   const client = useQueryClient();
-  const [step, setStep] = useState<Step | null>(null);
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const resolve = useMutation({
     mutationFn: (url: string) => resolveDocumentLink(client, url),
     onSuccess: (id) => {
       onDocument(id);
-      setStep(null);
+      setOpen(false);
     },
     meta: INLINE_ERRORS,
   });
+  const term = search.trim();
+  const message = messages ? slackMessageRef(term) : null;
   return (
     <DropdownMenu
       modal={false}
-      onOpenChange={(open) => {
-        setStep(open ? "menu" : null);
+      onOpenChange={(next) => {
+        setOpen(next);
+        setSearch("");
         resolve.reset();
       }}
-      open={step !== null}
+      open={open}
     >
       <DropdownMenuTrigger
         aria-label="Attach"
@@ -63,42 +60,27 @@ export function ItemAttach({
       >
         <PlusIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        className={step === "menu" ? "w-52" : "w-80"}
-        side="top"
-      >
-        {step === "menu" ? (
-          <>
-            <DropdownMenuItem
-              closeOnClick={false}
-              onClick={() => setStep("document")}
-            >
-              <FileTextIcon />
-              Link a document
-              <CaretRightIcon aria-hidden className={MENU_CARET} />
-            </DropdownMenuItem>
-            {messages ? (
-              <DropdownMenuItem
-                closeOnClick={false}
-                onClick={() => setStep("message")}
-              >
-                <ChatCircleIcon />
-                Link a message
-                <CaretRightIcon aria-hidden className={MENU_CARET} />
-              </DropdownMenuItem>
-            ) : null}
-          </>
-        ) : null}
-        {step === "document" ? (
+      <DropdownMenuContent className="w-80" side="top">
+        <PickerSearch
+          label="Search documents or paste a link"
+          onChange={setSearch}
+          value={search}
+        />
+        {message === null ? (
           <DocumentItems
             busy={resolve.isPending}
             failed={resolve.isError}
             linked={new Set(documents)}
             onDocument={onDocument}
             onUrl={(url) => resolve.mutate(url)}
+            term={term}
           />
-        ) : null}
-        {step === "message" ? <MessageLinkItems onLink={onMessage} /> : null}
+        ) : (
+          <DropdownMenuItem onClick={() => onMessage(message)}>
+            <ChatCircleIcon />
+            Link this message
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

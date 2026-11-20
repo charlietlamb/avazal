@@ -8,6 +8,7 @@ import {
 import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { DocumentItems } from "@/components/tasks/menus/document-items";
+import { PickerSearch } from "@/components/tasks/menus/picker-search";
 
 export function TaskDocumentPicker({
   busy,
@@ -23,13 +24,26 @@ export function TaskDocumentPicker({
   readonly onUrl: (url: string) => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   return (
-    <DropdownMenu modal={false} onOpenChange={setOpen} open={open}>
+    <DropdownMenu
+      modal={false}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setSearch("");
+      }}
+      open={open}
+    >
       <DropdownMenuTrigger render={<Button size="sm" variant="quiet" />}>
         <PlusIcon />
         Link document
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
+        <PickerSearch
+          label="Search documents or paste a link"
+          onChange={setSearch}
+          value={search}
+        />
         <DocumentItems
           busy={busy}
           failed={failed}
@@ -40,6 +54,7 @@ export function TaskDocumentPicker({
               .then(() => setOpen(false))
               .catch(() => undefined)
           }
+          term={search.trim()}
         />
       </DropdownMenuContent>
     </DropdownMenu>

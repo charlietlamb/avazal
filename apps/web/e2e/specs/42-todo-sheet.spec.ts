@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { pickDay } from "../todo-sheet/pick-day";
 
 const SHEET = "/dev/todo-sheet";
 const ROW = '[data-design="todo-row"]';
@@ -156,7 +157,7 @@ test.describe("todo sheet v2", () => {
   }) => {
     await open(page, "32-editing-save-failed");
     await cell(page, "Contracts", "due").click();
-    await page.getByRole("button", { name: "Tomorrow" }).click();
+    await pickDay(page);
     await expect(page.getByText("Couldn't save Due date")).toBeVisible();
     await expect(cell(page, "Contracts", "due")).toHaveText("Today");
     await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
