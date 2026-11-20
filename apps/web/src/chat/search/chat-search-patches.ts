@@ -70,6 +70,7 @@ export const searchFor = (view: ChatView): ChatSearch => {
         ...CLEARED,
         tab: view.tab === "unread" ? undefined : view.tab,
         open: view.conversationId,
+        thread: view.threadId,
       };
   }
 };

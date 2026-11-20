@@ -3,6 +3,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import type { OpenThread } from "@/chat/activity/open-thread";
 import { type DayGroup, groupByDay } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/view/chat-view";
 import { placeholderActivity } from "@/chat/view/placeholders";
@@ -16,6 +17,7 @@ export interface ThreadRowModel {
   readonly preview: string;
   readonly replyCount: number;
   readonly target: ChatView;
+  readonly thread: OpenThread;
 }
 
 const rowOf = (
@@ -23,6 +25,10 @@ const rowOf = (
   conversations: ReadonlyMap<string, Conversation>
 ): ThreadRowModel => {
   const latest = thread.replies.at(-1) ?? thread.root;
+  const open = {
+    conversationId: thread.root.conversationId,
+    threadId: thread.root.id,
+  };
   return {
     at: thread.root.thread?.latestReplyAt ?? latest.sentAt,
     conversation: conversations.get(thread.root.conversationId) ?? null,
@@ -31,11 +37,8 @@ const rowOf = (
     newReplies: thread.newReplies,
     preview: shortcodeText(plainText(latest.content)),
     replyCount: thread.root.thread?.replyCount ?? thread.replies.length,
-    target: {
-      kind: "conversation",
-      conversationId: thread.root.conversationId,
-      threadId: thread.root.id,
-    },
+    target: { kind: "conversation", ...open },
+    thread: open,
   };
 };
 
