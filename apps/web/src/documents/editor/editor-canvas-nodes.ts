@@ -1,4 +1,8 @@
 import { fencedDivClass } from "@avazal/slack/canvas/canvas-fences";
+import {
+  INLINE_REF_ICON,
+  inlineRefChildren,
+} from "@avazal/ui/lib/text/inline-ref";
 import type { Node } from "@milkdown/kit/prose/model";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
 import { $nodeSchema, $remark } from "@milkdown/kit/utils";
@@ -8,8 +12,7 @@ import {
   NO_LABELS,
   readSlackToken,
   type SlackTokenLabels,
-  slackTokenClass,
-  slackTokenText,
+  slackTokenFace,
 } from "@/documents/slack/slack-tokens";
 
 const DEFAULT_OPEN = "::: {.callout}";
@@ -94,11 +97,12 @@ const paintSlackToken = (
   labels: SlackTokenLabels
 ) => {
   const token = readSlackToken(raw);
-  dom.className = slackTokenClass(token);
+  const { className, icon, label } = slackTokenFace(token, labels, new Date());
+  dom.className = className;
   for (const [name, value] of Object.entries(slackTokenLinkData(token))) {
     dom.setAttribute(name, value);
   }
-  dom.textContent = slackTokenText(token, labels, new Date());
+  dom.replaceChildren(...inlineRefChildren(dom.ownerDocument, icon, label));
 };
 
 const slackTokenSchema = $nodeSchema("slack_token", () => ({
@@ -115,14 +119,22 @@ const slackTokenSchema = $nodeSchema("slack_token", () => ({
   ],
   toDOM: (node: Node) => {
     const token = readSlackToken(node.attrs.raw);
+    const { className, icon, label } = slackTokenFace(
+      token,
+      NO_LABELS,
+      new Date()
+    );
     return [
       "span",
       {
         "data-slack-token": node.attrs.raw,
         ...slackTokenLinkData(token),
-        class: slackTokenClass(token),
+        class: className,
       },
-      slackTokenText(token, NO_LABELS, new Date()),
+      ...(icon === null
+        ? []
+        : [["span", { class: INLINE_REF_ICON, "aria-hidden": "true" }, icon]]),
+      label,
     ];
   },
   parseMarkdown: {

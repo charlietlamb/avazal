@@ -7,7 +7,7 @@ Decisions the boards carry:
 - Approved typography: Paper "Charlie 2" → "avazal chat" → "03 · Approved · Native system composer · 14 / 20" (`2EME-0`). Composer text inherits the shared native system font (`font-sans`); editor and placeholder are 14 / 20 regular (`text-sm`), matching Codex desktop’s default size and line height. Cursor’s conversation scale also defaults to 14px. File pills and Send retain their 12 / 16 sizing.
 - Every composer popover is the ⌘K menu (`MENU_SURFACE`, `MENU_ITEM` 32px, `MENU_LABEL`, `MENU_HINT`, `<Kbd>`): the @ menu, # and : menus, + menu, schedule. `COMPOSER_POPOVER`, `COMPOSER_ROW` (28px), `COMPOSER_ROW_NOTE` and `COMPOSER_HEADING` go away.
 - No formatting bar. The composer is the editor plus one row of buttons (+, emoji, More, Send). Bold, italic, lists and code come from the keyboard only, or from Slack markup: typing `*bold*`, `_italic_`, `~strike~`, `` `code` `` or `[label](url)` formats the span as it closes, `- `, `1. `, `> ` and ```` ``` ```` at the start of a line start a list, quote or code block, and pasted text in the same markup (including `**bold**`, `~~strike~~` and fenced blocks) lands formatted. One grammar (`chat/composer/markup*.ts`) serves typing and paste. The Aa button, `FormattingBar`, its link field and `CodeLanguageMenu` go away (board 78 is on the superseded page).
-- Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name`, `@group`, `#channel` as plain 15 / 22 text in `mention` on `mention-surface`, 4px radius, 3px sides, no face, no ring. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `attention` on `attention-surface`. The message row itself doesn't change. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
+- Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name` and `@group` as plain 15 / 22 text in `mention` on `mention-surface`, 4px radius, 3px sides, no face, no ring. Channels and links are `InlineRef` references (DESIGN.md, Inline text): a quiet `chip` tile with a muted `#` before the name. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `attention` on `attention-surface`. The message row itself doesn't change. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
 - @ opens one menu for everything: people, groups, channels, mail threads and events (parked), then here / channel.
 - Text carets are `ink` (foreground), never `brand`.
 - Brand appears once: the send button when there's something to send (and its dialogs' confirm buttons).
@@ -47,7 +47,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Card | `raised` fill, `rounded-lg`, 1px `border` inset ring; focused `edge` ring. Padding 10 / 6 / 6, 4px gap. No shadow. |
 | Editor | 15 / 22 `ink`, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
 | Placeholder | Message #channel · Message Maya Chen · Message Jonas Weber (Northwind) · Message Maya, Daniel, Priya · Jot something down (self) · Reply… (thread). |
-| Tokens | Slack mentions, as in the stream: `mention` text on `mention-surface` for others and channels, `attention` on `attention-surface` when it includes you. Links underline in `ink-faint`; inline code `alpha-8` mono. |
+| Tokens | As in the stream: Slack mentions (`mention` on `mention-surface` for others, `attention` on `attention-surface` when it includes you) for people and groups; `InlineRef` for channels and link tokens. Inline code `alpha-8` mono. |
 | Toolbar | Only buttons: +, emoji, More, then Send. `COMPOSER_TOOL` 24px, 16px glyphs in a 24×24 viewBox with 1.75 stroke, `ink-muted`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
 | Keys | ↵ or ⌘↵ sends, ⇧↵ new line, ↑ in an empty composer edits your last message, ⌘U upload, ⇧⌘↵ snippet. Formatting: ⌘B, ⌘I, ⇧⌘X, ⇧⌘8, ⇧⌘7, ⇧⌘9, ⇧⌘C, ⌥⇧⌘C. |
 | Drop | Whole composer is the target: 1.5px dashed `brand/60` ring over a 92% `panel` wash, "Drop files to attach" 13 / 20 medium `ink-secondary`. |
@@ -61,7 +61,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Row | `MENU_ITEM` 32px: 18px lead (face `rounded-tile`, group glyph, channel glyph, mail or calendar glyph, amber @ tile); name 13 / 20 `ink-menu` with the typed part semibold `ink`; `MENU_HINT` (title, org, "4 people", purpose, sender · count, time); people end with the 7px presence dot. |
 | Nothing matches | One 13 / 20 `ink-faint` line "Nobody or nothing called “zq”" above the footer. |
 | # and : | Their own short menus (channels only; emoji only, 2+ letters) with the same rows and footer. |
-| Inserting | Inserts the Slack mention and a space (blue for others, gold when it includes you). Mail and calendar rows are parked: there is no RichText inline for them yet (board 70); they stay 22px pills. |
+| Inserting | Inserts the token and a space: a Slack mention for people and groups (blue for others, gold when it includes you), an `InlineRef` for channels. Mail and calendar rows are parked: there is no RichText inline for them yet (board 70). |
 
 ## Plus menu and attachments (80, 81)
 

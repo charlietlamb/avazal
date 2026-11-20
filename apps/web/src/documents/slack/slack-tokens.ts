@@ -1,5 +1,5 @@
 import { slackTokenParts } from "@avazal/slack/canvas/canvas-tokens";
-import { pillClass } from "@avazal/ui/lib/pill";
+import { INLINE_REF } from "@avazal/ui/lib/text/inline-ref";
 import { mentionClass } from "@avazal/ui/lib/text/mention";
 import { slackDate } from "@/chat/slack-date";
 
@@ -85,6 +85,11 @@ const dateText = (
     : slackDate(token.format, token.at, now, fallback);
 };
 
+const channelName = (
+  token: { readonly id: string; readonly label: string | undefined },
+  labels: SlackTokenLabels
+) => labels.channel(token.id) ?? token.label ?? token.id;
+
 export const slackTokenText = (
   token: SlackToken,
   labels: SlackTokenLabels,
@@ -94,7 +99,7 @@ export const slackTokenText = (
     case "member":
       return `@${labels.member(token.id) ?? token.label ?? token.id}`;
     case "channel":
-      return `#${labels.channel(token.id) ?? token.label ?? token.id}`;
+      return `#${channelName(token, labels)}`;
     case "group":
       return token.label ?? "@group";
     case "broadcast":
@@ -106,9 +111,30 @@ export const slackTokenText = (
   }
 };
 
-export const slackTokenClass = (token: SlackToken): string => {
-  if (token.kind === "date") {
-    return pillClass({ variant: "inline" }, "pl-1.5");
+export interface SlackTokenFace {
+  readonly className: string;
+  readonly icon: string | null;
+  readonly label: string;
+}
+
+export const slackTokenFace = (
+  token: SlackToken,
+  labels: SlackTokenLabels,
+  now: Date
+): SlackTokenFace => {
+  if (token.kind === "channel") {
+    return {
+      className: INLINE_REF,
+      icon: "#",
+      label: channelName(token, labels),
+    };
   }
-  return mentionClass(token.kind === "broadcast" ? "attention" : "mention");
+  return {
+    className:
+      token.kind === "date"
+        ? INLINE_REF
+        : mentionClass(token.kind === "broadcast" ? "attention" : "mention"),
+    icon: null,
+    label: slackTokenText(token, labels, now),
+  };
 };

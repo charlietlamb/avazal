@@ -1,5 +1,5 @@
-import { Pill } from "@avazal/ui/components/pill/pill";
-import { pillClass } from "@avazal/ui/lib/pill";
+import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
+import { INLINE_REF } from "@avazal/ui/lib/text/inline-ref";
 import { useQuery } from "@tanstack/react-query";
 import { linkLabel, needsTitle } from "@/chat/media/links/link-label";
 import { linkTitleQuery } from "@/chat/media/links/link-title-queries";
@@ -34,7 +34,11 @@ export function LinkPill({ inline }: InlineProps<"Link">) {
   if (ref !== null) {
     return (
       <ObjectPill
-        fallbackIcon={<LinkFavicon url={url} />}
+        fallbackIcon={
+          <InlineRef.Icon>
+            <LinkFavicon url={url} />
+          </InlineRef.Icon>
+        }
         objectRef={ref}
         text={text}
         url={url}
@@ -44,15 +48,17 @@ export function LinkPill({ inline }: InlineProps<"Link">) {
   const { label, detail } = linkLabel(url, text, title);
   return (
     <a
-      className={pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]")}
+      className={INLINE_REF}
       href={url}
       rel="noreferrer"
       target="_blank"
       title={url}
     >
-      <LinkFavicon url={url} />
-      <Pill.Label>{label}</Pill.Label>
-      {detail === null ? null : <Pill.Detail>{detail}</Pill.Detail>}
+      <InlineRef.Icon>
+        <LinkFavicon url={url} />
+      </InlineRef.Icon>
+      <InlineRef.Label>{label}</InlineRef.Label>
+      {detail === null ? null : <InlineRef.Detail>{detail}</InlineRef.Detail>}
     </a>
   );
 }

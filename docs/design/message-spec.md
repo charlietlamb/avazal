@@ -70,8 +70,8 @@ Owner decisions that override the boards:
 | Quote | `flex gap-3 py-0.5`, `QuoteBar`, 15 / 22 `ink-muted`. |
 | Lists | no wrapper indent; rows `flex gap-2`; marker `w-4.5 text-right` 15 / 22 `ink-faint` ("1.", "a.", "•"); each nesting level `pl-5`. |
 | Jumbo emoji | 32 / 36 (`text-jumbo`). |
-| Pill | `h-5.5 pl-1 pr-1.5 rounded-sm gap-1.25`, `bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 13px glyph `icon`, label 14 / 18 medium `ink`, detail 13 / 18 `ink-subtle` (link domain, "3 messages", "Thu 2:00 PM"). People, groups and channels are not pills: they are Slack mentions (`mentionClass`, see `composer-spec.md`). Colour pill `pl-1.25`, 10px `rounded-xs` swatch with an inset `edge` ring, Geist Mono 12 / 18 `ink`. Hover / open: `bg-alpha-8 ring-line-strong`. |
-| Mentions | Plain text in the message size, `rounded-tile`, 3px sides: `mention` on `mention-surface` for others and channels, `attention` on `attention-surface` when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
+| Reference | `InlineRef` (DESIGN.md, Inline text): 1.3em `rounded-tile` `chip` tile, 5px sides, no ring, 0.93em muted `icon` glyph 4px before a medium `ink-menu` label, detail regular `ink-subtle` (link domain, "3 messages"). Channels are references: muted `#`, lock for private, the other company's tile for shared. Colour: swatch in the icon slot, Geist Mono label. Hover / open: `bg-alpha-8`. |
+| Mentions | People, groups and broadcasts only. Plain text in the message size, `rounded-tile`, 3px sides: `mention` on `mention-surface` for others, `attention` on `attention-surface` when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
 | User group popover | 240px, `p-1`, header `h-6.5 px-2` 12 / 16 medium `ink-subtle` "@design-team · 4 members"; rows `h-7 px-2 gap-2` 16px face, 13 / 16 medium `ink-secondary`, your own row adds "you" 12 / 16 `ink-subtle`. |
 
 ## Code (51) and snippets (52)
