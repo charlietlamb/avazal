@@ -3,8 +3,6 @@ import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { FileTextIcon, LinkIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { documentsQuery } from "@/documents/api/documents-queries";
 import { fileTrail } from "@/documents/files/file-tree";
 
@@ -24,17 +22,17 @@ export function DocumentItems({
   linked,
   onDocument,
   onUrl,
+  term,
 }: {
   readonly busy: boolean;
   readonly failed: boolean;
   readonly linked: ReadonlySet<DocumentId>;
   readonly onDocument: (id: DocumentId) => void;
   readonly onUrl: (url: string) => void;
+  readonly term: string;
 }) {
-  const [search, setSearch] = useState("");
   const library = useQuery(documentsQuery());
   const nodes = library.data ?? [];
-  const term = search.trim();
   const isUrl = DOCUMENT_LINK.test(term);
   const candidates = nodes
     .filter(({ kind }) => kind === "file")
@@ -52,11 +50,6 @@ export function DocumentItems({
     .slice(0, SHOWN);
   return (
     <>
-      <PickerSearch
-        label="Search documents or paste a link"
-        onChange={setSearch}
-        value={search}
-      />
       {isUrl && (
         <DropdownMenuItem
           closeOnClick={false}
