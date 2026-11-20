@@ -9,6 +9,7 @@ import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { openThread } from "@/chat/activity/open-thread";
 import { useChatDesktopCommands } from "@/chat/commands/use-chat-desktop-commands";
 import { useRunChatCommand } from "@/chat/commands/use-run-chat-command";
 import { CONNECTABLE } from "@/chat/connect/provider-display";
@@ -165,6 +166,11 @@ export function ChatScreen({
             <ChatSidebar
               connection={connection}
               connections={data.workspaces}
+              followed={{
+                more: data.moreThreads,
+                open: openThread(view, data.threads.data),
+                page: data.threads.data,
+              }}
               linking={data.linking}
               loading={data.connection.loading}
               rail={

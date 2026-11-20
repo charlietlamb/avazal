@@ -1,29 +1,43 @@
-import type { SidebarRow, SidebarThreads } from "@avazal/schema/chat/api/read";
+import type {
+  SidebarRow,
+  SidebarThreads,
+  ThreadsPage,
+} from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { ChecksIcon } from "@phosphor-icons/react";
 import { unreadIds } from "@/chat/activity/activity-groups";
+import type { OpenThread } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
 import { useReadConversations } from "@/chat/activity/use-read-conversations";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { MarkReadButton } from "@/components/chat/activity/mark-read-button";
 import { ActivitySidebarTabs } from "@/components/chat/activity/sidebar/activity-sidebar-tabs";
+import { ActivityThreads } from "@/components/chat/activity/sidebar/activity-threads";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 
 const EMPTY: Record<ShownActivityTab, string> = {
   unread: "Nothing unread",
   mentions: "No mentions",
   dms: "No unread DMs",
-  threads: "Followed threads open on the right",
+  threads: "No followed threads",
   all: "No conversations yet",
 };
 
+export interface FollowedThreads {
+  readonly more: (() => void) | null;
+  readonly open: OpenThread | null;
+  readonly page: ThreadsPage | null;
+}
+
 export function ActivitySidebar({
+  followed,
   requested,
   rows,
   tab,
   threads,
 }: {
+  readonly followed: FollowedThreads;
   readonly requested: ConversationId | undefined;
   readonly rows: readonly SidebarRow[];
   readonly tab: ShownActivityTab;
@@ -31,6 +45,10 @@ export function ActivitySidebar({
 }) {
   const list = useActivityList({ requested, rows, tab, threads });
   const read = useReadConversations();
+  const empty =
+    tab === "threads"
+      ? followed.page?.threads.length === 0
+      : list.groups.length === 0;
   return (
     <>
       <div className="titlebar flex h-9 shrink-0 items-center gap-0.5 px-2">
@@ -46,11 +64,19 @@ export function ActivitySidebar({
         <SidebarToggle />
       </div>
       <ActivitySidebarTabs active={tab} countOf={list.countOf} />
-      {list.groups.length === 0 ? (
+      {empty ? (
         <p className="px-4 py-2.5 text-ink-faint text-xs leading-5">
           {EMPTY[tab]}
         </p>
-      ) : (
+      ) : null}
+      {!empty && tab === "threads" && followed.page !== null ? (
+        <ActivityThreads
+          more={followed.more}
+          open={followed.open}
+          page={followed.page}
+        />
+      ) : null}
+      {empty || tab === "threads" ? null : (
         <ActivityList className="px-2 pt-2.5 pb-4" list={list} tab={tab} />
       )}
     </>
