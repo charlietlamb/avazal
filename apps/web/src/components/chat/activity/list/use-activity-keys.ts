@@ -3,11 +3,10 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { isUnreadRow, neighbourOf } from "@/chat/activity/activity-groups";
-import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
+import { neighbourOf, unreadIds } from "@/chat/activity/activity-groups";
+import { useReadConversations } from "@/chat/activity/use-read-conversations";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { chatKeyBlocked } from "@/components/chat/shell/chat-key-blocked";
 
 export interface ActivityActions {
@@ -27,13 +26,7 @@ export function useActivityKeys({
   readonly tab: ShownActivityTab;
 }): ActivityActions {
   const navigate = useNavigate();
-  const { workspaceId } = useChatDirectory();
-  const markConversationRead = useMarkConversationRead();
-  const read = (conversationId: ConversationId) => {
-    if (workspaceId !== null) {
-      markConversationRead({ conversationId, workspaceId });
-    }
-  };
+  const read = useReadConversations();
   // Pin the auto-picked row in the URL so reading it (which unlists it) keeps the pane on it.
   useEffect(() => {
     if (!pinned && open !== null) {
@@ -67,14 +60,12 @@ export function useActivityKeys({
     if (open === null) {
       return false;
     }
-    read(open);
+    read([open]);
     step(1);
     return true;
   };
   const markAllRead = () => {
-    for (const row of rows.filter(isUnreadRow)) {
-      read(row.conversation.id);
-    }
+    read(unreadIds(rows));
     return true;
   };
   useKeymap(
