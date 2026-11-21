@@ -17,11 +17,6 @@ import {
   PullChoices,
   SelectedPull,
 } from "@/components/tasks/pane/task-development-rows";
-import {
-  type DevelopmentSuggestion,
-  SuggestionRow,
-  useDevelopmentSuggestion,
-} from "@/components/tasks/pane/task-development-suggestion";
 import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -111,12 +106,10 @@ function DevelopmentActions({
   busy,
   link,
   onChange,
-  suggestion,
 }: {
   readonly busy: boolean;
   readonly link: WorkDevelopmentDetail | null | undefined;
   readonly onChange: (change: Change) => void;
-  readonly suggestion: DevelopmentSuggestion;
 }) {
   if (link) {
     return (
@@ -134,22 +127,12 @@ function DevelopmentActions({
     );
   }
   return (
-    <>
-      {link === null && (
-        <PaneAction
-          disabled={busy || suggestion.busy}
-          onClick={() => suggestion.suggest.mutate()}
-        >
-          {suggestion.suggest.isPending ? "Looking…" : "Suggest"}
-        </PaneAction>
-      )}
-      <GithubPicker onPick={({ url }) => onChange({ kind: "link", url })}>
-        <PaneAction disabled={busy}>
-          <PlusIcon />
-          Link branch or PR
-        </PaneAction>
-      </GithubPicker>
-    </>
+    <GithubPicker onPick={({ url }) => onChange({ kind: "link", url })}>
+      <PaneAction disabled={busy}>
+        <PlusIcon />
+        Link branch or PR
+      </PaneAction>
+    </GithubPicker>
   );
 }
 
@@ -211,11 +194,6 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
     onSuccess: publish,
     onError: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
-  const suggestion = useDevelopmentSuggestion({
-    conversationId: ref.conversationId,
-    id: work.id,
-    onConfirm: publish,
-  });
   const choices =
     development && canChoosePull(development) ? openPulls(development) : [];
   return (
@@ -225,7 +203,6 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
           busy={read.isPending || mutation.isPending}
           link={link}
           onChange={(change) => mutation.mutate(change)}
-          suggestion={suggestion}
         />
       }
       label="GitHub"
@@ -255,9 +232,6 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
             : "Couldn’t load the development link. Try again."}
         </p>
       ) : null}
-      {link === null && (
-        <SuggestionRow disabled={mutation.isPending} suggestion={suggestion} />
-      )}
       <TaskMergeRule
         detailFor={(enabled) => mergeDetail(enabled, link)}
         work={
