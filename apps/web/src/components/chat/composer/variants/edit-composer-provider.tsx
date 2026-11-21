@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
-import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 import { useComposerEngine } from "@/chat/composer/editor/use-composer-engine";
 import type { ComposerSeed } from "@/chat/composer/sending/chat-write";
 import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
@@ -17,31 +17,50 @@ export function EditComposerProvider({
   children,
   conversation,
   initial,
+  label,
   messageId,
-  onDone,
+  onBlur,
+  onCancel,
+  onChange,
   onSave,
+  placeholder = "",
 }: {
   readonly children: ReactNode;
   readonly conversation: Conversation;
   readonly initial: RichText;
-  readonly messageId: ExternalId;
-  readonly onDone: () => void;
-  readonly onSave: (content: RichText) => Promise<unknown>;
+  readonly label: string;
+  readonly messageId?: ExternalId;
+  readonly onBlur?: () => void;
+  readonly onCancel: () => void;
+  readonly onChange?: (content: RichText) => void;
+  readonly onSave: (content: RichText) => void;
+  readonly placeholder?: string;
 }) {
+  const dialog = useRef(false);
   const composer = useComposerEngine({
     attach: false,
     conversation,
-    label: "Edit message",
-    mode: { kind: "edit", messageId, initial },
-    onCancel: onDone,
+    initial,
+    label,
+    mode:
+      messageId === undefined
+        ? { kind: "note" }
+        : { kind: "edit", messageId, initial },
+    onBlur: () => {
+      if (!dialog.current) {
+        onBlur?.();
+      }
+    },
+    onCancel,
+    onChange,
     onSubmit: (submission) => {
-      onSave(submission.content).catch(() => undefined);
-      onDone();
+      onSave(submission.content);
       return "sent";
     },
-    placeholder: "Message",
+    placeholder,
     seed: FOCUSED,
   });
+  dialog.current = composer.state.dialog !== "none";
   return (
     <ComposerProvider
       actions={composer.actions}
