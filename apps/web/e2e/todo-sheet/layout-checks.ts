@@ -8,12 +8,12 @@ export interface Mismatch {
   readonly property: string;
 }
 
-/* Geometry from docs/design/todo-sheet-v2/source/r6.ts.txt, in frame coordinates under the 34px tab strip. */
+/* Geometry from docs/design/todo-sheet-v2/source/r6.ts.txt with the grid table rows from todo-sheet-v2-spec.md, in frame coordinates under the 34px tab strip. */
 const PAGE_X = 24;
 const TOOLBAR = { y: 6, height: 44 };
 const TABLE_Y = 50;
-const HEADER_HEIGHT = 34;
-const ROW_HEIGHT = 32;
+const HEADER_HEIGHT = 32;
+const ROW_HEIGHT = 36;
 const VIEW_TAB_HEIGHT = 26;
 const CARD_RADIUS = "10px";
 const TOLERANCE = 1;

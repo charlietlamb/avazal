@@ -5,7 +5,7 @@ export function NewTaskRow() {
   const { setAdding } = useTasks();
   return (
     <button
-      className="flex h-8 w-full items-center gap-2.5 pl-3.5 text-ink-subtle outline-none hover:text-ink-muted focus-visible:text-ink-muted"
+      className="flex h-9 w-full items-center gap-2.5 pl-3.5 text-ink-subtle outline-none hover:text-ink-muted focus-visible:text-ink-muted"
       data-design="todo-new-row"
       onClick={() => setAdding(true)}
       type="button"
