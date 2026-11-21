@@ -29,7 +29,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Session as AuthSession } from "@avazal/schema/principal";
 import { and, eq, inArray } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option } from "effect";
-import type { SearchPlan } from "../../domain/search/search-plan";
+import { onlyMessages, type SearchPlan } from "../../domain/search/search-plan";
 import { type ConversationRow, conversationFromRow } from "../db/rows";
 import {
   type ConversationViewer,
@@ -436,13 +436,14 @@ export const ChatDirectoryLive = Layer.effect(
       Effect.flatMap(namesFor(viewer, plan), (names) =>
         Effect.gen(function* () {
           const query = messageSearch(plan);
+          const others = onlyMessages(plan) ? "" : plan.text;
           const [found, counts, files, people, channels] = yield* Effect.all(
             [
               searchMessageRows(db, sealed, viewer, query),
               messageCounts(db, sealed, viewer, query),
-              searchFiles(db, sealed, viewer, plan.text),
-              searchPeople(db, sealed, viewer, names, plan.text),
-              searchChannels(db, sealed, viewer, plan.text),
+              searchFiles(db, sealed, viewer, others),
+              searchPeople(db, sealed, viewer, names, others),
+              searchChannels(db, sealed, viewer, others),
             ],
             { concurrency: "unbounded" }
           );

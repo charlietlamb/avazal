@@ -15,7 +15,6 @@ const ownsEscape = (event: KeyboardEvent) =>
 export function SearchHeader({
   aside,
   cursor,
-  note,
   onClose,
   onQuery,
   onSubmit,
@@ -23,7 +22,6 @@ export function SearchHeader({
 }: {
   readonly aside: ReactNode;
   readonly cursor: ResultCursor;
-  readonly note: string;
   readonly onClose: () => void;
   readonly onQuery: (query: string) => void;
   readonly onSubmit: (query: string) => string;
@@ -43,7 +41,7 @@ export function SearchHeader({
   );
 
   return (
-    <HeaderBar className="gap-2 border-b-0" size="pane">
+    <HeaderBar className="gap-2" size="pane">
       <MagnifyingGlassIcon
         aria-hidden="true"
         className="size-4.5 shrink-0 text-icon"
@@ -62,17 +60,10 @@ export function SearchHeader({
             search.submit();
           }
         }}
-        placeholder="Search messages, files, people and channels"
+        placeholder="Search"
         type="text"
         value={search.draft}
       />
-      <span
-        className="min-w-20 shrink-0 text-right text-ink-subtle text-xs tabular-nums"
-        key={note}
-      >
-        {note}
-      </span>
-      <span aria-hidden="true" className="h-3 w-px shrink-0 bg-hairline" />
       {aside}
     </HeaderBar>
   );

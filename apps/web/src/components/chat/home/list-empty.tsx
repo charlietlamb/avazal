@@ -2,10 +2,12 @@ import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import type { ReactNode } from "react";
 
 export function ListEmpty({
+  action,
   description,
   icon,
   title,
 }: {
+  readonly action?: ReactNode;
   readonly description: ReactNode;
   readonly icon?: ReactNode;
   readonly title: ReactNode;
@@ -17,6 +19,9 @@ export function ListEmpty({
         <EmptyState.Title>{title}</EmptyState.Title>
         <EmptyState.Description>{description}</EmptyState.Description>
       </EmptyState.Content>
+      {action === undefined ? null : (
+        <EmptyState.Actions>{action}</EmptyState.Actions>
+      )}
     </EmptyState>
   );
 }
