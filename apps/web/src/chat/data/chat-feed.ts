@@ -66,11 +66,16 @@ const keysFor = (
     ],
     "conversation.changed": ({ conversationId }) => [
       ...messages(conversationId),
+      chatKeys.conversation(workspaceId, conversationId),
       sidebar,
       canvases,
     ],
     "conversation.removed": () => [sidebar, canvases],
-    "membership.changed": () => [sidebar, canvases],
+    "membership.changed": ({ conversationId }) => [
+      chatKeys.conversationMembers(workspaceId, conversationId),
+      sidebar,
+      canvases,
+    ],
     "read.changed": ({ conversationId }) => [
       chatKeys.threads(workspaceId),
       sidebar,

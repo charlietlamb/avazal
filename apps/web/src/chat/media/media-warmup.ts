@@ -27,37 +27,43 @@ export const mediaWorthWarming = (
     .slice(-limit)
     .toReversed();
 
-export const warmImage = (source: string) => {
-  if (typeof Image === "undefined" || warmed.has(source)) {
-    return;
-  }
-  warmed.add(source);
-  const image = new Image();
-  image.fetchPriority = "low";
-  image.decoding = "async";
-  const settle = () => inFlight.delete(image);
-  image.onload = settle;
-  image.onerror = () => {
-    settle();
-    warmed.delete(source);
-  };
-  inFlight.add(image);
-  image.src = source;
-};
+export const warmImage = (source: string) =>
+  new Promise<void>((resolve) => {
+    if (typeof Image === "undefined" || warmed.has(source)) {
+      resolve();
+      return;
+    }
+    warmed.add(source);
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.decoding = "async";
+    const settle = () => {
+      inFlight.delete(image);
+      resolve();
+    };
+    image.onload = settle;
+    image.onerror = () => {
+      warmed.delete(source);
+      settle();
+    };
+    inFlight.add(image);
+    image.src = source;
+  });
 
 /* Loads the images and video posters a conversation opens on into the browser cache, newest first, so they paint with the messages. */
 export const warmMedia = (
   workspaceId: ChatWorkspaceId,
   page: MediaPage,
   limit = MEDIA_WARM_LIMIT
-) => {
-  for (const file of mediaWorthWarming(page, limit)) {
-    warmImage(
-      fileUrl(
-        workspaceId,
-        file.id,
-        isVideoFile(file) ? "thumb" : inlineImageVariant(file)
+) =>
+  Promise.all(
+    mediaWorthWarming(page, limit).map((file) =>
+      warmImage(
+        fileUrl(
+          workspaceId,
+          file.id,
+          isVideoFile(file) ? "thumb" : inlineImageVariant(file)
+        )
       )
-    );
-  }
-};
+    )
+  );

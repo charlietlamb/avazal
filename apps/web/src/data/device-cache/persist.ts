@@ -6,13 +6,20 @@ import {
 } from "@tanstack/react-query";
 import { decodeData, encodeData } from "@/data/device-cache/codec";
 import { deviceKey } from "@/data/device-cache/device-key";
+import {
+  resumeRestored,
+  type SavedResume,
+  savedResumes,
+} from "@/data/device-cache/resume-points";
 import { openText, type Sealed, sealText } from "@/data/device-cache/seal";
 import { readEntry, writeEntries } from "@/data/device-cache/store";
 import { isLongLived } from "@/data/policy";
 import { whenIdle } from "@/lib/when-idle";
 
 const SAVE_EVERY_MS = 2000;
-const MAX_AGE_MS = 7 * 24 * 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+const MAX_AGE_MS = 7 * DAY_MS;
+const RESUME_WITHIN_MS = 3 * DAY_MS;
 const VERSION = String(import.meta.env.VITE_CACHE_VERSION ?? "dev");
 
 type Dehydrated = DehydratedState["queries"][number];
@@ -21,6 +28,7 @@ export type Written = Map<string, number>;
 
 interface Manifest {
   readonly hashes?: readonly string[];
+  readonly resumes?: readonly SavedResume[];
   readonly savedAt: number;
   readonly version?: string;
 }
@@ -65,6 +73,7 @@ const save = async (
     return;
   }
   const queries = persistable(queryClient);
+  const resumes = savedResumes(queries);
   const unchanged = isUnchanged(written);
   const sealed = await sealChanged(
     key,
@@ -83,6 +92,7 @@ const save = async (
     version: VERSION,
     savedAt: Date.now(),
     hashes: [...next.keys()],
+    resumes,
   };
   await writeEntries(
     [
@@ -101,7 +111,8 @@ const save = async (
 
 export const hydrateQueries = (
   queryClient: QueryClient,
-  queries: readonly Dehydrated[]
+  queries: readonly Dehydrated[],
+  fresh: ReadonlySet<string> = new Set()
 ) => {
   hydrate(queryClient, { queries: [...queries], mutations: [] });
   const restored = new Set(queries.map((query) => query.queryHash));
@@ -119,7 +130,8 @@ export const hydrateQueries = (
     }
   }
   return queryClient.invalidateQueries({
-    predicate: (query) => restored.has(query.queryHash),
+    predicate: (query) =>
+      restored.has(query.queryHash) && !fresh.has(query.queryHash),
     refetchType: "none",
   });
 };
@@ -159,7 +171,13 @@ export const restoreDeviceCache = async (
       )
     )
   ).flat();
-  await hydrateQueries(queryClient, queries);
+  await hydrateQueries(
+    queryClient,
+    queries,
+    Date.now() - manifest.savedAt < RESUME_WITHIN_MS
+      ? resumeRestored(queryClient, manifest.resumes ?? [])
+      : undefined
+  );
   for (const query of queries) {
     written.set(query.queryHash, query.state.dataUpdatedAt);
   }
