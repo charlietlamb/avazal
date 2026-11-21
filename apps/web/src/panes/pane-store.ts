@@ -326,10 +326,28 @@ watchTabMoves((from, to) => {
   });
 });
 
+const isChat = (url: URL) =>
+  url.pathname.endsWith("/chat") || url.pathname.startsWith("/chat/");
+
 /* A chat thread; mail links carry `thread` too, but those are emails. */
-const isThread = (url: URL) =>
-  (url.pathname.endsWith("/chat") || url.pathname.startsWith("/chat/")) &&
-  url.searchParams.has("thread");
+const isThread = (url: URL) => isChat(url) && url.searchParams.has("thread");
+
+const isTaskItem = (url: URL) => isChat(url) && url.searchParams.has("item");
+
+const itemOf = (href: string) => {
+  const url = new URL(href, "http://pane");
+  return isTaskItem(url) ? url.searchParams.get("item") : null;
+};
+
+/* The list item a split pane of this tab shows, as its `item` param. */
+export const useItemPane = () =>
+  useStore(
+    stateStore,
+    (state) =>
+      panesOf(layoutOf(state))
+        .map((pane) => itemOf(pane.href))
+        .find((item) => item !== null) ?? null
+  );
 
 const threadOf = (href: string) => {
   const url = new URL(href, "http://pane");
@@ -349,7 +367,7 @@ const isAgentRun = (url: URL) =>
 
 export const isDockedPane = (href: string) => {
   const url = new URL(href, "http://pane");
-  return isThread(url) || isAgentRun(url);
+  return isThread(url) || isTaskItem(url) || isAgentRun(url);
 };
 
 export const hasPaneGrid = () =>
@@ -401,3 +419,6 @@ export const openThreadPane = (
 
 export const openRunPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isAgentRun);
+
+export const openItemPane = (href: string, origin: Element | null) =>
+  openPaneOfKind(href, origin, isTaskItem);
