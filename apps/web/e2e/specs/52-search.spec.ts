@@ -84,3 +84,41 @@ test("a result opens at the message, and the search is remembered", async ({
   await recent.getByRole("button", { name: "Forget Harbor renewed" }).click();
   await expect(recent).toBeHidden();
 });
+
+test("arrow keys move through results and Enter opens one", async ({
+  page,
+}) => {
+  const input = await openSearch(page);
+  await input.fill("Harbor renewed");
+  await input.press("Enter");
+  const result = page.getByRole("link", { name: "Sarah Kim: Harbor renewed" });
+  await expect(result).toHaveCount(1);
+  await input.press("ArrowDown");
+  await expect(page.locator("[data-list-row][data-cursor]")).toHaveCount(1);
+  await expect(input).toBeFocused();
+  await shoot(page, "cursor");
+  await input.press("Enter");
+  await expect(page).toHaveURL(ANCHORED_URL);
+});
+
+test("Show more asks for the next page of results", async ({ page }) => {
+  const limits: string[] = [];
+  await page.route("**/v1/chat/search?*", async (route) => {
+    const limit = new URL(route.request().url()).searchParams.get("limit");
+    limits.push(limit ?? "");
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, more: limit === "20" } });
+  });
+  const input = await openSearch(page);
+  await input.fill("in:#design");
+  await input.press("Enter");
+  await expect(input).toHaveValue("");
+  const more = page.getByRole("button", { name: "Show more" });
+  await expect(more).toBeVisible();
+  await shoot(page, "more");
+  await more.click();
+  await expect(more).toBeHidden();
+  expect(limits).toContain("40");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

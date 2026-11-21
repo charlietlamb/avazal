@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SearchParams } from "@avazal/schema/chat/api/search";
+import { SEARCH_PAGE, type SearchParams } from "@avazal/schema/chat/api/search";
 import {
   ChatWorkspaceId,
   ConversationId,
@@ -13,6 +13,7 @@ const params = (overrides: Partial<SearchParams> = {}): SearchParams => ({
   type: "messages",
   threads: false,
   sort: "relevant",
+  limit: SEARCH_PAGE,
   ...overrides,
 });
 

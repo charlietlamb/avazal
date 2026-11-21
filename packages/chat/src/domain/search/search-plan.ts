@@ -5,7 +5,6 @@ import type {
 } from "@avazal/schema/chat/api/search";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 
-export const SEARCH_PAGE = 20;
 const WHITESPACE = /\s+/g;
 
 export type SearchScope = "all" | "direct";
@@ -35,7 +34,7 @@ export const searchPlan = (params: SearchParams): SearchPlan => ({
   has: params.has ?? null,
   threadsOnly: params.threads,
   sort: params.sort,
-  limit: SEARCH_PAGE,
+  limit: params.limit,
 });
 
 export const isEmptyPlan = (plan: SearchPlan) =>

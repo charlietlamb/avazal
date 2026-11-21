@@ -124,6 +124,7 @@ export const searcher = (session: Session, workspaceId: ChatWorkspaceId) =>
           type: "messages",
           threads: false,
           sort: "newest",
+          limit: 20,
           ...(has === undefined ? {} : { has }),
         })
       );

@@ -1,8 +1,5 @@
 import type { ChatChange, IncomingMessage } from "@avazal/chat/domain/changes";
-import {
-  SEARCH_PAGE,
-  type SearchPlan,
-} from "@avazal/chat/domain/search/search-plan";
+import type { SearchPlan } from "@avazal/chat/domain/search/search-plan";
 import {
   ChatAccounts,
   ChatAccountsLive,
@@ -22,6 +19,7 @@ import {
   chatConversation,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { SEARCH_PAGE } from "@avazal/schema/chat/api/search";
 import {
   type ConversationId,
   ExternalId,

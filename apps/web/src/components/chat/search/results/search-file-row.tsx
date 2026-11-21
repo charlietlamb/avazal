@@ -31,7 +31,7 @@ export function SearchFileRow({
       : lookups.conversations.get(hit.conversationId);
   const name = fileTitle(file);
   return (
-    <List.Row>
+    <List.Row value={hit.file.id}>
       <List.RowLink
         aria-label={`Open ${name}`}
         href={

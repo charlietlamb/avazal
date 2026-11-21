@@ -227,6 +227,7 @@ const searching = (
             type: "messages",
             threads: false,
             sort: "newest",
+            limit: 20,
             from:
               query.filters.from === undefined
                 ? undefined

@@ -1,5 +1,7 @@
+import { MAX_SEARCH_LIMIT, SEARCH_PAGE } from "@avazal/schema/chat/api/search";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { chatSearchQuery } from "@/chat/directory/directory-queries";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
@@ -16,8 +18,13 @@ export function useSearchScreen(view: SearchView) {
   const navigate = useNavigate();
   const router = useRouter();
   const { filters, query, type } = view;
-  const input = searchInput({ filters, now, query, type, workspaceId });
+  const base = searchInput({ filters, now, query, type, workspaceId });
+  const key = JSON.stringify(base);
+  const [grown, setGrown] = useState({ key, limit: SEARCH_PAGE });
+  const limit = grown.key === key ? grown.limit : SEARCH_PAGE;
+  const input = base === null ? null : { ...base, limit };
   const result = useQuery(chatSearchQuery(backend, input));
+  const growing = result.isPlaceholderData && limit > SEARCH_PAGE;
 
   const show = (next: Partial<Omit<SearchView, "kind">>) =>
     navigate({
@@ -34,7 +41,8 @@ export function useSearchScreen(view: SearchView) {
       now,
     });
     recordRecentSearch(raw);
-    return show(lifted);
+    show(lifted);
+    return lifted.query;
   };
 
   const close = () => {
@@ -52,8 +60,14 @@ export function useSearchScreen(view: SearchView) {
     close,
     failed: result.isError && result.data === undefined,
     loading: input !== null && result.data === undefined && !result.isError,
+    growing,
+    more: () =>
+      setGrown({
+        key,
+        limit: Math.min(limit + SEARCH_PAGE, MAX_SEARCH_LIMIT),
+      }),
     page: result.data ?? placeholderSearch(now),
-    pending: result.isFetching,
+    pending: result.isFetching && !growing,
     remember: () => recordRecentSearch(query),
     retry: () => result.refetch().catch(() => undefined),
     searched: input !== null,

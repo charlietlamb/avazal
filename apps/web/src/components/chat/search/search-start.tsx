@@ -39,7 +39,7 @@ export function SearchStart({
         <List aria-label="Recent searches">
           <List.Group label="Recent searches">
             {recent.map((query) => (
-              <List.Row key={query}>
+              <List.Row key={query} value={query}>
                 <List.RowLink
                   aria-label={`Search for ${query}`}
                   render={

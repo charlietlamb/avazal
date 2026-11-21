@@ -16,7 +16,11 @@ import {
   ConversationDetail,
   MemberProfile,
 } from "@avazal/schema/chat/api/read";
-import { SearchPage, SearchParams } from "@avazal/schema/chat/api/search";
+import {
+  SEARCH_PAGE,
+  SearchPage,
+  SearchParams,
+} from "@avazal/schema/chat/api/search";
 import { Conversation, Member, MemberStatus } from "@avazal/schema/chat/chat";
 import type {
   ChatWorkspaceId,
@@ -187,6 +191,7 @@ const searchParams = (input: SearchInput) => {
     type: "all",
     threads: false,
     sort: "relevant",
+    limit: SEARCH_PAGE,
     ...input,
   });
   return new URLSearchParams(
