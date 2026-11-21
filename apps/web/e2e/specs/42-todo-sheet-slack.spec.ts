@@ -863,6 +863,49 @@ test("New item creates the title, due date and message in one Slack write", asyn
   await expect(title).toHaveValue("");
 });
 
+test("the pane edits Context in the message edit card", async ({ page }) => {
+  const itemId = launch.itemIds[0] ?? "";
+  await openList(page, launch.id);
+  await row(page, "Plan the launch")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const field = pane
+    .locator('[data-design="todo-pane-field"]')
+    .filter({ hasText: "Context" });
+  const editor = field.getByRole("textbox", { name: "Context" });
+  await field.getByRole("button").click();
+  await expect(editor).toBeFocused();
+  await editor.pressSequentially("Dropped draft");
+  await editor.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(field).not.toContainText("Dropped draft");
+  await field.getByRole("button").click();
+  await editor.pressSequentially("Check the rollout plan");
+  await expect(field.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(field.getByText("Esc to cancel · ↵ to save")).toBeVisible();
+  await pane.screenshot({
+    path: test.info().outputPath("pane-context-editing.png"),
+  });
+  await field.getByRole("button", { name: "Save" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(field).toContainText("Check the rollout plan");
+  await expect(async () => {
+    expect(JSON.stringify((await cellsOf(itemId, launch.id))?.Col5)).toContain(
+      "Check the rollout plan"
+    );
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await pane.screenshot({
+    path: test.info().outputPath("pane-context-saved.png"),
+  });
+  await field.getByRole("button").click();
+  await editor.press("ControlOrMeta+a");
+  await editor.press("Backspace");
+  await editor.press("Enter");
+  await expect(editor).toHaveCount(0);
+  await expect(field).toContainText("Add");
+});
+
 test("Create item on a message prefills its text and link", async ({
   page,
 }) => {
