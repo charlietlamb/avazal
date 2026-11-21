@@ -36,45 +36,43 @@ export const ActivityListRow = memo(function ActivityListRow({
     ? rowExternalOrgs(row, members, orgsById(orgs))
     : [];
   return (
-    <SidebarItem>
-      <SidebarItem.Button
-        active={active}
-        className={cn(
-          "h-7",
-          (unread || replies) && "font-semibold text-ink",
-          row.muted && "opacity-60"
-        )}
-        render={
-          <ChatLink
-            to={
-              /* A pane has no room for the preview, so a row opens the conversation there. */
-              inPane
-                ? {
-                    kind: "conversation",
-                    conversationId: conversation.id,
-                    threadId: null,
-                  }
-                : { kind: "activity", tab, conversationId: conversation.id }
-            }
-          />
-        }
-      >
-        <SidebarRowLeading
-          avatars={dmAvatars}
-          conversation={conversation}
-          org={companies[0] ?? null}
-          speaker={conversationSpeaker(conversation, members, me)}
+    <SidebarItem.Button
+      active={active}
+      className={cn(
+        "h-7",
+        (unread || replies) && "font-semibold text-ink",
+        row.muted && "opacity-60"
+      )}
+      render={
+        <ChatLink
+          to={
+            /* A pane has no room for the preview, so a row opens the conversation there. */
+            inPane
+              ? {
+                  kind: "conversation",
+                  conversationId: conversation.id,
+                  threadId: null,
+                }
+              : { kind: "activity", tab, conversationId: conversation.id }
+          }
         />
-        <span className="flex-1 truncate">
-          {conversationTitle(conversation, members)}
-        </span>
-        <SidebarItem.Slot variant="count">
-          {unread ? row.mentions || row.unread : null}
-          {!unread && replies ? (
-            <ChatsIcon aria-label="New thread replies" className="size-3.5" />
-          ) : null}
-        </SidebarItem.Slot>
-      </SidebarItem.Button>
-    </SidebarItem>
+      }
+    >
+      <SidebarRowLeading
+        avatars={dmAvatars}
+        conversation={conversation}
+        org={companies[0] ?? null}
+        speaker={conversationSpeaker(conversation, members, me)}
+      />
+      <span className="flex-1 truncate">
+        {conversationTitle(conversation, members)}
+      </span>
+      <SidebarItem.Slot variant="count">
+        {unread ? row.mentions || row.unread : null}
+        {!unread && replies ? (
+          <ChatsIcon aria-label="New thread replies" className="size-3.5" />
+        ) : null}
+      </SidebarItem.Slot>
+    </SidebarItem.Button>
   );
 });
