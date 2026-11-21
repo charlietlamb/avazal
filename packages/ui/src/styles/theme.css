@@ -217,6 +217,7 @@
   --radius-control: 8px;
   --spacing-hairline: 0.5px;
   --container-toast: min(640px, 100% - 32px);
+  --container-reading: 760px;
   --font-weight-book: 450;
   --font-weight-strong: 560;
   --tracking-control: -0.006em;
