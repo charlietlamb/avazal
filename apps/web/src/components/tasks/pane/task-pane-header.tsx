@@ -50,7 +50,7 @@ export function TaskPaneHeader({
         <InConversation conversation={conversation} />
       </span>
       {position.label === "" ? null : (
-        <span className="shrink-0 pr-1 pl-2 text-ink-subtle text-xs leading-4">
+        <span className="@max-[22rem]/pane:hidden shrink-0 pr-1 pl-2 text-ink-subtle text-xs leading-4">
           {position.label}
         </span>
       )}
