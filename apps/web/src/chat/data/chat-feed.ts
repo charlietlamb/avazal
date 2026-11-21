@@ -72,6 +72,7 @@ const keysFor = (
     "conversation.removed": () => [sidebar, canvases],
     "membership.changed": () => [sidebar, canvases],
     "read.changed": ({ conversationId }) => [
+      chatKeys.threads(workspaceId),
       sidebar,
       ...messages(conversationId),
     ],

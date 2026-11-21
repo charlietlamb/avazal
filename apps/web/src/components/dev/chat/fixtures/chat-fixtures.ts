@@ -16,6 +16,10 @@ import type { ChatView } from "@/chat/view/chat-view";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
 import { audioConversation } from "@/components/dev/chat/fixtures/chat-audio-fixtures";
 import {
+  busyConversations,
+  busyThreadSeeds,
+} from "@/components/dev/chat/fixtures/chat-busy-fixture";
+import {
   boardEntry,
   conversationIdOf,
   fixtureConnection,
@@ -46,6 +50,7 @@ import { FIXTURE_NOW } from "@/components/dev/mail/fixtures/mail-fixture-builder
 
 export const CHAT_FIXTURE_STATES = [
   "design",
+  "busy",
   "sections",
   "paper",
   "channel-empty",
@@ -66,6 +71,7 @@ export const CHAT_FIXTURE_STATES = [
 export type ChatFixtureState = (typeof CHAT_FIXTURE_STATES)[number];
 export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
   "design",
+  "busy",
   "paper",
   "channel-empty",
   "types",
@@ -74,10 +80,13 @@ export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
 
 export const CHAT_FIXTURE_NOW = FIXTURE_NOW;
 
+const BUSY = busyConversations(designBoard);
+
 const withTypes = (logo: LogoUrl): ChatBoard => ({
   ...designBoard,
   conversations: [
     ...designBoard.conversations,
+    ...BUSY,
     messageTypesConversation(CHAT_FIXTURE_NOW, logo),
     videoConversation(CHAT_FIXTURE_NOW),
     audioConversation(CHAT_FIXTURE_NOW),
@@ -181,6 +190,7 @@ const messagePage = (
 const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
   {
     design: "live",
+    busy: "live",
     sections: "live",
     paper: "live",
     "channel-empty": "live",
@@ -258,6 +268,8 @@ export const chatFixtureData = (
   const rows = (
     state === "types" || state === "image-error" ? board : designBoard
   ).conversations
+    .concat(state === "busy" ? BUSY : [])
+  ).conversations
     .map((entry) => fixtureRow(entry, board.me, board.members))
     .map((row) =>
       state === "syncing" && UNSYNCED.has(row.conversation.externalId)
@@ -269,7 +281,9 @@ export const chatFixtureData = (
     );
   const threads = loading
     ? null
-    : designThreadsPage(designBoard, CHAT_FIXTURE_NOW);
+    : state === "busy"
+      ? designThreadsPage(board, CHAT_FIXTURE_NOW, busyThreadSeeds(BUSY))
+      : designThreadsPage(designBoard, CHAT_FIXTURE_NOW);
   const sidebarThreads = designSidebarThreads(threads);
   const conversationId = viewConversationId(view, {
     rows,
