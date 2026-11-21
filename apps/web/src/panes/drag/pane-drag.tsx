@@ -9,7 +9,7 @@ import {
 } from "@/panes/drag/drag-source";
 import { measureGrid } from "@/panes/drag/grid-geometry";
 import { landingZone } from "@/panes/drag/landing-zone";
-import { tabZoneAt } from "@/panes/drag/tab-target";
+import { overTabStrip } from "@/panes/drag/tab-target";
 import { movePaneToTab, openInNewTab } from "@/panes/open-in-new-tab";
 import {
   type Box,
@@ -44,6 +44,12 @@ const DRAG_DISTANCE = 5;
 
 const dragStore = createStore<PaneDragState | null>(null);
 
+/* The label of whatever is held over the tab strip, about to become a tab. */
+export const useIncomingTab = () =>
+  useStore(dragStore, (drag) =>
+    drag?.hit?.drop.kind === "tab" ? drag.source.label : null
+  );
+
 /* The main view and a tab already in the strip have no tab of their own to become. */
 const becomesTab = (source: DragSource) =>
   source.kind === "open" ? source.tab === undefined : source.pane !== MAIN_PANE;
@@ -61,15 +67,8 @@ const landed = (
 };
 
 const track = (source: DragSource, x: number, y: number): PaneDragState => {
-  const tab = becomesTab(source) ? tabZoneAt(x, y) : null;
-  if (tab !== null) {
-    return {
-      source,
-      x,
-      y,
-      hit: { drop: { kind: "tab" }, zone: tab },
-      room: "open",
-    };
+  if (becomesTab(source) && overTabStrip(x, y)) {
+    return { source, x, y, hit: { drop: { kind: "tab" } }, room: "open" };
   }
   const geometry = measureGrid();
   const layout = paneLayout();
