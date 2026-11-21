@@ -1,14 +1,11 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import type { LinkTarget } from "@/chat/connect/provider-links";
 import { useConversationBarTabs } from "@/components/chat/conversation-bar/conversation-bar-tabs";
-import { ChatSourceMark } from "@/components/chat/sources/chat-source-mark";
+import {
+  ConversationSourceContext,
+  type HeaderSource,
+} from "@/components/chat/conversation-bar/conversation-source";
 import { usePaneBar } from "@/panes/frame/pane-header";
-
-export interface HeaderSource {
-  readonly name: string | null;
-  readonly to: LinkTarget;
-}
 
 export function ConversationBarRoot({
   children,
@@ -23,12 +20,9 @@ export function ConversationBarRoot({
   if (bar.id === null) {
     return (
       <header className="@container/conversation-bar flex h-11 shrink-0 items-center gap-2 pr-3 pl-4">
-        <ChatSourceMark
-          className="mr-0.5 size-6 rounded-sm [&_svg]:size-3"
-          name={source.name}
-          to={source.to}
-        />
-        {children}
+        <ConversationSourceContext value={source}>
+          {children}
+        </ConversationSourceContext>
       </header>
     );
   }

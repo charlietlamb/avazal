@@ -33,6 +33,7 @@ export function DmHeader({ conversation }: ConversationHeaderProps) {
       {speaker.isApp ? null : (
         <ConversationBar.Bell conversationId={conversation.id} />
       )}
+      <ConversationBar.Source />
       <ConversationBar.More />
     </ConversationBar>
   );
