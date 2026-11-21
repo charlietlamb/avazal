@@ -1,5 +1,6 @@
 import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
+import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
@@ -71,7 +72,10 @@ export function NewTabSearch() {
   }, [open]);
   return (
     <Command
-      className="relative h-auto overflow-visible rounded-none bg-transparent p-0"
+      className={cn(
+        "relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
+        open && "-translate-y-[min(13.5rem,25vh)]"
+      )}
       data-design="new-tab-search"
       loop
       onKeyDown={(event) => {
@@ -110,7 +114,7 @@ export function NewTabSearch() {
       />
       {open ? (
         <div
-          className="absolute inset-x-0 top-full z-20 mt-1.5 flex flex-col overflow-clip rounded-xl bg-menu shadow-palette"
+          className="absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-xl bg-menu starting:opacity-0 shadow-palette transition-[scale,opacity] duration-200 ease-out motion-reduce:starting:scale-100"
           data-design="new-tab-search-results"
         >
           <CommandMenuTabs app={app} onAppChange={menu.switchApp} />
