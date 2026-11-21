@@ -244,13 +244,13 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   const linked = documents.getByRole("link", { name });
   await expect(linked).toBeVisible();
   await linked.click();
-  await expect(page).toHaveURL(new RegExp(`document=${document.id}`));
+  const split = page.getByRole("region", { name: "Split pane" });
   await expect(
-    page
+    split
       .getByRole("region", { name: "Related todos" })
       .getByRole("link", { name: "Book the parity run" })
   ).toBeVisible();
-  await page.goBack();
+  await split.getByRole("button", { name: "Back" }).click();
   await expect(linked).toBeVisible();
   await documents
     .getByRole("button", { name: `Remove link to ${name}` })
@@ -683,9 +683,9 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   await page.unroute(commentsUrl);
   await pane.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(
-    pane.getByRole("region", { name: "Source messages" }).getByRole("button", {
-      name: "Go to message",
-    })
+    pane
+      .locator('[data-design="todo-pane-fields"]')
+      .getByRole("button", { name: "Go to message" })
   ).toContainText("# general");
   await expect(
     pane.getByText("Sheet comment 16", { exact: true })
@@ -694,8 +694,10 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
     0
   );
   await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
-  await expect(pane.getByText("Earlier comments")).toBeVisible();
-  const more = pane.getByRole("button", { name: "Load older" });
+  const more = pane
+    .getByRole("region", { name: "Comments" })
+    .getByRole("button", { name: "Load older" });
+  await expect(more).toBeVisible();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
   if (screenshots) {
     await pane.screenshot({
