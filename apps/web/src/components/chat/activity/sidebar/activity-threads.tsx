@@ -1,17 +1,18 @@
-import type { ThreadsPage } from "@avazal/schema/chat/api/read";
+import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat/api/read";
+import { Leaving } from "@avazal/ui/components/leaving";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
+import { useLeaving } from "@avazal/ui/hooks/use-leaving";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
-import { threadView } from "@/chat/activity/activity-stops";
 import type { OpenThread } from "@/chat/activity/open-thread";
-import { conversationTitle, speakerOf } from "@/chat/directory/chat-directory";
-import { threadDays } from "@/chat/messages/thread-rows";
+import { type ThreadRowModel, threadDays } from "@/chat/messages/thread-rows";
 import { useRevealActive } from "@/components/chat/activity/list/use-reveal-active";
-import { ChatLink } from "@/components/chat/chat-link";
+import { ActivityThreadRow } from "@/components/chat/activity/sidebar/activity-thread-row";
 import { ListEnd } from "@/components/chat/home/list-end";
-import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+
+const threadKey = (thread: FollowedThread) => thread.root.id;
 
 export function ActivityThreads({
   more,
@@ -22,56 +23,49 @@ export function ActivityThreads({
   readonly open: OpenThread | null;
   readonly page: ThreadsPage;
 }) {
-  const { members, now } = useChatDirectory();
+  const { now } = useChatDirectory();
   const ref = useRef<HTMLElement>(null);
   useRevealActive(ref, open?.threadId ?? null);
+  const threads = useLeaving(page.threads, threadKey);
+  const leaving = (row: ThreadRowModel) => threads.leaving(row.thread.threadId);
+  const left = (rows: readonly ThreadRowModel[]) => () => {
+    for (const row of rows) {
+      threads.left(row.thread.threadId);
+    }
+  };
   return (
     <nav
       aria-label="Followed threads"
       className="flex min-w-0 flex-1 flex-col overflow-y-auto px-2 pt-2.5 pb-4 [scrollbar-gutter:stable] [&_[data-active]]:scroll-my-10"
       ref={ref}
     >
-      {threadDays(page, now).map((day) => (
-        <div className="flex flex-col not-first:pt-3" key={day.key}>
-          <h3 className="flex h-7 items-center px-2 font-medium text-ink-faint text-xs">
-            {day.label}
-          </h3>
-          <SidebarMenu className="gap-px">
-            {day.items.map((row) => {
-              const speaker = speakerOf(row.latest.author, members);
-              const unread = row.newReplies > 0;
-              return (
-                <SidebarItem key={row.key}>
-                  <SidebarItem.Button
-                    active={row.thread.threadId === open?.threadId}
-                    className={cn("h-7", unread && "font-semibold text-ink")}
-                    render={
-                      <ChatLink
-                        title={
-                          row.conversation === null
-                            ? undefined
-                            : `Thread in ${conversationTitle(row.conversation, members)}`
-                        }
-                        to={threadView(row.thread)}
+      {threadDays({ ...page, threads: threads.items }, now).map(
+        (day, index) => (
+          <Leaving
+            key={day.key}
+            leaving={day.items.every(leaving)}
+            onLeft={left(day.items)}
+          >
+            <div className={cn("flex flex-col", index > 0 && "pt-3")}>
+              <h3 className="flex h-7 items-center px-2 font-medium text-ink-faint text-xs">
+                {day.label}
+              </h3>
+              <SidebarMenu className="gap-px">
+                {day.items.map((row) => (
+                  <SidebarItem key={row.key}>
+                    <Leaving leaving={leaving(row)} onLeft={left([row])}>
+                      <ActivityThreadRow
+                        active={row.thread.threadId === open?.threadId}
+                        row={row}
                       />
-                    }
-                  >
-                    <ChatAvatar
-                      className="rounded-xs text-2xs"
-                      size="row"
-                      speaker={speaker}
-                    />
-                    <span className="flex-1 truncate">{row.preview}</span>
-                    <SidebarItem.Slot variant="count">
-                      {unread ? row.newReplies : null}
-                    </SidebarItem.Slot>
-                  </SidebarItem.Button>
-                </SidebarItem>
-              );
-            })}
-          </SidebarMenu>
-        </div>
-      ))}
+                    </Leaving>
+                  </SidebarItem>
+                ))}
+              </SidebarMenu>
+            </div>
+          </Leaving>
+        )
+      )}
       <ListEnd onReach={more} />
     </nav>
   );
