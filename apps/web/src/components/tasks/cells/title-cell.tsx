@@ -27,9 +27,9 @@ export function TitleCell({
   return (
     <span
       className={cn(
-        "flex min-h-8 min-w-0 flex-1 gap-2.5 pr-2",
+        "flex min-h-9 min-w-0 flex-1 gap-2.5 pr-2",
         withCheck ? "pl-3.5" : "pl-6",
-        active ? "items-start bg-selected py-1.75" : "h-full items-center"
+        active ? "items-start bg-selected py-2.25" : "h-full items-center"
       )}
       data-design="todo-title"
     >
