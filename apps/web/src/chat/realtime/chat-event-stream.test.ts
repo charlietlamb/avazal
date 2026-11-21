@@ -14,6 +14,7 @@ import { QueryClient, type QueryKey } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { connectChatEvents } from "@/chat/realtime/chat-event-stream";
+import { resumeRestored } from "@/data/device-cache/resume-points";
 import type { EventStreamSource } from "@/lib/network/event-stream";
 
 const workspaceId = ChatWorkspaceId.make("chws_a");
@@ -221,6 +222,21 @@ test("a reopened stream catches up from its last event instead of refetching the
   source().listeners.get("resync")?.(message("{}"));
   await Bun.sleep(0);
   expect(listed.at(-1)).toBe(9);
+  close();
+});
+
+test("a stream opened after a reload replays from the saved cursor", async () => {
+  resumeRestored(queryClient, [
+    { scope: `chat:${workspaceId}`, since: 0, through: 5, hashes: [] },
+  ]);
+  stored = { events: [threadChanged(6)], through: 7 };
+  const { close, source } = connect();
+  await reopen(source());
+  expect(listed).toEqual([5]);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  expect(invalidated).toContainEqual(
+    chatKeys.replies(workspaceId, conversationId, ExternalId.make("1.0"))
+  );
   close();
 });
 

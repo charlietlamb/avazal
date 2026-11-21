@@ -7,7 +7,11 @@ import type {
 } from "@avazal/schema/chat/ids";
 import { LaterState } from "@avazal/schema/chat/messages/saved";
 import { loadHighlighter } from "@avazal/ui/lib/text/code-highlight";
-import type { QueryClient } from "@tanstack/react-query";
+import type {
+  FetchQueryOptions,
+  QueryClient,
+  QueryKey,
+} from "@tanstack/react-query";
 import {
   keepPagesSynced,
   likeliestFirst,
@@ -38,12 +42,12 @@ import {
 import { prefetchCanvasTab, prefetchListTab } from "@/chat/tabs/tab-prefetch";
 import { selectConnection } from "@/chat/workspace/workspace-state";
 import { preloadRichEditor } from "@/documents/editor/editor-preload";
-import { eachLimit } from "@/lib/each-limit";
+import { eachInTurn } from "@/lib/each-in-turn";
 import { whenIdle } from "@/lib/when-idle";
 
 const WARM_LIMIT = 24;
-const FILE_WARM_LIMIT = 100;
-const WARM_CONCURRENCY = 4;
+const FILE_WARM_LIMIT = 40;
+const IDLE_MEDIA_LIMIT = 4;
 const LANGUAGE_WARMUP = "const ready = true;";
 
 const warmTabs = async (
@@ -96,39 +100,35 @@ export const prefetchWorkspace = (
     queryClient.prefetchQuery(emojiQuery(workspaceId)),
   ]);
 
-const prefetchMessages = (
+const prefetchMessages = async (
   queryClient: QueryClient,
   workspaceId: ChatWorkspaceId,
-  conversationId: ConversationId
-) =>
-  Promise.all([
-    queryClient
-      .prefetchQuery(messagesQuery(workspaceId, conversationId))
-      .then(() => {
-        const page = queryClient.getQueryData(
-          messagesQuery(workspaceId, conversationId).queryKey
-        );
-        if (page !== undefined) {
-          warmMedia(workspaceId, page, MEDIA_WARM_LIMIT);
-        }
-      }),
-    queryClient.prefetchQuery(conversationQuery(workspaceId, conversationId)),
-  ]);
-
-export const prefetchConversation = (
-  queryClient: QueryClient,
-  workspace: Workspace,
-  conversationId: ConversationId
+  conversationId: ConversationId,
+  mediaLimit: number
 ) => {
-  const { id, capabilities } = workspace;
-  if (capabilities.canvases || capabilities.lists) {
-    whenIdle(() => {
-      warmTabs(queryClient, workspace, conversationId).catch(() => undefined);
-    });
-  }
+  const query = messagesQuery(workspaceId, conversationId);
+  await queryClient.prefetchQuery(query);
+  const page = queryClient.getQueryData(query.queryKey);
+  await (page === undefined
+    ? undefined
+    : warmMedia(workspaceId, page, mediaLimit));
+};
+
+const prefetchDetails = (
+  queryClient: QueryClient,
+  { id, capabilities }: Workspace,
+  conversationId: ConversationId,
+  onlyMissing = false
+) => {
+  const load = <T, K extends QueryKey>(
+    options: FetchQueryOptions<T, Error, T, K>
+  ) =>
+    onlyMissing
+      ? queryClient.ensureQueryData(options).catch(() => undefined)
+      : queryClient.prefetchQuery(options);
   return Promise.all([
-    prefetchMessages(queryClient, id, conversationId),
-    queryClient.prefetchQuery(
+    load(conversationQuery(id, conversationId)),
+    load(
       bookmarksQuery(
         API_SURFACES_BACKEND,
         id,
@@ -136,10 +136,49 @@ export const prefetchConversation = (
         capabilities.bookmarks
       )
     ),
-    queryClient.prefetchQuery(
-      conversationMembersQuery(API_DIRECTORY_BACKEND, id, conversationId)
-    ),
+    load(conversationMembersQuery(API_DIRECTORY_BACKEND, id, conversationId)),
   ]);
+};
+
+const hasFileTabs = ({ capabilities }: Workspace) =>
+  capabilities.canvases || capabilities.lists;
+
+export const prefetchConversation = (
+  queryClient: QueryClient,
+  workspace: Workspace,
+  conversationId: ConversationId
+) => {
+  if (hasFileTabs(workspace)) {
+    whenIdle(() => {
+      warmTabs(queryClient, workspace, conversationId).catch(() => undefined);
+    });
+  }
+  return Promise.all([
+    prefetchMessages(
+      queryClient,
+      workspace.id,
+      conversationId,
+      MEDIA_WARM_LIMIT
+    ),
+    prefetchDetails(queryClient, workspace, conversationId),
+  ]);
+};
+
+const warmConversation = async (
+  queryClient: QueryClient,
+  workspace: Workspace,
+  conversationId: ConversationId
+) => {
+  await prefetchDetails(queryClient, workspace, conversationId, true);
+  await (hasFileTabs(workspace)
+    ? warmTabs(queryClient, workspace, conversationId)
+    : undefined);
+  await prefetchMessages(
+    queryClient,
+    workspace.id,
+    conversationId,
+    IDLE_MEDIA_LIMIT
+  );
 };
 
 /* Hovering or focusing a thread link is intent to open it: the read may ask the server to fetch missing replies, and the replies' images warm alongside. */
@@ -195,13 +234,15 @@ export const conversationsWorthWarming = (
     .slice(0, WARM_LIMIT)
     .map(({ conversation }) => conversation.id);
 
-const warmConversations = (
+const warmConversations = async (
   queryClient: QueryClient,
-  workspace: Workspace,
-  sidebar: SidebarPage
+  workspace: Workspace
 ) =>
-  eachLimit(conversationsWorthWarming(sidebar), WARM_CONCURRENCY, (id) =>
-    prefetchConversation(queryClient, workspace, id)
+  eachInTurn(
+    conversationsWorthWarming(
+      await queryClient.fetchQuery(sidebarQuery(workspace.id))
+    ),
+    (id) => warmConversation(queryClient, workspace, id)
   );
 
 const warmFiles = async (
@@ -212,9 +253,8 @@ const warmFiles = async (
   const wanted = canvases.filter((entry) =>
     entry.kind === "canvas" ? capabilities.canvases : capabilities.lists
   );
-  await eachLimit(
+  await eachInTurn(
     wanted.slice(0, FILE_WARM_LIMIT),
-    WARM_CONCURRENCY,
     ({ conversationId, fileId, kind }) =>
       kind === "canvas"
         ? prefetchCanvasTab(
@@ -264,18 +304,10 @@ export const warmWorkspaceOnce = (
       )
       .catch(() => undefined);
     synced
+      .then(() => warmSaved(queryClient, workspace.id))
+      .then(() => warmConversations(queryClient, workspace))
       .then(() =>
-        Promise.all([
-          queryClient
-            .fetchQuery(sidebarQuery(workspace.id))
-            .then((sidebar) =>
-              warmConversations(queryClient, workspace, sidebar)
-            ),
-          workspace.capabilities.canvases || workspace.capabilities.lists
-            ? warmFiles(queryClient, workspace)
-            : undefined,
-          warmSaved(queryClient, workspace.id),
-        ])
+        hasFileTabs(workspace) ? warmFiles(queryClient, workspace) : undefined
       )
       .catch(() => undefined);
   });
