@@ -48,6 +48,7 @@ describe("chat feed", () => {
       ["chat", "chws_a", "messages", "chcv_design"],
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
+      ["chat", "chws_a", "threads"],
     ]);
   });
 
