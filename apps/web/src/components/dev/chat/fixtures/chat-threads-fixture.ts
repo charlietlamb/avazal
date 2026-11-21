@@ -20,7 +20,7 @@ import {
 const HOUR_MINUTES = 60;
 const DAY_MINUTES = 24 * HOUR_MINUTES;
 
-interface ThreadSeed {
+export interface ThreadSeed {
   readonly ago: number;
   readonly channel: ExternalId;
   readonly newReplies: number;
@@ -174,17 +174,21 @@ export const designSidebarThreads = (
   };
 };
 
-export const designThreadsPage = (board: ChatBoard, now: Date): ThreadsPage => {
+export const designThreadsPage = (
+  board: ChatBoard,
+  now: Date,
+  seeds: readonly ThreadSeed[] = SEEDS
+): ThreadsPage => {
   const entries = new Map(
     board.conversations.map((entry) => [entry.fields.externalId, entry])
   );
-  const threads = SEEDS.flatMap((seed, index) => {
+  const threads = seeds.flatMap((seed, index) => {
     const entry = entries.get(seed.channel);
     const thread =
       entry === undefined ? null : followed(entry, seed, index, now, board);
     return thread === null ? [] : [thread];
   });
-  const channels = new Set(SEEDS.map((seed) => seed.channel));
+  const channels = new Set(seeds.map((seed) => seed.channel));
   return {
     threads,
     hasMore: false,
