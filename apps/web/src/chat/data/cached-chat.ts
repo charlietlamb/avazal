@@ -1,5 +1,10 @@
-import type { Member } from "@avazal/schema/chat/chat";
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
+import type { MessagePage, SidebarPage } from "@avazal/schema/chat/api/read";
+import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/data/chat-keys";
@@ -51,6 +56,18 @@ export const patchCachedMember = (
     }
   }
 };
+
+export const cachedConversation = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId | null,
+  conversationId: ConversationId
+): Conversation | undefined =>
+  queryClient.getQueryData<MessagePage>(
+    chatKeys.messages(workspaceId, conversationId)
+  )?.conversation ??
+  queryClient
+    .getQueryData<SidebarPage>(chatKeys.sidebar(workspaceId))
+    ?.rows.find((row) => row.conversation.id === conversationId)?.conversation;
 
 export const keysShowingFile = (
   queryClient: QueryClient,
