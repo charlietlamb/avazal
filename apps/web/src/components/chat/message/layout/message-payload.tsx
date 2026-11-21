@@ -39,7 +39,7 @@ const RESTRICTED: Record<"plan" | "ekm", string> = {
   ekm: "Hidden by the workspace's key management.",
 };
 
-export const hasAppBlocks = (message: ChatMessage) =>
+const hasAppBlocks = (message: ChatMessage) =>
   message.attachments.some(
     (attachment) =>
       attachment._tag === "ProviderBlocks" &&

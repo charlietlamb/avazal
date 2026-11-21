@@ -13,6 +13,11 @@ import { DotsIcon } from "@/components/chat/chat-icons";
 import type { ControlProps } from "@/components/chat/controls/control-props";
 import { withValue } from "@/components/chat/controls/with-value";
 
+export const OVERFLOW_TRIGGER = cn(
+  SOFT_FILL,
+  `flex size-6.5 shrink-0 items-center justify-center rounded-control text-icon outline-none ${FOCUS_RING} data-popup-open:bg-alpha-8 data-popup-open:text-ink [&_svg]:size-3.5`
+);
+
 export function OverflowControl({ control, id }: ControlProps<"overflow">) {
   const scope = useActionScope();
   const pick = (option: AppOption) => {
@@ -26,10 +31,7 @@ export function OverflowControl({ control, id }: ControlProps<"overflow">) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="More actions"
-        className={cn(
-          SOFT_FILL,
-          `flex size-7 shrink-0 items-center justify-center rounded-control text-icon outline-none ${FOCUS_RING} data-popup-open:bg-alpha-8 data-popup-open:text-ink [&_svg]:size-3.5`
-        )}
+        className={OVERFLOW_TRIGGER}
         disabled={scope.pending !== null}
       >
         <DotsIcon />

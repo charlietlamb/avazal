@@ -1,4 +1,3 @@
-import { MessageActionsLinkOut } from "@/components/chat/message/hover-bar/message-actions-link-out";
 import { MessageHoverBar } from "@/components/chat/message/hover-bar/message-hover-bar";
 import { MessageAuthor } from "@/components/chat/message/layout/message-author";
 import { MessageAvatar } from "@/components/chat/message/layout/message-avatar";
@@ -15,7 +14,6 @@ import { MessageRuns } from "@/components/chat/message/message-runs";
 import { MessageThread } from "@/components/chat/message/threads/message-thread";
 
 export const Message = Object.assign(MessageProvider, {
-  ActionsLinkOut: MessageActionsLinkOut,
   Author: MessageAuthor,
   Avatar: MessageAvatar,
   Body: MessageBody,

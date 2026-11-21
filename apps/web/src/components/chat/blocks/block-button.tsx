@@ -10,6 +10,8 @@ import {
 import type { AppButton, ButtonTone } from "@/chat/app-content/app-content";
 import { useActionScope } from "@/components/chat/blocks/block-actions";
 import { ActionSpinner } from "@/components/chat/feedback/action-spinner";
+import { MessageBarTooltip } from "@/components/chat/message/hover-bar/message-bar-tooltip";
+import { useServiceLabel } from "@/components/chat/shell/chat-context";
 
 const ICONS: Readonly<Record<string, typeof CopyIcon>> = {
   thumbs_up: ThumbsUpIcon,
@@ -26,8 +28,8 @@ const TONE: Record<ButtonTone, string> = {
 
 const LOOK = {
   md: {
-    base: "h-7 gap-1 rounded-control px-3 text-label leading-4 tracking-control",
-    arrow: "text-ink-faint text-xs leading-4",
+    base: "h-6.5 gap-1.5 rounded-control px-2.5 text-xs leading-4 tracking-control",
+    arrow: "text-xs leading-4 opacity-50",
     tone: TONE,
   },
   sm: {
@@ -52,6 +54,7 @@ export function BlockButton({
   readonly size?: keyof typeof LOOK;
 }) {
   const scope = useActionScope();
+  const service = useServiceLabel();
   const look = LOOK[size];
   const Icon = button.icon && button.icon in ICONS ? ICONS[button.icon] : null;
   const content = Icon ? (
@@ -60,14 +63,15 @@ export function BlockButton({
       <span className="sr-only">{button.label}</span>
     </>
   ) : (
-    button.label
+    <span>{button.label}</span>
   );
   const className = cn(
     BLOCK_CONTROL,
     look.base,
     look.tone[button.tone],
-    Icon && "w-7 justify-center px-0"
+    Icon && "aspect-square justify-center px-0"
   );
+  const arrow = <span className={look.arrow}>↗</span>;
   if (button.url !== null) {
     return (
       <a
@@ -78,7 +82,7 @@ export function BlockButton({
         title={button.label}
       >
         {content}
-        <span className={look.arrow}>↗</span>
+        {arrow}
       </a>
     );
   }
@@ -86,17 +90,26 @@ export function BlockButton({
     return <span className={className}>{content}</span>;
   }
   const pending = scope.pending === id;
-  return (
+  const provider = scope.mode === "provider" && service !== null;
+  const control = (
     <button
       aria-busy={pending}
       className={className}
       disabled={scope.pending !== null}
       onClick={() => scope.run(id, button.action, button.confirm)}
-      title={button.label}
+      title={provider ? undefined : button.label}
       type="button"
     >
       {pending ? <ActionSpinner /> : null}
       {content}
+      {provider ? arrow : null}
     </button>
+  );
+  return provider ? (
+    <MessageBarTooltip label={`Opens in ${service}`}>
+      {control}
+    </MessageBarTooltip>
+  ) : (
+    control
   );
 }

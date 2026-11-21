@@ -223,22 +223,10 @@ type AppBlockContent =
     }
   | { readonly kind: "unknown"; readonly label: string };
 
-const isButton = (
+export const isButton = (
   control: AppControl
 ): control is Extract<AppControl, { kind: "button" }> =>
   control.kind === "button";
-
-export const firstButtons = (
-  blocks: readonly AppBlock[]
-): readonly AppButton[] | null => {
-  const actions = blocks.find(
-    (block): block is Extract<AppBlock, { kind: "actions" }> =>
-      block.kind === "actions"
-  );
-  return actions === undefined
-    ? null
-    : actions.controls.filter(isButton).map((control) => control.button);
-};
 
 export const coversText = (blocks: readonly AppBlock[]) =>
   blocks.some((block) => block.kind !== "unknown");
