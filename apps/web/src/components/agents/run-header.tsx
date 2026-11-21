@@ -5,8 +5,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { usageLabel } from "@/agents/run-format";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { RunMenu } from "@/components/agents/run-menu";
-import { PANE_BAR, PaneControls, PaneNav } from "@/panes/frame/pane-header";
-import { usePaneHeaderClaim, usePaneId } from "@/panes/pane-context";
+import { usePaneBar } from "@/panes/frame/pane-header";
 
 export function RunHeader({
   onCancel,
@@ -17,7 +16,7 @@ export function RunHeader({
   readonly run: RunView;
   readonly usage: RunUsage;
 }) {
-  const paneId = usePaneHeaderClaim(usePaneId() !== null);
+  const bar = usePaneBar();
   const detail = [HARNESS_INFO[run.harness].name, run.target?.label]
     .filter((part) => part !== undefined)
     .join(" · ");
@@ -25,15 +24,15 @@ export function RunHeader({
     <header
       className={cn(
         "flex h-11 shrink-0 items-center gap-2 border-border-subtle border-b pr-2 pl-4",
-        paneId !== null && PANE_BAR
+        bar.className
       )}
-      data-pane-drag={paneId ?? undefined}
+      data-pane-drag={bar.id ?? undefined}
     >
-      {paneId === null ? null : <PaneNav />}
+      {bar.lead}
       <AgentMark harness={run.harness} />
       <h2
         className="min-w-0 truncate font-medium text-ink text-label"
-        data-pane-title={paneId === null ? undefined : ""}
+        data-pane-title={bar.id === null ? undefined : ""}
       >
         {run.title}
       </h2>
@@ -48,7 +47,7 @@ export function RunHeader({
         {usageLabel(usage)}
       </span>
       <RunMenu onCancel={onCancel} run={run} />
-      {paneId === null ? null : <PaneControls id={paneId} />}
+      {bar.trail}
     </header>
   );
 }

@@ -8,6 +8,7 @@ import { MarkReadButton } from "@/components/chat/activity/mark-read-button";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { usePaneBar } from "@/panes/frame/pane-header";
 
 const noteOf = (row: SidebarRow, org: string | null) => {
   const count = Math.max(row.unread, row.mentions);
@@ -31,15 +32,24 @@ export function ActivityPaneHeader({
       memberIds.map((id) => members.get(id)),
       orgsById(orgs)
     )[0] ?? null;
+  const bar = usePaneBar();
   return (
-    <HeaderBar size="pane">
+    <HeaderBar
+      className={bar.className}
+      data-pane-drag={bar.id ?? undefined}
+      size="pane"
+    >
+      {bar.lead}
       {conversation.dmMemberId === null ? (
         <ConversationIcon
           className="size-4 shrink-0 text-ink-secondary"
           conversation={conversation}
         />
       ) : null}
-      <HeaderBar.Title className="shrink-0 text-title">
+      <HeaderBar.Title
+        className="min-w-0 truncate text-title"
+        data-pane-title={bar.id === null ? undefined : ""}
+      >
         {conversationTitle(conversation, members)}
       </HeaderBar.Title>
       <HeaderBar.Note className="text-ink-faint text-label leading-5">
@@ -64,6 +74,7 @@ export function ActivityPaneHeader({
           <ArrowSquareOutIcon aria-hidden="true" />
         </ChatLink>
       </HeaderBar.Actions>
+      {bar.trail}
     </HeaderBar>
   );
 }

@@ -27,7 +27,11 @@ import { ConversationTabsBar } from "@/components/chat/tabs/conversation/convers
 import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
 import { TaskItemPane } from "@/components/tasks/pane/task-item-pane";
-import { useInPaneCard, usePaneId } from "@/panes/pane-context";
+import {
+  PaneBarPartContext,
+  useInPaneCard,
+  usePaneId,
+} from "@/panes/pane-context";
 
 export interface ConversationContent {
   readonly backfilling: boolean;
@@ -91,11 +95,14 @@ export function ConversationScreen({
   if (inPane && threadPane !== null) {
     return threadPane;
   }
+  const besideThread = itemPane === null && threadPane !== null;
   return (
     <SidePane.Layout
       pane={
         itemPane === null ? (
-          threadPane
+          besideThread && (
+            <PaneBarPartContext value="aside">{threadPane}</PaneBarPartContext>
+          )
         ) : (
           <TaskItemPane
             conversation={conversation}
@@ -110,27 +117,29 @@ export function ConversationScreen({
         data-chat-dropzone=""
       >
         <WithMembers members={listed}>
-          <ConversationBarTabs
-            value={
-              inCard
-                ? {
-                    actions: setTabActions,
-                    switcher: (
-                      <ConversationTabSwitcher
-                        conversation={conversation}
-                        panel={panel}
-                      />
-                    ),
-                  }
-                : null
-            }
-          >
-            <Header
-              conversation={conversation}
-              memberCount={peopleCount ?? content.memberCount}
-              memberIds={faces}
-            />
-          </ConversationBarTabs>
+          <PaneBarPartContext value={besideThread ? "lead" : "full"}>
+            <ConversationBarTabs
+              value={
+                inCard
+                  ? {
+                      actions: setTabActions,
+                      switcher: (
+                        <ConversationTabSwitcher
+                          conversation={conversation}
+                          panel={panel}
+                        />
+                      ),
+                    }
+                  : null
+              }
+            >
+              <Header
+                conversation={conversation}
+                memberCount={peopleCount ?? content.memberCount}
+                memberIds={faces}
+              />
+            </ConversationBarTabs>
+          </PaneBarPartContext>
         </WithMembers>
         {inCard ? (
           <ConversationBookmarksStrip

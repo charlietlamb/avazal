@@ -9,6 +9,7 @@ import type {
 } from "@/components/chat/conversation/conversation-screen";
 import { ConversationStream } from "@/components/chat/conversation/conversation-stream";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
+import { PaneBarPartContext } from "@/panes/pane-context";
 
 // Reads like the conversation screen: scrolling to the newest message marks it read.
 export function ActivityPane({
@@ -29,7 +30,9 @@ export function ActivityPane({
     <SidePane.Layout
       pane={
         thread === null ? null : (
-          <ThreadPane content={thread} conversation={conversation} />
+          <PaneBarPartContext value="aside">
+            <ThreadPane content={thread} conversation={conversation} />
+          </PaneBarPartContext>
         )
       }
     >
@@ -37,11 +40,13 @@ export function ActivityPane({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         data-chat-dropzone=""
       >
-        <ActivityPaneHeader
-          memberIds={authors}
-          onMarkRead={onMarkRead}
-          row={row}
-        />
+        <PaneBarPartContext value={thread === null ? "full" : "lead"}>
+          <ActivityPaneHeader
+            memberIds={authors}
+            onMarkRead={onMarkRead}
+            row={row}
+          />
+        </PaneBarPartContext>
         <ConversationStream
           authors={authors}
           autoFocus={false}
