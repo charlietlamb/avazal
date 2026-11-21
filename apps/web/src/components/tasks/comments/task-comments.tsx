@@ -17,7 +17,7 @@ const UNAVAILABLE = "Comments aren’t available for this item.";
 function PaneBody({ children }: { readonly children: ReactNode }) {
   return (
     <SidePane.Body
-      className="pb-2 [&>*]:max-w-150"
+      className="pb-2"
       data-design="todo-pane-body"
     >
       {children}

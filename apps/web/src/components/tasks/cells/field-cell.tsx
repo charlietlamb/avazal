@@ -114,6 +114,7 @@ export function FieldCell({
         data-design={design}
       >
         <RichCellInput
+          card={pane}
           className={cn(
             "text-label leading-5",
             !pane && "max-h-full overflow-hidden leading-4.5"
