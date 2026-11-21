@@ -2,12 +2,17 @@ import {
   CHAT_EVENT_PAGE,
   type ChatEventPage,
 } from "@avazal/schema/chat/api/events";
-import type { MessagePage } from "@avazal/schema/chat/api/read";
+import type { MemberProfile, MessagePage } from "@avazal/schema/chat/api/read";
 import type { StoredChatEvent } from "@avazal/schema/chat/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatChangedFrame } from "@avazal/schema/chat/live-events";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { Option } from "effect";
+import {
+  isMemberCached,
+  keysShowingFile,
+  patchCachedMember,
+} from "@/chat/data/cached-chat";
 import {
   deliveredKey,
   parseAgentStatusEvent,
@@ -33,6 +38,7 @@ const HEAD_ONLY = Number.MAX_SAFE_INTEGER;
 
 interface ChatEventsOptions {
   readonly create: () => EventStreamSource;
+  readonly fetchProfile: (memberId: ExternalId) => Promise<MemberProfile>;
   readonly listEvents: (after: number) => Promise<ChatEventPage>;
   readonly queryClient: QueryClient;
   readonly workspaceId: ChatWorkspaceId;
@@ -40,6 +46,7 @@ interface ChatEventsOptions {
 
 export const connectChatEvents = ({
   create,
+  fetchProfile,
   listEvents,
   queryClient,
   workspaceId,
@@ -86,6 +93,18 @@ export const connectChatEvents = ({
     );
   };
 
+  const refreshMembers = (memberIds: readonly ExternalId[]) => {
+    for (const memberId of new Set(memberIds)) {
+      if (isMemberCached(queryClient, workspaceId, memberId)) {
+        fetchProfile(memberId)
+          .then(({ member }) =>
+            patchCachedMember(queryClient, workspaceId, member)
+          )
+          .catch(() => undefined);
+      }
+    }
+  };
+
   const apply = (frame: ChatChangedFrame) => {
     const events = unseen(frame.events);
     const { arrived } = frame;
@@ -111,9 +130,21 @@ export const connectChatEvents = ({
         messages.map((message) => deliveredKey(conversationId, message.id))
       )
     );
-    for (const queryKey of staleKeys(workspaceId, events, hydrated)) {
+    for (const queryKey of [
+      ...staleKeys(workspaceId, events, hydrated),
+      ...events.flatMap(({ event }) =>
+        event._tag === "file.changed"
+          ? keysShowingFile(queryClient, workspaceId, event.fileId)
+          : []
+      ),
+    ]) {
       invalidate(queryKey);
     }
+    refreshMembers(
+      events.flatMap(({ event }) =>
+        event._tag === "member.changed" ? [event.memberId] : []
+      )
+    );
   };
 
   return connectEventStream({
