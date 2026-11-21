@@ -1,3 +1,4 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
 import { PaneSurface } from "@/panes/frame/pane-surface";
 import { PaneResizer } from "@/panes/grid/pane-resizer";
@@ -34,7 +35,13 @@ const measure = (grid: HTMLDivElement | null) => {
 
 /* Paper T2: the main surface and the split panes as floating cards, 8px apart.
    The main card sits in a column like any pane, so panes can land on any side of it. */
-export function PaneGrid({ main }: { readonly main: ReactNode }) {
+export function PaneGrid({
+  className,
+  main,
+}: {
+  readonly className?: string;
+  readonly main: ReactNode;
+}) {
   const layout = usePaneLayout();
   const solo = useSoloPane()?.shown ?? null;
   const split = layout.columns.length > 0;
@@ -44,7 +51,7 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
   const { columns } = withMain(layout);
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1"
+      className={cn("flex min-h-0 min-w-0 flex-1", className)}
       data-pane-grid=""
       ref={measure}
     >

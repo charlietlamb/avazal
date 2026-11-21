@@ -1,5 +1,30 @@
 import { expect, test } from "@playwright/test";
 
+const SHOTS = process.env.E2E_SHOT_DIR;
+
+test("the main card keeps its left gap when the sidebar is closed", async ({
+  page,
+}) => {
+  await page.goto("/chat");
+  await expect(page.locator('[data-design="chat-sidebar"]')).toBeVisible();
+  await page.getByRole("button", { name: "Toggle sidebar" }).first().click();
+  const reopen = page
+    .locator('[data-design="tab-bar"]')
+    .getByRole("button", { name: "Toggle sidebar" });
+  await expect(reopen).toBeVisible();
+  const main = page.locator("[data-pane-grid] main").first();
+  await expect
+    .poll(() =>
+      main.evaluate((element) => element.getBoundingClientRect().left)
+    )
+    .toBe(8);
+  if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/sidebar-closed.png` });
+  }
+  await reopen.click();
+  await expect(reopen).toHaveCount(0);
+});
+
 test("the Show tabs switch hides and restores the tab strip", async ({
   page,
 }) => {
