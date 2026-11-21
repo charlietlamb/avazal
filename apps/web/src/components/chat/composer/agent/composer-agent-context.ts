@@ -14,3 +14,6 @@ export const ComposerAgentContext = createContext<ComposerAgentValue | null>(
 );
 
 export const useComposerAgentContext = () => use(ComposerAgentContext);
+
+export const startingAgent = (agent: ComposerAgentValue | null) =>
+  agent?.state.active === true && agent.state.steering === undefined;

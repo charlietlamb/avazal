@@ -164,3 +164,12 @@ Paper Charlie 2 / avazal chat: `2LAU-0`. Emoji toolbar opens the full picker; co
 ### Full-chat file drag-over
 
 Approved in Charlie 2, avazal chat: “03 · File drag-over · full chat overlay · existing pills unchanged” (2LXS-0). File drags cover the destination conversation, including its header and composer, with a muted translucent overlay and centred instruction. Thread panes are separate drop targets. Leaving or cancelling clears the overlay. Dropping attaches to the existing draft without sending; existing file pills remain unchanged. Text and link drags do not activate it.
+
+## Agent mode · premium (21 November 2026)
+
+Paper "avazal premium" → "Agent composer · premium · round 1" (A1–A5). Agent mode lives inside the toolbar, not around it:
+
+- A sparkle `Composer.Agent` tool sits after More (Tab toggles it; pressed shows `alpha-8` and `ink`). Turning it on hides Emoji and More and puts the picks beside it: agent chip (16px mark, 13 / 20 medium `ink`, caret), a `ink-ghost` slash, then the project chip (13 / 20 `ink-secondary`). The agent menu opens above the picks, left-aligned.
+- Send becomes "Start ↵" on the same `SendButton` used by Send (brand when ready, `disabled` otherwise); New run uses the same picks and button.
+- The hint line under the composer (⇥ agent mode, ⇧⇥ agent) is gone; the composer height does not change between modes.
+- Replying to a running agent keeps the "Reply to Capy" header strip, with no key hint.

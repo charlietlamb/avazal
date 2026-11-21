@@ -32,6 +32,7 @@ export function ChannelComposer({
               <Composer.Plus />
               <Composer.Emoji />
               <Composer.More />
+              <Composer.Agent />
               <Composer.Spacer />
               <Composer.Waiting />
               <Composer.Send />
