@@ -244,13 +244,13 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   const linked = documents.getByRole("link", { name });
   await expect(linked).toBeVisible();
   await linked.click();
-  await expect(page).toHaveURL(new RegExp(`document=${document.id}`));
+  const split = page.getByRole("region", { name: "Split pane" });
   await expect(
-    page
+    split
       .getByRole("region", { name: "Related todos" })
       .getByRole("link", { name: "Book the parity run" })
   ).toBeVisible();
-  await page.goBack();
+  await split.getByRole("button", { name: "Back" }).click();
   await expect(linked).toBeVisible();
   await documents
     .getByRole("button", { name: `Remove link to ${name}` })
@@ -362,7 +362,9 @@ test("the merge preference survives reloading a Slack todo without changing its 
   if (screenshots) {
     await expect(pane.getByText(BOOKED)).toBeVisible();
     await expect(
-      pane.getByRole("button", { name: "Complete todo now" })
+      pane
+        .locator('[data-design="todo-pane-title"]')
+        .getByRole("button", { name: "Mark done" })
     ).toBeEnabled();
     await pane.screenshot({
       path: `${screenshots}/avazal-merge-rule-waiting.png`,
@@ -383,7 +385,9 @@ test("completes a Slack todo and undoes it after read-back", async ({
   const todo = row(page, "Ship the sheet");
   await todo.locator('[data-design="todo-title"] button[data-cell]').click();
   const pane = page.getByRole("complementary", { name: "Item details" });
-  const complete = pane.getByRole("button", { name: "Complete todo now" });
+  const complete = pane
+    .locator('[data-design="todo-pane-title"]')
+    .getByRole("button", { name: "Mark done" });
   await expect(complete).toBeEnabled();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
   await slackControl("/latency", { apiMs: 350, fileMs: 0 });
@@ -653,7 +657,9 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(true);
   await undo.click();
   await expect(
-    pane.getByRole("button", { name: "Complete todo now" })
+    pane
+      .locator('[data-design="todo-pane-title"]')
+      .getByRole("button", { name: "Mark done" })
   ).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
   expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(false);
   await pane.getByRole("button", { name: "Unlink" }).click();
@@ -677,9 +683,9 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   await page.unroute(commentsUrl);
   await pane.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(
-    pane.getByRole("region", { name: "Source messages" }).getByRole("button", {
-      name: "Go to message",
-    })
+    pane
+      .locator('[data-design="todo-pane-fields"]')
+      .getByRole("button", { name: "Go to message" })
   ).toContainText("# general");
   await expect(
     pane.getByText("Sheet comment 16", { exact: true })
@@ -688,8 +694,10 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
     0
   );
   await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
-  await expect(pane.getByText("Earlier comments")).toBeVisible();
-  const more = pane.getByRole("button", { name: "Load older" });
+  const more = pane
+    .getByRole("region", { name: "Comments" })
+    .getByRole("button", { name: "Load older" });
+  await expect(more).toBeVisible();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
   if (screenshots) {
     await pane.screenshot({
@@ -1116,7 +1124,7 @@ test("in a browser a message Avazal never imported stays on the sheet and offers
   await expect(page.getByRole("button", { name: "Open in Slack" })).toHaveCount(
     0
   );
-  await pane.getByRole("button", { name: "Close", exact: true }).click();
+  await pane.getByRole("button", { name: "Close pane" }).click();
   await expectNoShift(page, "Go to an unimported message", async () => {
     await syntheticClick(page.locator(PILL).first());
     await expect(page.getByText("That message isn't available")).toBeVisible();
@@ -1141,9 +1149,9 @@ test("the pane shows the linked message as a card that opens it", async ({
   await expect(card).toContainText(PINNED_TEXT, { timeout: SYNC_TIMEOUT_MS });
   await expect(card).toContainText("# general");
   await card.getByRole("button", { name: "Go to message" }).click();
-  await expect(page).toHaveURL(
-    new RegExp(`message=(%22)?${message.ts.replace(".", "\\.")}`)
-  );
+  await expect(
+    page.getByRole("region", { name: "Split pane" }).getByText(PINNED_TEXT)
+  ).toBeVisible();
 });
 
 const SLOW_LIST_MS = 4000;
