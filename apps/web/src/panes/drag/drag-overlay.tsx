@@ -74,7 +74,7 @@ export function DragOverlay({ drag }: { readonly drag: PaneDragState }) {
     <div aria-hidden className="fixed inset-0 z-50">
       <div
         className={cn(
-          "absolute top-0 left-0 flex items-center justify-center bg-primary/10 px-3 starting:opacity-0 ring-1 ring-primary ring-inset backdrop-blur-md transition-[transform,width,height,opacity] duration-150 ease-emphasised motion-reduce:transition-[opacity]",
+          "absolute top-0 left-0 flex items-center justify-center bg-primary/10 px-3 starting:opacity-0 ring-1 ring-primary ring-inset transition-[transform,width,height,opacity] duration-150 ease-out motion-reduce:transition-[opacity]",
           tab
             ? "gap-1.5 rounded-md font-medium text-ink text-label [&_svg]:text-icon"
             : "rounded-pane"

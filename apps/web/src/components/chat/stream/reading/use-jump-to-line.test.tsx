@@ -30,9 +30,11 @@ const mount = () => {
     IS_REACT_ACT_ENVIRONMENT: true,
   });
   const scrolls: number[] = [];
+  const aligns: string[] = [];
   const virtualizer = {
-    scrollToIndex: (index: number) => {
+    scrollToIndex: (index: number, options: { readonly align: string }) => {
       scrolls.push(index);
+      aligns.push(options.align);
     },
   } as unknown as StreamVirtualizer;
   const root = createRoot(
@@ -45,14 +47,15 @@ const mount = () => {
         <Stream line={line} probe={probe} virtualizer={virtualizer} />
       )
     );
-  return { probe, render, root, scrolls, window };
+  return { aligns, probe, render, root, scrolls, window };
 };
 
-test("jumping scrolls to the New line", async () => {
+test("jumping puts the New line at the top of the stream", async () => {
   const stream = mount();
   await stream.render(40);
   act(() => stream.probe.jump());
   expect(stream.scrolls).toEqual([40]);
+  expect(stream.aligns).toEqual(["start"]);
   act(() => stream.root.unmount());
 });
 

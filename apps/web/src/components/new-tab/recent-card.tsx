@@ -2,8 +2,7 @@ import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
-export const PREVIEW =
-  "flex h-28 shrink-0 flex-col px-4 py-3.5 shadow-[inset_0_-1px_0_var(--color-border-subtle)]";
+export const PREVIEW = "flex h-24 shrink-0 flex-col p-3.5 shadow-rule";
 export const PREVIEW_TITLE =
   "truncate font-semibold text-[13px] text-ink-menu leading-4";
 export const PREVIEW_TEXT =
@@ -29,7 +28,7 @@ export function RecentCard({
   return (
     <button
       className={cn(
-        "flex min-w-0 flex-col overflow-hidden rounded-[10px] bg-fill-card text-left shadow-card outline-none transition-colors hover:bg-alpha-4",
+        "flex min-w-0 flex-col overflow-hidden rounded-[10px] bg-menu text-left shadow-hairline outline-none transition-colors hover:bg-menu-selected",
         FOCUS_RING
       )}
       data-design="recent-card"
@@ -45,7 +44,7 @@ export function RecentCard({
           {label}
         </span>
         {badge === null ? null : (
-          <span className="shrink-0 rounded-full bg-alpha-8 px-1.5 font-medium text-[11px] text-ink-body tabular-nums leading-3.5">
+          <span className="mr-1 shrink-0 font-medium text-ink-secondary text-xs tabular-nums leading-4">
             {badge}
           </span>
         )}

@@ -1,3 +1,4 @@
+import { Badge } from "@avazal/ui/components/badge/badge";
 import {
   Tooltip,
   TooltipContent,
@@ -11,7 +12,8 @@ import {
 } from "@/components/chat/activity/activity-tab-meta";
 import { ChatLink } from "@/components/chat/chat-link";
 
-/* Five labelled tabs don't fit 252px, so only the active one keeps its label. */
+/* Five labelled tabs don't fit 252px, so only the active one keeps its label
+   and count; the others show a dot, with the count on hover. */
 export function ActivitySidebarTabs({
   active,
   countOf,
@@ -22,7 +24,7 @@ export function ActivitySidebarTabs({
   return (
     <Tabs
       aria-label="Notifications"
-      className="mx-2 shrink-0 gap-3 px-2 shadow-rule"
+      className="mx-2 shrink-0 gap-2.5 px-2 shadow-rule"
       size="sm"
       variant="underline"
     >
@@ -43,13 +45,18 @@ export function ActivitySidebarTabs({
             >
               <Tabs.Icon icon={ACTIVITY_TAB_ICON[tab]} />
               {shown ? <Tabs.Label>{label}</Tabs.Label> : null}
-              {count === null ? null : (
+              {count !== null && shown ? (
                 <Tabs.Count className="-ml-0.5 text-2xs tabular-nums">
                   {count > 99 ? "99+" : count}
                 </Tabs.Count>
-              )}
+              ) : null}
+              {count !== null && !shown ? <Badge variant="dot" /> : null}
             </TooltipTrigger>
-            {shown ? null : <TooltipContent>{label}</TooltipContent>}
+            {shown ? null : (
+              <TooltipContent>
+                {count === null ? label : `${label} · ${count}`}
+              </TooltipContent>
+            )}
           </Tooltip>
         );
       })}

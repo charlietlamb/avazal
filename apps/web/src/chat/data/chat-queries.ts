@@ -164,8 +164,19 @@ export const threadsQuery = (
       ? ({ signal }) => fetchThreads(workspaceId, limit, signal)
       : skipToken,
     ...STREAMED,
+    refetchInterval: SIDEBAR_CHECK_MS,
     placeholderData: keepPreviousData,
   });
+
+export const refreshReads = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId
+) =>
+  Promise.all(
+    [chatKeys.sidebar(workspaceId), chatKeys.threads(workspaceId)].map(
+      (queryKey) => queryClient.invalidateQueries({ queryKey })
+    )
+  );
 
 export const emojiQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({

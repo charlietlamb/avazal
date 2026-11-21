@@ -12,7 +12,11 @@ import {
   withMain,
 } from "@/panes/pane-layout";
 import { setGridWidth } from "@/panes/pane-room";
-import { useFocusedPane, usePaneLayout } from "@/panes/pane-store";
+import {
+  isDockedPane,
+  useFocusedPane,
+  usePaneLayout,
+} from "@/panes/pane-store";
 import { useSoloPane } from "@/panes/use-solo-pane";
 
 const measure = (grid: HTMLDivElement | null) => {
@@ -75,6 +79,7 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
                   ) : null}
                   <PaneSlot
                     axis="y"
+                    docked={pane.id !== MAIN_PANE && isDockedPane(pane.href)}
                     focused={pane.id === lit}
                     focusId={pane.id}
                     hidden={!shows(pane.id)}

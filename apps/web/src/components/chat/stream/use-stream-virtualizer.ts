@@ -13,6 +13,9 @@ const NEVER_AT_END = -1;
 
 export type StreamVirtualizer = Virtualizer<HTMLDivElement, Element>;
 
+const viewportHeight = () =>
+  typeof window === "undefined" ? 0 : window.innerHeight;
+
 export interface StreamWindow {
   readonly rows: readonly VirtualItem[];
   readonly size: number;
@@ -35,6 +38,9 @@ export function useStreamVirtualizer({
     estimateSize: () => ESTIMATED_ROW_PX,
     getItemKey: (index) => keys[index] ?? index,
     getScrollElement: () => scroller.current,
+    initialOffset: () =>
+      Math.max(0, keys.length * ESTIMATED_ROW_PX - viewportHeight()),
+    initialRect: { height: viewportHeight(), width: 0 },
     overscan: OVERSCAN,
     scrollEndThreshold: NEVER_AT_END,
   });

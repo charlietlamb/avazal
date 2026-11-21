@@ -48,7 +48,7 @@ export function CalendarHeader({
   );
   const calendars = useQuery(calendarsQuery());
   return (
-    <HeaderBar size="lg">
+    <HeaderBar aria-label="Calendar" role="toolbar" size="lg">
       <Button
         onClick={() => onPlace({ view, date: today })}
         size="mail"

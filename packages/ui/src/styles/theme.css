@@ -217,6 +217,7 @@
   --radius-control: 8px;
   --spacing-hairline: 0.5px;
   --container-toast: min(640px, 100% - 32px);
+  --container-reading: 760px;
   --font-weight-book: 450;
   --font-weight-strong: 560;
   --tracking-control: -0.006em;
@@ -263,8 +264,33 @@
   --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
   --default-transition-duration: 120ms;
   --default-border-width: var(--line-width);
-  --ease-emphasised: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@utility layout-end {
+  html[data-layout-motion] & {
+    view-transition-name: match-element;
+    view-transition-class: layout-part pane-leaving;
+    view-transition-group: nearest;
+  }
+
+  html[data-layout-motion="new"] & {
+    view-transition-class: layout-part;
+  }
+}
+
+@utility layout-centre {
+  html[data-layout-motion] & {
+    view-transition-name: match-element;
+    view-transition-class: layout-part layout-centre pane-leaving;
+    view-transition-group: nearest;
+  }
+
+  html[data-layout-motion="new"] & {
+    view-transition-class: layout-part layout-centre;
+  }
 }
 
 @utility event-fill {

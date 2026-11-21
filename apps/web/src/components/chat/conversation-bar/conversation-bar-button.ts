@@ -3,5 +3,5 @@ import { cn } from "@avazal/ui/lib/utils";
 
 export const CONVERSATION_BAR_BUTTON = cn(
   iconButtonVariants({ size: "sm", variant: "toolbar" }),
-  "[&_svg]:size-4"
+  "layout-end [&_svg]:size-4"
 );

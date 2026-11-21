@@ -138,6 +138,8 @@ export function MessageStream({
     conversationId: conversation.id,
     items,
     landOnLine: !loading && targetMessage === undefined,
+    pinned: stick.pinned,
+    release: stick.release,
     virtualizer: stream.virtualizer,
   });
   const jump = useKeptJump(conversation.id, line.jumpable);
@@ -187,7 +189,7 @@ export function MessageStream({
       className={cn("relative flex min-h-0 flex-1 flex-col", footer && "pb-3")}
     >
       <div
-        className="data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+        className="data-thumb-held:skeleton-rows layout-centre flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
         onScroll={() => {
           stick.onScroll();
           line.track();
@@ -205,7 +207,7 @@ export function MessageStream({
         )}
         <div
           className={cn(
-            "flex min-h-full shrink-0 flex-col justify-end",
+            "mx-auto flex min-h-full w-full max-w-reading shrink-0 flex-col justify-end",
             footer ? null : "pb-1"
           )}
           ref={content}

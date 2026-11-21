@@ -8,6 +8,11 @@ import {
   sidebarLink,
   threadPane,
 } from "../chat";
+import {
+  movementsAfterAppearing,
+  startFrames,
+  stopFrames,
+} from "../transitions";
 
 /* PANES_VIDEO=1 records each flow at real speed for review. */
 const RECORDING = Boolean(process.env.PANES_VIDEO);
@@ -100,7 +105,7 @@ const startDrag = async (page: Page, from: Point, to: Point) => {
 const finishDrag = async (page: Page) => {
   await pause(page, 500);
   await page.mouse.up();
-  await expect(page.locator("html[data-pane-motion]")).toHaveCount(0);
+  await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
   await pause(page, 700);
 };
 
@@ -160,6 +165,115 @@ const altOpen = async (page: Page, name: string) => {
   await expect(pane(page, name)).toBeVisible();
   await pause(page);
 };
+
+test("a conversation opened in a pane lands at rest and never moves after", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await startFrames(page, [
+    { key: "row", selector: "[data-pane-surface] [data-message]" },
+  ]);
+  await altOpen(page, "eng");
+  await page.waitForTimeout(800);
+  const frames = await stopFrames(page);
+  expect(frames.some((frame) => Object.keys(frame).length > 0)).toBe(true);
+  expect(movementsAfterAppearing(frames)).toEqual([]);
+});
+
+const layoutMotion = async (page: Page, act: () => Promise<void>) => {
+  const seen = page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const found = new Set<string>();
+        const started = performance.now();
+        const tick = () => {
+          for (const animation of document.getAnimations()) {
+            const pseudo = (animation.effect as KeyframeEffect | null)
+              ?.pseudoElement;
+            if (pseudo?.startsWith("::view-transition")) {
+              found.add(
+                `${pseudo} ${(animation as CSSAnimation).animationName} ${animation.effect?.getTiming().duration}`
+              );
+            }
+          }
+          if (performance.now() - started < 700) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          resolve([...found]);
+        };
+        requestAnimationFrame(tick);
+      })
+  );
+  await act();
+  return seen;
+};
+
+const sidebarToggle = (page: Page) =>
+  page
+    .locator(
+      'button[aria-label="Toggle sidebar"]:not([data-slot="sidebar"][data-state="collapsed"] *)'
+    )
+    .first();
+
+test("reduced motion makes every layout change instant", async ({ page }) => {
+  await openDesign(page);
+  expect(await layoutMotion(page, () => sidebarToggle(page).click())).toEqual(
+    []
+  );
+});
+
+test.describe("layout motion", () => {
+  test.use({
+    reducedMotion: "no-preference",
+    contextOptions: { reducedMotion: "no-preference" },
+  });
+
+  test("a pointer sidebar toggle glides the sidebar and cards together, the shortcut stays instant", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    const clicked = await layoutMotion(page, () => sidebarToggle(page).click());
+    const group = (name: string) =>
+      clicked.some((played) =>
+        played.startsWith(`::view-transition-group(${name})`)
+      );
+    expect(group("sidebar")).toBe(true);
+    expect(group("pane-main")).toBe(true);
+    expect(clicked).toContain(
+      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 150"
+    );
+    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+    const reopened = await layoutMotion(page, () =>
+      sidebarToggle(page).click()
+    );
+    expect(reopened).toContain(
+      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 200"
+    );
+    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+    expect(
+      await layoutMotion(page, () => page.keyboard.press("ControlOrMeta+b"))
+    ).toEqual([]);
+  });
+
+  test("a thread slides in from the edge on click and back out on close", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    const opened = await layoutMotion(page, () =>
+      message(mainCard(page), "Northwind signed page is live")
+        .getByRole("link", { name: "3 replies" })
+        .click()
+    );
+    expect(opened.some((name) => name.includes(" pane-slide-in "))).toBe(true);
+    await expect(threadPane(page)).toContainText(LOOKS_GOOD);
+    const closed = await layoutMotion(page, () =>
+      threadPane(page).getByRole("button", { name: "Close pane" }).click()
+    );
+    expect(closed.some((name) => name.includes(" pane-slide-out "))).toBe(true);
+    await expect(panes(page)).toHaveCount(0);
+  });
+});
 
 test("new panes always open as a new column on the right", async ({ page }) => {
   await openDesign(page);

@@ -27,7 +27,7 @@ import {
   type PaneRoom,
   sameShape,
 } from "@/panes/pane-layout";
-import { animatePanes, interruptPaneMotion } from "@/panes/pane-motion";
+import { animateLayout, interruptLayoutMotion } from "@/panes/pane-motion";
 import { paneRoomOf } from "@/panes/pane-room";
 import { movePane, paneLayout } from "@/panes/pane-store";
 
@@ -149,7 +149,7 @@ export function PaneDrag() {
         return;
       }
       const source = sourceAt(
-        event.target === root && interruptPaneMotion()
+        event.target === root && interruptLayoutMotion()
           ? document.elementFromPoint(event.clientX, event.clientY)
           : event.target
       );
@@ -201,7 +201,7 @@ export function PaneDrag() {
           : track(current.source, event.clientX, event.clientY);
       pending = null;
       if (final?.hit != null && final.hit.drop.kind !== "tab") {
-        animatePanes(() => {
+        animateLayout(() => {
           commit(final);
           stop();
         });
@@ -239,7 +239,7 @@ export function PaneDrag() {
       event.stopPropagation();
       const source = sourceAt(event.target, true);
       if (source?.kind === "open") {
-        animatePanes(() => openSource(source, link));
+        animateLayout(() => openSource(source, link));
       }
     };
     const key = (event: KeyboardEvent) => {

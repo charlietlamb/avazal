@@ -7,7 +7,7 @@ import {
   MIN_PANE_WIDTH,
   weightOf,
 } from "@/panes/pane-layout";
-import { animatePanes } from "@/panes/pane-motion";
+import { animateLayout } from "@/panes/pane-motion";
 import { evenOutPanes, paneLayout, resizePanes } from "@/panes/pane-store";
 
 type Axis = "x" | "y";
@@ -142,7 +142,7 @@ export function PaneResizer({
         look.root
       )}
       data-pane-resizer=""
-      onDoubleClick={() => animatePanes(evenOutPanes)}
+      onDoubleClick={() => animateLayout(evenOutPanes)}
       onKeyDown={nudge}
       onPointerDown={start}
       onPointerMove={(event) => follow(event, axis)}

@@ -96,7 +96,7 @@ export function NewTabSearch() {
         aria-expanded={open}
         aria-label="Search commands"
         autoFocus
-        className="text-sm"
+        className="text-message"
         icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
         onPointerDown={() => setOpen(true)}
         onValueChange={menu.changeQuery}
@@ -106,7 +106,7 @@ export function NewTabSearch() {
           open ? <Kbd>esc</Kbd> : menuKeys && <KbdChord keys={menuKeys} />
         }
         value={query}
-        wrapperClassName="h-11 rounded-[10px] border-0 bg-alpha-4 pr-2.5 pl-3.5 shadow-[inset_0_0_0_1px_var(--color-alpha-8)] focus-within:shadow-[inset_0_0_0_1px_var(--color-ring-line)]"
+        wrapperClassName="h-12 rounded-xl border-0 bg-menu pr-3 pl-4 shadow-(--shadow-control) focus-within:shadow-[inset_0_0_0_1px_var(--color-ring-line)]"
       />
       {open ? (
         <div

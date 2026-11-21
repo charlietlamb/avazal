@@ -112,7 +112,7 @@ function Sidebar({
             data-slot="sidebar-container"
             data-side="left"
             className={cn(
-              "fixed inset-y-0 left-0 z-10 flex h-svh w-(--sidebar-width) transition-[left,right] duration-200 ease-linear group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
+              "fixed inset-y-0 left-0 z-10 flex h-svh w-(--sidebar-width) group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
               className
             )}
             {...props}
