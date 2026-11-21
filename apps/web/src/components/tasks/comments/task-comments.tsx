@@ -1,4 +1,5 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import type { ReactNode } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
@@ -16,10 +17,7 @@ const UNAVAILABLE = "Comments aren’t available for this item.";
 
 function PaneBody({ children }: { readonly children: ReactNode }) {
   return (
-    <SidePane.Body
-      className="pb-2 [&>*]:max-w-150"
-      data-design="todo-pane-body"
-    >
+    <SidePane.Body className="pb-2" data-design="todo-pane-body">
       {children}
     </SidePane.Body>
   );
@@ -63,14 +61,14 @@ function NativeComments({
         <PaneSection
           action={
             hasMore ? (
-              <button
-                className={PANE_ACTION}
+              <Button
                 disabled={loadingMore}
                 onClick={loadMore}
-                type="button"
+                size="sm"
+                variant="quiet"
               >
                 {loadingMore ? "Loading…" : "Load older"}
-              </button>
+              </Button>
             ) : null
           }
           count={comments?.messages.length ?? null}

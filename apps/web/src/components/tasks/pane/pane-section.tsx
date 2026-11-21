@@ -31,7 +31,9 @@ export function PaneSection({
           <span className="text-2xs text-ink-muted tabular-nums">{count}</span>
         )}
         {action ? (
-          <div className="ml-auto flex items-center gap-1">{action}</div>
+          <div className="-mr-3.5 ml-auto flex items-center gap-1">
+            {action}
+          </div>
         ) : null}
       </div>
       {children}
