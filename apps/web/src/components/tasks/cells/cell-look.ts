@@ -11,6 +11,11 @@ export interface CellLook {
 
 const OPEN = "data-popup-open:bg-selected";
 
+export const PANE_TILE = cn(
+  "rounded-sm outline-none transition-colors duration-100 focus-visible:inset-ring focus-visible:inset-ring-tab-edge focus-visible:bg-alpha-4 enabled:active:bg-alpha-8 enabled:not-active:not-data-popup-open:hover:bg-alpha-4",
+  OPEN
+);
+
 export const sheetLook = (faint: boolean): CellLook => ({
   faint,
   hint: "text-ink-faint text-label leading-4.5 opacity-0 group-hover/row:opacity-100 in-data-popup-open:opacity-100",
@@ -23,10 +28,10 @@ export const sheetLook = (faint: boolean): CellLook => ({
 
 export const PANE_LOOK: CellLook = {
   faint: false,
-  hint: "text-ink-faint text-label leading-4.5",
+  hint: "text-ink-faint text-label leading-4.5 transition-colors duration-100 group-hover/lane:text-ink-muted",
   lane: cn(
-    "flex min-h-8 w-full min-w-0 items-center gap-1.5 rounded-sm text-left outline-none focus-visible:bg-alpha-4",
-    OPEN
+    "group/lane -ml-2 flex min-h-7 min-w-0 flex-1 items-center gap-1.5 px-2 text-left",
+    PANE_TILE
   ),
   place: "pane",
 };
