@@ -21,6 +21,13 @@ export const PaneHeaderContext = createContext<{
 
 export const useInPaneCard = () => use(PaneHeaderContext) !== null;
 
+/* A surface beside a thread shares the card's bar with it: the surface keeps
+   back and forward, the thread the pane controls, and the thread takes both
+   once the window is too narrow to show the surface (SidePane's max-lg). */
+export type PaneBarPart = "full" | "lead" | "aside";
+
+export const PaneBarPartContext = createContext<PaneBarPart>("full");
+
 export function usePaneHeaderSlot(id: string) {
   const [claims, setClaims] = useState(0);
   const claim = useCallback(() => {
