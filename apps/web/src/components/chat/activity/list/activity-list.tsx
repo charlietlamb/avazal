@@ -1,7 +1,9 @@
 import { cn } from "@avazal/ui/lib/utils";
+import { useRef } from "react";
 import type { ActivityList as List } from "@/chat/activity/use-activity-list";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityGroup } from "@/components/chat/activity/list/activity-group";
+import { useRevealActive } from "@/components/chat/activity/list/use-reveal-active";
 
 export function ActivityList({
   className,
@@ -12,6 +14,8 @@ export function ActivityList({
   readonly list: List;
   readonly tab: ShownActivityTab;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  useRevealActive(ref, list.openId);
   return (
     <nav
       aria-label="Notifications conversations"
@@ -19,6 +23,7 @@ export function ActivityList({
         "flex min-w-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]",
         className
       )}
+      ref={ref}
     >
       {list.groups.map((group) => (
         <ActivityGroup
