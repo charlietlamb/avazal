@@ -187,5 +187,12 @@ export function useStickToBottom({
     }
   }, [loading, onBottomChange, queryClient, resetKey, scroller, virtualizer]);
 
-  return { onScroll };
+  const pinned = useCallback(() => stuck.current, []);
+
+  const release = useCallback(() => {
+    stuck.current = false;
+    onBottomChange?.(false);
+  }, [onBottomChange]);
+
+  return { onScroll, pinned, release };
 }

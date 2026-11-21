@@ -5,7 +5,6 @@ import type { StreamItem } from "@/chat/messages/stream-items";
 import { useMessageActions } from "@/components/chat/message/message-actions-context";
 import { useEscapeToMarkRead } from "@/components/chat/stream/reading/use-escape-to-mark-read";
 import { useJumpToLine } from "@/components/chat/stream/reading/use-jump-to-line";
-import { isNearBottom } from "@/components/chat/stream/stream-scroll-position";
 import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 
 const unreadOf = (items: readonly StreamItem[]) => {
@@ -22,6 +21,9 @@ const unreadOf = (items: readonly StreamItem[]) => {
     ? null
     : { count: messages.length, first, last, line: start, since: first.sentAt };
 };
+
+const headingOf = (items: readonly StreamItem[], line: number | null) =>
+  line !== null && items[line - 1]?.kind === "day" ? line - 1 : line;
 
 type LinePlace = "above" | "visible" | "below" | "none";
 
@@ -44,6 +46,27 @@ const linePlace = (
     return "above";
   }
   return box.top > view.bottom ? "below" : "visible";
+};
+
+const unreadFit = (
+  scroller: HTMLElement,
+  line: number | null,
+  count: number
+): "fits" | "overflows" | "unknown" => {
+  if (line === null) {
+    return "fits";
+  }
+  const rows = [...scroller.querySelectorAll<HTMLElement>("[data-index]")]
+    .map((row) => ({
+      height: row.offsetHeight,
+      index: Number(row.getAttribute("data-index")),
+    }))
+    .filter((row) => row.index >= line);
+  const height = rows.reduce((sum, row) => sum + row.height, 0);
+  if (height > scroller.clientHeight) {
+    return "overflows";
+  }
+  return rows.length === count - line ? "fits" : "unknown";
 };
 
 /* A message counts as seen once its bottom edge has been on screen. */
@@ -100,12 +123,16 @@ export function useUnreadLine({
   conversationId,
   items,
   landOnLine,
+  pinned,
+  release,
   virtualizer,
 }: {
   readonly atBottom: boolean;
   readonly conversationId: ConversationId;
   readonly items: readonly StreamItem[];
   readonly landOnLine: boolean;
+  readonly pinned: () => boolean;
+  readonly release: () => void;
   readonly virtualizer: StreamVirtualizer;
 }) {
   const [place, setPlace] = useState<LinePlace>("none");
@@ -116,7 +143,27 @@ export function useUnreadLine({
   const firstUnreadId = unread?.first.id ?? null;
   const unreadSeen = firstUnreadId === null || seen.line === firstUnreadId;
   const lineIndex = unread === null ? null : unread.line;
+  const jump = useJumpToLine(virtualizer, headingOf(items, lineIndex));
+  const land = () => {
+    const scroller = virtualizer.scrollElement;
+    if (!landOnLine || landed.current === conversationId || scroller === null) {
+      return;
+    }
+    const fit =
+      pinned() && unread !== null && unread.count > 1
+        ? unreadFit(scroller, lineIndex, items.length)
+        : "fits";
+    if (fit === "unknown") {
+      return;
+    }
+    landed.current = conversationId;
+    if (fit === "overflows") {
+      release();
+      jump();
+    }
+  };
   const track = () => {
+    land();
     const next = linePlace(virtualizer, lineIndex);
     setPlace(next);
     setSeen((before) =>
@@ -128,27 +175,14 @@ export function useUnreadLine({
       )
     );
   };
-  const jump = useJumpToLine(virtualizer, lineIndex);
   const trackLine = useEffectEvent(track);
-  const land = useEffectEvent(() => {
-    const scroller = virtualizer.scrollElement;
-    landed.current = conversationId;
-    if (
-      scroller !== null &&
-      isNearBottom(scroller) &&
-      linePlace(virtualizer, lineIndex) === "above"
-    ) {
-      jump();
-    }
-  });
+  const landOnRender = useEffectEvent(land);
   useLayoutEffect(() => {
     trackLine();
   }, [firstUnreadId]);
   useLayoutEffect(() => {
-    if (landOnLine && landed.current !== conversationId) {
-      land();
-    }
-  }, [conversationId, landOnLine]);
+    landOnRender();
+  });
   const jumpable =
     unread !== null && place === "above" && !unreadSeen ? unread : null;
   const markRead = () => {

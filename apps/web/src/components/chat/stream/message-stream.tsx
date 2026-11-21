@@ -137,6 +137,8 @@ export function MessageStream({
     conversationId: conversation.id,
     items,
     landOnLine: !loading && targetMessage === undefined,
+    pinned: stick.pinned,
+    release: stick.release,
     virtualizer: stream.virtualizer,
   });
   const jump = useKeptJump(conversation.id, line.jumpable);
