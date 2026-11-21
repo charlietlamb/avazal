@@ -37,7 +37,7 @@ Decisions the boards carry:
 |---|---|---|---|
 | `tab` | 4% slate | 4% white (was 3.5%) | `#FFFFFF0B` idle tab, +N tile |
 | `tab-hover` (new) | 6% slate | 7% white | `#FFFFFF12` hovered tab |
-| `tab-active` | `panel` | 9% white (was 7.5%) | `#FFFFFF17` active tab, rail active tile (`#FFFFFF13`) |
+| `tab-active` | `panel` | 7% white | `#FFFFFF12` active tab and active sidebar row |
 | `tab-edge` | 12% slate | 12% white (was 8%) | `#FFFFFF1F` active ring (rail `#FFFFFF14`) |
 | `menu` (new) | `#ffffff` | `#1c2128` | menu and ⌘K fill (`#1C1C1F` in Midnight) |
 | `menu-selected` | `#f1f5f9` | 6% white (was `#1f1f23`) | `#FFFFFF0F` highlighted row |
@@ -116,7 +116,7 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Space tile | 34px square (`size-8.5`), 8px radius (`rounded-md`). Icon centred. |
 | Idle tile | no fill, icon `ink-faint`. |
 | Hovered tile | `alpha-4` fill, icon `ink-secondary`. |
-| Active tile | `ACTIVE_TAB` look: `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`; icon in `ink` (the Slack mark full colour or `ink`, per `ProviderMark`). |
+| Active tile | 32px, 8px radius, `alpha-8` fill, no ring or shadow; icon in `ink` (the Slack mark full colour or `ink`, per `ProviderMark`). |
 | Icons | 17px outline glyphs, stroke 1.3, from `rail-icons.tsx`: house (`RailHomeIcon`, filled when Home is active), bell (`RailBellIcon`, filled when Notifications is active), envelope (`RailMailIcon`), calendar with today's date 5.4px semibold (`RailCalendarIcon`), file (`RailFileIcon`), terminal (`RailAgentsIcon`). |
 | Count badge (R01b) | `<Badge variant="count" />` with a 2px `background` ring, absolute `-top-1 -right-1` of the tile. Notifications: Slack's own badge (unread mentions incl. @channel/@here, DMs, replies in followed threads, after Slack notification settings and mutes). Home never shows a count, only the unread dot. Email: unread threads across every inbox tab, the same number as the Inbox row (like Gmail). Shows the exact number up to 99, then "99+". Stays on the active space. Appears with 150ms scale 0.6→1 + fade, ease-out; reduced motion fades only. |
 | Unread dot | `<Badge variant="ringed-dot" />` absolute at `top-0.75 right-0.75` of the tile, only when the space has no count but unread channel chatter. Never on the active space. |
@@ -184,7 +184,7 @@ Strip:
 | Tab | `TAB`: 28px, 192px (`w-48`) shrinking to 104px (`min-w-26`), 8px radius, `pl-2.5 pr-2`, 8px gap. |
 | Idle | `tab` fill, title 13 / 20 medium `ink-secondary`, mark `icon`. |
 | Hover | `tab-hover` fill; the slot shows close. |
-| Active | `ACTIVE_TAB`: `tab-active` fill, 1px inset `tab-edge` ring; title and mark `ink`; the slot shows close. |
+| Active | `ACTIVE_TAB`: `tab-active` fill, no ring; title and mark `ink`; the slot shows close. Tabs are 28px, 8px radius, no fill at rest, title 13 / 18 medium `ink-muted`. |
 | Unread, plain | `indicator: { kind: "dot" }`: title medium (`ink-secondary`), slot `Badge variant="dot"`. |
 | DM or mention | `indicator: { kind: "count", count }`: title medium `ink`, slot `Badge variant="count"`. Paper puts the unread title in `ink` for DMs and `ink-secondary` for channels; add `text-ink` for count tabs. |
 | Home tab | the same tile (`HOME_TAB`), fixed 192px in both mail and chat, hidden below the same 672px titlebar width so switching apps never changes its reserved space, bell (`ActivityIcon`) "Activity" or the view's label; slot holds the count of unread Activity (`Badge variant="count"`), never close. |

@@ -331,7 +331,7 @@ const notes = (fileId: string, title: string): ChatFile => ({
   deletedAt: null,
 });
 
-const huddle = (
+export const huddle = (
   startedAt: Date,
   host: string,
   memberIds: readonly string[],

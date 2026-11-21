@@ -45,8 +45,8 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `ConversationBar` | `chat/conversation-bar.tsx` (parts in `chat/conversation-bar/`) | `source: { name, to }`, children; 40px (`h-10`), `pl-4 pr-2.5`, 6px gap, no bottom line (the tab row draws it), `@container/conversation-bar`; 24px `ChatSourceMark` (12px mark, `rounded-sm`, `mr-0.5`), then the composed parts in order | `ChannelHeader`, `DmHeader`, `GroupDmHeader`, `SelfDmHeader` (`chat/headers/`), picked by kind from `CONVERSATION_HEADER` in `conversation-header.tsx`; `ConversationHeaderSkeleton` |
-| `ConversationBar.Title` / `.Name` | `conversation-bar/conversation-title.tsx`, `conversation-name.tsx` | children: the lead (kind glyph, avatar or `Avatar.Stack`), `ConversationBar.Name`, then badges; `min-w-0` 6px gap (`gap-2` for avatar leads), leading svg 16px `ink-secondary`; name 14 / 20 semibold `ink` `tracking-control` truncating last | every header |
+| `ConversationBar` | `chat/conversation-bar.tsx` (parts in `chat/conversation-bar/`) | `source: { name, to }`, children; 44px (`h-11`), `pl-4 pr-3`, 8px gap, no bottom line (the tab row draws it), `@container/conversation-bar`; 24px `ChatSourceMark` (12px mark, `rounded-sm`, `mr-0.5`), then the composed parts in order | `ChannelHeader`, `DmHeader`, `GroupDmHeader`, `SelfDmHeader` (`chat/headers/`), picked by kind from `CONVERSATION_HEADER` in `conversation-header.tsx`; `ConversationHeaderSkeleton` |
+| `ConversationBar.Title` / `.Name` | `conversation-bar/conversation-title.tsx`, `conversation-name.tsx` | children: the lead (kind glyph, avatar or `Avatar.Stack`), `ConversationBar.Name`, then badges; `min-w-0` 6px gap (`gap-2` for avatar leads), leading svg 16px `ink-secondary`; name 15 / 20 semibold `ink` `tracking-title` truncating last | every header |
 | `ConversationBar.Bell` / `.More` | `conversation-bar/conversation-bell.tsx`, `conversation-more.tsx` | `conversationId` (the bell reads the mute state); More is the plain `HeaderMoreButton`; channel and group DM headers pass their own menu with `CONVERSATION_BAR_BUTTON` | every header (self DM has no bell) |
 | `ConversationBar.Topic` | `chat/conversation-bar/conversation-topic.tsx` | children, className; 13 / 20 `ink-faint`, `pl-1`, `flex-1 basis-0 min-w-0 truncate`, so it is the first thing to shrink | channel topic, group topic, DM status line, self "Notes, drafts and links for yourself" |
 | `IconButton` `toolbar` `lg` | `packages/ui/src/components/buttons/icon-button.tsx` (`iconButtonVariants`) | 28px `rounded-control`, 16px glyph `icon`, hover `alpha-4` + `ink-secondary`, open (`aria-expanded` / `data-popup-open`) `alpha-8` + `ink` | bell, More, menu triggers |
@@ -72,21 +72,21 @@ The old chat `HeaderBar` (32px) is gone; home screens use the `packages/ui` `Hea
 
 ## Header (30, 35)
 
-Board 1ZZY-0, a sheet of nine states. One 40px title row for every conversation, then the 32px tab row, then at most one notice strip.
+Board 1ZZY-0, a sheet of nine states. One 44px title row for every conversation, then the 36px tab row, then at most one notice strip.
 
 | Element | Value |
 |---|---|
-| Title row | `ConversationBar`: 40px, `pl-4 pr-2.5`, 6px gap. Source mark 24px `rounded-sm` with the 12px Slack mark (`ink-faint`), 2px extra right margin. |
-| Kind glyph + name | `ConversationTitle`: 16px `HashIcon` / `LockIcon` / `SharedIcon` in `ink-secondary`, 6px gap, name 14 / 20 semibold `ink`. Private: lock replaces #. Pending share: clock glyph (`PendingIcon`) in `ink-muted` and a 20px "Pending" chip (`alpha-4`, `border` ring, `px-1.75`, 12 / 16 medium `ink-muted`) after the name. |
+| Title row | `ConversationBar`: 44px, `pl-4 pr-3`, 8px gap. Source mark 24px `rounded-sm` with the 12px Slack mark (`ink-faint`), 2px extra right margin. |
+| Kind glyph + name | `ConversationTitle`: 16px `HashIcon` / `LockIcon` / `SharedIcon` in `ink-secondary`, 6px gap, name 15 / 20 semibold `ink`. Private: lock replaces #. Pending share: clock glyph (`PendingIcon`) in `ink-muted` and a 20px "Pending" chip (`alpha-4`, `border` ring, `px-1.75`, 12 / 16 medium `ink-muted`) after the name. |
 | Topic | `ConversationTopic`, 13 / 20 `ink-faint`, `pl-1`, one line, truncates first. |
 | Members | `MemberStack`: 24px, no outline, faces 20px `rounded-item` 4px overlap 2px `panel` ring, count 13 / 16 medium `ink-secondary`. |
 | Bell, More | 24px `IconButton` `toolbar` `sm`, 16px glyph `icon`. Muted: bell with a slash on an `alpha-4` tile, glyph `ink-secondary`; the name stays full contrast. More open: `alpha-8`, glyph `ink`. |
 | Shared (Slack Connect) | `OrgBadge` (md) after the name. No persistent shared-channel banner below the tabs. Sharing details remain in Channel details. |
 | Pending | Notice: clock, "Waiting for Harbor to accept. They'll see everything sent here once they join." + "Open in Slack ↗". Sending still works. |
 | External DM | 20px avatar with presence, name, `OrgBadge` (md). No members, no topic. No notice. |
-| Tab row | 32px, `pl-5.5 pr-3` (tab glyphs line up with the source mark), 16px gap, `border-b border-border` (see 36). |
+| Tab row | 36px, `pl-4 pr-3`, 16px gap, `border-b border-border` (see 36). |
 | Narrow (640px split view) | Only the topic truncates; name and member stack stay. Under 512px the faces hide (count only). The name truncates last. |
-| Loading | Same 40px row and 32px tab row; placeholder paint only (`SkeletonScope` over the real header with placeholder conversation data: 16px glyph tile, 96px name bar, 280px topic bar, 74px stack tile), bell and More already in place. |
+| Loading | Same 44px row and 36px tab row; placeholder paint only (`SkeletonScope` over the real header with placeholder conversation data: 16px glyph tile, 96px name bar, 280px topic bar, 74px stack tile), bell and More already in place. |
 
 Files (step 1): `conversation-header.tsx`, `headers/channel-header.tsx`, `presence-avatar.tsx` (add a 20px size: 20px avatar, 9px `presence` square at -3px with a 2px `panel` ring), `huddle-chip.tsx`, mute state on the bell (`HeaderActions` gets a `muted` prop or the header passes its own bell).
 
@@ -111,8 +111,8 @@ Group DM More menu (300px, `MENU_SURFACE`, `MENU_ITEM` 28px, 14px glyphs `icon`,
 
 | Element | Value |
 |---|---|
-| Tab row | `ConversationTabsBar`: 32px, `pl-5.5 pr-3`, 16px gap, `border-b border-border`. Order: Messages, Files, Pins only when its loaded count is greater than zero (+count, left-aligned in a reserved 20px slot with a 6px label gap), then canvas tabs (14px doc glyph), list tabs (14px list glyph), then a 22px "+" (`rounded-sm`, 12px glyph `ink-faint`) to add a tab ("Open in Slack"). |
-| Bookmarks row | A second 36px row under the tab row, `pl-4.5 pr-3`, 2px gap, inside the same bottom line (the tab row loses its line when this row shows; the block keeps one). Chips: `BOOKMARK_CHIP` with a 14px leading tile (site favicon / org tile via `ContactAvatar`, `rounded-xs`) or 14px globe. Then a 1×14px `border` divider (`mx-1.5`), folders (`BOOKMARK_CHIP` `px-1.5`, 14px folder glyph, 10px caret; open = `chip` + `ink`), then a 26px "+" `BOOKMARK_ICON_BUTTON`. Hidden entirely when there are no bookmarks. When adding is enabled and the row is empty, the bookmark add control sits in the tab row; it must not create a second empty row. User-directed correction, 2026-10-28; synchronized to [Paper board 110](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0) (`2CQG-0`, Runtime behavior corrections). |
+| Tab row | `ConversationTabsBar`: 36px, `pl-4 pr-3`, 16px gap, `border-b border-border`. Order: Messages, Files, Pins only when its loaded count is greater than zero (+count, left-aligned in a reserved 20px slot with a 6px label gap), then canvas tabs (14px doc glyph), list tabs (14px list glyph), then a 22px "+" (`rounded-sm`, 12px glyph `ink-faint`) to add a tab ("Open in Slack"). |
+| Bookmarks | Inline at the end of the tab row, after a 1×14px `BOOKMARK_DIVIDER` (12px right margin); the trailing group takes at most half the row and tabs that do not fit move to More (avazal premium T1, 2026-11-21). In a split pane, where the pane header carries the tabs, they sit in their own 36px strip (`ConversationBookmarksStrip`, `pl-2.5 pr-3`, bottom line). Hidden on canvas tabs. Chips: `BOOKMARK_CHIP` with a 14px leading tile (site favicon / org tile via `ContactAvatar`, `rounded-xs`) or 14px globe. Then a 1×14px `border` divider (`mx-1.5`), folders (`BOOKMARK_CHIP` `px-1.5`, 14px folder glyph, 10px caret; open = `chip` + `ink`), then a 26px "+" `BOOKMARK_ICON_BUTTON`. Hidden entirely when there are no bookmarks. When adding is enabled and the row is empty, the bookmark add control sits in the tab row; it must not create a second empty row. User-directed correction, 2026-10-28; synchronized to [Paper board 110](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0) (`2CQG-0`, Runtime behavior corrections). |
 | Folder menu | 300px `MENU_SURFACE`: rows with a 14px tile, 13 / 16 medium label, 11 / 14 `ink-subtle` domain on the right ("paper.design"); separator; "Add a link", "Edit folder". |
 
 Files (step 5): `tabs/conversation-tabs-bar.tsx`, `tabs/conversation-tab.tsx`, `tabs/bookmark-chip.ts`, `tabs/bookmark-items.tsx`, `tabs/bookmark-dialog.tsx`, `apps/web/src/chat/channels/conversation-tabs.ts` (order), `surfaces/surface-icons.tsx` (tab glyphs).
@@ -210,7 +210,9 @@ App avatars resolve workspace emoji (including aliases) inside their fixed tile.
 
 ## Compact-state corrections · 28 October 2026
 
-Paper Charlie 2 → avazal chat → `2G1E-0`. Below 576px of conversation-header width, hide the topic and huddle caption/avatars; preserve the conversation title, Join and action controls. The unread banner sits above the rows on a transparent band (`z-20`, over the hover bar's `z-10`) so message hover controls cannot cover it. Below 384px of banner width, hide the “since” suffix while preserving the unread count and Mark as read.
+Paper avazal premium → T2 (`VR-1`). The message whose thread is open, in the URL or in a thread pane, keeps `alpha-4` and a 2px inset `ink-muted` bar on its left edge until the thread closes.
+
+Paper Charlie 2 → avazal chat → `2G1E-0`. Below 576px of conversation-header width (896px when the header is a split pane's compact bar), hide the topic and huddle caption/avatars; preserve the conversation title, Join and action controls. The unread banner sits above the rows on a transparent band (`z-20`, over the hover bar's `z-10`) so message hover controls cannot cover it. Below 384px of banner width, hide the “since” suffix while preserving the unread count and Mark as read.
 
 ## Linked-message navigation
 

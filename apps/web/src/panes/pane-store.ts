@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import {
   createStore,
   type ExternalStore,
@@ -320,8 +321,21 @@ watchTabMoves((from, to) => {
 
 /* A chat thread; mail links carry `thread` too, but those are emails. */
 const isThread = (url: URL) =>
-  (url.pathname === "/chat" || url.pathname.startsWith("/chat/")) &&
+  (url.pathname.endsWith("/chat") || url.pathname.startsWith("/chat/")) &&
   url.searchParams.has("thread");
+
+const threadOf = (href: string) => {
+  const url = new URL(href, "http://pane");
+  return isThread(url) ? parseChatSearch(url.search).thread : null;
+};
+
+export const useThreadPaneOpen = (rootId: string | null) =>
+  useStore(
+    stateStore,
+    (state) =>
+      rootId !== null &&
+      panesOf(layoutOf(state)).some((pane) => threadOf(pane.href) === rootId)
+  );
 
 const isAgentRun = (url: URL) =>
   url.pathname === "/agents" && url.searchParams.has("run");

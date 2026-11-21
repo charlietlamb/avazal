@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { membersById } from "@/chat/directory/chat-directory";
 import {
+  liveHuddleText,
   membershipSummary,
   type SystemPart,
   systemParts,
@@ -142,6 +143,17 @@ describe("systemParts", () => {
         )
       )
     ).toBe("A huddle happened · 14 min · Maya, Daniel and Sarah");
+  });
+
+  test("a live huddle says who is in it", () => {
+    const ids = (...names: string[]) => names.map((id) => ExternalId.make(id));
+    expect(liveHuddleText(ids("U0MAYA", "U0DANIEL", "U0SARAH"), members)).toBe(
+      "Huddle started. Maya, Daniel and Sarah are in it."
+    );
+    expect(liveHuddleText(ids("U0MAYA"), members)).toBe(
+      "Huddle started. Maya is in it."
+    );
+    expect(liveHuddleText([], members)).toBe("Huddle started.");
   });
 });
 

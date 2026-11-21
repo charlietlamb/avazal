@@ -6,81 +6,95 @@ import {
   plain,
   say,
   t,
-  tsOf,
+  withReplies,
 } from "@avazal/fixtures/chat-board-builders";
+import { huddle } from "@avazal/fixtures/chat-board-surfaces";
 import { atHour } from "@/components/dev/chat/fixtures/chat-fixture-board";
 
+const INBOX_SHOT = {
+  id: id("F0INBOXV3"),
+  name: "inbox-v3.png",
+  title: "inbox-v3.png",
+  mimeType: "image/png",
+  fileType: "png",
+  mode: "hosted" as const,
+  size: 1_258_291,
+  imageSize: { width: 1440, height: 900 },
+  access: "ok" as const,
+  deletedAt: null,
+};
+
 export const paperMessages = (now: Date) => {
-  const at = (day: number, hour: number, minute: number) =>
-    atHour(now, day, hour, minute);
+  const at = (hour: number, minute: number) => atHour(now, 0, hour, minute);
+  const signedAt = at(20, 8);
   return [
-    say(
-      at(-1, 16, 12),
-      by("U0PRIYA"),
-      plain(
-        "Pushed the new empty states to staging. Pins and the canvas tab both handle the not-available case now."
-      )
-    ),
-    say(
-      at(-1, 16, 13),
-      by("U0PRIYA"),
-      plain("Would love eyes on the copy before Thursday.")
-    ),
-    {
-      ...say(
-        at(-1, 17, 30),
-        by("U0DANIEL"),
-        plain(
-          "Went through them, the canvas one reads well. Left two notes in the thread."
-        )
+    ...withReplies(
+      say(
+        signedAt,
+        by("U0MAYA"),
+        plain("Northwind signed. The pilot page is live."),
+        {
+          attachments: [
+            {
+              _tag: "Unfurl",
+              url: "https://www.notion.so/autumn/northwind-pilot",
+              title: "Northwind pilot: success criteria",
+              text: "Owners, dates and the three metrics we agreed on the kickoff call.",
+              imageUrl: null,
+              imageSize: null,
+              service: "Notion",
+              serviceIconUrl: null,
+            },
+          ],
+          reactions: [
+            {
+              emoji: "slightly_smiling_face",
+              memberIds: [id("U0DANIEL"), id("U0PRIYA")],
+            },
+            { emoji: "white_check_mark", memberIds: [id("U0CHARLIE")] },
+          ],
+        }
       ),
-      thread: {
-        rootId: tsOf(at(-1, 17, 30)),
-        replyCount: 3,
-        replyMemberIds: [id("U0MAYA"), id("U0PRIYA")],
-        latestReplyAt: at(-1, 18, 2),
-        broadcast: false,
-        locked: false,
-      },
-    },
-    say(
-      at(0, 9, 41),
-      by("U0MAYA"),
-      plain("Morning! The Northwind pilot review moved to 2:00 PM, same link.")
-    ),
-    say(
-      at(0, 10, 5),
-      by("U0SARAH"),
-      plain("Final pricing hero is up, dark and light."),
-      {
-        files: [640, 612].map((size, index) => ({
-          id: id(`F0PAPER${index}`),
-          name: `pricing-hero-${index === 0 ? "dark" : "light"}.png`,
-          title: null,
-          mimeType: null,
-          fileType: "png",
-          mode: "hosted" as const,
-          size: size * 1024,
-          imageSize: null,
-          access: "ok" as const,
-          deletedAt: null,
-        })),
-        reactions: [
+      [
+        say(
+          at(21, 2),
+          by("U0DANIEL"),
+          plain(
+            "Pulled the three metrics into the Q4 tracker so we can see them weekly."
+          ),
+          { rootAt: signedAt }
+        ),
+        say(
+          at(21, 18),
+          by("U0PRIYA"),
+          plain("Kickoff is Thursday at 10. Invite is out to their team."),
+          { rootAt: signedAt }
+        ),
+        say(
+          at(21, 31),
+          by("U0CHARLIE"),
+          plain("Great. I'll own the weekly readout."),
           {
-            emoji: "thumbsup",
-            memberIds: [id("U0PRIYA"), id("U0MAYA"), id("U0CHARLIE")],
-          },
-          { emoji: "fire", memberIds: [id("U0CHARLIE")] },
-        ],
-      }
+            rootAt: signedAt,
+            reactions: [
+              {
+                emoji: "slightly_smiling_face",
+                memberIds: [id("U0MAYA"), id("U0PRIYA")],
+              },
+            ],
+          }
+        ),
+      ]
     ),
     say(
-      at(0, 10, 12),
-      by("U0DANIEL"),
+      at(20, 49),
+      by("U0PRIYA"),
       paragraph(
         mention("U0CHARLIE"),
-        t(" can you sign off on the pilot brief before the review?")
-      )
+        t(" new inbox layout, thoughts? Reading pane moves right at 1280.")
+      ),
+      { files: [INBOX_SHOT] }
     ),
+    huddle(at(21, 35), "U0MAYA", ["U0MAYA", "U0DANIEL", "U0PRIYA"]),
   ];
 };

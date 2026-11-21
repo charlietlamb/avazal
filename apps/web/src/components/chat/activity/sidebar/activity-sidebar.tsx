@@ -14,6 +14,8 @@ import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { MarkReadButton } from "@/components/chat/activity/mark-read-button";
 import { ActivitySidebarTabs } from "@/components/chat/activity/sidebar/activity-sidebar-tabs";
 import { ActivityThreads } from "@/components/chat/activity/sidebar/activity-threads";
+import { NewMessageButton } from "@/components/chat/new-message/new-message-button";
+import { NewMessageCommand } from "@/components/chat/new-message/new-message-command";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 
 const EMPTY: Record<ShownActivityTab, string> = {
@@ -51,7 +53,7 @@ export function ActivitySidebar({
       : list.groups.length === 0;
   return (
     <>
-      <div className="titlebar flex h-9 shrink-0 items-center gap-0.5 px-2">
+      <div className="titlebar flex h-11 shrink-0 items-center gap-0.5 px-2">
         <h2 className="flex-1 truncate px-2 font-semibold text-ink text-label leading-5">
           Notifications
         </h2>
@@ -61,6 +63,8 @@ export function ActivitySidebar({
           onClick={() => read(unreadIds(rows))}
           shortcut="⇧E"
         />
+        <NewMessageButton />
+        <NewMessageCommand />
         <SidebarToggle />
       </div>
       <ActivitySidebarTabs active={tab} countOf={list.countOf} />

@@ -478,16 +478,23 @@ test("threads open in one pane on the right that the next thread reuses", async 
   await expect(page).not.toHaveURL(THREAD_URL);
   await expect(mainCard(page)).toContainText("Message #design");
   await expect(mainCard(page).getByRole("complementary")).toHaveCount(0);
+  const northwind = message(mainCard(page), "Northwind signed page is live");
+  const openRoots = mainCard(page).locator("[data-thread-open]");
+  await expect(northwind).toHaveAttribute("data-thread-open");
+  await expect(openRoots).toHaveCount(1);
 
   const notes = message(mainCard(page), "Call notes attached");
   await notes.hover();
   await notes.getByRole("link", { name: "Reply to thread" }).click();
   await expect(panes(page)).toHaveCount(1);
   await expect(threadPane(page)).not.toContainText(LOOKS_GOOD);
+  await expect(notes).toHaveAttribute("data-thread-open");
+  await expect(openRoots).toHaveCount(1);
   await pause(page);
 
   await threadPane(page).getByRole("button", { name: "Close pane" }).click();
   await expect(panes(page)).toHaveCount(0);
+  await expect(openRoots).toHaveCount(0);
   await pause(page, 1500);
 });
 
@@ -694,7 +701,7 @@ test("a channel card folds its tab row into a slim header switcher", async ({
     ).toHaveCount(0);
     await expect(card.locator("[data-tab-switcher]")).toHaveText("Messages");
     expect((await card.locator("header").first().boundingBox())?.height).toBe(
-      32
+      44
     );
   }
   await page.screenshot({ path: test.info().outputPath("slim-header.png") });
@@ -912,10 +919,7 @@ test("the sidebar stays collapsed across sections and reloads", async ({
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
 });
 
-const jumpRow = (page: Page) =>
-  chatSidebar(page)
-    .getByRole("link")
-    .filter({ has: page.locator('[data-design="jump-newest"]') });
+const jumpRow = (page: Page) => chatSidebar(page).locator("a[data-newest]");
 
 const paneTitle = (page: Page) =>
   panes(page).first().locator("[data-pane-title]").first();

@@ -20,7 +20,7 @@ import { ConversationStream } from "@/components/chat/conversation/conversation-
 import { ConversationBarTabs } from "@/components/chat/conversation-bar/conversation-bar-tabs";
 import { useChatKeymap } from "@/components/chat/shell/use-chat-keymap";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
-import { ConversationBookmarks } from "@/components/chat/tabs/conversation/conversation-bookmarks";
+import { ConversationBookmarksStrip } from "@/components/chat/tabs/conversation/conversation-bookmarks-strip";
 import { ConversationPanelView } from "@/components/chat/tabs/conversation/conversation-panel-view";
 import { ConversationTabSwitcher } from "@/components/chat/tabs/conversation/conversation-tab-switcher";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation/conversation-tabs-bar";
@@ -133,7 +133,10 @@ export function ConversationScreen({
           </ConversationBarTabs>
         </WithMembers>
         {inCard ? (
-          <ConversationBookmarks conversation={conversation} panel={panel} />
+          <ConversationBookmarksStrip
+            conversation={conversation}
+            panel={panel}
+          />
         ) : (
           <ConversationTabsBar
             conversation={conversation}

@@ -1,13 +1,16 @@
 import type { Conversation, Huddle } from "@avazal/schema/chat/chat";
+import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useOpenLink } from "@/chat/connect/provider-links";
 import { memberSpeaker } from "@/chat/directory/chat-directory";
-import { HeadphonesIcon } from "@/components/chat/chat-icons";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const MAX_FACES = 3;
+
+const CHIP =
+  "flex @max-sm/conversation-bar:hidden h-6 shrink-0 items-center gap-1.5 rounded-item bg-chip pr-1 pl-2 outline-none";
 
 export function HuddleChip({
   conversation,
@@ -18,37 +21,41 @@ export function HuddleChip({
 }) {
   const { capabilities, members } = useChatDirectory();
   const open = useOpenLink();
-  return (
-    <span
-      className="mr-1.5 flex @max-sm/conversation-bar:hidden h-6 shrink-0 items-center gap-2 rounded-sm border border-border bg-background pr-0.5 pl-2"
-      title={`Huddle in #${conversation.name}`}
-    >
-      <HeadphonesIcon className="size-3 text-icon" />
-      <span className="@max-xl/conversation-bar:hidden text-ink-secondary text-xs">
-        Huddle in #{conversation.name}
+  const linkOut = capabilities?.linkOut ?? null;
+  const content = (
+    <>
+      <span className="size-1.5 shrink-0 rounded-full bg-presence" />
+      <span className="font-medium text-ink-body text-xs leading-4">
+        Huddle
       </span>
-      <span className="flex @max-xl/conversation-bar:hidden">
+      <Avatar.Stack className="@max-xl/conversation-bar:hidden" size={16}>
         {huddle.memberIds.slice(0, MAX_FACES).map((memberId) => (
           <ChatAvatar
-            className="ring-2 ring-background"
             key={memberId}
             size="xs"
             speaker={memberSpeaker(members, memberId)}
           />
         ))}
+      </Avatar.Stack>
+    </>
+  );
+  const label = `Huddle in #${conversation.name}`;
+  if (linkOut === null) {
+    return (
+      <span className={CHIP} title={label}>
+        {content}
       </span>
-      {capabilities?.linkOut ? (
-        <button
-          className={cn(
-            "flex h-5 items-center rounded-item px-1.5 font-medium text-ink text-xs shadow-line outline-none hover:bg-alpha-4",
-            FOCUS_RING
-          )}
-          onClick={() => open(conversation.id)}
-          type="button"
-        >
-          Join ↗
-        </button>
-      ) : null}
-    </span>
+    );
+  }
+  return (
+    <button
+      aria-label={`Join the huddle in #${conversation.name} in ${linkOut.label}`}
+      className={cn(CHIP, "hover:bg-alpha-8", FOCUS_RING)}
+      onClick={() => open(conversation.id)}
+      title={`${label} · Join in ${linkOut.label}`}
+      type="button"
+    >
+      {content}
+    </button>
   );
 }

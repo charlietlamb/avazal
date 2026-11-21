@@ -13,10 +13,9 @@ import { badgeCount } from "@/lib/badge-count";
 import { desktop } from "@/lib/desktop/desktop";
 import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
 
-const RAIL_TILE = `relative flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
+const RAIL_TILE = `relative flex size-8 items-center justify-center rounded-control text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
 
-const ACTIVE_TILE =
-  "bg-tab-active text-ink shadow-tab hover:bg-tab-active hover:text-ink";
+const ACTIVE_TILE = "bg-alpha-8 text-ink hover:bg-alpha-8 hover:text-ink";
 
 export function RailLink({
   active,

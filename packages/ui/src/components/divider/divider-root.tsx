@@ -15,7 +15,7 @@ export function DividerRoot({
     <DividerContext value={variant}>
       <div
         className={cn(
-          "flex shrink-0 items-center gap-2.5 px-6",
+          "flex shrink-0 items-center gap-2.5 px-4",
           DIVIDER_VARIANT[variant].row,
           className
         )}

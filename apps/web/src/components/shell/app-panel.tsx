@@ -5,10 +5,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
-import {
-  PANEL_ALONE,
-  PANEL_SURFACE,
-} from "@/components/shell/app-sidebar-style";
+import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
 import { ObjectPane } from "@/objects/object-pane";
 import { PaneHeader } from "@/panes/frame/pane-header";
 import { PaneGrid } from "@/panes/grid/pane-grid";
@@ -49,8 +46,8 @@ export function AppPanel({
   return (
     <ResizablePanel
       className={cn(
-        "flex min-w-0 flex-col px-1 pb-1",
-        barHidden ? "pt-1" : "desktop:pt-(--titlebar-height)"
+        "flex min-w-0 flex-col pr-2 pb-2",
+        barHidden ? "pt-2" : "desktop:pt-(--titlebar-height)"
       )}
       id={MAIN_PANEL}
       minSize={MAIN_MIN_WIDTH}
@@ -59,7 +56,7 @@ export function AppPanel({
       {bar}
       <PaneGrid
         main={
-          <main className={cn(PANEL_SURFACE, "min-w-0 flex-col", PANEL_ALONE)}>
+          <main className={cn(PANEL_SURFACE, "min-w-0 flex-col")}>
             <PaneHeaderContext value={split ? header : null}>
               {split && !claimed && blank === null ? (
                 <PaneHeader id={MAIN_PANE} />

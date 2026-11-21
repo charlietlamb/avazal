@@ -24,7 +24,7 @@ export function SidebarNavRow({
       <SidebarNoteTooltip note={note}>
         <SidebarItem.Button
           active={active}
-          className="h-6.5"
+          className="h-7"
           render={<ChatLink to={to} />}
         >
           <SidebarItem.Icon>{icon}</SidebarItem.Icon>

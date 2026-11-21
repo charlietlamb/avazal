@@ -317,7 +317,7 @@ export const MIN_MAIN_WIDTH = 360;
 export const MIN_PANE_WIDTH = 280;
 export const MIN_PANE_HEIGHT = 160;
 /* The gap between cards, where the resizers sit. */
-export const PANE_GAP = 2;
+export const PANE_GAP = 8;
 
 /* Whether main and `columns` pane columns all fit at their minimums in `width`. */
 export const fitsSideBySide = (columns: number, width: number) =>

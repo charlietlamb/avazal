@@ -49,6 +49,9 @@ export function ChannelHeader({
           />
         ))}
       </ConversationBar.Title>
+      <ConversationBar.Topic>
+        {conversation.topic ?? conversation.purpose}
+      </ConversationBar.Topic>
       {conversation.huddle === null ? null : (
         <HuddleChip conversation={conversation} huddle={conversation.huddle} />
       )}

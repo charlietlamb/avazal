@@ -16,7 +16,7 @@ export function SidebarSections({
   readonly syncOf: (row: SidebarRow) => RowSync;
 }) {
   return (
-    <div className="flex flex-col gap-3 px-2 pt-2.5 pb-4">
+    <div className="flex flex-col gap-3 px-2 pt-3 pb-4">
       {groups.map((group) => (
         <SidebarSection
           action={
