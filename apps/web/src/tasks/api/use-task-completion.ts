@@ -128,15 +128,25 @@ export function useTaskCompletion(work: WorkItem) {
   }, [client, workspaceId, ref, verified]);
   const view = status && display(status);
   const desired = view?.desired;
+  const failed = write.isError || read.isError;
+  const operation = status?.operation;
   return {
     read,
+    completed: status?.completed,
+    toggle:
+      status?.writable && !write.isPending && !pending(operation)
+        ? () => write.mutate({ desired: !status.completed })
+        : undefined,
+    shown:
+      failed ||
+      view?.state === "pending" ||
+      view?.state === "attention" ||
+      (view?.state === "completed" &&
+        (view.supporting !== undefined || operation?.changed === true)),
     label: view?.label,
     supporting: view?.supporting,
     state: view?.state,
-    detail:
-      write.isError || read.isError
-        ? "Couldn’t check completion. Try again."
-        : view?.detail,
+    detail: failed ? "Couldn’t check completion. Try again." : view?.detail,
     action:
       view?.label && desired !== undefined
         ? {

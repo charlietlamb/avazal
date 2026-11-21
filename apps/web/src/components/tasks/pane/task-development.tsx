@@ -4,11 +4,24 @@ import type {
   WorkDevelopmentDetail,
 } from "@avazal/schema/tasks/work-development";
 import { Button } from "@avazal/ui/components/buttons/button";
-import { GitBranchIcon, GitPullRequestIcon } from "@phosphor-icons/react";
+import { cn } from "@avazal/ui/lib/utils";
+import {
+  GitBranchIcon,
+  GitMergeIcon,
+  GitPullRequestIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { GithubPicker } from "@/components/tasks/github/github-picker";
-import { TaskDevelopmentSuggestion } from "@/components/tasks/pane/task-development-suggestion";
+import {
+  PANE_NOTE,
+  PaneSection,
+} from "@/components/tasks/pane/pane-section";
+import {
+  SuggestionRow,
+  useDevelopmentSuggestion,
+} from "@/components/tasks/pane/task-development-suggestion";
 import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
