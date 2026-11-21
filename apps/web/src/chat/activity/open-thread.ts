@@ -17,8 +17,20 @@ export const openThread = (
   if (view.conversationId !== undefined && view.threadId !== undefined) {
     return { conversationId: view.conversationId, threadId: view.threadId };
   }
-  const root = page?.threads[0]?.root;
+  const root = page?.threads.find((thread) => thread.newReplies > 0)?.root;
   return root === undefined
     ? null
     : { conversationId: root.conversationId, threadId: root.id };
 };
+
+/* Threads lists only unread ones; the open thread stays listed after it is read
+   so J / K keep their place. */
+export const unreadThreads = (
+  page: ThreadsPage,
+  open: OpenThread | null
+): ThreadsPage => ({
+  ...page,
+  threads: page.threads.filter(
+    (thread) => thread.newReplies > 0 || thread.root.id === open?.threadId
+  ),
+});
