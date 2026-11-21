@@ -14,6 +14,10 @@ const BATCH_SIZE = 20;
 const linked = isNotNull(workDevelopment.projection);
 const query = tracedQuery("GithubReconciliationStore");
 const lastPoll = sql`greatest(${workDevelopment.observedAt}, ${workDevelopment.pollAttemptedAt})`;
+const awaitingPoll = and(
+  linked,
+  sql`not exists (select 1 from jsonb_array_elements(${workDevelopment.projection}->'pulls') as pull where pull->>'id' = ${workDevelopment.projection}->>'selectedPullId' and pull->>'state' in ('merged', 'closed'))`
+);
 
 export const publishGithubObservation = (
   db: Pick<CompletionTransaction, "update">,
@@ -110,10 +114,20 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
     stale: (before: Date) =>
       query("stale")(() =>
         rows()
-          .where(and(linked, lt(lastPoll, before)))
+          .where(and(awaitingPoll, lt(lastPoll, before)))
           .orderBy(lastPoll, workDevelopment.workItemId)
           .limit(BATCH_SIZE)
       ),
+    oldestPoll: () =>
+      query("oldestPoll")(async () => {
+        const [row] = await db
+          .select({
+            at: sql`min(${lastPoll})`.mapWith(workDevelopment.observedAt),
+          })
+          .from(workDevelopment)
+          .where(awaitingPoll);
+        return row?.at ?? null;
+      }),
     deferPoll: (row: typeof workDevelopment.$inferSelect, attemptedAt: Date) =>
       query("deferPoll")(() =>
         db

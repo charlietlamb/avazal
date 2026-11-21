@@ -37,7 +37,7 @@ export const windowVisible = (): boolean => isVisible(browser());
 
 export const windowAttended = (): boolean => isAttended(browser());
 
-export const subscribeWindowAttention = (listener: () => void) =>
+const subscribeWindowAttention = (listener: () => void) =>
   subscribeAttention(browser(), listener);
 
 const UNATTENDED = () => false;

@@ -1,7 +1,7 @@
 import type { Database } from "@avazal/db/client";
 import { githubDelivery } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
-import { and, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, min, sql } from "drizzle-orm";
 
 const query = tracedQuery("GithubInbox");
 const LEASE_MS = 5 * 60_000;
@@ -19,6 +19,14 @@ export const githubInbox = (db: typeof Database.Service) => ({
         .orderBy(githubDelivery.dueAt, githubDelivery.id)
         .limit(RECOVERY_BATCH)
     ),
+  nextDue: () =>
+    query("nextDue")(async () => {
+      const [row] = await db
+        .select({ dueAt: min(githubDelivery.dueAt) })
+        .from(githubDelivery)
+        .where(isNull(githubDelivery.reconciledAt));
+      return row?.dueAt ?? null;
+    }),
   claim: (id: string, now: Date) =>
     query("claim")(async () => {
       const [delivery] = await db

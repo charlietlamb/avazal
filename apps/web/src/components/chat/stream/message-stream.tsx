@@ -26,6 +26,7 @@ import { useMessageKeys } from "@/components/chat/stream/use-message-keys";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
+import { userPresent } from "@/lib/desktop/user-presence";
 import { whenIdle } from "@/lib/when-idle";
 
 const continues = (next: StreamItem | undefined) =>
@@ -174,7 +175,11 @@ export function MessageStream({
       return;
     }
     recheckOlder();
-    const timer = setInterval(recheckOlder, BACKFILL_RECHECK_MS);
+    const timer = setInterval(() => {
+      if (userPresent()) {
+        recheckOlder();
+      }
+    }, BACKFILL_RECHECK_MS);
     return () => clearInterval(timer);
   }, [backfilling]);
   return (

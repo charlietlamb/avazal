@@ -16,6 +16,7 @@ import { Layer } from "effect";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
 import { PushVerifierLive } from "../adapters/push-verifier";
 import { DevSandboxLive } from "../dev/dev-sandbox";
+import { DueWakesLive } from "../worker/due-wakes";
 
 const DataLive = CryptoLive.pipe(
   Layer.provideMerge(DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive)))
@@ -33,7 +34,8 @@ const BaseInfrastructureLive = Layer.mergeAll(
   JobQueueLive,
   PushVerifierLive,
   DevSandboxLive,
-  SlackConfigLive
+  SlackConfigLive,
+  DueWakesLive
 ).pipe(Layer.provideMerge(SqsClientLive));
 
 export const InfrastructureLive = OrganizationBrandLive.pipe(

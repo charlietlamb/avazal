@@ -13,6 +13,7 @@
     "./sources/source-access": "./src/sources/source-access.ts",
     "./sync/document-sync": "./src/sync/document-sync.ts",
     "./sync/document-sync-live": "./src/sync/document-sync-live.ts",
+    "./sync/document-wake": "./src/sync/document-wake.ts",
     "./testing/testing": "./tests/testing.ts"
   },
   "scripts": {

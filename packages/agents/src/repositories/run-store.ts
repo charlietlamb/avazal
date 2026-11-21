@@ -35,6 +35,7 @@ import {
   Option,
 } from "effect";
 import type { ThreadReply } from "../ports/run-replies";
+import { RunWake } from "../services/run-wake";
 import { nextState, type RunRow, stateOf, viewOf } from "./run-rows";
 import { SealedRunEvents, SealedRuns } from "./sealed-rows";
 
@@ -87,6 +88,9 @@ export interface RunStoreShape {
     externalId: string
   ) => Effect.Effect<readonly RunRow[]>;
   readonly list: (member: Member) => Effect.Effect<readonly RunView[]>;
+  readonly nextClaimable: (
+    held: readonly string[]
+  ) => Effect.Effect<Option.Option<Date>>;
   readonly recentPullRequests: (
     member: Member,
     runId: AgentRunId
@@ -126,6 +130,7 @@ export const RunStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
+    const runWake = yield* RunWake;
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
     const later = (lease: Duration.Duration) =>
       Effect.map(
@@ -348,8 +353,37 @@ export const RunStoreLive = Layer.effect(
       return yield* sealed.open(SealedRuns, claimed);
     });
 
+    const nextClaimable = (held: readonly string[]) =>
+      Effect.flatMap(now, (at) =>
+        Effect.promise(() =>
+          db
+            .select({
+              due: sql<Date>`coalesce(${agentRun.leaseUntil}, ${at})`.mapWith(
+                agentRun.leaseUntil
+              ),
+            })
+            .from(agentRun)
+            .where(
+              and(
+                eq(agentRun.watch, true),
+                held.length === 0
+                  ? undefined
+                  : notInArray(agentRun.id, [...held])
+              )
+            )
+            .orderBy(sql`1`)
+            .limit(1)
+        )
+      ).pipe(
+        Effect.map((found) =>
+          Option.flatMap(Arr.head(found), ({ due }) => Option.fromNullable(due))
+        ),
+        Effect.withSpan("RunStore.nextClaimable")
+      );
+
     return RunStore.of({
       create,
+      nextClaimable,
       recentPullRequests: (member, runId) =>
         Effect.promise(() =>
           db
@@ -459,7 +493,10 @@ export const RunStoreLive = Layer.effect(
                 notInArray(agentRun.state, [...FINAL_STATES])
               )
             )
-        ).pipe(Effect.asVoid, Effect.withSpan("RunStore.wake")),
+        ).pipe(
+          Effect.zipRight(runWake.nudge),
+          Effect.withSpan("RunStore.wake")
+        ),
       claim,
       renew: (runId, owner, lease) =>
         Effect.flatMap(later(lease), (until) =>

@@ -27,7 +27,6 @@ export function useDeliveryConfirmation() {
     queries: groups.map((entry) => ({
       ...deliveryQuery(entry),
       refetchInterval: 5000,
-      refetchIntervalInBackground: true,
     })),
     combine: (results) => {
       const messages = new Map(

@@ -100,6 +100,16 @@ type StoredMessage = Pick<
   | "attachments"
   | "appProfile"
   | "system"
+  | "authorExternalId"
+  | "appExternalId"
+  | "kind"
+  | "threadRootId"
+  | "isBroadcast"
+  | "restricted"
+  | "isLocked"
+  | "replyCount"
+  | "replyMemberIds"
+  | "latestReplyAt"
 >;
 
 const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
@@ -118,6 +128,16 @@ const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
         attachments: chatMessage.attachments,
         appProfile: chatMessage.appProfile,
         system: chatMessage.system,
+        authorExternalId: chatMessage.authorExternalId,
+        appExternalId: chatMessage.appExternalId,
+        kind: chatMessage.kind,
+        threadRootId: chatMessage.threadRootId,
+        isBroadcast: chatMessage.isBroadcast,
+        restricted: chatMessage.restricted,
+        isLocked: chatMessage.isLocked,
+        replyCount: chatMessage.replyCount,
+        replyMemberIds: chatMessage.replyMemberIds,
+        latestReplyAt: chatMessage.latestReplyAt,
       })
       .from(chatMessage)
       .where(
@@ -191,6 +211,40 @@ const mergeOf = (
       (row.message.pinned === undefined ||
         row.message.pinned === stored.isPinned) &&
       sameContent(content, contentOf(row.message))
+  );
+};
+
+const sameMembers = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length &&
+  left.every((memberId, index) => memberId === right[index]);
+
+const threadSettled = (stored: StoredMessage, row: Located) => {
+  const thread = threadColumns(row);
+  return (
+    stored.isLocked === thread.isLocked &&
+    thread.replyCount <= stored.replyCount &&
+    (thread.replyCount < stored.replyCount ||
+      sameMembers(stored.replyMemberIds, thread.replyMemberIds)) &&
+    (thread.latestReplyAt === null ||
+      (stored.latestReplyAt !== null &&
+        thread.latestReplyAt <= stored.latestReplyAt))
+  );
+};
+
+const settled = (stored: StoredMessage | undefined, row: Located) => {
+  if (stored === undefined || stored.deletedAt !== null) {
+    return false;
+  }
+  const author = authorColumns(row.message);
+  return (
+    stored.sentAt.getTime() === row.message.sentAt.getTime() &&
+    stored.authorExternalId === author.authorExternalId &&
+    stored.appExternalId === author.appExternalId &&
+    stored.kind === row.message.kind &&
+    stored.threadRootId === (row.message.thread?.rootId ?? null) &&
+    stored.isBroadcast === (row.message.thread?.broadcast ?? false) &&
+    stored.restricted === row.message.restricted &&
+    threadSettled(stored, row)
   );
 };
 
@@ -436,13 +490,11 @@ export const upsertMessages = async (
     thread: [],
   };
   for (const row of located) {
-    byMerge[
-      mergeOf(
-        stored.get(messageKey(row.conversationId, row.message.id)),
-        opened,
-        row
-      )
-    ].push(row);
+    const current = stored.get(messageKey(row.conversationId, row.message.id));
+    const merge = mergeOf(current, opened, row);
+    if (merge === "write" || !settled(current, row)) {
+      byMerge[merge].push(row);
+    }
   }
   await writeMessages(context, byMerge.write);
   await replaceDerived(context, byMerge.write);
@@ -461,5 +513,9 @@ export const upsertMessages = async (
     await updateThread(context, row);
   }
   await bumpLatest(context, [...byMerge.write, ...byMerge.metadata]);
-  emitWritten(context, located);
+  emitWritten(context, [
+    ...byMerge.write,
+    ...byMerge.metadata,
+    ...byMerge.thread,
+  ]);
 };

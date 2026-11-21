@@ -153,15 +153,19 @@ const changedFrames = (
             return Option.none();
           }
           const listed = yield* events.list(member, workspaceId, after);
-          if (Option.isNone(listed) || listed.value.length === 0) {
+          if (Option.isNone(listed)) {
             return Option.none();
           }
-          const latest = Math.max(seq, listed.value.at(-1)?.seq ?? seq);
+          const { events: found, through } = listed.value;
+          const latest = Math.max(seq, through);
           yield* Ref.update(cursors, (current) =>
             new Map(current).set(workspaceId, latest)
           );
+          if (found.length === 0) {
+            return Option.none();
+          }
           const arrived = yield* Effect.forEach(
-            arrivedIds(listed.value),
+            arrivedIds(found),
             ({ conversationId, messageIds }) =>
               reads.arrived(member, conversationId, messageIds),
             { concurrency: "unbounded" }
@@ -169,7 +173,7 @@ const changedFrames = (
           return Option.some({
             workspaceId,
             seq: latest,
-            events: listed.value,
+            events: found,
             arrived: arrived.flatMap(Option.toArray),
           });
         }).pipe(Effect.withSpan("ChatEventsApi.changed"))
@@ -208,7 +212,7 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, (member) =>
             found(events.list(member, urlParams.workspaceId, urlParams.after))
           ).pipe(
-            Effect.map((list) => ({ events: list })),
+            Effect.map(({ events }) => ({ events })),
             Effect.withSpan("ChatEventsApi.list"),
             Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
           )

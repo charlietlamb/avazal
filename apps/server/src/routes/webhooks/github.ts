@@ -9,6 +9,7 @@ import {
   HttpServerRequest,
 } from "@effect/platform";
 import { Clock, Effect, Option, Redacted, Stream } from "effect";
+import { GithubWake } from "../../worker/due-wakes";
 import { githubDeliveryEnqueuer } from "../../worker/github-jobs";
 import { githubDeliveryFacts, githubSignatureMatches } from "./github-delivery";
 
@@ -43,6 +44,17 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const db = yield* Database;
       const enqueue = githubDeliveryEnqueuer(yield* JobQueue);
+      const wake = yield* GithubWake;
+      const enqueueReconcile = (delivery: {
+        readonly id: string;
+        readonly installationId: string | null;
+      }) =>
+        delivery.installationId
+          ? enqueue({
+              _tag: "ReconcileGithubDelivery",
+              deliveryId: delivery.id,
+            }).pipe(Effect.ignoreLogged)
+          : Effect.void;
       const secret = yield* optionalRedacted("GITHUB_WEBHOOK_SECRET");
       return handlers.handle("events", () =>
         Effect.gen(function* () {
@@ -74,11 +86,9 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
                 .returning({ id: githubDelivery.id }),
             catch: () => new HttpApiError.ServiceUnavailable(),
           });
-          if (inserted.length > 0 && delivery.installationId) {
-            yield* enqueue({
-              _tag: "ReconcileGithubDelivery",
-              deliveryId: delivery.id,
-            }).pipe(Effect.ignoreLogged);
+          if (inserted.length > 0) {
+            yield* wake.nudge;
+            yield* enqueueReconcile(delivery);
           }
         }).pipe(Effect.withSpan("Webhooks.githubEvents"))
       );

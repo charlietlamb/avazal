@@ -10,7 +10,7 @@ import type {
   PublishDocument,
 } from "@avazal/schema/documents/sync";
 import type { Member } from "@avazal/schema/principal";
-import { Context, type Effect } from "effect";
+import { Context, type Duration, type Effect, type Option } from "effect";
 export class DocumentSync extends Context.Tag("@avazal/documents/Sync")<
   DocumentSync,
   {
@@ -38,8 +38,14 @@ export class DocumentSync extends Context.Tag("@avazal/documents/Sync")<
       workspaceId: string,
       remoteObjectId: string
     ) => Effect.Effect<void, DocumentError>;
-    readonly refreshAll: () => Effect.Effect<void, DocumentError>;
-    readonly recover: () => Effect.Effect<void, DocumentError>;
+    readonly refreshAll: () => Effect.Effect<
+      Option.Option<Duration.Duration>,
+      DocumentError
+    >;
+    readonly recover: () => Effect.Effect<
+      Option.Option<Duration.Duration>,
+      DocumentError
+    >;
     readonly sweepRevisions: () => Effect.Effect<number, DocumentError>;
   }
 >() {}

@@ -103,12 +103,17 @@ const ownMembershipChange = (accountId: string) =>
     sql`${chatEvent.payload}->>'accountId' = ${accountId}`
   );
 
+export interface ChatEventBatch {
+  readonly events: readonly StoredChatEvent[];
+  readonly through: number;
+}
+
 export interface ChatEventsShape {
   readonly list: (
     session: Session,
     workspaceId: ChatWorkspaceId,
     after: number
-  ) => Effect.Effect<Option.Option<readonly StoredChatEvent[]>>;
+  ) => Effect.Effect<Option.Option<ChatEventBatch>>;
 }
 
 export class ChatEvents extends Context.Tag("@avazal/chat/ChatEvents")<
@@ -129,8 +134,12 @@ export const ChatEventsLive = Layer.effect(
       Effect.gen(function* () {
         const [account] = yield* Effect.promise(() =>
           db
-            .select({ id: chatAccount.id })
+            .select({ id: chatAccount.id, head: chatWorkspace.eventSeq })
             .from(chatAccount)
+            .innerJoin(
+              chatWorkspace,
+              eq(chatWorkspace.id, chatAccount.workspaceId)
+            )
             .where(
               and(
                 eq(chatAccount.workspaceId, workspaceId),
@@ -181,16 +190,19 @@ export const ChatEventsLive = Layer.effect(
             .orderBy(asc(chatEvent.seq))
             .limit(EVENT_PAGE)
         );
-        return Option.some(
-          rows.map(
+        const last = rows.at(-1)?.seq ?? after;
+        return Option.some({
+          events: rows.map(
             (row): StoredChatEvent => ({
               seq: row.seq,
               conversationId: decodeConversation(row.conversationId),
               event: decodeEvent(row.payload),
               createdAt: row.createdAt,
             })
-          )
-        );
+          ),
+          through:
+            rows.length < EVENT_PAGE ? Math.max(last, account.head) : last,
+        });
       }).pipe(
         Effect.withSpan("ChatEvents.list"),
         Effect.annotateLogs({ workspaceId })

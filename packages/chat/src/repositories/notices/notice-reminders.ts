@@ -13,7 +13,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Session } from "@avazal/schema/principal";
-import { and, eq, gt, isNull, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, min } from "drizzle-orm";
 import { Effect } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
@@ -64,6 +64,30 @@ const dueRows = (db: Db, viewer: Viewer, after: Date, now: Date) =>
       )
     )
     .orderBy(chatLater.remindAt);
+
+export const nextReminderAt = async (
+  db: Db,
+  viewers: readonly Viewer[],
+  after: Date
+) => {
+  if (viewers.length === 0) {
+    return null;
+  }
+  const [row] = await db
+    .select({ at: min(chatLater.remindAt) })
+    .from(chatLater)
+    .where(
+      and(
+        inArray(
+          chatLater.accountId,
+          viewers.map((viewer) => viewer.accountId)
+        ),
+        eq(chatLater.state, "in_progress"),
+        gt(chatLater.remindAt, after)
+      )
+    );
+  return row?.at ?? null;
+};
 
 export const dueReminders = (
   db: Db,
