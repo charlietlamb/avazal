@@ -5,6 +5,7 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
+import { cn } from "@avazal/ui/lib/utils";
 import { ACTIVITY_TABS, type ShownActivityTab } from "@/chat/view/chat-view";
 import {
   ACTIVITY_TAB_ICON,
@@ -12,8 +13,9 @@ import {
 } from "@/components/chat/activity/activity-tab-meta";
 import { ChatLink } from "@/components/chat/chat-link";
 
-/* Five labelled tabs don't fit 252px, so only the active one keeps its label
-   and count; the others show a dot, with the count on hover. */
+const WIDE = "hidden @sm:inline";
+const NARROW = "@sm:hidden";
+
 export function ActivitySidebarTabs({
   active,
   countOf,
@@ -24,7 +26,7 @@ export function ActivitySidebarTabs({
   return (
     <Tabs
       aria-label="Notifications"
-      className="mx-2 shrink-0 gap-2.5 px-2 shadow-rule"
+      className="@container mx-2 shrink-0 gap-2.5 px-2 shadow-rule"
       size="sm"
       variant="underline"
     >
@@ -44,13 +46,17 @@ export function ActivitySidebarTabs({
               }
             >
               <Tabs.Icon icon={ACTIVITY_TAB_ICON[tab]} />
-              {shown ? <Tabs.Label>{label}</Tabs.Label> : null}
-              {count !== null && shown ? (
-                <Tabs.Count className="-ml-0.5 text-2xs tabular-nums">
+              <Tabs.Label className={cn(!shown && WIDE)}>{label}</Tabs.Label>
+              {count === null ? null : (
+                <Tabs.Count
+                  className={cn("-ml-0.5 text-2xs tabular-nums", !shown && WIDE)}
+                >
                   {count > 99 ? "99+" : count}
                 </Tabs.Count>
+              )}
+              {count !== null && !shown ? (
+                <Badge className={NARROW} variant="dot" />
               ) : null}
-              {count !== null && !shown ? <Badge variant="dot" /> : null}
             </TooltipTrigger>
             {shown ? null : (
               <TooltipContent>

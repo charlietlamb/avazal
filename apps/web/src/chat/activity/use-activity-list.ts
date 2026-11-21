@@ -22,6 +22,7 @@ export interface ActivityList {
   readonly groups: readonly ActivityGroup[];
   readonly openId: ConversationId | null;
   readonly shown: readonly SidebarRow[];
+  readonly threaded: ReadonlySet<ConversationId>;
   readonly toggle: (kind: ActivityGroupKind) => void;
 }
 
@@ -71,6 +72,7 @@ export function useActivityList({
     groups,
     openId,
     shown: shownRows(groups, folded),
+    threaded: scope.threaded,
     toggle,
   };
 }

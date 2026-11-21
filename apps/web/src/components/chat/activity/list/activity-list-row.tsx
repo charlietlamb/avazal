@@ -1,6 +1,7 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { cn } from "@avazal/ui/lib/utils";
+import { ChatsIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { orgsById, rowExternalOrgs } from "@/chat/channels/channel-admin";
 import {
@@ -17,10 +18,12 @@ import { usePaneId } from "@/panes/pane-context";
 
 export const ActivityListRow = memo(function ActivityListRow({
   active,
+  replies,
   row,
   tab,
 }: {
   readonly active: boolean;
+  readonly replies: boolean;
   readonly row: SidebarRow;
   readonly tab: ShownActivityTab;
 }) {
@@ -38,7 +41,7 @@ export const ActivityListRow = memo(function ActivityListRow({
         active={active}
         className={cn(
           "h-7",
-          unread && "font-semibold text-ink",
+          (unread || replies) && "font-semibold text-ink",
           row.muted && "opacity-60"
         )}
         render={
@@ -67,6 +70,9 @@ export const ActivityListRow = memo(function ActivityListRow({
         </span>
         <SidebarItem.Slot variant="count">
           {unread ? row.mentions || row.unread : null}
+          {!unread && replies ? (
+            <ChatsIcon aria-label="New thread replies" className="size-3.5" />
+          ) : null}
         </SidebarItem.Slot>
       </SidebarItem.Button>
     </SidebarItem>
