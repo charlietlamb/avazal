@@ -85,10 +85,10 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
 | Toolbar | 44px. Views left; search, filter, sort, group icon buttons right, then New item `brand` with `N` |
 | View tab | 26px, `rounded`, 9px inline padding, 6px gap, medium label, count 12 / 16 `ink-faint`. Active: `chip` fill, `ink` |
 | Filters | Chips follow the views after a 16px rule, in the same row, with Clear |
-| Table | 1px `border`, 10px corners, content clipped. On long lists it fills the page and rows scroll inside; the header stays |
-| Header | 32px on `panel`, `border` rule below. Each field: 12px field-type glyph in `icon`, 6px gap, 12 / 16 medium `ink-muted` |
-| Row | 36px, `soft` rule below |
-| Grid | Every lane after the title, and the actions lane, has a 1px `soft` rule on its left in the header and every row, so columns read as a table rather than a list |
+| Table | Hairline `border` frame (`shadow-frame`), 10px corners, content clipped. On long lists it fills the page and rows scroll inside; the header stays |
+| Header | 32px, `soft` fill over `panel` (the group band's tone), hairline `border` rule below (`shadow-head-rule`). Each field: 12px field-type glyph in `icon`, 6px gap, 12 / 16 medium `ink-muted` |
+| Row | 36px, hairline `border-subtle` rule below (`shadow-rule`) |
+| Grid | Every lane after the title, and the actions lane, has a hairline `border-subtle` rule on its left in the header and every row (`shadow-lane`), so columns read as a table rather than a list. All table lines follow `--line-width`: 0.5px on Retina at the raised `divider` alpha. Paper "avazal premium", page "Todo · table · for review" |
 | Group | 32px band, `soft` fill, caret, lead (priority bars), 13px medium label, count `ink-faint` |
 | Title lane | Flexible, 14px left inset, 14px check, 10px gap. Comment count on the right. Pencil takes the same slot on hover, so text is reserved room and never overlapped |
 | Lanes | Assignee 150, Due date 104, Priority 96, Message 150, Context 172, Actions 40. Cells `px-3` |

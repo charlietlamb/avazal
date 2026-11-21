@@ -192,6 +192,9 @@
   --shadow-underline: inset 0 -1.5px 0 var(--ink);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-drop);
   --shadow-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider-subtle);
+  --shadow-head-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider);
+  --shadow-lane: inset var(--line-width) 0 0 var(--divider-subtle);
+  --shadow-frame: inset 0 0 0 var(--line-width) var(--divider);
   --shadow-popup: inset 0 1px 0 0 rgb(255 255 255 / 6%), var(--shadow-popover);
   --shadow-showcase: var(--showcase-shadow);
   --shadow-sidebar-border: 0 0 0 1px var(--sidebar-border);

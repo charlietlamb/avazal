@@ -45,18 +45,17 @@ const VARIANTS = {
     full: "h-8 border-border-subtle border-b",
   },
   contained: {
-    head: "sticky top-0 z-2 bg-panel shadow-[inset_0_-1px_0_var(--color-border)]",
-    headCell:
-      "self-stretch text-ink-muted not-first:shadow-[inset_1px_0_0_var(--color-soft)]",
-    row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-[inset_0_-1px_0_var(--color-soft)] data-selected:bg-transparent data-selected:shadow-line",
-    cell: "self-stretch not-first:shadow-[inset_1px_0_0_var(--color-soft)]",
-    full: "shadow-[inset_0_-1px_0_var(--color-soft)] data-bare:shadow-none",
+    head: "sticky top-0 z-2 bg-panel bg-linear-to-b from-soft to-soft shadow-head-rule",
+    headCell: "self-stretch text-ink-muted not-first:shadow-lane",
+    row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-rule data-selected:bg-transparent data-selected:shadow-line",
+    cell: "self-stretch not-first:shadow-lane",
+    full: "shadow-rule data-bare:shadow-none",
   },
 } as const;
 
 /* The outline sits over the content so the opaque sticky header can't hide its top edge. */
 const CONTAINED_FRAME =
-  "relative flex min-h-0 flex-col overflow-clip rounded-lg after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-lg after:inset-ring after:inset-ring-border";
+  "relative flex min-h-0 flex-col overflow-clip rounded-lg after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-lg after:shadow-frame";
 
 export type DataTableVariant = keyof typeof VARIANTS;
 
