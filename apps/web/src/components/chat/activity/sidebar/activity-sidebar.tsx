@@ -22,7 +22,7 @@ const EMPTY: Record<ShownActivityTab, string> = {
   unread: "Nothing unread",
   mentions: "No mentions",
   dms: "No unread DMs",
-  threads: "No followed threads",
+  threads: "No unread threads",
   all: "No conversations yet",
 };
 

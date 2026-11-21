@@ -4,10 +4,14 @@ import {
 } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { BellIcon } from "@phosphor-icons/react";
-import { isConversationTab } from "@/chat/activity/activity-groups";
-import type { OpenThread } from "@/chat/activity/open-thread";
+import { isConversationTab, unreadIds } from "@/chat/activity/activity-groups";
+import {
+  conversationStop,
+  threadStop,
+  threadStops,
+} from "@/chat/activity/activity-stops";
+import { type OpenThread, unreadThreads } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
-import { useReadConversations } from "@/chat/activity/use-read-conversations";
 import type { ChatData } from "@/chat/data/chat-data";
 import {
   conversationContent,
@@ -57,15 +61,27 @@ export function ActivityScreen({
     tab,
     threads: data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS,
   });
+  const { now } = useChatDirectory();
+  const listed = isConversationTab(tab);
+  const followed =
+    data.threads.data === null
+      ? null
+      : unreadThreads(data.threads.data, thread);
+  const followedStops = followed === null ? [] : threadStops(followed, now);
+  const stops = listed
+    ? list.shown.map((row) => conversationStop(tab, row.conversation.id))
+    : followedStops;
+  const listedOpen =
+    list.openId === null ? null : conversationStop(tab, list.openId);
   const actions = useActivityKeys({
-    open: list.openId,
+    open: listed ? listedOpen : thread && threadStop(thread),
     pinned: requested !== undefined,
-    rows: list.shown,
-    tab,
+    stops,
+    unread: listed
+      ? unreadIds(list.shown)
+      : stops.map((stop) => stop.conversationId),
   });
   const inPane = usePaneId() !== null;
-  const read = useReadConversations();
-  const { now } = useChatDirectory();
   const openId = isConversationTab(tab)
     ? list.openId
     : (thread?.conversationId ?? null);
@@ -109,9 +125,7 @@ export function ActivityScreen({
       content={conversationContent(data)}
       conversation={data.messages.data?.conversation ?? open.conversation}
       key={`${open.conversation.id}:${thread?.threadId ?? ""}`}
-      onMarkRead={
-        thread === null ? actions.markRead : () => read([open.conversation.id])
-      }
+      onMarkRead={actions.markRead}
       row={open}
       thread={
         thread === null
