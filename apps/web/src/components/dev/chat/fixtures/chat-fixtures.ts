@@ -55,6 +55,7 @@ export const CHAT_FIXTURE_STATES = [
   "paper",
   "channel-empty",
   "types",
+  "unread",
   "paging",
   "backfilling",
   "importing",
@@ -75,12 +76,15 @@ export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
   "paper",
   "channel-empty",
   "types",
+  "unread",
   "image-error",
 ]);
 
 export const CHAT_FIXTURE_NOW = FIXTURE_NOW;
 
 const BUSY = busyConversations(designBoard);
+
+const UNREAD_TAIL = 12;
 
 const withTypes = (logo: LogoUrl): ChatBoard => ({
   ...designBoard,
@@ -151,6 +155,27 @@ const withBrokenImages = (message: ChatMessage): ChatMessage => ({
   attachments: message.attachments.map(withBrokenImage),
 });
 
+const readIn = (
+  entry: ChatBoard["conversations"][number],
+  messages: ChatBoard["conversations"][number]["messages"],
+  state: ChatFixtureState
+) => {
+  switch (state) {
+    case "paper":
+      return messages[0];
+    case "unread": {
+      const sorted = messages
+        .filter(isTopLevel)
+        .toSorted(
+          (left, right) => left.sentAt.getTime() - right.sentAt.getTime()
+        );
+      return sorted[Math.max(0, sorted.length - UNREAD_TAIL - 1)];
+    }
+    default:
+      return messages.find((message) => message.id === entry.lastReadId);
+  }
+};
+
 const messagePage = (
   conversationId: ConversationId,
   state: ChatFixtureState
@@ -163,10 +188,7 @@ const messagePage = (
     return null;
   }
   const messages = boardMessages(entry, state);
-  const read =
-    state === "paper"
-      ? messages[0]
-      : messages.find((message) => message.id === entry.lastReadId);
+  const read = readIn(entry, messages, state);
   return {
     conversation: fixtureConversation(entry),
     messages: (state === "channel-empty" ? [] : messages)
@@ -195,6 +217,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     paper: "live",
     "channel-empty": "live",
     types: "live",
+    unread: "live",
     paging: "live",
     backfilling: "live",
     importing: "live",
@@ -266,7 +289,9 @@ export const chatFixtureData = (
     ? null
     : withHistory(state, fixtureConnection(board, STATUS[state]));
   const rows = (
-    state === "types" || state === "image-error" ? board : designBoard
+    state === "types" || state === "unread" || state === "image-error"
+      ? board
+      : designBoard
   ).conversations
     .concat(state === "busy" ? BUSY : [])
     .map((entry) => fixtureRow(entry, board.me, board.members))

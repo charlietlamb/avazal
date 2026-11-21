@@ -20,6 +20,7 @@ const LAST_READ = "Bulk message 9980 about the Harbor export and pricing";
 const FIRST_UNREAD = "Bulk message 9981 about the Harbor export and pricing";
 const UNREAD = 19;
 const PAST_AUTO_READ_MS = 1500;
+const LINE_AT_TOP_PX = 48;
 const JUMP_PILL = /new messages since/;
 const COUNT = /(\d+)$/;
 const CHANNEL_LINK = /^load-10k/;
@@ -101,6 +102,11 @@ const bottomGap = (page: Page) =>
       scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
   );
 
+const streamTop = (page: Page) =>
+  stream(page).evaluate((scroller) =>
+    Math.round(scroller.getBoundingClientRect().top)
+  );
+
 const lineTop = (page: Page) =>
   newLine(page)
     .or(readLine(page))
@@ -119,6 +125,10 @@ test("a backlog taller than the screen opens at the New line and reads as you sc
     expect(await bottomGap(page), "opened above the bottom").toBeGreaterThan(
       100
     );
+    expect(
+      (await lineTop(page)) - (await streamTop(page)),
+      "the New line sits at the top with the unread below it"
+    ).toBeLessThan(LINE_AT_TOP_PX);
     await expect(jumpPill(page)).toBeHidden();
     const [above, below] = await linesAround(page);
     expect(above).toContain(LAST_READ);
@@ -134,9 +144,10 @@ test("a backlog taller than the screen opens at the New line and reads as you sc
 
   await test.step("the New line holds its place while you read through", async () => {
     const before = await lineTop(page);
-    await scrollBy(page, 200);
+    const step = Math.floor((await bottomGap(page)) / 2);
+    await scrollBy(page, step);
     await page.waitForTimeout(PAST_AUTO_READ_MS);
-    expect(await lineTop(page)).toBe(before - 200);
+    expect(await lineTop(page)).toBe(before - step);
     await expect(newLine(page)).toHaveCount(1);
     const [, below] = await linesAround(page);
     expect(below).toContain(FIRST_UNREAD);

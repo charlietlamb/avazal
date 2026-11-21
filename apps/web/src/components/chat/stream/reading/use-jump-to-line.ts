@@ -10,7 +10,7 @@ export function useJumpToLine(
 ) {
   const aiming = useRef(false);
   const aimAt = useEffectEvent((index: number) => {
-    virtualizer.scrollToIndex(index, { align: "center" });
+    virtualizer.scrollToIndex(index, { align: "start" });
   });
   useLayoutEffect(() => {
     if (line === null) {
