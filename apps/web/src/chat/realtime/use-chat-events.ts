@@ -1,6 +1,7 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { fetchChatEvents } from "@/chat/api/chat-api";
 import { refreshReads } from "@/chat/data/chat-queries";
 import { connectChatEvents } from "@/chat/realtime/chat-event-stream";
 import { shareConnection } from "@/lib/network/shared-connection";
@@ -15,6 +16,7 @@ export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
     const close = shareConnection(`chat:${workspaceId}`, () =>
       connectChatEvents({
         create: () => new EventSource("/v1/chat/events"),
+        listEvents: (after) => fetchChatEvents(workspaceId, after),
         queryClient,
         workspaceId,
       })
