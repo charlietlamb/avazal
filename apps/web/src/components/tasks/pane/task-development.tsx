@@ -4,21 +4,11 @@ import type {
   WorkDevelopmentDetail,
 } from "@avazal/schema/tasks/work-development";
 import { Button } from "@avazal/ui/components/buttons/button";
-import { PlusIcon } from "@phosphor-icons/react";
+import { GitBranchIcon, GitPullRequestIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { GithubPicker } from "@/components/tasks/github/github-picker";
-import { PANE_NOTE, PaneSection } from "@/components/tasks/pane/pane-section";
-import {
-  DevelopmentLink,
-  PullChoices,
-  SelectedPull,
-} from "@/components/tasks/pane/task-development-rows";
-import {
-  type DevelopmentSuggestion,
-  SuggestionRow,
-  useDevelopmentSuggestion,
-} from "@/components/tasks/pane/task-development-suggestion";
+import { TaskDevelopmentSuggestion } from "@/components/tasks/pane/task-development-suggestion";
 import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -89,6 +79,75 @@ const mergeDetail = (
   return "Waiting for a pull request.";
 };
 
+function VerifiedDevelopment({
+  development,
+}: {
+  readonly development: WorkDevelopment;
+}) {
+  const pull =
+    development.pulls.find(({ id }) => id === development.selectedPullId) ??
+    development.pulls[0];
+  const label =
+    development.kind === "pull" && pull
+      ? `#${pull.number}`
+      : development.branch;
+  const Icon = development.kind === "pull" ? GitPullRequestIcon : GitBranchIcon;
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2 text-label">
+      <span className="w-24 shrink-0 text-ink-muted text-xs">
+        {development.kind === "pull" ? "Pull request" : "Branch"}
+      </span>
+      <Icon aria-hidden className="size-3.5 shrink-0 text-ink-muted" />
+      <a
+        className="min-w-0 max-w-[65%] shrink-0 truncate text-ink-body hover:underline"
+        href={development.url}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {label}
+      </a>
+      <span className="min-w-0 truncate text-ink-muted text-xs">
+        {development.kind === "pull" && pull?.state === "merged"
+          ? "Merged"
+          : development.repository}
+      </span>
+    </div>
+  );
+}
+
+function SelectedPull({
+  development,
+}: {
+  readonly development: WorkDevelopment;
+}) {
+  const pull = development.pulls.find(
+    ({ id }) => id === development.selectedPullId
+  );
+  if (development.kind !== "branch" || !pull || development.selectionDisputed) {
+    return null;
+  }
+  return (
+    <div className="flex min-h-8 items-center gap-2 text-label">
+      <span className="w-24 shrink-0 text-ink-muted text-xs">Pull request</span>
+      <GitPullRequestIcon
+        aria-hidden
+        className="size-3.5 shrink-0 text-ink-muted"
+      />
+      <a
+        className="min-w-0 truncate text-ink-body hover:underline"
+        href={pull.url}
+        rel="noreferrer"
+        target="_blank"
+      >
+        #{pull.number}
+      </a>
+      {pull.state === "merged" && (
+        <span className="text-ink-muted text-xs">Merged</span>
+      )}
+    </div>
+  );
+}
+
 type Change =
   | { readonly kind: "link"; readonly url: string }
   | {
@@ -103,58 +162,6 @@ const canChoosePull = (development: WorkDevelopment) =>
   !development.branchesDeleted &&
   !development.attention &&
   !development.selectedPullId;
-
-function DevelopmentActions({
-  busy,
-  link,
-  onChange,
-  suggestion,
-}: {
-  readonly busy: boolean;
-  readonly link: WorkDevelopmentDetail | null | undefined;
-  readonly onChange: (change: Change) => void;
-  readonly suggestion: DevelopmentSuggestion;
-}) {
-  if (link) {
-    return (
-      <>
-        <GithubPicker onPick={({ url }) => onChange({ kind: "link", url })}>
-          <Button disabled={busy} size="sm" variant="quiet">
-            Change
-          </Button>
-        </GithubPicker>
-        <Button
-          disabled={busy}
-          onClick={() => onChange({ kind: "unlink", version: link.version })}
-          size="sm"
-          variant="quiet"
-        >
-          Unlink
-        </Button>
-      </>
-    );
-  }
-  return (
-    <>
-      {link === null && (
-        <Button
-          disabled={busy || suggestion.busy}
-          onClick={() => suggestion.suggest.mutate()}
-          size="sm"
-          variant="quiet"
-        >
-          {suggestion.suggest.isPending ? "Looking…" : "Suggest"}
-        </Button>
-      )}
-      <GithubPicker onPick={({ url }) => onChange({ kind: "link", url })}>
-        <Button disabled={busy} size="sm" variant="quiet">
-          <PlusIcon />
-          Link branch or PR
-        </Button>
-      </GithubPicker>
-    </>
-  );
-}
 
 export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
   const {
@@ -214,52 +221,92 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
     onSuccess: publish,
     onError: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
-  const suggestion = useDevelopmentSuggestion({
-    conversationId: ref.conversationId,
-    id: work.id,
-    onConfirm: publish,
-  });
   const choices =
     development && canChoosePull(development) ? openPulls(development) : [];
-  return (
-    <PaneSection
-      action={
-        <DevelopmentActions
-          busy={read.isPending || mutation.isPending}
-          link={link}
-          onChange={(change) => mutation.mutate(change)}
-          suggestion={suggestion}
-        />
-      }
-      label="GitHub"
-    >
-      {development && <DevelopmentLink development={development} />}
-      {link?.kind === "unavailable" && (
-        <p className={PANE_NOTE}>GitHub access unavailable</p>
+  const actions = (
+    <div className="flex shrink-0 items-center gap-2">
+      <GithubPicker
+        onPick={({ url }) => mutation.mutate({ kind: "link", url })}
+      >
+        <Button
+          disabled={read.isPending || mutation.isPending}
+          size="mail"
+          variant="quiet"
+        >
+          {link ? "Change link" : "Link branch or PR"}
+        </Button>
+      </GithubPicker>
+      {link && (
+        <Button
+          disabled={mutation.isPending}
+          onClick={() =>
+            mutation.mutate({ kind: "unlink", version: link.version })
+          }
+          size="mail"
+          variant="quiet"
+        >
+          Unlink
+        </Button>
       )}
+    </div>
+  );
+  return (
+    <section
+      aria-label="GitHub"
+      className="flex shrink-0 flex-col gap-1 px-5 pb-3"
+    >
+      <div className="flex h-7 items-center justify-between text-ink-muted text-xs leading-4">
+        GitHub
+        {link && actions}
+      </div>
+      <div className="flex min-h-8 items-center gap-2">
+        {development && <VerifiedDevelopment development={development} />}
+        {link?.kind === "unavailable" && (
+          <span className="mr-auto text-ink-muted text-xs">
+            GitHub access unavailable
+          </span>
+        )}
+        {!link && actions}
+      </div>
       {development && <SelectedPull development={development} />}
       {development && choices.length > 0 && (
-        <PullChoices
-          disabled={mutation.isPending}
-          onChoose={(pull) =>
-            mutation.mutate({
-              kind: "choose",
-              pullId: pull.id,
-              version: development.version,
-            })
-          }
-          pulls={choices}
-        />
+        <fieldset
+          aria-label="Choose a pull request to watch"
+          className="flex flex-wrap gap-1.5"
+        >
+          {choices.map((pull) => (
+            <Button
+              disabled={mutation.isPending}
+              key={pull.id}
+              onClick={() =>
+                mutation.mutate({
+                  kind: "choose",
+                  pullId: pull.id,
+                  version: development.version,
+                })
+              }
+              size="mail"
+              variant="line"
+            >
+              Watch #{pull.number} into {pull.base}
+            </Button>
+          ))}
+        </fieldset>
       )}
       {read.isError || mutation.isError ? (
-        <p className={PANE_NOTE} role="alert">
+        <p className="text-ink-muted text-xs" role="alert">
           {mutation.isError
             ? linkError(mutation.error)
             : "Couldn’t load the development link. Try again."}
         </p>
       ) : null}
       {link === null && (
-        <SuggestionRow disabled={mutation.isPending} suggestion={suggestion} />
+        <TaskDevelopmentSuggestion
+          conversationId={ref.conversationId}
+          disabled={mutation.isPending}
+          id={work.id}
+          onConfirm={publish}
+        />
       )}
       <TaskMergeRule
         detailFor={(enabled) => mergeDetail(enabled, link)}
@@ -269,6 +316,6 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
             : work
         }
       />
-    </PaneSection>
+    </section>
   );
 }

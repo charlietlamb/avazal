@@ -1,11 +1,10 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { fieldWithRole } from "@avazal/schema/tasks/tasks";
-import { Button } from "@avazal/ui/components/buttons/button";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { LockSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import type { TaskItem } from "@/chat/surfaces/task-item";
 import { seededTaskPreview } from "@/chat/surfaces/task-preview";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
@@ -36,22 +35,9 @@ function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
           </SidePane.Header.Actions>
         </SidePane.Header>
       )}
-      <div className="flex flex-1 items-center justify-center px-10 pb-11">
+      <div className="flex flex-1 justify-center px-5 pt-12">
         <EmptyState variant="pane">
-          <EmptyState.Icon>
-            <LockSimpleIcon />
-          </EmptyState.Icon>
-          <EmptyState.Title>
-            You don’t have access to this todo
-          </EmptyState.Title>
-          <EmptyState.Description>
-            It’s in a private channel you’re not in, or it no longer exists.
-          </EmptyState.Description>
-          <EmptyState.Actions>
-            <Button onClick={onClose} size="sm" variant="line">
-              Close
-            </Button>
-          </EmptyState.Actions>
+          <EmptyState.Title>This item isn't available</EmptyState.Title>
         </EmptyState>
       </div>
     </SidePane>

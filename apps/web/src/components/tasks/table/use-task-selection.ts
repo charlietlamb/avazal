@@ -70,7 +70,7 @@ export function useTaskSelection(fileId: ExternalId) {
     const completed = isTaskDone(task, doneField) ? " · Completed" : "";
     const position: TaskPanePosition =
       index < 0
-        ? { first: true, label: "Not in view", last: true }
+        ? { first: true, label: "", last: true }
         : {
             first: index === 0,
             label: `${index + 1} of ${ordered.length}${completed}`,

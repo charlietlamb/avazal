@@ -17,7 +17,7 @@ export function TaskMergeRule({
     ? save.variables.enabled
     : work.mergeRule.enabled;
   return (
-    <div className="flex min-h-11 items-center gap-4 pt-1">
+    <div className="flex min-h-13 items-center gap-4 border-subtle border-t pt-2">
       <div className="flex min-w-0 flex-1 flex-col gap-0.75">
         <div
           className="font-medium text-ink-body text-label leading-5"

@@ -4,12 +4,13 @@ import { PANE_LOOK } from "@/components/tasks/cells/cell-look";
 import { FieldCell } from "@/components/tasks/cells/field-cell";
 import { useTasks } from "@/components/tasks/tasks-context";
 
-const TALL = new Set(["Text", "Ref"]);
-
 export function TaskPaneFields({ task }: { readonly task: Task }) {
   const { source } = useTasks();
   const fields = source.fields.filter(
-    (field) => field.role !== "title" && field.role !== "done"
+    (field) =>
+      field.role !== "title" &&
+      field.role !== "done" &&
+      field.type._tag !== "Ref"
   );
   return (
     <dl
@@ -17,25 +18,40 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
       data-design="todo-pane-fields"
     >
       {fields.map((field) => {
-        const tall = TALL.has(field.type._tag);
+        const wraps = field.type._tag === "Text";
         return (
           <div
             className={cn(
               "flex min-h-8",
-              tall ? "items-start py-1.5" : "items-center"
+              wraps ? "items-start py-1.5" : "items-center"
             )}
             data-design="todo-pane-field"
             key={field.id}
           >
-            <dt className="@max-[22rem]/pane:w-22 w-26 shrink-0 truncate text-ink-faint text-label leading-4.5">
+            <dt className="w-26 shrink-0 truncate text-ink-faint text-label leading-4.5">
               {field.name}
             </dt>
-            <dd className={cn("flex min-w-0 flex-1", tall && "[&>*]:min-h-0")}>
+            <dd className={cn("flex min-w-0 flex-1", wraps && "[&>*]:min-h-0")}>
               <FieldCell field={field} look={PANE_LOOK} task={task} />
             </dd>
           </div>
         );
       })}
     </dl>
+  );
+}
+
+export function TaskPaneSource({ task }: { readonly task: Task }) {
+  const { source } = useTasks();
+  const fields = source.fields.filter(({ type }) => type._tag === "Ref");
+  return fields.length === 0 ? null : (
+    <section
+      aria-label="Source messages"
+      className="flex flex-col gap-3 px-5 pb-4"
+    >
+      {fields.map((field) => (
+        <FieldCell field={field} key={field.id} look={PANE_LOOK} task={task} />
+      ))}
+    </section>
   );
 }

@@ -4,7 +4,10 @@ import { TaskComments } from "@/components/tasks/comments/task-comments";
 import { TaskCompletion } from "@/components/tasks/pane/task-completion";
 import { TaskDevelopment } from "@/components/tasks/pane/task-development";
 import { TaskDocuments } from "@/components/tasks/pane/task-documents";
-import { TaskPaneFields } from "@/components/tasks/pane/task-pane-fields";
+import {
+  TaskPaneFields,
+  TaskPaneSource,
+} from "@/components/tasks/pane/task-pane-fields";
 import { TaskPaneHeader } from "@/components/tasks/pane/task-pane-header";
 import { TaskPaneTitle } from "@/components/tasks/pane/task-pane-title";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -31,7 +34,7 @@ export function TaskPane({
   return (
     <SidePane
       aria-label="Item details"
-      className="@container/pane border-transparent border-l bg-panel"
+      className="border-transparent border-l bg-panel"
       data-design="todo-pane"
     >
       <TaskPaneHeader
@@ -44,14 +47,15 @@ export function TaskPane({
         {title === undefined ? null : (
           <TaskPaneTitle field={title} task={task} />
         )}
-        {task.work && (
-          <TaskCompletion key={`completion:${task.work.id}`} work={task.work} />
-        )}
         <TaskPaneFields task={task} />
         {task.work && <TaskDevelopment key={task.id} work={task.work} />}
         {task.work && (
+          <TaskCompletion key={`completion:${task.work.id}`} work={task.work} />
+        )}
+        {task.work && (
           <TaskDocuments id={task.work.id} key={`documents:${task.work.id}`} />
         )}
+        <TaskPaneSource task={task} />
       </TaskComments>
     </SidePane>
   );
