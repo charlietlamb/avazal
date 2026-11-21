@@ -11,7 +11,7 @@ export function DisclosurePanel({
   return (
     <Collapsible.Panel
       className={cn(
-        "h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] duration-200 ease-emphasised data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none",
+        "h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none",
         className
       )}
       {...props}

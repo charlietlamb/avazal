@@ -5,7 +5,7 @@ const merge = extendTailwindMerge({
   extend: {
     theme: {
       container: ["toast"],
-      ease: ["emphasised", "sheet"],
+      ease: ["sheet"],
       font: ["display"],
       "font-weight": ["book", "strong"],
       radius: [

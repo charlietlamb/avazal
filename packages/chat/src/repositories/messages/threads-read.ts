@@ -9,10 +9,9 @@ import {
 import { THREADS_PAGE, type ThreadsPage } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
-import { newRepliesAfter } from "../../domain/sidebar/thread-unread";
 import { forViewer, openConversations } from "../db/read-viewer";
 import type { MessageRow } from "../db/rows";
 import { viewerIn } from "../db/viewer";
@@ -22,7 +21,8 @@ import {
   referencedMembers,
 } from "../hydrate/hydrate";
 import { titleGroups } from "../members/group-titles";
-import { heldBy } from "../members/membership";
+import { heldBy, joinedMembership } from "../members/membership";
+import { unreadReplies } from "../sidebar/sidebar-threads";
 import { threadRepliesOf } from "./message-stream";
 
 const THREAD_PREVIEW = 3;
@@ -47,7 +47,7 @@ export const threadsRead = (
               .select({
                 message: chatMessage,
                 conversation: chatConversation,
-                lastReadId: chatThreadState.lastReadMessageId,
+                newReplies: unreadReplies(viewer),
               })
               .from(chatThreadState)
               .innerJoin(
@@ -71,7 +71,8 @@ export const threadsRead = (
                     chatMembership.conversationId,
                     chatThreadState.conversationId
                   ),
-                  heldBy(chatThreadState.accountId)
+                  heldBy(chatThreadState.accountId),
+                  joinedMembership
                 )
               )
               .where(
@@ -79,7 +80,8 @@ export const threadsRead = (
                   eq(chatThreadState.accountId, viewer.accountId),
                   eq(chatThreadState.following, true),
                   gt(chatMessage.replyCount, 0),
-                  isNotNull(chatMessage.latestReplyAt)
+                  isNotNull(chatMessage.latestReplyAt),
+                  sql`${unreadReplies(viewer)} > 0`
                 )
               )
               .orderBy(desc(chatMessage.latestReplyAt))
@@ -93,11 +95,12 @@ export const threadsRead = (
             )
           );
           const previews = roots.map((root) => {
-            const all =
+            const shown = (
               replies.get(
                 messageKey(root.message.conversationId, root.message.externalId)
-              ) ?? [];
-            return { root, all, shown: all.slice(-THREAD_PREVIEW) };
+              ) ?? []
+            ).slice(-THREAD_PREVIEW);
+            return { root, shown };
           });
           const hydrated = new Map(
             (yield* hydrateMessages(
@@ -120,7 +123,7 @@ export const threadsRead = (
               [...hydrated.values()].flatMap(referencedMembers)
             )).map((found) => [found.externalId, found])
           );
-          const pages = previews.flatMap(({ root, all, shown }) => {
+          const pages = previews.flatMap(({ root, shown }) => {
             const hydratedRoot = hydratedOf(root.message);
             if (hydratedRoot === undefined) {
               return [];
@@ -141,12 +144,7 @@ export const threadsRead = (
                 missingReplies:
                   (hydratedRoot.thread?.replyCount ?? 0) >
                   hydratedReplies.length,
-                newReplies: newRepliesAfter(
-                  all,
-                  root.message.externalId,
-                  root.lastReadId,
-                  viewer.memberId
-                ),
+                newReplies: root.newReplies,
               },
             ];
           });

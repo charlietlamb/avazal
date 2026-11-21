@@ -28,8 +28,8 @@ export function JumpToUnread({
     >
       <div
         className={cn(
-          "@container/unread pointer-events-none flex justify-center px-3 py-2 transition-[opacity,visibility] duration-300",
-          hidden && "invisible opacity-0"
+          "@container/unread pointer-events-none flex justify-center px-3 py-2 transition-[opacity,visibility,translate] duration-200 ease-out motion-reduce:transition-[opacity,visibility]",
+          hidden && "invisible -translate-y-1 opacity-0 duration-150"
         )}
       >
         <div className="pointer-events-auto flex h-8 items-center gap-0.5 rounded-full bg-brand pr-1 pl-3 text-primary-foreground shadow-floating ring-1 ring-brand-key ring-inset">

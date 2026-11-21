@@ -79,7 +79,7 @@ export function RailLink({
           </span>
           {unread.count > 0 ? (
             <Badge
-              className="absolute -top-1 -right-1 starting:scale-60 starting:opacity-0 ring-2 ring-background transition-[scale,opacity] duration-150 ease-out motion-reduce:starting:scale-100"
+              className="absolute -top-1 -right-1 starting:scale-90 starting:opacity-0 ring-2 ring-background transition-[scale,opacity] duration-150 ease-out motion-reduce:starting:scale-100"
               variant="count"
             >
               {badgeCount(unread.count)}

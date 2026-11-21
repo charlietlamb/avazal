@@ -1,9 +1,8 @@
-import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import type { ActivityStop } from "@/chat/activity/activity-stops";
-import { useReadConversations } from "@/chat/activity/use-read-conversations";
+import type { ActivityStops } from "@/chat/activity/activity-stops";
+import { useReadStops } from "@/chat/activity/use-read-stops";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import { chatKeyBlocked } from "@/components/chat/shell/chat-key-blocked";
 
@@ -19,14 +18,9 @@ export function useActivityKeys({
   pinned,
   stops,
   unread,
-}: {
-  readonly open: ActivityStop | null;
-  readonly pinned: boolean;
-  readonly stops: readonly ActivityStop[];
-  readonly unread: readonly ConversationId[];
-}): ActivityActions {
+}: ActivityStops & { readonly pinned: boolean }): ActivityActions {
   const navigate = useNavigate();
-  const read = useReadConversations();
+  const read = useReadStops();
   // Pin the auto-picked stop in the URL so reading it (which unlists it) keeps the pane on it.
   const pin = pinned ? undefined : open?.view;
   const tab = pin?.tab;
@@ -60,7 +54,7 @@ export function useActivityKeys({
     if (open === null) {
       return false;
     }
-    read([open.conversationId]);
+    read([open]);
     step(1);
     return true;
   };
