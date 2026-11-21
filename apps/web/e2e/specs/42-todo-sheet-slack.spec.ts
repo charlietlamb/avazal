@@ -208,7 +208,11 @@ test("an item opens in its own split pane beside the table, steps and closes", a
   await expect(
     page.locator('[data-pane-card="main"]').locator(TITLES).first()
   ).toBeVisible();
+<<<<<<< Updated upstream
   await expect(page).not.toHaveURL(ITEM_PARAM);
+=======
+  await expect(page).not.toHaveURL(/item=/);
+>>>>>>> Stashed changes
   const header = pane.locator('[data-design="todo-pane-header"]');
   await expect(header).toContainText("Todo");
   await expect(header).toContainText("in");

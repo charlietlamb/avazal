@@ -36,7 +36,11 @@ function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
           </SidePane.Header.Actions>
         </SidePane.Header>
       )}
+<<<<<<< Updated upstream
       <div className="flex flex-1 items-center justify-center px-10 pb-11">
+=======
+      <div className="flex flex-1 justify-center px-5 pt-12">
+>>>>>>> Stashed changes
         <EmptyState variant="pane">
           <EmptyState.Icon>
             <LockSimpleIcon />
