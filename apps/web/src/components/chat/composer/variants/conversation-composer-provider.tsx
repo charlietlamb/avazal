@@ -11,6 +11,7 @@ export function ConversationComposerProvider({
   children,
   ...options
 }: {
+  readonly autoFocus?: boolean;
   readonly children: ReactNode;
   readonly conversation: Conversation;
   readonly onEditLast?: () => void;

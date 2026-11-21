@@ -5,9 +5,9 @@ import {
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { BellIcon } from "@phosphor-icons/react";
 import { isConversationTab } from "@/chat/activity/activity-groups";
+import { activityStops } from "@/chat/activity/activity-stops";
 import type { OpenThread } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
-import { useReadConversations } from "@/chat/activity/use-read-conversations";
 import type { ChatData } from "@/chat/data/chat-data";
 import {
   conversationContent,
@@ -57,15 +57,12 @@ export function ActivityScreen({
     tab,
     threads: data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS,
   });
+  const { now } = useChatDirectory();
   const actions = useActivityKeys({
-    open: list.openId,
+    ...activityStops({ list, now, page: data.threads.data, tab, thread }),
     pinned: requested !== undefined,
-    rows: list.shown,
-    tab,
   });
   const inPane = usePaneId() !== null;
-  const read = useReadConversations();
-  const { now } = useChatDirectory();
   const openId = isConversationTab(tab)
     ? list.openId
     : (thread?.conversationId ?? null);
@@ -109,9 +106,7 @@ export function ActivityScreen({
       content={conversationContent(data)}
       conversation={data.messages.data?.conversation ?? open.conversation}
       key={`${open.conversation.id}:${thread?.threadId ?? ""}`}
-      onMarkRead={
-        thread === null ? actions.markRead : () => read([open.conversation.id])
-      }
+      onMarkRead={actions.markRead}
       row={open}
       thread={
         thread === null
