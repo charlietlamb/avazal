@@ -1,7 +1,7 @@
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import {
+  CELL,
   createDotScreen,
-  DOT_PITCH,
   type DotScreen,
   paintDotScreen,
 } from "@avazal/ui/lib/graphics/dot-screen";
@@ -47,8 +47,8 @@ export function useDotScreen(
       }
       element.width = screen.pixels.width;
       element.height = screen.pixels.height;
-      element.style.width = `${screen.pixels.width * DOT_PITCH}px`;
-      element.style.height = `${screen.pixels.height * DOT_PITCH}px`;
+      element.style.width = `${screen.pixels.width * CELL}px`;
+      element.style.height = `${screen.pixels.height * CELL}px`;
       draw(performance.now());
     };
     const observer = new ResizeObserver(resize);
