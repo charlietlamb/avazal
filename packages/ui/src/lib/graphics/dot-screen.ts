@@ -1,28 +1,32 @@
-export const DOT_PITCH = 4;
+export const CELL = 2;
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const DARK_SHADE = 0.38;
-const LIGHT_SHADE = 1.75;
-const LIGHT_LIFT = 10;
-const DARK_DENSITY = 0.66;
-const LIGHT_DENSITY = 0.4;
-const SOFTNESS = 0.2;
-const DRIFT = 0.42;
-const SPEED = 0.6;
-const CLOUD = 12;
+const STEP = 0.14;
+const EXPOSURE = 1.2;
+const CHECKER = 0.05;
+const DARK = 0.48;
+const LIGHT = 0.22;
+const SOFTNESS = 0.06;
+const DRIFT = 0.6;
+const SPEED = 0.25;
+const CLOUD = 24;
+const MAX_GAIN = 3;
 
 export interface DotScreen {
-  readonly dark: Float32Array;
-  readonly darkColor: Uint8ClampedArray;
+  readonly color: Uint8ClampedArray;
+  readonly darkAt: Float32Array;
+  readonly darkGain: Float32Array;
   readonly flowA: Float32Array;
   readonly flowB: Float32Array;
-  readonly light: Float32Array;
-  readonly lightColor: Uint8ClampedArray;
+  readonly lightAt: Float32Array;
+  readonly lightGain: Float32Array;
   readonly pixels: ImageData;
-  readonly threshold: Float32Array;
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+const bayer = (x: number, y: number) =>
+  ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
 
 const smoothstep = (from: number, to: number, value: number) => {
   const t = clamp((value - from) / (to - from));
@@ -52,8 +56,8 @@ const sampleCells = (
   width: number,
   height: number
 ) => {
-  const cols = Math.ceil(width / DOT_PITCH);
-  const rows = Math.ceil(height / DOT_PITCH);
+  const cols = Math.ceil(width / CELL);
+  const rows = Math.ceil(height / CELL);
   const context = new OffscreenCanvas(cols, rows).getContext("2d", {
     willReadFrequently: true,
   });
@@ -61,15 +65,14 @@ const sampleCells = (
     return null;
   }
   const scale =
-    Math.max(width / image.naturalWidth, height / image.naturalHeight) /
-    DOT_PITCH;
+    Math.max(width / image.naturalWidth, height / image.naturalHeight) / CELL;
   const w = image.naturalWidth * scale;
   const h = image.naturalHeight * scale;
   context.imageSmoothingQuality = "high";
   context.drawImage(
     image,
-    (width / DOT_PITCH - w) / 2,
-    (height / DOT_PITCH - h) / 2,
+    (width / CELL - w) / 2,
+    (height / CELL - h) / 2,
     w,
     h
   );
@@ -87,34 +90,32 @@ export const createDotScreen = (
   }
   const count = cells.width * cells.height;
   const screen = {
-    dark: new Float32Array(count),
-    darkColor: new Uint8ClampedArray(count * 3),
-    light: new Float32Array(count),
-    lightColor: new Uint8ClampedArray(count * 3),
+    color: new Uint8ClampedArray(count * 3),
+    darkAt: new Float32Array(count),
+    darkGain: new Float32Array(count),
     flowA: new Float32Array(count),
     flowB: new Float32Array(count),
+    lightAt: new Float32Array(count),
+    lightGain: new Float32Array(count),
     pixels: new ImageData(cells.width, cells.height),
-    threshold: new Float32Array(count),
   };
   for (let i = 0; i < count; i++) {
-    const [r = 0, g = 0, b = 0] = cells.data.subarray(i * 4, i * 4 + 3);
-    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
     const x = i % cells.width;
     const y = Math.floor(i / cells.width);
-    screen.dark[i] = DARK_DENSITY * smoothstep(0.04, 0.24, lum);
-    screen.light[i] = LIGHT_DENSITY * (1 - smoothstep(0.02, 0.1, lum));
-    screen.darkColor.set(
-      [r * DARK_SHADE, g * DARK_SHADE, b * DARK_SHADE],
-      i * 3
-    );
-    screen.lightColor.set(
-      [r, g, b].map((channel) => channel * LIGHT_SHADE + LIGHT_LIFT),
-      i * 3
-    );
-    screen.threshold[i] = ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
+    const exposure = EXPOSURE * ((x + y) % 2 === 0 ? 1 + CHECKER : 1 - CHECKER);
+    const [r = 0, g = 0, b = 0] = [
+      ...cells.data.subarray(i * 4, i * 4 + 3),
+    ].map((channel) => channel * exposure);
+    const lum = Math.max((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, 0.01);
+    screen.color.set([r, g, b], i * 3);
+    screen.darkGain[i] = Math.max(0, lum - STEP) / lum - 1;
+    screen.lightGain[i] = Math.min(MAX_GAIN, (lum + STEP) / lum) - 1;
+    screen.darkAt[i] = bayer(x, y);
+    screen.lightAt[i] = bayer(x + 1, y);
     screen.flowA[i] = cloud(x, y, 1);
     screen.flowB[i] = cloud(x, y, 2);
   }
+  screen.pixels.data.fill(255);
   return screen;
 };
 
@@ -122,16 +123,19 @@ export const paintDotScreen = (screen: DotScreen, seconds: number) => {
   const out = screen.pixels.data;
   const a = DRIFT * Math.cos(seconds * SPEED);
   const b = DRIFT * Math.sin(seconds * SPEED);
-  for (let i = 0; i < screen.threshold.length; i++) {
-    const level =
-      (screen.threshold[i] ?? 0) +
-      a * (screen.flowA[i] ?? 0) +
-      b * (screen.flowB[i] ?? 0);
-    const dark = clamp(((screen.dark[i] ?? 0) - level) / SOFTNESS);
-    const light = clamp((level - 1 + (screen.light[i] ?? 0)) / SOFTNESS);
-    const color = dark > 0 ? screen.darkColor : screen.lightColor;
-    out.set(color.subarray(i * 3, i * 3 + 3), i * 4);
-    out[i * 4 + 3] = Math.max(dark, light) * 255;
+  for (let i = 0; i < screen.darkAt.length; i++) {
+    const strength = clamp(
+      0.5 + a * (screen.flowA[i] ?? 0) + b * (screen.flowB[i] ?? 0)
+    );
+    const dark = clamp((strength * DARK - (screen.darkAt[i] ?? 1)) / SOFTNESS);
+    const light = clamp(
+      (strength * LIGHT - (screen.lightAt[i] ?? 1)) / SOFTNESS
+    );
+    const gain =
+      1 + dark * (screen.darkGain[i] ?? 0) + light * (screen.lightGain[i] ?? 0);
+    for (let c = 0; c < 3; c++) {
+      out[i * 4 + c] = (screen.color[i * 3 + c] ?? 0) * gain;
+    }
   }
   return screen.pixels;
 };
