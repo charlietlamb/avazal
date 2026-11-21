@@ -7,7 +7,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { activityTime } from "@/chat/chat-time";
 import { type Members, speakerOf } from "@/chat/directory/chat-directory";
 import { laterPreview } from "@/chat/later/later-view";
-import { isThreadReply, messageView } from "@/chat/messages/message-view";
+import { isThreadReply, messageAt } from "@/chat/messages/message-view";
 import { ActivityPlace } from "@/components/chat/activity/activity-place";
 import { ChatLink } from "@/components/chat/chat-link";
 import {
@@ -41,7 +41,7 @@ export function SearchMessageRow({
     <List.Row>
       <List.RowLink
         aria-label={`${speaker.name}: ${preview}`}
-        render={<ChatLink to={messageView(message.conversationId, message)} />}
+        render={<ChatLink to={messageAt(message.conversationId, message)} />}
       />
       <ChatAvatar size="xs" speaker={speaker} />
       <List.Lane className={cn(NAME_LANE, "text-ink-secondary")}>

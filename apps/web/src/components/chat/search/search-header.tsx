@@ -1,6 +1,7 @@
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { useSearchDraft } from "@/components/chat/search/use-search-draft";
 
 const OWNS_ESCAPE = '[role="menu"], [role="dialog"], [role="listbox"]';
@@ -11,17 +12,21 @@ const ownsEscape = (event: KeyboardEvent) =>
     event.target.closest(OWNS_ESCAPE) !== null);
 
 export function SearchHeader({
+  aside,
   note,
   onClose,
   onQuery,
+  onSubmit,
   query,
 }: {
+  readonly aside: ReactNode;
   readonly note: string;
   readonly onClose: () => void;
   readonly onQuery: (query: string) => void;
+  readonly onSubmit: (query: string) => void;
   readonly query: string;
 }) {
-  const search = useSearchDraft(query, onQuery);
+  const search = useSearchDraft({ onQuery, onSubmit, query });
 
   useKeymap(
     (event) => {
@@ -48,7 +53,7 @@ export function SearchHeader({
         onChange={(event) => search.type(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
-            search.commit();
+            search.submit();
           }
         }}
         placeholder="Search messages, files, people and channels"
@@ -61,6 +66,8 @@ export function SearchHeader({
       >
         {note}
       </span>
+      <span aria-hidden="true" className="h-3 w-px shrink-0 bg-hairline" />
+      {aside}
     </HeaderBar>
   );
 }

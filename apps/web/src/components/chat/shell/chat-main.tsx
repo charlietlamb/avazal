@@ -53,7 +53,7 @@ export function ChatMain({
     case "directory":
       return <DirectoryScreen tab={view.tab} />;
     case "search":
-      return <SearchScreen query={view.query} type={view.type} />;
+      return <SearchScreen view={view} />;
     case "drafts":
       return <DraftsSentScreen tab={view.tab} />;
     case "later":

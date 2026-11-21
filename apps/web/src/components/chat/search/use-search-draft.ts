@@ -2,10 +2,15 @@ import { useEffect, useRef, useState } from "react";
 
 const COMMIT_DELAY_MS = 200;
 
-export function useSearchDraft(
-  query: string,
-  onQuery: (query: string) => void
-) {
+export function useSearchDraft({
+  onQuery,
+  onSubmit,
+  query,
+}: {
+  readonly onQuery: (query: string) => void;
+  readonly onSubmit: (query: string) => void;
+  readonly query: string;
+}) {
   const [draft, setDraft] = useState(query);
   const [seen, setSeen] = useState(query);
   const committed = useRef(query);
@@ -28,19 +33,19 @@ export function useSearchDraft(
 
   useEffect(() => cancel, []);
 
-  const commit = (next: string) => {
+  const commit = (next: string, send: (query: string) => void) => {
     cancel();
     committed.current = next;
-    onQuery(next);
+    send(next);
   };
 
   return {
-    commit: () => commit(draft),
     draft,
+    submit: () => commit(draft, onSubmit),
     type: (next: string) => {
       setDraft(next);
       cancel();
-      timer.current = setTimeout(() => commit(next), COMMIT_DELAY_MS);
+      timer.current = setTimeout(() => commit(next, onQuery), COMMIT_DELAY_MS);
     },
   };
 }
