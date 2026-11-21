@@ -49,6 +49,12 @@ Each interaction reports two times:
 - **Tried and reverted:** removing `ssr: false` from `/_authed/settings` cut settings FCP from about 208 to 68 ms, but keystrokes typed during hydration were lost (`15-settings-auth` catches it). Only server-render a route once its inputs survive hydration.
 - Page changes were already fast (tab switch about 20 ms, thread open about 50 ms from cache) and CLS was 0 everywhere; the existing prefetch-on-hover/focus/cursor and keep-previous-data rules are what hold that.
 
+## Startup warming and reloads (2026-11)
+
+- **Warming fought the first paint.** After #476 the idle warm-up fetched details, bookmarks and members for 24 channels four at a time, plus canvases and lists, and eight images per channel without waiting for them. On HTTP/1.1 (the e2e stack, and the desktop app's API traffic, which also holds three long-lived event streams) those requests delayed the app's own script chunks: cold sidebar 7.36 s → 8.68 s at 150 ms RTT. Background warming now runs one step at a time (`eachInTurn`), waits on its images, and only fills details that are missing; hover/open prefetch keeps full revalidation. Cold sidebar 7.16 s.
+- **Reloads refetched everything the device cache restored.** Restored queries were all marked stale, so warming re-read every channel's details (and Slack's `bookmarks.list`) on each launch. The device cache now saves each chat workspace's event cursor and the queries it vouches for (`resume-points.ts`); on reload those stay fresh and the event stream replays from the cursor. Unclaimed after 15 s, older than 3 days (events are kept 7), or a gap over one page falls back to marking them stale. API requests in the 15 s after a warm reload: 103 → 58; sidebar paints from cache in about 0.7 s either way.
+- Measure both with a cold-then-reload probe: CDP `Network.emulateNetworkConditions` with 150 ms latency, log every request with Playwright `page.on("request")` (Resource Timing keeps only 250 entries and silently drops the rest), and time the sidebar with a `MutationObserver` from an init script rather than `page.goto`'s `load` wait.
+
 ## Media benchmark
 
 `bun run perf:media` (from `apps/web`) times chat images and videos end to end on the production build with the Slack fake (`E2E_SLACK_PORT`, default 3091):
