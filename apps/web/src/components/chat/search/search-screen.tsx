@@ -1,22 +1,16 @@
 import { List } from "@avazal/ui/components/list/list";
 import { Notice } from "@avazal/ui/components/notice/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { type MouseEvent, useRef } from "react";
-import { typeCount } from "@/chat/search/search-filters";
 import { queryTerms } from "@/chat/search/search-highlight";
 import { searchLookups } from "@/chat/search/search-lookups";
 import type { SearchView } from "@/chat/view/chat-view";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import {
-  SearchFilterMenus,
-  SearchSortMenu,
-} from "@/components/chat/search/filters/search-filter-menus";
+import { SearchFilterMenus } from "@/components/chat/search/filters/search-filter-menus";
 import { SearchResults } from "@/components/chat/search/results/search-results";
 import { SearchHeader } from "@/components/chat/search/search-header";
 import { SearchStart } from "@/components/chat/search/search-start";
-import { SearchTabs } from "@/components/chat/search/search-tabs";
 import { useResultCursor } from "@/components/chat/search/use-result-cursor";
 import { useSearchScreen } from "@/components/chat/search/use-search-screen";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -30,7 +24,8 @@ export function SearchScreen({ view }: { readonly view: SearchView }) {
   const search = useSearchScreen(view);
   const results = useRef<HTMLDivElement>(null);
   const cursor = useResultCursor(results);
-  const { page } = search;
+  const onFilters = (filters: SearchView["filters"]) =>
+    search.show({ filters });
   const body = () => {
     if (!search.searched) {
       return <SearchStart onSearch={search.submit} />;
@@ -55,11 +50,13 @@ export function SearchScreen({ view }: { readonly view: SearchView }) {
       <SkeletonScope loading={search.loading}>
         <SearchResults
           growing={search.growing}
-          lookups={searchLookups(page, directory)}
+          loading={search.loading}
+          lookups={searchLookups(search.page, directory)}
+          onFilters={onFilters}
           onMore={search.more}
-          page={page}
+          page={search.page}
           terms={queryTerms(view.query)}
-          type={view.type}
+          view={view}
         />
       </SkeletonScope>
     );
@@ -68,33 +65,13 @@ export function SearchScreen({ view }: { readonly view: SearchView }) {
     <HomeScreen data-design="chat-search">
       <SearchHeader
         aside={
-          <SearchSortMenu
-            onSort={(sort) =>
-              search.show({ filters: { ...view.filters, sort } })
-            }
-            sort={view.filters.sort}
-          />
+          <SearchFilterMenus filters={view.filters} onFilters={onFilters} />
         }
         cursor={cursor}
-        note={
-          search.searched && !search.loading
-            ? plural(typeCount(page.counts, "all"), "result", "results")
-            : "Esc to close"
-        }
         onClose={search.close}
         onQuery={(query) => search.show({ query })}
         onSubmit={search.submit}
         query={view.query}
-      />
-      <SearchTabs
-        aside={
-          <SearchFilterMenus
-            filters={view.filters}
-            onFilters={(filters) => search.show({ filters })}
-          />
-        }
-        counts={page.counts}
-        view={view}
       />
       <div
         className={cn(

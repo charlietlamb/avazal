@@ -16,25 +16,6 @@ import {
   isDaySpan,
 } from "@/chat/search/search-dates";
 
-export const SEARCH_TYPES = [
-  "all",
-  "messages",
-  "files",
-  "people",
-  "channels",
-  "canvases",
-] as const satisfies readonly SearchType[];
-
-export const TYPE_LABEL: Readonly<Record<SearchType, string>> = {
-  all: "All",
-  messages: "Messages",
-  dms: "DMs",
-  files: "Files",
-  people: "People",
-  channels: "Channels",
-  canvases: "Canvases",
-};
-
 export const DATE_PRESETS = [
   "today",
   "yesterday",
@@ -52,16 +33,6 @@ export const DATE_LABEL: Readonly<Record<DatePreset, string>> = {
   month: "Last 30 days",
   quarter: "Last 3 months",
   year: "Last 12 months",
-};
-
-export const SORT_OPTIONS = [
-  "relevant",
-  "newest",
-] as const satisfies readonly SearchSort[];
-
-export const SORT_LABEL: Readonly<Record<SearchSort, string>> = {
-  relevant: "Best match",
-  newest: "Newest",
 };
 
 export type DateFilter = DatePreset | `${string}..${string}`;
@@ -152,4 +123,6 @@ export const searchInput = ({
 };
 
 export const typeCount = (counts: SearchCounts, type: SearchType) =>
-  counts[type === "all" ? "messages" : type];
+  type === "all"
+    ? counts.channels + counts.people + counts.files + counts.messages
+    : counts[type];

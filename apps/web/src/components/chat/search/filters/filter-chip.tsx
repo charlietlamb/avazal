@@ -3,9 +3,9 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType, ReactNode } from "react";
 import { ChevronIcon, CloseIcon } from "@/components/icons/app-icons";
 
-export const TEXT_MENU_TRIGGER = `flex h-7 max-w-60 shrink-0 items-center gap-1 rounded-tile font-medium text-xs leading-4 outline-none ${FOCUS_RING}`;
+const TEXT_MENU_TRIGGER = `flex h-7 max-w-60 shrink-0 items-center gap-1 rounded-tile font-medium text-xs leading-4 outline-none ${FOCUS_RING}`;
 
-export const IDLE_TEXT = "text-ink-faint hover:text-ink-muted";
+const IDLE_TEXT = "text-ink-faint hover:text-ink-muted";
 
 export interface ChipTriggerProps {
   readonly children: ReactNode;
