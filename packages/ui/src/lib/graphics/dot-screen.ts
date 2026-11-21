@@ -6,16 +6,18 @@ const LIGHT_SHADE = 1.75;
 const LIGHT_LIFT = 10;
 const DARK_DENSITY = 0.66;
 const LIGHT_DENSITY = 0.4;
-const SOFTNESS = 0.09;
-const TWINKLE = 0.07;
-const SPEED = 0.35;
+const SOFTNESS = 0.2;
+const DRIFT = 0.42;
+const SPEED = 0.6;
+const CLOUD = 12;
 
 export interface DotScreen {
   readonly dark: Float32Array;
   readonly darkColor: Uint8ClampedArray;
+  readonly flowA: Float32Array;
+  readonly flowB: Float32Array;
   readonly light: Float32Array;
   readonly lightColor: Uint8ClampedArray;
-  readonly phase: Float32Array;
   readonly pixels: ImageData;
   readonly threshold: Float32Array;
 }
@@ -25,6 +27,24 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smoothstep = (from: number, to: number, value: number) => {
   const t = clamp((value - from) / (to - from));
   return t * t * (3 - 2 * t);
+};
+
+const hash = (x: number, y: number, seed: number) => {
+  const s = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43_758.5453;
+  return (s - Math.floor(s)) * 2 - 1;
+};
+
+const cloud = (x: number, y: number, seed: number) => {
+  const gx = x / CLOUD;
+  const gy = y / CLOUD;
+  const ix = Math.floor(gx);
+  const iy = Math.floor(gy);
+  const fx = smoothstep(0, 1, gx - ix);
+  const fy = smoothstep(0, 1, gy - iy);
+  const top = hash(ix, iy, seed) * (1 - fx) + hash(ix + 1, iy, seed) * fx;
+  const bottom =
+    hash(ix, iy + 1, seed) * (1 - fx) + hash(ix + 1, iy + 1, seed) * fx;
+  return top * (1 - fy) + bottom * fy;
 };
 
 const sampleCells = (
@@ -71,7 +91,8 @@ export const createDotScreen = (
     darkColor: new Uint8ClampedArray(count * 3),
     light: new Float32Array(count),
     lightColor: new Uint8ClampedArray(count * 3),
-    phase: new Float32Array(count),
+    flowA: new Float32Array(count),
+    flowB: new Float32Array(count),
     pixels: new ImageData(cells.width, cells.height),
     threshold: new Float32Array(count),
   };
@@ -91,17 +112,21 @@ export const createDotScreen = (
       i * 3
     );
     screen.threshold[i] = ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
-    screen.phase[i] = Math.random() * Math.PI * 2;
+    screen.flowA[i] = cloud(x, y, 1);
+    screen.flowB[i] = cloud(x, y, 2);
   }
   return screen;
 };
 
 export const paintDotScreen = (screen: DotScreen, seconds: number) => {
   const out = screen.pixels.data;
+  const a = DRIFT * Math.cos(seconds * SPEED);
+  const b = DRIFT * Math.sin(seconds * SPEED);
   for (let i = 0; i < screen.threshold.length; i++) {
     const level =
       (screen.threshold[i] ?? 0) +
-      TWINKLE * Math.sin(seconds * SPEED + (screen.phase[i] ?? 0));
+      a * (screen.flowA[i] ?? 0) +
+      b * (screen.flowB[i] ?? 0);
     const dark = clamp(((screen.dark[i] ?? 0) - level) / SOFTNESS);
     const light = clamp((level - 1 + (screen.light[i] ?? 0)) / SOFTNESS);
     const color = dark > 0 ? screen.darkColor : screen.lightColor;
