@@ -50,7 +50,11 @@ export function RichCellInput({
       onSave={(content) => leave("save", content)}
     >
       {card ? (
-        <EditComposer inputClassName={className} onKeyDown={keyDown} />
+        <EditComposer
+          hint={false}
+          inputClassName={className}
+          onKeyDown={keyDown}
+        />
       ) : (
         <>
           <Composer.Frame className="w-full min-w-0" onKeyDown={keyDown}>

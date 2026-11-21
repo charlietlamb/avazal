@@ -103,6 +103,7 @@ export function useComposerEditor({
     if (autoFocus) {
       root.focus();
       placeCaretAtEnd(root);
+      root.scrollTop = root.scrollHeight;
       detect(root, null, dispatch);
     }
   });
