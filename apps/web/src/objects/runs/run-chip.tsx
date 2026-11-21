@@ -2,7 +2,7 @@ import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { HoverPreview } from "@avazal/ui/components/overlays/preview-card";
-import { INLINE_REF } from "@avazal/ui/lib/text/inline-ref";
+import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { AgentMark } from "@/components/agents/agent-mark";
@@ -19,7 +19,7 @@ export function RunChip({ summary }: { readonly summary: SummaryOf<"Run"> }) {
       trigger={
         <Link
           className={cn(
-            INLINE_REF,
+            inlineRefClass(),
             summary.state === "needs_input" && "bg-alpha-8",
             isFinal(summary.state) && "text-ink-muted"
           )}

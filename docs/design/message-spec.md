@@ -71,7 +71,7 @@ Owner decisions that override the boards:
 | Lists | no wrapper indent; rows `flex gap-2`; marker `w-4.5 text-right` 15 / 22 `ink-faint` ("1.", "a.", "•"); each nesting level `pl-5`. |
 | Jumbo emoji | 32 / 36 (`text-jumbo`). |
 | Reference | `InlineRef` (DESIGN.md, Inline text): 1.3em `rounded-tile` `chip` tile, 5px sides, no ring, 0.93em muted `icon` glyph 4px before a medium `ink-menu` label, detail regular `ink-subtle` (link domain, "3 messages"). Channels are references: muted `#`, lock for private, the other company's tile for shared. Colour: swatch in the icon slot, Geist Mono label. Hover / open: `bg-alpha-8`. |
-| Mentions | People, groups and broadcasts only. Plain text in the message size, `rounded-tile`, 3px sides: `mention` on `mention-surface` for others, `attention` on `attention-surface` when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
+| Mentions | People, groups and broadcasts only. `InlineRef` with no icon, the same shape as references: `tone="mention"` (`mention` on `mention-surface`) for others, `tone="attention"` (`attention` on `attention-surface`) when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
 | User group popover | 240px, `p-1`, header `h-6.5 px-2` 12 / 16 medium `ink-subtle` "@design-team · 4 members"; rows `h-7 px-2 gap-2` 16px face, 13 / 16 medium `ink-secondary`, your own row adds "you" 12 / 16 `ink-subtle`. |
 
 ## Code (51) and snippets (52)

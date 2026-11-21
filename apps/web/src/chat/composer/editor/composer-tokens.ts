@@ -4,8 +4,10 @@ import {
   type Inline,
   SkinTone,
 } from "@avazal/schema/chat/messages/rich-text";
-import { INLINE_REF, inlineRefChildren } from "@avazal/ui/lib/text/inline-ref";
-import { mentionClass } from "@avazal/ui/lib/text/mention";
+import {
+  inlineRefChildren,
+  inlineRefClass,
+} from "@avazal/ui/lib/text/inline-ref";
 import { Option, Schema } from "effect";
 import { type EmojiGlyph, withSkinTone } from "@/chat/emoji/emoji";
 
@@ -81,8 +83,8 @@ const tokenIcon = (token: ComposerToken) =>
 
 const tokenClass = (token: ComposerToken, labels: TokenLabels) =>
   token._tag === "ConversationMention" || token._tag === "Link"
-    ? INLINE_REF
-    : mentionClass(labels.mine(token) ? "attention" : "mention");
+    ? inlineRefClass()
+    : inlineRefClass(labels.mine(token) ? "attention" : "mention");
 
 const labelToken = (
   element: Element,

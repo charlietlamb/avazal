@@ -10,7 +10,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
-import { INLINE_REF } from "@avazal/ui/lib/text/inline-ref";
+import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -66,7 +66,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
   if (search !== null) {
     return (
       <Link
-        className={INLINE_REF}
+        className={inlineRefClass()}
         data-object={summary._tag}
         search={search}
         title={kind.label(summary)}
@@ -79,7 +79,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
   if (!isPaneSummary(summary)) {
     return (
       <a
-        className={cn(INLINE_REF, "group/source")}
+        className={cn(inlineRefClass(), "group/source")}
         data-object={summary._tag}
         href={summary.url}
         rel="noreferrer"
@@ -95,7 +95,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
       <TooltipTrigger
         render={
           <Link
-            className={INLINE_REF}
+            className={inlineRefClass()}
             data-object={summary._tag}
             search={withPane(summary.id)}
             to="."
@@ -141,14 +141,14 @@ export function ObjectPill({
   const icon = providerIcon(objectRef) ?? fallbackIcon;
   if (query.isPending) {
     return (
-      <span aria-busy className={INLINE_REF} data-object="loading">
+      <span aria-busy className={inlineRefClass()} data-object="loading">
         <RefBody detail={null} icon={icon} label={label} loading />
       </span>
     );
   }
   return (
     <a
-      className={cn(INLINE_REF, "group/source")}
+      className={cn(inlineRefClass(), "group/source")}
       data-object="external"
       href={url}
       rel="noreferrer"

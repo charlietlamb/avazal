@@ -1,5 +1,5 @@
 import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
-import { INLINE_REF } from "@avazal/ui/lib/text/inline-ref";
+import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { useQuery } from "@tanstack/react-query";
 import { linkLabel, needsTitle } from "@/chat/media/links/link-label";
 import { linkTitleQuery } from "@/chat/media/links/link-title-queries";
@@ -48,7 +48,7 @@ export function LinkPill({ inline }: InlineProps<"Link">) {
   const { label, detail } = linkLabel(url, text, title);
   return (
     <a
-      className={INLINE_REF}
+      className={inlineRefClass()}
       href={url}
       rel="noreferrer"
       target="_blank"

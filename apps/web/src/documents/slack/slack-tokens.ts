@@ -1,6 +1,8 @@
 import { slackTokenParts } from "@avazal/slack/canvas/canvas-tokens";
-import { INLINE_REF } from "@avazal/ui/lib/text/inline-ref";
-import { mentionClass } from "@avazal/ui/lib/text/mention";
+import {
+  type InlineRefTone,
+  inlineRefClass,
+} from "@avazal/ui/lib/text/inline-ref";
 import { slackDate } from "@/chat/slack-date";
 
 const EPOCH = /^\d+$/;
@@ -111,6 +113,18 @@ export const slackTokenText = (
   }
 };
 
+const slackTokenTone = (token: SlackToken): InlineRefTone => {
+  switch (token.kind) {
+    case "broadcast":
+      return "attention";
+    case "member":
+    case "group":
+      return "mention";
+    default:
+      return "ref";
+  }
+};
+
 export interface SlackTokenFace {
   readonly className: string;
   readonly icon: string | null;
@@ -124,16 +138,13 @@ export const slackTokenFace = (
 ): SlackTokenFace => {
   if (token.kind === "channel") {
     return {
-      className: INLINE_REF,
+      className: inlineRefClass(),
       icon: "#",
       label: channelName(token, labels),
     };
   }
   return {
-    className:
-      token.kind === "date"
-        ? INLINE_REF
-        : mentionClass(token.kind === "broadcast" ? "attention" : "mention"),
+    className: inlineRefClass(slackTokenTone(token)),
     icon: null,
     label: slackTokenText(token, labels, now),
   };
