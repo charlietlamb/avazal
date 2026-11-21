@@ -20,14 +20,14 @@ export function Leaving({
   return (
     <div
       className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-opacity",
+        "grid min-w-0 grid-cols-1 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-opacity",
         leaving ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
         className
       )}
       inert={leaving}
       onTransitionEnd={settle}
     >
-      <div className={cn("min-h-0", leaving && "overflow-hidden")}>
+      <div className={cn("min-h-0 min-w-0", leaving && "overflow-hidden")}>
         {children}
       </div>
     </div>
