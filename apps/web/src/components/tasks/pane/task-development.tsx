@@ -3,12 +3,15 @@ import type {
   WorkDevelopment,
   WorkDevelopmentDetail,
 } from "@avazal/schema/tasks/work-development";
-import { Button } from "@avazal/ui/components/buttons/button";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { GithubPicker } from "@/components/tasks/github/github-picker";
-import { PANE_NOTE, PaneSection } from "@/components/tasks/pane/pane-section";
+import {
+  PANE_NOTE,
+  PaneAction,
+  PaneSection,
+} from "@/components/tasks/pane/pane-section";
 import {
   DevelopmentLink,
   PullChoices,
@@ -119,38 +122,32 @@ function DevelopmentActions({
     return (
       <>
         <GithubPicker onPick={({ url }) => onChange({ kind: "link", url })}>
-          <Button disabled={busy} size="sm" variant="quiet">
-            Change
-          </Button>
+          <PaneAction disabled={busy}>Change</PaneAction>
         </GithubPicker>
-        <Button
+        <PaneAction
           disabled={busy}
           onClick={() => onChange({ kind: "unlink", version: link.version })}
-          size="sm"
-          variant="quiet"
         >
           Unlink
-        </Button>
+        </PaneAction>
       </>
     );
   }
   return (
     <>
       {link === null && (
-        <Button
+        <PaneAction
           disabled={busy || suggestion.busy}
           onClick={() => suggestion.suggest.mutate()}
-          size="sm"
-          variant="quiet"
         >
           {suggestion.suggest.isPending ? "Looking…" : "Suggest"}
-        </Button>
+        </PaneAction>
       )}
       <GithubPicker onPick={({ url }) => onChange({ kind: "link", url })}>
-        <Button disabled={busy} size="sm" variant="quiet">
+        <PaneAction disabled={busy}>
           <PlusIcon />
           Link branch or PR
-        </Button>
+        </PaneAction>
       </GithubPicker>
     </>
   );

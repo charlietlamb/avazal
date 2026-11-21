@@ -1,5 +1,4 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
-import { Button } from "@avazal/ui/components/buttons/button";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import type { ReactNode } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
@@ -7,8 +6,8 @@ import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-co
 import { TaskCommentMessage } from "@/components/tasks/comments/task-comment-message";
 import { useTaskComments } from "@/components/tasks/comments/use-task-comments";
 import {
-  PANE_ACTION,
   PANE_NOTE,
+  PaneAction,
   PaneSection,
 } from "@/components/tasks/pane/pane-section";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -61,14 +60,9 @@ function NativeComments({
         <PaneSection
           action={
             hasMore ? (
-              <Button
-                disabled={loadingMore}
-                onClick={loadMore}
-                size="sm"
-                variant="quiet"
-              >
+              <PaneAction disabled={loadingMore} onClick={loadMore}>
                 {loadingMore ? "Loading…" : "Load older"}
-              </Button>
+              </PaneAction>
             ) : null
           }
           count={comments?.messages.length ?? null}
@@ -78,13 +72,11 @@ function NativeComments({
             {unavailable && <p className={PANE_NOTE}>{UNAVAILABLE}</p>}
             {!unavailable && refreshFailed && (
               <div
-                className="flex items-center justify-between gap-2"
+                className="-mr-2 flex items-center justify-between gap-2"
                 role="status"
               >
                 <span className={PANE_NOTE}>Couldn’t refresh comments.</span>
-                <button className={PANE_ACTION} onClick={retry} type="button">
-                  Retry
-                </button>
+                <PaneAction onClick={retry}>Retry</PaneAction>
               </div>
             )}
             {loading && <CommentsLoading />}

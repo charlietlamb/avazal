@@ -23,8 +23,8 @@ const BAR = "h-2.5 rounded-tile bg-chip";
 function CardSkeleton() {
   return (
     <span aria-hidden className={CARD} data-design="todo-message-card">
-      <span className="flex h-5 items-center text-ink-muted text-xs">
-        Message
+      <span className="flex h-5 items-center">
+        <span className={cn(BAR, "w-24")} />
       </span>
       <span className="flex gap-2.5">
         <span className="size-6 shrink-0 rounded-tile bg-chip" />
@@ -111,8 +111,7 @@ export function MessageCard({
   }
   return (
     <div className={CARD} data-design="todo-message-card">
-      <span className="flex h-5 items-center justify-between gap-2 text-ink-muted text-xs">
-        <span>Message</span>
+      <span className="flex h-5 items-center text-ink-muted text-xs">
         <button
           aria-label="Go to message"
           className="flex min-w-0 items-center gap-1 rounded-sm outline-none hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
