@@ -14,12 +14,14 @@ export function ActivityGroup({
   onToggle,
   openId,
   tab,
+  threaded,
 }: {
   readonly folded: boolean;
   readonly group: Group;
   readonly onToggle: () => void;
   readonly openId: ConversationId | null;
   readonly tab: ShownActivityTab;
+  readonly threaded: ReadonlySet<ConversationId>;
 }) {
   const Caret = folded ? CaretRightIcon : CaretDownIcon;
   return (
@@ -50,6 +52,7 @@ export function ActivityGroup({
             <ActivityListRow
               active={row.conversation.id === openId}
               key={row.conversation.id}
+              replies={threaded.has(row.conversation.id)}
               row={row}
               tab={tab}
             />

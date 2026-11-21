@@ -33,6 +33,7 @@ export function ActivityList({
           onToggle={() => list.toggle(group.kind)}
           openId={list.openId}
           tab={tab}
+          threaded={list.threaded}
         />
       ))}
     </nav>

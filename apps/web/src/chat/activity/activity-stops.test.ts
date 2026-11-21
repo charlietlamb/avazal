@@ -30,6 +30,7 @@ describe("listed threads", () => {
     expect(rootIds(listedThreads(data, null))).toEqual([
       first?.root.id,
       second?.root.id,
+      older?.root.id,
     ]);
     expect(openThread({ kind: "activity", tab: "threads" }, page)).toEqual(
       first && openOf(first)
@@ -46,11 +47,13 @@ describe("listed threads", () => {
       first.root.id,
       second.root.id,
       read.root.id,
+      older.root.id,
     ]);
     const unloaded = { thread: slot<ThreadPage>(null), threads: slot(served) };
     expect(rootIds(listedThreads(unloaded, openOf(read)))).toEqual([
       first.root.id,
       second.root.id,
+      older.root.id,
     ]);
   });
 });
@@ -78,7 +81,7 @@ describe("activity stops", () => {
       threadRootId: first.root.id,
     });
     expect(stops.unread).toEqual(stops.stops);
-    expect(stops.stops).toHaveLength(2);
+    expect(stops.stops).toHaveLength(3);
   });
 
   test("mark all read covers folded groups, J / K only what is shown", () => {
