@@ -3,7 +3,7 @@ import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { SparkleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { PANE_ACTION, PANE_NOTE } from "@/components/tasks/pane/pane-section";
+import { PANE_NOTE, PaneAction } from "@/components/tasks/pane/pane-section";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import {
   decideWorkDevelopmentSuggestion,
@@ -61,7 +61,7 @@ export function SuggestionRow({
     return (
       <fieldset
         aria-label="Suggested pull request"
-        className="flex min-h-8 items-center gap-2 text-label"
+        className="-mr-2 flex min-h-8 items-center gap-2 text-label"
       >
         <SparkleIcon aria-hidden className="size-3.5 shrink-0 text-ink-muted" />
         <p className="min-w-0 flex-1 truncate text-ink-muted">
@@ -75,22 +75,18 @@ export function SuggestionRow({
             {proposal.repository} #{proposal.pull.number}
           </a>
         </p>
-        <button
-          className={PANE_ACTION}
+        <PaneAction
           disabled={disabled || busy}
           onClick={() => decision.mutate({ id: proposal.id, accept: true })}
-          type="button"
         >
           Link
-        </button>
-        <button
-          className={PANE_ACTION}
+        </PaneAction>
+        <PaneAction
           disabled={disabled || busy}
           onClick={() => decision.mutate({ id: proposal.id, accept: false })}
-          type="button"
         >
           Dismiss
-        </button>
+        </PaneAction>
       </fieldset>
     );
   }

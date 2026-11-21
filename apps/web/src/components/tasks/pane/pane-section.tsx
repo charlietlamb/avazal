@@ -1,9 +1,22 @@
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export const PANE_NOTE = "text-ink-muted text-xs leading-4.5";
-export const PANE_ACTION =
-  "self-start font-medium text-ink-muted text-xs leading-4.5 hover:text-ink disabled:opacity-50";
+
+export function PaneAction({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Button>, "size" | "variant">) {
+  return (
+    <Button
+      className={cn("gap-1 [&_svg:not([class*='size-'])]:size-3.5", className)}
+      size="compact-sm"
+      variant="quiet"
+      {...props}
+    />
+  );
+}
 
 export function PaneSection({
   action,
@@ -31,9 +44,7 @@ export function PaneSection({
           <span className="text-2xs text-ink-muted tabular-nums">{count}</span>
         )}
         {action ? (
-          <div className="-mr-3.5 ml-auto flex items-center gap-1">
-            {action}
-          </div>
+          <div className="-mr-2 ml-auto flex items-center gap-1">{action}</div>
         ) : null}
       </div>
       {children}

@@ -7,8 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
-  PANE_ACTION,
   PANE_NOTE,
+  PaneAction,
   PaneSection,
 } from "@/components/tasks/pane/pane-section";
 import { TaskDocumentPicker } from "@/components/tasks/pane/task-document-picker";
@@ -138,14 +138,13 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
             )}
           </ul>
           {visible.length > SHOWN && (
-            <button
+            <PaneAction
               aria-expanded={expanded}
-              className={PANE_ACTION}
+              className="-ml-2 self-start"
               onClick={() => setExpanded(!expanded)}
-              type="button"
             >
               {expanded ? "Show less" : `Show ${visible.length - SHOWN} more`}
-            </button>
+            </PaneAction>
           )}
         </>
       )}
