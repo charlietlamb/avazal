@@ -362,7 +362,9 @@ test("the merge preference survives reloading a Slack todo without changing its 
   if (screenshots) {
     await expect(pane.getByText(BOOKED)).toBeVisible();
     await expect(
-      pane.getByRole("button", { name: "Complete todo now" })
+      pane
+        .locator('[data-design="todo-pane-title"]')
+        .getByRole("button", { name: "Mark done" })
     ).toBeEnabled();
     await pane.screenshot({
       path: `${screenshots}/avazal-merge-rule-waiting.png`,
@@ -383,7 +385,9 @@ test("completes a Slack todo and undoes it after read-back", async ({
   const todo = row(page, "Ship the sheet");
   await todo.locator('[data-design="todo-title"] button[data-cell]').click();
   const pane = page.getByRole("complementary", { name: "Item details" });
-  const complete = pane.getByRole("button", { name: "Complete todo now" });
+  const complete = pane
+    .locator('[data-design="todo-pane-title"]')
+    .getByRole("button", { name: "Mark done" });
   await expect(complete).toBeEnabled();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
   await slackControl("/latency", { apiMs: 350, fileMs: 0 });
@@ -653,7 +657,9 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(true);
   await undo.click();
   await expect(
-    pane.getByRole("button", { name: "Complete todo now" })
+    pane
+      .locator('[data-design="todo-pane-title"]')
+      .getByRole("button", { name: "Mark done" })
   ).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
   expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(false);
   await pane.getByRole("button", { name: "Unlink" }).click();
