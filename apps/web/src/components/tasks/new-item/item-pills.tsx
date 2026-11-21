@@ -13,16 +13,11 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { cn } from "@avazal/ui/lib/utils";
-import {
-  CalendarBlankIcon,
-  CircleDashedIcon,
-  DotsThreeIcon,
-  UserCircleIcon,
-} from "@phosphor-icons/react";
+import { CalendarBlankIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { FIELD_EDITORS } from "@/components/tasks/cells/editors/field-editors";
+import { FieldIcon } from "@/components/tasks/cells/field-icon";
 import { FieldView } from "@/components/tasks/cells/field-view";
-import { PriorityBars } from "@/components/tasks/cells/priority-bars";
 import { useTasks } from "@/components/tasks/tasks-context";
 import {
   type ItemDraft,
@@ -35,22 +30,6 @@ const GLYPHS = "min-w-0 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-icon";
 const pill = (on = false) => pillClass({ on, variant: "action" }, GLYPHS);
 
 export const SQUARE_PILL = cn(pill(), "w-7 justify-center px-0");
-
-function FieldIcon({ field }: { readonly field: TaskField }) {
-  switch (field.type._tag) {
-    case "Person":
-      return <UserCircleIcon />;
-    case "Date":
-      return <CalendarBlankIcon />;
-    default:
-      return field.type._tag === "Choice" &&
-        field.type.variant === "priority" ? (
-        <PriorityBars level={0} />
-      ) : (
-        <CircleDashedIcon />
-      );
-  }
-}
 
 function FieldPill({
   field,
