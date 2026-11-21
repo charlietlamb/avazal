@@ -4,6 +4,7 @@ import {
   keepDeviceCache,
   restoreDeviceCache,
 } from "@/data/device-cache/persist";
+import { forgetResumes } from "@/data/device-cache/resume-points";
 import { clearEntries } from "@/data/device-cache/store";
 
 const RESTORE_PATIENCE_MS = 400;
@@ -38,6 +39,7 @@ const closeDeviceCache = () => {
   stopKeeping = null;
   opened = null;
   forgetDeviceKey();
+  forgetResumes();
 };
 
 export const wipeDeviceCache = () => {
