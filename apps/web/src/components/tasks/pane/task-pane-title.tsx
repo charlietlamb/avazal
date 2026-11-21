@@ -5,6 +5,7 @@ import {
 } from "@avazal/schema/tasks/tasks";
 import type { WorkItem } from "@avazal/schema/tasks/work";
 import { cn } from "@avazal/ui/lib/utils";
+import { EDITING, PANE_TILE } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { RichLine } from "@/components/tasks/cells/rich-line";
 import { TaskCheck } from "@/components/tasks/cells/task-check";
@@ -15,6 +16,9 @@ import { parseValueInput } from "@/tasks/cells/value-input";
 import { isTaskDone } from "@/tasks/task-done";
 
 export const PANE_TITLE = "pane-title";
+
+const TITLE_TILE =
+  "-my-0.5 -ml-1.5 min-w-0 flex-1 rounded-sm px-1.5 py-0.5 leading-5.5";
 
 function WorkCheck({
   done,
@@ -56,10 +60,7 @@ export function TaskPaneTitle({
     editing?.itemId === task.id && editing.fieldId === PANE_TITLE;
   return (
     <div
-      className={cn(
-        "flex shrink-0 gap-2.5 px-5 pt-4.5 pb-2.5",
-        renaming && "bg-selected"
-      )}
+      className="flex shrink-0 gap-2.5 px-5 pt-4.5 pb-2.5"
       data-design="todo-pane-title"
     >
       {doneField === undefined ? null : (
@@ -67,7 +68,7 @@ export function TaskPaneTitle({
       )}
       {renaming ? (
         <CellInput
-          className="font-medium text-title leading-5.5"
+          className={cn(TITLE_TILE, EDITING, "font-medium text-title")}
           initial={initial}
           label="Rename item"
           onExit={(exit, raw) => {
@@ -87,7 +88,9 @@ export function TaskPaneTitle({
       ) : (
         <button
           className={cn(
-            "min-w-0 flex-1 text-left font-medium text-title leading-5.5 outline-none focus-visible:underline [&_.truncate]:whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]",
+            TITLE_TILE,
+            PANE_TILE,
+            "text-left font-medium text-title [&_.truncate]:whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]",
             done ? "text-ink-faint" : "text-ink"
           )}
           disabled={!field.editable}

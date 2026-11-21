@@ -1,0 +1,293 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { makeRng, type Rng } from "../fuzz/rng";
+
+const SEEDS = (process.env.PANE_HOVER_FUZZ_SEEDS ?? "5,17,29,41,53,67")
+  .split(",")
+  .map(Number);
+const STEPS = Number(process.env.PANE_HOVER_FUZZ_STEPS ?? 14);
+const BOARDS = [
+  "05-views-item-open",
+  "13-data-narrow-window",
+  "33-editing-read-only-list",
+  "44-pane-empty-item",
+] as const;
+const WIDTHS = [1176, 900] as const;
+const BLEED = 8;
+const TITLE_BLEED = 6;
+const SETTLE_MS = 160;
+const TOLERANCE = 0.5;
+
+type Action = "hover" | "press" | "focus" | "open" | "title";
+type Board = (typeof BOARDS)[number];
+
+const ACTIONS: readonly (readonly [Action, number])[] = [
+  ["hover", 5],
+  ["press", 2],
+  ["focus", 2],
+  ["open", 2],
+  ["title", 1],
+];
+
+interface Box {
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+}
+
+interface Look {
+  readonly background: string;
+  readonly cursor: string;
+  readonly hint: string | null;
+  readonly lane: Box;
+  readonly ring: string;
+  readonly text: Box | null;
+}
+
+interface Run {
+  readonly board: Board;
+  readonly log: string[];
+  readonly page: Page;
+  readonly pane: Locator;
+  readonly rng: Rng;
+  readonly tokens: Readonly<Record<string, string>>;
+}
+
+const readTokens = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement("div");
+    document.body.append(probe);
+    const resolve = (property: string, value: string) => {
+      probe.style.setProperty(property, value);
+      return getComputedStyle(probe).getPropertyValue(property);
+    };
+    const tokens = {
+      none: resolve("background-color", "transparent"),
+      hover: resolve("background-color", "var(--alpha-4)"),
+      press: resolve("background-color", "var(--alpha-8)"),
+      open: resolve("background-color", "var(--selected)"),
+      muted: resolve("color", "var(--ink-muted)"),
+    };
+    probe.remove();
+    return tokens;
+  });
+
+const lookOf = (lane: Locator): Promise<Look> =>
+  lane.evaluate((element) => {
+    const box = (rect: DOMRect) => ({
+      bottom: rect.bottom,
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+    });
+    const style = getComputedStyle(element);
+    const first = element.firstElementChild;
+    const hint = element.querySelector(".text-ink-faint");
+    return {
+      background: style.backgroundColor,
+      cursor: style.cursor,
+      hint: hint === null ? null : getComputedStyle(hint).color,
+      lane: box(element.getBoundingClientRect()),
+      ring: style.boxShadow,
+      text: first === null ? null : box(first.getBoundingClientRect()),
+    };
+  });
+
+const near = (a: number, b: number) => Math.abs(a - b) <= TOLERANCE;
+
+const openPane = async (page: Page, board: Board, item: number) => {
+  await page.goto(
+    `/dev/todo-sheet?board=${board}&item=F0TODOSHEET:Rec${String(item).padStart(3, "0")}`
+  );
+  const pane = page.locator('[data-design="todo-pane"]');
+  await pane.waitFor({ timeout: 60_000 });
+  await page.mouse.move(1, 1);
+  return pane;
+};
+
+const contentRight = (run: Run) =>
+  run.pane.locator('[data-design="todo-pane-fields"]').evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return (
+      rect.right - Number.parseFloat(getComputedStyle(element).paddingRight)
+    );
+  });
+
+const checkGeometry = async (run: Run, row: Locator, idle: Look, now: Look) => {
+  const label = await row.locator("dt").innerText();
+  const where = `${run.board} · ${label}`;
+  if (idle.text !== null && now.text !== null) {
+    expect(near(idle.text.left, now.text.left), `${where}: text moved`).toBe(
+      true
+    );
+    expect(near(idle.text.top, now.text.top), `${where}: text moved`).toBe(
+      true
+    );
+  }
+  expect(
+    now.lane.right,
+    `${where}: tile past the content edge`
+  ).toBeLessThanOrEqual((await contentRight(run)) + TOLERANCE);
+  const rowBox = await row.boundingBox();
+  if (rowBox !== null) {
+    expect(
+      now.lane.top + TOLERANCE,
+      `${where}: tile above its row`
+    ).toBeGreaterThanOrEqual(rowBox.y);
+    expect(
+      now.lane.bottom - TOLERANCE,
+      `${where}: tile below its row`
+    ).toBeLessThanOrEqual(rowBox.y + rowBox.height);
+  }
+};
+
+const editable = (lane: Locator) =>
+  lane.evaluate(
+    (element) => element instanceof HTMLButtonElement && !element.disabled
+  );
+
+const step = async (run: Run, index: number) => {
+  const { page, pane, rng, tokens } = run;
+  const action = rng.weighted(ACTIONS);
+  if (action === "title") {
+    const title = pane.locator('[data-design="todo-pane-title"] button').last();
+    if ((await title.count()) === 0) {
+      return;
+    }
+    const idle = await lookOf(title);
+    await title.hover();
+    await page.waitForTimeout(SETTLE_MS);
+    const now = await lookOf(title);
+    run.log.push(`${index} title hover`);
+    expect(
+      near(idle.text?.left ?? 0, now.text?.left ?? 0),
+      "title text moved"
+    ).toBe(true);
+    expect(
+      near(now.lane.left + TITLE_BLEED, now.text?.left ?? 0),
+      "title bleed"
+    ).toBe(true);
+    expect(now.background).toBe(
+      (await editable(title)) ? tokens.hover : tokens.none
+    );
+    await page.mouse.move(1, 1);
+    return;
+  }
+  const rows = pane.locator('[data-design="todo-pane-field"]');
+  const row = rows.nth(rng.int(0, (await rows.count()) - 1));
+  const lane = row.locator("dd > *").first();
+  const label = await row.locator("dt").innerText();
+  run.log.push(`${index} ${action} ${label}`);
+  const idle = await lookOf(lane);
+  const live = await editable(lane);
+  expect(idle.background, `${label}: idle fill`).toBe(tokens.none);
+  if (!live) {
+    await lane.hover();
+    await page.waitForTimeout(SETTLE_MS);
+    const now = await lookOf(lane);
+    expect(now.background, `${label}: read-only fill`).toBe(tokens.none);
+    expect(now.cursor, `${label}: read-only cursor`).not.toBe("pointer");
+    await page.mouse.move(1, 1);
+    return;
+  }
+  expect(
+    near(idle.lane.left + BLEED, idle.text?.left ?? idle.lane.left + BLEED),
+    `${label}: 8px bleed`
+  ).toBe(true);
+  if (action === "hover") {
+    await lane.hover();
+    await page.waitForTimeout(SETTLE_MS);
+    const now = await lookOf(lane);
+    await checkGeometry(run, row, idle, now);
+    expect(now.background, `${label}: hover fill`).toBe(tokens.hover);
+    if (now.hint !== null) {
+      expect(now.hint, `${label}: hint lifts`).toBe(tokens.muted);
+    }
+  }
+  if (action === "press") {
+    await lane.hover();
+    await page.mouse.down();
+    await page.waitForTimeout(SETTLE_MS);
+    const now = await lookOf(lane);
+    await checkGeometry(run, row, idle, now);
+    expect(now.background, `${label}: press fill`).toBe(tokens.press);
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    await page.keyboard.press("Escape");
+  }
+  if (action === "focus") {
+    await lane.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(SETTLE_MS);
+    const focused = await lane.evaluate(
+      (element) => element === document.activeElement
+    );
+    if (focused) {
+      const now = await lookOf(lane);
+      await checkGeometry(run, row, idle, now);
+      expect(now.background, `${label}: focus fill`).toBe(tokens.hover);
+      expect(now.ring, `${label}: focus ring`).toContain("inset");
+    }
+    await lane.blur();
+  }
+  if (action === "open") {
+    const popup = await lane.getAttribute("aria-haspopup");
+    await lane.click();
+    await page.waitForTimeout(SETTLE_MS);
+    const now = await lookOf(lane);
+    await checkGeometry(run, row, idle, now);
+    expect(
+      [tokens.open, tokens.press],
+      `${label}: open or editing fill`
+    ).toContain(now.background);
+    await page.keyboard.press("Escape");
+    await page.mouse.move(1, 1);
+    await page.waitForTimeout(SETTLE_MS);
+    if (popup !== null) {
+      expect((await lookOf(lane)).background, `${label}: fill clears`).toBe(
+        tokens.none
+      );
+    }
+  }
+  await page.mouse.move(1, 1);
+};
+
+for (const seed of SEEDS) {
+  test(`pane hover fuzz seed ${seed}`, async ({ browser }) => {
+    const rng = makeRng(seed);
+    const board = rng.pick(BOARDS);
+    const scheme = rng.pick(["dark", "light"] as const);
+    const width = rng.pick(WIDTHS);
+    const item = board === "44-pane-empty-item" ? 3 : rng.int(1, 8);
+    const context = await browser.newContext({
+      colorScheme: scheme,
+      viewport: { width, height: 900 },
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const pane = await openPane(page, board, item);
+    const run: Run = {
+      board,
+      log: [`seed ${seed} · ${board} · ${scheme} · ${width}px · item ${item}`],
+      page,
+      pane,
+      rng,
+      tokens: await readTokens(page),
+    };
+    try {
+      for (let index = 0; index < STEPS; index++) {
+        await step(run, index);
+      }
+      expect(errors).toEqual([]);
+    } catch (error) {
+      await pane.screenshot({
+        path: test.info().outputPath(`seed-${seed}-failure.png`),
+      });
+      throw new Error(`${run.log.join("\n")}\n${String(error)}`);
+    } finally {
+      await context.close();
+    }
+  });
+}

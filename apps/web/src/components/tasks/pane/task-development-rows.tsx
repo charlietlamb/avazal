@@ -36,7 +36,7 @@ function LinkRow({
         )}
       />
       <a
-        className="min-w-0 truncate text-ink-body hover:underline"
+        className="min-w-0 truncate text-ink-body transition-colors duration-100 hover:text-ink"
         href={href}
         rel="noreferrer"
         target="_blank"
