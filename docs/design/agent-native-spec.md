@@ -14,7 +14,7 @@ Decisions the boards carry:
 
 | Part | Value |
 |---|---|
-| Footer, message mode | 12 / 16 `ink-subtle`, "⇥ agent mode" on the right |
+| Footer, message mode | Empty. Tab still enters agent mode, but no hint is shown |
 | Footer, agent mode | "⇥ message" and "⇧⇥ agent" on the right, nothing else (Paper "Agents · composer + run preview v3", 1 · A) |
 | Key cap | 16px tall, 4px sides, 3px radius, 10 / 16 mono |
 | Agent pill | 24px tall, 4px radius, `selected` fill, 1px inset `border` ring |

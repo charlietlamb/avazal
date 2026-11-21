@@ -75,7 +75,7 @@ While the mention or emoji suggestion list is open, Tab still picks the suggesti
 
 - [x] `components/chat/composer/agent/agent-submit.tsx`: in agent mode it replaces `ComposerSubmit` with one pill containing `AgentMark`, the name and a chevron, a hairline, then "Start ↵". It keeps the same height so the box does not move. Clicking the agent half opens the list with a filter.
 - [x] `agent-menu.tsx`: built on `@avazal/ui` `suggestion-menu` (the same surface as the mention list) inside `overlays/popover` (no native `<select>`), anchored to the right edge of the pill and opening upwards. Groups are Cloud and This Mac, the selected row has a check, local agents show their folder in mono text, and offline agents are dimmed but still listed. The filter row appears only when the list is opened by click.
-- [x] Footer: in message mode, `ComposerHint` shows "⇥ agent mode". In agent mode it shows only the ⇥ message and ⇧⇥ agent keys.
+- [x] Footer: in message mode, `ComposerHint` shows nothing (the "⇥ agent mode" hint was removed 2026-11-21). In agent mode it shows only the ⇥ message and ⇧⇥ agent keys.
 - [x] Motion: the pill cross-fades and changes width over 150ms ease-out, and the list scales up from 0.97 over 120ms, following `animations`. Both respect reduced motion.
 - [x] `/dev/chat?agent=` fixtures for each G state. Evidence: screenshots in dark and light that match G 1–4, and a layout-shift trace showing the box height does not change when you press Tab.
 

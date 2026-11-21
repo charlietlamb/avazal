@@ -13,16 +13,14 @@ function Hints({ agent }: { readonly agent: ComposerAgentValue }) {
   if (keys === "picking") {
     return <AgentKey keys="⇧⇥">next</AgentKey>;
   }
-  if (!active) {
-    return (
+  if (steering !== undefined) {
+    return active ? null : (
       <AgentKey keys="⇥">
-        {steering === undefined
-          ? "agent mode"
-          : `reply to ${HARNESS_INFO[steering.harness].name}`}
+        reply to {HARNESS_INFO[steering.harness].name}
       </AgentKey>
     );
   }
-  if (steering !== undefined) {
+  if (!active) {
     return null;
   }
   return (
