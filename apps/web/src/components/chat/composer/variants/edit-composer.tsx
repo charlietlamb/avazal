@@ -2,9 +2,11 @@ import type { KeyboardEvent } from "react";
 import { Composer } from "@/components/chat/composer/frame/composer";
 
 export function EditComposer({
+  hint = true,
   inputClassName,
   onKeyDown,
 }: {
+  readonly hint?: boolean;
   readonly inputClassName?: string;
   readonly onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
@@ -18,8 +20,8 @@ export function EditComposer({
         <Composer.EditCard>
           <Composer.Input className={inputClassName} primary={false} />
         </Composer.EditCard>
-        <Composer.Footer>
-          <Composer.Hint>Esc to cancel · ↵ to save</Composer.Hint>
+        <Composer.Footer className={hint ? undefined : "justify-end"}>
+          {hint && <Composer.Hint>Esc to cancel · ↵ to save</Composer.Hint>}
           <Composer.Cancel />
           <Composer.Save />
         </Composer.Footer>

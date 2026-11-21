@@ -1,15 +1,9 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
-import {
-  WorkDevelopment,
-  WorkDevelopmentSuggestion,
-} from "@avazal/schema/tasks/work-development";
-import { Schema } from "effect";
+import { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 
 const path = (id: WorkItemId) => `/v1/work/items/${id}/development`;
-const detail = Schema.NullOr(WorkDevelopment);
-const suggestion = Schema.NullOr(WorkDevelopmentSuggestion);
 
 export const linkWorkDevelopment = (
   id: WorkItemId,
@@ -43,26 +37,4 @@ export const unlinkWorkDevelopment = (
   request(
     `${path(id)}?${new URLSearchParams({ conversationId, expectedVersion: String(version) })}`,
     { method: "DELETE" }
-  );
-
-export const suggestWorkDevelopment = (
-  id: WorkItemId,
-  conversationId: ConversationId
-) =>
-  requestJson(
-    suggestion,
-    `${path(id)}/suggestion`,
-    jsonBody("POST", { conversationId })
-  );
-
-export const decideWorkDevelopmentSuggestion = (
-  id: WorkItemId,
-  conversationId: ConversationId,
-  suggestionId: string,
-  accept: boolean
-) =>
-  requestJson(
-    detail,
-    `${path(id)}/suggestion`,
-    jsonBody("PUT", { conversationId, id: suggestionId, accept })
   );
