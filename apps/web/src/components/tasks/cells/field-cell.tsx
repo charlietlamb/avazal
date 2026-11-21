@@ -128,7 +128,10 @@ export function FieldCell({
   }
   if (active && look.place === "pane") {
     return (
-      <span className={cn(look.lane, "items-start")} data-design={design}>
+      <span
+        className={cn(look.lane, EDITING, "items-start")}
+        data-design={design}
+      >
         <CellInput
           className="text-ink-body leading-5"
           initial={initial}
