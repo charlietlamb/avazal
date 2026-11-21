@@ -192,7 +192,7 @@ const layoutMotion = async (page: Page, act: () => Promise<void>) => {
               ?.pseudoElement;
             if (pseudo?.startsWith("::view-transition")) {
               found.add(
-                `${pseudo} ${(animation as CSSAnimation).animationName}`
+                `${pseudo} ${(animation as CSSAnimation).animationName} ${animation.effect?.getTiming().duration}`
               );
             }
           }
@@ -240,6 +240,16 @@ test.describe("layout motion", () => {
       );
     expect(group("sidebar")).toBe(true);
     expect(group("pane-main")).toBe(true);
+    expect(clicked).toContain(
+      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 150"
+    );
+    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+    const reopened = await layoutMotion(page, () =>
+      sidebarToggle(page).click()
+    );
+    expect(reopened).toContain(
+      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 200"
+    );
     await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
     expect(
       await layoutMotion(page, () => page.keyboard.press("ControlOrMeta+b"))
@@ -255,12 +265,12 @@ test.describe("layout motion", () => {
         .getByRole("link", { name: "3 replies" })
         .click()
     );
-    expect(opened.some((name) => name.endsWith(" pane-slide-in"))).toBe(true);
+    expect(opened.some((name) => name.includes(" pane-slide-in "))).toBe(true);
     await expect(threadPane(page)).toContainText(LOOKS_GOOD);
     const closed = await layoutMotion(page, () =>
       threadPane(page).getByRole("button", { name: "Close pane" }).click()
     );
-    expect(closed.some((name) => name.endsWith(" pane-slide-out"))).toBe(true);
+    expect(closed.some((name) => name.includes(" pane-slide-out "))).toBe(true);
     await expect(panes(page)).toHaveCount(0);
   });
 });

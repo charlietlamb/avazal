@@ -183,3 +183,31 @@ Command palette and its overlay, tab switching, conversation switching, keyboard
 - **Tests:** `50-split-panes.spec.ts` asserts that a pane's rows never move after they appear, that a pointer sidebar toggle animates the sidebar and main card groups while `mod+b` animates nothing, that a thread slides in and out, and that reduced motion plays no view transition. The Activity preview and divider tests there fail on clean `main` too.
 - **Not yet measured:** the conversation-switch and image-heavy flows from Phase 3, and the per-frame 40px sidebar threshold.
 - **Frames at 10% speed:** `motion-audit/after-sidebar-collapse-10pct.png`, `after-thread-open-10pct.png`, `after-thread-close-10pct.png`.
+
+## Round 2: sidebar against Capy
+
+Two recordings from 2026-11-21 (Avazal desktop and Capy, both 120fps) were traced edge by edge.
+
+- **Capy** moves the sidebar, the content and the right panel as one object on a strong ease-out: about 150ms to close and 200ms to open, with nothing clipped and nothing landing late.
+- **The Avazal recording predates `3e95c080`.** The main view jumps in one frame and the sidebar then slides over clipped text, which is the original finding 1. The installed app needs a rebuild to show Phases 0 to 4.
+- **The 760px reading column (#484) broke the sidebar motion.** Each card's snapshot is pinned left-top, so a centred column jumped about 140px the wrong way in the first frame and then slid back. The message scroller is now `layout-centre`: its own group, pinned centre-top, so the column glides one way across the whole toggle.
+- **Close is faster than open.** `animateLayout(update, { leaving })` sets `data-layout-leaving`, which shortens every group to 150ms. Opening stays at 200ms, matching Capy.
+
+| Frame | Before (column `x`) | After (column `x`) |
+|---|---|---|
+| Close, 0 | 638 (jumped +140) | 498 |
+| Close, settled | 348 | 348 |
+| Open, 1 | 220 (jumped −128) | 365 |
+| Open, settled | 493 | 497 |
+
+![Sidebar close and open mid-motion at 10%](motion-audit/after-sidebar-column-10pct.png)
+
+## Remaining cleanup
+
+1. **Rebuild the desktop app** (`/update-local`). Charlie's recordings show the build from before the motion work.
+2. **New tab drop is broken on `main`.** "A tab dragged into a New tab moves there and leaves the strip" fails since #485: the New tab stays in the strip.
+3. **Activity tests.** The Activity preview thread and the Activity divider tests in `50-split-panes.spec.ts` fail on `main`.
+4. **Images can't be measured on `/dev/chat`.** Every fixture image is rejected, so tiles cycle through retries and the image-heavy stability check (Phase 3) has nothing to measure. Serve the fixture images, then run the layout-shift harness on conversation switch and image streams.
+5. **Agent composer motion.** `composer-agent-submit.tsx`, `composer-agent-header.tsx`, `agent-chip.ts` and `agent-status-text.tsx` still fade in with tw-animate keyframes. They restart rather than retarget, and three of them have no reduced-motion fallback. Move them to `data-starting-style` transitions.
+6. **Layout-property transitions.** `sidebar-item-button.tsx` transitions `width, height, padding` (a shadcn leftover), and `recipient-chip.tsx` animates `width` on hover. Drop the first; give the second a fixed slot and animate `opacity` only.
+7. **Per-frame sidebar assertion.** The spec checks which groups animate and how long. It still doesn't sample the column every frame for a backwards jump like the one above.
