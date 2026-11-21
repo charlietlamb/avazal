@@ -95,6 +95,16 @@ export function ConversationScreen({
   if (inPane && threadPane !== null) {
     return threadPane;
   }
+  /* Paper 05: likewise a split pane opened on a list item. */
+  if (inPane && itemPane !== null) {
+    return (
+      <TaskItemPane
+        conversation={conversation}
+        item={itemPane}
+        key={taskItemParam(itemPane)}
+      />
+    );
+  }
   const besideThread = itemPane === null && threadPane !== null;
   return (
     <SidePane.Layout
