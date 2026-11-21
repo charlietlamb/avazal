@@ -35,7 +35,7 @@ const readPoint = (viewer: Viewer) => sql`coalesce(
   '-infinity'::timestamptz
 )`;
 
-const unreadReplies = (viewer: Viewer, extra = sql`true`) => sql<number>`(
+export const unreadReplies = (viewer: Viewer, extra = sql`true`) => sql<number>`(
   select count(*)::int from ${source("reply")}
   where ${inThread(reply)}
     and ${reply.externalId} <> ${chatThreadState.rootMessageId}

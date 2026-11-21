@@ -2,7 +2,7 @@ import type { ThreadsPage } from "@avazal/schema/chat/api/read";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { cn } from "@avazal/ui/lib/utils";
-import { threadStop } from "@/chat/activity/activity-stops";
+import { threadView } from "@/chat/activity/activity-stops";
 import type { OpenThread } from "@/chat/activity/open-thread";
 import { conversationTitle, speakerOf } from "@/chat/directory/chat-directory";
 import { threadDays } from "@/chat/messages/thread-rows";
@@ -47,7 +47,7 @@ export function ActivityThreads({
                             ? undefined
                             : `Thread in ${conversationTitle(row.conversation, members)}`
                         }
-                        to={threadStop(row.thread).view}
+                        to={threadView(row.thread)}
                       />
                     }
                   >

@@ -5,10 +5,10 @@ import type {
 } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { ChecksIcon } from "@phosphor-icons/react";
-import { unreadIds } from "@/chat/activity/activity-groups";
+import { activityStops } from "@/chat/activity/activity-stops";
 import type { OpenThread } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
-import { useReadConversations } from "@/chat/activity/use-read-conversations";
+import { useReadStops } from "@/chat/activity/use-read-stops";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { MarkReadButton } from "@/components/chat/activity/mark-read-button";
@@ -16,6 +16,7 @@ import { ActivitySidebarTabs } from "@/components/chat/activity/sidebar/activity
 import { ActivityThreads } from "@/components/chat/activity/sidebar/activity-threads";
 import { NewMessageButton } from "@/components/chat/new-message/new-message-button";
 import { NewMessageCommand } from "@/components/chat/new-message/new-message-command";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 
 const EMPTY: Record<ShownActivityTab, string> = {
@@ -46,7 +47,8 @@ export function ActivitySidebar({
   readonly threads: SidebarThreads;
 }) {
   const list = useActivityList({ requested, rows, tab, threads });
-  const read = useReadConversations();
+  const read = useReadStops();
+  const { now } = useChatDirectory();
   const empty =
     tab === "threads"
       ? followed.page?.threads.length === 0
@@ -60,7 +62,17 @@ export function ActivitySidebar({
         <MarkReadButton
           icon={ChecksIcon}
           label="Mark all read"
-          onClick={() => read(unreadIds(rows))}
+          onClick={() =>
+            read(
+              activityStops({
+                list,
+                now,
+                page: followed.page,
+                tab,
+                thread: followed.open,
+              }).unread
+            )
+          }
           shortcut="⇧E"
         />
         <NewMessageButton />
