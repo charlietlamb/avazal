@@ -928,6 +928,9 @@ test("⌘J opens the newest unread in the main card, skipping what panes show", 
   page,
 }) => {
   await openDesign(page);
+  await expect(
+    jumpRow(page).locator('[data-design="jump-newest"]')
+  ).toBeVisible();
   const shown = (await jumpRow(page).getAttribute("href")) ?? "";
   await jumpRow(page).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Open in new pane" }).click();
