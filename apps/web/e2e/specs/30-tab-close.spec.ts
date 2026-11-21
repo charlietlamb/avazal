@@ -46,5 +46,5 @@ test("closing adjacent inactive tabs and the last active tab opens a new tab", a
   await expect(
     page.locator('[data-tab-id^="blank:"] [aria-current="page"]')
   ).toBeVisible();
-  await expect(page.getByText("Jump back in")).toBeVisible();
+  await expect(page.locator('[data-design="new-tab"]')).toBeVisible();
 });

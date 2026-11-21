@@ -1,0 +1,69 @@
+import {
+  decodePhoto,
+  photoFileProblem,
+} from "@/components/chat/profile/photo/decode-photo";
+import { deleteEntry, readEntry, writeEntry } from "@/data/device-cache/store";
+import { createStore, useStore } from "@/lib/storage/external-store";
+
+const KEY = "new-tab-background";
+const MAX_SIDE = 2560;
+const QUALITY = 0.9;
+
+const background = createStore<string | null>(null);
+let loaded = false;
+
+const show = (blob: Blob | undefined) => {
+  const previous = background.get();
+  if (previous !== null) {
+    URL.revokeObjectURL(previous);
+  }
+  background.set(blob === undefined ? null : URL.createObjectURL(blob));
+};
+
+const store = {
+  ...background,
+  subscribe: (listener: () => void) => {
+    if (!loaded) {
+      loaded = true;
+      readEntry<Blob>(KEY).then(show, () => undefined);
+    }
+    return background.subscribe(listener);
+  },
+};
+
+const shrink = (image: ImageBitmap) => {
+  const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  return new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", QUALITY)
+  );
+};
+
+export const useNewTabBackground = () => useStore(store);
+
+export const uploadNewTabBackground = async (file: File) => {
+  const invalid = photoFileProblem(file);
+  if (invalid !== null) {
+    return invalid;
+  }
+  const image = await decodePhoto(file);
+  if (typeof image === "string") {
+    return image;
+  }
+  const blob = await shrink(image);
+  if (blob === null) {
+    return "This image could not be opened.";
+  }
+  await writeEntry(KEY, blob);
+  show(blob);
+  return null;
+};
+
+export const removeNewTabBackground = async () => {
+  await deleteEntry(KEY);
+  show(undefined);
+};
