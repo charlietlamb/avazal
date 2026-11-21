@@ -50,6 +50,7 @@ const COMPLETED_1 = /Completed\s*1/;
 const ASSIGNED = /Assigned to me/;
 const OPEN_WORK = /Open work/;
 const MESSAGE_PARAM = /message=/;
+const ITEM_PARAM = /item=/;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
@@ -192,6 +193,32 @@ test.afterAll(async ({ browser }) => {
   if (SLACK_CONTROL !== undefined) {
     await disconnectSlack(browser);
   }
+});
+
+test("an item opens in its own split pane beside the table, steps and closes", async ({
+  page,
+}) => {
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const card = page.locator('[data-pane-card]:not([data-pane-card="main"])');
+  const pane = card.getByRole("complementary", { name: "Item details" });
+  await expect(pane).toBeVisible();
+  await expect(
+    page.locator('[data-pane-card="main"]').locator(TITLES).first()
+  ).toBeVisible();
+  await expect(page).not.toHaveURL(ITEM_PARAM);
+  const header = pane.locator('[data-design="todo-pane-header"]');
+  await expect(header).toContainText("Todo");
+  await expect(header).toContainText("in");
+  await expect(header).toContainText("2 of 2");
+  await header.getByRole("button", { name: "Previous item" }).click();
+  await expect(header).toContainText("1 of 2");
+  await expect(card).toHaveCount(1);
+  await header.getByRole("button", { name: "Close pane" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator(TITLES).first()).toBeVisible();
 });
 
 test("links a library document to a Slack todo and shows an authorized backlink", async ({
