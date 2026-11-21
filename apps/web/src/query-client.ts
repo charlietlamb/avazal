@@ -8,7 +8,9 @@ import {
 import { makeQueryClient } from "@/lib/network/make-query-client";
 
 focusManager.setEventListener((setFocused) =>
-  subscribeUserPresence(() => setFocused(userPresent()))
+  typeof window === "undefined"
+    ? undefined
+    : subscribeUserPresence(() => setFocused(userPresent()))
 );
 
 export const queryClient = makeQueryClient({
