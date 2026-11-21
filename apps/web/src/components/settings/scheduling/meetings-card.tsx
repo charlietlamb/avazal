@@ -1,7 +1,7 @@
+import { List } from "@avazal/ui/components/list/list";
 import { OptionSelect } from "@/components/settings/forms/option-select";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
-import { CardHeading } from "@/components/settings/scheduling/card-heading";
-import { HintRow } from "@/components/settings/scheduling/hint-row";
+import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
   BUFFER_OPTIONS,
   durationLabel,
@@ -11,61 +11,51 @@ import {
 } from "@/settings/scheduling/scheduling-form";
 import type { SchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
-const MEETINGS_TITLE = "meetings-title";
-const MEETING_SELECT = "w-35";
-
 const DURATIONS = [
   {
     name: "meetingMinutes",
-    label: "Meeting length",
     title: "Length",
-    hint: undefined,
+    description: "How long a suggested meeting runs.",
     options: MEETING_OPTIONS,
   },
   {
     name: "bufferMinutes",
-    label: "Buffer",
     title: "Buffer",
-    hint: "before and after",
+    description: "Free time kept before and after each meeting.",
     options: BUFFER_OPTIONS,
   },
   {
     name: "minimumNoticeMinutes",
-    label: "Minimum notice",
     title: "Minimum notice",
-    hint: "soonest a meeting can start",
+    description: "The soonest a meeting can start.",
     options: NOTICE_OPTIONS,
   },
 ] as const;
 
 export function MeetingsCard({ form }: { readonly form: SchedulingForm }) {
   return (
-    <section aria-labelledby={MEETINGS_TITLE}>
-      <SettingsCard>
-        <li className="flex flex-col py-1.5">
-          <CardHeading className="h-8.5" id={MEETINGS_TITLE} title="Meetings" />
-          {DURATIONS.map((duration) => (
-            <form.Field key={duration.name} name={duration.name}>
-              {(field) => (
-                <HintRow
-                  control={
-                    <OptionSelect
-                      className={MEETING_SELECT}
-                      label={durationLabel}
-                      name={duration.label}
-                      onChange={field.handleChange}
-                      options={withValue(duration.options, field.state.value)}
-                      value={field.state.value}
-                    />
-                  }
-                  hint={duration.hint}
-                  title={duration.title}
+    <SettingsCard title="Meetings">
+      {DURATIONS.map((duration) => (
+        <form.Field key={duration.name} name={duration.name}>
+          {(field) => (
+            <List.Row>
+              <List.Content>
+                <List.Title>{duration.title}</List.Title>
+                <List.Description>{duration.description}</List.Description>
+              </List.Content>
+              <SettingsLane kind="control">
+                <OptionSelect
+                  label={durationLabel}
+                  name={duration.title}
+                  onChange={field.handleChange}
+                  options={withValue(duration.options, field.state.value)}
+                  value={field.state.value}
                 />
-              )}
-            </form.Field>
-          ))}
-        </li>
-      </SettingsCard>
-    </section>
+              </SettingsLane>
+            </List.Row>
+          )}
+        </form.Field>
+      ))}
+    </SettingsCard>
   );
 }

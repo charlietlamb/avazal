@@ -5,7 +5,6 @@ import { unwrap } from "@/lib/auth/auth-result";
 import { fetchAiSettings } from "@/mail/api/drafts-api";
 import { fetchAgentIdentities } from "@/settings/api/agent-identities-api";
 import { fetchAgentKeys } from "@/settings/api/agent-keys-api";
-import { fetchBillingAccount } from "@/settings/api/billing-api";
 import { fetchSchedulingPreferences } from "@/settings/api/scheduling-api";
 import {
   fetchMailboxes,
@@ -43,12 +42,6 @@ export const fullOrganizationQuery = queryOptions({
 export const mailboxesQuery = queryOptions({
   queryKey: ["settings", "mailboxes"],
   queryFn: ({ signal }) => fetchMailboxes(signal),
-  meta: INLINE_ERRORS,
-});
-
-export const billingQuery = queryOptions({
-  queryKey: ["settings", "billing"],
-  queryFn: ({ signal }) => fetchBillingAccount(signal),
   meta: INLINE_ERRORS,
 });
 
