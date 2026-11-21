@@ -1,3 +1,4 @@
+import { SEARCH_PAGE } from "@avazal/schema/chat/api/search";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
@@ -126,6 +127,7 @@ export const PublicMessagesLive = HttpApiBuilder.group(
                   type: query.type ?? "messages",
                   threads: query.threads ?? false,
                   sort: query.sort ?? "relevant",
+                  limit: SEARCH_PAGE,
                 },
               }),
             (found) => ({

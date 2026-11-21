@@ -42,6 +42,7 @@ import type { Db } from "../db/tx";
 import type { Viewer } from "../db/viewer";
 import { heldBy } from "../members/membership";
 import { ChatMessages } from "../sealing/sealed-tables";
+import { searchSignals, signalsFor } from "./search-signals";
 
 const CANDIDATES_PER_ROUND = 200;
 const FIRST_ROUND_SLACK = 10;
@@ -278,23 +279,56 @@ const verifiedHits = (
     return [...hits, ...(yield* verify(sealed, viewer, search, rest))];
   });
 
+export interface MessageRows {
+  readonly more: boolean;
+  readonly rows: readonly MessageRow[];
+}
+
+const pageOf = (rows: readonly MessageRow[], limit: number): MessageRows => ({
+  rows: rows.slice(0, limit),
+  more: rows.length > limit,
+});
+
+const ranked = (
+  db: Db,
+  viewer: Viewer,
+  search: MessageSearch,
+  hits: readonly Hit[]
+) =>
+  Effect.map(
+    searchSignals(
+      db,
+      viewer,
+      hits.map((hit) => hit.message)
+    ),
+    (signals) =>
+      rankByRelevance(
+        hits.map((hit) => ({ ...hit, ...signalsFor(signals, hit.message) })),
+        search.query
+      )
+  );
+
 export const searchMessageRows = (
   db: Db,
   sealed: typeof SealedTables.Service,
   viewer: Viewer,
   search: MessageSearch
-): Effect.Effect<readonly MessageRow[]> =>
+): Effect.Effect<MessageRows> =>
   Effect.gen(function* () {
     const { plan } = search;
+    const wanted = plan.limit + 1;
     const where = and(
       yield* messageFilters(db, sealed, viewer, search),
       plan.scope === "direct" ? isDirect : undefined
     );
     if (!needsVerifying(search)) {
       const rows = yield* Effect.promise(() =>
-        candidatesFrom(db, where, undefined, plan.limit)
+        candidatesFrom(db, where, undefined, wanted)
       );
-      return rows.map((row) => row.message);
+      return pageOf(
+        rows.map((row) => row.message),
+        plan.limit
+      );
     }
     const relevant = plan.sort === "relevant";
     const hits = yield* verifiedHits(
@@ -303,11 +337,14 @@ export const searchMessageRows = (
       viewer,
       search,
       where,
-      relevant ? Math.max(plan.limit, RELEVANT_POOL) : plan.limit
+      relevant ? Math.max(wanted, RELEVANT_POOL) : wanted
     );
-    const ordered = relevant ? rankByRelevance(hits, search.query) : hits;
-    return ordered.slice(0, plan.limit).map((hit) => hit.message);
-  });
+    const ordered = relevant ? yield* ranked(db, viewer, search, hits) : hits;
+    return pageOf(
+      ordered.map((hit) => hit.message),
+      plan.limit
+    );
+  }).pipe(Effect.withSpan("searchMessageRows"));
 
 const countOf = (rows: readonly { direct: boolean; total: number }[]) => {
   const direct = rows.find((row) => row.direct)?.total ?? 0;

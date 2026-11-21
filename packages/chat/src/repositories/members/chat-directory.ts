@@ -74,6 +74,7 @@ export interface LocalSearch {
   readonly files: readonly FileHit[];
   readonly members: readonly Member[];
   readonly messages: readonly ChatMessage[];
+  readonly more: boolean;
   readonly people: readonly Member[];
 }
 
@@ -435,7 +436,7 @@ export const ChatDirectoryLive = Layer.effect(
       Effect.flatMap(namesFor(viewer, plan), (names) =>
         Effect.gen(function* () {
           const query = messageSearch(plan);
-          const [rows, counts, files, people, channels] = yield* Effect.all(
+          const [found, counts, files, people, channels] = yield* Effect.all(
             [
               searchMessageRows(db, sealed, viewer, query),
               messageCounts(db, sealed, viewer, query),
@@ -449,7 +450,7 @@ export const ChatDirectoryLive = Layer.effect(
             db,
             sealed,
             viewer.accountId,
-            [...rows]
+            [...found.rows]
           );
           const around = yield* related(
             viewer,
@@ -464,6 +465,7 @@ export const ChatDirectoryLive = Layer.effect(
           const canvases = files.filter((hit) => hit.file.mode === "canvas");
           return {
             messages,
+            more: found.more,
             files: files.filter((hit) => hit.file.mode !== "canvas"),
             people,
             channels,

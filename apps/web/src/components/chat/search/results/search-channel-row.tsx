@@ -25,7 +25,7 @@ export function SearchChannelRow({
   const note = conversation.purpose ?? conversation.topic;
   const title = conversationTitle(conversation, members);
   return (
-    <List.Row>
+    <List.Row value={conversation.id}>
       <List.RowLink
         aria-label={`Open ${title}`}
         render={

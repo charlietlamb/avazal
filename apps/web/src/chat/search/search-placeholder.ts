@@ -15,6 +15,7 @@ export const placeholderSearch = (now: Date): SearchPage => ({
   messages: placeholderActivity(now)
     .items.slice(0, PLACEHOLDER_HITS)
     .map((item) => ({ message: item.message, source: "local" })),
+  more: false,
   files: [],
   people: [],
   channels: [],

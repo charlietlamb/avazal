@@ -1,8 +1,9 @@
+import { List } from "@avazal/ui/components/list/list";
 import { Notice } from "@avazal/ui/components/notice/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
-import type { MouseEvent } from "react";
+import { type MouseEvent, useRef } from "react";
 import { typeCount } from "@/chat/search/search-filters";
 import { queryTerms } from "@/chat/search/search-highlight";
 import { searchLookups } from "@/chat/search/search-lookups";
@@ -16,6 +17,7 @@ import { SearchResults } from "@/components/chat/search/results/search-results";
 import { SearchHeader } from "@/components/chat/search/search-header";
 import { SearchStart } from "@/components/chat/search/search-start";
 import { SearchTabs } from "@/components/chat/search/search-tabs";
+import { useResultCursor } from "@/components/chat/search/use-result-cursor";
 import { useSearchScreen } from "@/components/chat/search/use-search-screen";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
@@ -26,6 +28,8 @@ const opensResult = (event: MouseEvent) =>
 export function SearchScreen({ view }: { readonly view: SearchView }) {
   const directory = useChatDirectory();
   const search = useSearchScreen(view);
+  const results = useRef<HTMLDivElement>(null);
+  const cursor = useResultCursor(results);
   const { page } = search;
   const body = () => {
     if (!search.searched) {
@@ -50,7 +54,9 @@ export function SearchScreen({ view }: { readonly view: SearchView }) {
     return (
       <SkeletonScope loading={search.loading}>
         <SearchResults
+          growing={search.growing}
           lookups={searchLookups(page, directory)}
+          onMore={search.more}
           page={page}
           terms={queryTerms(view.query)}
           type={view.type}
@@ -69,6 +75,7 @@ export function SearchScreen({ view }: { readonly view: SearchView }) {
             sort={view.filters.sort}
           />
         }
+        cursor={cursor}
         note={
           search.searched && !search.loading
             ? plural(typeCount(page.counts, "all"), "result", "results")
@@ -99,8 +106,9 @@ export function SearchScreen({ view }: { readonly view: SearchView }) {
             search.remember();
           }
         }}
+        ref={results}
       >
-        {body()}
+        <List.Provider {...cursor.controller}>{body()}</List.Provider>
       </div>
     </HomeScreen>
   );

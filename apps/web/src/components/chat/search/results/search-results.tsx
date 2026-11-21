@@ -1,4 +1,5 @@
 import type { SearchPage, SearchType } from "@avazal/schema/chat/api/search";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
 import { providerNote } from "@/chat/search/search-format";
 import type { SearchLookups } from "@/chat/search/search-lookups";
@@ -36,12 +37,16 @@ const hasMessages = (type: SearchType) =>
   type === "all" || type === "messages" || type === "dms";
 
 export function SearchResults({
+  growing,
   lookups,
+  onMore,
   page,
   terms,
   type,
 }: {
+  readonly growing: boolean;
   readonly lookups: SearchLookups;
+  readonly onMore: () => void;
   readonly page: SearchPage;
   readonly terms: readonly string[];
   readonly type: SearchType;
@@ -57,9 +62,21 @@ export function SearchResults({
       }
       footer={
         hasMessages(type) ? (
-          <p className="px-3 pt-3.5 text-2xs text-ink-subtle">
-            {providerNote(page.provider, service)}
-          </p>
+          <div className="flex items-center justify-between gap-3 px-3 pt-3.5">
+            <p className="text-2xs text-ink-subtle">
+              {providerNote(page.provider, service)}
+            </p>
+            {page.more ? (
+              <Button
+                disabled={growing}
+                onClick={onMore}
+                size="compact-sm"
+                variant="quiet"
+              >
+                {growing ? "Loading…" : "Show more"}
+              </Button>
+            ) : null}
+          </div>
         ) : null
       }
       isEmpty={resultCount(page, type) === 0}

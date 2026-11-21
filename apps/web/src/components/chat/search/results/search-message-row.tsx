@@ -38,7 +38,7 @@ export function SearchMessageRow({
   const preview = laterPreview(message);
   const replies = reply ? 0 : (message.thread?.replyCount ?? 0);
   return (
-    <List.Row>
+    <List.Row value={`${message.conversationId}:${message.id}`}>
       <List.RowLink
         aria-label={`${speaker.name}: ${preview}`}
         render={<ChatLink to={messageAt(message.conversationId, message)} />}

@@ -8,7 +8,7 @@ export function useSearchDraft({
   query,
 }: {
   readonly onQuery: (query: string) => void;
-  readonly onSubmit: (query: string) => void;
+  readonly onSubmit: (query: string) => string;
   readonly query: string;
 }) {
   const [draft, setDraft] = useState(query);
@@ -41,7 +41,12 @@ export function useSearchDraft({
 
   return {
     draft,
-    submit: () => commit(draft, onSubmit),
+    submit: () => {
+      cancel();
+      const kept = onSubmit(draft);
+      committed.current = kept;
+      setDraft(kept);
+    },
     type: (next: string) => {
       setDraft(next);
       cancel();
