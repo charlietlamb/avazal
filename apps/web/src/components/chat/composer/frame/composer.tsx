@@ -1,3 +1,4 @@
+import { ComposerAgent } from "@/components/chat/composer/agent/composer-agent";
 import { ComposerAgentHeader } from "@/components/chat/composer/agent/composer-agent-header";
 import { ComposerSend } from "@/components/chat/composer/agent/composer-send";
 import { ComposerStatus } from "@/components/chat/composer/agent/composer-status";
@@ -29,6 +30,7 @@ import { ComposerToolbar } from "@/components/chat/composer/toolbar/composer-too
 import { ComposerEditCard } from "@/components/chat/composer/variants/composer-edit-card";
 
 export const Composer = {
+  Agent: ComposerAgent,
   AgentHeader: ComposerAgentHeader,
   AlsoSend: ComposerAlsoSend,
   Attachments: ComposerAttachments,

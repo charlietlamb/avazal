@@ -4,6 +4,10 @@ import {
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { useState } from "react";
+import {
+  startingAgent,
+  useComposerAgentContext,
+} from "@/components/chat/composer/agent/composer-agent-context";
 import { useComposer } from "@/components/chat/composer/frame/composer-context";
 import { ComposerEmojiIcon } from "@/components/chat/composer/frame/composer-icons";
 import { ComposerTool } from "@/components/chat/composer/toolbar/composer-tool";
@@ -14,6 +18,7 @@ import {
 
 export function ComposerEmoji() {
   const { actions, meta } = useComposer();
+  const agent = useComposerAgentContext();
   const [{ open, generation }, setState] = useState({
     open: false,
     generation: 0,
@@ -23,6 +28,9 @@ export function ComposerEmoji() {
       open: next,
       generation: state.generation + Number(next && !state.open),
     }));
+  if (startingAgent(agent)) {
+    return null;
+  }
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger render={<ComposerTool aria-label="Emoji" />}>

@@ -1,7 +1,7 @@
 import { beforeEach, expect, spyOn, test } from "bun:test";
 import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { MessagePage } from "@avazal/schema/chat/api/read";
-import type { StoredChatEvent } from "@avazal/schema/chat/chat";
+import type { Member, StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
@@ -100,10 +100,12 @@ const page = (messages: readonly ChatMessage[]) =>
 let invalidated: QueryKey[];
 let queryClient: QueryClient;
 let listed: number[];
+let profiled: ExternalId[];
 let stored: { events: readonly StoredChatEvent[]; through: number };
 beforeEach(() => {
   invalidated = [];
   listed = [];
+  profiled = [];
   stored = { events: [], through: 7 };
   queryClient = new QueryClient();
   spyOn(queryClient, "invalidateQueries").mockImplementation((filters) => {
@@ -120,6 +122,13 @@ const connect = () => {
       sources.push(source);
       return source;
     },
+    fetchProfile: (memberId) => {
+      profiled.push(memberId);
+      return Promise.resolve({
+        member: { ...maya, externalId: memberId, name: "Maya Renamed" },
+        presence: null,
+      });
+    },
     listEvents: (after) => {
       listed.push(after);
       return Promise.resolve(stored);
@@ -129,6 +138,74 @@ const connect = () => {
   });
   return { close, source: () => sources.at(-1) as FakeSource };
 };
+
+const maya = {
+  workspaceId,
+  externalId: ExternalId.make("U0MAYA"),
+  name: "Maya",
+} as Member;
+
+const changed = (...events: readonly StoredChatEvent["event"][]) =>
+  message(
+    JSON.stringify(
+      Schema.encodeSync(ChatChangedFrame)({
+        workspaceId,
+        seq: 8,
+        events: events.map((event, index) => ({
+          seq: 8 + index,
+          conversationId: null,
+          event,
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        })),
+        arrived: [],
+      })
+    )
+  );
+
+test("a member change patches cached pages in place instead of refetching the workspace", async () => {
+  const key = chatKeys.messages(workspaceId, conversationId);
+  queryClient.setQueryData(key, { ...page([]), members: [maya] });
+  const { close, source } = connect();
+  source().onmessage?.(
+    changed(
+      { _tag: "member.changed", memberId: maya.externalId },
+      { _tag: "member.changed", memberId: maya.externalId },
+      { _tag: "member.changed", memberId: ExternalId.make("U0UNSEEN") }
+    )
+  );
+  await Bun.sleep(0);
+  expect(profiled).toEqual([maya.externalId]);
+  expect(
+    queryClient.getQueryData<MessagePage>(key)?.members.map(({ name }) => name)
+  ).toEqual(["Maya Renamed"]);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  close();
+});
+
+test("a file change refetches only the pages that show the file", () => {
+  const fileId = ExternalId.make("F0SHOWN");
+  const shown = chatKeys.messages(workspaceId, conversationId);
+  const other = chatKeys.messages(workspaceId, ConversationId.make("chcv_d"));
+  queryClient.setQueryData(
+    shown,
+    page([
+      {
+        ...chatMessage("1.0", "2026-01-01T00:00:00.000Z"),
+        files: [{ id: fileId }],
+      } as unknown as ChatMessage,
+    ])
+  );
+  queryClient.setQueryData(
+    other,
+    page([chatMessage("2.0", "2026-01-01T00:00:00.000Z")])
+  );
+  const { close, source } = connect();
+  source().onmessage?.(changed({ _tag: "file.changed", fileId }));
+  expect(invalidated).toContainEqual(shown);
+  expect(invalidated).not.toContainEqual(other);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  close();
+});
 
 test("a pushed message paints into the open conversation without a refetch", () => {
   const key = chatKeys.messages(workspaceId, conversationId);

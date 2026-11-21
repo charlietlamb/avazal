@@ -22,7 +22,7 @@ export function ComposerAgentMenu({
   }
   const { menu, options, picks, selected } = agent.state;
   return (
-    <SuggestionMenu.Positioner align="end" anchor={anchor} className="w-64">
+    <SuggestionMenu.Positioner align="start" anchor={anchor} className="w-64">
       <SuggestionMenu.List aria-label="Agents">
         <SuggestionMenu.Label>Cloud</SuggestionMenu.Label>
         {options.map((option) => {

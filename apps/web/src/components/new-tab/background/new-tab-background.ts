@@ -1,14 +1,21 @@
-import {
-  decodePhoto,
-  photoFileProblem,
-} from "@/components/chat/profile/photo/decode-photo";
 import { deleteEntry, readEntry, writeEntry } from "@/data/device-cache/store";
 import { createStore, useStore } from "@/lib/storage/external-store";
 
 const KEY = "new-tab-background";
 const MAX_SIDE = 2560;
 const QUALITY = 0.9;
+const MAX_BYTES = 25 * 1024 * 1024;
+const TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+];
+const UNSUPPORTED = "Choose a PNG, JPEG, WebP, AVIF or GIF up to 25 MB.";
 const UNREADABLE = "This image could not be opened.";
+
+export const BACKGROUND_ACCEPT = TYPES.join(",");
 const UNSAVED = "The background could not be saved on this device.";
 
 const background = createStore<string | null>(null);
@@ -62,13 +69,12 @@ const shrink = (image: ImageBitmap) => {
 export const useNewTabBackground = () => useStore(store);
 
 export const uploadNewTabBackground = async (file: File) => {
-  const invalid = photoFileProblem(file);
-  if (invalid !== null) {
-    return invalid;
+  if (!TYPES.includes(file.type) || file.size > MAX_BYTES) {
+    return UNSUPPORTED;
   }
-  const image = await decodePhoto(file).catch(() => UNREADABLE);
-  if (typeof image === "string") {
-    return image;
+  const image = await createImageBitmap(file).catch(() => null);
+  if (image === null) {
+    return UNREADABLE;
   }
   const blob = await shrink(image).catch(() => null);
   if (blob === null) {
