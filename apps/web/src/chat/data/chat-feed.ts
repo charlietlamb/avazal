@@ -66,6 +66,7 @@ const keysFor = (
     ],
     "conversation.changed": ({ conversationId }) => [
       ...messages(conversationId),
+      chatKeys.conversation(workspaceId, conversationId),
       sidebar,
       canvases,
     ],

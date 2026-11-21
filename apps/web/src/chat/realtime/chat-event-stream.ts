@@ -17,11 +17,12 @@ import {
   parseTypingEvent,
   staleKeys,
 } from "@/chat/data/chat-feed";
-import { chatKeys } from "@/chat/data/chat-keys";
+import { chatKeys, isResumableKey } from "@/chat/data/chat-keys";
 import { refreshWorkspace } from "@/chat/data/chat-queries";
 import { patchCachedMessage, tombstoned } from "@/chat/messages/message-cache";
 import { withArrived } from "@/chat/messages/message-window";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
+import { takeResume, trackResume } from "@/data/device-cache/resume-points";
 import { documentKeys } from "@/documents/api/documents-queries";
 import { canvasActivity } from "@/documents/canvas/canvas-activity";
 import {
@@ -46,19 +47,33 @@ export const connectChatEvents = ({
 }: ChatEventsOptions) => {
   let connected = false;
   let cursor: number | null = null;
+  let since = 0;
+  const scope = `chat:${workspaceId}`;
+  const covers = (queryKey: QueryKey) => isResumableKey(workspaceId, queryKey);
+  const track = () =>
+    trackResume(
+      scope,
+      covers,
+      cursor === null ? null : { since, through: cursor }
+    );
   const invalidate = (queryKey: QueryKey) =>
     queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
   const advance = (through: number) => {
     cursor = Math.max(cursor ?? 0, through);
+    track();
   };
   const unseen = (events: readonly StoredChatEvent[]) =>
     events.filter(({ seq }) => seq > (cursor ?? -1));
 
   const baseline = () =>
-    listEvents(HEAD_ONLY).then((page) => advance(page.through));
+    listEvents(HEAD_ONLY).then((page) => {
+      since = Date.now();
+      advance(page.through);
+    });
 
   const refetchAll = async () => {
     cursor = null;
+    track();
     await baseline();
     await refreshWorkspace(queryClient, workspaceId);
   };
@@ -84,6 +99,16 @@ export const connectChatEvents = ({
     catchUp().catch(() =>
       refreshWorkspace(queryClient, workspaceId).catch(() => undefined)
     );
+  };
+
+  const start = () => {
+    const resumed = takeResume(scope);
+    if (resumed === undefined) {
+      return baseline();
+    }
+    cursor = resumed.through;
+    since = resumed.since;
+    return catchUp().catch(refetchAll);
   };
 
   const apply = (frame: ChatChangedFrame) => {
@@ -142,7 +167,7 @@ export const connectChatEvents = ({
       if (connected) {
         recover();
       } else {
-        baseline().catch(() => undefined);
+        start().catch(() => undefined);
       }
       connected = true;
     },

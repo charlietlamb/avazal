@@ -16,6 +16,7 @@ const MESSAGES = "messages";
 const ACTIVITY = "activity";
 const REPLIES = "replies";
 const CONVERSATION = "conversation";
+const EMOJI = "emoji";
 
 const tail = (...parts: readonly unknown[]) =>
   parts.filter((part) => part !== undefined);
@@ -68,7 +69,7 @@ export const chatKeys = {
   activity: (workspaceId: WorkspaceRef, tab?: ActivityTab) =>
     activity(workspaceId, tab),
   threads: within("threads"),
-  emoji: within("emoji"),
+  emoji: within(EMOJI),
   scheduled: within("scheduled"),
   drafts: within("drafts"),
   sent: within("sent"),
@@ -111,6 +112,15 @@ export const isRepliesKey = (
 ) => queryKey[1] === workspaceId && isScope(REPLIES)(queryKey);
 
 const PER_CONVERSATION = new Set<unknown>([MESSAGES, REPLIES, CONVERSATION]);
+const RESUMABLE = new Set<unknown>([MESSAGES, REPLIES, CONVERSATION, EMOJI]);
+
+export const isResumableKey = (
+  workspaceId: ChatWorkspaceId,
+  queryKey: QueryKey
+) =>
+  queryKey[0] === ROOT &&
+  queryKey[1] === workspaceId &&
+  RESUMABLE.has(queryKey[2]);
 
 export const conversationOfKey = (
   workspaceId: ChatWorkspaceId,
