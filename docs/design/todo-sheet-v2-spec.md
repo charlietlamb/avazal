@@ -138,6 +138,10 @@ Loading keeps the real toolbar and header with skeleton rows. "No items yet" wit
 
 Paper "avazal premium" / review page, board 05 (Item opens in its own plane): opening an item from the table opens it in its own split pane beside the conversation card, like a thread, so the table keeps its width and the conversation header and tabs stay whole. One item pane per tab: opening another item reuses it. The pane's bar reads "Todo in # design", then "3 of 8" (the current view only, " · Completed" when done), previous, next, the ellipsis, and the pane's own back, forward, menu and close. Stepping navigates the pane; closing it closes the pane. Without a pane grid (the `/dev/todo-sheet` boards) the item opens in the card's 380px side pane as before, with its own close. The ellipsis sits between next and close. Rename in the pane works the same way. The source message, comments, and reply composer are rendered in Avazal; see the source and comments Data table in `side-panes-spec.md`.
 
+### Pane states (11)
+
+Paper "avazal premium" / "Todo · item pane · edge cases", board 11. Every editable value, and the title, is one tile (`PANE_TILE` in `cells/cell-look.ts`): 28px inside the 32px row, `rounded-sm`, bleeding 8px past the text on both sides (6px for the title) so the text never moves, filling to the pane edge. Hover `alpha-4`, press `alpha-8`, open and editing `selected`, keyboard focus `alpha-4` with a 1px inset `tab-edge` ring; fills fade over 100ms. Empty hints lift from `ink-faint` to `ink-muted` on hover. Wrapped values (Context) keep 4px above and below the lines. Labels stop 8px short of the tile. Read-only values and the message row have no tile (the card owns its hover). Links inside sections (documents, pull requests, the suggestion) go `ink-body` to `ink` on hover, never underlined.
+
 ## Comments
 
 Slack shows a count on the row. Avazal reads the newest comments through the Slack bridge, posts replies into that thread, and loads older comments using the cursor on the previous page.

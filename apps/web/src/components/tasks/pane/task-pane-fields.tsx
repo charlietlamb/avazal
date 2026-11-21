@@ -27,10 +27,15 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
             data-design="todo-pane-field"
             key={field.id}
           >
-            <dt className="@max-[22rem]/pane:w-22 w-26 shrink-0 truncate text-ink-faint text-label leading-4.5">
+            <dt className="@max-[22rem]/pane:w-22 w-26 shrink-0 truncate pr-2 text-ink-faint text-label leading-4.5">
               {field.name}
             </dt>
-            <dd className={cn("flex min-w-0 flex-1", tall && "[&>*]:min-h-0")}>
+            <dd
+              className={cn(
+                "flex min-w-0 flex-1",
+                tall && "[&>*]:-my-1 [&>*]:min-h-0 [&>*]:py-1"
+              )}
+            >
               <FieldCell field={field} look={PANE_LOOK} task={task} />
             </dd>
           </div>
