@@ -48,7 +48,13 @@ export function NewTabBackgroundMenu({
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
           data-design="new-tab-background"
-          render={<IconButton aria-label="New tab background" look="header" />}
+          render={
+            <IconButton
+              aria-label="New tab background"
+              className="bg-panel/60 backdrop-blur-sm hover:bg-panel data-popup-open:bg-panel"
+              look="header"
+            />
+          }
         >
           <ImageIcon weight="bold" />
         </DropdownMenuTrigger>
