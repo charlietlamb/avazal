@@ -9,15 +9,13 @@ import { activityStops } from "@/chat/activity/activity-stops";
 import { listedThreads, type OpenThread } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
 import type { ChatData } from "@/chat/data/chat-data";
-import {
-  conversationContent,
-  threadContent,
-} from "@/chat/messages/conversation-content";
+import { conversationContent } from "@/chat/messages/conversation-content";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
+import { useDockedThread } from "@/components/chat/activity/use-docked-thread";
 import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
@@ -69,6 +67,7 @@ export function ActivityScreen({
     pinned: requested !== undefined,
   });
   const inPane = usePaneId() !== null;
+  useDockedThread(inPane ? null : thread);
   const openId = isConversationTab(tab)
     ? list.openId
     : (thread?.conversationId ?? null);
@@ -111,14 +110,9 @@ export function ActivityScreen({
     <ActivityPane
       content={conversationContent(data)}
       conversation={data.messages.data?.conversation ?? open.conversation}
-      key={`${open.conversation.id}:${thread?.threadId ?? ""}`}
+      key={open.conversation.id}
       onMarkRead={actions.markRead}
       row={open}
-      thread={
-        thread === null
-          ? null
-          : threadContent(data, open.conversation, thread.threadId, now)
-      }
     />
   );
 }
