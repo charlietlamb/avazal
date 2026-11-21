@@ -50,7 +50,7 @@ export function LinkFavicon({ url }: { readonly url: string }) {
     <span
       className={cn(
         "inline-flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-xs",
-        backed && "bg-ink p-px"
+        backed && "bg-ink *:scale-[0.857]"
       )}
     >
       <img

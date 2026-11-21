@@ -5,5 +5,7 @@ export function HeaderBarActions({
   className,
   ...props
 }: ComponentProps<"div">) {
-  return <div className={cn("flex items-center", className)} {...props} />;
+  return (
+    <div className={cn("layout-end flex items-center", className)} {...props} />
+  );
 }

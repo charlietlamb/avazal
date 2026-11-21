@@ -340,6 +340,14 @@ export const useThreadPaneOpen = (rootId: string | null) =>
 const isAgentRun = (url: URL) =>
   url.pathname === "/agents" && url.searchParams.has("run");
 
+export const isDockedPane = (href: string) => {
+  const url = new URL(href, "http://pane");
+  return isThread(url) || isAgentRun(url);
+};
+
+export const hasPaneGrid = () =>
+  document.querySelector("[data-pane-grid]") !== null;
+
 /* Paper MP8: one pane of a kind per tab. It opens there, moved beside the card
    it came from unless pinned, else in a new column beside that card, else in
    the right-most pane when no column fits. Null outside the pane grid, so the
@@ -349,7 +357,7 @@ const openPaneOfKind = (
   origin: Element | null,
   kind: (url: URL) => boolean
 ) => {
-  if (document.querySelector("[data-pane-grid]") === null) {
+  if (!hasPaneGrid()) {
     return null;
   }
   const layout = layoutStore.get();

@@ -51,6 +51,7 @@ const READ_SETTLE_MS = 800;
 const readsSent = (enabled: boolean) =>
   withDom(async (window) => {
     window.document.hasFocus = () => true;
+    Object.defineProperty(window, "innerHeight", { value: 0 });
     const sent: string[] = [];
     const actions: MessageActions = {
       copyLink: unused,
