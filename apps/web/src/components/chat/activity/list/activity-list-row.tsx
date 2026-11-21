@@ -36,8 +36,7 @@ export const ActivityListRow = memo(function ActivityListRow({
     ? rowExternalOrgs(row, members, orgsById(orgs))
     : [];
   return (
-    <SidebarItem>
-      <SidebarItem.Button
+    <SidebarItem.Button
         active={active}
         className={cn(
           "h-7",
@@ -75,6 +74,5 @@ export const ActivityListRow = memo(function ActivityListRow({
           ) : null}
         </SidebarItem.Slot>
       </SidebarItem.Button>
-    </SidebarItem>
   );
 });
