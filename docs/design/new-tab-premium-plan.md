@@ -28,8 +28,9 @@ N1, with N2's greeting as a preference later if wanted. A new tab exists to get 
 - **Recent row** is 36px, radius 8, 10px inset: 16px mark, title 13/18 500 `ink`, one line of context 13/18 `ink-faint` that truncates, a 20px count lane and a 64px right-aligned tabular time lane in `ink-subtle`. Empty lanes keep their width so times line up.
 - **Context line** per place: chat shows the latest message ("Priya: new inbox layout, thoughts?"), documents the open task count, mail the sender and snippet, Todo lists open and overdue counts, Calendar the next event.
 - **Focus row** is `alpha-4` fill with no ring; the first row is focused on open. ↑↓ moves through rows from the search field, ↵ opens, ⌘↵ opens in a new tab. In N4 the focus row is `palette-selected` with `shadow-palette-row`.
-- **Search field** is `alpha-4` with a 0.5px `border` ring, radius 10, 44px; the ⌘K keys sit at the right. Typing opens the existing results panel below it unchanged.
-- **Header** keeps the 44px title row (workspace › New tab); the tab strip shows a search mark.
+- **Search field** uses the composer recipe: 48px, radius 12, `menu` fill, a 0.5px `border` ring, a 1px top highlight and a 1px drop; 15/20 placeholder, like the ⌘K input. The ⌘K keys sit at the right. Typing opens the existing results panel below it unchanged.
+- **Header** is the same 44px header as a channel or list: 16px search glyph in `icon`, 6px gap, "New tab" at 15/20 600 `ink`, and the 28px pane ellipsis on the right. No workspace breadcrumb; the tab strip shows the same search mark.
+- **Counts** are plain tabular 12/16 500 `ink-secondary` numbers, as on channel rows in the sidebar, not filled pills.
 - **Sizing** stays container-based: the column shrinks with a split pane, and N3 falls to two then one card column.
 - **Empty**: with no recent places only the search field shows, at the same top offset.
 
