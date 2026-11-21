@@ -29,13 +29,7 @@ export function ActivityPane({
     <SidePane.Layout
       pane={
         thread === null ? null : (
-          <ThreadPane
-            conversation={conversation}
-            failure={thread.failure}
-            importing={thread.importing ?? false}
-            loading={thread.loading}
-            thread={thread.page}
-          />
+          <ThreadPane content={thread} conversation={conversation} />
         )
       }
     >

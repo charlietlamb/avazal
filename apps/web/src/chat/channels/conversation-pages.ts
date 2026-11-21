@@ -8,12 +8,15 @@ import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import { hashKey, type QueryClient } from "@tanstack/react-query";
 import { Array as Arr } from "effect";
 import { fetchPages } from "@/chat/api/chat-api";
-import { conversationOfKey } from "@/chat/data/chat-keys";
+import { syncThreads } from "@/chat/channels/thread-pages";
+import { conversationOfKey, isRepliesKey } from "@/chat/data/chat-keys";
 import {
   latestPage,
   messagesQuery,
   sidebarQuery,
+  threadsQuery,
 } from "@/chat/data/chat-queries";
+import { seedQuery } from "@/data/seed-query";
 
 const PAGES_KEPT = 200;
 
@@ -78,11 +81,11 @@ export const syncPages = async (
   );
   for (const batch of Arr.chunksOf(wanted, PAGES_BATCH)) {
     for (const page of await fetchPages(workspaceId, batch)) {
-      const { queryKey, gcTime } = optionsOf(page.conversation.id);
-      queryClient.getQueryCache().build(queryClient, { queryKey, gcTime });
-      queryClient.setQueryData(
-        queryKey,
-        latestPage(queryClient, queryKey, page)
+      const options = optionsOf(page.conversation.id);
+      seedQuery(
+        queryClient,
+        options,
+        latestPage(queryClient, options.queryKey, page)
       );
     }
   }
@@ -93,7 +96,10 @@ export const keepPagesSynced = (
   workspaceId: ChatWorkspaceId
 ) => {
   const { queryKey } = sidebarQuery(workspaceId);
-  const sidebarHash = hashKey(queryKey);
+  const triggers = new Set([
+    hashKey(queryKey),
+    hashKey(threadsQuery(workspaceId).queryKey),
+  ]);
   const { promise: firstSync, resolve: synced } = Promise.withResolvers<void>();
   let running = false;
   let again = false;
@@ -111,6 +117,11 @@ export const keepPagesSynced = (
           () => undefined
         );
         synced();
+        await syncThreads(
+          queryClient,
+          workspaceId,
+          likeliestFirst(sidebar).map(({ conversation }) => conversation.id)
+        ).catch(() => undefined);
       }
     } while (again);
     running = false;
@@ -118,8 +129,10 @@ export const keepPagesSynced = (
   queryClient.getQueryCache().subscribe((event) => {
     if (
       event.type === "updated" &&
-      event.action.type === "success" &&
-      event.query.queryHash === sidebarHash
+      ((event.action.type === "success" &&
+        triggers.has(event.query.queryHash)) ||
+        (event.action.type === "invalidate" &&
+          isRepliesKey(workspaceId, event.query.queryKey)))
     ) {
       run();
     }

@@ -27,3 +27,17 @@ export const withRefs =
               : { ...value, refs: Object.fromEntries(found) };
           });
     });
+
+export const eachWithRefs =
+  <A extends { readonly refs?: ResolvedRefs }>(
+    urlsOf: (value: A) => readonly string[],
+    concurrency: number
+  ) =>
+  <E, R>(self: Effect.Effect<readonly A[], E, R>) =>
+    Effect.flatMap(self, (values) =>
+      Effect.forEach(
+        values,
+        (value) => withRefs(urlsOf)(Effect.succeed(value)),
+        { concurrency }
+      )
+    );

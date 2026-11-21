@@ -105,6 +105,11 @@ const isScope = (scope: string) => (queryKey: QueryKey) =>
 
 export const isSidebarKey = isScope(SIDEBAR);
 
+export const isRepliesKey = (
+  workspaceId: ChatWorkspaceId,
+  queryKey: QueryKey
+) => queryKey[1] === workspaceId && isScope(REPLIES)(queryKey);
+
 const PER_CONVERSATION = new Set<unknown>([MESSAGES, REPLIES, CONVERSATION]);
 
 export const conversationOfKey = (

@@ -14,7 +14,7 @@ import {
   undoActivityDone,
 } from "@/chat/api/saved-api";
 
-const API_SAVED_BACKEND = {
+export const API_SAVED_BACKEND = {
   deleteDraft,
   deleteLater,
   fetchActivityDone,

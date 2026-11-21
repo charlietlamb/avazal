@@ -121,42 +121,25 @@ export const conversationQuery = (
     meta: MISSING_INLINE,
   });
 
-const repliesOptions = (
+export const repliesQuery = (
   workspaceId: ChatWorkspaceId | null,
   conversationId: ConversationId | null,
-  rootId: ExternalId | null,
-  warm: boolean
+  rootId: ExternalId | null
 ) =>
   queryOptions({
     queryKey: chatKeys.replies(workspaceId, conversationId, rootId),
     queryFn:
       conversationId && rootId
         ? async ({ client, signal }) => {
-            const page = await fetchReplies(
-              conversationId,
-              rootId,
-              signal,
-              warm
-            );
+            const page = await fetchReplies(conversationId, rootId, signal);
             return seedRefs(client, page, [page.root, ...page.replies]);
           }
         : skipToken,
     ...STREAMED,
+    staleTime: ({ state }) =>
+      state.data?.missingReplies ? 0 : Number.POSITIVE_INFINITY,
     meta: MISSING_INLINE,
   });
-
-export const repliesQuery = (
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId | null,
-  rootId: ExternalId | null
-) => repliesOptions(workspaceId, conversationId, rootId, false);
-
-/* Background warming reads what is stored without asking the server to fetch missing replies from the provider, so it never spends the provider's rate budget ahead of a thread the user opens. */
-export const warmRepliesQuery = (
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId | null,
-  rootId: ExternalId | null
-) => repliesOptions(workspaceId, conversationId, rootId, true);
 
 export const activityQuery = (
   workspaceId: ChatWorkspaceId | null,

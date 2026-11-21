@@ -4,7 +4,7 @@ import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { warmRepliesQuery } from "@/chat/data/chat-queries";
+import { repliesQuery } from "@/chat/data/chat-queries";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import {
   conversationSearch,
@@ -31,7 +31,7 @@ export function useLinkedMessageTarget(
     !content.messages.some((message) => message.id === linked);
   const reply = missing && search.thread === undefined ? linked : null;
   const located = useQuery({
-    ...warmRepliesQuery(conversation.workspaceId, conversation.id, reply),
+    ...repliesQuery(conversation.workspaceId, conversation.id, reply),
     select: (page) => page.root.thread?.rootId ?? null,
   });
   const root = reply !== null && located.data !== reply ? located.data : null;
