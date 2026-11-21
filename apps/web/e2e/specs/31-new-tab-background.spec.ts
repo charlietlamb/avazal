@@ -20,7 +20,7 @@ const openNewTab = async (page: Page) => {
   const tab = page.locator('[data-tab-id="calendar"]');
   await tab.hover();
   await tab.locator("[data-tab-close]").click();
-  await expect(page.getByText("Jump back in")).toBeVisible();
+  await expect(page.locator('[data-design="new-tab"]')).toBeVisible();
 };
 
 test("new tab background uploads, survives a reload and can be removed", async ({
