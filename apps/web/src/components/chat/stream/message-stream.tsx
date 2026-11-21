@@ -200,7 +200,7 @@ export function MessageStream({
         )}
         <div
           className={cn(
-            "flex min-h-full shrink-0 flex-col justify-end",
+            "mx-auto flex min-h-full w-full max-w-reading shrink-0 flex-col justify-end",
             footer ? null : "pb-1"
           )}
           ref={content}
