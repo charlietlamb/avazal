@@ -1,19 +1,39 @@
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { cn } from "@avazal/ui/lib/utils";
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
 import { Composer } from "@/components/chat/composer/frame/composer";
 import { EditComposer } from "@/components/chat/composer/variants/edit-composer";
 import { EditComposerProvider } from "@/components/chat/composer/variants/edit-composer-provider";
 import type { CellExit } from "@/components/tasks/cells/editors/cell-input";
 import { useTasks } from "@/components/tasks/tasks-context";
 
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+const placeCaretAt = ({ x, y }: Point) => {
+  const root = document.activeElement;
+  const position = document.caretPositionFromPoint(x, y);
+  if (
+    root instanceof HTMLElement &&
+    root.isContentEditable &&
+    position !== null &&
+    root.contains(position.offsetNode)
+  ) {
+    document.getSelection()?.collapse(position.offsetNode, position.offset);
+  }
+};
+
 export function RichCellInput({
+  at = null,
   card = false,
   className,
   initial,
   label,
   onExit,
 }: {
+  readonly at?: Point | null;
   readonly card?: boolean;
   readonly className?: string;
   readonly initial: RichText;
@@ -23,6 +43,12 @@ export function RichCellInput({
   const { conversation } = useTasks();
   const settled = useRef(false);
   const edited = useRef<RichText | null>(null);
+  const opened = useRef(at);
+  useLayoutEffect(() => {
+    if (opened.current !== null) {
+      placeCaretAt(opened.current);
+    }
+  }, []);
   const leave = (exit: CellExit, content = edited.current) => {
     if (settled.current) {
       return;
@@ -51,8 +77,9 @@ export function RichCellInput({
     >
       {card ? (
         <EditComposer
+          cardClassName="-mx-2 -my-1 px-0 py-1"
           hint={false}
-          inputClassName={className}
+          inputClassName={cn("max-h-none", className)}
           onKeyDown={keyDown}
         />
       ) : (
