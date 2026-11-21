@@ -37,6 +37,7 @@ const placeholderFor = (
 
 export function ConversationStream({
   authors,
+  autoFocus,
   autoRead,
   content,
   conversation,
@@ -44,6 +45,7 @@ export function ConversationStream({
   targetMessage,
 }: {
   readonly authors: readonly ExternalId[];
+  readonly autoFocus?: boolean;
   readonly autoRead: boolean;
   readonly content: ConversationContent;
   readonly conversation: Conversation;
@@ -73,6 +75,7 @@ export function ConversationStream({
   const footer = (
     <ComposerSlot className="px-4 pt-2" conversation={conversation}>
       <ChannelComposer
+        autoFocus={autoFocus}
         conversation={conversation}
         key={conversation.id}
         onEditLast={editLast}

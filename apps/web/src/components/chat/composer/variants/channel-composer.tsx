@@ -3,16 +3,19 @@ import { Composer } from "@/components/chat/composer/frame/composer";
 import { ConversationComposerProvider } from "@/components/chat/composer/variants/conversation-composer-provider";
 
 export function ChannelComposer({
+  autoFocus,
   conversation,
   onEditLast,
   placeholder,
 }: {
+  readonly autoFocus?: boolean;
   readonly conversation: Conversation;
   readonly onEditLast?: () => void;
   readonly placeholder: string;
 }) {
   return (
     <ConversationComposerProvider
+      autoFocus={autoFocus}
       conversation={conversation}
       onEditLast={onEditLast}
       placeholder={placeholder}
