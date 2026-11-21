@@ -136,7 +136,7 @@ Loading keeps the real toolbar and header with skeleton rows. "No items yet" wit
 
 ## Pane (05, 43–48)
 
-The ellipsis sits between next and close. Rename in the pane works the same way. "Item 3 of 8" counts the current view only. The source message, comments, and reply composer are rendered in Avazal; see the source and comments Data table in `side-panes-spec.md`.
+Paper "avazal premium" / review page, board 05 (Item opens in its own plane): opening an item from the table opens it in its own split pane beside the conversation card, like a thread, so the table keeps its width and the conversation header and tabs stay whole. One item pane per tab: opening another item reuses it. The pane's bar reads "Todo in # design", then "3 of 8" (the current view only, " · Completed" when done), previous, next, the ellipsis, and the pane's own back, forward, menu and close. Stepping navigates the pane; closing it closes the pane. Without a pane grid (the `/dev/todo-sheet` boards) the item opens in the card's 380px side pane as before, with its own close. The ellipsis sits between next and close. Rename in the pane works the same way. The source message, comments, and reply composer are rendered in Avazal; see the source and comments Data table in `side-panes-spec.md`.
 
 ## Comments
 
