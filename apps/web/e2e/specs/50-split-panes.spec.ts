@@ -464,6 +464,8 @@ test("a sidebar link dropped on the tabs opens in a new focused tab", async ({
   const strip = page.getByRole("navigation", { name: "Open tabs" });
   const tabs = strip.locator("[data-tab-id]");
   const before = await tabs.count();
+  const newTab = strip.locator("[data-tab-new]");
+  const tabWidth = (await tabs.last().boundingBox())?.width ?? 0;
 
   await startDrag(
     page,
@@ -473,10 +475,19 @@ test("a sidebar link dropped on the tabs opens in a new focused tab", async ({
   await expect(dropZone(page)).toHaveAttribute("data-pane-drop-zone", "tab");
   await expect(dropZone(page)).toContainText("general");
   await expect(page.locator("[data-pane-drag-chip]")).toHaveCount(0);
+  await pause(page, 400);
+  const zone = await zoneBox(page);
+  expect(Math.abs(zone.width - tabWidth), "a full tab's width").toBeLessThan(1);
+  const plusDuring = await newTab.boundingBox();
+  expect(plusDuring?.x ?? 0, "the + moves past it").toBeGreaterThan(
+    zone.x + zone.width
+  );
   await page.screenshot({ path: test.info().outputPath("drag-tab.png") });
   await finishDrag(page);
 
   await expect(tabs).toHaveCount(before + 1);
+  await landsOn(zone, tabs.last());
+  expect((await newTab.boundingBox())?.x).toBeCloseTo(plusDuring?.x ?? 0, 0);
   await expect(tabs.last()).toContainText("general");
   await expect(tabs.last().locator('[aria-current="page"]')).toBeVisible();
   await expect(mainCard(page)).toContainText("Message #general");

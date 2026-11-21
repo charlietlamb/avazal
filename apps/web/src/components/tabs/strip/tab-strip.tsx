@@ -8,10 +8,13 @@ import {
   useState,
 } from "react";
 import { TabContextMenu } from "@/components/tabs/menu/tab-context-menu";
+import { IncomingTab } from "@/components/tabs/strip/incoming-tab";
 import { NewTabButton } from "@/components/tabs/strip/new-tab-button";
 import { StripTab } from "@/components/tabs/strip/strip-tab";
 import { TabOverflowMenu } from "@/components/tabs/strip/tab-overflow-menu";
+import { useNewTabSlide } from "@/components/tabs/strip/use-new-tab-slide";
 import { useTabView } from "@/components/tabs/tab-view";
+import { useIncomingTab } from "@/panes/drag/pane-drag";
 import {
   shownRange,
   slotsBesideMenu,
@@ -69,16 +72,22 @@ export function TabStrip({
   const [frozen, setFrozen] = useState<number | null>(null);
   const reserved = extra === null ? 0 : TAB_MIN_WIDTH + TAB_GAP;
   const width = useStripWidth(strip) - reserved;
-  const capacity = tabCapacity(width, tabs.length);
-  const activeIndex = tabs.findIndex((tab) => tab.id === activeId);
+  const incoming = useIncomingTab();
+  const previewing = incoming !== null;
+  useNewTabSlide(strip, previewing);
+  const slots = previewing ? tabs.length + 1 : tabs.length;
+  const capacity = tabCapacity(width, slots);
+  const activeIndex = previewing
+    ? tabs.length
+    : tabs.findIndex((tab) => tab.id === activeId);
   const anchor = useTabWindowAnchor();
-  const { start, end } = shownRange(tabs.length, capacity, activeIndex, anchor);
+  const { start, end } = shownRange(slots, capacity, activeIndex, anchor);
   useLayoutEffect(() => {
-    if (Number.isFinite(width)) {
+    if (Number.isFinite(width) && !previewing) {
       keepTabWindow(start);
     }
-  }, [start, width]);
-  const hidden = tabs.length - (end - start);
+  }, [start, width, previewing]);
+  const hidden = slots - (end - start);
   const overflowing = hidden > 0;
   const hiddenUnread = tabs.some(
     (tab, index) =>
@@ -122,7 +131,7 @@ export function TabStrip({
           : undefined
       }
     >
-      {tabs.length > 0 || extra !== null ? (
+      {tabs.length > 0 || previewing || extra !== null ? (
         <ul className="flex min-w-0 items-center gap-1">
           {tabs.map((tab, index) => {
             const view = viewOf(tab);
@@ -145,6 +154,7 @@ export function TabStrip({
               </TabContextMenu>
             );
           })}
+          {previewing ? <IncomingTab label={incoming} /> : null}
           {extra}
         </ul>
       ) : null}

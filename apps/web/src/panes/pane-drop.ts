@@ -30,9 +30,7 @@ export interface GridHit {
 }
 
 /* A pane or link dragged onto the tab strip opens as a tab of its own. */
-export type DropHit =
-  | GridHit
-  | { readonly drop: { readonly kind: "tab" }; readonly zone: DropZone };
+export type DropHit = GridHit | { readonly drop: { readonly kind: "tab" } };
 
 /* The top and bottom quarter of a card splits its column instead. */
 const STACK_EDGE = 0.25;

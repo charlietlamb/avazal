@@ -1,28 +1,13 @@
-import type { DropZone } from "@/panes/pane-drop";
-
-const GHOST_WIDTH = 120;
-const GAP = 4;
-
 /* Over the tab strip a dragged pane or link becomes a tab of its own, after the last tab. */
-export const tabZoneAt = (x: number, y: number): DropZone | null => {
-  const strip = document.querySelector("[data-tab-strip]");
-  if (strip === null) {
-    return null;
-  }
-  const box = strip.getBoundingClientRect();
-  if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
-    return null;
-  }
-  const last = [...strip.querySelectorAll("[data-tab-id]")]
-    .at(-1)
+export const overTabStrip = (x: number, y: number) => {
+  const box = document
+    .querySelector("[data-tab-strip]")
     ?.getBoundingClientRect();
-  const top = last?.top ?? box.top + GAP;
-  const bottom = last?.bottom ?? box.bottom - GAP;
-  const left = last === undefined ? box.left + GAP : last.right + GAP;
-  return {
-    x: left,
-    y: top,
-    width: Math.min(GHOST_WIDTH, box.right - left),
-    height: bottom - top,
-  };
+  return (
+    box !== undefined &&
+    x >= box.left &&
+    x <= box.right &&
+    y >= box.top &&
+    y <= box.bottom
+  );
 };
