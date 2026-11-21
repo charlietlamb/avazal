@@ -56,13 +56,17 @@ export const eventsAfter = (
         events
           .list(session, toWorkspaceId(viewer.workspace.id), state.last)
           .pipe(
-            Effect.map(Option.getOrElse((): readonly StoredChatEvent[] => [])),
-            Effect.map((batch) => ({
-              found: [...state.found, ...batch],
-              last: batch.at(-1)?.seq ?? state.last,
-              pages: state.pages + 1,
-              more: batch.length >= EVENT_PAGE,
-            }))
+            Effect.map(
+              Option.match({
+                onNone: () => ({ ...state, more: false }),
+                onSome: ({ events: batch, through }) => ({
+                  found: [...state.found, ...batch],
+                  last: through,
+                  pages: state.pages + 1,
+                  more: batch.length >= EVENT_PAGE,
+                }),
+              })
+            )
           ),
     }
   ).pipe(Effect.map(({ found, last }) => ({ found, last })));

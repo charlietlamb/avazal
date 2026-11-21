@@ -8,7 +8,7 @@ import {
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkCompletionState } from "@avazal/schema/tasks/work-completion";
-import { and, eq, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, lte, min, ne, or } from "drizzle-orm";
 import {
   type CompletionRow,
   type CompletionTransaction,
@@ -158,6 +158,13 @@ export const workCompletionLease = (db: typeof Database.Service) => ({
         .orderBy(workCompletion.dueAt, workCompletion.version)
         .limit(40)
     ),
+  nextDue: () =>
+    query("nextDue")(async () => {
+      const [row] = await db
+        .select({ dueAt: min(workCompletion.dueAt) })
+        .from(workCompletion);
+      return row?.dueAt ?? null;
+    }),
   claim: (op: CompletionRow, now: Date) =>
     query("claim")(() => db.transaction((tx) => claim(tx, op, now))),
   settle: (

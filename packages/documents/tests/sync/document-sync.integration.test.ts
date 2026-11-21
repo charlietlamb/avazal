@@ -513,7 +513,9 @@ test(
         expect(
           first.filter((row) => row.refreshedAt?.getTime() === 0)
         ).toHaveLength(3);
-        const old = new Date((yield* Clock.currentTimeMillis) - 31_000);
+        const old = new Date(
+          (yield* Clock.currentTimeMillis) - 7 * 60 * 60 * 1000
+        );
         yield* Effect.promise(() =>
           db
             .update(documentBinding)

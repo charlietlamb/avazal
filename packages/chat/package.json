@@ -48,6 +48,7 @@
     "./services/chat-hints": "./src/services/chat-hints.ts",
     "./services/chat-links": "./src/services/chat-links.ts",
     "./services/notices": "./src/services/notices.ts",
+    "./services/reminder-changes": "./src/services/reminder-changes.ts",
     "./services/realtime": "./src/services/realtime.ts"
   },
   "scripts": {

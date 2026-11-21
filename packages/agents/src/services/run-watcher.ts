@@ -1,7 +1,9 @@
+import { runWhenDue } from "@avazal/db/wake";
 import { isMirrored } from "@avazal/schema/agents/runs/catalog";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import {
   Chunk,
+  Clock,
   Duration,
   Effect,
   Fiber,
@@ -18,10 +20,11 @@ import { RunReplies } from "../ports/run-replies";
 import { HarnessKeys } from "../repositories/harness-keys";
 import { harnessOf, type RunRow } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
+import { RunWake } from "./run-wake";
 
 const LEASE = Duration.seconds(60);
 const RENEW_EVERY = Duration.seconds(20);
-const CLAIM_EVERY = "2 seconds";
+const CLAIM_RETRY = Duration.seconds(5);
 const CLAIM_LIMIT = 20;
 const BATCH = 64;
 const BATCH_WINDOW = "150 millis";
@@ -42,6 +45,7 @@ export const makeRunWatcher = Effect.gen(function* () {
   const store = yield* RunStore;
   const keys = yield* HarnessKeys;
   const replies = yield* RunReplies;
+  const wake = yield* RunWake;
   const owner = yield* Effect.sync(() => crypto.randomUUID());
   const fibers = yield* FiberSet.make();
   const watching = new Set<string>();
@@ -135,11 +139,12 @@ export const makeRunWatcher = Effect.gen(function* () {
       ),
       Effect.zipRight(replies.refresh(row.id)),
       Effect.ensuring(Effect.sync(() => watching.delete(row.id))),
+      Effect.ensuring(wake.nudge),
       Effect.annotateLogs({ runId: row.id, harness: row.harness }),
       Effect.withSpan("RunWatcher.watch")
     );
 
-  const tick = store.claim(owner, CLAIM_LIMIT, LEASE).pipe(
+  const claimPass = store.claim(owner, CLAIM_LIMIT, LEASE).pipe(
     Effect.flatMap((rows) =>
       Effect.forEach(
         rows.filter((row) => !watching.has(row.id)),
@@ -149,18 +154,35 @@ export const makeRunWatcher = Effect.gen(function* () {
         },
         { discard: true }
       )
-    ),
-    Effect.catchAllCause((cause) =>
-      Effect.logWarning("agent run claim failed", cause)
     )
   );
 
-  return { tick };
+  const untilDue = (due: Date) =>
+    Effect.map(Clock.currentTimeMillis, (now) =>
+      Duration.millis(Math.max(0, due.getTime() - now))
+    );
+
+  const tick = claimPass.pipe(
+    Effect.zipRight(Effect.suspend(() => store.nextClaimable([...watching]))),
+    Effect.flatMap(
+      Option.match({
+        onNone: () => Effect.succeedNone,
+        onSome: (due) => Effect.asSome(untilDue(due)),
+      })
+    ),
+    Effect.catchAllCause((cause) =>
+      Effect.logWarning("agent run claim failed", cause).pipe(
+        Effect.as(Option.some(CLAIM_RETRY))
+      )
+    )
+  );
+
+  return { tick, wake };
 });
 
 export const RunWatcherLive = Layer.scopedDiscard(
   Effect.gen(function* () {
-    const { tick } = yield* makeRunWatcher;
-    yield* Effect.forkScoped(Effect.repeat(tick, Schedule.spaced(CLAIM_EVERY)));
+    const { tick, wake } = yield* makeRunWatcher;
+    yield* Effect.forkScoped(runWhenDue(wake, tick));
   })
 );

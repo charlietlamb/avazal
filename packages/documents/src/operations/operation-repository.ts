@@ -13,7 +13,7 @@ import {
 import type { OperationRow, RevisionInsert } from "../sync/sync-repository";
 import { idempotencyDigest } from "./operation-idempotency";
 import { unknownRetryAt } from "./operation-retry";
-import { dueOperations } from "./operation-schedule";
+import { dueOperations, nextOperationDueAt } from "./operation-schedule";
 import {
   type FinishOptions,
   matching,
@@ -201,4 +201,5 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
     options: FinishOptions = {}
   ) => settleOperation(db, op, revision, now, outcome, options),
   due: (now: Date) => dueOperations(db, now),
+  nextDueAt: () => nextOperationDueAt(db),
 });

@@ -7,12 +7,14 @@ import {
   githubDevelopmentIdentity,
 } from "../routes/github-development-identity";
 import { resolveGithubDevelopment } from "../routes/github-development-provider";
+import { delayUntilDue } from "./due-wakes";
 import { githubInbox } from "./github-inbox";
 import { reconcileGithubProjection } from "./github-projection";
 import { githubReconciliationStore } from "./github-reconciliation-store";
 import { makeWorkMergeObserver } from "./work-merge-observer";
 
-const POLL_MS = 5 * 60_000;
+const POLL_MS = 60 * 60_000;
+const RETRY_FLOOR = "15 seconds";
 const observeTime = Clock.currentTimeMillis.pipe(
   Effect.map((now) => new Date(now))
 );
@@ -259,7 +261,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const recover = () =>
     Effect.gen(function* () {
       if (Option.isNone(app)) {
-        return;
+        return Option.none();
       }
       const now = yield* observeTime;
       const pending = yield* inbox.due(now);
@@ -274,6 +276,14 @@ export const makeGithubReconciliation = Effect.gen(function* () {
         (target) => refresh(target).pipe(Effect.ignoreLogged),
         { concurrency: 4, discard: true }
       );
+      const [nextDelivery, oldestPoll] = yield* Effect.all([
+        inbox.nextDue(),
+        store.oldestPoll(),
+      ]);
+      return delayUntilDue(yield* observeTime, RETRY_FLOOR, [
+        nextDelivery,
+        oldestPoll && new Date(oldestPoll.getTime() + POLL_MS),
+      ]);
     }).pipe(Effect.withSpan("GithubReconciliation.recover"));
 
   const refreshWork = (organizationId: string, workItemId: WorkItemId) =>

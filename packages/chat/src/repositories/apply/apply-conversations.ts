@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   chatConversation,
   chatConversationMember,
@@ -14,8 +15,10 @@ import {
   and,
   eq,
   inArray,
+  isNotNull,
   isNull,
   lt,
+  ne,
   notInArray,
   or,
   type SQL,
@@ -26,38 +29,63 @@ import { joinedMembership } from "../members/membership";
 import { ChatConversations } from "../sealing/sealed-tables";
 import { type ApplyContext, accountsOf } from "./apply-context";
 
+const plain = (value: unknown) => JSON.parse(JSON.stringify(value) ?? "null");
+
+const unchanged = async (
+  context: ApplyContext,
+  conversationId: ConversationId,
+  incoming: Record<string, unknown>
+) => {
+  const [stored] = await context.tx
+    .select()
+    .from(chatConversation)
+    .where(eq(chatConversation.id, conversationId));
+  if (stored === undefined) {
+    return false;
+  }
+  const [opened] = await context.run(
+    context.sealed.open(ChatConversations, [stored])
+  );
+  const current: Record<string, unknown> = { ...opened };
+  return Object.entries(incoming).every(([key, value]) =>
+    isDeepStrictEqual(plain(current[key]), plain(value))
+  );
+};
+
 export const upsertConversation = async (
   context: ApplyContext,
   change: ChatChangeOf<"ConversationUpserted">
 ) => {
   const fields = change.conversation;
+  const values = {
+    workspaceId: context.workspaceId,
+    externalId: fields.externalId,
+    kind: fields.kind,
+    name: fields.name,
+    topic: fields.topic,
+    purpose: fields.purpose,
+    properties: {
+      postingRestricted: fields.postingRestricted,
+      threadsRestricted: fields.threadsRestricted,
+      tabs: fields.tabs,
+      huddle: fields.huddle,
+    },
+    dmMemberExternalId: fields.dmMemberId,
+    shared: fields.shared,
+    isArchived: fields.archived,
+    isReadOnly: fields.readOnly,
+    ...(fields.createdBy === undefined ? {} : { createdBy: fields.createdBy }),
+    ...(fields.createdAt === undefined
+      ? {}
+      : { remoteCreatedAt: fields.createdAt }),
+  };
+  const known = context.conversations.get(fields.externalId);
+  if (known !== undefined && (await unchanged(context, known, values))) {
+    return;
+  }
   const [columns] = await context.run(
     context.sealed.seal(ChatConversations, [
-      {
-        workspaceId: context.workspaceId,
-        externalId: fields.externalId,
-        kind: fields.kind,
-        name: fields.name,
-        topic: fields.topic,
-        purpose: fields.purpose,
-        properties: {
-          postingRestricted: fields.postingRestricted,
-          threadsRestricted: fields.threadsRestricted,
-          tabs: fields.tabs,
-          huddle: fields.huddle,
-        },
-        dmMemberExternalId: fields.dmMemberId,
-        shared: fields.shared,
-        isArchived: fields.archived,
-        isReadOnly: fields.readOnly,
-        ...(fields.createdBy === undefined
-          ? {}
-          : { createdBy: fields.createdBy }),
-        ...(fields.createdAt === undefined
-          ? {}
-          : { remoteCreatedAt: fields.createdAt }),
-        syncedAt: context.now,
-      },
+      { ...values, syncedAt: context.now },
     ])
   );
   if (columns === undefined) {
@@ -106,12 +134,30 @@ export const setConversationMembers = async (
   if (conversationId === undefined) {
     return;
   }
-  await context.tx
-    .delete(chatConversationMember)
-    .where(eq(chatConversationMember.conversationId, conversationId));
-  if (change.memberIds.length > 0) {
+  const wanted = new Set<string>(change.memberIds);
+  const current = new Set(
+    (
+      await context.tx
+        .select({ memberId: chatConversationMember.memberExternalId })
+        .from(chatConversationMember)
+        .where(eq(chatConversationMember.conversationId, conversationId))
+    ).map((row) => row.memberId)
+  );
+  const added = [...wanted].filter((memberId) => !current.has(memberId));
+  const removed = [...current].filter((memberId) => !wanted.has(memberId));
+  if (removed.length > 0) {
+    await context.tx
+      .delete(chatConversationMember)
+      .where(
+        and(
+          eq(chatConversationMember.conversationId, conversationId),
+          inArray(chatConversationMember.memberExternalId, removed)
+        )
+      );
+  }
+  if (added.length > 0) {
     await context.tx.insert(chatConversationMember).values(
-      [...new Set(change.memberIds)].map((memberExternalId) => ({
+      added.map((memberExternalId) => ({
         conversationId,
         memberExternalId,
         organizationId: context.organizationId,
@@ -119,7 +165,9 @@ export const setConversationMembers = async (
       }))
     );
   }
-  context.emit({ _tag: "conversation.changed", conversationId });
+  if (added.length > 0 || removed.length > 0) {
+    context.emit({ _tag: "conversation.changed", conversationId });
+  }
 };
 
 export const setConversationMember = async (
@@ -189,8 +237,18 @@ const join = async (
   change: ChatChangeOf<"MembershipSet">
 ) => {
   const flags = flagsOf(change);
+  const stale = or(
+    isNotNull(chatMembership.leftAt),
+    eq(chatMembership.preview, true),
+    change.muted === undefined
+      ? undefined
+      : ne(chatMembership.muted, change.muted),
+    change.closed === undefined
+      ? undefined
+      : ne(chatMembership.closed, change.closed)
+  );
   for (const accountId of accountsOf(context, change.memberId)) {
-    await context.tx
+    const changed = await context.tx
       .insert(chatMembership)
       .values({
         accountId,
@@ -202,8 +260,12 @@ const join = async (
       .onConflictDoUpdate({
         target: [chatMembership.accountId, chatMembership.conversationId],
         set: { leftAt: null, preview: false, ...flags },
-      });
-    context.emit({ _tag: "membership.changed", conversationId, accountId });
+        setWhere: stale,
+      })
+      .returning({ accountId: chatMembership.accountId });
+    if (changed.length > 0) {
+      context.emit({ _tag: "membership.changed", conversationId, accountId });
+    }
   }
 };
 

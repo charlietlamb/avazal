@@ -5,8 +5,10 @@ export const INTERVALS = {
   documentRefresh: Duration.seconds(30),
   documentRevisionSweep: Duration.hours(1),
   gmailPullRetry: Duration.seconds(5),
-  keySweep: Duration.hours(1),
-  calendarWindow: Duration.hours(1),
+  keySweep: Duration.days(1),
+  calendarWindow: Duration.days(1),
   watchRenewal: Duration.days(1),
   chatSweep: Duration.minutes(5),
+  databaseQuiet: Duration.seconds(15),
+  idleSweepFloor: Duration.hours(1),
 } as const;

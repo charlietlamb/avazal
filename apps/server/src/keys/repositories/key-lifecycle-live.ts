@@ -64,13 +64,13 @@ const KeyLifecycleImplLive = Layer.effect(
       const stale = yield* rotation.pending(
         new Date(now - Duration.toMillis(STALE_AFTER))
       );
-      const hour = Math.floor(now / Duration.toMillis(INTERVALS.keySweep));
+      const window = Math.floor(now / Duration.toMillis(INTERVALS.keySweep));
       yield* Effect.forEach(
         stale,
         (ticket) =>
           enqueue(
             { _tag: "RotateScopeKey", ...ticket },
-            `${ticket.keyId}:${hour}`
+            `${ticket.keyId}:${window}`
           ),
         { discard: true }
       );

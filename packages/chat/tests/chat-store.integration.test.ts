@@ -543,8 +543,9 @@ it.layer(Live)("chat store", (it) => {
         upsert(message("600", "visible")),
         upsert(message("601", "hidden"), SECRET),
       ]);
-      const events = yield* (yield* ChatEvents).list(owner, workspaceId, 0);
-      const tags = Option.getOrThrow(events).map((stored) => ({
+      const feed = yield* ChatEvents;
+      const batch = Option.getOrThrow(yield* feed.list(owner, workspaceId, 0));
+      const tags = batch.events.map((stored) => ({
         seq: stored.seq,
         tag: stored.event._tag,
       }));
@@ -552,6 +553,40 @@ it.layer(Live)("chat store", (it) => {
         { seq: 1, tag: "conversation.changed" },
         { seq: 2, tag: "membership.changed" },
         { seq: 4, tag: "message.upserted" },
+      ]);
+      expect(batch.through).toBe(5);
+      expect(
+        Option.getOrThrow(yield* feed.list(owner, workspaceId, 4))
+      ).toEqual({ events: [], through: 5 });
+    })
+  );
+
+  it.effect("re-applying an unchanged page writes no events", () =>
+    Effect.gen(function* () {
+      const { owner, workspaceId, apply } = yield* setUp("steady");
+      const page: readonly ChatChange[] = [
+        upsert(message("650", "same")),
+        {
+          _tag: "ReactionsReplaced",
+          conversationId: CHANNEL,
+          messageId: x("650"),
+          reactions: [{ emoji: "tada", memberIds: [ME, x("U0MAYA")] }],
+        },
+      ];
+      yield* apply(page);
+      const feed = yield* ChatEvents;
+      const before = Option.getOrThrow(yield* feed.list(owner, workspaceId, 0));
+      yield* apply(page);
+      const after = Option.getOrThrow(
+        yield* feed.list(owner, workspaceId, before.through)
+      );
+      expect(after).toEqual({ events: [], through: before.through });
+      yield* apply([upsert(message("650", "same", { editedAt: new Date() }))]);
+      const edited = Option.getOrThrow(
+        yield* feed.list(owner, workspaceId, before.through)
+      );
+      expect(edited.events.map((stored) => stored.event._tag)).toEqual([
+        "message.upserted",
       ]);
     })
   );

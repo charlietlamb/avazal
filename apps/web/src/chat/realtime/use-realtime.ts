@@ -21,9 +21,9 @@ import { sendSlackTyping } from "@/chat/realtime/slack-typing";
 import { agentsIn } from "@/chat/status/agent-status-model";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import {
-  subscribeWindowAttention,
-  windowVisible,
-} from "@/lib/desktop/window-attention";
+  subscribeUserPresence,
+  userPresent,
+} from "@/lib/desktop/user-presence";
 
 const WATCH_SETTLE_MS = 300;
 
@@ -53,7 +53,7 @@ export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
     }
     let settle: ReturnType<typeof setTimeout> | undefined;
     const beat = () => {
-      if (!windowVisible()) {
+      if (!userPresent()) {
         return;
       }
       sendHeartbeat({ workspaceIds: ids, watching: realtimeStore.watched() })
@@ -73,7 +73,7 @@ export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
     beat();
     const interval = setInterval(beat, HEARTBEAT_EVERY_MS);
     const unwatch = realtimeStore.onWatchChange(soon);
-    const unsubscribe = subscribeWindowAttention(beat);
+    const unsubscribe = subscribeUserPresence(beat);
     return () => {
       clearInterval(interval);
       if (settle !== undefined) {

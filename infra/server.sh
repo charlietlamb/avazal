@@ -268,12 +268,20 @@ ensure_managed_policy() {
 
 ensure_schedule() {
   local name="$1" expression="$2" job="$3" target_arn="$4" role_arn="$5"
-  local target
+  local target current
   target="$(jq -cn \
     --arg arn "$target_arn" --arg role "$role_arn" --arg job "$job" \
     '{Arn: $arn, RoleArn: $role, Input: ("{\"_tag\":\"" + $job + "\",\"at\":\"<aws.scheduler.scheduled-time>\"}"), SqsParameters: {MessageGroupId: "schedules"}}')"
-  if aws_ scheduler get-schedule --name "$name" >/dev/null 2>&1; then
-    note "schedule $name"
+  if current="$(aws_ scheduler get-schedule --name "$name" --query ScheduleExpression --output text 2>/dev/null)"; then
+    if [ "$current" = "$expression" ]; then
+      note "schedule $name"
+      return
+    fi
+    change scheduler update-schedule --name "$name" \
+      --schedule-expression "$expression" \
+      --flexible-time-window Mode=OFF \
+      --state ENABLED \
+      --target "$target" >/dev/null
     return
   fi
   change scheduler create-schedule --name "$name" \
@@ -526,9 +534,9 @@ main() {
   ensure_schedule "${APP}-sweep-stale" "rate(5 minutes)" SweepStale "$queue_arn_value" "$scheduler_role_arn"
   retire_schedule "${APP}-check-sending-domains"
   retire_schedule "${APP}-pull-postmaster"
-  ensure_schedule "${APP}-extend-calendar-window" "rate(1 hour)" ExtendCalendarWindow "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-extend-calendar-window" "rate(1 day)" ExtendCalendarWindow "$queue_arn_value" "$scheduler_role_arn"
   retire_schedule "${APP}-release-expired-holds"
-  ensure_schedule "${APP}-sweep-keys" "rate(1 hour)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-sweep-keys" "rate(1 day)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-chat-sweep" "rate(5 minutes)" ChatSweep "$queue_arn_value" "$scheduler_role_arn"
 
   ensure_log_group

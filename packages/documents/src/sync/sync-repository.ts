@@ -29,6 +29,8 @@ const idle = (db: DocumentDatabase) =>
       )
   );
 
+export const REFRESH_AFTER_MS = 6 * 60 * 60 * 1000;
+
 export const makeSyncRepository = (db: DocumentDatabase) => ({
   find: async (org: string, source: DocumentSourceRef) =>
     (
@@ -64,7 +66,10 @@ export const makeSyncRepository = (db: DocumentDatabase) => ({
         and(
           or(
             isNull(documentBinding.refreshedAt),
-            lt(documentBinding.refreshedAt, new Date(now.getTime() - 30_000))
+            lt(
+              documentBinding.refreshedAt,
+              new Date(now.getTime() - REFRESH_AFTER_MS)
+            )
           ),
           idle(db)
         )
@@ -74,6 +79,17 @@ export const makeSyncRepository = (db: DocumentDatabase) => ({
         documentBinding.documentId
       )
       .limit(32),
+  nextStaleAt: async () => {
+    const [row] = await db
+      .select({
+        at: sql`min(coalesce(${documentBinding.refreshedAt}, to_timestamp(0)))`.mapWith(
+          documentBinding.refreshedAt
+        ),
+      })
+      .from(documentBinding)
+      .where(idle(db));
+    return row?.at ?? null;
+  },
   unavailable: (binding: BindingRow, now: Date) =>
     db
       .update(documentBinding)
