@@ -1,0 +1,35 @@
+import { expect, test } from "bun:test";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import { QueryClient } from "@tanstack/react-query";
+import { cachedConversation } from "@/chat/data/cached-chat";
+import { chatKeys } from "@/chat/data/chat-keys";
+
+const WORKSPACE = "ws" as ChatWorkspaceId;
+const ALERTS = "alerts" as ConversationId;
+
+test("a conversation not opened yet is found through the sidebar", () => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(chatKeys.sidebar(WORKSPACE), {
+    rows: [{ conversation: { id: ALERTS, externalId: "C0ALERTS" } }],
+  } as never);
+  expect(cachedConversation(queryClient, WORKSPACE, ALERTS)?.externalId).toBe(
+    "C0ALERTS" as ExternalId
+  );
+  expect(
+    cachedConversation(queryClient, WORKSPACE, "other" as ConversationId)
+  ).toBeUndefined();
+});
+
+test("an open conversation comes from its messages", () => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(chatKeys.messages(WORKSPACE, ALERTS), {
+    conversation: { id: ALERTS, externalId: "C0OPEN" },
+  } as never);
+  expect(cachedConversation(queryClient, WORKSPACE, ALERTS)?.externalId).toBe(
+    "C0OPEN" as ExternalId
+  );
+});
