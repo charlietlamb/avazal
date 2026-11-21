@@ -129,7 +129,7 @@ function Sidebar({
       </ResizablePanel>
       <ResizableHandle
         aria-label="Resize sidebar"
-        className="z-20 bg-transparent transition-colors after:w-3 hover:bg-line-strong focus-visible:bg-line-strong data-[separator=active]:bg-line-strong"
+        className="z-20 bg-transparent after:w-3"
       />
     </>
   )
