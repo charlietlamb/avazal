@@ -122,10 +122,7 @@ export const chatSearchQuery = (
       input?.workspaceId ?? null,
       input === null ? null : { ...input }
     ),
-    queryFn:
-      input && input.q.trim() !== ""
-        ? () => backend.searchChat(input)
-        : skipToken,
+    queryFn: input ? () => backend.searchChat(input) : skipToken,
     ...polled(SEARCH_STALE_MS),
     placeholderData: keepPreviousData,
   });

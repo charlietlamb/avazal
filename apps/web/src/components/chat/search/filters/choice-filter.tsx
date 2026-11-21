@@ -12,8 +12,10 @@ export function ChoiceFilter<Value extends string>({
   labels,
   onChange,
   options,
+  shown,
   value,
 }: {
+  readonly shown?: string | null;
   readonly empty: string;
   readonly label: string;
   readonly labels: Readonly<Record<Value, string>>;
@@ -28,7 +30,7 @@ export function ChoiceFilter<Value extends string>({
         label={label}
         onClear={() => onChange(null)}
         trigger={DropdownMenuTrigger}
-        value={value === null ? null : labels[value]}
+        value={shown ?? (value === null ? null : labels[value])}
       />
       <DropdownMenuContent className="w-50">
         {options.map((option) => (

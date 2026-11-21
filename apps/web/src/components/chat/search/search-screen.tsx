@@ -1,39 +1,35 @@
-import type { SearchType } from "@avazal/schema/chat/api/search";
 import { Notice } from "@avazal/ui/components/notice/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
+import type { MouseEvent } from "react";
 import { typeCount } from "@/chat/search/search-filters";
 import { queryTerms } from "@/chat/search/search-highlight";
 import { searchLookups } from "@/chat/search/search-lookups";
+import type { SearchView } from "@/chat/view/chat-view";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { ListEmpty } from "@/components/chat/home/list-empty";
-import { SearchFilterMenus } from "@/components/chat/search/filters/search-filter-menus";
+import {
+  SearchFilterMenus,
+  SearchSortMenu,
+} from "@/components/chat/search/filters/search-filter-menus";
 import { SearchResults } from "@/components/chat/search/results/search-results";
 import { SearchHeader } from "@/components/chat/search/search-header";
+import { SearchStart } from "@/components/chat/search/search-start";
 import { SearchTabs } from "@/components/chat/search/search-tabs";
 import { useSearchScreen } from "@/components/chat/search/use-search-screen";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-export function SearchScreen({
-  query,
-  type,
-}: {
-  readonly query: string;
-  readonly type: SearchType;
-}) {
+const opensResult = (event: MouseEvent) =>
+  event.target instanceof Element &&
+  event.target.closest("[data-row-link]") !== null;
+
+export function SearchScreen({ view }: { readonly view: SearchView }) {
   const directory = useChatDirectory();
-  const search = useSearchScreen({ query, type });
+  const search = useSearchScreen(view);
   const { page } = search;
-  const terms = queryTerms(query);
   const body = () => {
     if (!search.searched) {
-      return (
-        <ListEmpty
-          description="Find messages, files, people and channels. Esc closes search."
-          title="Search your workspace"
-        />
-      );
+      return <SearchStart onSearch={search.submit} />;
     }
     if (search.failed) {
       return (
@@ -56,8 +52,8 @@ export function SearchScreen({
         <SearchResults
           lookups={searchLookups(page, directory)}
           page={page}
-          terms={terms}
-          type={type}
+          terms={queryTerms(view.query)}
+          type={view.type}
         />
       </SkeletonScope>
     );
@@ -65,31 +61,44 @@ export function SearchScreen({
   return (
     <HomeScreen data-design="chat-search">
       <SearchHeader
+        aside={
+          <SearchSortMenu
+            onSort={(sort) =>
+              search.show({ filters: { ...view.filters, sort } })
+            }
+            sort={view.filters.sort}
+          />
+        }
         note={
           search.searched && !search.loading
             ? plural(typeCount(page.counts, "all"), "result", "results")
             : "Esc to close"
         }
         onClose={search.close}
-        onQuery={(next) => search.show({ query: next })}
-        query={query}
+        onQuery={(query) => search.show({ query })}
+        onSubmit={search.submit}
+        query={view.query}
       />
       <SearchTabs
         aside={
           <SearchFilterMenus
-            filters={search.filters}
-            onFilters={search.setFilters}
+            filters={view.filters}
+            onFilters={(filters) => search.show({ filters })}
           />
         }
         counts={page.counts}
-        query={query}
-        type={type}
+        view={view}
       />
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col transition-opacity",
           search.pending && !search.loading && "opacity-70"
         )}
+        onClickCapture={(event) => {
+          if (opensResult(event)) {
+            search.remember();
+          }
+        }}
       >
         {body()}
       </div>

@@ -6,6 +6,7 @@ export interface SearchFilters {
   readonly from: readonly string[];
   readonly has: readonly string[];
   readonly in: readonly string[];
+  readonly is: readonly string[];
 }
 
 interface Phrase {
@@ -22,7 +23,7 @@ export interface SearchQuery {
 }
 
 const TOKEN = /(-?)"([^"]*)"?|(\S+)/g;
-const FILTER = /^(from|in|has|before|after):(.+)$/i;
+const FILTER = /^(from|in|has|is|before|after):(.+)$/i;
 const PREFIX_MARK = /\*+$/;
 
 interface Draft {
@@ -32,6 +33,7 @@ interface Draft {
   from: string[];
   has: string[];
   in: string[];
+  is: string[];
   phrases: Phrase[];
   prefixes: string[];
   words: string[];
@@ -47,6 +49,9 @@ const addFilter = (draft: Draft, name: string, value: string) => {
       return;
     case "has":
       draft.has.push(value.toLowerCase());
+      return;
+    case "is":
+      draft.is.push(value.toLowerCase());
       return;
     case "before":
       draft.before = value;
@@ -95,6 +100,7 @@ export const parseSearchQuery = (raw: string): SearchQuery => {
     from: [],
     has: [],
     in: [],
+    is: [],
     phrases: [],
     prefixes: [],
     words: [],
@@ -129,6 +135,7 @@ export const parseSearchQuery = (raw: string): SearchQuery => {
       from: draft.from,
       in: draft.in,
       has: unique(draft.has),
+      is: unique(draft.is),
       before: draft.before,
       after: draft.after,
     },

@@ -173,20 +173,22 @@ Owner: `chat/later/later-screen.tsx`, `later-row.tsx`, `later-more-menu.tsx`, `r
 
 ## 25 · Search
 
-Owner: `components/chat/search/*` (`search-screen.tsx`, `search-header.tsx`, `search-tabs.tsx`, `filters/search-filter-menus.tsx`, `filters/filter-chip.tsx`, `filters/{choice,picker,in,from}-filter.tsx`, `results/search-results.tsx`, `results/search-message-days.tsx`, `results/search-{message,file,person,channel}-row.tsx`), `chat/search/*` (`search-filters.ts`, `search-days.ts`).
+Owner: `components/chat/search/*` (`search-screen.tsx`, `search-header.tsx`, `search-tabs.tsx`, `filters/search-filter-menus.tsx`, `filters/filter-chip.tsx`, `filters/{choice,picker,in,from}-filter.tsx`, `results/search-results.tsx`, `results/search-message-days.tsx`, `results/search-{message,file,person,channel}-row.tsx`), `chat/search/*` (`search-filters.ts`, `search-days.ts`, `search-dates.ts`, `search-operators.ts`, `recent-searches.ts`), `search-start.tsx`.
 
 Source: Paper "Charlie 2", page "Search · directions", board `8O0H-1` ("1 · Activity lanes · Results"), chosen 11 November 2026. It replaces "Search results · full width" (side column, pill filter bar) and the narrow "Search" board.
 
 | Element | Value |
 |---|---|
-| Header | `HeaderBar size="pane"`: glyph, query input `text-title`; trailing "N results" (all kinds) 12 / 16 `ink-subtle`, "Esc to close" before the first search. Esc closes. |
+| Header | `HeaderBar size="pane"`: glyph, query input `text-title`; trailing "N results" (all kinds) 12 / 16 `ink-subtle`, "Esc to close" before the first search, then a 1px × 12px `hairline` rule and the sort menu "Best match" / "Newest" (moved from the tab bar 21 November 2026 so three set filters fit at 1440px). Esc closes. Enter lifts typed `from:`, `in:`, `on:`, `during:`, `before:` and `after:` into the filter chips and records a recent search; operators that name nobody stay in the text. |
 | Tabs | `HomeTabBar` like Activity: All (default; `type` left out of the URL), Messages, Files, People, Channels, Canvases when the workspace has them. |
-| Filters | Trailing in the tab bar, text menus 12 / 16 medium `ink-faint` with a 10px chevron, 14px apart: "From anyone", "Anywhere", "Any time", a 1px × 12px `hairline` rule, sort "Best match" / "Newest". With a value the trigger reads `ink` ("From Priya Raman") plus a clear ×. No Has or Threads only. |
+| Filters | Trailing in the tab bar, text menus 12 / 16 medium `ink-faint` with a 10px chevron, 14px apart: "From anyone", "Anywhere", "Any time". With a value the trigger reads `ink` ("From Priya Raman", "In design", "1 Mar – 31 Mar", "Since 2 Jan 2020") plus a clear ×. Filters live in the URL (`from`, `in`, `date` as a preset or `YYYY-MM-DD..YYYY-MM-DD`, `sort`) so they survive reloads, tabs and Back. Has and Threads only are typed (`has:link`, `is:thread`), not chips. |
 | All | Messages only, no "Top matches" or other kinds (removed 11 November 2026). The All count and the header's "N results" are the message count, so they match the rows. |
 | Messages | Groups Today, Yesterday, Earlier (`searchDays`; order inside a group follows the sort). 36px `List.Row`: 16px avatar, name lane 120px, place lane 130px (`# channel`, Direct message, ↳ thread), message with `search-hit` marks, replies lane 80px "2 replies" `ink-subtle`, time lane 64px. App messages keep the `APP` badge. |
 | Other tabs | Same lanes, flat list: files (kind icon, shared by, place, name, date), people (avatar, name, title, local time), channels (icon, name, kind, purpose). |
 | Footer | Provider note 11 / 16 `ink-subtle` under message lists. |
-| States | not searched and no results: list `EmptyState`; failed: `Notice`. Loading shows placeholder rows under `SkeletonScope`. |
+| Start | Before a search: "Recent searches" (last six, local, newest first, each with a forget ×) as `List.Group` rows with a clock glyph, then "Narrow it down": the operator cheat sheet, mono `chip` examples with `ink-muted` meanings. With no history the list `EmptyState` replaces the recent group. |
+| Results open | A message row opens the conversation anchored at that message (`message=`), or its thread for a reply. |
+| States | no results: list `EmptyState`; failed: `Notice`. Loading shows placeholder rows under `SkeletonScope`. |
 
 ## 26–29 · Directory
 

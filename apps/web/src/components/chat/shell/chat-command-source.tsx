@@ -1,5 +1,5 @@
 import type { ChatCommandId } from "@/chat/commands/chat-commands";
-import type { ChatView } from "@/chat/view/chat-view";
+import { type ChatView, searchView } from "@/chat/view/chat-view";
 import { useCommandSource } from "@/command-menu/sources/command-sources";
 import { chatMenuGroups } from "@/components/chat/shell/chat-menu-items";
 
@@ -14,7 +14,7 @@ export function ChatCommandSource({
     app: "chat",
     scope: "space",
     build: () => chatMenuGroups(run),
-    search: (query) => show({ kind: "search", query, type: "all" }),
+    search: (query) => show(searchView(query)),
   });
   return null;
 }

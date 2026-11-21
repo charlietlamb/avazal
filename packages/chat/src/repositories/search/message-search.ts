@@ -70,13 +70,32 @@ export interface MessageSearch {
   readonly plan: SearchPlan;
   readonly query: SearchQuery;
   readonly tags: readonly string[];
+  readonly threads: boolean;
+  readonly unresolved: boolean;
 }
+
+const THREAD = "thread";
+
+const hasUnresolved = ({ filters }: SearchQuery) =>
+  filters.from.length > 0 ||
+  filters.in.length > 0 ||
+  filters.before !== null ||
+  filters.after !== null ||
+  !filters.has.every(isSearchHas) ||
+  filters.is.some((value) => value !== THREAD);
 
 export const messageSearch = (plan: SearchPlan): MessageSearch => {
   const query = parseSearchQuery(plan.text);
   const typed = query.filters.has.find(isSearchHas) ?? null;
   const has = plan.has ?? typed;
-  return { plan, query, has, tags: has === "link" ? [LINK_TAG] : [] };
+  return {
+    plan,
+    query,
+    has,
+    tags: has === "link" ? [LINK_TAG] : [],
+    threads: plan.threadsOnly || query.filters.is.includes(THREAD),
+    unresolved: hasUnresolved(query),
+  };
 };
 
 const needsVerifying = (search: MessageSearch) =>
@@ -126,6 +145,7 @@ const messageFilters = (
   Effect.gen(function* () {
     const { plan } = search;
     return and(
+      search.unresolved ? sql`false` : undefined,
       heldBy(viewer.accountId),
       eq(chatMessage.workspaceId, viewer.workspace.id),
       isNull(chatMessage.deletedAt),
@@ -145,7 +165,7 @@ const messageFilters = (
         : eq(chatMessage.authorExternalId, plan.fromMemberId),
       plan.after === null ? undefined : gte(chatMessage.sentAt, plan.after),
       plan.before === null ? undefined : lt(chatMessage.sentAt, plan.before),
-      plan.threadsOnly ? isNotNull(chatMessage.threadRootId) : undefined,
+      search.threads ? isNotNull(chatMessage.threadRootId) : undefined,
       hasFilter(search.has, db)
     );
   });

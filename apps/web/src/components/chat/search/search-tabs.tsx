@@ -15,6 +15,7 @@ import {
   TYPE_LABEL,
   typeCount,
 } from "@/chat/search/search-filters";
+import type { SearchView } from "@/chat/view/chat-view";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -32,13 +33,11 @@ const ICONS: Readonly<Record<SearchType, Icon>> = {
 export function SearchTabs({
   aside,
   counts,
-  query,
-  type,
+  view,
 }: {
   readonly aside: ReactNode;
   readonly counts: SearchCounts;
-  readonly query: string;
-  readonly type: SearchType;
+  readonly view: SearchView;
 }) {
   const { capabilities } = useChatDirectory();
   const types = SEARCH_TYPES.filter(
@@ -48,11 +47,11 @@ export function SearchTabs({
     <HomeTabBar aside={aside} label="Result types">
       {types.map((candidate) => (
         <HomeTab
-          active={candidate === type}
+          active={candidate === view.type}
           count={typeCount(counts, candidate)}
           icon={ICONS[candidate]}
           key={candidate}
-          to={{ kind: "search", query, type: candidate }}
+          to={{ ...view, type: candidate }}
         >
           {TYPE_LABEL[candidate]}
         </HomeTab>

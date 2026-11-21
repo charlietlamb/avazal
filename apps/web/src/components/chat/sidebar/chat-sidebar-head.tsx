@@ -1,6 +1,6 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import type { ChatView } from "@/chat/view/chat-view";
+import { type ChatView, searchView } from "@/chat/view/chat-view";
 import { ChatLink } from "@/components/chat/chat-link";
 import { NewMessageButton } from "@/components/chat/new-message/new-message-button";
 import { NewMessageCommand } from "@/components/chat/new-message/new-message-command";
@@ -39,13 +39,7 @@ export function ChatSidebarHead({
             look="header"
             nativeButton={false}
             render={
-              <ChatLink
-                to={
-                  view.kind === "search"
-                    ? view
-                    : { kind: "search", query: "", type: "all" }
-                }
-              />
+              <ChatLink to={view.kind === "search" ? view : searchView()} />
             }
           >
             <SearchIcon />

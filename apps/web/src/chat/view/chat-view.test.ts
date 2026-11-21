@@ -11,7 +11,7 @@ import {
   searchFor,
   workspaceSearch,
 } from "@/chat/search/chat-search-patches";
-import { chatView } from "@/chat/view/chat-view";
+import { chatView, searchView } from "@/chat/view/chat-view";
 
 const design = ConversationId.make("chcv_design");
 const root = ExternalId.make("1792882206.393000");
@@ -112,17 +112,43 @@ describe("directory, search and panes", () => {
       type: "files",
     });
     expect(chatView(search)).toEqual({
-      kind: "search",
-      query: "refund northwind",
+      ...searchView("refund northwind"),
       type: "files",
     });
-    expect(searchFor({ kind: "search", query: "", type: "all" })).toMatchObject(
-      {
-        view: "search",
-        q: undefined,
-        type: undefined,
-      }
-    );
+    expect(searchFor(searchView())).toMatchObject({
+      view: "search",
+      q: undefined,
+      type: undefined,
+      from: undefined,
+      date: undefined,
+    });
+  });
+
+  test("search filters round-trip through the URL and junk is dropped", () => {
+    const search = validateChatSearch({
+      view: "search",
+      q: "launch",
+      from: "U0MAYA",
+      in: "chcv_design",
+      date: "2026-03-01..2026-03-31",
+      sort: "newest",
+    });
+    const view = chatView(search);
+    expect(view).toEqual({
+      kind: "search",
+      query: "launch",
+      type: "all",
+      filters: {
+        from: maya,
+        in: design,
+        date: "2026-03-01..2026-03-31",
+        sort: "newest",
+      },
+    });
+    expect(searchFor(view)).toMatchObject(search);
+    expect(
+      validateChatSearch({ view: "search", date: "2026-02-31..", sort: "x" })
+    ).toEqual({ view: "search" });
   });
 
   test("details only stick to a conversation; a profile sticks to any view", () => {

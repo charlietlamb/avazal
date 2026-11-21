@@ -1,4 +1,4 @@
-import { SearchType } from "@avazal/schema/chat/api/search";
+import { SearchSort, SearchType } from "@avazal/schema/chat/api/search";
 import {
   ChatWorkspaceId,
   ConversationId,
@@ -10,6 +10,7 @@ import {
   conversationPanel,
   panelParam,
 } from "@/chat/search/chat-search-patches";
+import { isDateFilter } from "@/chat/search/search-filters";
 import { taskItemOf, taskItemParam } from "@/chat/surfaces/task-item";
 import {
   ACTIVITY_TABS,
@@ -35,6 +36,7 @@ const decodeDetailsTab = Schema.decodeUnknownOption(
   Schema.Literal(...DETAILS_TABS)
 );
 const decodeSearchType = Schema.decodeUnknownOption(SearchType);
+const decodeSort = Schema.decodeUnknownOption(SearchSort);
 const decodeView = Schema.decodeUnknownOption(Schema.Literal(...VIEWS));
 const decodeDraftsTab = Schema.decodeUnknownOption(
   Schema.Literal(...DRAFTS_TABS)
@@ -61,6 +63,23 @@ const activityParams = (search: ChatSearchInput): ChatSearch => {
   };
 };
 
+const searchParams = (search: ChatSearchInput): ChatSearch => {
+  const q = Option.getOrElse(decodeQuery(search.q), () => "");
+  const type = Option.getOrUndefined(decodeSearchType(search.type));
+  const from = Option.getOrUndefined(decodeExternal(search.from));
+  const place = Option.getOrUndefined(decodeConversation(search.in));
+  const sort = Option.getOrUndefined(decodeSort(search.sort));
+  return {
+    view: "search",
+    ...(q === "" ? {} : { q }),
+    ...(type && type !== "all" ? { type } : {}),
+    ...(from ? { from } : {}),
+    ...(place ? { in: place } : {}),
+    ...(isDateFilter(search.date) ? { date: search.date } : {}),
+    ...(sort && sort !== "relevant" ? { sort } : {}),
+  };
+};
+
 const viewParams = (search: ChatSearchInput): ChatSearch => {
   const view = Option.getOrUndefined(decodeView(search.view));
   switch (view) {
@@ -78,15 +97,8 @@ const viewParams = (search: ChatSearchInput): ChatSearch => {
       const dir = Option.getOrUndefined(decodeDirectoryTab(search.dir));
       return { view, ...(dir && dir !== "people" ? { dir } : {}) };
     }
-    case "search": {
-      const q = Option.getOrElse(decodeQuery(search.q), () => "");
-      const type = Option.getOrUndefined(decodeSearchType(search.type));
-      return {
-        view,
-        ...(q === "" ? {} : { q }),
-        ...(type && type !== "all" ? { type } : {}),
-      };
-    }
+    case "search":
+      return searchParams(search);
     default:
       return activityParams(search);
   }
