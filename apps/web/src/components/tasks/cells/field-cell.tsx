@@ -6,10 +6,14 @@ import type {
   TaskField,
 } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
+import { type MouseEvent, useState } from "react";
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { FIELD_EDITORS } from "@/components/tasks/cells/editors/field-editors";
-import { RichCellInput } from "@/components/tasks/cells/editors/rich-cell-input";
+import {
+  type Point,
+  RichCellInput,
+} from "@/components/tasks/cells/editors/rich-cell-input";
 import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
 import { FieldView } from "@/components/tasks/cells/field-view";
 import { MessageCell } from "@/components/tasks/messages/message-cell";
@@ -43,6 +47,13 @@ export function FieldCell({
     task,
     field
   );
+  const [clicked, setClicked] = useState<Point | null>(null);
+  const open = (event: MouseEvent) => {
+    setClicked(
+      event.detail > 0 ? { x: event.clientX, y: event.clientY } : null
+    );
+    start();
+  };
   const empty = blank(value, field);
   const hint = (
     <span className={look.hint}>{HINTS[field.type._tag] ?? "Add"}</span>
@@ -114,6 +125,7 @@ export function FieldCell({
         data-design={design}
       >
         <RichCellInput
+          at={clicked}
           card={pane}
           className={cn(
             "text-label leading-5",
@@ -154,7 +166,7 @@ export function FieldCell({
       className={look.lane}
       data-cell={cell}
       data-design={design}
-      onClick={start}
+      onClick={open}
       type="button"
     >
       {view}
