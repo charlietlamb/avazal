@@ -1,4 +1,9 @@
+import {
+  CHAT_EVENT_PAGE,
+  type ChatEventPage,
+} from "@avazal/schema/chat/api/events";
 import type { MessagePage } from "@avazal/schema/chat/api/read";
+import type { StoredChatEvent } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { ChatChangedFrame } from "@avazal/schema/chat/live-events";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
@@ -13,7 +18,7 @@ import {
   staleKeys,
 } from "@/chat/data/chat-feed";
 import { chatKeys } from "@/chat/data/chat-keys";
-import { refreshChat, refreshWorkspace } from "@/chat/data/chat-queries";
+import { refreshWorkspace } from "@/chat/data/chat-queries";
 import { patchCachedMessage, tombstoned } from "@/chat/messages/message-cache";
 import { withArrived } from "@/chat/messages/message-window";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
@@ -24,22 +29,67 @@ import {
   type EventStreamSource,
 } from "@/lib/network/event-stream";
 
+const HEAD_ONLY = Number.MAX_SAFE_INTEGER;
+
 interface ChatEventsOptions {
   readonly create: () => EventStreamSource;
+  readonly listEvents: (after: number) => Promise<ChatEventPage>;
   readonly queryClient: QueryClient;
   readonly workspaceId: ChatWorkspaceId;
 }
 
 export const connectChatEvents = ({
   create,
+  listEvents,
   queryClient,
   workspaceId,
 }: ChatEventsOptions) => {
   let connected = false;
+  let cursor: number | null = null;
   const invalidate = (queryKey: QueryKey) =>
     queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
+  const advance = (through: number) => {
+    cursor = Math.max(cursor ?? 0, through);
+  };
+  const unseen = (events: readonly StoredChatEvent[]) =>
+    events.filter(({ seq }) => seq > (cursor ?? -1));
 
-  const apply = ({ arrived, events }: ChatChangedFrame) => {
+  const baseline = () =>
+    listEvents(HEAD_ONLY).then((page) => advance(page.through));
+
+  const refetchAll = async () => {
+    cursor = null;
+    await baseline();
+    await refreshWorkspace(queryClient, workspaceId);
+  };
+
+  const catchUp = async () => {
+    if (cursor !== null) {
+      const page = await listEvents(cursor);
+      if (page.events.length < CHAT_EVENT_PAGE) {
+        apply({
+          workspaceId,
+          seq: page.through,
+          events: page.events,
+          arrived: [],
+        });
+        return;
+      }
+    }
+    await refetchAll();
+  };
+
+  const recover = () => {
+    realtimeStore.agentsLost();
+    catchUp().catch(() =>
+      refreshWorkspace(queryClient, workspaceId).catch(() => undefined)
+    );
+  };
+
+  const apply = (frame: ChatChangedFrame) => {
+    const events = unseen(frame.events);
+    const { arrived } = frame;
+    advance(frame.seq);
     for (const delivered of arrived) {
       queryClient.setQueriesData<MessagePage>(
         { queryKey: chatKeys.messages(workspaceId, delivered.conversationId) },
@@ -82,10 +132,7 @@ export const connectChatEvents = ({
           canvasActivity.seen(event.fileId, event.memberId);
           invalidate(documentKeys.all);
         }),
-      resync: () => {
-        realtimeStore.agentsLost();
-        refreshChat(queryClient).catch(() => undefined);
-      },
+      resync: recover,
     },
     onMessage: (data) =>
       Option.map(parseHint(data), (hint) =>
@@ -93,8 +140,9 @@ export const connectChatEvents = ({
       ),
     onOpen: () => {
       if (connected) {
-        realtimeStore.agentsLost();
-        refreshWorkspace(queryClient, workspaceId).catch(() => undefined);
+        recover();
+      } else {
+        baseline().catch(() => undefined);
       }
       connected = true;
     },

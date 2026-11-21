@@ -1,3 +1,4 @@
+import { ChatEventPage } from "@avazal/schema/chat/api/events";
 import {
   ActivityPage,
   type ActivityTab,
@@ -28,6 +29,15 @@ import {
   workspacePath,
 } from "@/chat/api/chat-http";
 import { jsonBody, requestJson } from "@/lib/network/api";
+
+export const fetchChatEvents = async (
+  workspaceId: ChatWorkspaceId,
+  after: number
+) =>
+  requestJson(
+    ChatEventPage,
+    `/v1/chat/events/list?${new URLSearchParams({ workspaceId, after: `${after}` })}`
+  );
 
 export const fetchWorkspaces = async (signal?: AbortSignal) =>
   requestJson(Schema.Array(WorkspaceConnection), "/v1/chat/workspaces", {

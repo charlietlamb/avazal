@@ -5,6 +5,7 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import { ChatFeedEvent, type StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   type ChatAccountId,
@@ -20,7 +21,6 @@ import type { Tx } from "./db/tx";
 export const CHAT_EVENTS_CHANNEL = "chat_events";
 
 const encodeNotice = Schema.encodeSync(ChatEventsNotice);
-export const EVENT_PAGE = 500;
 
 const encodeEvent = Schema.encodeSync(ChatFeedEvent);
 const decodeEvent = Schema.decodeSync(ChatFeedEvent);
@@ -188,9 +188,9 @@ export const ChatEventsLive = Layer.effect(
               )
             )
             .orderBy(asc(chatEvent.seq))
-            .limit(EVENT_PAGE)
+            .limit(CHAT_EVENT_PAGE)
         );
-        const last = rows.at(-1)?.seq ?? after;
+        const last = rows.at(-1)?.seq ?? 0;
         return Option.some({
           events: rows.map(
             (row): StoredChatEvent => ({
@@ -201,7 +201,7 @@ export const ChatEventsLive = Layer.effect(
             })
           ),
           through:
-            rows.length < EVENT_PAGE ? Math.max(last, account.head) : last,
+            rows.length < CHAT_EVENT_PAGE ? Math.max(last, account.head) : last,
         });
       }).pipe(
         Effect.withSpan("ChatEvents.list"),

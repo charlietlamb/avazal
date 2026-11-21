@@ -212,7 +212,6 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, (member) =>
             found(events.list(member, urlParams.workspaceId, urlParams.after))
           ).pipe(
-            Effect.map(({ events }) => ({ events })),
             Effect.withSpan("ChatEventsApi.list"),
             Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
           )

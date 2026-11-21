@@ -1,5 +1,7 @@
 import { beforeEach, expect, spyOn, test } from "bun:test";
+import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { MessagePage } from "@avazal/schema/chat/api/read";
+import type { StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
@@ -96,8 +98,12 @@ const page = (messages: readonly ChatMessage[]) =>
 
 let invalidated: QueryKey[];
 let queryClient: QueryClient;
+let listed: number[];
+let stored: { events: readonly StoredChatEvent[]; through: number };
 beforeEach(() => {
   invalidated = [];
+  listed = [];
+  stored = { events: [], through: 7 };
   queryClient = new QueryClient();
   spyOn(queryClient, "invalidateQueries").mockImplementation((filters) => {
     invalidated.push(filters?.queryKey ?? []);
@@ -112,6 +118,10 @@ const connect = () => {
       const source = fakeSource();
       sources.push(source);
       return source;
+    },
+    listEvents: (after) => {
+      listed.push(after);
+      return Promise.resolve(stored);
     },
     queryClient,
     workspaceId,
@@ -180,16 +190,92 @@ test("a deleted message is cleared from cached pages the moment the event lands"
   close();
 });
 
-test("only a reopened stream refreshes the workspace; resync refreshes all chat", () => {
+const threadChanged = (seq: number): StoredChatEvent => ({
+  seq,
+  conversationId,
+  event: {
+    _tag: "thread.changed",
+    conversationId,
+    rootId: ExternalId.make("1.0"),
+  },
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+});
+
+const reopen = async (source: FakeSource) => {
+  source.onopen?.(new Event("open"));
+  await Bun.sleep(0);
+};
+
+test("a reopened stream catches up from its last event instead of refetching the workspace", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
+  stored = { events: [threadChanged(8)], through: 9 };
+  await reopen(source());
+  expect(listed.at(-1)).toBe(7);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  expect(invalidated).toContainEqual(
+    chatKeys.replies(workspaceId, conversationId, ExternalId.make("1.0"))
+  );
+  stored = { events: [], through: 9 };
+  source().listeners.get("resync")?.(message("{}"));
+  await Bun.sleep(0);
+  expect(listed.at(-1)).toBe(9);
+  close();
+});
+
+test("events a reconnected stream replays are not applied twice", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  source().onmessage?.(
+    message(
+      JSON.stringify(
+        Schema.encodeSync(ChatChangedFrame)({
+          workspaceId,
+          seq: 8,
+          events: [threadChanged(6), threadChanged(8)],
+          arrived: [],
+        })
+      )
+    )
+  );
+  expect(invalidated).toHaveLength(4);
+  invalidated = [];
+  source().onmessage?.(
+    message(
+      JSON.stringify(
+        Schema.encodeSync(ChatChangedFrame)({
+          workspaceId,
+          seq: 8,
+          events: [threadChanged(8)],
+          arrived: [],
+        })
+      )
+    )
+  );
+  expect(invalidated).toEqual([]);
+  close();
+});
+
+test("a gap too long to replay refetches the workspace", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  stored = {
+    events: Array.from({ length: CHAT_EVENT_PAGE }, (_, index) =>
+      threadChanged(8 + index)
+    ),
+    through: 7 + CHAT_EVENT_PAGE,
+  };
+  await reopen(source());
+  await Bun.sleep(0);
+  expect(invalidated).toContainEqual(chatKeys.workspace(workspaceId));
+  close();
+});
+
+test("the stream listens for every live frame and closes cleanly", () => {
   const { close, source } = connect();
   const first = source();
   first.readyState = OPEN;
-  first.onopen?.(new Event("open"));
-  expect(invalidated).toEqual([]);
-  first.onopen?.(new Event("open"));
-  expect(invalidated).toEqual([chatKeys.workspace(workspaceId)]);
-  first.listeners.get("resync")?.(message("{}"));
-  expect(invalidated.at(-1)).toEqual(chatKeys.all);
   expect([...first.listeners.keys()].sort()).toEqual([
     "agent-status",
     "canvas",
