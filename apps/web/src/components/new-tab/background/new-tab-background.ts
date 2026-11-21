@@ -8,11 +8,15 @@ import { createStore, useStore } from "@/lib/storage/external-store";
 const KEY = "new-tab-background";
 const MAX_SIDE = 2560;
 const QUALITY = 0.9;
+const UNREADABLE = "This image could not be opened.";
+const UNSAVED = "The background could not be saved on this device.";
 
 const background = createStore<string | null>(null);
 let loaded = false;
+let changes = 0;
 
 const show = (blob: Blob | undefined) => {
+  changes += 1;
   const previous = background.get();
   if (previous !== null) {
     URL.revokeObjectURL(previous);
@@ -20,12 +24,24 @@ const show = (blob: Blob | undefined) => {
   background.set(blob === undefined ? null : URL.createObjectURL(blob));
 };
 
+const load = () => {
+  const before = changes;
+  readEntry<Blob>(KEY).then(
+    (blob) => {
+      if (changes === before) {
+        show(blob);
+      }
+    },
+    () => undefined
+  );
+};
+
 const store = {
   ...background,
   subscribe: (listener: () => void) => {
     if (!loaded) {
       loaded = true;
-      readEntry<Blob>(KEY).then(show, () => undefined);
+      load();
     }
     return background.subscribe(listener);
   },
@@ -50,20 +66,22 @@ export const uploadNewTabBackground = async (file: File) => {
   if (invalid !== null) {
     return invalid;
   }
-  const image = await decodePhoto(file);
+  const image = await decodePhoto(file).catch(() => UNREADABLE);
   if (typeof image === "string") {
     return image;
   }
-  const blob = await shrink(image);
+  const blob = await shrink(image).catch(() => null);
   if (blob === null) {
-    return "This image could not be opened.";
+    return UNREADABLE;
   }
-  await writeEntry(KEY, blob);
   show(blob);
-  return null;
+  return writeEntry(KEY, blob).then(
+    () => null,
+    () => UNSAVED
+  );
 };
 
-export const removeNewTabBackground = async () => {
-  await deleteEntry(KEY);
+export const removeNewTabBackground = () => {
   show(undefined);
+  return deleteEntry(KEY).catch(() => undefined);
 };
