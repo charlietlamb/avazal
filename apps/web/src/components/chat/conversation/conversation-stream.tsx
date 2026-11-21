@@ -1,12 +1,14 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { cn } from "@avazal/ui/lib/utils";
 import { externalOrg, orgsById } from "@/chat/channels/channel-admin";
 import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
 import { conversationTitle } from "@/chat/directory/chat-directory";
 import { isOwnMessage } from "@/chat/messages/own-message";
 import { streamItems, withoutOpenDay } from "@/chat/messages/stream-items";
 import { useTypingClearsOnMessage } from "@/chat/realtime/use-realtime";
+import { useReadingColumn } from "@/chat/view/chat-display";
 import { ChannelComposer } from "@/components/chat/composer/variants/channel-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationIntro } from "@/components/chat/conversation/conversation-intro";
@@ -63,6 +65,7 @@ export function ConversationStream({
   useTypingClearsOnMessage(conversation.id, null, content.messages);
   useLinkedMessageTarget(conversation, content);
   const messageActions = useMessageActions();
+  const readingColumn = useReadingColumn();
   const editLast = () => {
     const own = content.messages.findLast(
       (message: ChatMessage) =>
@@ -85,7 +88,7 @@ export function ConversationStream({
   );
   if (content.failure && content.messages.length === 0) {
     return (
-      <div className="mx-auto flex min-h-0 w-full max-w-reading flex-1 flex-col pb-3">
+      <div className={cn("flex min-h-0 flex-1 flex-col pb-3", readingColumn)}>
         <div className="flex min-h-0 flex-1 items-start p-6">
           <InlineError
             error={content.failure.error}

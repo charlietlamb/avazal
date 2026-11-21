@@ -11,6 +11,7 @@ import {
 import type { PendingEntries } from "@/chat/composer/outbox/use-pending-messages";
 import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
 import type { StreamItem } from "@/chat/messages/stream-items";
+import { useReadingColumn } from "@/chat/view/chat-display";
 import { MessageLoading } from "@/components/chat/message/message-loading";
 import { EphemeralMessages } from "@/components/chat/stream/ephemeral/ephemeral-messages";
 import { HistoryEdge } from "@/components/chat/stream/lines/history-edge";
@@ -99,6 +100,7 @@ export function MessageStream({
   const channel = channelName(conversation);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const readingColumn = useReadingColumn();
   const [atBottom, setAtBottom] = useState(true);
   const items = useReadLine({
     conversationId: conversation.id,
@@ -207,7 +209,8 @@ export function MessageStream({
         )}
         <div
           className={cn(
-            "mx-auto flex min-h-full w-full max-w-reading shrink-0 flex-col justify-end",
+            "flex min-h-full shrink-0 flex-col justify-end",
+            readingColumn,
             footer ? null : "pb-1"
           )}
           ref={content}
