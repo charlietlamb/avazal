@@ -4,10 +4,8 @@ import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { cn } from "@avazal/ui/lib/utils";
-import { conversationTitle } from "@/chat/directory/chat-directory";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ConversationMark } from "@/components/chat/conversation/conversation-mark";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { InConversation } from "@/components/chat/conversation/in-conversation";
 import { ThreadFollowButton } from "@/components/chat/threads/thread-follow-button";
 import { ThreadSourceMark } from "@/components/chat/threads/thread-source-mark";
 import { CloseIcon } from "@/components/icons/app-icons";
@@ -23,7 +21,6 @@ export function ThreadPaneHeader({
   readonly loading: boolean;
   readonly root: ChatMessage;
 }) {
-  const { members } = useChatDirectory();
   const bar = usePaneBar({ compact: true });
   const inPane = usePaneId() !== null;
   return (
@@ -41,18 +38,7 @@ export function ThreadPaneHeader({
         >
           Thread
         </HeaderBar.Title>
-        <span className="flex min-w-0 items-center gap-1 text-ink-faint">
-          in
-          <span className="flex min-w-0 items-center gap-1 text-ink-subtle">
-            <ConversationMark
-              className="size-3.5"
-              conversation={conversation}
-            />
-            <span className="truncate font-medium">
-              {conversationTitle(conversation, members)}
-            </span>
-          </span>
-        </span>
+        <InConversation conversation={conversation} />
       </span>
       {loading ? null : (
         <ThreadFollowButton conversation={conversation} root={root} />

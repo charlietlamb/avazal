@@ -204,6 +204,3 @@ export const refreshWorkspace = (
   workspaceId: ChatWorkspaceId
 ) =>
   queryClient.invalidateQueries({ queryKey: chatKeys.workspace(workspaceId) });
-
-export const refreshChat = (queryClient: QueryClient) =>
-  queryClient.invalidateQueries({ queryKey: chatKeys.all });

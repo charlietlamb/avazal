@@ -43,3 +43,7 @@ export const writeEntries = async (
 export const clearEntries = async () => {
   await done((await entries("readwrite")).clear());
 };
+
+export const deleteEntry = async (key: string) => {
+  await done((await entries("readwrite")).delete(key));
+};

@@ -1,3 +1,4 @@
+import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat/chat";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
@@ -9,7 +10,7 @@ import {
 } from "../domain/notices/notice-cursor";
 import type { NoticeLog } from "../domain/notices/notice-log";
 import { followSlack } from "../domain/notices/notice-rules";
-import { type ChatEventsShape, EVENT_PAGE } from "../repositories/chat-events";
+import type { ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
 import type { NoticeReadsShape } from "../repositories/notices/notice-reads";
@@ -63,7 +64,7 @@ export const eventsAfter = (
                   found: [...state.found, ...batch],
                   last: through,
                   pages: state.pages + 1,
-                  more: batch.length >= EVENT_PAGE,
+                  more: batch.length >= CHAT_EVENT_PAGE,
                 }),
               })
             )

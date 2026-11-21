@@ -107,7 +107,10 @@ it.live(ChatApiHarness, 60_000)("chat events", (it) => {
       );
       const last = seqs.at(-1) ?? 0;
       const general = yield* conversationNamed(call, workspaceId, "general");
-      expect((yield* call(path(last))).body).toEqual({ events: [] });
+      expect((yield* call(path(last))).body).toEqual({
+        events: [],
+        through: last,
+      });
       yield* react(workspaceId, "tada");
       const fresh = yield* call(path(last));
       expect(

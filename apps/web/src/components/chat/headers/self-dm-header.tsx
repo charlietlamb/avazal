@@ -31,6 +31,7 @@ export function SelfDmHeader({ conversation }: ConversationHeaderProps) {
       <ConversationBar.Topic>
         Notes, drafts and links for yourself
       </ConversationBar.Topic>
+      <ConversationBar.Source />
       <ConversationBar.More />
     </ConversationBar>
   );

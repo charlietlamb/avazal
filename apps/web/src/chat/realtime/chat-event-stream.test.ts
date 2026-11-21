@@ -1,5 +1,7 @@
 import { beforeEach, expect, spyOn, test } from "bun:test";
+import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { MessagePage } from "@avazal/schema/chat/api/read";
+import type { Member, StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
@@ -96,8 +98,14 @@ const page = (messages: readonly ChatMessage[]) =>
 
 let invalidated: QueryKey[];
 let queryClient: QueryClient;
+let listed: number[];
+let profiled: ExternalId[];
+let stored: { events: readonly StoredChatEvent[]; through: number };
 beforeEach(() => {
   invalidated = [];
+  listed = [];
+  profiled = [];
+  stored = { events: [], through: 7 };
   queryClient = new QueryClient();
   spyOn(queryClient, "invalidateQueries").mockImplementation((filters) => {
     invalidated.push(filters?.queryKey ?? []);
@@ -113,11 +121,90 @@ const connect = () => {
       sources.push(source);
       return source;
     },
+    fetchProfile: (memberId) => {
+      profiled.push(memberId);
+      return Promise.resolve({
+        member: { ...maya, externalId: memberId, name: "Maya Renamed" },
+        presence: null,
+      });
+    },
+    listEvents: (after) => {
+      listed.push(after);
+      return Promise.resolve(stored);
+    },
     queryClient,
     workspaceId,
   });
   return { close, source: () => sources.at(-1) as FakeSource };
 };
+
+const maya = {
+  workspaceId,
+  externalId: ExternalId.make("U0MAYA"),
+  name: "Maya",
+} as Member;
+
+const changed = (...events: readonly StoredChatEvent["event"][]) =>
+  message(
+    JSON.stringify(
+      Schema.encodeSync(ChatChangedFrame)({
+        workspaceId,
+        seq: 8,
+        events: events.map((event, index) => ({
+          seq: 8 + index,
+          conversationId: null,
+          event,
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        })),
+        arrived: [],
+      })
+    )
+  );
+
+test("a member change patches cached pages in place instead of refetching the workspace", async () => {
+  const key = chatKeys.messages(workspaceId, conversationId);
+  queryClient.setQueryData(key, { ...page([]), members: [maya] });
+  const { close, source } = connect();
+  source().onmessage?.(
+    changed(
+      { _tag: "member.changed", memberId: maya.externalId },
+      { _tag: "member.changed", memberId: maya.externalId },
+      { _tag: "member.changed", memberId: ExternalId.make("U0UNSEEN") }
+    )
+  );
+  await Bun.sleep(0);
+  expect(profiled).toEqual([maya.externalId]);
+  expect(
+    queryClient.getQueryData<MessagePage>(key)?.members.map(({ name }) => name)
+  ).toEqual(["Maya Renamed"]);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  close();
+});
+
+test("a file change refetches only the pages that show the file", () => {
+  const fileId = ExternalId.make("F0SHOWN");
+  const shown = chatKeys.messages(workspaceId, conversationId);
+  const other = chatKeys.messages(workspaceId, ConversationId.make("chcv_d"));
+  queryClient.setQueryData(
+    shown,
+    page([
+      {
+        ...chatMessage("1.0", "2026-01-01T00:00:00.000Z"),
+        files: [{ id: fileId }],
+      } as unknown as ChatMessage,
+    ])
+  );
+  queryClient.setQueryData(
+    other,
+    page([chatMessage("2.0", "2026-01-01T00:00:00.000Z")])
+  );
+  const { close, source } = connect();
+  source().onmessage?.(changed({ _tag: "file.changed", fileId }));
+  expect(invalidated).toContainEqual(shown);
+  expect(invalidated).not.toContainEqual(other);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  close();
+});
 
 test("a pushed message paints into the open conversation without a refetch", () => {
   const key = chatKeys.messages(workspaceId, conversationId);
@@ -180,16 +267,92 @@ test("a deleted message is cleared from cached pages the moment the event lands"
   close();
 });
 
-test("only a reopened stream refreshes the workspace; resync refreshes all chat", () => {
+const threadChanged = (seq: number): StoredChatEvent => ({
+  seq,
+  conversationId,
+  event: {
+    _tag: "thread.changed",
+    conversationId,
+    rootId: ExternalId.make("1.0"),
+  },
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+});
+
+const reopen = async (source: FakeSource) => {
+  source.onopen?.(new Event("open"));
+  await Bun.sleep(0);
+};
+
+test("a reopened stream catches up from its last event instead of refetching the workspace", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
+  stored = { events: [threadChanged(8)], through: 9 };
+  await reopen(source());
+  expect(listed.at(-1)).toBe(7);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  expect(invalidated).toContainEqual(
+    chatKeys.replies(workspaceId, conversationId, ExternalId.make("1.0"))
+  );
+  stored = { events: [], through: 9 };
+  source().listeners.get("resync")?.(message("{}"));
+  await Bun.sleep(0);
+  expect(listed.at(-1)).toBe(9);
+  close();
+});
+
+test("events a reconnected stream replays are not applied twice", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  source().onmessage?.(
+    message(
+      JSON.stringify(
+        Schema.encodeSync(ChatChangedFrame)({
+          workspaceId,
+          seq: 8,
+          events: [threadChanged(6), threadChanged(8)],
+          arrived: [],
+        })
+      )
+    )
+  );
+  expect(invalidated).toHaveLength(4);
+  invalidated = [];
+  source().onmessage?.(
+    message(
+      JSON.stringify(
+        Schema.encodeSync(ChatChangedFrame)({
+          workspaceId,
+          seq: 8,
+          events: [threadChanged(8)],
+          arrived: [],
+        })
+      )
+    )
+  );
+  expect(invalidated).toEqual([]);
+  close();
+});
+
+test("a gap too long to replay refetches the workspace", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  stored = {
+    events: Array.from({ length: CHAT_EVENT_PAGE }, (_, index) =>
+      threadChanged(8 + index)
+    ),
+    through: 7 + CHAT_EVENT_PAGE,
+  };
+  await reopen(source());
+  await Bun.sleep(0);
+  expect(invalidated).toContainEqual(chatKeys.workspace(workspaceId));
+  close();
+});
+
+test("the stream listens for every live frame and closes cleanly", () => {
   const { close, source } = connect();
   const first = source();
   first.readyState = OPEN;
-  first.onopen?.(new Event("open"));
-  expect(invalidated).toEqual([]);
-  first.onopen?.(new Event("open"));
-  expect(invalidated).toEqual([chatKeys.workspace(workspaceId)]);
-  first.listeners.get("resync")?.(message("{}"));
-  expect(invalidated.at(-1)).toEqual(chatKeys.all);
   expect([...first.listeners.keys()].sort()).toEqual([
     "agent-status",
     "canvas",
