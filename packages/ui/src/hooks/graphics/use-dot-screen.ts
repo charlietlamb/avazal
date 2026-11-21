@@ -7,7 +7,7 @@ import {
 } from "@avazal/ui/lib/graphics/dot-screen";
 import { type RefObject, useEffect } from "react";
 
-const FRAME_MS = 66;
+const FRAME_MS = 33;
 
 export function useDotScreen(
   canvas: RefObject<HTMLCanvasElement | null>,

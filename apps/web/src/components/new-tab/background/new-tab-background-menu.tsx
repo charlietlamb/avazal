@@ -8,8 +8,8 @@ import {
 import { notifyError } from "@avazal/ui/lib/notifications/notify";
 import { ImageIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
-import { PHOTO_ACCEPT } from "@/components/chat/profile/photo/decode-photo";
 import {
+  BACKGROUND_ACCEPT,
   removeNewTabBackground,
   uploadNewTabBackground,
 } from "@/components/new-tab/background/new-tab-background";
@@ -32,7 +32,7 @@ export function NewTabBackgroundMenu({
   return (
     <>
       <input
-        accept={PHOTO_ACCEPT}
+        accept={BACKGROUND_ACCEPT}
         aria-label="Upload background"
         className="sr-only"
         onChange={(event) => {

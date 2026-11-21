@@ -25,7 +25,7 @@ export function ImageDither({
     >
       <img
         alt=""
-        className="absolute inset-0 size-full object-cover"
+        className="absolute inset-0 size-full object-cover brightness-80 saturate-85"
         src={src}
       />
       <canvas className="absolute top-0 left-0" ref={canvas} style={DOTS} />

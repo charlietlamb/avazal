@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "UklGRjYAAABXRUJQVlA4ICoAAACQAQCdASoCAAIAAgA0JaACdLoAA5gA/u4KZ/43jwK8l2V/+tt383sqAAA=",
   "base64"
 );
 
@@ -31,7 +31,7 @@ test("new tab background uploads, survives a reload and can be removed", async (
   await expect(backdrop).toHaveCount(0);
   await page
     .getByLabel("Upload background")
-    .setInputFiles({ name: "bg.png", mimeType: "image/png", buffer: PIXEL });
+    .setInputFiles({ name: "bg.webp", mimeType: "image/webp", buffer: PIXEL });
   await expect(backdrop.locator("img")).toBeVisible();
 
   await openNewTab(page);
