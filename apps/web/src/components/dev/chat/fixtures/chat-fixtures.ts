@@ -115,6 +115,11 @@ const membersFor = (state: ChatFixtureState) =>
     state === "paper" ? { ...member, displayName: member.name } : member
   );
 
+const boardMessages = (
+  entry: ChatBoard["conversations"][number],
+  state: ChatFixtureState
+) => (state === "paper" ? paperMessages(CHAT_FIXTURE_NOW) : entry.messages);
+
 const brokenUrl = (url: string | null | undefined) =>
   url === null || url === undefined ? null : BROKEN_IMAGE_HREF;
 
@@ -148,11 +153,10 @@ const messagePage = (
   if (entry === undefined) {
     return null;
   }
-  const messages =
-    state === "paper" ? paperMessages(CHAT_FIXTURE_NOW) : entry.messages;
+  const messages = boardMessages(entry, state);
   const read =
     state === "paper"
-      ? messages[3]
+      ? messages[0]
       : messages.find((message) => message.id === entry.lastReadId);
   return {
     conversation: fixtureConversation(entry),
@@ -212,12 +216,20 @@ const UNSYNCED: ReadonlySet<string> = new Set([
   "C0NORTHWIND",
 ]);
 
-const threadOf = (conversationId: ConversationId, threadId: ExternalId) => {
+const threadOf = (
+  conversationId: ConversationId,
+  threadId: ExternalId,
+  state: ChatFixtureState
+) => {
   const entry = boardEntry(board, conversationId);
-  const root = entry?.messages.find((message) => message.id === threadId);
-  return entry === undefined || root === undefined
+  if (entry === undefined) {
+    return null;
+  }
+  const messages = boardMessages(entry, state);
+  const root = messages.find((message) => message.id === threadId);
+  return root === undefined
     ? null
-    : fixtureThread(entry, root, FIXTURE_MEMBERS);
+    : fixtureThread({ ...entry, messages }, root, membersFor(state));
 };
 
 const UNCONNECTED: ReadonlySet<ChatFixtureState> = new Set([
@@ -268,7 +280,7 @@ export const chatFixtureData = (
   const thread =
     conversationId === null || threadId === null
       ? null
-      : threadOf(conversationId, threadId);
+      : threadOf(conversationId, threadId, state);
   return {
     connection: slot(connection),
     connectable: state === "unavailable" ? [] : ["slack"],

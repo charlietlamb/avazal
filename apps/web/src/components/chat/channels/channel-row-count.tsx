@@ -42,7 +42,7 @@ export function ChannelRowCount({
     );
   }
   return (
-    <SidebarItem.Slot variant="count">
+    <SidebarItem.Slot className="text-ink-muted" variant="count">
       {unread ? row.unread : null}
     </SidebarItem.Slot>
   );

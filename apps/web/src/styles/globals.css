@@ -384,27 +384,6 @@ html[data-pane-dragging] * {
   }
 }
 
-@utility pane-corner {
-  position: relative;
-
-  &:where([data-desktop] *)::after {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
-    width: var(--radius-pane-outer);
-    height: var(--radius-pane-outer);
-    pointer-events: none;
-    content: "";
-    background: var(--color-panel);
-    border: solid var(--pane-edge);
-    border-width: 0 0.5px 0.5px 0;
-    border-bottom-right-radius: var(--radius-pane-outer);
-    box-shadow: 0 0 0 var(--radius-pane-outer) var(--color-sidebar);
-    clip-path: inset(0);
-  }
-}
-
 html[data-pane-motion]::view-transition-group(*) {
   overflow: clip;
   border-radius: var(--radius-pane);

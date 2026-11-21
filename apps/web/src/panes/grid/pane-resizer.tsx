@@ -19,14 +19,14 @@ const LOOK = {
   x: {
     label: "Resize panes",
     orientation: "vertical",
-    root: "w-0.5 cursor-col-resize before:-inset-x-1.5 before:inset-y-0",
+    root: "w-2 cursor-col-resize before:-inset-x-0.5 before:inset-y-0",
     line: "inset-y-0 left-1/2 w-px -translate-x-1/2",
     nub: "top-(--at) left-1/2 h-6 w-1 group-data-active:h-8",
   },
   y: {
     label: "Resize stacked panes",
     orientation: "horizontal",
-    root: "h-0.5 cursor-row-resize before:inset-x-0 before:-inset-y-1.5",
+    root: "h-2 cursor-row-resize before:inset-x-0 before:-inset-y-0.5",
     line: "inset-x-0 top-1/2 h-px -translate-y-1/2",
     nub: "top-1/2 left-(--at) h-1 w-6 group-data-active:w-8",
   },

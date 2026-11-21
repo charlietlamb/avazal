@@ -1,37 +1,39 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
+import type { BookmarkNode } from "@/chat/saved/bookmark-cache";
 import { useBookmarkMutations } from "@/chat/surfaces/surfaces-mutations";
 import { useSurfacesUi } from "@/chat/surfaces/surfaces-ui";
-import type { ConversationPanel } from "@/chat/view/chat-view";
 import {
   useChatDirectory,
   useServiceName,
 } from "@/components/chat/shell/chat-context";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmarks/bookmark-dialog";
 import { BookmarksRow } from "@/components/chat/tabs/bookmarks/bookmarks-row";
-import { useConversationBookmarks } from "@/components/chat/tabs/conversation/use-conversation-bookmarks";
 
 export function ConversationBookmarks({
   conversation,
-  panel,
+  editable,
+  nodes,
+  shown,
 }: {
   readonly conversation: Conversation;
-  readonly panel: ConversationPanel;
+  readonly editable: boolean;
+  readonly nodes: readonly BookmarkNode[];
+  readonly shown: boolean;
 }) {
   const { workspaceId } = useChatDirectory();
   const ui = useSurfacesUi();
   const service = useServiceName();
   const mutations = useBookmarkMutations(workspaceId, conversation.id, service);
-  const { editable, nodes } = useConversationBookmarks(conversation);
   const dialog = ui.bookmarkDialog;
   return (
     <>
-      {nodes.length === 0 || panel.kind === "canvas" ? null : (
+      {shown && nodes.length > 0 ? (
         <BookmarksRow
           editable={editable}
           nodes={nodes}
           onRemove={(bookmark) => mutations.remove(bookmark.id)}
         />
-      )}
+      ) : null}
       {dialog === null ? null : (
         <BookmarkDialog
           dialog={dialog}

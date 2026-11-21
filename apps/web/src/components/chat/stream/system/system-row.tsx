@@ -19,6 +19,7 @@ import {
   TrashIcon,
 } from "@/components/chat/chat-icons";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { LiveHuddleRow } from "@/components/chat/stream/system/live-huddle-row";
 import { SystemLine } from "@/components/chat/stream/system/system-line";
 import { PILL, SystemPill } from "@/components/chat/stream/system/system-pill";
 
@@ -54,6 +55,9 @@ export function SystemRow({
     _tag: "unknown" as const,
     subtype: "message",
   };
+  if (event._tag === "huddle" && event.endedAt === null) {
+    return <LiveHuddleRow event={event} message={message} />;
+  }
   const Icon = ICONS[event._tag];
   return (
     <SystemPill at={message.sentAt}>

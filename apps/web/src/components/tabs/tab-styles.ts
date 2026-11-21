@@ -4,10 +4,9 @@ export const TAB_FOCUS_RING =
 const LINK_FOCUS_RING =
   "has-[[data-tab-link]:focus-visible]:ring-1 has-[[data-tab-link]:focus-visible]:ring-ink-muted has-[[data-tab-link]:focus-visible]:ring-inset";
 
-export const TAB = `group/tab relative flex h-8 w-48 min-w-26 shrink items-center gap-2 rounded-item bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} ${LINK_FOCUS_RING}`;
+export const TAB = `group/tab relative flex h-7 w-48 min-w-26 shrink items-center gap-2 rounded-control pr-2 pl-2.5 font-medium text-ink-muted text-label leading-5 tracking-control outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} ${LINK_FOCUS_RING}`;
 
-export const ACTIVE_TAB =
-  "bg-tab-active text-ink shadow-tab hover:bg-tab-active";
+export const ACTIVE_TAB = "bg-tab-active text-ink hover:bg-tab-active";
 
 export const TAB_LINK =
   "flex h-full min-w-0 flex-1 items-center gap-2 outline-none";

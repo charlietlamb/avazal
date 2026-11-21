@@ -6,12 +6,13 @@ export const HEADER_BAR_SIZE = {
     title: "shrink-0 font-medium text-ink text-xs leading-4",
   },
   lg: {
-    root: "h-12 gap-2 px-4",
-    title: "font-semibold text-ink text-title leading-5",
+    root: "h-11 gap-2 pr-3 pl-4",
+    title: "font-semibold text-ink text-title leading-5 tracking-title",
   },
   pane: {
-    root: "h-10 gap-1.5 pr-2.5 pl-4",
-    title: "min-w-0 truncate font-medium text-ink text-label leading-5",
+    root: "h-11 gap-1.5 pr-3 pl-4",
+    title:
+      "min-w-0 truncate font-semibold text-ink text-title leading-5 tracking-title",
   },
 } as const;
 

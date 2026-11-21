@@ -21,7 +21,6 @@ import { SidebarChannelMenu } from "@/components/chat/channels/menus/sidebar-cha
 import { SidebarDirectMenu } from "@/components/chat/channels/menus/sidebar-direct-menu";
 import { ChatLink } from "@/components/chat/chat-link";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { SidebarJumpKey } from "@/components/chat/sidebar/sidebar-jump-key";
 import { SidebarRowCompany } from "@/components/chat/sidebar/sidebar-row-company";
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
 import { chatAttention, chatUnreadOf } from "@/tabs/bar/tab-indicator";
@@ -76,11 +75,12 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
     <SidebarItem.Button
       active={active}
       className={cn(
-        "h-6.5",
+        "h-7",
         (unread || attention > 0) && "font-semibold text-ink",
         row.muted && "opacity-60",
         sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"
       )}
+      data-newest={newest ? "" : undefined}
       render={
         <ChatLink
           to={{
@@ -110,7 +110,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
       </span>
-      {newest ? <SidebarJumpKey>{trailing}</SidebarJumpKey> : trailing}
+      {trailing}
     </SidebarItem.Button>
   );
   return (

@@ -41,11 +41,15 @@ export function ActivitySidebarTabs({
                 />
               }
             >
-              <Tabs.Icon icon={ACTIVITY_TAB_ICON[tab]} />
+              <span className="relative flex">
+                <Tabs.Icon icon={ACTIVITY_TAB_ICON[tab]} />
+                {count === null ? null : (
+                  <Tabs.Count className="absolute -top-1.5 left-2.5 rounded-full bg-sidebar px-0.5 font-semibold text-3xs leading-3">
+                    {Math.min(count, 99)}
+                  </Tabs.Count>
+                )}
+              </span>
               {shown ? <Tabs.Label>{label}</Tabs.Label> : null}
-              {count === null ? null : (
-                <Tabs.Count>{Math.min(count, 99)}</Tabs.Count>
-              )}
             </TooltipTrigger>
             {shown ? null : <TooltipContent>{label}</TooltipContent>}
           </Tooltip>

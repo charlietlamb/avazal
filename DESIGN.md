@@ -39,7 +39,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `panel` | The main rounded panel, toasts. |
 | `raised` | Row lists, cards, popovers. |
 | `selected` | Selected nav item, active pill, count badges, progress track. |
-| `tab`, `tab-hover`, `tab-active`, `tab-edge` | Tiles for tabs and pills: inactive fill (4%), hover fill (7% in dark), active fill (`panel` in light, 9% in dark) and the 1px ring on the active tab, pill, sidebar item and focused row (12%). Paper "Charlie 2", page "Avazal run", R04–07. |
+| `tab`, `tab-hover`, `tab-active`, `tab-edge` | Tiles for tabs and pills: inactive fill (4%), hover fill (7% in dark), active fill (`panel` in light, 7% in dark) and the 1px ring on pills and focused rows (12%); active tabs, rail tiles and sidebar rows are fill only. Paper "Charlie 2", page "Avazal run", R04–07. |
 | `alpha-4` | Hover fill and the focused list row. |
 | `chip` | Neutral row chips, the tab bar chip, key tiles in row actions. |
 | `soft` | 5% ink in both themes: the contained table's header fill, row rules and group sections (Todo sheet v2). |

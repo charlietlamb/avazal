@@ -27,7 +27,7 @@ export function ConversationBarRoot({
   const tabs = useConversationBarTabs();
   if (pane === null) {
     return (
-      <header className="@container/conversation-bar flex h-10 shrink-0 items-center gap-1.5 pr-2.5 pl-4">
+      <header className="@container/conversation-bar flex h-11 shrink-0 items-center gap-2 pr-3 pl-4">
         <ChatSourceMark
           className="mr-0.5 size-6 rounded-sm [&_svg]:size-3"
           name={source.name}

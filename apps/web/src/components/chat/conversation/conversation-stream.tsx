@@ -71,7 +71,7 @@ export function ConversationStream({
     }
   };
   const footer = (
-    <ComposerSlot className="px-6 pt-2" conversation={conversation}>
+    <ComposerSlot className="px-4 pt-2" conversation={conversation}>
       <ChannelComposer
         conversation={conversation}
         key={conversation.id}

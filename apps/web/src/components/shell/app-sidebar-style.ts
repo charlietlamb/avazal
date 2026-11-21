@@ -3,5 +3,3 @@ export const SIDEBAR_PANEL =
 
 export const PANEL_SURFACE =
   "relative flex min-h-0 flex-1 overflow-clip rounded-pane border-thin border-(--pane-edge) bg-panel";
-
-export const PANEL_ALONE = "shadow-panel";

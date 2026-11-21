@@ -3,6 +3,7 @@ import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/view/chat-view";
 import {
@@ -75,7 +76,7 @@ export function ChatSidebar({
     <Sidebar>
       <div className="flex h-full">
         {rail}
-        <div className={SIDEBAR_PANEL} data-design="chat-sidebar">
+        <div className={cn(SIDEBAR_PANEL, "pt-0")} data-design="chat-sidebar">
           {view.kind === "activity" && connection !== null ? (
             <ActivitySidebar
               followed={followed}
@@ -97,6 +98,7 @@ export function ChatSidebar({
               {connection === null ? null : (
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                   <ChatSidebarNav
+                    threads={threads}
                     view={view}
                     workspaceId={connection.workspace.id}
                   />
