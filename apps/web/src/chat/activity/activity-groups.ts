@@ -154,12 +154,3 @@ export const viewConversationId = (
     threaded: new Set(page?.threads.conversations),
   });
 };
-
-export const neighbourOf = (
-  rows: readonly SidebarRow[],
-  openId: ConversationId | null,
-  step: 1 | -1
-): ConversationId | null => {
-  const index = rows.findIndex((row) => row.conversation.id === openId);
-  return rows[index + step]?.conversation.id ?? null;
-};

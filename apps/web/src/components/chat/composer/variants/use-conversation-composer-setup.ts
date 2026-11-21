@@ -47,11 +47,13 @@ const refusedSlashCommand = (content: RichText) => {
 };
 
 export function useConversationComposerSetup({
+  autoFocus = true,
   conversation,
   onEditLast,
   placeholder,
   threadRootId,
 }: {
+  readonly autoFocus?: boolean;
   readonly conversation: Conversation;
   readonly onEditLast?: () => void;
   readonly placeholder: string;
@@ -92,7 +94,7 @@ export function useConversationComposerSetup({
     agent: agent.binding,
     attach: true,
     attachments: ownSeed === null ? draft.attachments : undefined,
-    autoFocus: threadRootId === null,
+    autoFocus: autoFocus && threadRootId === null,
     conversation,
     initial: draft.initial,
     label: placeholder,

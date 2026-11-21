@@ -44,6 +44,7 @@ export function ActivityPane({
         />
         <ConversationStream
           authors={authors}
+          autoFocus={false}
           autoRead={!content.loading}
           content={content}
           conversation={conversation}
