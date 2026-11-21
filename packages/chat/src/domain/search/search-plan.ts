@@ -43,6 +43,14 @@ export const isEmptyPlan = (plan: SearchPlan) =>
   plan.fromMemberId === null &&
   plan.has === null;
 
+export const onlyMessages = (plan: SearchPlan) =>
+  plan.conversationId !== null ||
+  plan.fromMemberId !== null ||
+  plan.after !== null ||
+  plan.before !== null ||
+  plan.has !== null ||
+  plan.threadsOnly;
+
 const PROVIDER_TYPES: ReadonlySet<SearchParams["type"]> = new Set([
   "all",
   "messages",

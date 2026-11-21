@@ -1,28 +1,14 @@
-import type { SearchSort } from "@avazal/schema/chat/api/search";
-import { cn } from "@avazal/ui/lib/utils";
 import {
   DATE_LABEL,
   DATE_PRESETS,
   dateLabel,
   isDatePreset,
   type SearchFilters,
-  SORT_LABEL,
-  SORT_OPTIONS,
 } from "@/chat/search/search-filters";
-import { FilterMenu } from "@/components/chat/home/filter-menu";
 import { ChoiceFilter } from "@/components/chat/search/filters/choice-filter";
-import {
-  IDLE_TEXT,
-  TEXT_MENU_TRIGGER,
-} from "@/components/chat/search/filters/filter-chip";
 import { FromFilter } from "@/components/chat/search/filters/from-filter";
 import { InFilter } from "@/components/chat/search/filters/in-filter";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-
-const SORT_CHOICES = SORT_OPTIONS.map((sort) => ({
-  value: sort,
-  label: SORT_LABEL[sort],
-}));
 
 export function SearchFilterMenus({
   filters,
@@ -52,23 +38,5 @@ export function SearchFilterMenus({
         }
       />
     </div>
-  );
-}
-
-export function SearchSortMenu({
-  onSort,
-  sort,
-}: {
-  readonly onSort: (sort: SearchSort) => void;
-  readonly sort: SearchSort;
-}) {
-  return (
-    <FilterMenu
-      label="Sort"
-      onChange={onSort}
-      options={SORT_CHOICES}
-      trigger={cn(TEXT_MENU_TRIGGER, IDLE_TEXT)}
-      value={sort}
-    />
   );
 }

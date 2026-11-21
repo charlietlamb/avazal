@@ -1,88 +1,86 @@
-import type { SearchPage, SearchType } from "@avazal/schema/chat/api/search";
+import type { SearchPage } from "@avazal/schema/chat/api/search";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
-import { providerNote } from "@/chat/search/search-format";
+import { LIST_HEADING } from "@avazal/ui/lib/styles/navigation/list-styles";
+import { plural } from "@avazal/ui/lib/text/plural";
+import { type SearchFilters, typeCount } from "@/chat/search/search-filters";
 import type { SearchLookups } from "@/chat/search/search-lookups";
+import type { SearchView } from "@/chat/view/chat-view";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { ListEmpty } from "@/components/chat/home/list-empty";
-import { Rows } from "@/components/chat/search/results/search-result-rows";
-import { useServiceLabel } from "@/components/chat/shell/chat-context";
+import { ListEnd } from "@/components/chat/home/list-end";
+import {
+  Rows,
+  rowCount,
+} from "@/components/chat/search/results/search-result-rows";
 
-const EMPTY_TITLE: Record<SearchType, string> = {
-  all: "No results",
-  messages: "No messages",
-  dms: "No messages",
-  people: "No people",
-  channels: "No channels",
-  files: "No files",
-  canvases: "No canvases",
-};
-
-const resultCount = (page: SearchPage, type: SearchType) => {
-  switch (type) {
-    case "all":
-    case "messages":
-    case "dms":
-      return page.messages.length;
-    case "people":
-      return page.people.length;
-    case "channels":
-      return page.channels.length;
-    default:
-      return page.files.length;
+const widen = (filters: SearchFilters) => {
+  if (filters.date !== null) {
+    return { label: "Search any time", filters: { ...filters, date: null } };
   }
+  if (filters.from !== null || filters.in !== null) {
+    return {
+      label: "Clear filters",
+      filters: { ...filters, from: null, in: null },
+    };
+  }
+  return null;
 };
-
-const hasMessages = (type: SearchType) =>
-  type === "all" || type === "messages" || type === "dms";
 
 export function SearchResults({
   growing,
+  loading,
   lookups,
+  onFilters,
   onMore,
   page,
   terms,
-  type,
+  view,
 }: {
   readonly growing: boolean;
+  readonly loading: boolean;
   readonly lookups: SearchLookups;
+  readonly onFilters: (filters: SearchFilters) => void;
   readonly onMore: () => void;
   readonly page: SearchPage;
   readonly terms: readonly string[];
-  readonly type: SearchType;
+  readonly view: SearchView;
 }) {
-  const service = useServiceLabel();
+  const wider = widen(view.filters);
+  const query = view.query.trim();
   return (
     <HomeBody
       empty={
         <ListEmpty
-          description="Try different words, or remove a filter."
-          title={EMPTY_TITLE[type]}
+          action={
+            wider === null ? undefined : (
+              <Button
+                onClick={() => onFilters(wider.filters)}
+                size="mail"
+                variant="line"
+              >
+                {wider.label}
+              </Button>
+            )
+          }
+          description={
+            query === ""
+              ? "Nothing matched these filters."
+              : `Nothing matched “${query}”.`
+          }
+          title="No results"
         />
       }
-      footer={
-        hasMessages(type) ? (
-          <div className="flex items-center justify-between gap-3 px-3 pt-3.5">
-            <p className="text-2xs text-ink-subtle">
-              {providerNote(page.provider, service)}
-            </p>
-            {page.more ? (
-              <Button
-                disabled={growing}
-                onClick={onMore}
-                size="compact-sm"
-                variant="quiet"
-              >
-                {growing ? "Loading…" : "Show more"}
-              </Button>
-            ) : null}
-          </div>
-        ) : null
-      }
-      isEmpty={resultCount(page, type) === 0}
+      footer={<ListEnd onReach={page.more && !growing ? onMore : null} />}
+      isEmpty={rowCount(page, view.type) === 0}
     >
-      <List>
-        <Rows lookups={lookups} page={page} terms={terms} type={type} />
+      <p className={LIST_HEADING}>
+        {loading
+          ? " "
+          : plural(typeCount(page.counts, view.type), "result", "results")}
+      </p>
+      <List aria-label="Search results">
+        <Rows lookups={lookups} page={page} terms={terms} type={view.type} />
       </List>
     </HomeBody>
   );

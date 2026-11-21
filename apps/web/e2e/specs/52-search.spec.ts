@@ -38,7 +38,7 @@ test("typed operators become filter chips that survive a reload", async ({
   page,
 }) => {
   const input = await openSearch(page);
-  await expect(page.getByRole("region", { name: "Search tips" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Search" })).toBeFocused();
   await shoot(page, "start");
   await input.fill("Harbor from:@sarah in:#customers after:2020-01-01");
   await input.press("Enter");
@@ -101,24 +101,24 @@ test("arrow keys move through results and Enter opens one", async ({
   await expect(page).toHaveURL(ANCHORED_URL);
 });
 
-test("Show more asks for the next page of results", async ({ page }) => {
+test("reaching the end of the results loads the next page", async ({
+  page,
+}) => {
   const limits: string[] = [];
   await page.route("**/v1/chat/search?*", async (route) => {
     const limit = new URL(route.request().url()).searchParams.get("limit");
     limits.push(limit ?? "");
     const response = await route.fetch();
     const body = await response.json();
-    await route.fulfill({ response, json: { ...body, more: limit === "20" } });
+    await route.fulfill({ response, json: { ...body, more: limit !== "60" } });
   });
   const input = await openSearch(page);
   await input.fill("in:#design");
   await input.press("Enter");
   await expect(input).toHaveValue("");
-  const more = page.getByRole("button", { name: "Show more" });
-  await expect(more).toBeVisible();
+  await expect.poll(() => limits).toContain("60");
   await shoot(page, "more");
-  await more.click();
-  await expect(more).toBeHidden();
   expect(limits).toContain("40");
+  expect(limits).not.toContain("80");
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
