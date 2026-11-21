@@ -59,7 +59,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 
 ### Lines
 
-Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution: 2dppx`. Tailwind's default border width is `--line-width`, so `border`, `border-b` and `divide-y` draw a 0.5px line on Retina and 1px elsewhere. On 2x screens `border` and `border-subtle` resolve through `--divider` and `--divider-subtle`, which raise the line's alpha by 1.6× and 1.5× so a half-width line reads the same. Controls keep a full 1px edge with `border-control` (buttons, fields). `panel-edge`, `shadow-rule` and `shadow-pane` use the same width. Paper "Charlie 2", page "Premium polish".
+Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution: 2dppx`. Tailwind's default border width is `--line-width`, so `border`, `border-b` and `divide-y` draw a 0.5px line on Retina and 1px elsewhere. On 2x screens `border` and `border-subtle` resolve through `--divider` and `--divider-subtle`, which raise the line's alpha by 1.6× and 1.5× so a half-width line reads the same. Controls keep a full 1px edge with `border-control` (buttons, fields). `panel-edge`, `shadow-rule`, `shadow-pane` and the table hairlines use the same width. Paper "Charlie 2", page "Premium polish".
 
 
 | Token | Role |
@@ -117,7 +117,8 @@ Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution
 | `shadow-action` | The top highlight on filled app buttons in chat. |
 | `shadow-underline` | The 1.5px `ink` underline on the active chat Activity tab. |
 | `shadow-dialog` | The dialog frame (`DialogFrame`): a 1px inset `border` ring and a 0 24px 48px -12px drop (`--dialog-drop`, 70% black in dark). |
-| `shadow-rule` | A 1px inset `border-subtle` bottom line that sits inside the row's height: rows of a `relaxed` list. |
+| `shadow-rule` | A 1px inset `border-subtle` bottom line that sits inside the row's height: rows of a `relaxed` list and contained table rows. |
+| `shadow-head-rule`, `shadow-lane`, `shadow-frame` | The contained table's hairlines: the `border` rule under the header, the `border-subtle` rule left of each lane, and the `border` outer frame (Todo sheet v2). |
 | `shadow-showcase` | The landing page product shot, with a light and a dark value. |
 
 In-flow content such as rows, lists and empty states never has a shadow. Controls keep `--shadow-control`.
