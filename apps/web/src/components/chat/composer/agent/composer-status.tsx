@@ -1,5 +1,4 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import { ComposerAgentHint } from "@/components/chat/composer/agent/composer-agent-hint";
 import { TypingIndicator } from "@/components/chat/stream/typing-indicator";
 
 export function ComposerStatus({
@@ -16,7 +15,6 @@ export function ComposerStatus({
         conversationId={conversationId}
         threadRootId={threadRootId}
       />
-      <ComposerAgentHint />
     </div>
   );
 }

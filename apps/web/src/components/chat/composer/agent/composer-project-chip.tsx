@@ -9,6 +9,14 @@ import { ComposerTargetMenu } from "@/components/chat/composer/agent/composer-ta
 import { keepFocus } from "@/components/chat/composer/agent/keep-focus";
 import { CaretDownIcon } from "@/components/chat/composer/frame/composer-icons";
 
+function Slash() {
+  return (
+    <span aria-hidden className="shrink-0 text-ink-ghost text-label">
+      /
+    </span>
+  );
+}
+
 export function ComposerProjectChip({
   agent,
 }: {
@@ -23,14 +31,18 @@ export function ComposerProjectChip({
   const label = HARNESS_INFO[selected.harness].targetLabel;
   if (selected.targets.length < 2) {
     return (
-      <span className={AGENT_CHIP} data-agent-project="" title={label}>
-        <span className="truncate">{target.label}</span>
-      </span>
+      <>
+        <Slash />
+        <span className={AGENT_CHIP} data-agent-project="" title={label}>
+          <span className="truncate">{target.label}</span>
+        </span>
+      </>
     );
   }
   const open = menu === "projects";
   return (
     <>
+      <Slash />
       <button
         aria-expanded={open}
         aria-haspopup="listbox"

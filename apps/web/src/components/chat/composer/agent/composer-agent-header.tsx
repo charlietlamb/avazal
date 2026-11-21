@@ -1,6 +1,5 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { AgentMark } from "@/components/agents/agent-mark";
-import { AgentKey } from "@/components/chat/composer/agent/agent-key";
 import { useComposerAgentContext } from "@/components/chat/composer/agent/composer-agent-context";
 import { ComposerHeader } from "@/components/chat/composer/frame/composer-header";
 
@@ -11,12 +10,11 @@ export function ComposerAgentHeader() {
     return null;
   }
   return (
-    <ComposerHeader className="fade-in-0 animate-in duration-150">
+    <ComposerHeader>
       <AgentMark harness={run.harness} />
-      <span className="min-w-0 flex-1 truncate font-medium text-ink">
+      <span className="min-w-0 flex-1 truncate font-medium text-ink text-label">
         Reply to {HARNESS_INFO[run.harness].name}
       </span>
-      <AgentKey keys="⇥">people</AgentKey>
     </ComposerHeader>
   );
 }
