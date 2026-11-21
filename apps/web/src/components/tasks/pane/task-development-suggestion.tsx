@@ -67,7 +67,7 @@ export function SuggestionRow({
         <p className="min-w-0 flex-1 truncate text-ink-muted">
           Jev matched{" "}
           <a
-            className="text-ink-body hover:underline"
+            className="text-ink-body transition-colors duration-100 hover:text-ink"
             href={proposal.pull.url}
             rel="noreferrer"
             target="_blank"
