@@ -64,8 +64,23 @@ const merged = (
   return null;
 };
 
-const append = (blocks: RichTextBlock[], block: RichTextBlock) => {
+const nestedUnder = (
+  previous: RichTextBlock | undefined,
+  block: RichTextBlock
+): RichTextBlock =>
+  block._tag === "List"
+    ? {
+        ...block,
+        indent: Math.min(
+          block.indent,
+          previous?._tag === "List" ? previous.indent + 1 : 0
+        ),
+      }
+    : block;
+
+const append = (blocks: RichTextBlock[], next: RichTextBlock) => {
   const previous = blocks.at(-1);
+  const block = nestedUnder(previous, next);
   const joined = previous === undefined ? null : merged(previous, block);
   if (joined === null) {
     blocks.push(block);

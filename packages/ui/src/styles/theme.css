@@ -433,6 +433,76 @@
   }
 }
 
+@utility rich-lists {
+  & :is(ul, ol) {
+    padding-left: calc(var(--spacing) * 5);
+  }
+  & ul,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) ul,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ul {
+    list-style-type: disc;
+  }
+  & :is(ul, ol) ul,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ul,
+  &
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    ul {
+    list-style-type: circle;
+  }
+  & :is(ul, ol) :is(ul, ol) ul,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ul,
+  &
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    ul {
+    list-style-type: square;
+  }
+  & ol,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) ol,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ol {
+    list-style-type: decimal;
+  }
+  & :is(ul, ol) ol,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ol,
+  &
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    ol {
+    list-style-type: lower-alpha;
+  }
+  & :is(ul, ol) :is(ul, ol) ol,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ol,
+  &
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    ol {
+    list-style-type: lower-roman;
+  }
+}
+
 @utility code-inline {
   padding: 0 5px 2px;
   vertical-align: 1px;

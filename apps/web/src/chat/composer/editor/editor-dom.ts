@@ -2,6 +2,7 @@ import { NBSP, ZERO_WIDTH_SPACE } from "@/chat/composer/editor/chars";
 import type { TextRange } from "@/chat/composer/editor/composer-state";
 import {
   type ComposerToken,
+  TOKEN_ATTRIBUTE,
   type TokenLabels,
   tokenElement,
 } from "@/chat/composer/editor/composer-tokens";
@@ -44,12 +45,43 @@ export const caretIn = (
 export const textBefore = (caret: Caret) =>
   caret.node.data.slice(0, caret.offset);
 
+const LINES = new Set(["DIV", "P"]);
+
+const isInline = (element: Element) =>
+  element.tagName.toUpperCase() === "A" || styleOfTag(element.tagName) !== null;
+
+export const outerInline = (root: Element, node: Node) => {
+  let outer: Element | null = null;
+  for (
+    let parent = node.parentElement;
+    parent !== null && parent !== root && isInline(parent);
+    parent = parent.parentElement
+  ) {
+    outer = parent;
+  }
+  return outer;
+};
+
 export const startsLine = (root: Element, node: Node) => {
-  if (node.previousSibling !== null) {
+  let start = node;
+  while (
+    start.previousSibling === null &&
+    start.parentElement !== null &&
+    start.parentElement !== root &&
+    isInline(start.parentElement)
+  ) {
+    start = start.parentElement;
+  }
+  if (start.previousSibling !== null) {
     return false;
   }
-  const parent = node.parentElement;
-  return parent === root || (parent !== null && parent.parentElement === root);
+  const parent = start.parentElement;
+  return (
+    parent === root ||
+    (parent !== null &&
+      (parent.parentElement === root ||
+        LINES.has(parent.tagName.toUpperCase())))
+  );
 };
 
 export const startsMessage = (root: Element, node: Node) =>
@@ -69,6 +101,19 @@ export const enclosing = (
     current = current.parentNode;
   }
   return null;
+};
+
+export const startsElement = (element: Element, selection: Selection) => {
+  if (!selection.isCollapsed || selection.anchorNode === null) {
+    return false;
+  }
+  const range = element.ownerDocument.createRange();
+  range.setStart(element, 0);
+  range.setEnd(selection.anchorNode, selection.anchorOffset);
+  return (
+    range.toString().replaceAll(ZERO_WIDTH_SPACE, "") === "" &&
+    range.cloneContents().querySelector(`[${TOKEN_ATTRIBUTE}]`) === null
+  );
 };
 
 const collapseAfter = (selection: Selection, node: Text) => {

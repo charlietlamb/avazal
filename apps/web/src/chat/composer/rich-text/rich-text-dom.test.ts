@@ -41,6 +41,23 @@ const roundTrip = (content: RichText) => {
 const text = (value: string) => ({ _tag: "Text" as const, text: value });
 
 describe("readRichText", () => {
+  test("reads a list Chrome nests inside a new line's div as a list", () => {
+    expect(
+      readRichText(
+        editor(
+          "Intro<div><ul><li>one</li><ul><li>two</li></ul></ul></div><div>after</div>"
+        )
+      )
+    ).toEqual({
+      blocks: [
+        { _tag: "Section", inlines: [text("Intro")] },
+        { _tag: "List", style: "bullet", indent: 0, items: [[text("one")]] },
+        { _tag: "List", style: "bullet", indent: 1, items: [[text("two")]] },
+        { _tag: "Section", inlines: [text("after")] },
+      ],
+    });
+  });
+
   test("reads Chrome's first line plus div lines as one section", () => {
     expect(
       readRichText(
@@ -179,7 +196,7 @@ describe("writeRichText", () => {
 
   test("renders lines, chips and blocks the editor can show", () => {
     expect(roundTrip(content).html).toBe(
-      `<div>Ship it <span data-token="MemberMention" data-value="U1" contenteditable="false" class="${inlineRefClass("mention")}">@Maya Chen</span><b> today</b></div><div><i><a href="https://a.co">https://a.co</a></i> <span data-token="Emoji" data-value="partyparrot" contenteditable="false"><img src="https://emoji.example/parrot.gif" alt=":partyparrot:" width="16" height="16"></span></div><ol data-indent="1"><li>a</li><li>b</li></ol><blockquote>q1<br>q2</blockquote><pre data-language="go">x()</pre>`
+      `<div>Ship it <span data-token="MemberMention" data-value="U1" contenteditable="false" class="${inlineRefClass("mention")}">@Maya Chen</span><b> today</b></div><div><i><a href="https://a.co">https://a.co</a></i> <span data-token="Emoji" data-value="partyparrot" contenteditable="false"><img src="https://emoji.example/parrot.gif" alt=":partyparrot:" width="16" height="16"></span></div><ol><ol><li>a</li><li>b</li></ol></ol><blockquote>q1<br>q2</blockquote><pre data-language="go">x()</pre>`
     );
   });
 
@@ -260,6 +277,36 @@ describe("writeRichText", () => {
         },
       ],
     });
+  });
+
+  test("Slack's consecutive lists nest as one outline down to indent 8", () => {
+    const deep = Array.from({ length: 9 }, (_, indent) => ({
+      _tag: "List" as const,
+      style: indent % 2 === 0 ? ("bullet" as const) : ("ordered" as const),
+      indent,
+      items: [[text(`level ${indent}`)]],
+    }));
+    const outline: RichText = {
+      blocks: [
+        ...deep,
+        {
+          _tag: "List",
+          style: "ordered",
+          indent: 1,
+          offset: 1,
+          items: [[text("back up")]],
+        },
+        { _tag: "List", style: "bullet", indent: 0, items: [[text("top")]] },
+      ],
+    };
+    const result = roundTrip(outline);
+    expect(result.html).toStartWith(
+      "<ul><li>level 0</li><ol><li>level 1</li><ul><li>level 2</li>"
+    );
+    expect(result.html).toEndWith(
+      "</ul><li>back up</li></ol><li>top</li></ul>"
+    );
+    expect(result.read).toEqual(outline);
   });
 });
 

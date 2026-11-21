@@ -52,6 +52,17 @@ describe("togglePrimaryInput", () => {
     expect(document.activeElement?.id).toBe("b");
   });
 
+  test("leaves the shortcut to another rich editor that has focus", () => {
+    const document = page(
+      '<textarea data-primary-input id="a"></textarea><div id="note" tabindex="0"></div>'
+    );
+    const note = document.querySelector<HTMLElement>("#note");
+    Object.defineProperty(note, "contentEditable", { value: "true" });
+    note?.focus();
+    expect(togglePrimaryInput(document)).toBe(false);
+    expect(document.activeElement?.id).toBe("note");
+  });
+
   test("does nothing without a primary input", () => {
     expect(togglePrimaryInput(page("<p>Hi</p>"))).toBe(false);
   });

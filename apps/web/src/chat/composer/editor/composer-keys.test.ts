@@ -23,6 +23,7 @@ const CONTEXT: KeyContext = {
   attachable: true,
   mac: true,
   inList: false,
+  itemStart: false,
   open: false,
   suggesting: false,
   withEditLast: true,
@@ -32,7 +33,13 @@ describe("composerKey", () => {
   test.each<[ComposerKey, Partial<KeyContext>, KeyIntent | null]>([
     [press("Enter"), {}, { kind: "send" }],
     [press("Enter", { metaKey: true }), {}, { kind: "send" }],
-    [press("Enter", { shiftKey: true }), {}, null],
+    [press("Enter", { shiftKey: true }), {}, { kind: "newline" }],
+    [
+      press("Backspace"),
+      { inList: true, itemStart: true },
+      { kind: "format", command: "outdent" },
+    ],
+    [press("Backspace"), { inList: true }, null],
     [
       press("Enter", { metaKey: true, shiftKey: true }),
       {},

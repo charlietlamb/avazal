@@ -5,7 +5,7 @@ export const TODO_SHEET_BASE_URL =
 
 export default defineConfig({
   testDir: "./design-specs",
-  testMatch: "todo-sheet-parity.spec.ts",
+  testMatch: ["todo-sheet-parity.spec.ts", "todo-context-fuzz.spec.ts"],
   outputDir: "../test-results/todo-sheet/playwright",
   fullyParallel: false,
   workers: 1,

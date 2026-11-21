@@ -20,6 +20,7 @@ export interface KeyContext {
   readonly blank: boolean;
   readonly cancellable: boolean;
   readonly inList: boolean;
+  readonly itemStart: boolean;
   readonly mac: boolean;
   readonly open: boolean;
   readonly suggesting: boolean;
@@ -42,6 +43,7 @@ export type KeyIntent =
   | { readonly kind: "upload" }
   | { readonly kind: "snippet" }
   | { readonly kind: "send" }
+  | { readonly kind: "newline" }
   | { readonly kind: "editLast" };
 
 const SUGGESTION_KEYS: Readonly<Record<string, KeyIntent>> = {
@@ -136,8 +138,11 @@ export const composerKey = (
   if (context.mac ? event.metaKey : event.ctrlKey) {
     return modIntent(event, context);
   }
-  if (event.key === "Enter" && !event.shiftKey) {
-    return { kind: "send" };
+  if (event.key === "Enter") {
+    return event.shiftKey ? { kind: "newline" } : { kind: "send" };
+  }
+  if (event.key === "Backspace" && context.itemStart && !event.shiftKey) {
+    return { kind: "format", command: "outdent" };
   }
   return event.key === "ArrowUp" && context.blank && context.withEditLast
     ? { kind: "editLast" }
