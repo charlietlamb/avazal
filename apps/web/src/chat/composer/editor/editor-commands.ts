@@ -1,6 +1,7 @@
 import { ZERO_WIDTH_SPACE } from "@/chat/composer/editor/chars";
+import { TOKEN_ATTRIBUTE } from "@/chat/composer/editor/composer-tokens";
 import { enclosing, type Formats } from "@/chat/composer/editor/editor-dom";
-import { expandListIndents } from "@/chat/composer/editor/editor-list-indent";
+import { shiftListItems } from "@/chat/composer/editor/editor-list-indent";
 import type { BlockKind } from "@/chat/composer/rich-text/markup";
 
 export type FormatCommand =
@@ -81,6 +82,28 @@ const unwrap = (element: Element) => {
   element.replaceWith(...element.childNodes);
 };
 
+const EDITABLE = '[contenteditable="true"]';
+
+export const dropInsertedStyles = (root: Element) => {
+  for (const element of root.querySelectorAll("[style]")) {
+    element.removeAttribute("style");
+    if (element.tagName === "SPAN" && element.attributes.length === 0) {
+      unwrap(element);
+    }
+  }
+};
+
+const insertHtml = (doc: Document, html: string) => {
+  exec(doc, "insertHTML", html);
+  const anchor = doc.getSelection()?.anchorNode ?? null;
+  const root = (
+    anchor instanceof Element ? anchor : anchor?.parentElement
+  )?.closest(EDITABLE);
+  if (root) {
+    dropInsertedStyles(root);
+  }
+};
+
 const toggleInlineCode = (root: Element, selection: Selection) => {
   const doc = root.ownerDocument;
   const existing = enclosing(root, selection.anchorNode, ["CODE"]);
@@ -118,8 +141,7 @@ export const runFormat = (
     return;
   }
   if (command === "indent" || command === "outdent") {
-    expandListIndents(root, selection);
-    exec(doc, command);
+    shiftListItems(root, selection, command);
     return;
   }
   const native = EXEC[command];
@@ -154,7 +176,7 @@ export const insertLink = (doc: Document, url: string, text: string) => {
   const link = doc.createElement("a");
   link.setAttribute("href", url);
   link.textContent = text === "" ? url : text;
-  exec(doc, "insertHTML", `${link.outerHTML}${ZERO_WIDTH_SPACE}`);
+  insertHtml(doc, `${link.outerHTML}${ZERO_WIDTH_SPACE}`);
 };
 
 export const convertLine = (root: Element, kind: BlockKind) => {
@@ -174,18 +196,40 @@ export const convertLine = (root: Element, kind: BlockKind) => {
   }
 };
 
+const isBlankItem = (item: Element | null) =>
+  item !== null &&
+  (item.textContent ?? "").replaceAll(ZERO_WIDTH_SPACE, "") === "" &&
+  item.querySelector(`[${TOKEN_ATTRIBUTE}]`) === null;
+
+export const insertNewline = (root: Element) => {
+  const doc = root.ownerDocument;
+  const selection = doc.getSelection();
+  const anchor = selection?.anchorNode ?? null;
+  if (enclosing(root, anchor, ["PRE"]) !== null) {
+    exec(doc, "insertLineBreak");
+  } else if (
+    selection !== null &&
+    isBlankItem(enclosing(root, anchor, ["LI"]))
+  ) {
+    shiftListItems(root, selection, "outdent");
+  } else {
+    exec(doc, "insertParagraph");
+  }
+};
+
 export const insertPlainText = (doc: Document, text: string) =>
   exec(doc, "insertText", text);
 
 export const insertElement = (doc: Document, element: Element) =>
-  exec(doc, "insertHTML", `${element.outerHTML}${ZERO_WIDTH_SPACE}`);
+  insertHtml(doc, `${element.outerHTML}${ZERO_WIDTH_SPACE}`);
 
 const resumeIn = (last: ChildNode | null, holder: Element): Element => {
   if (last === null || last.nodeName === "PRE" || !(last instanceof Element)) {
     return holder;
   }
-  return last.nodeName === "UL" || last.nodeName === "OL"
-    ? (last.lastElementChild ?? last)
+  const item = last.lastElementChild;
+  return (last.nodeName === "UL" || last.nodeName === "OL") && item !== null
+    ? resumeIn(item, holder)
     : last;
 };
 
@@ -194,7 +238,7 @@ export const insertFragment = (doc: Document, fragment: DocumentFragment) => {
   const last = fragment.lastChild;
   holder.append(fragment);
   resumeIn(last, holder).append(doc.createTextNode(ZERO_WIDTH_SPACE));
-  exec(doc, "insertHTML", holder.innerHTML);
+  insertHtml(doc, holder.innerHTML);
 };
 
 export const CODE_LANGUAGES = [

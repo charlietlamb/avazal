@@ -30,6 +30,7 @@ import {
   insertElement,
   insertFragment,
   insertLink,
+  insertNewline,
   insertPlainText,
   runFormat,
 } from "@/chat/composer/editor/editor-commands";
@@ -342,6 +343,11 @@ export function useComposerEditor({
           placeCaretAtEnd(root);
         }
         insertLink(document, url, text);
+        changed(root);
+      }),
+    newline: () =>
+      withRoot((root) => {
+        insertNewline(root);
         changed(root);
       }),
     format: (command: FormatCommand) =>

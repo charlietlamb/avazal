@@ -1,14 +1,14 @@
-import { cn } from "@avazal/ui/lib/utils";
 import type { RichBlockProps } from "@/components/chat/rich/blocks/block-props";
 import { listMarker } from "@/components/chat/rich/blocks/list-marker";
 import { Inlines } from "@/components/chat/rich/inline/inlines";
 
-const INDENT = ["", "pl-5", "pl-10", "pl-15"] as const;
-
 export function ListBlock({ block }: RichBlockProps<"List">) {
   const Tag = block.style === "ordered" ? "ol" : "ul";
   return (
-    <Tag className={cn("flex flex-col", INDENT[Math.min(block.indent, 3)])}>
+    <Tag
+      className="flex flex-col"
+      style={{ paddingLeft: `calc(var(--spacing) * ${5 * block.indent})` }}
+    >
       {block.items.map((item, index) => (
         <li className="flex gap-2" key={`item:${index}`}>
           <span

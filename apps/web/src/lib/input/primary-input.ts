@@ -42,6 +42,9 @@ export const togglePrimaryInput = (
     active.blur();
     return true;
   }
+  if (active !== null && formatsText(active)) {
+    return false;
+  }
   const input = lastVisibleIn(preferred) ?? lastVisibleIn(document);
   if (input === undefined) {
     return false;
