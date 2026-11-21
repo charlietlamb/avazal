@@ -62,6 +62,23 @@ export function ChatAppearanceCard({
       </List.Row>
       <List.Row>
         <List.Content>
+          <List.Title>Conversation width</List.Title>
+          <List.Description>
+            Centred keeps messages in a narrower column on wide windows.
+          </List.Description>
+        </List.Content>
+        <SettingsLane kind="control">
+          <OptionSelect
+            label={(value) => (value === "centred" ? "Centred" : "Wide")}
+            name="Conversation width"
+            onChange={(conversationWidth) => onChange({ conversationWidth })}
+            options={["wide", "centred"]}
+            value={preferences.conversationWidth}
+          />
+        </SettingsLane>
+      </List.Row>
+      <List.Row>
+        <List.Content>
           <List.Title>Names in messages</List.Title>
         </List.Content>
         <SettingsLane kind="control">
