@@ -102,6 +102,49 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
   );
 
   it.effect(
+    "the threads page lists only unread followed threads, however far down they are",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* setUpWorkspace("threads_unread_paging");
+        const roots = Array.from(
+          { length: 40 },
+          (_, index) => 3000 + index * 10
+        );
+        yield* setup.apply([
+          conversation(GENERAL),
+          joined(GENERAL),
+          ...roots.flatMap((root, index) => [
+            upsert(message(`${root}`, `root ${index}`), GENERAL),
+            upsert(
+              message(`${root + 1}`, `reply ${index}`, inThread(`${root}`)),
+              GENERAL
+            ),
+            upsert(
+              message(`${root + 2}`, `again ${index}`, inThread(`${root}`)),
+              GENERAL
+            ),
+            follow(`${root}`, index < 2 ? `${root + 1}` : `${root + 2}`),
+          ]),
+        ]);
+        const reads = yield* ChatReads;
+        const page = Option.getOrThrow(
+          yield* reads.threads(setup.owner, setup.workspaceId, 30)
+        );
+        expect(
+          page.threads.map((thread) => [thread.root.id, thread.newReplies])
+        ).toEqual([
+          [x("3010"), 1],
+          [x("3000"), 1],
+        ]);
+        expect(page.hasMore).toBe(false);
+        const sidebar = Option.getOrThrow(
+          yield* reads.sidebar(setup.owner, setup.workspaceId)
+        );
+        expect(sidebar.threads.withReplies).toBe(page.threads.length);
+      })
+  );
+
+  it.effect(
     "a muted channel still counts direct mentions but not @channel",
     () =>
       Effect.gen(function* () {

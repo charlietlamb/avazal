@@ -81,6 +81,7 @@ export function useReadMutation(
   const readScope = ({ body }: ReadVars): readonly QueryKey[] => [
     messagesKey(body.conversationId),
     sidebarKey,
+    ...(body.threadRootId === undefined ? [] : [chatKeys.threads(workspaceId)]),
   ];
   const read = useMutation(
     optimisticMutation<ReadVars>(queryClient, {

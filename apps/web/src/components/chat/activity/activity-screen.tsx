@@ -6,7 +6,7 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import { BellIcon } from "@phosphor-icons/react";
 import { isConversationTab } from "@/chat/activity/activity-groups";
 import { activityStops } from "@/chat/activity/activity-stops";
-import type { OpenThread } from "@/chat/activity/open-thread";
+import { listedThreads, type OpenThread } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
 import type { ChatData } from "@/chat/data/chat-data";
 import {
@@ -59,7 +59,13 @@ export function ActivityScreen({
   });
   const { now } = useChatDirectory();
   const actions = useActivityKeys({
-    ...activityStops({ list, now, page: data.threads.data, tab, thread }),
+    ...activityStops({
+      list,
+      now,
+      page: listedThreads(data, thread),
+      tab,
+      thread,
+    }),
     pinned: requested !== undefined,
   });
   const inPane = usePaneId() !== null;

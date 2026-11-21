@@ -2,10 +2,12 @@ import type { ThreadsPage } from "@avazal/schema/chat/api/read";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { cn } from "@avazal/ui/lib/utils";
-import { threadStop } from "@/chat/activity/activity-stops";
+import { useRef } from "react";
+import { threadView } from "@/chat/activity/activity-stops";
 import type { OpenThread } from "@/chat/activity/open-thread";
 import { conversationTitle, speakerOf } from "@/chat/directory/chat-directory";
 import { threadDays } from "@/chat/messages/thread-rows";
+import { useRevealActive } from "@/components/chat/activity/list/use-reveal-active";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ListEnd } from "@/components/chat/home/list-end";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
@@ -21,10 +23,13 @@ export function ActivityThreads({
   readonly page: ThreadsPage;
 }) {
   const { members, now } = useChatDirectory();
+  const ref = useRef<HTMLElement>(null);
+  useRevealActive(ref, open?.threadId ?? null);
   return (
     <nav
       aria-label="Followed threads"
-      className="flex min-w-0 flex-1 flex-col overflow-y-auto px-2 pt-2.5 pb-4 [scrollbar-gutter:stable]"
+      className="flex min-w-0 flex-1 flex-col overflow-y-auto px-2 pt-2.5 pb-4 [scrollbar-gutter:stable] [&_[data-active]]:scroll-my-10"
+      ref={ref}
     >
       {threadDays(page, now).map((day) => (
         <div className="flex flex-col not-first:pt-3" key={day.key}>
@@ -47,7 +52,7 @@ export function ActivityThreads({
                             ? undefined
                             : `Thread in ${conversationTitle(row.conversation, members)}`
                         }
-                        to={threadStop(row.thread).view}
+                        to={threadView(row.thread)}
                       />
                     }
                   >
