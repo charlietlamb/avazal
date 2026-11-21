@@ -10,13 +10,16 @@ export interface CardLayout {
   readonly sections: readonly BlockRun[];
 }
 
-const DIVIDING: ReadonlySet<AppBlock["kind"]> = new Set(["fields", "actions"]);
+const CARD_CONTENT: ReadonlySet<AppBlock["kind"]> = new Set([
+  "fields",
+  "actions",
+]);
 
-const divides = (block: AppBlock | undefined) =>
-  block !== undefined && DIVIDING.has(block.kind);
+export const isActions = (block: AppBlock | undefined) =>
+  block?.kind === "actions";
 
 const holdsCardContent = (block: AppBlock): boolean =>
-  divides(block) ||
+  CARD_CONTENT.has(block.kind) ||
   (block.kind === "container" && block.blocks.some(holdsCardContent));
 
 export const formsCard = (blocks: readonly AppBlock[]) =>
@@ -29,7 +32,11 @@ const sectionsOf = (blocks: readonly AppBlock[]) =>
         const last = sections.at(-1);
         if (block.kind === "divider") {
           sections.push({ start: start + 1, blocks: [] });
-        } else if (last && !divides(block) && !divides(last.blocks.at(-1))) {
+        } else if (
+          last !== undefined &&
+          (last.blocks.length === 0 ||
+            isActions(block) === isActions(last.blocks.at(-1)))
+        ) {
           last.blocks.push(block);
         } else {
           sections.push({ start, blocks: [block] });

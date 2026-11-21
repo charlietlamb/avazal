@@ -22,7 +22,17 @@ describe("cardLayout", () => {
     expect(shape([block("text"), block("context")])).toBeNull();
   });
 
-  test("fields and buttons get their own sections and trailing context sits below", () => {
+  test("consecutive button rows share one section", () => {
+    expect(shape([block("text"), block("actions"), block("actions")])).toEqual({
+      sections: [
+        [0, ["text"]],
+        [1, ["actions", "actions"]],
+      ],
+      footer: [3, 0],
+    });
+  });
+
+  test("buttons get their own section and trailing context sits below", () => {
     expect(
       shape([
         block("text"),
@@ -35,9 +45,7 @@ describe("cardLayout", () => {
       ])
     ).toEqual({
       sections: [
-        [0, ["text"]],
-        [1, ["fields"]],
-        [2, ["context", "text"]],
+        [0, ["text", "fields", "context", "text"]],
         [4, ["actions"]],
       ],
       footer: [5, 2],

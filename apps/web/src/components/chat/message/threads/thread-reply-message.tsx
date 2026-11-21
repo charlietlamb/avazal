@@ -21,7 +21,6 @@ export function ThreadReplyMessage({
               <Message.Author />
               <Message.Time />
               <Message.Edited />
-              <Message.ActionsLinkOut />
             </Message.Header>
           )}
           <Message.Broadcast />
