@@ -43,6 +43,7 @@ export function GroupDmHeader({
         {conversation.topic ?? conversation.purpose}
       </ConversationBar.Topic>
       <ConversationBar.Bell conversationId={conversation.id} />
+      <ConversationBar.Source />
       <GroupConversationMenu
         conversation={conversation}
         triggerClassName={CONVERSATION_BAR_BUTTON}

@@ -59,6 +59,7 @@ export function ChannelHeader({
         <MemberStack memberCount={memberCount} memberIds={memberIds} />
       )}
       <ConversationBar.Bell conversationId={conversation.id} />
+      <ConversationBar.Source />
       <ConversationMenu
         conversation={conversation}
         triggerClassName={CONVERSATION_BAR_BUTTON}
