@@ -1,3 +1,4 @@
+import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
@@ -23,19 +24,34 @@ export const conversationContent = (data: ChatData): ConversationContent => {
   };
 };
 
+const cachedRoot = (data: ChatData, threadId: string) =>
+  data.messages.data?.messages.find(({ id }) => id === threadId) ??
+  data.threads.data?.threads.find(({ root }) => root.id === threadId)?.root ??
+  null;
+
+const rootOnly = (data: ChatData, threadId: string): ThreadPage | null => {
+  const root = cachedRoot(data, threadId);
+  return root === null
+    ? null
+    : { root, replies: [], members: data.messages.data?.members ?? [] };
+};
+
 export const threadContent = (
   data: ChatData,
   conversation: Conversation,
   threadId: string,
   now: Date
-): ThreadContent => ({
-  loading: data.thread.loading,
-  importing: data.threadImporting,
-  failure: data.thread.failure ?? null,
-  page:
-    data.thread.data ??
-    placeholderThread(conversation, now, ExternalId.make(threadId)),
-});
+): ThreadContent => {
+  const page = data.thread.data ?? rootOnly(data, threadId);
+  return {
+    loading: data.thread.loading,
+    importing: data.threadImporting,
+    failure: data.thread.failure ?? null,
+    page:
+      page ?? placeholderThread(conversation, now, ExternalId.make(threadId)),
+    rootReady: page !== null,
+  };
+};
 
 export const authorsOf = (
   messages: readonly ChatMessage[]

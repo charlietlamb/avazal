@@ -16,6 +16,7 @@ import type {
   SidebarPage,
   SidebarScope,
   ThreadPage,
+  ThreadRef,
   ThreadsPage,
 } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
@@ -125,6 +126,11 @@ export interface ChatReadsShape {
     workspaceId: ChatWorkspaceId,
     scope?: SidebarScope
   ) => Effect.Effect<Option.Option<SidebarPage>>;
+  readonly threadPages: (
+    session: Session,
+    workspaceId: ChatWorkspaceId,
+    threads: readonly ThreadRef[]
+  ) => Effect.Effect<readonly ThreadPage[]>;
   readonly threads: (
     session: Session,
     workspaceId: ChatWorkspaceId,
@@ -380,24 +386,28 @@ export const ChatReadsLive = Layer.effect(
         } satisfies ThreadPage;
       });
 
-    const replies = (
+    const replyPage = (
       session: Session,
-      conversationId: ConversationId,
-      rootId: ExternalId
+      { conversationId, rootId }: ThreadRef,
+      onlyIn?: ChatWorkspaceId
     ) =>
       forViewer("replies")(
         () => viewerOf(db, session, conversationId),
         (viewer) =>
           Effect.gen(function* () {
-            const root = yield* Effect.promise(() =>
-              anchorRow(db, conversationId, rootId)
-            );
+            const workspaceId = toWorkspaceId(viewer.workspace.id);
+            const root =
+              onlyIn === undefined || onlyIn === workspaceId
+                ? yield* Effect.promise(() =>
+                    anchorRow(db, conversationId, rootId)
+                  )
+                : undefined;
             if (root === undefined) {
               return Option.none<ThreadPage>();
             }
             const page = yield* threadPage(
               viewer.accountId,
-              toWorkspaceId(viewer.workspace.id),
+              workspaceId,
               root,
               yield* Effect.promise(() =>
                 threadRows(db, conversationId, rootId)
@@ -405,6 +415,28 @@ export const ChatReadsLive = Layer.effect(
             );
             return Option.fromNullable(page);
           })
+      );
+
+    const replies = (
+      session: Session,
+      conversationId: ConversationId,
+      rootId: ExternalId
+    ) => replyPage(session, { conversationId, rootId });
+
+    const threadPages = (
+      session: Session,
+      workspaceId: ChatWorkspaceId,
+      threads: readonly ThreadRef[]
+    ) =>
+      Effect.forEach(
+        threads,
+        (thread) => replyPage(session, thread, workspaceId),
+        { concurrency: PAGES_CONCURRENCY }
+      ).pipe(
+        Effect.map((found) => found.flatMap(Option.toArray)),
+        Effect.withSpan("ChatReads.threadPages", {
+          attributes: { requested: threads.length },
+        })
       );
 
     const activity = activityRead(db, sealed);
@@ -497,6 +529,7 @@ export const ChatReadsLive = Layer.effect(
       pages,
       arrived,
       replies,
+      threadPages,
       activity,
       threads,
       emoji,

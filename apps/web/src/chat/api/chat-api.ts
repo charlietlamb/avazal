@@ -7,6 +7,8 @@ import {
   SidebarPage,
   type SidebarScope,
   ThreadPage,
+  ThreadPagesResponse,
+  type ThreadRef,
   ThreadsPage,
 } from "@avazal/schema/chat/api/read";
 import {
@@ -93,17 +95,27 @@ export const fetchPages = async (
     })
   ).pages;
 
+export const fetchThreadPages = async (
+  workspaceId: ChatWorkspaceId,
+  threads: readonly ThreadRef[],
+  signal?: AbortSignal
+) =>
+  (
+    await requestJson(
+      ThreadPagesResponse,
+      `${workspacePath(workspaceId)}/threads`,
+      { ...jsonBody("POST", { threads }), signal }
+    )
+  ).threads;
+
 export const fetchReplies = async (
   conversationId: ConversationId,
   rootId: ExternalId,
-  signal?: AbortSignal,
-  warm = false
+  signal?: AbortSignal
 ) =>
-  requestJson(
-    ThreadPage,
-    `${messagePath(conversationId, rootId)}/replies${warm ? "?warm=true" : ""}`,
-    { signal }
-  );
+  requestJson(ThreadPage, `${messagePath(conversationId, rootId)}/replies`, {
+    signal,
+  });
 
 export const fetchActivity = async (
   workspaceId: ChatWorkspaceId,

@@ -118,6 +118,22 @@ export const ThreadPage = Schema.Struct({
 });
 export type ThreadPage = typeof ThreadPage.Type;
 
+export const THREADS_BATCH = 40;
+
+export const ThreadRef = Schema.Struct({
+  conversationId: ConversationId,
+  rootId: ExternalId,
+});
+export type ThreadRef = typeof ThreadRef.Type;
+
+export const ThreadPagesRequest = Schema.Struct({
+  threads: Schema.Array(ThreadRef).pipe(Schema.maxItems(THREADS_BATCH)),
+});
+
+export const ThreadPagesResponse = Schema.Struct({
+  threads: Schema.Array(ThreadPage),
+});
+
 export const ActivityTab = Schema.Literal(
   "all",
   "mentions",
@@ -256,14 +272,20 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
       .addSuccess(PagesResponse)
   )
   .add(
+    HttpApiEndpoint.post(
+      "threadPages",
+      "/v1/chat/workspaces/:workspaceId/threads"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(ThreadPagesRequest)
+      .addSuccess(ThreadPagesResponse)
+  )
+  .add(
     HttpApiEndpoint.get(
       "replies",
       "/v1/chat/conversations/:conversationId/messages/:messageId/replies"
     )
       .setPath(MessagePath)
-      .setUrlParams(
-        Schema.Struct({ warm: Schema.optional(Schema.BooleanFromString) })
-      )
       .addSuccess(ThreadPage)
       .addError(HttpApiError.NotFound)
   )

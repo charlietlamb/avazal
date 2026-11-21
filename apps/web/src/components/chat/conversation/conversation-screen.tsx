@@ -46,6 +46,7 @@ export interface ThreadContent {
   readonly importing?: boolean;
   readonly loading: boolean;
   readonly page: ThreadPage;
+  readonly rootReady: boolean;
 }
 
 const canMarkRead = (
@@ -84,13 +85,7 @@ export function ConversationScreen({
   });
   const threadPane =
     thread === null ? null : (
-      <ThreadPane
-        conversation={conversation}
-        failure={thread.failure}
-        importing={thread.importing ?? false}
-        loading={thread.loading}
-        thread={thread.page}
-      />
+      <ThreadPane content={thread} conversation={conversation} />
     );
   /* Paper MP8: a split pane opened on a thread shows the thread alone. */
   if (inPane && threadPane !== null) {

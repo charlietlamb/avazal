@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/data/chat-keys";
 import type { SavedBackend } from "@/chat/saved/saved-backend";
+import { polled } from "@/data/policy";
 
 const SAVED_STALE_MS = 30_000;
 
@@ -17,7 +18,7 @@ export const draftsQuery = (
   queryOptions({
     queryKey: chatKeys.drafts(workspaceId),
     queryFn: workspaceId ? () => backend.fetchDrafts(workspaceId) : skipToken,
-    staleTime: SAVED_STALE_MS,
+    ...polled(SAVED_STALE_MS),
   });
 
 export const laterQuery = (
@@ -30,7 +31,7 @@ export const laterQuery = (
     queryFn: workspaceId
       ? () => backend.fetchLater(workspaceId, state)
       : skipToken,
-    staleTime: SAVED_STALE_MS,
+    ...polled(SAVED_STALE_MS),
     placeholderData: keepPreviousData,
   });
 
@@ -41,12 +42,12 @@ export const sentQuery = (
   queryOptions({
     queryKey: chatKeys.sent(workspaceId),
     queryFn: workspaceId ? () => backend.fetchSent(workspaceId) : skipToken,
-    staleTime: SAVED_STALE_MS,
+    ...polled(SAVED_STALE_MS),
   });
 
 export const preferencesQuery = (backend: SavedBackend) =>
   queryOptions({
     queryKey: chatKeys.preferences,
     queryFn: backend.fetchPreferences,
-    staleTime: 5 * SAVED_STALE_MS,
+    ...polled(5 * SAVED_STALE_MS),
   });
