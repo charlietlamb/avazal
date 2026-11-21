@@ -57,7 +57,7 @@ const SEEDS: readonly ThreadSeed[] = [
   {
     ago: 1077,
     channel: ExternalId.make("C0ENG"),
-    newReplies: 0,
+    newReplies: 1,
     replier: ExternalId.make("U0DANIEL"),
     replies: 5,
     text: "Thursday works. I'll update the release calendar.",
