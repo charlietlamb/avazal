@@ -45,10 +45,10 @@ const VARIANTS = {
     full: "h-8 border-border-subtle border-b",
   },
   contained: {
-    head: "sticky top-0 z-2 h-8.5 bg-panel bg-[linear-gradient(var(--color-soft),var(--color-soft))] shadow-[inset_0_-1px_0_var(--color-border)]",
-    headCell: "self-stretch text-ink-muted",
-    row: "h-auto min-h-8 gap-0 rounded-none px-0 shadow-[inset_0_-1px_0_var(--color-soft)] data-selected:bg-transparent data-selected:shadow-line",
-    cell: "self-stretch",
+    head: "sticky top-0 z-2 bg-panel shadow-[inset_0_-1px_0_var(--color-border)]",
+    headCell: "self-stretch text-ink-muted not-first:shadow-[inset_1px_0_0_var(--color-soft)]",
+    row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-[inset_0_-1px_0_var(--color-soft)] data-selected:bg-transparent data-selected:shadow-line",
+    cell: "self-stretch not-first:shadow-[inset_1px_0_0_var(--color-soft)]",
     full: "shadow-[inset_0_-1px_0_var(--color-soft)] data-bare:shadow-none",
   },
 } as const;
@@ -145,7 +145,7 @@ export function DataTable<Row>({
           </td>
         ))}
         {actions === undefined ? null : (
-          <td className={cn("flex shrink-0 p-0", actionsClassName)}>
+          <td className={cn("flex shrink-0 p-0", look.cell, actionsClassName)}>
             <ListActions className="w-full gap-2" reveal={actionsReveal}>
               {actions(row)}
             </ListActions>
@@ -184,7 +184,13 @@ export function DataTable<Row>({
             </th>
           ))}
           {actions === undefined ? null : (
-            <td className={cn("flex shrink-0 items-center", actionsClassName)}>
+            <td
+              className={cn(
+                "flex shrink-0 items-center",
+                look.headCell,
+                actionsClassName
+              )}
+            >
               {actionsHeader}
             </td>
           )}

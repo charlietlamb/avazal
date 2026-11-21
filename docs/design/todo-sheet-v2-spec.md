@@ -86,8 +86,10 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
 | View tab | 26px, `rounded`, 9px inline padding, 6px gap, medium label, count 12 / 16 `ink-faint`. Active: `chip` fill, `ink` |
 | Filters | Chips follow the views after a 16px rule, in the same row, with Clear |
 | Table | 1px `border`, 10px corners, content clipped. On long lists it fills the page and rows scroll inside; the header stays |
-| Header | 34px, `alpha` soft fill, 12 / 16 medium `ink-muted`, no glyphs |
-| Row | 32px, unchanged from `todo-sheet-spec.md` |
+| Header | 32px on `panel`, `border` rule below. Each field: 12px field-type glyph in `icon`, 6px gap, 12 / 16 medium `ink-muted` |
+| Row | 36px, `soft` rule below |
+| Grid | Every lane after the title, and the actions lane, has a 1px `soft` rule on its left in the header and every row, so columns read as a table rather than a list |
+| Group | 32px band, `soft` fill, caret, lead (priority bars), 13px medium label, count `ink-faint` |
 | Title lane | Flexible, 14px left inset, 14px check, 10px gap. Comment count on the right. Pencil takes the same slot on hover, so text is reserved room and never overlapped |
 | Lanes | Assignee 150, Due date 104, Priority 96, Message 150, Context 172, Actions 40. Cells `px-3` |
 | New item | Last row inside the table |
@@ -97,7 +99,7 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
 ## Editing (21–33)
 
 - Text stays exactly where it sat. The cell takes a `selected` fill and a caret: no box, ring, shadow or hint.
-- Long titles grow the row and push rows down, then return to 32px.
+- Long titles grow the row and push rows down, then return to 36px.
 - Enter or blur saves. Esc cancels. Tab saves and moves on. This changes today's blur-cancels behaviour.
 - A title cleared and saved shows "Untitled". Check what Slack accepts.
 - Assignee, Due date and Priority keep the value in the cell with the fill and open the shared picker anchored under the cell.

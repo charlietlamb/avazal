@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
+import { FieldIcon } from "@/components/tasks/cells/field-icon";
 import {
   PaneDownGlyph,
   SectionCaretGlyph,
@@ -43,7 +44,7 @@ export function ColumnMenu({
   return (
     <span
       className={cn(
-        "group/head relative flex h-full w-full min-w-0 items-center gap-1 has-[[data-head-trigger]:hover]:bg-alpha-4 has-[[data-head-trigger][data-popup-open]]:bg-alpha-4",
+        "group/head relative flex h-full w-full min-w-0 items-center gap-1.5 has-[[data-head-trigger]:hover]:bg-alpha-4 has-[[data-head-trigger][data-popup-open]]:bg-alpha-4",
         className
       )}
       data-design={design}
@@ -109,6 +110,9 @@ export function ColumnMenu({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <span className="pointer-events-none flex text-icon [&_svg]:size-3">
+        <FieldIcon field={field} />
+      </span>
       <span
         className={cn(
           "pointer-events-none min-w-0 truncate group-has-[[data-head-trigger]:hover]/head:text-ink",
