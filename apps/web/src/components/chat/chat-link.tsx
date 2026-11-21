@@ -4,6 +4,7 @@ import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import type { ChatView } from "@/chat/view/chat-view";
 import { isPlainClick } from "@/lib/input/plain-click";
 import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
+import { animateLayout } from "@/panes/pane-motion";
 import { opensThread, useOpenThread } from "@/panes/use-open-thread";
 
 export function ChatLink({
@@ -11,7 +12,7 @@ export function ChatLink({
   to,
   ...props
 }: { readonly to: ChatView } & Omit<ComponentProps<"a">, "href">) {
-  const openThread = useOpenThread();
+  const openThread = useOpenThread(animateLayout);
   /* Threads open in a pane on the click, so they skip press-to-navigate. */
   const thread = opensThread(to);
   return (

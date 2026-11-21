@@ -29,7 +29,7 @@ export function ComposerAgentSubmit({
     return null;
   }
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
+    <span className="layout-end flex min-w-0 items-center gap-1.5">
       <ComposerProjectChip agent={agent} />
       {children}
       <span

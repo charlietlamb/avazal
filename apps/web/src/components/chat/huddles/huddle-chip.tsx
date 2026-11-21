@@ -10,7 +10,7 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 const MAX_FACES = 3;
 
 const CHIP =
-  "flex @max-sm/conversation-bar:hidden h-6 shrink-0 items-center gap-1.5 rounded-item bg-chip pr-1 pl-2 outline-none";
+  "layout-end flex @max-sm/conversation-bar:hidden h-6 shrink-0 items-center gap-1.5 rounded-item bg-chip pr-1 pl-2 outline-none";
 
 export function HuddleChip({
   conversation,

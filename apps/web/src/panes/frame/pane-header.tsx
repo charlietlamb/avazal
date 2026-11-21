@@ -6,7 +6,7 @@ import { BackGlyph, ForwardGlyph } from "@/components/tabs/tab-icons";
 import { useTabView } from "@/components/tabs/tab-view";
 import { PaneMenu } from "@/panes/frame/pane-menu";
 import { PaneSwitcher } from "@/panes/frame/pane-switcher";
-import { animatePanes } from "@/panes/pane-motion";
+import { animateLayout } from "@/panes/pane-motion";
 import { closePane, usePaneTabs } from "@/panes/pane-store";
 import { useSoloPane } from "@/panes/use-solo-pane";
 
@@ -55,13 +55,13 @@ export function PaneControls({ id }: { readonly id: string }) {
   const href = useRouterState({ select: (state) => state.location.href });
   const solo = useSoloPane();
   return (
-    <span className="flex shrink-0 items-center">
+    <span className="layout-end flex shrink-0 items-center">
       {solo?.shown === id ? <PaneSwitcher solo={solo} /> : null}
       <PaneMenu href={href} id={id} />
       <IconButton
         aria-label="Close pane"
         look="header"
-        onClick={() => animatePanes(() => closePane(id))}
+        onClick={() => animateLayout(() => closePane(id))}
       >
         <CloseIcon />
       </IconButton>

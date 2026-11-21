@@ -3,7 +3,7 @@ import { BUTTON_VARIANTS } from "@avazal/ui/lib/styles/buttons/button-variants";
 const ICON_SM = "size-7 [&_svg:not([class*='size-'])]:size-3.5";
 const ICON_XS = "size-6 [&_svg:not([class*='size-'])]:size-3.5";
 const MAIL_ICON =
-  "size-7 rounded-sm text-icon hover:bg-selected hover:text-ink-secondary active:scale-97 [&_svg:not([class*='size-'])]:size-3.75";
+  "size-7 rounded-sm text-icon hover:bg-selected hover:text-ink-secondary [&_svg:not([class*='size-'])]:size-3.75";
 const HEADER =
   "size-7 rounded-control text-icon hover:text-ink-secondary [&_svg]:size-3.75";
 const ROW = "size-5 rounded-xs text-ink-subtle";

@@ -48,7 +48,7 @@ export function ConversationBarRoot({
       <PaneNav />
       {children}
       <span
-        className="flex shrink-0 items-center gap-1 empty:hidden [&_[data-status-label]]:sr-only"
+        className="layout-end flex shrink-0 items-center gap-1 empty:hidden [&_[data-status-label]]:sr-only"
         ref={tabs?.actions}
       />
       <PaneControls id={pane} />

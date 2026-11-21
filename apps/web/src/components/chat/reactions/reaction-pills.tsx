@@ -20,6 +20,7 @@ import {
 import { EmojiTooltipContent } from "@/components/chat/emoji/emoji-tooltip-content";
 import { addReaction } from "@/components/chat/message/hover-bar/add-reaction";
 import { MessageContext } from "@/components/chat/message/message-context";
+import { ReactionCount } from "@/components/chat/reactions/reaction-count";
 import { reactionPill } from "@/components/chat/reactions/reaction-pill";
 import { Reactors } from "@/components/chat/reactions/reactors";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -61,7 +62,7 @@ export function ReactionPills({
             render={<button type="button" />}
           >
             <EmojiGlyph name={reaction.emoji} url={reaction.url} />
-            <span className="tabular-nums">{reaction.count}</span>
+            <ReactionCount count={reaction.count} />
           </TooltipTrigger>
           <EmojiTooltipContent name={reaction.emoji} url={reaction.url}>
             <span className="text-ink-muted">
