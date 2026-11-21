@@ -112,7 +112,7 @@ export function MessageCell({
   }
   const pill = (
     <button
-      className="group/pill flex min-w-0 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+      className="flex min-w-0 rounded-tile outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
       data-cell={cell}
       onClick={(event) => jump(task, first, event.metaKey || event.ctrlKey)}
       type="button"

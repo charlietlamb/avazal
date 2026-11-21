@@ -43,6 +43,7 @@ A design is not done until every state and detail is decided. For each screen or
 - **Interaction:** keyboard paths and shortcuts, focus rings, hit areas, cursor, what happens on press and release.
 - **Motion:** what moves, why, how fast and with which easing; nothing animates without a reason.
 - **Copy:** short, specific labels and microcopy that match the rest of the app.
+- **No meta text:** no explanatory captions, annotations, hint lines or shortcut reminders added to screens or boards. Show only what the real product would show; keep every screen as simple and minimal as possible.
 - **Reuse:** existing shared components from `DESIGN.md` before new markup.
 
 Before you hand off, review the design against this list and the screens around it, and fix anything that looks even slightly off.

@@ -3,9 +3,9 @@ import { FileChip } from "@avazal/ui/components/file-chip/file-chip";
 import { ChatCircleIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { ChannelGlyph } from "@/components/chat/rich/inline/channel-glyph";
 import { useRefName } from "@/components/tasks/messages/message-refs";
 import { documentsQuery } from "@/documents/api/documents-queries";
-import { refLabel } from "@/tasks/links/ref-label";
 import type { ItemDraft } from "@/tasks/new-item/item-draft";
 
 function LinkChip({
@@ -26,11 +26,21 @@ function LinkChip({
 }
 
 function MessageName({ refValue }: { readonly refValue: TaskRef }) {
-  const name = useRefName(refValue);
+  const { conversation, glyph, name } = useRefName(refValue);
   return (
     <>
-      <FileChip.Icon render={<ChatCircleIcon className="text-icon" />} />
-      <FileChip.Name>{refLabel(name)}</FileChip.Name>
+      <FileChip.Icon
+        render={
+          glyph === "none" ? (
+            <ChatCircleIcon className="text-icon" />
+          ) : (
+            <span className="flex items-center justify-center text-icon *:size-full">
+              <ChannelGlyph conversation={conversation} />
+            </span>
+          )
+        }
+      />
+      <FileChip.Name>{name}</FileChip.Name>
     </>
   );
 }

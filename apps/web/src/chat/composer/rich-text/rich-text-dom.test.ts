@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { Window } from "happy-dom";
 import {
   relabelTokens,
@@ -88,7 +89,7 @@ describe("readRichText", () => {
     expect(
       readRichText(
         editor(
-          'Hi <span data-token="MemberMention" data-value="U1" contenteditable="false" class="rounded-tile px-0.75 bg-mention-surface text-mention">@Maya Chen</span> see <a href="https://a.co">the doc</a> in <span data-token="ConversationMention" data-value="C1">#design</span> <span data-token="Broadcast" data-value="here">@here</span><span data-token="Emoji" data-value="eyes" data-skin="3">👀</span>'
+          'Hi <span data-token="MemberMention" data-value="U1" contenteditable="false">@Maya Chen</span> see <a href="https://a.co">the doc</a> in <span data-token="ConversationMention" data-value="C1">#design</span> <span data-token="Broadcast" data-value="here">@here</span><span data-token="Emoji" data-value="eyes" data-skin="3">👀</span>'
         )
       )
     ).toEqual({
@@ -178,7 +179,7 @@ describe("writeRichText", () => {
 
   test("renders lines, chips and blocks the editor can show", () => {
     expect(roundTrip(content).html).toBe(
-      '<div>Ship it <span data-token="MemberMention" data-value="U1" contenteditable="false" class="rounded-tile px-0.75 bg-mention-surface text-mention">@Maya Chen</span><b> today</b></div><div><i><a href="https://a.co">https://a.co</a></i> <span data-token="Emoji" data-value="partyparrot" contenteditable="false"><img src="https://emoji.example/parrot.gif" alt=":partyparrot:" width="16" height="16"></span></div><ol data-indent="1"><li>a</li><li>b</li></ol><blockquote>q1<br>q2</blockquote><pre data-language="go">x()</pre>'
+      `<div>Ship it <span data-token="MemberMention" data-value="U1" contenteditable="false" class="${inlineRefClass("mention")}">@Maya Chen</span><b> today</b></div><div><i><a href="https://a.co">https://a.co</a></i> <span data-token="Emoji" data-value="partyparrot" contenteditable="false"><img src="https://emoji.example/parrot.gif" alt=":partyparrot:" width="16" height="16"></span></div><ol data-indent="1"><li>a</li><li>b</li></ol><blockquote>q1<br>q2</blockquote><pre data-language="go">x()</pre>`
     );
   });
 
@@ -195,7 +196,7 @@ describe("writeRichText", () => {
       ],
     };
     expect(roundTrip(mentions).html).toBe(
-      '<div><span data-token="Broadcast" data-value="here" contenteditable="false" class="rounded-tile px-0.75 bg-attention-surface text-attention">@here</span><span data-token="GroupMention" data-value="S1" contenteditable="false" class="rounded-tile px-0.75 bg-mention-surface text-mention">@design-team</span></div>'
+      `<div><span data-token="Broadcast" data-value="here" contenteditable="false" class="${inlineRefClass("attention")}">@here</span><span data-token="GroupMention" data-value="S1" contenteditable="false" class="${inlineRefClass("mention")}">@design-team</span></div>`
     );
   });
 
@@ -218,7 +219,7 @@ describe("writeRichText", () => {
     );
     relabelTokens(root as never, { ...LABELS, mine: () => true });
     expect(root.innerHTML).toBe(
-      '<div><span data-token="GroupMention" data-value="S1" contenteditable="false" class="rounded-tile px-0.75 bg-attention-surface text-attention">@design-team</span></div>'
+      `<div><span data-token="GroupMention" data-value="S1" contenteditable="false" class="${inlineRefClass("attention")}">@design-team</span></div>`
     );
   });
 
