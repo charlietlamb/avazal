@@ -19,7 +19,11 @@ Brief: keep the content minimal (search and recent places only); try different a
 | N3 · Cards | Visual memory of where you were. | 720px column: search field, then "Jump back in" as a 3×2 grid of 132px cards (96px preview, 36px footer). |
 | N4 · Palette | The command menu is the page. | The ⌘K palette drawn open in place, 640px: 52px input band, "Recent" as the default rows, keys footer. |
 
-## Recommendation
+## Decision
+
+N3 · Cards, built. The header is the shared `HomeHeader` with its bottom rule, like every other screen; the content stays in the centred 720px column.
+
+## Recommendation (before review)
 
 N1, with N2's greeting as a preference later if wanted. A new tab exists to get somewhere, which the search and one list do best; cards (N3) cost twice the height for previews most places can't fill. N4 is the most distinctive, but it makes the page look like a modal with nothing behind it.
 
