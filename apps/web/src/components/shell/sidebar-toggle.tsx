@@ -10,7 +10,7 @@ export function SidebarToggle() {
       aria-label="Toggle sidebar"
       aria-pressed={open}
       look="titlebar"
-      onClick={() => animateLayout(toggleSidebar)}
+      onClick={() => animateLayout(toggleSidebar, { leaving: open })}
     >
       <SidebarGlyph className="size-3.75" />
     </IconButton>

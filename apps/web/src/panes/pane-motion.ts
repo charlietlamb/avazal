@@ -16,7 +16,10 @@ export const interruptLayoutMotion = () => {
   return current !== null;
 };
 
-export const animateLayout = (update: () => void) => {
+export const animateLayout = (
+  update: () => void,
+  { leaving = false }: { leaving?: boolean } = {}
+) => {
   if (still()) {
     update();
     return;
@@ -24,6 +27,7 @@ export const animateLayout = (update: () => void) => {
   takePlaced();
   const root = document.documentElement;
   root.dataset.layoutMotion = "old";
+  root.toggleAttribute("data-layout-leaving", leaving);
   const dropped = document.querySelector(DROP_ZONE) !== null;
   let placed: HTMLElement | null = null;
   const transition = document.startViewTransition(() => {
@@ -46,6 +50,7 @@ export const animateLayout = (update: () => void) => {
     if (current === transition) {
       current = null;
       delete root.dataset.layoutMotion;
+      delete root.dataset.layoutLeaving;
     }
   });
 };
