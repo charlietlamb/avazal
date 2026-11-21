@@ -227,7 +227,7 @@ export const uploadedFiles = (
 
 export const canSend = (state: ComposerState, attachments: Attachments) =>
   attachments.every((attachment) => attachment.state._tag === "Uploaded") &&
-  (!state.empty || attachments.length > 0);
+  (!state.empty || attachments.length > 0 || state.mode.kind === "note");
 
 const countOf = (attachments: Attachments, tag: UploadState["_tag"]) =>
   attachments.filter((attachment) => attachment.state._tag === tag).length;
