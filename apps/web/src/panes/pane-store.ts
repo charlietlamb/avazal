@@ -148,11 +148,16 @@ const placementOf = (layout: PaneLayout, at: PaneDrop | Element | null) =>
     ? { drop: openDrop(layout, cardAt(at)), pinned: false }
     : { drop: at, pinned: true };
 
+interface PaneFocus {
+  readonly focus?: boolean;
+}
+
 /* A drag or split drops a pane exactly there and pins it; anything else opens
    right of the card it came from. Splitting a column needs no extra width. */
 export const openPane = (
   href: string,
-  at: PaneDrop | Element | null = null
+  at: PaneDrop | Element | null = null,
+  { focus = true }: PaneFocus = {}
 ): string | null => {
   const layout = layoutStore.get();
   const room = paneRoomOf(layout);
@@ -165,7 +170,9 @@ export const openPane = (
   place(pane.id);
   layoutStore.set(insertPane(layout, pane, drop));
   zoomedStore.set(null);
-  focusPane(pane.id, true);
+  if (focus) {
+    focusPane(pane.id, true);
+  }
   return pane.id;
 };
 
@@ -355,7 +362,8 @@ export const hasPaneGrid = () =>
 const openPaneOfKind = (
   href: string,
   origin: Element | null,
-  kind: (url: URL) => boolean
+  kind: (url: URL) => boolean,
+  { focus = true }: PaneFocus = {}
 ) => {
   if (!hasPaneGrid()) {
     return null;
@@ -366,7 +374,7 @@ const openPaneOfKind = (
   const target =
     same ?? (paneRoomOf(layout) === "open" ? undefined : panes.at(-1));
   if (target === undefined) {
-    return openPane(href, origin);
+    return openPane(href, origin, { focus });
   }
   const moved = moveBeside(layout, target.id, cardAt(origin));
   if (moved !== layout) {
@@ -379,12 +387,17 @@ const openPaneOfKind = (
       .catch(() => undefined);
   }
   zoomedStore.set(null);
-  focusPane(target.id, true);
+  if (focus) {
+    focusPane(target.id, true);
+  }
   return target.id;
 };
 
-export const openThreadPane = (href: string, origin: Element | null) =>
-  openPaneOfKind(href, origin, isThread);
+export const openThreadPane = (
+  href: string,
+  origin: Element | null,
+  options?: PaneFocus
+) => openPaneOfKind(href, origin, isThread, options);
 
 export const openRunPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isAgentRun);
