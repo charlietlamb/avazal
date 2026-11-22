@@ -2,9 +2,9 @@ import type {
   FieldKind,
   SortDirection,
   TaskField,
-  TaskFilter,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
+import { toggle } from "@avazal/ui/lib/state/toggle";
 
 export type ViewEdit = (view: TaskView) => TaskView;
 
@@ -16,9 +16,6 @@ const GROUPABLE: ReadonlySet<FieldKind> = new Set([
 ]);
 
 export const isGroupable = (field: TaskField) => GROUPABLE.has(field.type._tag);
-
-export const toggle = (list: readonly string[], id: string) =>
-  list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
 
 export const sortBy =
   (fieldId: string, direction: SortDirection): ViewEdit =>
@@ -37,34 +34,6 @@ export const groupBy =
 export const toggleCollapsed =
   (key: string | null): ViewEdit =>
   (view) => ({ ...view, collapsed: toggle(view.collapsed, key ?? "") });
-
-export const addFilter =
-  (filter: TaskFilter): ViewEdit =>
-  (view) => ({
-    ...view,
-    filters: [
-      ...view.filters.filter((entry) => entry.fieldId !== filter.fieldId),
-      filter,
-    ],
-  });
-
-export const replaceFilter =
-  (fieldId: string, filter: TaskFilter): ViewEdit =>
-  (view) => ({
-    ...view,
-    filters: view.filters
-      .filter(
-        (entry) => entry.fieldId === fieldId || entry.fieldId !== filter.fieldId
-      )
-      .map((entry) => (entry.fieldId === fieldId ? filter : entry)),
-  });
-
-export const removeFilter =
-  (fieldId: string): ViewEdit =>
-  (view) => ({
-    ...view,
-    filters: view.filters.filter((entry) => entry.fieldId !== fieldId),
-  });
 
 export const clearFilters: ViewEdit = (view) => ({ ...view, filters: [] });
 

@@ -3,6 +3,7 @@ import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { MENU_HINT, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
@@ -19,7 +20,6 @@ import {
 } from "@/chat/status/status-presets";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
-import { FilterMenu } from "@/components/chat/home/filter-menu";
 import {
   useChatDirectory,
   useServiceLabel,
@@ -153,24 +153,24 @@ export function StatusForm({
           {(field) => (
             <div className="flex flex-col gap-1.5">
               <span className={FIELD_LABEL}>Clear after</span>
-              <FilterMenu<ClearAfter | null>
+              <TableToolbar.Choice<ClearAfter | null>
+                className={cn(
+                  FIELD,
+                  "flex h-8 w-full items-center justify-between px-2.5 text-ink text-label"
+                )}
                 label="Clear after"
                 onChange={field.handleChange}
                 options={CLEAR_AFTER.map((value) => ({
                   value,
                   label: CLEAR_AFTER_LABEL[value],
                 }))}
-                trigger={cn(
-                  FIELD,
-                  "flex h-8 w-full items-center justify-between px-2.5 text-ink text-label"
-                )}
                 value={field.state.value}
               >
                 <ClearAfterLabel
                   clearAfter={field.state.value}
                   current={status?.expiresAt ?? null}
                 />
-              </FilterMenu>
+              </TableToolbar.Choice>
             </div>
           )}
         </form.Field>

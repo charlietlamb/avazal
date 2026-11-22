@@ -55,6 +55,7 @@ export type NewRun = Omit<
   | "createdAt"
   | "updatedAt"
   | "reply"
+  | "triggerId"
 >;
 
 export interface RunStoreShape {
@@ -160,6 +161,7 @@ export const RunStoreLive = Layer.effect(
         leaseOwner: "starting",
         leaseUntil: yield* later(START_GRACE),
         reply: null,
+        triggerId: null,
         createdAt: at,
         updatedAt: at,
       };

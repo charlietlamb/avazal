@@ -1,6 +1,6 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { PlusGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
-import { PlusGlyph } from "@/components/tasks/table/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 
 export function NewTaskRow({

@@ -92,6 +92,7 @@ load_env() {
   DB_URL="${ADMIN_URL%/*}/$DATABASE"
   stack_env
   stack_slack_env
+  export ANTHROPIC_API_URL="$E2E_GMAIL_CONTROL_URL/anthropic"
 }
 
 drop_databases() {
@@ -114,9 +115,28 @@ restore_snapshot() {
   psql "$ADMIN_URL" -qc "CREATE DATABASE $DATABASE TEMPLATE $SNAPSHOT"
 }
 
-recreate_queues() {
-  bun "$ROOT/packages/testing/scripts/aws-resources.ts" delete "$QUEUE_PREFIX" >/dev/null
+sqs() {
+  curl -sf -m 10 "$LOCALSTACK_URL/" -H "X-Amz-Target: AmazonSQS.$1" \
+    -H "Content-Type: application/x-amz-json-1.0" \
+    -H "Authorization: AWS4-HMAC-SHA256 Credential=test/20260101/$AWS_REGION/sqs/aws4_request, SignedHeaders=host, Signature=0" \
+    -d "$2"
+}
+
+create_resources() {
   bun "$ROOT/packages/testing/scripts/aws-resources.ts" create "$QUEUE_PREFIX" >"$STATE/aws.env"
+}
+
+recreate_resources() {
+  bun "$ROOT/packages/testing/scripts/aws-resources.ts" delete "$QUEUE_PREFIX" >/dev/null
+  create_resources
+}
+
+recreate_queues() {
+  local url
+  for url in $(sqs ListQueues "{\"QueueNamePrefix\":\"$QUEUE_PREFIX-\"}" | grep -o 'http[^"]*'); do
+    sqs DeleteQueue "{\"QueueUrl\":\"$url\"}" >/dev/null
+  done
+  create_resources
 }
 
 banner() {
@@ -138,7 +158,7 @@ cmd_up() {
   cd "$ROOT"
   services_up
   save_services
-  recreate_queues
+  recreate_resources
   load_env
   seed_snapshot
   start_backend
@@ -152,6 +172,8 @@ cmd_reset() {
   cd "$ROOT"
   stop_processes "${BACKEND[@]}"
   if [ "${1:-}" = "--reseed" ]; then
+    recreate_resources
+    load_env
     seed_snapshot
   fi
   recreate_queues

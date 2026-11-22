@@ -1,15 +1,15 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import {
+  CloseGlyph,
+  PaneDownGlyph,
+  PaneUpGlyph,
+} from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
 import { InConversation } from "@/components/chat/conversation/in-conversation";
 import { TaskMenu } from "@/components/tasks/menus/task-menu";
 import type { TaskPanePosition } from "@/components/tasks/pane/task-pane";
 import { PANE_TITLE } from "@/components/tasks/pane/task-pane-title";
-import {
-  CloseGlyph,
-  PaneDownGlyph,
-  PaneUpGlyph,
-} from "@/components/tasks/table/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { usePaneBar } from "@/panes/frame/pane-header";
 

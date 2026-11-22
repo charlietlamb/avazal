@@ -4,16 +4,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
+import { DisplayGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
 import { MENU_SEPARATOR } from "@avazal/ui/lib/popup";
+import { toolPill } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import { useRef } from "react";
 import { DisplayGrouping } from "@/components/tasks/menus/display/display-grouping";
 import { DisplayLayout } from "@/components/tasks/menus/display/display-layout";
 import { DisplayOrdering } from "@/components/tasks/menus/display/display-ordering";
 import { DisplayProperties } from "@/components/tasks/menus/display/display-properties";
-import { DisplayGlyph } from "@/components/tasks/table/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { toolPill } from "@/components/tasks/tool-class";
 
 export function DisplayMenu({
   dropped,

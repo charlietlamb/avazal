@@ -1,0 +1,23 @@
+import type { TableToolbarContextValue } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
+import type { TasksContextValue } from "@/components/tasks/tasks-context";
+import {
+  taskDates,
+  taskFilterFields,
+} from "@/tasks/filters/task-filter-fields";
+
+export const taskToolbar = (
+  { edit, nameOf, source, today, view }: TasksContextValue,
+  search: string,
+  setSearch: (search: string) => void
+): TableToolbarContextValue => ({
+  actions: {
+    setFilters: (filters) => edit((current) => ({ ...current, filters })),
+    setSearch,
+  },
+  meta: {
+    dates: taskDates(today),
+    design: "todo",
+    fields: taskFilterFields(source, nameOf),
+  },
+  state: { filters: view.filters, search },
+});

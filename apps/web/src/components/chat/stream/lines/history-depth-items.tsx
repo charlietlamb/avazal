@@ -1,10 +1,10 @@
 import type { HistoryDays } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { CheckIcon } from "@avazal/ui/components/icons/menu-icons";
 import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { HISTORY_OPTIONS } from "@/chat/messages/history/history-depth";
 import { useWorkspaceActions } from "@/chat/workspace/use-workspace-actions";
-import { CheckIcon } from "@/components/icons/app-icons";
 
 export function HistoryDepthItems({
   historyDays,

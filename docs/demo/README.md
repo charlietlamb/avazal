@@ -7,8 +7,8 @@ A persistent, offline Avazal stack for client demos and recordings. One command 
 | Command | What it does | Typical time |
 | - | - | - |
 | `bun run demo:up` | Starts Postgres and AWS (shared or private), migrates and seeds `avazal_demo`, snapshots it, starts the Gmail and Slack fakes, server and web. Running it again while up just prints the URLs. | ~12–15 s |
-| `bun run demo:reset` | Restores the post-seed snapshot, recreates the queues and restarts the fakes and server. Web keeps running. | ~4–5 s |
-| `bun run demo:reset --reseed` | Same, but runs the seed again first and retakes the snapshot. Use it after changing seed data or when relative dates have drifted. | ~15 s |
+| `bun run demo:reset` | Restores the post-seed snapshot, purges and recreates the queues (the attachments bucket is kept, so file bodies in the snapshot still open) and restarts the fakes and server. Web keeps running. | ~4–5 s |
+| `bun run demo:reset --reseed` | Same, but first recreates the queues and bucket, runs the seed again and retakes the snapshot. Use it after changing seed data or when relative dates have drifted. | ~15 s |
 | `bun run demo:down` | Stops every process, deletes the queues and bucket, drops both databases and private services, removes `.e2e/demo`. | ~3 s |
 | `bun run demo:status` | Lists processes, databases and the web URL. | |
 | `bun run demo:checksum` | Prints row count and content hash per table (excluding `session` and `verification`). Two checksums taken after resets are identical. | |
@@ -31,7 +31,29 @@ After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CR
 
 ## Seed data
 
-`scripts/demo/seed.sh` is the single seed entry point: today the canonical mail seed plus `seed-chat canonical`. `DEMO_SCENARIO=<name>` passes a scenario to the mail seed (`bun run demo:up` or `demo:reset --reseed`). A richer demo dataset replaces the body of `seed.sh`; nothing else changes.
+`scripts/demo/seed.sh` is the single seed entry point. It runs the `demo` mail scenario, `seed-chat canonical`, then `bun run db:seed:demo` for every other surface. `DEMO_SCENARIO=<name>` swaps the mail scenario (`canonical`, `edge`, `mixed`, …) and skips the demo surfaces; QA and e2e seeds are unchanged.
+
+## Demo story
+
+You are Charlie, CEO of **Autumn**, a five-person startup selling billing infrastructure to AI companies. The week revolves around one launch: credit-based billing. Northwind (Ana Ruiz, Olive Grant) is piloting it and wants a dashboard review on Thursday, Harbor (Nina Alvarez) is renewing, Acme (Ben Carter) is pushing for custom overage pricing, Stripe (Lena Fischer) is the payments partner, and the board meeting with James Wu at Cedar Ventures is next week. Rosa Lindqvist is interviewing for staff engineer. The team is Maya Chen (design), Daniel Ortiz (engineering), Priya Raman (product design), Sarah Kim (customer success) and Tom Becker (engineering manager). The code lives in `autumn/billing-api`: #482 proration fix, #491 invoice layout v3, #494 credit balance on the pilot dashboard.
+
+The same people, customers and PRs run through every surface:
+
+| Surface | What it shows |
+| - | - |
+| Inbox | Nineteen threads across Needs reply, Updates and Other: the story's people plus the GitHub, Stripe, Vercel, Linear and Ramp mail around them, and no QA fixtures. Six carry a ready AI draft (Northwind review, rate card questions, board meeting, Acme overage, Harbor order form, Rosa's interview), so drafting shows with no AI key. |
+| Calendar | Two calendars and three weeks around today: standups, lunch, 1:1s, focus blocks, the Northwind review, Harbor and Acme calls, the Stripe sync, Rosa's interview and debrief, board prep and the board meeting. Today is always a working day, even when the demo runs at a weekend. |
+| Contacts | Everyone above with their company and mail and meeting history; Ana, James and Ben are pinned. |
+| Agents | Six runs with full transcripts: credit balance (running), Harbor CSV export (needs you), proration fix and invoice v3 (idle, with PRs), stripe-node upgrade (failed on type errors) and the ledger test fix (done; the sidebar lists only open and failed runs, so it shows by link). A scripted agent connection (`fake_e2e_key_1234`), Scout and Ledger identities, a Zapier and a CLI key. |
+| Work items | GitHub installation for `autumn/billing-api` with #482, #491, #494 and linked issues, attached to the agent runs. |
+| Files | Folders for the Northwind pilot, Board, Product and Hiring, each with real documents (success criteria, rate card, board memo, pricing FAQ, invoice spec, scorecard). |
+| Chat | The canonical Slack board, every channel marked imported, two messages saved for later (one with a reminder), and launch-tracker rows linked to story messages in #design with due dates around today. |
+
+The trigger presets in `apps/server/src/dev/demo-presets.ts` send as the same people, from the same addresses, into the same channels, so a live email from Ben or Nina lands on their existing contact and thread history.
+
+Every timestamp is relative to the moment the seed ran. `demo:up` seeds once and snapshots; `demo:reset` restores that snapshot byte for byte (checksums are identical), so the data ages in real time: "2 hours ago" becomes "yesterday" the next day and today's calendar slides into the past. It stays convincing for the rest of the day it was seeded. On a later day run `bun run demo:reset --reseed` once, which reseeds against the new "now" and retakes the snapshot; plain `demo:reset` is fine between takes after that.
+
+File bodies live in the LocalStack attachments bucket, not the database. They are written once at seed time, `demo:reset` keeps the bucket, and `--reseed` recreates it before seeding, so files open after either kind of reset.
 
 ## Ports and overrides
 
@@ -44,7 +66,19 @@ After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CR
 | `DEMO_DATABASE` | `avazal_demo` |
 | `DEMO_STATE_DIR` | `.e2e/demo` |
 
-The fakes' control servers (3043, 3045) are where live triggers such as a new email or Slack message are injected.
+## Triggers
+
+Fire live events into the open app during a demo: a new email that is classified and drafted, a Slack message, thread reply, DM, reaction, typing indicator or edit. Each goes through the real sync or ingest path, so it appears with no reload. Design and limits: [triggers-design.md](triggers-design.md).
+
+| Command | What it does |
+| - | - |
+| `bun run demo:trigger --list` | Lists presets and scenarios. |
+| `bun run demo:trigger <preset>` | Fires one preset, e.g. `email-investor`, `slack-customers`, `slack-react-eyes`. |
+| `bun run demo:trigger next` | Fires the next step of the active scenario, or the next default email. |
+| `bun run demo:trigger story <name>` | Picks a scenario and plays it, e.g. `investor-follow-up`. |
+| `bun run demo:trigger scenario <name>` / `play` / `stop` / `state` | Steps a scenario by hand. |
+
+Presets and scenarios live in one file, `apps/server/src/dev/demo-presets.ts`. The API is `/api/dev/demo/*` on the demo server, only with `DEV_SANDBOX` on and only from this machine.
 
 ## Demo app
 

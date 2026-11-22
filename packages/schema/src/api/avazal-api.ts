@@ -4,6 +4,7 @@ import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
 import { AgentCredentialsApi } from "../agents/runs/credentials-api";
 import { AgentDecisionsApi } from "../agents/runs/decisions-api";
 import { AgentRunsApi } from "../agents/runs/runs-api";
+import { TriggersApi } from "../ambient/triggers/api";
 import { BillingApi } from "../billing";
 import { CalendarApi } from "../calendar/api";
 import { SchedulingApi } from "../calendar/scheduling";
@@ -62,6 +63,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentCredentialsApi)
   .add(AgentRunsApi)
   .add(AgentDecisionsApi)
+  .add(TriggersApi)
   .add(BillingApi)
   .add(ChangeRequestsApi)
   .add(WorkspaceFeaturesApi)
