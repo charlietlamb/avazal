@@ -74,6 +74,7 @@ export const LinearTeam = Schema.Struct({
   ...TeamFields,
   states: Schema.Array(LinearState),
   labels: Schema.Array(LinearLabel),
+  members: Schema.Array(LinearUser),
 });
 export type LinearTeam = typeof LinearTeam.Type;
 
@@ -97,10 +98,9 @@ export const LinearWorkspace = Schema.Struct({
 });
 export type LinearWorkspace = typeof LinearWorkspace.Type;
 
-export const LinearIssueUpdate = Schema.Struct({
-  title: Schema.optional(
-    Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(255))
-  ),
+const IssueTitle = Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(255));
+
+const IssueEdits = {
   description: Schema.optional(
     Schema.NullOr(Schema.String.pipe(Schema.maxLength(100_000)))
   ),
@@ -109,6 +109,11 @@ export const LinearIssueUpdate = Schema.Struct({
   priority: Schema.optional(LinearPriority),
   dueDate: Schema.optional(Schema.NullOr(IsoDay)),
   labelIds: Schema.optional(Schema.Array(Schema.String)),
+};
+
+export const LinearIssueUpdate = Schema.Struct({
+  title: Schema.optional(IssueTitle),
+  ...IssueEdits,
 }).pipe(
   Schema.filter((update) => Object.keys(update).length > 0, {
     message: () => "Change at least one field",
@@ -116,7 +121,15 @@ export const LinearIssueUpdate = Schema.Struct({
 );
 export type LinearIssueUpdate = typeof LinearIssueUpdate.Type;
 
+export const LinearIssueCreate = Schema.Struct({
+  teamId: Schema.String,
+  title: IssueTitle,
+  ...IssueEdits,
+});
+export type LinearIssueCreate = typeof LinearIssueCreate.Type;
+
 export const LinearAuthor = Schema.Struct({
+  userId: Schema.NullOr(Schema.String),
   name: Schema.String,
   avatarUrl: Schema.NullOr(Schema.String),
   via: Schema.NullOr(Schema.String),

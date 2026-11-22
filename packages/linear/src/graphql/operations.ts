@@ -6,6 +6,7 @@ import {
   LinearLabel,
   LinearState,
   LinearTeam,
+  LinearUser,
   LinearView,
   LinearWorkspace,
 } from "@avazal/schema/linear/linear";
@@ -41,18 +42,21 @@ const WireTeam = Schema.transform(
     ...LinearTeam.fields,
     states: Nodes(LinearState),
     labels: Nodes(LinearLabel),
+    members: Nodes(LinearUser),
   }),
   Schema.typeSchema(LinearTeam),
   {
-    decode: ({ states, labels, ...team }) => ({
+    decode: ({ states, labels, members, ...team }) => ({
       ...team,
       states: states.nodes,
       labels: labels.nodes,
+      members: members.nodes,
     }),
-    encode: ({ states, labels, ...team }) => ({
+    encode: ({ states, labels, members, ...team }) => ({
       ...team,
       states: { nodes: states },
       labels: { nodes: labels },
+      members: { nodes: members },
     }),
   }
 );
@@ -95,6 +99,7 @@ const WireComment = Schema.transform(
     createdAt: Schema.Date,
     user: Schema.NullOr(
       Schema.Struct({
+        id: Schema.String,
         name: Schema.String,
         avatarUrl: Schema.NullOr(Schema.String),
       })
@@ -116,11 +121,13 @@ const WireComment = Schema.transform(
         author:
           onBehalf === null
             ? {
+                userId: user?.id ?? null,
                 name: user?.name ?? botActor?.name ?? "Linear",
                 avatarUrl: user?.avatarUrl ?? botActor?.avatarUrl ?? null,
                 via: null,
               }
             : {
+                userId: null,
                 name: onBehalf,
                 avatarUrl: botActor?.avatarUrl ?? null,
                 via: botActor?.name ?? user?.name ?? null,
@@ -130,9 +137,13 @@ const WireComment = Schema.transform(
     encode: ({ author, ...comment }) => ({
       ...comment,
       user:
-        author.via === null
-          ? { name: author.name, avatarUrl: author.avatarUrl }
-          : null,
+        author.userId === null
+          ? null
+          : {
+              id: author.userId,
+              name: author.name,
+              avatarUrl: author.avatarUrl,
+            },
       botActor:
         author.via === null
           ? null
@@ -177,7 +188,7 @@ const ISSUE_PAGE = `{ nodes ${ISSUE} ${PAGE_INFO} }`;
 
 const COMMENT = `{
   id body createdAt
-  user { name avatarUrl }
+  user { id name avatarUrl }
   botActor { name userDisplayName avatarUrl }
 }`;
 
@@ -205,6 +216,7 @@ export const LINEAR_OPERATIONS = {
       id key name
       states(first: 50) { nodes { id name type color } }
       labels(first: 100) { nodes { id name color } }
+      members(first: 250) { nodes { id name email avatarUrl } }
     } } }`,
     Schema.Struct({ teams: Nodes(WireTeam) })
   ),
@@ -240,6 +252,13 @@ export const LINEAR_OPERATIONS = {
       issueUpdate(id: $id, input: $input) { success issue ${ISSUE} }
     }`,
     Schema.Struct({ issueUpdate: Schema.Struct({ issue: WireIssue }) })
+  ),
+  IssueCreate: operation(
+    "IssueCreate",
+    `mutation IssueCreate($input: IssueCreateInput!) {
+      issueCreate(input: $input) { success issue ${ISSUE} }
+    }`,
+    Schema.Struct({ issueCreate: Schema.Struct({ issue: WireIssue }) })
   ),
   CommentCreate: operation(
     "CommentCreate",

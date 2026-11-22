@@ -38,11 +38,16 @@ const CanvasActivitySignal = Schema.TaggedStruct("CanvasActivity", {
   memberId: Schema.optional(ExternalId),
 });
 
+const LinearChangedSignal = Schema.TaggedStruct("LinearChanged", {
+  issueIds: Schema.Array(Schema.String),
+});
+
 export const RealtimeSignal = Schema.Union(
   PresenceSignal,
   TypingSignal,
   AgentStatusSignal,
-  CanvasActivitySignal
+  CanvasActivitySignal,
+  LinearChangedSignal
 );
 export type RealtimeSignal = typeof RealtimeSignal.Type;
 
