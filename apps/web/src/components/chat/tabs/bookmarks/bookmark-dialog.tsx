@@ -25,7 +25,6 @@ export function BookmarkDialog({
           : `Pinned in the bar under the channel name, in ${label} too.`
       }
       onClose={close}
-      open
       title={dialog.kind === "add" ? "Add a bookmark" : "Edit bookmark"}
       width="form"
     >

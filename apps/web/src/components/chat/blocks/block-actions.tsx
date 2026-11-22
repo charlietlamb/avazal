@@ -1,5 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { createContext, type ReactNode, use, useState } from "react";
 import type { AppAction, AppConfirm } from "@/chat/app-content/app-content";
 import { speakerOf } from "@/chat/directory/chat-directory";
@@ -109,22 +110,23 @@ function useActionState() {
       setPhase({ _tag: "Asking", request: { key, action, confirm } });
     },
   };
-  const asking = phase._tag === "Asking" ? phase.request : null;
-  const dialog =
-    asking === null ? null : (
-      <ConfirmDialog
-        cancelLabel={asking.confirm.deny}
-        confirmLabel={asking.confirm.confirm}
-        description={asking.confirm.text}
-        onClose={() =>
-          setPhase((current) => (current._tag === "Asking" ? IDLE : current))
-        }
-        onConfirm={() => perform(asking.key, asking.action)}
-        open
-        title={asking.confirm.title}
-        tone={asking.confirm.danger ? "destructive" : "brand"}
-      />
-    );
+  const dialog = (
+    <DialogPresence value={phase._tag === "Asking" ? phase.request : null}>
+      {(asking) => (
+        <ConfirmDialog
+          cancelLabel={asking.confirm.deny}
+          confirmLabel={asking.confirm.confirm}
+          description={asking.confirm.text}
+          onClose={() =>
+            setPhase((current) => (current._tag === "Asking" ? IDLE : current))
+          }
+          onConfirm={() => perform(asking.key, asking.action)}
+          title={asking.confirm.title}
+          tone={asking.confirm.danger ? "destructive" : "brand"}
+        />
+      )}
+    </DialogPresence>
+  );
   return { dialog, message, scope };
 }
 

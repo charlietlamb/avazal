@@ -49,7 +49,6 @@ export function CreateChannelNameStep({
     <ChatDialog
       finalFocus={restoreChannelDialogFocus}
       onClose={onClose}
-      open
       pending={save.isPending}
       title="Create a channel"
       width="form"

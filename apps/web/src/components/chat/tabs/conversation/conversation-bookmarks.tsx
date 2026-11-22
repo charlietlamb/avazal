@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import type { BookmarkNode } from "@/chat/saved/bookmark-cache";
 import { useBookmarkMutations } from "@/chat/surfaces/surfaces-mutations";
 import { useSurfacesUi } from "@/chat/surfaces/surfaces-ui";
@@ -24,7 +25,6 @@ export function ConversationBookmarks({
   const ui = useSurfacesUi();
   const service = useServiceName();
   const mutations = useBookmarkMutations(workspaceId, conversation.id, service);
-  const dialog = ui.bookmarkDialog;
   return (
     <>
       {shown && nodes.length > 0 ? (
@@ -34,18 +34,20 @@ export function ConversationBookmarks({
           onRemove={(bookmark) => mutations.remove(bookmark.id)}
         />
       ) : null}
-      {dialog === null ? null : (
-        <BookmarkDialog
-          dialog={dialog}
-          onSave={(request) => {
-            if (dialog.kind === "edit") {
-              mutations.edit(dialog.bookmark.id, request);
-            } else {
-              mutations.add(request);
-            }
-          }}
-        />
-      )}
+      <DialogPresence value={ui.bookmarkDialog}>
+        {(dialog) => (
+          <BookmarkDialog
+            dialog={dialog}
+            onSave={(request) => {
+              if (dialog.kind === "edit") {
+                mutations.edit(dialog.bookmark.id, request);
+              } else {
+                mutations.add(request);
+              }
+            }}
+          />
+        )}
+      </DialogPresence>
     </>
   );
 }

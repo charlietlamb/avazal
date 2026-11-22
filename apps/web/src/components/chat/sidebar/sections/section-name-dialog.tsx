@@ -47,7 +47,6 @@ export function SectionNameDialog({
     <ChatDialog
       description="Sections group channels and direct messages in your sidebar. Only you see them."
       onClose={closeChannelDialog}
-      open
       pending={save.isPending}
       title={title}
       width="form"

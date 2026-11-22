@@ -61,6 +61,7 @@ The shell is made of planes. One user action moves one plane as the lead. Every 
 | Popover, menu, select, preview card | Grows from its trigger (`--transform-origin`), scale 0.97 + fade, `enter` | Reverse, `exit` | The page underneath. Popups are overlays and never push layout |
 | Tooltip | Same as a popover, `tooltip`. Instant when another tooltip was just open (`data-instant`) | `tooltip` | — |
 | Dialog | Scales from 0.97 at the centre over a fading backdrop, `modal` | `modal-exit` | — |
+| Nested dialog | Opens over its parent; the parent dims to 60% on `modal` (`data-nested-dialog-open`) | The parent returns on `modal-exit` | The parent stays mounted and in place |
 | Sheet | Slides from its side, `sheet`, `--ease-sheet` | `sheet-exit` | — |
 
 The same action always moves the same plane in the same direction, and exits leave the way they came. Only one entrance per container: if the pane animates, its content is already there.
@@ -77,6 +78,7 @@ The same action always moves the same plane in the same direction, and exits lea
 |---|---|---|
 | Something mounts in place (a badge, a status line, a results panel, an incoming tab) | `ENTER_MOTION`, plus a `starting:` offset such as `starting:-translate-y-1` or `starting:scale-96` when it should come from somewhere | `packages/ui/src/lib/motion.ts` |
 | A Base UI popup: menu, popover, select, preview card, dialog | `POPUP_MOTION`, or `MODAL` and `OVERLAY` for dialogs | `packages/ui/src/lib/popup.ts` |
+| A dialog opened from app state (a store flag, a URL param, a selected message) | `DialogPresence` around the dialog, so it mounts closed-to-open and stays mounted through its exit | `packages/ui/src/components/ui/dialog/dialog-presence.tsx` |
 | The layout changes: the sidebar toggles, a pane opens, closes, splits, docks or is dropped | `animateLayout(update, { leaving })` | `apps/web/src/panes/pane-motion.ts` |
 | A control inside a plane that moves with the layout | `layout-end` (right-aligned) or `layout-centre` (centred reading column) | `packages/ui/src/styles/theme.css` |
 | A WAAPI animation from JS | `motionTiming("enter" \| "exit" \| "reveal")` | `packages/ui/src/lib/motion.ts` |

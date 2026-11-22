@@ -35,7 +35,6 @@ export function GroupDialog({
   return (
     <ChatDialog
       onClose={onClose}
-      open
       pending={save.isPending}
       title={group ? "Edit user group" : "Create user group"}
       width="picker"

@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useState } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { DotsIcon } from "@/components/chat/chat-icons";
@@ -77,30 +78,35 @@ export function GroupMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {dialog === "edit" ? <GroupDialog group={group} onClose={close} /> : null}
-      {dialog === "members" ? (
-        <GroupMembersDialog
-          group={group}
-          members={members}
-          onClose={close}
-          workspaceId={workspaceId}
-        />
-      ) : null}
-      {dialog === "state" ? (
-        <ConfirmDialog
-          confirmLabel={group.disabled ? "Enable group" : "Disable group"}
-          description={
-            group.disabled
-              ? "People can mention this user group again."
-              : "The group will stop receiving mentions. You can enable it again later."
-          }
-          onClose={close}
-          onConfirm={changeState}
-          open
-          title={`${group.disabled ? "Enable" : "Disable"} ${group.name}?`}
-          tone={group.disabled ? "brand" : "destructive"}
-        />
-      ) : null}
+      <DialogPresence value={dialog === "edit"}>
+        {() => <GroupDialog group={group} onClose={close} />}
+      </DialogPresence>
+      <DialogPresence value={dialog === "members"}>
+        {() => (
+          <GroupMembersDialog
+            group={group}
+            members={members}
+            onClose={close}
+            workspaceId={workspaceId}
+          />
+        )}
+      </DialogPresence>
+      <DialogPresence value={dialog === "state"}>
+        {() => (
+          <ConfirmDialog
+            confirmLabel={group.disabled ? "Enable group" : "Disable group"}
+            description={
+              group.disabled
+                ? "People can mention this user group again."
+                : "The group will stop receiving mentions. You can enable it again later."
+            }
+            onClose={close}
+            onConfirm={changeState}
+            title={`${group.disabled ? "Enable" : "Disable"} ${group.name}?`}
+            tone={group.disabled ? "brand" : "destructive"}
+          />
+        )}
+      </DialogPresence>
     </>
   );
 }
