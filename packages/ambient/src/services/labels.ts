@@ -1,5 +1,5 @@
 import { permits } from "@avazal/schema/access/org-permissions";
-import type { ShadowLabel } from "@avazal/schema/ambient/api";
+import type { ShadowRow } from "@avazal/schema/ambient/api";
 import type {
   Classification,
   MessageRef,
@@ -52,7 +52,7 @@ export interface AmbientLabelsShape {
   readonly record: (input: LabelInput) => Effect.Effect<readonly Trigger[]>;
   readonly shadow: (
     member: Member
-  ) => Effect.Effect<readonly ShadowLabel[], HttpApiError.Forbidden>;
+  ) => Effect.Effect<readonly ShadowRow[], HttpApiError.Forbidden>;
 }
 
 export class AmbientLabels extends Context.Tag("@avazal/ambient/AmbientLabels")<
@@ -173,7 +173,7 @@ export const AmbientLabelsLive = Layer.effect(
       );
       const rows = yield* labels.since(member.organizationId, since);
       return rows.map(
-        ({ matched, ...row }): ShadowLabel => ({
+        ({ matched, ...row }): ShadowRow => ({
           ...row,
           matches: matched.flatMap((id) => {
             const name = names.get(id);

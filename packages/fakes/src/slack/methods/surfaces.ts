@@ -288,6 +288,13 @@ export const surfacesMethods: MethodFamily = {
     list.items.set(id, item);
     return { item: listItemJson(list, item) };
   }),
+  "slackLists.items.delete": userMethod(({ state, params }) => {
+    const list = listFor(state, params);
+    if (!list.items.delete(String(params.id))) {
+      throw new SlackError({ code: "row_not_found" });
+    }
+    return {};
+  }),
   "slackLists.items.update": userMethod(
     ({ state, params, now, emit }, caller) => {
       const list = listFor(state, params);

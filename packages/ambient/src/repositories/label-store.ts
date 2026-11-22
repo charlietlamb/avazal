@@ -9,7 +9,7 @@ import {
   MessageType,
 } from "@avazal/schema/ambient/classification";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { and, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
 export interface StoredLabel extends Classification {
@@ -33,6 +33,17 @@ export interface LabelStoreShape {
     triggerIds: readonly TriggerId[],
     at: Date
   ) => Effect.Effect<readonly TriggerId[]>;
+  readonly of: (
+    organizationId: string,
+    refs: readonly MessageRef[]
+  ) => Effect.Effect<readonly StoredLabel[]>;
+  readonly recent: (
+    organizationId: string,
+    message: MessageRef,
+    types: readonly MessageType[],
+    since: Date,
+    limit: number
+  ) => Effect.Effect<readonly MessageRef[]>;
   readonly since: (
     organizationId: string,
     since: Date
@@ -45,6 +56,8 @@ export class LabelStore extends Context.Tag("@avazal/ambient/LabelStore")<
 >() {}
 
 const SHADOW_LIMIT = 500;
+
+type LabelRow = typeof ambientLabel.$inferSelect;
 
 const decodeSource = Schema.decodeUnknownSync(MessageSource);
 const decodeType = Schema.decodeUnknownSync(MessageType);
@@ -151,21 +164,8 @@ export const LabelStoreLive = Layer.effect(
             Effect.withSpan("LabelStore.match")
           );
 
-    const since = (organizationId: string, from: Date) =>
+    const stored = (organizationId: string, rows: readonly LabelRow[]) =>
       Effect.gen(function* () {
-        const rows = yield* Effect.promise(() =>
-          db
-            .select()
-            .from(ambientLabel)
-            .where(
-              and(
-                eq(ambientLabel.organizationId, organizationId),
-                gte(ambientLabel.createdAt, from)
-              )
-            )
-            .orderBy(desc(ambientLabel.createdAt))
-            .limit(SHADOW_LIMIT)
-        );
         const matches =
           rows.length === 0
             ? []
@@ -204,8 +204,95 @@ export const LabelStoreLive = Layer.effect(
               .map((found) => found.triggerId as TriggerId),
           })
         );
-      }).pipe(Effect.withSpan("LabelStore.since"));
+      });
 
-    return LabelStore.of({ exists, insert, match, since });
+    const since = (organizationId: string, from: Date) =>
+      Effect.promise(() =>
+        db
+          .select()
+          .from(ambientLabel)
+          .where(
+            and(
+              eq(ambientLabel.organizationId, organizationId),
+              gte(ambientLabel.createdAt, from)
+            )
+          )
+          .orderBy(desc(ambientLabel.createdAt))
+          .limit(SHADOW_LIMIT)
+      ).pipe(
+        Effect.flatMap((rows) => stored(organizationId, rows)),
+        Effect.withSpan("LabelStore.since")
+      );
+
+    const of = (organizationId: string, refs: readonly MessageRef[]) => {
+      const wanted = new Set(
+        refs.map((ref) =>
+          refKey({
+            messageSource: ref.source,
+            conversationId: ref.conversationId,
+            messageId: ref.id,
+          })
+        )
+      );
+      return refs.length === 0
+        ? Effect.succeed([])
+        : Effect.promise(() =>
+            db
+              .select()
+              .from(ambientLabel)
+              .where(
+                and(
+                  eq(ambientLabel.organizationId, organizationId),
+                  inArray(ambientLabel.conversationId, [
+                    ...new Set(refs.map((ref) => ref.conversationId)),
+                  ]),
+                  inArray(ambientLabel.messageId, [
+                    ...new Set(refs.map((ref) => ref.id)),
+                  ])
+                )
+              )
+          ).pipe(
+            Effect.flatMap((rows) =>
+              stored(
+                organizationId,
+                rows.filter((row) => wanted.has(refKey(row)))
+              )
+            ),
+            Effect.withSpan("LabelStore.of")
+          );
+    };
+
+    const recent = (
+      organizationId: string,
+      message: MessageRef,
+      types: readonly MessageType[],
+      from: Date,
+      limit: number
+    ) =>
+      Effect.promise(() =>
+        db
+          .select({ id: ambientLabel.messageId })
+          .from(ambientLabel)
+          .where(
+            and(
+              eq(ambientLabel.organizationId, organizationId),
+              eq(ambientLabel.messageSource, message.source),
+              eq(ambientLabel.conversationId, message.conversationId),
+              ne(ambientLabel.messageId, message.id),
+              ne(ambientLabel.source, "fallback"),
+              inArray(ambientLabel.type, [...types]),
+              gte(ambientLabel.createdAt, from)
+            )
+          )
+          .orderBy(desc(ambientLabel.createdAt))
+          .limit(limit)
+      ).pipe(
+        Effect.map((rows) =>
+          rows.map(({ id }): MessageRef => ({ ...message, id }))
+        ),
+        Effect.withSpan("LabelStore.recent")
+      );
+
+    return LabelStore.of({ exists, insert, match, of, recent, since });
   })
 );

@@ -1,9 +1,10 @@
 import { Probability } from "@avazal/schema/ai/probability";
-import type { ShadowLabel } from "@avazal/schema/ambient/api";
+import type { RelatedLink, ShadowLabel } from "@avazal/schema/ambient/api";
 import {
   AMBIENT_POLICY_VERSION,
   type MessageType,
 } from "@avazal/schema/ambient/classification";
+import type { LinkId } from "@avazal/schema/ambient/links";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 
 const minutesAgo = (minutes: number) =>
@@ -27,7 +28,30 @@ const label = (
   threadId: id,
   at: minutesAgo(minutes),
   matches: [],
+  verdict: { priority: "normal", type, reason: "default" },
+  links: [],
   ...extra,
+});
+
+const issue = (identifier: string, title: string): RelatedLink => ({
+  id: `blnk_${identifier}` as LinkId,
+  kind: "about",
+  basis: "issue_key",
+  target: {
+    _tag: "LinearIssue",
+    id: `lin_${identifier}`,
+    url: `https://linear.app/acme/issue/${identifier}`,
+    title: `${identifier} ${title}`,
+    identifier,
+    state: {
+      id: "started",
+      name: "In Progress",
+      type: "started",
+      color: "#f2c94c",
+    },
+    priority: 2,
+    assignee: null,
+  },
 });
 
 const ruled = {
@@ -41,15 +65,21 @@ export const SAMPLE_LABELS: readonly ShadowLabel[] = [
     incidentP: Probability.make(0.81),
     asksActionP: Probability.make(0.44),
     matches: [{ id: "trg_checkout" as TriggerId, name: "Checkout bugs" }],
+    verdict: { priority: "attention", type: "bug", reason: "customer_bug" },
+    links: [issue("ENG-412", "Checkout fails on saved cards")],
   }),
-  label("1795366412.201300", 6, "question", 0.78),
+  label("1795366412.201300", 6, "question", 0.78, {
+    links: [issue("DATA-88", "Export hangs on big CSVs")],
+  }),
   label("1795366305.104100", 11, "request", 0.71, {
     asksActionP: Probability.make(0.88),
+    verdict: { priority: "attention", type: "request", reason: "direct_ask" },
   }),
   label("1795366190.880200", 17, "other", 0.42),
   label("mmsg_q2", 24, "feature_request", 0.86, {
     message: { source: "mail", conversationId: "19a4f0c2e1b7", id: "mmsg_q2" },
     threadId: "19a4f0c2e1b7",
+    verdict: null,
   }),
   label("1795365710.330400", 33, "other", 1, { ...ruled, source: "rule" }),
   label("1795365422.019900", 41, "other", 0, { ...ruled, source: "fallback" }),

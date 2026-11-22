@@ -3,10 +3,14 @@ import {
   HarnessKeysLive,
 } from "@avazal/agents/repositories/harness-keys";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
+import { IssueTeams } from "@avazal/ambient/ports/issue-teams";
+import { LabelStoreLive } from "@avazal/ambient/repositories/label-store";
+import { LinkStoreLive } from "@avazal/ambient/repositories/link-store";
 import {
   TriggerStore,
   TriggerStoreLive,
 } from "@avazal/ambient/repositories/trigger-store";
+import { BrainLinksLive } from "@avazal/ambient/services/brain-links";
 import {
   type TriggerMatch,
   TriggerMatches,
@@ -22,8 +26,15 @@ import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
 import type { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
-import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import {
+  ChatWorkspaceId,
+  type ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
+import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
+import { ObjectRefs } from "@avazal/schema/refs/object-refs";
+import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
@@ -43,7 +54,10 @@ export const scriptJev = (next: Script) => {
 const JEV_LATENCY = Duration.millis(40);
 
 export const jev = makeJevMemory((request) => {
-  const text = (request.state as { message: { text: string } }).message.text;
+  const { message } = request.state as {
+    message: string | { text: string };
+  };
+  const text = typeof message === "string" ? message : message.text;
   return (script[text] ?? {}) as never;
 }, JEV_LATENCY);
 
@@ -85,6 +99,53 @@ export const AmbientHarness = AmbientAiLive.pipe(
       ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv))
     )
   )
+);
+
+export const LINEAR_WORKSPACE = "acme";
+export const HIDDEN_ISSUE = "ENG-999";
+
+const visibleSummaries = Layer.mock(ObjectRefs, {
+  summaries: (_viewer, refs) =>
+    Effect.succeed(
+      new Map(
+        refs
+          .filter(
+            (ref) =>
+              !(ref._tag === "LinearIssue" && ref.identifier === HIDDEN_ISSUE)
+          )
+          .map((ref): [RefKey, ObjectSummary] => [
+            refKey(ref),
+            {
+              _tag: "Person",
+              url: `https://avazal.test/${refKey(ref)}`,
+              title: refKey(ref),
+              workspaceId: ChatWorkspaceId.make("chws_brain"),
+              memberId: x("U0SEEN"),
+            },
+          ])
+      )
+    ),
+});
+
+export const BrainHarness = BrainLinksLive.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      LinkStoreLive,
+      LabelStoreLive,
+      visibleSummaries,
+      Layer.succeed(
+        IssueTeams,
+        IssueTeams.of({
+          of: () =>
+            Effect.succeedSome({
+              workspace: LINEAR_WORKSPACE,
+              keys: new Set(["ENG"]),
+            }),
+        })
+      )
+    )
+  ),
+  Layer.provideMerge(AmbientHarness)
 );
 
 const x = (value: string) => ExternalId.make(value);

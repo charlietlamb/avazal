@@ -17,6 +17,7 @@ import {
   type NoticeCursor,
 } from "../domain/notices/notice-cursor";
 import { makeNoticeLog } from "../domain/notices/notice-log";
+import { SentNotices } from "../ports/sent-notices";
 import { ChatEvents } from "../repositories/chat-events";
 import { ChatPreferencesStore } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
@@ -84,6 +85,7 @@ export const NoticesLive = Layer.effect(
     const events = yield* ChatEvents;
     const preferences = yield* ChatPreferencesStore;
     const reminderChanges = yield* ReminderChanges;
+    const sent = yield* Effect.serviceOption(SentNotices);
 
     const stream = (session: Session, resume: Option.Option<NoticeCursor>) =>
       Effect.gen(function* () {
@@ -98,6 +100,7 @@ export const NoticesLive = Layer.effect(
           preferences,
           reads,
           session,
+          sent,
         };
         const joined = Effect.gen(function* () {
           const latest = yield* reads.viewers(session);
