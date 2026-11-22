@@ -22,7 +22,7 @@ export function DisplayMenu({
   readonly dropped: readonly TaskField[];
   readonly fields: readonly TaskField[];
 }) {
-  const { view } = useTasks();
+  const { view } = useTasks("view");
   const ref = useShortcutClick<HTMLButtonElement>("shift+d", {});
   const popup = useRef<HTMLDivElement>(null);
   return (

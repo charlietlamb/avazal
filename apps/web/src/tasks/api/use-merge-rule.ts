@@ -3,15 +3,13 @@ import type { WorkItem } from "@avazal/schema/tasks/work";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { workDetailQuery } from "@/tasks/api/work-detail";
 
 export function useMergeRule(work: WorkItem) {
-  const {
-    source: { ref },
-  } = useTasks();
+  const ref = useTasksSelect((tasks) => tasks.source.ref);
   const { workspaceId } = useChatDirectory();
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
