@@ -390,6 +390,7 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
       expect([initial.status, initial.body]).toEqual([
         200,
         {
+          conversationWidth: "wide",
           desktopNotifications: true,
           notifyAbout: "mentions",
           threadReplies: true,
