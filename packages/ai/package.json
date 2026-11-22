@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./domain/drafts/check-draft": "./src/domain/drafts/check-draft.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
     "./repositories/ai-store": "./src/repositories/ai-store.ts",
     "./repositories/compose/compose-store": "./src/repositories/compose/compose-store.ts",

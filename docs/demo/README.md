@@ -72,6 +72,13 @@ File bodies live in the LocalStack attachments bucket, not the database, and are
 
 Fire live events into the open app during a demo: a new email that is classified and drafted, a Slack message, thread reply, DM, reaction, typing indicator or edit. Each goes through the real sync or ingest path, so it appears with no reload. Design and limits: [triggers-design.md](triggers-design.md).
 
+The controls live in the app:
+
+- **`/dev/demo`** (http://127.0.0.1:3040/dev/demo): Next message, a scenario picker with Play/Stop, every preset grouped by surface, and a log of what fired. It fits a small window, so the Avazal Demo controls window embeds it. With focus in the panel, `N` fires the next message and `P` plays or stops.
+- **Overlay**: in the signed-in app, `⌘⇧D` (`Ctrl+Shift+D`) toggles a floating copy of the panel for single-screen demos; `Esc` or ✕ hides it. It only exists in dev builds and only shows when the demo API answers, so it never appears outside `DEV_SANDBOX`.
+
+The CLI is a thin wrapper over the same API:
+
 | Command | What it does |
 | - | - |
 | `bun run demo:trigger --list` | Lists presets and scenarios. |
