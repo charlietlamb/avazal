@@ -14,6 +14,7 @@ import { ComposerTool } from "@/components/chat/composer/toolbar/composer-tool";
 import {
   EmojiPicker,
   PICKER_SURFACE,
+  pickerIntent,
 } from "@/components/chat/emoji/emoji-picker";
 
 export function ComposerEmoji() {
@@ -33,7 +34,10 @@ export function ComposerEmoji() {
   }
   return (
     <Popover onOpenChange={setOpen} open={open}>
-      <PopoverTrigger render={<ComposerTool aria-label="Emoji" />}>
+      <PopoverTrigger
+        {...pickerIntent}
+        render={<ComposerTool aria-label="Emoji" />}
+      >
         <ComposerEmojiIcon />
       </PopoverTrigger>
       <PopoverContent

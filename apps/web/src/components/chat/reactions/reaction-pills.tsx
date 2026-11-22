@@ -15,6 +15,7 @@ import { AddReactionIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji/emoji-glyph";
 import {
   EmojiPicker,
+  pickerIntent,
   PICKER_SURFACE,
 } from "@/components/chat/emoji/emoji-picker";
 import { EmojiTooltipContent } from "@/components/chat/emoji/emoji-tooltip-content";
@@ -77,6 +78,7 @@ export function ReactionPills({
           open={context?.state.overlay === "pills-picker"}
         >
           <PopoverTrigger
+            {...pickerIntent}
             aria-label="Add reaction"
             className={cn(
               reactionPill({ interactive: true, own: false }),
