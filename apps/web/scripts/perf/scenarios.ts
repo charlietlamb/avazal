@@ -28,11 +28,12 @@ export interface Unseeded {
 export const LIST = "ul[data-view]";
 export const SIDEBAR = "[data-design=sidebar]";
 export const CHAT_SIDEBAR = "[data-design=chat-sidebar]";
+export const CHAT_ALL = "/chat?tab=all";
 export const WEEK = "[data-week-view]";
 const DESIGN_MESSAGE = "Northwind signed page is live";
-const CONVERSATION_URL = /conversation=/;
-export const GENERAL = /^general( \d+)?$/;
-export const DESIGN = /^design( \d+)?$/;
+const CONVERSATION_URL = /(conversation|open)=/;
+export const GENERAL = /^general\b/;
+export const DESIGN = /^design\b/;
 const PILOT_PLAN = /Pilot plan/;
 const MESSAGES = /^Messages$/;
 const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
@@ -75,8 +76,13 @@ export const chatLink = (page: Page, name: RegExp) =>
   page.locator(CHAT_SIDEBAR).getByRole("link", { name });
 
 export const openConversation = async (page: Page, name: RegExp) => {
-  await chatLink(page, name).click({ timeout: STEP_MS });
-  await page.waitForURL(CONVERSATION_URL, { timeout: STEP_MS });
+  const link = chatLink(page, name);
+  const href = (await link.getAttribute("href", { timeout: STEP_MS })) ?? "";
+  const id = new URL(href, page.url()).searchParams.get("open") ?? "";
+  await link.click({ timeout: STEP_MS });
+  await page.waitForURL((url) => url.search.includes(id), {
+    timeout: STEP_MS,
+  });
   await page.getByRole("article").first().waitFor({ timeout: STEP_MS });
   await settle(page);
 };
@@ -160,7 +166,7 @@ export const INTERACTIONS: readonly Interaction[] = [
   {
     name: "chat conversation switch (first visit)",
     setup: async (page) => {
-      await open(page, "/chat", CHAT_SIDEBAR);
+      await open(page, CHAT_ALL, CHAT_SIDEBAR);
       await openConversation(page, GENERAL);
     },
     act: (page) => chatLink(page, DESIGN).click({ timeout: STEP_MS }),
@@ -169,7 +175,7 @@ export const INTERACTIONS: readonly Interaction[] = [
   {
     name: "chat conversation switch (seen before)",
     setup: async (page) => {
-      await open(page, "/chat", CHAT_SIDEBAR);
+      await open(page, CHAT_ALL, CHAT_SIDEBAR);
       await openConversation(page, DESIGN);
       await openConversation(page, GENERAL);
     },
@@ -179,7 +185,7 @@ export const INTERACTIONS: readonly Interaction[] = [
   {
     name: "canvas open",
     setup: async (page) => {
-      await open(page, "/chat", CHAT_SIDEBAR);
+      await open(page, CHAT_ALL, CHAT_SIDEBAR);
       await openConversation(page, DESIGN);
     },
     act: (page) =>
@@ -189,7 +195,7 @@ export const INTERACTIONS: readonly Interaction[] = [
   {
     name: "canvas reopen",
     setup: async (page) => {
-      await open(page, "/chat", CHAT_SIDEBAR);
+      await open(page, CHAT_ALL, CHAT_SIDEBAR);
       await openConversation(page, DESIGN);
       await conversationTab(page, PILOT_PLAN).click({ timeout: STEP_MS });
       await page
@@ -220,7 +226,7 @@ export const INTERACTIONS: readonly Interaction[] = [
   {
     name: "composer @ keystroke → suggestions",
     setup: async (page) => {
-      await open(page, "/chat", CHAT_SIDEBAR);
+      await open(page, CHAT_ALL, CHAT_SIDEBAR);
       await openConversation(page, GENERAL);
       await clearComposer(page);
       await page.keyboard.type("@");
