@@ -1,10 +1,10 @@
 import type { Opened } from "@avazal/crypto/sealing/sealed-tables";
-import type {
-  chatConversation,
+import {
+  type chatConversation,
   chatFile,
-  chatMember,
-  chatMessage,
-  chatWorkspace,
+  type chatMember,
+  type chatMessage,
+  type chatWorkspace,
 } from "@avazal/db/schema";
 import {
   Conversation,
@@ -36,7 +36,26 @@ export type OpenedConversation = Opened<
 >;
 type OpenedMember = Opened<typeof ChatMembers.cells, MemberRow>;
 export type OpenedMessage = Opened<typeof ChatMessages.cells, MessageRow>;
-type OpenedFile = Opened<typeof ChatFiles.cells, FileRow>;
+export const fileColumns = {
+  workspaceId: chatFile.workspaceId,
+  externalId: chatFile.externalId,
+  name: chatFile.name,
+  title: chatFile.title,
+  mimeType: chatFile.mimeType,
+  fileType: chatFile.fileType,
+  mode: chatFile.mode,
+  size: chatFile.size,
+  width: chatFile.width,
+  height: chatFile.height,
+  preview: chatFile.preview,
+  durationMs: chatFile.durationMs,
+  access: chatFile.access,
+  deletedAt: chatFile.deletedAt,
+};
+type OpenedFile = Opened<
+  typeof ChatFiles.cells,
+  Pick<FileRow, keyof typeof fileColumns>
+>;
 type OpenedWorkspace = Opened<typeof ChatWorkspaces.cells, WorkspaceRow>;
 
 const validateWorkspace = Schema.validateSync(Workspace);

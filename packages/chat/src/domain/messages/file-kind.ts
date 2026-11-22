@@ -1,9 +1,11 @@
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import type { FileKind } from "@avazal/schema/chat/surfaces";
 
-type KindSource = Pick<ChatFile, "fileType" | "mimeType" | "mode">;
+type KindSource = Pick<ChatFile, "fileType" | "mimeType"> & {
+  readonly mode: string;
+};
 
-const MODE_KINDS: Readonly<Partial<Record<ChatFile["mode"], FileKind>>> = {
+const MODE_KINDS: Readonly<Partial<Record<string, FileKind>>> = {
   canvas: "canvases",
   huddle_notes: "canvases",
   list: "lists",
@@ -43,6 +45,11 @@ const MIME_KINDS: readonly (readonly [RegExp, FileKind])[] = [
     "documents",
   ],
 ];
+
+export const modesOf = (kinds: ReadonlySet<string>) =>
+  Object.entries(MODE_KINDS).flatMap(([mode, kind]) =>
+    kind !== undefined && kinds.has(kind) ? [mode] : []
+  );
 
 export const fileKind = (file: KindSource): FileKind => {
   const byMode = MODE_KINDS[file.mode];

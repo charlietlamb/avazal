@@ -41,10 +41,18 @@ import { activityRead } from "./activity/activity-read";
 import { forViewer, openConversations } from "./db/read-viewer";
 import { type MessageRow, workspaceFromRow } from "./db/rows";
 import { type ConversationViewer, viewerIn, viewerOf } from "./db/viewer";
-import { hydrateMessages, membersOf } from "./hydrate/hydrate";
+import {
+  hydrateMessages,
+  loadMembers,
+  type MemberLoader,
+  memberIdsOf,
+  membersOf,
+  sharedMemberLoader,
+} from "./hydrate/hydrate";
 import { findMember, searchMembers, visibleFile } from "./members/directory";
 import { titleGroup } from "./members/group-titles";
 import { MemberNames, MemberNamesLive } from "./members/member-names";
+import { WorkspaceOrgs, WorkspaceOrgsLive } from "./members/workspace-orgs";
 import { conversationDetail } from "./messages/conversation-detail";
 import {
   anchorRow,
@@ -244,9 +252,13 @@ export const ChatReadsLive = Layer.effect(
           );
       }).pipe(Effect.withSpan("ChatReads.workspaces"));
 
-    const sidebar = sidebarRead(db, sealed);
+    const sidebar = sidebarRead(db, sealed, yield* WorkspaceOrgs);
 
-    const messages = (
+    const directMembers: MemberLoader = (workspaceId, memberIds) =>
+      loadMembers(db, sealed, workspaceId, memberIds);
+
+    const messagePage = (
+      load: MemberLoader,
       session: Session,
       conversationId: ConversationId,
       cursor: StreamCursor
@@ -288,16 +300,14 @@ export const ChatReadsLive = Layer.effect(
             return Option.some<MessagePage>({
               conversation,
               messages: hydrated,
-              members: yield* membersOf(
-                db,
-                sealed,
+              members: yield* load(
                 conversation.workspaceId,
-                hydrated,
-                [
-                  ...(conversation.dmMemberId === null
+                memberIdsOf(
+                  hydrated,
+                  conversation.dmMemberId === null
                     ? []
-                    : [conversation.dmMemberId]),
-                ]
+                    : [conversation.dmMemberId]
+                )
               ),
               readCursor: readCursorOf(viewer, conversation.id),
               hasOlder: page.hasOlder || backfilling,
@@ -308,15 +318,23 @@ export const ChatReadsLive = Layer.effect(
           })
       );
 
+    const messages = (
+      session: Session,
+      conversationId: ConversationId,
+      cursor: StreamCursor
+    ) => messagePage(directMembers, session, conversationId, cursor);
+
     const pages = (
       session: Session,
       workspaceId: ChatWorkspaceId,
       conversationIds: readonly ConversationId[]
     ) =>
-      Effect.forEach(
-        conversationIds,
-        (conversationId) => messages(session, conversationId, {}),
-        { concurrency: PAGES_CONCURRENCY }
+      Effect.flatMap(sharedMemberLoader(db, sealed), (load) =>
+        Effect.forEach(
+          conversationIds,
+          (conversationId) => messagePage(load, session, conversationId, {}),
+          { concurrency: PAGES_CONCURRENCY }
+        )
       ).pipe(
         Effect.map((found) =>
           found
@@ -359,6 +377,7 @@ export const ChatReadsLive = Layer.effect(
       );
 
     const threadPage = (
+      load: MemberLoader,
       accountId: ChatAccountId,
       workspaceId: ChatWorkspaceId,
       root: MessageRow,
@@ -377,16 +396,17 @@ export const ChatReadsLive = Layer.effect(
         return {
           root: hydratedRoot,
           replies: hydratedReplies,
-          members: yield* membersOf(db, sealed, workspaceId, [
-            hydratedRoot,
-            ...hydratedReplies,
-          ]),
+          members: yield* load(
+            workspaceId,
+            memberIdsOf([hydratedRoot, ...hydratedReplies])
+          ),
           missingReplies:
             (hydratedRoot.thread?.replyCount ?? 0) > hydratedReplies.length,
         } satisfies ThreadPage;
       });
 
     const replyPage = (
+      load: MemberLoader,
       session: Session,
       { conversationId, rootId }: ThreadRef,
       onlyIn?: ChatWorkspaceId
@@ -406,6 +426,7 @@ export const ChatReadsLive = Layer.effect(
               return Option.none<ThreadPage>();
             }
             const page = yield* threadPage(
+              load,
               viewer.accountId,
               workspaceId,
               root,
@@ -421,17 +442,19 @@ export const ChatReadsLive = Layer.effect(
       session: Session,
       conversationId: ConversationId,
       rootId: ExternalId
-    ) => replyPage(session, { conversationId, rootId });
+    ) => replyPage(directMembers, session, { conversationId, rootId });
 
     const threadPages = (
       session: Session,
       workspaceId: ChatWorkspaceId,
       threads: readonly ThreadRef[]
     ) =>
-      Effect.forEach(
-        threads,
-        (thread) => replyPage(session, thread, workspaceId),
-        { concurrency: PAGES_CONCURRENCY }
+      Effect.flatMap(sharedMemberLoader(db, sealed), (load) =>
+        Effect.forEach(
+          threads,
+          (thread) => replyPage(load, session, thread, workspaceId),
+          { concurrency: PAGES_CONCURRENCY }
+        )
       ).pipe(
         Effect.map((found) => found.flatMap(Option.toArray)),
         Effect.withSpan("ChatReads.threadPages", {
@@ -538,4 +561,4 @@ export const ChatReadsLive = Layer.effect(
       file,
     });
   })
-).pipe(Layer.provide(MemberNamesLive));
+).pipe(Layer.provide(Layer.merge(MemberNamesLive, WorkspaceOrgsLive)));
