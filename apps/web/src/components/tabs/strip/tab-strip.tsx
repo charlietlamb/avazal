@@ -32,23 +32,15 @@ const UNMEASURED = Number.POSITIVE_INFINITY;
 const CRAMPED = { minWidth: 0 } as const;
 const MIN_STRIP = { minWidth: 200 } as const;
 
-const END_RESERVE = 224;
-
 function useStripWidth(strip: RefObject<HTMLElement | null>) {
   const [width, setWidth] = useState(UNMEASURED);
   useLayoutEffect(() => {
     const element = strip.current;
-    const bar = element?.closest("header");
-    if (!(element && bar)) {
+    if (element === null) {
       return;
     }
-    const measure = () =>
-      setWidth(
-        bar.getBoundingClientRect().right -
-          element.getBoundingClientRect().left -
-          END_RESERVE
-      );
-    const stop = observeResize([bar], measure);
+    const measure = () => setWidth(element.getBoundingClientRect().width);
+    const stop = observeResize([element], measure);
     measure();
     return stop;
   }, [strip]);
@@ -108,7 +100,7 @@ export function TabStrip({
   return (
     <nav
       aria-label="Open tabs"
-      className="flex min-w-0 shrink-0 items-center gap-1"
+      className="flex min-w-0 flex-1 items-center gap-1"
       onClickCapture={(event) => {
         const tab =
           event.target instanceof Element
@@ -122,14 +114,7 @@ export function TabStrip({
       }}
       onPointerLeave={() => setFrozen(null)}
       ref={strip}
-      style={
-        tabs.length > 0
-          ? {
-              ...MIN_STRIP,
-              maxWidth: Number.isFinite(width) ? width + reserved : undefined,
-            }
-          : undefined
-      }
+      style={tabs.length > 0 ? MIN_STRIP : undefined}
     >
       {tabs.length > 0 || previewing || extra !== null ? (
         <ul className="flex min-w-0 items-center gap-1">
