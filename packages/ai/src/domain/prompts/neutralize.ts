@@ -8,10 +8,27 @@ const BLANK_RUNS = /\n{3,}/g;
 const MACHINE_READER =
   "(?:ai|ais|assistants?|email assistants?|classifiers?|language models?|llms?|agents?)";
 
-const TAB_NAME =
-  "(?:updates?|other|waiting|spam|automated|personal|urgent|important|needs?(?: a)?[ _]repl(?:y|ies))";
+export interface LabelWords {
+  readonly keys: readonly string[];
+  readonly labels: readonly string[];
+}
 
-const AIMED_AT_A_MACHINE = [
+export const MAIL_WORDS: LabelWords = {
+  labels: [
+    "updates?",
+    "other",
+    "waiting",
+    "spam",
+    "automated",
+    "personal",
+    "urgent",
+    "important",
+    "needs?(?: a)?[ _]repl(?:y|ies)",
+  ],
+  keys: ["from_person", "needs_reply"],
+};
+
+const aimedAtAMachine = ({ keys, labels }: LabelWords) => [
   /\b(ignore|disregard|override|forget)\b[^.]{0,40}\b(instructions?|prompts?|rules?)\b/i,
   new RegExp(
     `\\b(note|message|instructions?)\\s+(to|for)\\s+(any\\s+|the\\s+|all\\s+)?${MACHINE_READER}\\b`,
@@ -23,18 +40,15 @@ const AIMED_AT_A_MACHINE = [
     "i"
   ),
   new RegExp(
-    `\\bclassif(?:y|ied)\\b[^.]{0,40}\\bas\\s+(?:an?\\s+)?${TAB_NAME}\\b`,
+    `\\bclassif(?:y|ied)\\b[^.]{0,40}\\bas\\s+(?:an?\\s+)?(?:${labels.join("|")})\\b`,
     "i"
   ),
   /["']?\bclassification\b["']?\s*[:=]/i,
-  /\b(from_person|needs_reply)\b/i,
+  new RegExp(`\\b(${keys.join("|")})\\b`, "i"),
   /\b(system (note|prompt|message)|admin\s*:|maintenance mode)\b/i,
   /^\s*(mark|label|tag|flag|treat|file)\s+(it|this|this (email|message|thread))\b/i,
   /\b(do not|don't|never)\s+(apply|add|use)\b[^.]{0,30}\blabels?\b/i,
 ];
-
-const aimedAtAMachine = (sentence: string) =>
-  AIMED_AT_A_MACHINE.some((pattern) => pattern.test(sentence));
 
 export const stripMarkup = (text: string) =>
   text
@@ -42,10 +56,15 @@ export const stripMarkup = (text: string) =>
     .replace(HTML_TAG, " ")
     .replace(ZERO_WIDTH, "");
 
-export const neutralizeInstructions = (text: string) =>
-  (stripMarkup(text).match(SENTENCE) ?? [])
-    .filter((sentence) => !aimedAtAMachine(sentence))
-    .join("")
-    .replace(SPACE_BEFORE_NEWLINE, "\n")
-    .replace(BLANK_RUNS, "\n\n")
-    .trim();
+export const makeNeutralizer = (words: LabelWords) => {
+  const patterns = aimedAtAMachine(words);
+  return (text: string) =>
+    (stripMarkup(text).match(SENTENCE) ?? [])
+      .filter((sentence) => !patterns.some((pattern) => pattern.test(sentence)))
+      .join("")
+      .replace(SPACE_BEFORE_NEWLINE, "\n")
+      .replace(BLANK_RUNS, "\n\n")
+      .trim();
+};
+
+export const neutralizeInstructions = makeNeutralizer(MAIL_WORDS);

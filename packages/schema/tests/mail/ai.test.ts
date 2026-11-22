@@ -6,11 +6,11 @@ import {
   DraftStatus,
   gapToken,
   gapTokenIds,
-  Probability,
   Tab,
   ThreadDetail,
   ThreadRow,
 } from "../../src/mail/ai";
+import { Probability } from "../../src/ai/probability";
 import { InboxPage } from "../../src/mail/api/inbox";
 
 const roundTrip = <A, I>(schema: Schema.Schema<A, I>, encoded: unknown) => {
