@@ -15,12 +15,7 @@ export function NotAMatch({
 }) {
   const miss = useNotAMatch(triggerId, query);
   return (
-    <Button
-      className="rounded-md text-ink-body"
-      onClick={() => miss(message)}
-      size="compact-sm"
-      variant="hairline"
-    >
+    <Button onClick={() => miss(message)} size="compact-sm" variant="hairline">
       Not a match
     </Button>
   );

@@ -1,8 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const LIST_URL = /\/settings\/triggers$/;
-const BUGS = /Bugs to Claude Code/;
-const HIGH_BUG = /High Bug/;
+const BUGS = /Checkout bugs/;
 const CUSTOMER_QUESTIONS = /Customer questions/;
 
 const resetTriggers = (page: Page) =>
@@ -40,30 +39,28 @@ const openTriggers = async (page: Page) => {
 const table = (page: Page) => page.locator('[data-design="triggers-table"]');
 
 for (const theme of ["light", "dark"] as const) {
-  test(`empty state Use opens a prefilled editor and saves a trigger · ${theme}`, async ({
+  test(`the empty table says so and a new trigger saves · ${theme}`, async ({
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
     await openTriggers(page);
 
-    const templates = page.locator('[data-design="triggers-templates"]');
-    await expect(templates.getByText("Start from a template")).toBeVisible();
-    await expect(templates.getByText("Bugs to Claude Code")).toBeVisible();
+    await expect(table(page).getByText("No triggers yet")).toBeVisible();
     await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
 
-    await templates
-      .getByRole("row", { name: BUGS })
-      .getByRole("link", { name: "Use" })
-      .click();
+    await page.getByRole("button", { name: "New trigger" }).click();
     const editor = page.locator('[data-design="trigger-editor"]');
-    await expect(editor.getByLabel("Name")).toHaveValue("Bugs to Claude Code");
-    await expect(editor.getByLabel("Prompt")).toHaveValue(
-      "Find the cause and open a draft PR."
-    );
-    await expect(editor.getByRole("button", { name: HIGH_BUG })).toBeVisible();
-
+    await editor.getByLabel("Name").fill("Checkout bugs");
+    await editor.getByText("+ condition").click();
+    await page.getByRole("menuitem", { name: "Type" }).hover();
+    await page.getByRole("menuitemcheckbox", { name: "Bug" }).click();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     await editor.getByRole("button", { name: "Agent" }).click();
     await page.getByRole("menuitem", { name: "Scripted" }).click();
+    await editor
+      .getByLabel("Prompt")
+      .fill("Find the cause and open a draft PR.");
     await page.screenshot({ path: info.outputPath(`editor-${theme}.png`) });
     await editor.getByRole("button", { name: "Save" }).click();
 
@@ -116,5 +113,5 @@ test("a trigger can be edited, switched off and deleted", async ({ page }) => {
     .getByRole("dialog")
     .getByRole("button", { name: "Delete" })
     .click();
-  await expect(page.getByText("Start from a template")).toBeVisible();
+  await expect(table(page).getByText("No triggers yet")).toBeVisible();
 });

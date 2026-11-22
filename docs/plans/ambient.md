@@ -143,7 +143,7 @@ Fixed behaviour, not settings:
 - Team triggers run on the workspace API key, never a personal subscription, and need admin rights.
 - A broken key or the daily limit pauses the trigger: its row reads a muted "Paused" in place of the switch, with the reason ("Until midnight" or "Key revoked", plus Reconnect) in the same row, and the owner is told once.
 
-Screens: the list (the Todo table: All / Team / Just you, Search, Filter, New trigger; columns Trigger, When, Agent, Owner, Last run, On; grouped Team / Just you), History (the same table over trigger runs: Message, Trigger, Agent, Result, Status, Time), the run state on the message's one ambient pill, an empty state with three templates, and the paused row.
+Screens: the list (the Todo table: All / Team / Just you, Search, Filter, New trigger; columns Trigger, When, Agent, Owner, Last run, On; grouped Team / Just you), History (the same table over trigger runs: Message, Trigger, Agent, Result, Status, Time), the run state on the message's one ambient pill, a plain empty table ("No triggers yet"), and the paused row.
 
 ### Launch effects
 

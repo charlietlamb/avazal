@@ -9,6 +9,7 @@ import {
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 import { CalendarBlankIcon, UserIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { TableMessage } from "@/components/tasks/messages/table-message";
 import { GroupHeader } from "@/components/tasks/table/group-header";
 import { ColumnHead } from "@/components/triggers/table/column-head";
 import {
@@ -29,6 +30,7 @@ import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 
 export function TriggersTable({
   collapsed,
+  emptyTitle,
   fields,
   groups,
   meta,
@@ -36,6 +38,7 @@ export function TriggersTable({
   onToggleGroup,
 }: {
   readonly collapsed: readonly string[];
+  readonly emptyTitle: string;
   readonly fields: ReadonlyMap<string, FilterField>;
   readonly groups: readonly {
     readonly rows: readonly Trigger[];
@@ -46,7 +49,7 @@ export function TriggersTable({
   readonly onToggleGroup: (scope: TriggerScope) => void;
 }) {
   const [now] = useState(() => new Date());
-  const body = groups.map(
+  const blocks = groups.map(
     ({ rows, scope }): DataBlock<Trigger> => ({
       _tag: "Group",
       key: scope,
@@ -62,6 +65,16 @@ export function TriggersTable({
       rows: collapsed.includes(scope) ? [] : rows,
     })
   );
+  const body: DataBlock<Trigger>[] =
+    blocks.length === 0
+      ? [
+          {
+            _tag: "Full",
+            key: "empty",
+            content: <TableMessage title={emptyTitle} />,
+          },
+        ]
+      : blocks;
   return (
     <DataTable<Trigger>
       actions={(trigger) =>

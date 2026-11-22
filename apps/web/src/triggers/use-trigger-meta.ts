@@ -23,7 +23,8 @@ export function useTriggerMeta() {
   const credentialList = useQuery(credentialsQuery());
   const credentials = credentialList.data ?? [];
   const organization = useQuery(fullOrganizationQuery).data;
-  const settings = useQuery(organizationSettingsQuery).data;
+  const settingsQuery = useQuery(organizationSettingsQuery);
+  const settings = settingsQuery.data;
   const userId = useSessionUser()?.id ?? null;
   const admin =
     settings !== undefined && permits(settings.role, { agent: ["manage"] });
@@ -32,12 +33,12 @@ export function useTriggerMeta() {
     canEdit: ({ ownerId, scope }: Pick<Trigger, "ownerId" | "scope">) =>
       scope === "team" ? admin : ownerId === userId,
     credentials,
-    credentialsLoading: credentialList.isPending,
     harnessOf: (pick: AgentPick | null) =>
       credentials.find(({ id }) => id === pick?.credentialId)?.harness ?? null,
     ownerOf: (ownerId: string) =>
       organization?.members.find((member) => member.userId === ownerId)?.user ??
       null,
+    loading: credentialList.isPending || settingsQuery.isPending,
   };
 }
 

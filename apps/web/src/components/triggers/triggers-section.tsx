@@ -6,7 +6,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { HistoryLink } from "@/components/triggers/history-link";
-import { TriggerTemplatesTable } from "@/components/triggers/table/trigger-templates-table";
 import { TriggersTable } from "@/components/triggers/table/triggers-table";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { TRIGGER_TABS } from "@/triggers/trigger-list";
@@ -26,6 +25,7 @@ export function TriggersSection() {
   const table = (
     <TriggersTable
       collapsed={view.collapsed}
+      emptyTitle={empty ? "No triggers yet" : "No triggers match"}
       fields={byId}
       groups={view.groups}
       meta={meta}
@@ -67,7 +67,7 @@ export function TriggersSection() {
               placeholder={table}
               query={triggers}
             >
-              {() => (empty ? <TriggerTemplatesTable fields={byId} /> : table)}
+              {() => table}
             </SettingsQueryState>
           </div>
         </div>

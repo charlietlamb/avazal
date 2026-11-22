@@ -1,9 +1,13 @@
+import { cn } from "@avazal/ui/lib/utils";
 import type { RefObject } from "react";
 import {
   caretText,
   plainObjectText,
   useObjectPicker,
 } from "@/objects/object-picker";
+
+export const BODY_TEXT =
+  "field-sizing-content w-full resize-none border-0 bg-transparent p-3.5 text-ink-body text-sm leading-5.5 caret-caret outline-none placeholder:text-ink-subtle";
 
 export function ComposeBody({
   bodyRef,
@@ -34,7 +38,7 @@ export function ComposeBody({
     <>
       <textarea
         aria-label="Message"
-        className="field-sizing-content min-h-40 w-full resize-none border-0 bg-transparent p-3.5 text-ink-body text-sm leading-5.5 caret-caret outline-none placeholder:text-ink-subtle"
+        className={cn(BODY_TEXT, "min-h-40")}
         data-primary-input=""
         onChange={(event) => {
           onChange(event.target.value);
