@@ -9,6 +9,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { DocumentItems } from "@/components/tasks/menus/document-items";
 import { PaneAction } from "@/components/tasks/pane/pane-section";
+import { usePrefetchDocuments } from "@/tasks/api/use-prefetch-documents";
 
 export function TaskDocumentPicker({
   busy,
@@ -23,6 +24,7 @@ export function TaskDocumentPicker({
   readonly onDocument: (id: DocumentId) => void;
   readonly onUrl: (url: string) => Promise<unknown>;
 }) {
+  usePrefetchDocuments();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   return (
