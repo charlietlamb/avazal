@@ -4,6 +4,7 @@ import { type FetchKey, sharedGet } from "./fetch-key";
 
 const INFLIGHT_CAPACITY = 1000;
 const ECHO_MS = 10_000;
+const JUST_WRITTEN_MS = 3000;
 
 interface Entry<A> {
   readonly at: number;
@@ -54,10 +55,14 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
       Effect.gen(function* () {
         const id = idOf(key);
         const cached = (yield* Ref.get(entries)).get(id);
+        const echo = (yield* Ref.get(echoes)).get(key.fileId);
+        const now = yield* Clock.currentTimeMillis;
+        const justWritten =
+          echo !== undefined && now - echo.at < JUST_WRITTEN_MS;
         if (
-          !fresh &&
           cached !== undefined &&
-          (yield* Clock.currentTimeMillis) - cached.at < ttlMillis
+          now - cached.at < ttlMillis &&
+          (!fresh || justWritten)
         ) {
           return cached.value;
         }
@@ -106,14 +111,19 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
       );
 
     const forget = (fileId: ExternalId) =>
-      Effect.zipRight(
+      Effect.all([
         bump(fileId),
         Ref.update(
           entries,
           (all) =>
             new Map([...all].filter(([, entry]) => entry.fileId !== fileId))
-        )
-      );
+        ),
+        Ref.update(echoes, (all) => {
+          const kept = new Map(all);
+          kept.delete(fileId);
+          return kept;
+        }),
+      ]);
 
     const changed = (fileId: ExternalId, editor: ExternalId | undefined) =>
       Effect.gen(function* () {
@@ -132,6 +142,7 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
       Ref.update(epoch, (era) => era + 1),
       inflight.invalidateAll,
       Ref.set(entries, new Map()),
+      Ref.set(echoes, new Map()),
     ]);
 
     return { changed, forget, forgetAll, patch, read };

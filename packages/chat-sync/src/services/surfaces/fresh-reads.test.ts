@@ -181,6 +181,23 @@ test("the echo of the viewer's own patch keeps the patched copy", async () => {
   expect(outcome).toEqual({ echoed: "a+b", elsewhere: "c", reads: 2 });
 });
 
+test("a fresh read right after the viewer's own write reuses the patched copy", async () => {
+  const source = counting();
+  const values = await run(
+    Effect.gen(function* () {
+      const cache = yield* makeFreshReads<string, never>("30 seconds");
+      yield* cache.read(source.key("a"));
+      yield* cache.patch(FILE, (value) => `${value}+b`, EDITOR);
+      const patched = yield* cache.read(source.key("unused"), true);
+      yield* TestClock.adjust("4 seconds");
+      const refreshed = yield* cache.read(source.key("c"), true);
+      return [patched, refreshed];
+    })
+  );
+  expect(values).toEqual(["a+b", "c"]);
+  expect(source.reads()).toBe(2);
+});
+
 test("a change long after the viewer's patch refetches", async () => {
   const source = counting();
   const value = await run(
