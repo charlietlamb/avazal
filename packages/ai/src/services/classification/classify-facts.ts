@@ -1,43 +1,57 @@
 import type { Probability } from "@avazal/schema/ai/probability";
 import { Classification } from "@avazal/schema/mail/ai";
 import { Effect } from "effect";
+import { ambientQuestions } from "../../domain/ambient/questions";
 import type { MessageFacts } from "../../domain/facts/facts";
 import { fromPerson, needsReply } from "../../domain/questions";
 import { automatedRule } from "../../domain/rules";
 import { jevState } from "../../domain/state";
 import { tabOf } from "../../domain/tabs";
-import { Jev, type JevUsage } from "../jev/jev";
+import { Jev, type JevDecision, type JevError } from "../jev/jev";
 
-interface Answered {
-  readonly answers: Readonly<Record<string, Probability>>;
-  readonly model: string | null;
-  readonly usage: JevUsage | null;
+const baseQuestions = (topics: readonly string[]) => ({
+  ...ambientQuestions(topics),
+  from_person: fromPerson,
+});
+
+export type MailDecision = JevDecision<ReturnType<typeof baseQuestions>>;
+
+interface Asked {
+  readonly decision: MailDecision;
+  readonly needsReply: Probability | null;
 }
 
-const NOTHING_ASKED: Answered = { answers: {}, model: null, usage: null };
-
-const questionsFor = (
-  facts: MessageFacts
-): Readonly<Record<string, typeof fromPerson>> =>
-  facts.thread.ownerSentLast
-    ? { from_person: fromPerson }
-    : { from_person: fromPerson, needs_reply: needsReply };
-
-const ask = (facts: MessageFacts) =>
-  Effect.flatMap(Jev, (jev) =>
-    jev.decide(jevState(facts), questionsFor(facts))
-  );
+const ask = (facts: MessageFacts, topics: readonly string[]) =>
+  Effect.flatMap(Jev, (jev): Effect.Effect<Asked, JevError> => {
+    const questions = baseQuestions(topics);
+    const state = jevState(facts);
+    return facts.thread.ownerSentLast
+      ? Effect.map(jev.decide(state, questions), (decision) => ({
+          decision,
+          needsReply: null,
+        }))
+      : Effect.map(
+          jev.decide(state, { ...questions, needs_reply: needsReply }),
+          (decision) => ({
+            decision,
+            needsReply: decision.answers.needs_reply,
+          })
+        );
+  });
 
 export const needsModel = (facts: MessageFacts) =>
   automatedRule(facts) === undefined;
 
-export const classifyFacts = (facts: MessageFacts) =>
+export const classifyFacts = (
+  facts: MessageFacts,
+  topics: readonly string[] = []
+) =>
   Effect.gen(function* () {
     const rule = automatedRule(facts);
-    const { answers, model, usage }: Answered =
-      rule === undefined ? yield* ask(facts) : NOTHING_ASKED;
-    const fromPersonAnswer = answers.from_person ?? null;
-    const needsReplyAnswer = answers.needs_reply ?? null;
+    const asked = rule === undefined ? yield* ask(facts, topics) : undefined;
+    const decision = asked?.decision;
+    const fromPersonAnswer = decision?.answers.from_person ?? null;
+    const needsReplyAnswer = asked?.needsReply ?? null;
     return {
       classification: new Classification({
         messageId: facts.messageId,
@@ -50,8 +64,9 @@ export const classifyFacts = (facts: MessageFacts) =>
         fromPerson: fromPersonAnswer,
         needsReply: needsReplyAnswer,
       }),
-      model,
+      decision,
+      model: decision?.model ?? null,
       rule,
-      usage,
+      usage: decision?.usage ?? null,
     };
   }).pipe(Effect.withSpan("Classifier.facts"));

@@ -1,8 +1,27 @@
+import { MAIL_FACTS } from "@avazal/ambient/domain/triggers/facts";
+import {
+  AmbientLabels,
+  type Candidates,
+  NO_CANDIDATES,
+} from "@avazal/ambient/services/labels";
 import { Billing } from "@avazal/billing/ports/billing";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
+import type {
+  Classification as AmbientLabel,
+  MessageRef,
+} from "@avazal/schema/ambient/classification";
 import { Classification } from "@avazal/schema/mail/ai";
 import type { Transient } from "@avazal/schema/providers/errors";
-import { Clock, Context, DateTime, Effect, Either, Layer } from "effect";
+import {
+  Clock,
+  Context,
+  DateTime,
+  Effect,
+  Either,
+  Layer,
+  Option,
+} from "effect";
+import { decidedLabel, fallbackLabel } from "../../domain/ambient/label";
 import { isDecided } from "../../domain/classification-source";
 import { CostWindowsConfig, windowStart } from "../../domain/cost-windows";
 import { inSpamOrTrash, isFromOwner } from "../../domain/facts/stored-facts";
@@ -49,6 +68,50 @@ export const ClassifierLive = Layer.effect(
     const billing = yield* Billing;
     const services = Context.make(Jev, yield* Jev);
     const windows = yield* CostWindowsConfig;
+    const ambient = yield* Effect.serviceOption(AmbientLabels);
+
+    const mailRef = (loaded: LoadedFacts, job: ClassifyJob): MessageRef => ({
+      source: "mail",
+      conversationId: loaded.threadId,
+      id: job.messageId,
+    });
+
+    const liveAmbient = (job: ClassifyJob) =>
+      laneOf(job) === "backfill" ? Option.none() : ambient;
+
+    const recordAmbient = (
+      job: ClassifyJob,
+      loaded: LoadedFacts,
+      candidates: Candidates,
+      labelled: {
+        readonly label: AmbientLabel;
+        readonly about: readonly string[];
+      }
+    ) =>
+      Option.match(liveAmbient(job), {
+        onNone: () => Effect.void,
+        onSome: (labels) =>
+          Effect.asVoid(
+            labels.record({
+              ...labelled,
+              organizationId: loaded.organizationId,
+              threadId: loaded.threadId,
+              facts: MAIL_FACTS,
+              candidates,
+            })
+          ),
+      });
+
+    const candidatesFor = (job: ClassifyJob, loaded: LoadedFacts) =>
+      Option.match(liveAmbient(job), {
+        onNone: () => Effect.succeed(NO_CANDIDATES),
+        onSome: (labels) =>
+          labels.candidates(
+            loaded.organizationId,
+            MAIL_FACTS,
+            loaded.ownerUserId
+          ),
+      });
 
     const modelGate = (
       job: ClassifyJob,
@@ -101,7 +164,8 @@ export const ClassifierLive = Layer.effect(
         if (Either.isLeft(gated)) {
           return gated.left;
         }
-        const outcome = yield* classifyFacts(gated.right);
+        const candidates = yield* candidatesFor(job, loaded);
+        const outcome = yield* classifyFacts(gated.right, candidates.topics);
         const written = yield* store.writeClassification({
           accountId: job.accountId,
           organizationId: loaded.organizationId,
@@ -117,6 +181,16 @@ export const ClassifierLive = Layer.effect(
             written,
             inputTokens: outcome.usage?.input_tokens ?? 0,
           })
+        );
+        yield* recordAmbient(
+          job,
+          loaded,
+          candidates,
+          decidedLabel(
+            mailRef(loaded, job),
+            outcome.decision,
+            candidates.topics
+          )
         );
         yield* afterClassified(job, loaded);
         return yield* billed(loaded, written);
@@ -169,6 +243,10 @@ export const ClassifierLive = Layer.effect(
           }),
           model: null,
           now: yield* DateTime.nowAsDate,
+        });
+        yield* recordAmbient(job, loaded, NO_CANDIDATES, {
+          label: fallbackLabel(mailRef(loaded, job)),
+          about: [],
         });
         yield* Effect.logWarning("model kept failing, stored fallback").pipe(
           Effect.annotateLogs({ reason })

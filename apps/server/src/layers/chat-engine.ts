@@ -1,3 +1,4 @@
+import { MessageArrivalsLive } from "@avazal/ai/services/ambient/message-arrivals";
 import { ChatSyncLive } from "@avazal/chat-sync/services/chat-sync";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { SlackConfig } from "@avazal/slack/config";
@@ -34,5 +35,6 @@ const SocketModeLive = Layer.scopedDiscard(
 );
 
 export const ChatEngineLive = SocketModeLive.pipe(
-  Layer.provideMerge(ChatSyncLive)
+  Layer.provideMerge(ChatSyncLive),
+  Layer.provide(MessageArrivalsLive)
 );

@@ -1,0 +1,71 @@
+import { Question } from "../questions";
+
+const NEWEST =
+  "Judge only the newest message: `message` in chat, or `email` in mail. Earlier messages are context.";
+
+const messageType = Question.choice({
+  instructions: `What kind of message is it? ${NEWEST}`,
+  criteria: {
+    bug: "Reports something in a product or system that is broken, failing, erroring or behaving wrongly.",
+    question:
+      "Asks for information or an explanation, without asking anyone to do work or make a change.",
+    request:
+      "Asks someone to do a task, make a decision, review, approve, send or change something.",
+    feature_request:
+      "Asks for a new capability or a change to how a product works, rather than a fix for something broken.",
+    other:
+      "Anything else: updates, announcements, thanks, social chat, acknowledgements, automated notices.",
+  },
+});
+
+const isIncident = Question.noul({
+  instructions: `Is this a live incident? ${NEWEST}`,
+  criteria: {
+    true: "Clear evidence, right now, of one of: production or a core service down or unreachable; customers unable to use the product; data lost or corrupted; a security incident such as a breach, a leaked credential or an account takeover.",
+    false:
+      "Anything less: a normal bug report, a single user's error, slowness, a deadline, an angry tone, 'ASAP', a feature request, or something already resolved in the thread.",
+  },
+});
+
+const asksAction = Question.noul({
+  instructions: `Does it ask someone for an answer, a decision or an action? ${NEWEST}`,
+  criteria: {
+    true: "A person is asked a question, asked to decide, or asked to do something, and it is still open.",
+    false:
+      "Nothing is asked of anyone: it informs, thanks, acknowledges, or the ask was already answered.",
+  },
+});
+
+const aboutTopic = (topic: string) =>
+  Question.noul({
+    instructions: `Is the newest message about this topic: "${topic}"? ${NEWEST}`,
+    criteria: {
+      true: "The message is mainly about the topic, or reports, asks or decides something within it.",
+      false:
+        "The message is about something else, only mentions the topic in passing, or shares a word with it but not its meaning.",
+    },
+  });
+
+type AboutKey = `about_${number}`;
+
+const aboutKey = (index: number): AboutKey => `about_${index + 1}`;
+
+const ABOUT_THRESHOLD = 0.8;
+
+export const ambientQuestions = (topics: readonly string[]) => ({
+  message_type: messageType,
+  is_incident: isIncident,
+  asks_action: asksAction,
+  ...(Object.fromEntries(
+    topics.map((topic, index) => [aboutKey(index), aboutTopic(topic)])
+  ) as Readonly<Record<AboutKey, ReturnType<typeof aboutTopic>>>),
+});
+
+export const answeredTopics = (
+  topics: readonly string[],
+  answers: Readonly<Record<string, unknown>>
+): readonly string[] =>
+  topics.filter((_, index) => {
+    const answer = answers[aboutKey(index)];
+    return typeof answer === "number" && answer >= ABOUT_THRESHOLD;
+  });

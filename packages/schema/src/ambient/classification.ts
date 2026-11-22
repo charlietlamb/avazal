@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Probability } from "../ai/probability";
 
 export const Priority = Schema.Literal(
   "urgent",
@@ -16,3 +17,39 @@ export const MessageType = Schema.Literal(
   "other"
 );
 export type MessageType = typeof MessageType.Type;
+
+export const MessageSource = Schema.Literal("chat", "mail");
+export type MessageSource = typeof MessageSource.Type;
+
+export const MessageRef = Schema.Struct({
+  source: MessageSource,
+  conversationId: Schema.String,
+  id: Schema.String,
+});
+export type MessageRef = typeof MessageRef.Type;
+
+export const LabelSource = Schema.Literal("rule", "jev", "fallback");
+export type LabelSource = typeof LabelSource.Type;
+
+export const AMBIENT_POLICY_VERSION = 1;
+
+export const Classification = Schema.Struct({
+  message: MessageRef,
+  type: MessageType,
+  typeP: Probability,
+  incidentP: Schema.optional(Probability),
+  asksActionP: Schema.optional(Probability),
+  source: LabelSource,
+  model: Schema.optional(Schema.String),
+  policyVersion: Schema.Int,
+});
+export type Classification = typeof Classification.Type;
+
+export const FeedbackKind = Schema.Literal(
+  "corrected",
+  "undone",
+  "unlinked",
+  "notified",
+  "not_a_match"
+);
+export type FeedbackKind = typeof FeedbackKind.Type;

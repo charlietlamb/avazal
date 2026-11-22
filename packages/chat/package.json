@@ -16,6 +16,7 @@
     "./domain/sidebar/sidebar-seed": "./src/domain/sidebar/sidebar-seed.ts",
     "./ports/chat-provider": "./src/ports/chat-provider.ts",
     "./ports/chat-provider-types": "./src/ports/chat-provider-types.ts",
+    "./ports/message-arrivals": "./src/ports/message-arrivals.ts",
     "./repositories/accounts/chat-accounts": "./src/repositories/accounts/chat-accounts.ts",
     "./repositories/accounts/chat-bot-grants": "./src/repositories/accounts/chat-bot-grants.ts",
     "./repositories/accounts/chat-deletion": "./src/repositories/accounts/chat-deletion.ts",

@@ -1,0 +1,211 @@
+import { Database } from "@avazal/db/client";
+import { ambientLabel, triggerMatch } from "@avazal/db/schema";
+import type { Probability } from "@avazal/schema/ai/probability";
+import {
+  type Classification,
+  LabelSource,
+  type MessageRef,
+  MessageSource,
+  MessageType,
+} from "@avazal/schema/ambient/classification";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
+import { Context, Effect, Layer, Schema } from "effect";
+
+export interface StoredLabel extends Classification {
+  readonly at: Date;
+  readonly matched: readonly TriggerId[];
+  readonly threadId: string | null;
+}
+
+export interface LabelStoreShape {
+  readonly exists: (ref: MessageRef) => Effect.Effect<boolean>;
+  readonly insert: (
+    organizationId: string,
+    label: Classification,
+    threadId: string | null,
+    at: Date
+  ) => Effect.Effect<boolean>;
+  readonly match: (
+    organizationId: string,
+    ref: MessageRef,
+    threadId: string | null,
+    triggerIds: readonly TriggerId[],
+    at: Date
+  ) => Effect.Effect<readonly TriggerId[]>;
+  readonly since: (
+    organizationId: string,
+    since: Date
+  ) => Effect.Effect<readonly StoredLabel[]>;
+}
+
+export class LabelStore extends Context.Tag("@avazal/ambient/LabelStore")<
+  LabelStore,
+  LabelStoreShape
+>() {}
+
+const SHADOW_LIMIT = 500;
+
+const decodeSource = Schema.decodeUnknownSync(MessageSource);
+const decodeType = Schema.decodeUnknownSync(MessageType);
+const decodeLabelSource = Schema.decodeUnknownSync(LabelSource);
+const probability = (value: number) => value as Probability;
+const optionalProbability = (value: number | null) =>
+  value === null ? undefined : probability(value);
+
+const refWhere = <T extends typeof ambientLabel | typeof triggerMatch>(
+  table: T,
+  ref: MessageRef
+) =>
+  and(
+    eq(table.messageSource, ref.source),
+    eq(table.conversationId, ref.conversationId),
+    eq(table.messageId, ref.id)
+  );
+
+const refKey = (row: {
+  readonly conversationId: string;
+  readonly messageId: string;
+  readonly messageSource: string;
+}) => `${row.messageSource}:${row.conversationId}:${row.messageId}`;
+
+export const LabelStoreLive = Layer.effect(
+  LabelStore,
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const exists = (ref: MessageRef) =>
+      Effect.promise(() =>
+        db
+          .select({ id: ambientLabel.messageId })
+          .from(ambientLabel)
+          .where(refWhere(ambientLabel, ref))
+          .limit(1)
+      ).pipe(
+        Effect.map((rows) => rows.length > 0),
+        Effect.withSpan("LabelStore.exists")
+      );
+
+    const insert = (
+      organizationId: string,
+      label: Classification,
+      threadId: string | null,
+      at: Date
+    ) =>
+      Effect.promise(() =>
+        db
+          .insert(ambientLabel)
+          .values({
+            messageSource: label.message.source,
+            conversationId: label.message.conversationId,
+            messageId: label.message.id,
+            organizationId,
+            threadId,
+            type: label.type,
+            typeP: label.typeP,
+            incidentP: label.incidentP ?? null,
+            asksActionP: label.asksActionP ?? null,
+            source: label.source,
+            model: label.model ?? null,
+            policyVersion: label.policyVersion,
+            createdAt: at,
+          })
+          .onConflictDoNothing()
+          .returning({ id: ambientLabel.messageId })
+      ).pipe(
+        Effect.map((rows) => rows.length > 0),
+        Effect.withSpan("LabelStore.insert")
+      );
+
+    const match = (
+      organizationId: string,
+      ref: MessageRef,
+      threadId: string | null,
+      triggerIds: readonly TriggerId[],
+      at: Date
+    ) =>
+      triggerIds.length === 0
+        ? Effect.succeed([])
+        : Effect.promise(() =>
+            db
+              .insert(triggerMatch)
+              .values(
+                triggerIds.map((triggerId) => ({
+                  triggerId,
+                  messageSource: ref.source,
+                  conversationId: ref.conversationId,
+                  messageId: ref.id,
+                  organizationId,
+                  threadId,
+                  createdAt: at,
+                }))
+              )
+              .onConflictDoNothing()
+              .returning({ triggerId: triggerMatch.triggerId })
+          ).pipe(
+            Effect.map((rows) =>
+              triggerIds.filter((id) =>
+                rows.some((row) => row.triggerId === id)
+              )
+            ),
+            Effect.withSpan("LabelStore.match")
+          );
+
+    const since = (organizationId: string, from: Date) =>
+      Effect.gen(function* () {
+        const rows = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(ambientLabel)
+            .where(
+              and(
+                eq(ambientLabel.organizationId, organizationId),
+                gte(ambientLabel.createdAt, from)
+              )
+            )
+            .orderBy(desc(ambientLabel.createdAt))
+            .limit(SHADOW_LIMIT)
+        );
+        const matches =
+          rows.length === 0
+            ? []
+            : yield* Effect.promise(() =>
+                db
+                  .select()
+                  .from(triggerMatch)
+                  .where(
+                    and(
+                      eq(triggerMatch.organizationId, organizationId),
+                      inArray(
+                        triggerMatch.messageId,
+                        rows.map((row) => row.messageId)
+                      )
+                    )
+                  )
+              );
+        return rows.map(
+          (row): StoredLabel => ({
+            message: {
+              source: decodeSource(row.messageSource),
+              conversationId: row.conversationId,
+              id: row.messageId,
+            },
+            type: decodeType(row.type),
+            typeP: probability(row.typeP),
+            incidentP: optionalProbability(row.incidentP),
+            asksActionP: optionalProbability(row.asksActionP),
+            source: decodeLabelSource(row.source),
+            model: row.model ?? undefined,
+            policyVersion: row.policyVersion,
+            threadId: row.threadId,
+            at: row.createdAt,
+            matched: matches
+              .filter((found) => refKey(found) === refKey(row))
+              .map((found) => found.triggerId as TriggerId),
+          })
+        );
+      }).pipe(Effect.withSpan("LabelStore.since"));
+
+    return LabelStore.of({ exists, insert, match, since });
+  })
+);
