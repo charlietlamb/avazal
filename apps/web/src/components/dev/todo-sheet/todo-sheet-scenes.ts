@@ -11,13 +11,16 @@ import {
   tasksOf,
 } from "@/components/dev/todo-sheet/todo-sheet-fixture";
 import { MANY, ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
+import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 import { markEdited } from "@/tasks/views/list-views";
+import type { TodoLayout } from "@/tasks/views/todo-layout";
 
 type SceneFailure = "none" | "load" | "access" | "save";
 
 export interface TodoSheetScene {
   readonly comments: "native" | "link" | "pending";
   readonly failure: SceneFailure;
+  readonly layout: TodoLayout;
   readonly loading: boolean;
   readonly readOnly: boolean;
   readonly slackWrites: boolean;
@@ -42,6 +45,7 @@ const BASE: TodoSheetScene = {
   view: DEFAULT_TASK_VIEW,
   views: [],
   width: WIDE,
+  layout: "table",
 };
 
 const scene = (patch: Partial<TodoSheetScene>): TodoSheetScene => ({
@@ -176,6 +180,15 @@ const SCENES = {
     }),
   }),
   "cell-values": scene({ tab: "@all", tasks: tasksOf(CELL_CASES) }),
+  "list-open": scene({ layout: "list" }),
+  "list-due-windows": scene({
+    layout: "list",
+    view: edited({ groupBy: DUE_WINDOWS }),
+  }),
+  "list-by-priority": scene({
+    layout: "list",
+    view: edited({ groupBy: "Priority" }),
+  }),
 } satisfies Record<string, TodoSheetScene>;
 
 export type TodoSheetBoard = keyof typeof SCENES;

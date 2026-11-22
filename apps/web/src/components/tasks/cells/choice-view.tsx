@@ -6,10 +6,12 @@ import { type ChoiceType, priorityLevel } from "@/tasks/cells/priority-level";
 const VISIBLE_CHIPS = 2;
 
 export function ChoiceView({
+  bare = false,
   done = false,
   ids,
   type,
 }: {
+  readonly bare?: boolean;
   readonly done?: boolean;
   readonly ids: readonly string[];
   readonly type: ChoiceType;
@@ -17,7 +19,11 @@ export function ChoiceView({
   const options = type.options.filter((option) => ids.includes(option.id));
   const [first] = options;
   if (type.variant === "priority" && first !== undefined) {
-    return (
+    return bare ? (
+      <span aria-label={first.label} className="flex" role="img">
+        <PriorityBars done={done} level={priorityLevel(type, first.id)} />
+      </span>
+    ) : (
       <>
         <PriorityBars done={done} level={priorityLevel(type, first.id)} />
         <span
