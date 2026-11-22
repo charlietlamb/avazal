@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REGION="${AWS_REGION:-us-east-2}"
+APP="${APP:-avazal-server}"
+ALARM_EMAIL="${ALARM_EMAIL:-charlie@avazal.com}"
+TOPIC="${TOPIC:-${APP}-alarms}"
+UPTIME_CHECK="${UPTIME_CHECK:-0}"
+UPTIME_HOST="${UPTIME_HOST:-api.avazal.com}"
+UPTIME_PATH="${UPTIME_PATH:-/healthz/deep}"
+UPTIME_REGION=us-east-1
+
+aws_() {
+  aws --region "$REGION" "$@"
+}
+
+log() {
+  echo "alarms: $*" >&2
+}
+
+ensure_topic() {
+  local region="$1" arn
+  arn="$(aws --region "$region" sns create-topic --name "$TOPIC" --query TopicArn --output text)"
+  if aws --region "$region" sns list-subscriptions-by-topic --topic-arn "$arn" \
+    --query "Subscriptions[?Protocol=='email' && Endpoint=='$ALARM_EMAIL'] | length(@)" --output text | grep -qx 0; then
+    aws --region "$region" sns subscribe --topic-arn "$arn" --protocol email --notification-endpoint "$ALARM_EMAIL" >/dev/null
+    log "subscribed $ALARM_EMAIL to $arn; confirm the email AWS sends"
+  fi
+  echo "$arn"
+}
+
+alarm() {
+  local region="$1" topic="$2" name="$3" description="$4"
+  shift 4
+  aws --region "$region" cloudwatch put-metric-alarm --alarm-name "$name" --alarm-description "$description" \
+    --alarm-actions "$topic" --ok-actions "$topic" "$@"
+  log "alarm $name"
+}
+
+app_runner_metric() {
+  local id="$1" name="$2" stat="$3" service_id="$4"
+  jq -cn --arg id "$id" --arg name "$name" --arg stat "$stat" --arg app "$APP" --arg service "$service_id" '{
+    Id: $id, ReturnData: false,
+    MetricStat: {Period: 300, Stat: $stat, Metric: {Namespace: "AWS/AppRunner", MetricName: $name,
+      Dimensions: [{Name: "ServiceName", Value: $app}, {Name: "ServiceID", Value: $service}]}}
+  }'
+}
+
+ensure_service_alarms() {
+  local topic="$1" service_id dimensions
+  service_id="$(aws_ apprunner list-services \
+    --query "ServiceSummaryList[?ServiceName=='$APP'].ServiceId | [0]" --output text)"
+  [ -n "$service_id" ] && [ "$service_id" != None ] || { log "App Runner service $APP not found"; exit 1; }
+  dimensions=(--namespace AWS/AppRunner --dimensions "Name=ServiceName,Value=$APP" "Name=ServiceID,Value=$service_id")
+
+  alarm "$REGION" "$topic" "${APP}-5xx-count" "25+ 5xx responses in 5 minutes" "${dimensions[@]}" \
+    --metric-name 5xxStatusResponses --statistic Sum --period 300 --evaluation-periods 1 \
+    --threshold 25 --comparison-operator GreaterThanOrEqualToThreshold --treat-missing-data notBreaching
+
+  alarm "$REGION" "$topic" "${APP}-5xx-rate" "Over 5% of requests returned 5xx for 10 minutes" \
+    --evaluation-periods 2 --threshold 5 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching \
+    --metrics "$(jq -cn --argjson errors "$(app_runner_metric errors 5xxStatusResponses Sum "$service_id")" \
+      --argjson requests "$(app_runner_metric requests Requests Sum "$service_id")" '[$errors, $requests,
+        {Id: "rate", Label: "5xx %", ReturnData: true,
+          Expression: "IF(requests >= 20, 100 * FILL(errors, 0) / requests, 0)"}]')"
+
+  alarm "$REGION" "$topic" "${APP}-no-active-instances" "No active instance (or no metrics) for 5 minutes" "${dimensions[@]}" \
+    --metric-name ActiveInstances --statistic Maximum --period 60 --evaluation-periods 5 \
+    --threshold 1 --comparison-operator LessThanThreshold --treat-missing-data breaching
+
+  alarm "$REGION" "$topic" "${APP}-memory-high" "Memory above 85% for 10 minutes" "${dimensions[@]}" \
+    --metric-name MemoryUtilization --statistic Average --period 300 --evaluation-periods 2 \
+    --threshold 85 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching
+
+  alarm "$REGION" "$topic" "${APP}-cpu-high" "CPU above 90% for 15 minutes" "${dimensions[@]}" \
+    --metric-name CPUUtilization --statistic Average --period 300 --evaluation-periods 3 \
+    --threshold 90 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching
+}
+
+ensure_uptime_check() {
+  local id
+  id="$(aws route53 list-health-checks --query "HealthChecks[?HealthCheckConfig.FullyQualifiedDomainName=='$UPTIME_HOST' \
+    && HealthCheckConfig.ResourcePath=='$UPTIME_PATH'].Id | [0]" --output text)"
+  if [ -z "$id" ] || [ "$id" = None ]; then
+    id="$(aws route53 create-health-check --caller-reference "${APP}-uptime-$(date +%s)" \
+      --health-check-config "$(jq -cn --arg host "$UPTIME_HOST" --arg path "$UPTIME_PATH" '{
+        Type: "HTTPS", FullyQualifiedDomainName: $host, ResourcePath: $path, Port: 443,
+        RequestInterval: 30, FailureThreshold: 3, EnableSNI: true}')" \
+      --query HealthCheck.Id --output text)"
+    aws route53 change-tags-for-resource --resource-type healthcheck --resource-id "$id" \
+      --add-tags "Key=Name,Value=${APP}-uptime"
+    log "route 53 health check $id"
+  fi
+  alarm "$UPTIME_REGION" "$(ensure_topic "$UPTIME_REGION")" "${APP}-uptime" \
+    "https://${UPTIME_HOST}${UPTIME_PATH} failing from Route 53 checkers for 3 minutes" \
+    --namespace AWS/Route53 --dimensions "Name=HealthCheckId,Value=$id" \
+    --metric-name HealthCheckStatus --statistic Minimum --period 60 --evaluation-periods 3 \
+    --threshold 1 --comparison-operator LessThanThreshold --treat-missing-data breaching
+}
+
+main() {
+  ensure_service_alarms "$(ensure_topic "$REGION")"
+  if [ "$UPTIME_CHECK" = 1 ]; then
+    ensure_uptime_check
+  fi
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
+fi
