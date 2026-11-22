@@ -37,6 +37,7 @@ export const buttonVariants = cva("", {
       default: "h-8 gap-1.5 px-3 text-sm",
       sm: "h-7 gap-1.5 px-3.5 text-sm [&_svg:not([class*='size-'])]:size-3.5",
       lg: "h-10 gap-2 px-5 text-sm",
+      xl: "h-11 gap-2 rounded-lg px-5 text-title",
       mail: "h-7 gap-2 rounded-control px-2.5 text-label leading-4 tracking-normal",
       "mail-sm":
         "h-6.5 gap-2 rounded-sm px-2.5 text-xs leading-4 tracking-normal",
