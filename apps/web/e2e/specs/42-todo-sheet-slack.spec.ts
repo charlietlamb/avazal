@@ -212,6 +212,93 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("PROBE open timing", async ({ page }) => {
+  await openList(page);
+  await slackControl("/latency", { apiMs: 250, fileMs: 0 });
+  await page.waitForTimeout(1500);
+  const requests: string[] = [];
+  let clickAt = 0;
+  page.on("request", (r) => {
+    if (clickAt > 0 && r.url().includes("/v1/")) {
+      requests.push(`start ${Date.now() - clickAt} ${r.method()} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`);
+    }
+  });
+  page.on("requestfinished", (r) => {
+    if (clickAt > 0 && r.url().includes("/v1/")) {
+      requests.push(`end   ${Date.now() - clickAt} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`);
+    }
+  });
+  await page.emulateMedia({
+    reducedMotion: process.env.PROBE_MOTION ? "no-preference" : "reduce",
+  });
+  await page.evaluate(() => {
+    const w = window as unknown as { marks: Record<string, number> };
+    w.marks = {};
+    let last = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        if (w.marks.click !== undefined) {
+          w.marks[`long@${Math.round(e.startTime - w.marks.click)}`] = e.startTime + e.duration;
+        }
+      }
+    }).observe({ type: "longtask", buffered: false });
+    const gap = () => {
+      const now = performance.now();
+      if (w.marks.click !== undefined && last > 0 && now - last > 50) {
+        w.marks[`gap@${Math.round(last - w.marks.click)}`] = now;
+      }
+      last = now;
+      requestAnimationFrame(gap);
+    };
+    requestAnimationFrame(gap);
+    const seen = (name: string, ok: () => boolean) => {
+      if (w.marks[name] === undefined && ok()) {
+        w.marks[name] = performance.now();
+      }
+    };
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        w.marks.click = performance.now();
+      },
+      true
+    );
+    const tick = () => {
+      seen("card", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"])') !== null);
+      seen("pane", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-design="todo-pane"]') !== null);
+      seen("skeleton", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-skeleton], [data-pane-card]:not([data-pane-card="main"]) [aria-busy="true"]') !== null);
+      seen("title", () => (document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-design="todo-pane"]')?.textContent ?? "").includes("Book the parity run"));
+      seen("vt", () => document.documentElement.dataset.layoutMotion !== undefined);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Profiler.enable");
+  await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
+  await cdp.send("Profiler.start");
+  clickAt = Date.now();
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  await page.waitForTimeout(600);
+  const { profile } = await cdp.send("Profiler.stop");
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync("/tmp/open.cpuprofile", JSON.stringify(profile));
+  await expect(
+    page.locator('[data-pane-card]:not([data-pane-card="main"])').getByText("Book the parity run").first()
+  ).toBeVisible();
+  await page.waitForTimeout(2500);
+  const marks = await page.evaluate(() => {
+    const w = window as unknown as { marks: Record<string, number> };
+    const c = w.marks.click ?? 0;
+    return Object.fromEntries(Object.entries(w.marks).map(([k, v]) => [k, Math.round(v - c)]));
+  });
+  console.log("MARKS", JSON.stringify(marks));
+  console.log(requests.join("\n"));
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+});
+
 test("an item opens in its own split pane beside the table, steps and closes", async ({
   page,
 }) => {
