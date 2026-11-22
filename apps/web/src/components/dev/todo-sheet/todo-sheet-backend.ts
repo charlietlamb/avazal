@@ -10,7 +10,6 @@ import { later, pending } from "@/components/dev/settle";
 import {
   sheetTaskId,
   TODO_SHEET_CONVERSATION,
-  TODO_SHEET_FIELDS,
   TODO_SHEET_FILE,
   TODO_SHEET_MEMBERS,
   TODO_SHEET_TODAY,
@@ -79,7 +78,7 @@ const sourceOf = (scene: TodoSheetScene): TaskSource => ({
     fileId: TODO_SHEET_FILE,
   },
   title: "Todo",
-  fields: TODO_SHEET_FIELDS.map((field) => ({
+  fields: scene.fields.map((field) => ({
     ...field,
     editable: field.editable && !scene.readOnly,
   })),

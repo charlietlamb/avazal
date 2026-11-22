@@ -2,7 +2,6 @@ import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import type {
   FieldKind,
   FieldType,
-  FieldValue,
   Task,
   TaskField,
 } from "@avazal/schema/tasks/tasks";
@@ -22,6 +21,7 @@ import { FieldView } from "@/components/tasks/cells/field-view";
 import { MessageCell } from "@/components/tasks/messages/message-cell";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { cellKey } from "@/tasks/cells/cell-focus";
+import { isBlankValue, shownValue } from "@/tasks/cells/shown-value";
 import { isInputKind } from "@/tasks/cells/value-input";
 import { isTaskDone } from "@/tasks/task-done";
 
@@ -35,9 +35,6 @@ const editorOf = (type: FieldType) =>
   type._tag === "Ref" && type.accepts === "channel"
     ? ChannelEditor
     : FIELD_EDITORS[type._tag];
-
-const blank = (value: FieldValue, field: TaskField) =>
-  value._tag === "Empty" && field.type._tag !== "Checkbox";
 
 const dateGlyph = (field: TaskField, look: CellLook) =>
   look.named && field.type._tag === "Date" ? <FieldIcon field={field} /> : null;
@@ -82,7 +79,7 @@ export function FieldCell({
     );
     start();
   };
-  const empty = blank(value, field);
+  const empty = isBlankValue(field, value);
   const view = empty ? (
     <EmptyHint field={field} look={look} />
   ) : (
@@ -96,7 +93,7 @@ export function FieldCell({
           today,
         }}
         field={field}
-        value={value}
+        value={shownValue(field, value)}
       />
     </>
   );

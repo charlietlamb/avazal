@@ -2,15 +2,21 @@ import {
   DEFAULT_TASK_VIEW,
   type ListView,
   type Task,
+  type TaskField,
   type TaskView,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
 import { CELL_CASES } from "@/components/dev/todo-sheet/todo-sheet-cells";
 import {
   type SheetItem,
+  TODO_SHEET_FIELDS,
   tasksOf,
 } from "@/components/dev/todo-sheet/todo-sheet-fixture";
 import { MANY, ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
+import {
+  SCHEMA_FIELDS,
+  SCHEMA_TASKS,
+} from "@/components/dev/todo-sheet/todo-sheet-schemas";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 import { markEdited } from "@/tasks/views/list-views";
 import type { TodoLayout } from "@/tasks/views/todo-layout";
@@ -20,6 +26,7 @@ type SceneFailure = "none" | "load" | "access" | "save";
 export interface TodoSheetScene {
   readonly comments: "native" | "link" | "pending";
   readonly failure: SceneFailure;
+  readonly fields: readonly TaskField[];
   readonly layout: TodoLayout;
   readonly loading: boolean;
   readonly readOnly: boolean;
@@ -37,6 +44,7 @@ const NARROW = 760;
 const BASE: TodoSheetScene = {
   comments: "native",
   failure: "none",
+  fields: TODO_SHEET_FIELDS,
   loading: false,
   readOnly: false,
   slackWrites: false,
@@ -213,6 +221,22 @@ const SCENES = {
     view: edited({ groupBy: "Priority" }),
   }),
   "board-loading": scene({ layout: "board", loading: true }),
+  "schema-variation": scene({ fields: SCHEMA_FIELDS, tasks: SCHEMA_TASKS }),
+  "schema-variation-narrow": scene({
+    fields: SCHEMA_FIELDS,
+    tasks: SCHEMA_TASKS,
+    width: NARROW,
+  }),
+  "schema-variation-read-only": scene({
+    fields: SCHEMA_FIELDS,
+    readOnly: true,
+    tasks: SCHEMA_TASKS,
+  }),
+  "schema-variation-list": scene({
+    fields: SCHEMA_FIELDS,
+    layout: "list",
+    tasks: SCHEMA_TASKS,
+  }),
 } satisfies Record<string, TodoSheetScene>;
 
 export type TodoSheetBoard = keyof typeof SCENES;
