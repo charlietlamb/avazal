@@ -7,7 +7,12 @@ import {
 } from "@/chat/directory/chat-directory";
 import type { ChatView, ShownActivityTab } from "@/chat/view/chat-view";
 
-export type ActivityGroupKind = "direct" | "channels" | "apps" | "muted";
+export type ActivityGroupKind =
+  | "direct"
+  | "channels"
+  | "external"
+  | "apps"
+  | "muted";
 
 export interface ActivityGroup {
   readonly kind: ActivityGroupKind;
@@ -22,6 +27,7 @@ export interface ActivityScope {
 export const ACTIVITY_GROUP_LABEL: Record<ActivityGroupKind, string> = {
   direct: "Mentions & DMs",
   channels: "Channels",
+  external: "External connections",
   apps: "Apps",
   muted: "Muted",
 };
@@ -29,6 +35,7 @@ export const ACTIVITY_GROUP_LABEL: Record<ActivityGroupKind, string> = {
 const ORDER: readonly ActivityGroupKind[] = [
   "direct",
   "channels",
+  "external",
   "apps",
   "muted",
 ];
@@ -49,7 +56,10 @@ const kindOf = (row: SidebarRow, scope: ActivityScope): ActivityGroupKind => {
   if (row.mentions > 0 || isDirect(row.conversation)) {
     return "direct";
   }
-  return row.muted && !hasNewReplies(row, scope) ? "muted" : "channels";
+  if (row.muted && !hasNewReplies(row, scope)) {
+    return "muted";
+  }
+  return row.conversation.shared === "none" ? "channels" : "external";
 };
 
 const isUnreadRow = (row: SidebarRow) =>
