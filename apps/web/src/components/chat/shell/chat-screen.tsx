@@ -8,9 +8,15 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
+import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { listedThreads, openThread } from "@/chat/activity/open-thread";
+import {
+  conversationTabs,
+  panelKey,
+  type TabEntry,
+} from "@/chat/channels/conversation-tabs";
 import { useChatDesktopCommands } from "@/chat/commands/use-chat-desktop-commands";
 import { useRunChatCommand } from "@/chat/commands/use-run-chat-command";
 import { CONNECTABLE } from "@/chat/connect/provider-display";
@@ -26,6 +32,7 @@ import {
   EMPTY_MESSAGE_UI,
   type MessageUi,
 } from "@/chat/messages/message-ui-store";
+import { conversationPanel } from "@/chat/search/chat-search-patches";
 import { chatStripTab } from "@/chat/tabs/chat-strip-tab";
 import { useChatTabs } from "@/chat/tabs/use-chat-tabs";
 import { ChatDisplayContext } from "@/chat/view/chat-display";
@@ -128,13 +135,14 @@ export function ChatScreen({
   );
   const current = view.kind === "conversation" ? view.conversationId : null;
   const directory = directoryOf(data, rows, now, withFiles);
-  const stripTab = (target: Conversation) =>
+  const stripTab = (target: Conversation, shown?: TabEntry) =>
     chatStripTab(
       target,
       target.workspaceId,
       conversationTitle(target, directory.members),
       conversationSpeaker(target, directory.members, directory.me)?.imageUrl ??
-        null
+        null,
+      shown
     );
   const [preview] = useState(() =>
     previewTabs.length === 0
@@ -148,13 +156,22 @@ export function ChatScreen({
     current === null
       ? null
       : (byId.get(current) ?? data.messages.data?.conversation ?? null);
+  const panel = panelKey(conversationPanel(useSearch({ strict: false })));
+  const currentTab =
+    conversation === null
+      ? null
+      : stripTab(
+          conversation,
+          conversationTabs(conversation.tabs).find(({ key }) => key === panel)
+        );
+  const activeId = currentTab?.id ?? current;
   const tabActions = useChatTabs({
-    activeId: current,
-    current: conversation === null ? null : stripTab(conversation),
+    activeId,
+    current: currentTab,
     preview,
   });
   const chatCommands = useRunChatCommand({
-    activeId: current,
+    activeId,
     closeTab: tabActions.close,
   });
   useChatDesktopCommands(chatCommands.run);
@@ -192,7 +209,7 @@ export function ChatScreen({
               view={view}
             />
             <AppPanel
-              bar={<ChatTabBar actions={tabActions} view={view} />}
+              bar={<ChatTabBar actions={tabActions} activeId={activeId} />}
               overlay={<PanelToaster />}
             >
               <ChatPanelBody

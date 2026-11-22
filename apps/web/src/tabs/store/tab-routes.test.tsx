@@ -33,8 +33,9 @@ const TABS: Record<string, OpenTab> = {
   filesHome: FILES_HOME_TAB,
   chatHome: CHAT_HOME_TAB,
   chat: {
-    id: ConversationId.make("chcv_general"),
+    id: "chcv_general",
     kind: "chat",
+    conversationId: ConversationId.make("chcv_general"),
     workspaceId: ChatWorkspaceId.make("chws_acme"),
     title: "general",
     glyph: "channel",

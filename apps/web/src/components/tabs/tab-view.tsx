@@ -74,11 +74,14 @@ export function useTabView() {
       return sectionView(tab.id);
     }
     if (isChatTab(tab)) {
-      return chatView(tab, chatIndicator(chat.rows.get(tab.id)), () =>
-        markConversationRead({
-          conversationId: tab.id,
-          workspaceId: tab.workspaceId,
-        })
+      return chatView(
+        tab,
+        chatIndicator(chat.rows.get(tab.conversationId)),
+        () =>
+          markConversationRead({
+            conversationId: tab.conversationId,
+            workspaceId: tab.workspaceId,
+          })
       );
     }
     return threadView(tab, unreadIndicator(unreadThreads.has(tab.id)), () =>

@@ -20,6 +20,8 @@ const VIEWPORT = { width: 1440, height: 900 };
 const CONVERSATION_URL = /conversation=/;
 const NOTIFICATIONS_TILE = /^Notifications/;
 const DESIGN_ROW = /^design\b/;
+const FILES_PANEL = /panel=files/;
+const ANY_PANEL = /panel=/;
 
 test.use({
   storageState: CHAT_STATE,
@@ -838,6 +840,35 @@ test("a sidebar link dropped on the tabs opens in a new focused tab", async ({
   await expect(mainCard(page)).toContainText("Message #general");
   await expect(panes(page)).toHaveCount(0);
   await pause(page, 1200);
+});
+
+test("a conversation view dropped on the tabs opens in a new tab", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const strip = page.getByRole("navigation", { name: "Open tabs" });
+  const tabs = strip.locator("[data-tab-id]");
+  const files = mainCard(page)
+    .getByRole("navigation", { name: "Conversation tabs" })
+    .getByRole("link", { name: "Files", exact: true });
+
+  await startDrag(page, await center(files), await center(strip));
+  await expect(dropZone(page)).toHaveAttribute("data-pane-drop-zone", "tab");
+  await finishDrag(page);
+
+  const design = tabs.filter({ hasText: "design", hasNotText: "Files" });
+  const designFiles = tabs.filter({ hasText: "design · Files" });
+  await expect(designFiles).toHaveCount(1);
+  await expect(design).toHaveCount(1);
+  await expect(designFiles.locator('[aria-current="page"]')).toBeVisible();
+  await expect(page).toHaveURL(FILES_PANEL);
+  await page.screenshot({ path: test.info().outputPath("view-tab.png") });
+
+  await design.locator("[data-tab-link]").click();
+  await expect(page).not.toHaveURL(ANY_PANEL);
+  await expect(mainCard(page)).toContainText("Message #design");
+  await expect(designFiles).toHaveCount(1);
+  await expect(design.locator('[aria-current="page"]')).toBeVisible();
 });
 
 test("each pane navigates on its own history", async ({ page }) => {
