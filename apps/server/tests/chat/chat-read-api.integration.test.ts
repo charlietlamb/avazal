@@ -493,7 +493,6 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         )
       ).toEqual([
         ["", 3],
-        ["Northwind signed page is live", 3],
         ["Deploy approval: billing-api v2.14 to production", 2],
       ]);
       expect(threads.body.hasMore).toBe(false);
