@@ -294,8 +294,18 @@ export const ChatLookupsLive = Layer.effect(
         Effect.withSpan("ChatLookups.authScopeOf")
       );
 
+    const context = (
+      conversationId: ConversationId,
+      messageId: ExternalId,
+      earlier: number
+    ) =>
+      messageContext(db, sealed, conversationId, messageId, earlier).pipe(
+        Effect.withSpan("ChatLookups.context")
+      );
+
     return ChatLookups.of({
       authScopeOf,
+      context,
       conversationWorkspace,
       storedMessageIds,
       liveSince,
