@@ -124,7 +124,7 @@ export const installLatencyProbe = (page: Page) =>
             requestAnimationFrame(watch);
           }
         };
-        for (const type of ["pointerdown", "keydown"]) {
+        for (const type of ["pointerdown", "pointerup", "keydown", "drop"]) {
           document.addEventListener(type, begin, { capture: true, once: true });
         }
         const watch = () => {
