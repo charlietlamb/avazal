@@ -13,6 +13,8 @@ Every message can be classified in many ways: it asks for something, reports a b
 
 ## Recommendation
 
+> Superseded by [`ambient.md`](ambient.md) → Summary.
+
 Split the outcome by *what kind of change it is*, not by where the code runs:
 
 1. **Labels.** Classification writes facts and never decides anything. A message can carry many labels.
@@ -49,6 +51,8 @@ The common shape: **a deterministic spine, with models at the edges, and people 
 
 ## Labels
 
+> Superseded by [`ambient.md`](ambient.md) → Taxonomy.
+
 A label is a yes/no fact about a message, from one of two sources:
 
 - **Signals**, which are deterministic: the author is from a customer, it's in a thread, it mentions me, no one from the team has replied. These already exist in `chat-priority.md`.
@@ -57,6 +61,8 @@ A label is a yes/no fact about a message, from one of two sources:
 Built-in judgements ship as plain rules, which teams can turn off. Teams add their own labels by writing an *about* sentence, which keeps the label set open without a taxonomy we have to own. Labels are stored once per message in `chat_triage.answers` and never shown raw. People see the rule name that used them.
 
 ## Effects
+
+> Superseded by [`ambient.md`](ambient.md) → Launch effects; Rules, effects and hand-offs.
 
 The rule for whether something can be an effect: **one click a person could already do on that message in Avazal, changing only Avazal's state, and undoable.** If it needs steps, another system, generated text or judgement about what to do, it's a hand-off.
 
@@ -101,6 +107,8 @@ Dismissals feed `chat_triage_feedback`. A rule whose suggestions are always acce
 
 ## Hand-offs
 
+> Superseded by [`ambient.md`](ambient.md) → Runtimes and billing; Proposals for outward actions; Guardrails for agents.
+
 A hand-off is still a mention the rule writes for you, as `chat-priority.md` describes: it reuses audience, reach, scopes, inbox delivery and the "is working" status. Two things change.
 
 ### The runtime belongs to the identity
@@ -141,6 +149,8 @@ Linear's "loops" are a rule whose trigger is a schedule rather than a message: "
 
 ## What a team actually configures
 
+> Superseded by [`ambient.md`](ambient.md) → Rules, effects and hand-offs; Surfaces.
+
 | Where | Knobs |
 |---|---|
 | Channel → Tracking | Kinds, emoji, intake (`chat-requests.md`) |
@@ -152,6 +162,8 @@ That's four places, each with one job, and no canvas or graph.
 
 ## Examples
 
+> Superseded by [`ambient.md`](ambient.md) → Rules, effects and hand-offs.
+
 | Team says | Becomes |
 |---|---|
 | "Tell me if a customer asks something and nobody answers within 2 hours" | Built-in *Customer asked*, plus `FollowUp { after: 2h, unless: team-reply, then: raise }`. No agent |
@@ -161,6 +173,8 @@ That's four places, each with one job, and no canvas or graph.
 | "Every Friday, summarise open asks" | A scheduled hand-off, later |
 
 ## Build order
+
+> Superseded by [`ambient.md`](ambient.md) → Rollout.
 
 This changes the phases in `chat-priority.md` and `chat-requests.md`. It doesn't add to them.
 
@@ -172,6 +186,8 @@ This changes the phases in `chat-priority.md` and `chat-requests.md`. It doesn't
 6. Scheduled hand-offs.
 
 ## Open questions
+
+> Superseded by [`ambient.md`](ambient.md) → Open questions.
 
 - Should an approved agent reply count as "addressed" for `FollowUp`? The default is no: only a human teammate's reply or ✅ counts.
 - Proposal expiry: should an unapproved proposal on an external packet expire after a day, or stay until dismissed?

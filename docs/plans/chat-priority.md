@@ -4,6 +4,8 @@ Status: proposed, 2026-11-21. Nothing here is built. Replaces the reply-drafting
 
 ## Recommendation
 
+> Superseded by [`ambient.md`](ambient.md) → Taxonomy (priority + type) and the classify step.
+
 Classify every live incoming chat message once, conservatively, and turn the result into a priority each person sees in their own terms. People steer it with **rules**: where to listen (channels), who and what to listen for, and what happens. The built-in behaviour is itself a set of rules, so user rules are the same type, evaluated by the same code, from day one. Anyone in the workspace can add and edit rules.
 
 Four layers, one job each:
@@ -141,6 +143,8 @@ Two rules with identical text share one question. The question key is a hash of 
 
 ### Then: level and actions
 
+> Superseded by [`ambient.md`](ambient.md) → Taxonomy and Rules, effects and hand-offs: levels become priority (urgent, attention, normal, quiet) with a strict urgent rubric, and a rule's *then* is one hand-off or one effect.
+
 ```ts
 const Level = Schema.Literal("urgent", "attention", "quiet");
 const Action = Schema.Union(HandOff);
@@ -188,6 +192,8 @@ The verdict carries the winning rule's id and name, and that name is the reason 
 
 ### Built-ins and templates
 
+> Superseded by [`ambient.md`](ambient.md) → Taxonomy and the strict urgent rubric.
+
 The default policy ships as rules owned by `System`. They can be turned off but not edited.
 
 | Built-in | Rule | Level |
@@ -208,6 +214,8 @@ Templates are pre-filled rules the person adjusts, picks channels for and tries:
 | Keep quiet | about *deploy notices, bot chatter and standups* → quiet |
 
 ## Hand-offs: a prompt, or an agent?
+
+> Superseded by [`ambient.md`](ambient.md) → Rules, effects and hand-offs; Runtimes and billing; Guardrails for agents.
 
 `chat-outcomes.md` proposes generalising `Then` into a set of effects with an auto or suggest mode per effect, packet trust for hand-offs, and an agent runtime that belongs to the identity. This section still holds for how a hand-off is delivered.
 
@@ -267,6 +275,8 @@ Hand-offs are built last, once priority has earned trust. The schema has `action
 
 ## Pipeline
 
+> Superseded by [`ambient.md`](ambient.md) → Pipeline.
+
 1. Ingest applies a live message and calls the optional `MessageArrivals` port. With no implementation provided, nothing happens.
 2. **Plan (pure).** `plan(signals, rules)` evaluates scopes and conditions for every rule in the workspace that could apply, using an index on rule channel ids plus the scope kinds that need no ids. It returns the questions to ask, deduped by key. No questions and no built-in routing means a deterministic verdict and no job.
 3. Otherwise enqueue one `ChatTriage` job on the realtime lane, grouped by workspace and deduplicated by message id.
@@ -277,6 +287,8 @@ Hand-offs are built last, once priority has earned trust. The schema has `action
 Rule edits don't touch stored rows. Resolution reads current rules, so a disabled rule stops applying at once. An enabled rule only has answers for messages that arrived after it existed.
 
 ## Effect structure
+
+> Superseded by [`ambient.md`](ambient.md) → Effect architecture.
 
 Conditions, scopes and actions are tagged unions with exhaustive handler tables, so adding one is a schema member and a function, and the compiler rejects a missing case:
 
@@ -338,6 +350,8 @@ Before any of this, one refactor with no behaviour change: move `Probability` to
 
 ## Storage
 
+> Superseded by [`ambient.md`](ambient.md) → Storage (`ambient_labels` replaces `chat_triage`).
+
 | Table | Columns | Notes |
 |---|---|---|
 | `chat_triage` | `message_id` PK, `organization_id`, `workspace_id`, `source` (`rule`, `jev`, `fallback`), `answers` jsonb keyed by question key, `model`, `policy_version`, `created_at` | Same-tenant FK to the message. No text |
@@ -367,6 +381,8 @@ Build with the shared dropdown and menu components, and research Linear triage r
 
 ## Rollout
 
+> Superseded by [`ambient.md`](ambient.md) → Rollout.
+
 | Phase | Ships | Visible |
 |---|---|---|
 | P0 | Shared AI core refactor | No |
@@ -376,6 +392,8 @@ Build with the shared dropdown and menu components, and research Linear triage r
 | P4 | Hand-offs to agent identities, with the approval step for outward posts | Yes |
 
 ## Cost
+
+> Superseded by [`ambient.md`](ambient.md) → When classification runs, and what it costs.
 
 Jev input costs $0.042 per million tokens, and extra questions on the same state add little. At roughly 1,200 tokens per routed message with several questions, 10,000 routed messages a day cost about $0.50. A Try run is at most 50 calls. Cost isn't the constraint; noise and latency are, which is why scopes gate the model. A hand-off's cost is the agent's own and sits with its owner's key, capped by the daily budget.
 
