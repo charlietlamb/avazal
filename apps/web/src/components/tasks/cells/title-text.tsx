@@ -4,9 +4,9 @@ import {
   type Task,
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
+import { TitleLinkGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
 import { FieldView } from "@/components/tasks/cells/field-view";
-import { TitleLinkGlyph } from "@/components/tasks/table/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { withoutProtocol } from "@/tasks/links/long-ids";
 

@@ -30,6 +30,7 @@ const ID_PREFIXES = [
   "arev",
   "aask",
   "awfl",
+  "trg",
 ] as const;
 
 export type IdPrefix = (typeof ID_PREFIXES)[number];

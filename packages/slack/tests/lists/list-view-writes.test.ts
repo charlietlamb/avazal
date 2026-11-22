@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { type TaskFilter, VIEWER } from "@avazal/schema/tasks/tasks";
+import type { Filter } from "@avazal/schema/filters/filter";
+import { VIEWER } from "@avazal/schema/tasks/tasks";
 import {
   fromSlackFilter,
   textColumnsOf,
@@ -12,12 +13,12 @@ const text = textColumnsOf([
   { id: "ColP", type: "todo_assignee" },
 ]);
 
-const roundTrip = (filter: TaskFilter) =>
+const roundTrip = (filter: Filter) =>
   fromSlackFilter(toSlackFilter(filter), text);
 
 describe("Slack view filters", () => {
   test("every filter survives the trip to Slack and back", () => {
-    const filters: TaskFilter[] = [
+    const filters: Filter[] = [
       { fieldId: "ColP", op: { _tag: "Is", values: [VIEWER] } },
       { fieldId: "ColP", op: { _tag: "IsNot", values: ["U1", "U2"] } },
       { fieldId: "ColT", op: { _tag: "Contains", text: "parity" } },

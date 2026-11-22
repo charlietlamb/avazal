@@ -1,7 +1,7 @@
+import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { pillClass } from "@avazal/ui/lib/pill";
 import type { ReactNode } from "react";
 import type { FilterOption } from "@/chat/directory/filter-option";
-import { FilterMenu } from "@/components/chat/home/filter-menu";
 
 export function FilterPill<Value extends string | null>({
   on = false,
@@ -15,6 +15,9 @@ export function FilterPill<Value extends string | null>({
   readonly value: Value;
 }) {
   return (
-    <FilterMenu {...props} trigger={pillClass({ on, variant: "filter" })} />
+    <TableToolbar.Choice
+      {...props}
+      className={pillClass({ on, variant: "filter" })}
+    />
   );
 }

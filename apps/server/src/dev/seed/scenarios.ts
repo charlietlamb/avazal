@@ -1,4 +1,5 @@
 import { SEED_CASES } from "./cases";
+import { DEMO_CASES } from "./demo/mail";
 import {
   bulkThreads,
   CATEGORY_THREADS,
@@ -21,6 +22,7 @@ const SCENARIOS: Readonly<Record<string, () => SeedCases>> = {
   edge: () => withThreads(EDGE_THREADS),
   bulk: () => withThreads(bulkThreads(BULK_THREADS)),
   mixed: () => withThreads([...EDGE_THREADS, ...SEED_CASES.threads]),
+  demo: () => DEMO_CASES,
 };
 
 export const SCENARIO_NAMES = Object.keys(SCENARIOS);

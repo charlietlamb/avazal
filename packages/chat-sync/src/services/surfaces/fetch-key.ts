@@ -1,5 +1,8 @@
 import type { ChatAccountId, ExternalId } from "@avazal/schema/chat/ids";
-import { type Effect, Equal, Hash } from "effect";
+import { type Cache, Effect, Equal, Fiber, Hash } from "effect";
+
+export const sharedGet = <K, A, E>(cache: Cache.Cache<K, A, E>, key: K) =>
+  Effect.flatMap(Effect.forkDaemon(cache.get(key)), Fiber.join);
 
 export class FetchKey<A, E> implements Equal.Equal {
   readonly accountId: ChatAccountId;

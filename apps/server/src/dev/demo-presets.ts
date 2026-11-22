@@ -8,10 +8,9 @@ import type {
 const mail = {
   james: { name: "James Wu", email: "james@cedarventures.com" },
   ana: { name: "Ana Ruiz", email: "ana@northwind.vc" },
-  lena: { name: "Lena Fischer", email: "lena@meridianfreight.com" },
-  ben: { name: "Ben Carter", email: "ben.carter@acmelogistics.com" },
-  nina: { name: "Nina Alvarez", email: "nina@harborpm.com" },
-  rosa: { name: "Rosa Lindqvist", email: "rosa.lindqvist@fastmail.com" },
+  ben: { name: "Ben Carter", email: "ben@acme.dev" },
+  nina: { name: "Nina Alvarez", email: "nina@harbor.io" },
+  rosa: { name: "Rosa Lindqvist", email: "rosa.lindqvist@hey.com" },
   stripe: { name: "Stripe", email: "notifications@stripe.com" },
 } satisfies Record<string, DemoSender>;
 
@@ -40,7 +39,7 @@ const email = {
     _tag: "Email",
     from: mail.james,
     subject: "Updated metrics before Thursday's partner meeting?",
-    text: "Hi Charlie,\n\nI'm presenting Avazal at our partner meeting on Thursday. Could you send me the latest MRR, net retention and burn numbers by Wednesday evening?\n\nA one-pager is perfect, no need for the full deck.\n\nThanks,\nJames",
+    text: "Hi Charlie,\n\nI'm presenting Autumn at our partner meeting on Thursday. Could you send me the latest MRR, net retention and burn numbers by Wednesday evening?\n\nA one-pager is perfect, no need for the full deck.\n\nThanks,\nJames",
     draft:
       "Hi James,\n\nOf course. I'll send a one-pager with MRR, net retention and burn by Wednesday at 6pm. Happy to jump on a quick call afterwards if the partners have questions.\n\nBest,\nCharlie",
   },
@@ -48,7 +47,7 @@ const email = {
     _tag: "Email",
     from: mail.ben,
     subject: "URGENT: invoices failing to sync since this morning",
-    text: "Charlie,\n\nNone of our invoices have synced since 8am and our finance team closes the month tomorrow. Can someone look at this today? Who should we talk to?\n\nBen Carter\nHead of Operations, Acme Logistics",
+    text: "Charlie,\n\nNone of our invoices have synced since 8am and our finance team closes the month tomorrow. Can someone look at this today? Who should we talk to?\n\nBen Carter\nHead of platform, Acme",
     draft:
       "Hi Ben,\n\nSorry about this, I know the timing is bad with month-end. Daniel on our engineering team is on it now and I'll send you an update within the hour. If it's easier, I can set up a call with your finance lead this afternoon.\n\nCharlie",
   },
@@ -63,24 +62,24 @@ const email = {
   candidate: {
     _tag: "Email",
     from: mail.rosa,
-    subject: "Following up on the senior engineer role",
-    text: "Hi Charlie,\n\nThanks again for the chat last week. I'd love to keep going with the process. Are you free for the technical interview on Tuesday or Wednesday afternoon?\n\nBest,\nRosa",
+    subject: "Following up on the staff engineer role",
+    text: "Hi Charlie,\n\nThanks again for today's interview, I really enjoyed digging into the ledger design. I'd love to keep going with the process. Are you free for the system design round on Tuesday or Wednesday afternoon?\n\nBest,\nRosa",
     draft:
-      "Hi Rosa,\n\nThanks for following up. Tuesday at 2pm works well for the technical interview. I'll send a calendar invite with the details shortly.\n\nBest,\nCharlie",
+      "Hi Rosa,\n\nThanks for following up, we enjoyed it too. Tuesday at 2pm works well for the system design round with Daniel and Tom. I'll send a calendar invite with the details shortly.\n\nBest,\nCharlie",
   },
   partnerIntro: {
     _tag: "Email",
     from: mail.nina,
-    subject: "Intro: Harbor x Avazal?",
-    text: "Hi Charlie,\n\nLena mentioned you're rolling out shared inboxes. We're evaluating tools for our property managers. Would you have 20 minutes next week to show us around?\n\nNina Alvarez\nHarbor",
+    subject: "Harbor: bringing two more regions onto credits",
+    text: "Hi Charlie,\n\nNow the renewal is signed, we'd like to move our Lisbon and Austin teams onto credit billing too. Would you have 20 minutes next week to walk their finance leads through it?\n\nNina Alvarez\nVP Operations, Harbor",
     draft:
-      "Hi Nina,\n\nThanks for reaching out, and thanks to Lena for the intro. I'd be glad to show you around. Does Tuesday or Thursday afternoon next week work for 20 minutes?\n\nCharlie",
+      "Hi Nina,\n\nGreat news, thank you. Happy to walk them through it. Does Tuesday or Thursday afternoon next week work for 20 minutes? Sarah will join so they have a contact for onboarding.\n\nCharlie",
   },
   payout: {
     _tag: "Email",
     from: mail.stripe,
     subject: "Your payout of $18,420.00 is on the way",
-    text: "A payout of $18,420.00 is on its way to your bank account ending 4242. It should arrive within two business days.",
+    text: "A payout of $18,420.00 is on its way to your bank account ending 4410. It should arrive within two business days.",
     labels: ["CATEGORY_UPDATES"],
     headers: {
       "Auto-Submitted": "auto-generated",
@@ -209,7 +208,7 @@ export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
     event: email.contractQuestion,
   },
   "email-candidate": { label: "Candidate follow-up", event: email.candidate },
-  "email-intro": { label: "Harbor intro", event: email.partnerIntro },
+  "email-intro": { label: "Harbor expansion", event: email.partnerIntro },
   "email-payout": { label: "Stripe payout (Updates)", event: email.payout },
   "slack-general": { label: "Maya in #general", event: slack.mayaInvestorPing },
   "slack-eng": { label: "Daniel ships in #eng", event: slack.danielShipped },
@@ -319,7 +318,7 @@ export const DEMO_SCENARIOS: Readonly<Record<string, DemoScenario>> = {
           _tag: "Message",
           channel: channel.eng,
           author: member.daniel,
-          text: "Rosa wants to do the technical interview Tue or Wed afternoon. Who can pair with me?",
+          text: "Rosa wants to do the system design round Tue or Wed afternoon. Who can pair with me?",
           key: "hiring",
         },
         pauseMs: 3000,

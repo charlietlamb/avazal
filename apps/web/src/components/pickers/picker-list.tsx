@@ -1,6 +1,6 @@
+import { CheckIcon } from "@avazal/ui/components/icons/menu-icons";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
-import { CheckIcon } from "@/components/icons/app-icons";
 
 const MAX_OPTIONS = 50;
 

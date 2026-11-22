@@ -138,6 +138,10 @@ Loading keeps the real toolbar and header with skeleton rows. "No items yet" wit
 
 Paper "avazal premium" / review page, board 05 (Item opens in its own plane): opening an item from the table opens it in its own split pane beside the conversation card, like a thread, so the table keeps its width and the conversation header and tabs stay whole. One item pane per tab: opening another item reuses it. The pane's bar reads "Todo in # design", then "3 of 8" (the current view only, " · Completed" when done), previous, next, the ellipsis, and the pane's own back, forward, menu and close. Stepping navigates the pane; closing it closes the pane. Without a pane grid (the `/dev/todo-sheet` boards) the item opens in the card's 380px side pane as before, with its own close. The ellipsis sits between next and close. Rename in the pane works the same way. The source message, comments, and reply composer are rendered in Avazal; see the source and comments Data table in `side-panes-spec.md`.
 
+### Item as a document (L3)
+
+Paper "avazal premium" / "Todo · Linear-grade · round 2", board L3. Under the title, the item's short properties (person, date, select, number, checkbox, link) sit in one wrapping row of 28px chips on the 20px content lane, each opening the same picker as its table cell. A set chip shows its glyph and value; an empty chip shows the field glyph and name in `ink-muted`. Long fields follow as labelled sections, Context first, then Message rendered by the shared message card, then Documents, then Comments above the pinned composer. Sections keep their field-name labels because a Slack list can have several long-text fields.
+
 ### Pane states (11)
 
 Paper "avazal premium" / "Todo · item pane · edge cases", board 11. Every editable value, and the title, is one tile (`PANE_TILE` in `cells/cell-look.ts`): 28px inside the 32px row, `rounded-sm`, starting 8px before the text (6px for the title) so the text never moves, and ending on the content edge, level with the section hairlines. Hover `alpha-4`, press `alpha-8`, open and editing `selected`, keyboard focus `alpha-4` with a 1px inset `tab-edge` ring; fills fade over 100ms. Empty hints lift from `ink-faint` to `ink-muted` on hover. Wrapped values (Context) keep 4px above and below the lines. Labels stop 8px short of the tile. Read-only values and the message row have no tile (the card owns its hover). Links inside sections (documents, pull requests, the suggestion) go `ink-body` to `ink` on hover, never underlined.
@@ -159,6 +163,13 @@ Paper page "Todos · New item dialog (Linear-style)": dialog over the Todo tab (
 - Failure: Slack rejected the create, so the draft stays and Create item retries. If the item is created but a link fails, the dialog closes, the item opens, and the pane shows the link error.
 - `⌘⌥↵` creates and opens the item in the pane.
 - From a message: More actions → "Create item" opens the dialog with the message text as the title, the message linked, and the breadcrumb on this conversation's list (or the last list used).
+
+### Typed dates and Create more (L4)
+
+Paper file "avazal premium", page "Todo · Linear-grade · round 2", board L4.
+
+- Every date picker (dialog pill, table cell, pane chip) opens with focus in a "Type a date" field above the calendar. Typing suggests up to four dates, each with its name and short date: weekdays give this one and the next ("fri" → Friday · Nov 27, Next Friday · Dec 4), "next fri" gives only the second, "today", "tomorrow", "next week", "in 3 days", "2w", and calendar dates in either order ("dec 3", "3 Dec"), rolled into next year when already past unless a year is typed. Parsed on the client (`tasks/cells/typed-date.ts`); ↑↓ move, ↵ picks the highlighted one, clicking the calendar still works.
+- Footer: a "Create more" switch left of Cancel. On, Create item keeps the dialog open: the list and pills stay, the title, Context and links clear, focus returns to the title and a toast names the item made. `⌘⌥↵` (create and open) always closes. Off by default each time the dialog opens.
 
 | Step | Reads / writes |
 |---|---|

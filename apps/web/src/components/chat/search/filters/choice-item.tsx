@@ -1,7 +1,7 @@
+import { CheckIcon } from "@avazal/ui/components/icons/menu-icons";
 import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { CheckIcon } from "@/components/icons/app-icons";
 
 export function ChoiceItem({
   checked,

@@ -1,6 +1,7 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { Workspace } from "@avazal/schema/chat/chat";
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
+import { CheckIcon, ChevronIcon } from "@avazal/ui/components/icons/menu-icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,7 +40,7 @@ import { DisconnectWorkspaceDialog } from "@/components/chat/connect/disconnect-
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { HistoryDepthItems } from "@/components/chat/stream/lines/history-depth-items";
 import { WorkspaceLogo } from "@/components/chat/workspace/workspace-logo";
-import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/icons/app-icons";
+import { PlusIcon } from "@/components/icons/app-icons";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 const STATE_NOTE: Readonly<Record<WorkspaceState, string | null>> = {

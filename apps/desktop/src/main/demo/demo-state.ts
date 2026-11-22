@@ -21,10 +21,27 @@ export interface LoadingState {
   readonly title: string;
 }
 
-export type DemoAction = "retry" | "dismiss";
+export type DemoStatus =
+  | "starting"
+  | "running"
+  | "resetting"
+  | "stopping"
+  | "down";
+
+export type PanelStatus = "checking" | "ready" | "missing";
+
+export interface ControlsState {
+  readonly busy: boolean;
+  readonly panel: PanelStatus;
+  readonly status: DemoStatus;
+}
+
+const DEMO_ACTIONS = ["retry", "dismiss", "reset", "reseed"] as const;
+
+export type DemoAction = (typeof DEMO_ACTIONS)[number];
 
 export const isDemoAction = (value: unknown): value is DemoAction =>
-  value === "retry" || value === "dismiss";
+  DEMO_ACTIONS.some((action) => action === value);
 
 const statusAt = (index: number, active: number): StepStatus => {
   if (index < active) {

@@ -6,9 +6,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
+import { toggle } from "@avazal/ui/lib/state/toggle";
 import { type ReactNode, useState } from "react";
-import { PickerSearch } from "@/components/tasks/menus/picker-search";
-import { toggle } from "@/tasks/views/view-edits";
 
 export interface PickerOption {
   readonly id: string;
