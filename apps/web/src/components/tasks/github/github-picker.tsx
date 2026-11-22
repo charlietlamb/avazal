@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import {
   GitBranchIcon,
@@ -17,7 +18,6 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
-import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { desktop } from "@/lib/desktop/desktop";
 import {

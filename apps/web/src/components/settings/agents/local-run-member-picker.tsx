@@ -5,10 +5,9 @@ import {
 } from "@avazal/ui/components/overlays/popover";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { InlineError } from "@/components/errors/inline-error";
-import { CheckIcon } from "@/components/icons/app-icons";
 import { PickerList } from "@/components/pickers/picker-list";
 import { SETTINGS_SELECT_TRIGGER } from "@/components/settings/forms/option-select";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";

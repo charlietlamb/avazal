@@ -135,6 +135,7 @@
     "demo:desktop": "bash scripts/demo/desktop.sh",
     "demo:install": "bash scripts/demo/install.sh",
     "demo:trigger": "bun scripts/demo/trigger.ts",
+    "demo:record": "bun apps/web/e2e/demo-videos/cli.ts",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",
     "bench:chat-search": "bun run db:up && bun --cwd apps/server bench:chat-search",
     "db:up": "docker compose up -d --no-recreate --wait postgres localstack",
@@ -145,6 +146,7 @@
     "db:migrate": "bun --cwd packages/db db:migrate",
     "db:seed": "bun --cwd apps/server db:seed",
     "db:seed:chat": "bun --cwd apps/server db:seed:chat",
+    "db:seed:demo": "bun --cwd apps/server db:seed:demo",
     "db:studio": "bun --cwd packages/db db:studio",
     "prepare": "husky"
   },

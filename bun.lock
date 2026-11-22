@@ -64,6 +64,7 @@
       "dependencies": {
         "@avazal/agents": "workspace:*",
         "@avazal/ai": "workspace:*",
+        "@avazal/ambient": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
         "@avazal/calendar": "workspace:*",
@@ -216,6 +217,25 @@
         "@avazal/gmail": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@aws-sdk/client-sqs": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/ambient": {
+      "name": "@avazal/ambient",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/agents": "workspace:*",
+        "@avazal/crypto": "workspace:*",
+        "@avazal/db": "workspace:*",
+        "@avazal/schema": "workspace:*",
+        "@effect/platform": "catalog:",
+        "drizzle-orm": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -819,6 +839,8 @@
     "@avazal/agents": ["@avazal/agents@workspace:packages/agents"],
 
     "@avazal/ai": ["@avazal/ai@workspace:packages/ai"],
+
+    "@avazal/ambient": ["@avazal/ambient@workspace:packages/ambient"],
 
     "@avazal/auth": ["@avazal/auth@workspace:packages/auth"],
 

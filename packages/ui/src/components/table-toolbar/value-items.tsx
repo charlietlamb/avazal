@@ -1,0 +1,44 @@
+import type { Filter, FilterOp } from "@avazal/schema/filters/filter";
+import { DropdownMenuCheckboxItem } from "@avazal/ui/components/overlays/dropdown-menu";
+import { MENU_COUNT } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
+import type {
+  FilterField,
+  FilterValue,
+} from "@avazal/ui/lib/table-toolbar/filter-field";
+import { toggleValue } from "@avazal/ui/lib/table-toolbar/filter-ops";
+import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
+import type { ReactNode } from "react";
+
+const NONE: FilterOp = { _tag: "Is", values: [] };
+
+export function ValueItems({
+  field,
+  lead,
+  onPick,
+  options,
+}: {
+  readonly field: FilterField;
+  readonly lead?: ReactNode;
+  readonly onPick: (filter: Filter) => void;
+  readonly options: readonly FilterValue[];
+}) {
+  const { filters } = useTableToolbar().state;
+  const op = filters.find((filter) => filter.fieldId === field.id)?.op ?? NONE;
+  const selected = op._tag === "Is" || op._tag === "IsNot" ? op.values : [];
+  return options.map((option) => (
+    <DropdownMenuCheckboxItem
+      checked={selected.includes(option.id)}
+      closeOnClick={false}
+      key={option.id}
+      onCheckedChange={() =>
+        onPick({ fieldId: field.id, op: toggleValue(op, option.id) })
+      }
+    >
+      {lead}
+      <span className="min-w-0 flex-1 truncate">{option.label}</span>
+      {option.count === undefined ? null : (
+        <span className={MENU_COUNT}>{option.count}</span>
+      )}
+    </DropdownMenuCheckboxItem>
+  ));
+}

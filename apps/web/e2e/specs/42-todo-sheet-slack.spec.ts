@@ -42,6 +42,9 @@ const TITLES = `${ROW} [data-design="todo-title"] button[data-cell]`;
 const DEVELOPMENT_API =
   /\/v1\/work\/items\/[^/]+\/development(?:\/pull|\?.*)?$/u;
 const ATTACH_SEARCH = "Search documents or paste a link";
+const FRIDAY = /^Friday/u;
+const NEXT_FRIDAY = /^Next Friday/u;
+const TOMORROW = /^Tomorrow/u;
 const WORK_DOCUMENTS_API = /\/v1\/work\/items\/[^/]+\/documents/u;
 const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
@@ -921,6 +924,69 @@ test("New item creates the title, due date and message in one Slack write", asyn
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await page.locator('[data-design="todo-new-item"]').click();
   await expect(title).toHaveValue("");
+});
+
+test("New item takes a typed date and Create more keeps the dialog for the next", async ({
+  page,
+}, info) => {
+  await openList(page, launch.id);
+  await page.locator('[data-design="todo-new-item"]').click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  const title = dialog.getByRole("textbox", { name: "Item title" });
+  await title.fill("Typed date one");
+  await dialog.getByRole("button", { name: "Due date" }).click();
+  const typed = page.getByRole("combobox", { name: "Type a date" });
+  await expect(typed).toBeFocused();
+  await typed.fill("fri");
+  await expect(page.getByRole("option", { name: FRIDAY })).toBeVisible();
+  await expect(page.getByRole("option", { name: NEXT_FRIDAY })).toBeVisible();
+  await typed.fill("tomorrow");
+  await expect(page.getByRole("option", { name: TOMORROW })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({
+      path: info.outputPath(`typed-date-${colorScheme}.png`),
+    });
+  }
+  await typed.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Due date" })).toHaveCount(0);
+  await dialog.getByRole("switch", { name: "Create more" }).click();
+  const createdIds: string[] = [];
+  for (const name of ["Typed date one", "Typed date two"]) {
+    if (name !== "Typed date one") {
+      await title.fill(name);
+    }
+    const created = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().endsWith(`/lists/${launch.id}/items`)
+    );
+    await dialog.getByRole("button", { name: "Create item" }).click();
+    createdIds.push((await (await created).json()).id);
+    await expect(title).toHaveValue("");
+    await expect(title).toBeFocused();
+    await expect(dialog.getByRole("button", { name: "Due date" })).toHaveCount(
+      0
+    );
+  }
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({
+      path: info.outputPath(`create-more-${colorScheme}.png`),
+    });
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(row(page, "Typed date one")).toBeVisible();
+  await expect(row(page, "Typed date two")).toBeVisible();
+  await expect(async () => {
+    for (const id of createdIds) {
+      expect((await cellsOf(id, launch.id))?.Col3).toBeDefined();
+    }
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
 });
 
 const PANE_GUTTER = 32;

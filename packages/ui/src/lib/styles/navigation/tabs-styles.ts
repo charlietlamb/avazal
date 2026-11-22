@@ -17,6 +17,9 @@ const UNDERLINE_COUNT = {
 
 const NONE = { active: "", idle: "" } as const;
 
+const TOOLBAR_COUNT =
+  "min-w-[1ch] font-normal text-ink-faint text-xs tabular-nums leading-4";
+
 const TRUNCATE = { active: "truncate", idle: "truncate" } as const;
 
 export const TABS_LOOK = {
@@ -54,6 +57,16 @@ export const TABS_LOOK = {
       active: "bg-menu-selected text-ink",
       idle: "text-ink-muted hover:text-ink-secondary",
       count: NONE,
+      label: NONE,
+    },
+  },
+  toolbar: {
+    md: {
+      list: "flex items-center gap-0.5",
+      tab: "flex h-6.5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2.25 font-medium text-label leading-4 outline-none hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
+      active: "bg-chip text-ink",
+      idle: "text-ink-muted",
+      count: { active: TOOLBAR_COUNT, idle: TOOLBAR_COUNT },
       label: NONE,
     },
   },

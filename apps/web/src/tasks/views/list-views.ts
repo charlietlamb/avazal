@@ -1,16 +1,15 @@
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
+import { Filter, isComplete } from "@avazal/schema/filters/filter";
 import {
   DEFAULT_TASK_VIEW,
   fieldWithRole,
   type ListView,
   type ListViewPreset,
-  TaskFilter,
   TaskSort,
   type TaskSource,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
-import { isComplete } from "@/tasks/filters/filter-parts";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 
 export interface ViewTab {
@@ -91,7 +90,7 @@ const slackBaseView = (tab: ViewTab): TaskView => {
 };
 
 const sameView = Schema.equivalence(TaskView);
-const sameFilters = Schema.equivalence(Schema.Array(TaskFilter));
+const sameFilters = Schema.equivalence(Schema.Array(Filter));
 const sameSorts = Schema.equivalence(Schema.Array(TaskSort));
 
 /* An API without the edited flag drops it, so a saved view that isn't the default also counts as edited. */

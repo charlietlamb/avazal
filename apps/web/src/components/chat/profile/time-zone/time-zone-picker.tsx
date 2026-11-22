@@ -4,6 +4,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
@@ -14,7 +15,6 @@ import { TimeZoneItems } from "@/components/chat/profile/time-zone/time-zone-ite
 import { zoneName } from "@/components/chat/profile/time-zone/time-zones";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { zoneCity } from "@/components/chat/status/status-time";
-import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 export function TimeZonePicker({

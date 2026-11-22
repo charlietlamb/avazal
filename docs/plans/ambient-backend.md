@@ -311,7 +311,7 @@ PRs ship in parallel, so each takes the next free number when it merges; the num
 | next (PR 1) | `agent_credentials` → `agent_connections` (above). On `agent_runs`: `credential_id` → `connection_id`, plus `identity_id`, `runtime`, `device_id`, `own_tools`, `connection_label`, `cost_micros`, `ended_at`, the `(organization_id, runtime, created_at)` index |
 | 0102 | `ambient_labels`, `ambient_feedback` (`ambient.md`) |
 | 0103 | `brain_links`, `ambient_receipts`, `ambient_due` (`ambient.md`) |
-| 0104 | `triggers`, `agent_runs.trigger_id`, `ambient_feedback.trigger_id` ([`triggers.md`](triggers.md)) |
+| 0101 (shipped, triggers T2) | `triggers`, `agent_runs.trigger_id` ([`triggers.md`](triggers.md)); `ambient_feedback.trigger_id` follows `ambient_feedback` |
 
 ## Tests that hold the line
 

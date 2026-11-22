@@ -1,8 +1,9 @@
+import { Filter, isComplete } from "@avazal/schema/filters/filter";
+import { matchesFilter } from "@avazal/schema/filters/matches-filter";
 import {
   fieldWithRole,
   type Task,
   type TaskField,
-  TaskFilter,
   type TaskSource,
   type TaskView,
 } from "@avazal/schema/tasks/tasks";
@@ -14,8 +15,6 @@ import {
   keysOf,
   type NameOf,
 } from "@/tasks/filters/field-keys";
-import { matchesFilter } from "@/tasks/filters/filter-match";
-import { isComplete } from "@/tasks/filters/filter-parts";
 import { bySlackPosition, bySorts, newestFirst } from "@/tasks/task-order";
 import {
   DUE_WINDOW_LABELS,
@@ -58,7 +57,7 @@ export interface ApplyInput {
 
 const NO_HOLDS: DoneHolds = new Map();
 
-const sameFilter = Schema.equivalence(TaskFilter);
+const sameFilter = Schema.equivalence(Filter);
 
 interface Bucket {
   readonly key: FieldKey | undefined;
@@ -111,7 +110,7 @@ export function applyView(input: ApplyInput): AppliedView {
     (field) => field.role === "title" || !view.hidden.includes(field.id)
   );
   const needle = search.trim().toLowerCase();
-  const passes = (filters: readonly TaskFilter[]) => (task: Task) =>
+  const passes = (filters: readonly Filter[]) => (task: Task) =>
     filters.every((filter) => {
       const field = byId.get(filter.fieldId);
       return (

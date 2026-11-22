@@ -1,10 +1,10 @@
 import { DropdownMenuCheckboxItem } from "@avazal/ui/components/overlays/dropdown-menu";
+import { SortUpGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { SELECT_PILL } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import { cn } from "@avazal/ui/lib/utils";
 import { DisplayRow } from "@/components/tasks/menus/display/display-row";
 import { DisplaySelect } from "@/components/tasks/menus/display/display-select";
-import { SortUpGlyph } from "@/components/tasks/table/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { SELECT_PILL } from "@/components/tasks/tool-class";
 import { sortWords } from "@/tasks/views/sort-label";
 import { clearSort, sortBy } from "@/tasks/views/view-edits";
 

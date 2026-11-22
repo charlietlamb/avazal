@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskBoard } from "@/components/tasks/board/task-board";
@@ -47,52 +48,52 @@ export function TasksTab({
           <SidePane.Layout
             pane={tab.pane === null ? null : <TaskPane {...tab.pane} />}
           >
-            <div
-              className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-1.5 pb-6"
-              data-design="todo-body"
-              ref={measure}
-            >
-              <TasksToolbar
-                counts={tab.applied.counts}
-                dropped={tab.layout === "table" ? tab.fit.dropped : []}
-                loading={tab.loading || tab.error !== null}
-                onSearch={tab.setSearch}
-                onTab={tab.setTab}
-                properties={[
-                  ...tab.fit.lanes.map((lane) => lane.field),
-                  ...tab.fit.dropped,
-                  ...tab.applied.hiddenFields,
-                ]}
-                search={tab.search}
-                tabs={tab.tabs}
-              />
-              {tab.error === null ? null : (
-                <TasksFailed
-                  error={tab.error}
-                  label={tabLabel(conversation, fileId)}
-                  onRetry={tab.retry}
+            <TableToolbar {...tab.toolbar}>
+              <div
+                className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-1.5 pb-6"
+                data-design="todo-body"
+                ref={measure}
+              >
+                <TasksToolbar
+                  counts={tab.applied.counts}
+                  dropped={tab.layout === "table" ? tab.fit.dropped : []}
+                  loading={tab.loading || tab.error !== null}
+                  onTab={tab.setTab}
+                  properties={[
+                    ...tab.fit.lanes.map((lane) => lane.field),
+                    ...tab.fit.dropped,
+                    ...tab.applied.hiddenFields,
+                  ]}
+                  tabs={tab.tabs}
                 />
-              )}
-              {tab.error === null && tab.layout === "board" ? (
-                <TaskBoard
-                  field={tab.board.field}
-                  fields={tab.applied.fields}
-                  lanes={tab.board.lanes}
-                  loading={tab.loading}
-                />
-              ) : null}
-              {tab.error === null && tab.layout !== "board" ? (
-                <TaskTable
-                  applied={tab.applied}
-                  content={tab.content}
-                  fit={tab.fit}
-                  lanes={tab.lanes}
-                  layout={tab.layout}
-                  loading={tab.loading}
-                  onClearFilters={tab.clearAll}
-                />
-              ) : null}
-            </div>
+                {tab.error === null ? null : (
+                  <TasksFailed
+                    error={tab.error}
+                    label={tabLabel(conversation, fileId)}
+                    onRetry={tab.retry}
+                  />
+                )}
+                {tab.error === null && tab.layout === "board" ? (
+                  <TaskBoard
+                    field={tab.board.field}
+                    fields={tab.applied.fields}
+                    lanes={tab.board.lanes}
+                    loading={tab.loading}
+                  />
+                ) : null}
+                {tab.error === null && tab.layout !== "board" ? (
+                  <TaskTable
+                    applied={tab.applied}
+                    content={tab.content}
+                    fit={tab.fit}
+                    lanes={tab.lanes}
+                    layout={tab.layout}
+                    loading={tab.loading}
+                    onClearFilters={tab.clearAll}
+                  />
+                ) : null}
+              </div>
+            </TableToolbar>
           </SidePane.Layout>
         </div>
         <DialogPresence value={context.adding}>

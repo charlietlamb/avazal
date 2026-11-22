@@ -1,0 +1,185 @@
+import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { permits } from "@avazal/schema/access/org-permissions";
+import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import {
+  AgentUnavailable,
+  SharedKeyRequired,
+  TriggerLimit,
+  TriggerNotFound,
+} from "@avazal/schema/ambient/triggers/errors";
+import type {
+  Trigger,
+  TriggerDraft,
+  TriggerId,
+  TriggerScope,
+} from "@avazal/schema/ambient/triggers/trigger";
+import type { Member } from "@avazal/schema/principal";
+import { HttpApiError } from "@effect/platform";
+import { Config, Context, Effect, Layer, Option } from "effect";
+import { TriggerStore } from "../repositories/trigger-store";
+
+type Forbidden = HttpApiError.Forbidden;
+
+export interface TriggersShape {
+  readonly create: (
+    member: Member,
+    draft: TriggerDraft
+  ) => Effect.Effect<
+    Trigger,
+    TriggerLimit | SharedKeyRequired | AgentUnavailable | Forbidden
+  >;
+  readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
+  readonly remove: (
+    member: Member,
+    id: TriggerId
+  ) => Effect.Effect<void, TriggerNotFound | Forbidden>;
+  readonly toggle: (
+    member: Member,
+    id: TriggerId,
+    enabled: boolean
+  ) => Effect.Effect<
+    Trigger,
+    TriggerNotFound | SharedKeyRequired | AgentUnavailable | Forbidden
+  >;
+  readonly update: (
+    member: Member,
+    id: TriggerId,
+    draft: TriggerDraft
+  ) => Effect.Effect<
+    Trigger,
+    TriggerNotFound | SharedKeyRequired | AgentUnavailable | Forbidden
+  >;
+}
+
+export class Triggers extends Context.Tag("@avazal/ambient/Triggers")<
+  Triggers,
+  TriggersShape
+>() {}
+
+const TriggersPerOrg = Config.integer("TRIGGERS_PER_ORG").pipe(
+  Config.withDefault(50)
+);
+
+const notFound = () =>
+  new TriggerNotFound({ message: "No trigger with that id is yours." });
+
+const mayWrite = (member: Member, scope: TriggerScope, ownerId: string) =>
+  scope === "team"
+    ? permits(member.role, { agent: ["manage"] })
+    : ownerId === member.userId;
+
+const requireWrite = (member: Member, scope: TriggerScope, ownerId: string) =>
+  mayWrite(member, scope, ownerId)
+    ? Effect.void
+    : Effect.fail(new HttpApiError.Forbidden());
+
+export const TriggersLive = Layer.effect(
+  Triggers,
+  Effect.gen(function* () {
+    const store = yield* TriggerStore;
+    const keys = yield* HarnessKeys;
+    const limit = yield* TriggersPerOrg;
+
+    const requireAgent = Effect.fn("Triggers.requireAgent")(function* (
+      member: Member,
+      scope: TriggerScope,
+      agent: AgentPick | null
+    ) {
+      const key = (yield* keys.list(member)).find(
+        ({ id }) => id === agent?.credentialId
+      );
+      if (key === undefined || key.status !== "ok") {
+        return yield* new AgentUnavailable({
+          message: "That agent isn't connected. Reconnect it and try again.",
+        });
+      }
+      if (scope === "team" && !key.shared) {
+        return yield* new SharedKeyRequired({
+          message: "A team trigger needs a workspace key shared with the team.",
+        });
+      }
+    });
+
+    const stored = (found: Effect.Effect<Option.Option<Trigger>>) =>
+      Effect.flatMap(
+        found,
+        Option.match({
+          onNone: () => Effect.fail(notFound()),
+          onSome: Effect.succeed,
+        })
+      );
+
+    const writable = (member: Member, id: TriggerId) =>
+      stored(
+        Effect.map(
+          store.get(member.organizationId, id),
+          Option.filter(
+            (found) => found.scope === "team" || found.ownerId === member.userId
+          )
+        )
+      ).pipe(
+        Effect.tap((found) => requireWrite(member, found.scope, found.ownerId))
+      );
+
+    const create = Effect.fn("Triggers.create")(function* (
+      member: Member,
+      draft: TriggerDraft
+    ) {
+      yield* requireWrite(member, draft.scope, member.userId);
+      yield* requireAgent(member, draft.scope, draft.agent);
+      if ((yield* store.count(member.organizationId)) >= limit) {
+        return yield* new TriggerLimit({
+          message: `A workspace can have at most ${limit} triggers.`,
+        });
+      }
+      return yield* store.insert(member, draft);
+    });
+
+    const update = Effect.fn("Triggers.update")(function* (
+      member: Member,
+      id: TriggerId,
+      draft: TriggerDraft
+    ) {
+      const existing = yield* writable(member, id);
+      yield* requireWrite(member, draft.scope, existing.ownerId);
+      yield* requireAgent(member, draft.scope, draft.agent);
+      return yield* stored(store.update(member.organizationId, id, draft));
+    });
+
+    const toggle = Effect.fn("Triggers.toggle")(function* (
+      member: Member,
+      id: TriggerId,
+      enabled: boolean
+    ) {
+      const existing = yield* writable(member, id);
+      if (enabled) {
+        yield* requireAgent(member, existing.scope, existing.agent);
+      }
+      return yield* stored(
+        store.setEnabled(member.organizationId, id, enabled)
+      );
+    });
+
+    const remove = Effect.fn("Triggers.remove")(function* (
+      member: Member,
+      id: TriggerId
+    ) {
+      yield* writable(member, id);
+      yield* store.remove(member.organizationId, id);
+    });
+
+    return Triggers.of({
+      list: (member) =>
+        store.list(member).pipe(Effect.withSpan("Triggers.list")),
+      create,
+      update: (member, id, draft) =>
+        update(member, id, draft).pipe(Effect.annotateLogs({ triggerId: id })),
+      toggle: (member, id, enabled) =>
+        toggle(member, id, enabled).pipe(
+          Effect.annotateLogs({ triggerId: id })
+        ),
+      remove: (member, id) =>
+        remove(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
+    });
+  })
+);

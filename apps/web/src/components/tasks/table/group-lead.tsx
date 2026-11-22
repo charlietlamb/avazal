@@ -1,11 +1,11 @@
 import type { TaskSource } from "@avazal/schema/tasks/tasks";
-import type { ReactNode } from "react";
-import { PriorityBars } from "@/components/tasks/cells/priority-bars";
 import {
   LaterGlyph,
   OverdueGlyph,
   WeekGlyph,
-} from "@/components/tasks/table/sheet-icons";
+} from "@avazal/ui/components/table-toolbar/sheet-icons";
+import type { ReactNode } from "react";
+import { PriorityBars } from "@/components/tasks/cells/priority-bars";
 import { priorityLevel } from "@/tasks/cells/priority-level";
 import { DUE_WINDOWS, type DueWindow } from "@/tasks/views/due-windows";
 

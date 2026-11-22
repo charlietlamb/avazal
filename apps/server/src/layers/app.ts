@@ -8,6 +8,7 @@ import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { ServerConfigLive } from "../config";
 import { AgentsLive, withRunControl } from "./agents";
 import { AiLive } from "./ai";
+import { AmbientLive } from "./ambient";
 import { FeaturesLive } from "./features";
 import { InfrastructureLive } from "./infrastructure";
 import { MailProviderLive } from "./mail";
@@ -20,6 +21,7 @@ export const AppLive = Layer.mergeAll(
     Layer.provide(DocumentContentStoreLive),
     Layer.provideMerge(AiLive),
     Layer.provideMerge(AgentAccessLive),
+    Layer.provideMerge(AmbientLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),

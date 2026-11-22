@@ -1,9 +1,9 @@
-import { cn } from "@avazal/ui/lib/utils";
 import {
   HoverTickGlyph,
   PaneTickGlyph,
   TickGlyph,
-} from "@/components/tasks/table/sheet-icons";
+} from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { cn } from "@avazal/ui/lib/utils";
 
 const SIZE = {
   row: { box: "size-3.5", Tick: TickGlyph },

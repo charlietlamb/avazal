@@ -1,0 +1,31 @@
+{
+  "name": "@avazal/ambient",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./domain/triggers/match": "./src/domain/triggers/match.ts",
+    "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
+    "./repositories/trigger-store": "./src/repositories/trigger-store.ts",
+    "./services/triggers": "./src/services/triggers.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/agents": "workspace:*",
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "@effect/platform": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -27,6 +27,7 @@
     "perf:push-probe": "bun scripts/perf/push-lane.ts",
     "db:seed": "bun --env-file=../../.env --env-file=../../.env.local run scripts/seed.ts",
     "db:seed:chat": "bun --env-file=../../.env --env-file=../../.env.local run scripts/seed-chat.ts",
+    "db:seed:demo": "bun --env-file=../../.env --env-file=../../.env.local run scripts/seed-demo.ts",
     "bench:chat-reads": "bun --env-file=../../.env --env-file=../../.env.local run scripts/chat-read-timings.ts",
     "bench:chat-search": "bun scripts/perf/bench-chat-search.ts",
     "bench:chat-send": "bun scripts/perf/bench-chat-send.ts",
@@ -35,6 +36,7 @@
   },
   "dependencies": {
     "@avazal/agents": "workspace:*",
+    "@avazal/ambient": "workspace:*",
     "@avazal/ai": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/billing": "workspace:*",

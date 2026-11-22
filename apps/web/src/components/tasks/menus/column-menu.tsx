@@ -8,20 +8,21 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
-import { FieldIcon } from "@/components/tasks/cells/field-icon";
-import { FilterValues } from "@/components/tasks/menus/filter-values";
+import { FilterValues } from "@avazal/ui/components/table-toolbar/filter-values";
 import {
   FilterGlyph,
   PaneDownGlyph,
   SectionCaretGlyph,
   SortUpGlyph,
   ToolGroupGlyph,
-} from "@/components/tasks/table/sheet-icons";
+} from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { MENU_ICON as ICON } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
+import { addFilter } from "@avazal/ui/lib/table-toolbar/filter-list";
+import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
+import { cn } from "@avazal/ui/lib/utils";
+import { FieldIcon } from "@/components/tasks/cells/field-icon";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { MENU_ICON as ICON } from "@/components/tasks/tool-class";
 import {
-  addFilter,
   groupBy,
   isGroupable,
   sortBy,
@@ -38,6 +39,10 @@ export function ColumnMenu({
   readonly field: TaskField;
 }) {
   const { edit, view } = useTasks();
+  const toolbar = useTableToolbar();
+  const filterField = toolbar.meta.fields.find(
+    (entry) => entry.id === field.id
+  );
   const sorted = view.sorts[0]?.fieldId === field.id;
   return (
     <span
@@ -72,18 +77,24 @@ export function ColumnMenu({
             Sort descending
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <span className={ICON}>
-                <FilterGlyph />
-              </span>
-              Filter
-            </DropdownMenuSubTrigger>
-            <FilterValues
-              field={field}
-              onPick={(filter) => edit(addFilter(filter))}
-            />
-          </DropdownMenuSub>
+          {filterField === undefined ? null : (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <span className={ICON}>
+                  <FilterGlyph />
+                </span>
+                Filter
+              </DropdownMenuSubTrigger>
+              <FilterValues
+                field={filterField}
+                onPick={(filter) =>
+                  toolbar.actions.setFilters(
+                    addFilter(toolbar.state.filters, filter)
+                  )
+                }
+              />
+            </DropdownMenuSub>
+          )}
           {isGroupable(field) ? (
             <DropdownMenuItem onClick={() => edit(groupBy(field.id))}>
               <span className={ICON}>
