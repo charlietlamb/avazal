@@ -164,6 +164,13 @@ Paper page "Todos · New item dialog (Linear-style)": dialog over the Todo tab (
 - `⌘⌥↵` creates and opens the item in the pane.
 - From a message: More actions → "Create item" opens the dialog with the message text as the title, the message linked, and the breadcrumb on this conversation's list (or the last list used).
 
+### Typed dates and Create more (L4)
+
+Paper file "avazal premium", page "Todo · Linear-grade · round 2", board L4.
+
+- Every date picker (dialog pill, table cell, pane chip) opens with focus in a "Type a date" field above the calendar. Typing suggests up to four dates, each with its name and short date: weekdays give this one and the next ("fri" → Friday · Nov 27, Next Friday · Dec 4), "next fri" gives only the second, "today", "tomorrow", "next week", "in 3 days", "2w", and calendar dates in either order ("dec 3", "3 Dec"), rolled into next year when already past unless a year is typed. Parsed on the client (`tasks/cells/typed-date.ts`); ↑↓ move, ↵ picks the highlighted one, clicking the calendar still works.
+- Footer: a "Create more" switch left of Cancel. On, Create item keeps the dialog open: the list and pills stay, the title, Context and links clear, focus returns to the title and a toast names the item made. `⌘⌥↵` (create and open) always closes. Off by default each time the dialog opens.
+
 | Step | Reads / writes |
 |---|---|
 | Fields, members | `TaskSource` already loaded for the tab |
