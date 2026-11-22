@@ -7,7 +7,10 @@ import {
 } from "./linear-fake-state";
 
 export interface LinearFakeShape {
-  readonly addIssue: (input: FakeLinearIssueInput) => { identifier: string };
+  readonly addIssue: (input: FakeLinearIssueInput) => {
+    id: string;
+    identifier: string;
+  };
   readonly baseUrl: string;
   readonly clientId: string;
   readonly clientSecret: string;
@@ -33,15 +36,25 @@ const CLIENT_SECRET = "fake-linear-secret";
 
 const graphqlError = (code: string, status = 400) =>
   Response.json(
-    { data: null, errors: [{ message: code, extensions: { code } }] },
+    {
+      data: null,
+      errors: [
+        {
+          message: code,
+          extensions: { code, userError: code === "INPUT_ERROR" },
+        },
+      ],
+    },
     { status }
   );
+
+const wire = ({ number: _number, ...node }: Record<string, unknown>) => node;
 
 const page = (all: readonly Record<string, unknown>[], after: unknown) => {
   const start = typeof after === "string" ? Number(after) : 0;
   const end = start + PAGE;
   return {
-    nodes: all.slice(start, end).map(({ number: _number, ...issue }) => issue),
+    nodes: all.slice(start, end).map(wire),
     pageInfo: {
       hasNextPage: end < all.length,
       endCursor: all.length > end ? String(end) : null,
@@ -83,6 +96,34 @@ export const makeLinearFake = (options: LinearFakeOptions = {}) =>
         return filter === undefined
           ? undefined
           : { customView: { issues: page(state.issues(filter), after) } };
+      },
+      Comments: ({ id, after }) => {
+        const comments = state.comments(id);
+        return comments === undefined
+          ? undefined
+          : { issue: { comments: page(comments, after) } };
+      },
+      IssueUpdate: ({ id, input }) => {
+        const updated = state.update(
+          id,
+          (input ?? {}) as Record<string, unknown>
+        );
+        return typeof updated === "string"
+          ? undefined
+          : { issueUpdate: { success: true, issue: wire(updated) } };
+      },
+      CommentCreate: ({ input }) => {
+        const { issueId, body, createAsUser, displayIconUrl } = (input ??
+          {}) as Record<string, string | undefined>;
+        const comment = state.addComment(
+          issueId,
+          body ?? "",
+          createAsUser,
+          displayIconUrl
+        );
+        return comment === undefined
+          ? undefined
+          : { commentCreate: { success: true, comment } };
       },
     };
 

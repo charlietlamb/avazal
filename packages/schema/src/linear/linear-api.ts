@@ -7,9 +7,13 @@ import {
 import { Schema } from "effect";
 import { Authentication } from "../principal";
 import {
+  LinearComment,
+  LinearCommentCreate,
+  LinearCommentPage,
   LinearIssue,
   LinearIssueKey,
   LinearIssuePage,
+  LinearIssueUpdate,
   LinearTeam,
   LinearView,
   LinearWorkspace,
@@ -39,6 +43,7 @@ export const LinearIssuesQuery = Schema.Struct({
 export type LinearIssuesQuery = typeof LinearIssuesQuery.Type;
 
 const connection = "/v1/linear/connection";
+const IssuePath = Schema.Struct({ key: LinearIssueKey });
 
 export class LinearConnectionApi extends HttpApiGroup.make("linearConnection")
   .add(
@@ -55,6 +60,7 @@ export class LinearConnectionApi extends HttpApiGroup.make("linearConnection")
       .addSuccess(HttpApiSchema.Empty(302))
   )
   .add(HttpApiEndpoint.del("disconnect", connection))
+  .addError(HttpApiError.BadRequest)
   .addError(HttpApiError.Forbidden)
   .addError(HttpApiError.Conflict)
   .addError(HttpApiError.ServiceUnavailable)
@@ -78,9 +84,32 @@ export class LinearApi extends HttpApiGroup.make("linear")
   )
   .add(
     HttpApiEndpoint.get("issue", "/v1/linear/issues/:key")
-      .setPath(Schema.Struct({ key: LinearIssueKey }))
+      .setPath(IssuePath)
       .addSuccess(LinearIssue)
   )
+  .add(
+    HttpApiEndpoint.patch("update", "/v1/linear/issues/:key")
+      .setPath(IssuePath)
+      .setPayload(LinearIssueUpdate)
+      .addSuccess(LinearIssue)
+  )
+  .add(
+    HttpApiEndpoint.get("comments", "/v1/linear/issues/:key/comments")
+      .setPath(IssuePath)
+      .setUrlParams(
+        Schema.Struct({
+          cursor: Schema.optional(Schema.String.pipe(Schema.maxLength(256))),
+        })
+      )
+      .addSuccess(LinearCommentPage)
+  )
+  .add(
+    HttpApiEndpoint.post("comment", "/v1/linear/issues/:key/comments")
+      .setPath(IssuePath)
+      .setPayload(LinearCommentCreate)
+      .addSuccess(LinearComment)
+  )
+  .addError(HttpApiError.BadRequest)
   .addError(HttpApiError.NotFound)
   .addError(HttpApiError.Forbidden)
   .addError(HttpApiError.ServiceUnavailable)

@@ -1,4 +1,6 @@
 import {
+  LinearComment,
+  LinearCommentPage,
   LinearIssue,
   LinearIssuePage,
   LinearLabel,
@@ -11,6 +13,19 @@ import { Schema } from "effect";
 
 const Nodes = <A, I>(item: Schema.Schema<A, I>) =>
   Schema.Struct({ nodes: Schema.Array(item) });
+
+const PageInfo = Schema.Struct({
+  hasNextPage: Schema.Boolean,
+  endCursor: Schema.NullOr(Schema.String),
+});
+
+const cursorOf = ({ hasNextPage, endCursor }: typeof PageInfo.Type) =>
+  hasNextPage ? endCursor : null;
+
+const pageInfoOf = (nextCursor: string | null) => ({
+  hasNextPage: nextCursor !== null,
+  endCursor: nextCursor,
+});
 
 const WireIssue = Schema.transform(
   Schema.Struct({ ...LinearIssue.fields, labels: Nodes(LinearLabel) }),
@@ -59,37 +74,111 @@ const WireView = Schema.transform(
 );
 
 const WireIssuePage = Schema.transform(
-  Schema.Struct({
-    nodes: Schema.Array(WireIssue),
-    pageInfo: Schema.Struct({
-      hasNextPage: Schema.Boolean,
-      endCursor: Schema.NullOr(Schema.String),
-    }),
-  }),
+  Schema.Struct({ nodes: Schema.Array(WireIssue), pageInfo: PageInfo }),
   Schema.typeSchema(LinearIssuePage),
   {
     decode: ({ nodes, pageInfo }) => ({
       issues: nodes,
-      nextCursor: pageInfo.hasNextPage ? pageInfo.endCursor : null,
+      nextCursor: cursorOf(pageInfo),
     }),
     encode: ({ issues, nextCursor }) => ({
       nodes: issues,
-      pageInfo: { hasNextPage: nextCursor !== null, endCursor: nextCursor },
+      pageInfo: pageInfoOf(nextCursor),
+    }),
+  }
+);
+
+const WireComment = Schema.transform(
+  Schema.Struct({
+    id: Schema.String,
+    body: Schema.String,
+    createdAt: Schema.Date,
+    user: Schema.NullOr(
+      Schema.Struct({
+        name: Schema.String,
+        avatarUrl: Schema.NullOr(Schema.String),
+      })
+    ),
+    botActor: Schema.NullOr(
+      Schema.Struct({
+        name: Schema.NullOr(Schema.String),
+        userDisplayName: Schema.NullOr(Schema.String),
+        avatarUrl: Schema.NullOr(Schema.String),
+      })
+    ),
+  }),
+  Schema.typeSchema(LinearComment),
+  {
+    decode: ({ user, botActor, ...comment }) => {
+      const onBehalf = botActor?.userDisplayName ?? null;
+      return {
+        ...comment,
+        author:
+          onBehalf === null
+            ? {
+                name: user?.name ?? botActor?.name ?? "Linear",
+                avatarUrl: user?.avatarUrl ?? botActor?.avatarUrl ?? null,
+                via: null,
+              }
+            : {
+                name: onBehalf,
+                avatarUrl: botActor?.avatarUrl ?? null,
+                via: botActor?.name ?? user?.name ?? null,
+              },
+      };
+    },
+    encode: ({ author, ...comment }) => ({
+      ...comment,
+      user:
+        author.via === null
+          ? { name: author.name, avatarUrl: author.avatarUrl }
+          : null,
+      botActor:
+        author.via === null
+          ? null
+          : {
+              name: author.via,
+              userDisplayName: author.name,
+              avatarUrl: author.avatarUrl,
+            },
+    }),
+  }
+);
+
+const WireCommentPage = Schema.transform(
+  Schema.Struct({ nodes: Schema.Array(WireComment), pageInfo: PageInfo }),
+  Schema.typeSchema(LinearCommentPage),
+  {
+    decode: ({ nodes, pageInfo }) => ({
+      comments: nodes,
+      nextCursor: cursorOf(pageInfo),
+    }),
+    encode: ({ comments, nextCursor }) => ({
+      nodes: comments,
+      pageInfo: pageInfoOf(nextCursor),
     }),
   }
 );
 
 export const ISSUES_PER_PAGE = 50;
+const COMMENTS_PER_PAGE = 50;
 
-const ISSUE_PAGE = `{
-  nodes {
-    id identifier url title description priority dueDate createdAt updatedAt
-    state { id name type color }
-    assignee { id name email avatarUrl }
-    labels(first: 20) { nodes { id name color } }
-    team { id key name }
-  }
-  pageInfo { hasNextPage endCursor }
+const PAGE_INFO = "pageInfo { hasNextPage endCursor }";
+
+const ISSUE = `{
+  id identifier url title description priority dueDate createdAt updatedAt
+  state { id name type color }
+  assignee { id name email avatarUrl }
+  labels(first: 20) { nodes { id name color } }
+  team { id key name }
+}`;
+
+const ISSUE_PAGE = `{ nodes ${ISSUE} ${PAGE_INFO} }`;
+
+const COMMENT = `{
+  id body createdAt
+  user { name avatarUrl }
+  botActor { name userDisplayName avatarUrl }
 }`;
 
 export interface LinearOperation<A, I> {
@@ -137,5 +226,26 @@ export const LINEAR_OPERATIONS = {
       customView(id: $id) { issues(first: ${ISSUES_PER_PAGE}, after: $after, orderBy: updatedAt) ${ISSUE_PAGE} }
     }`,
     Schema.Struct({ customView: Schema.Struct({ issues: WireIssuePage }) })
+  ),
+  Comments: operation(
+    "Comments",
+    `query Comments($id: String!, $after: String) {
+      issue(id: $id) { comments(first: ${COMMENTS_PER_PAGE}, after: $after) { nodes ${COMMENT} ${PAGE_INFO} } }
+    }`,
+    Schema.Struct({ issue: Schema.Struct({ comments: WireCommentPage }) })
+  ),
+  IssueUpdate: operation(
+    "IssueUpdate",
+    `mutation IssueUpdate($id: String!, $input: IssueUpdateInput!) {
+      issueUpdate(id: $id, input: $input) { success issue ${ISSUE} }
+    }`,
+    Schema.Struct({ issueUpdate: Schema.Struct({ issue: WireIssue }) })
+  ),
+  CommentCreate: operation(
+    "CommentCreate",
+    `mutation CommentCreate($input: CommentCreateInput!) {
+      commentCreate(input: $input) { success comment ${COMMENT} }
+    }`,
+    Schema.Struct({ commentCreate: Schema.Struct({ comment: WireComment }) })
   ),
 };

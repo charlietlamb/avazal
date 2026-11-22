@@ -93,6 +93,34 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
         });
         expect((yield* call("/v1/linear/issues/ENG-999")).status).toBe(404);
 
+        const edit = (body: unknown, key: string = identifier) =>
+          call(`/v1/linear/issues/${key}`, {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          });
+        const edited = yield* edit({ title: "Ship writes", priority: 2 });
+        expect(edited.body).toMatchObject({
+          title: "Ship writes",
+          priority: 2,
+        });
+        expect((yield* edit({})).status).toBe(400);
+        expect((yield* edit({ stateId: "elsewhere" })).status).toBe(400);
+        expect((yield* edit({ priority: 1 }, "ENG-999")).status).toBe(404);
+
+        const comments = `/v1/linear/issues/${identifier}/comments`;
+        const posted = yield* call(comments, {
+          method: "POST",
+          body: JSON.stringify({ body: "Picking this up" }),
+        });
+        expect(posted.body).toMatchObject({
+          body: "Picking this up",
+          author: { name: expect.any(String), via: "Avazal" },
+        });
+        expect((yield* call(comments)).body).toMatchObject({
+          comments: [{ body: "Picking this up" }],
+          nextCursor: null,
+        });
+
         const refs = yield* call("/v1/refs/resolve", {
           method: "POST",
           body: JSON.stringify({
@@ -103,7 +131,7 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
           {
             _tag: "LinearIssue",
             identifier,
-            title: "Ship the Linear foundation",
+            title: "Ship writes",
           },
         ]);
 

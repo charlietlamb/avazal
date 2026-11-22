@@ -6,6 +6,7 @@ import {
 } from "@avazal/linear/linear-provider";
 import { LinearConnections } from "@avazal/linear/repositories/linear-connections";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import type { LinearIssueKey } from "@avazal/schema/linear/linear";
 import type { LinearIssuesQuery } from "@avazal/schema/linear/linear-api";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
@@ -40,16 +41,15 @@ export const LinearApiLive = HttpApiBuilder.group(
           return yield* read(access.token, member);
         }).pipe(orLinearHttpError, Effect.withSpan(`Linear.${name}`));
 
-      const emailOf = (member: Member) =>
+      const profileOf = (member: Member) =>
         Effect.promise(() =>
           db
-            .select({ email: user.email })
+            .select({ name: user.name, email: user.email, image: user.image })
             .from(user)
             .where(eq(user.id, member.userId))
         ).pipe(
           Effect.flatMap(Arr.head),
-          Effect.orElseFail(() => new HttpApiError.NotFound()),
-          Effect.map(({ email }) => email)
+          Effect.orElseFail(() => new HttpApiError.NotFound())
         );
 
       const scopeOf = (
@@ -62,11 +62,23 @@ export const LinearApiLive = HttpApiBuilder.group(
         if (query.view !== undefined) {
           return Effect.succeed({ _tag: "View", viewId: query.view });
         }
-        return Effect.map(emailOf(member), (email) => ({
+        return Effect.map(profileOf(member), ({ email }) => ({
           _tag: "Assignee",
           email,
         }));
       };
+
+      const issueOf = (token: Token, key: LinearIssueKey) =>
+        provider
+          .issues(token, { _tag: "Keys", keys: [key] })
+          .pipe(
+            Effect.flatMap(({ issues }) =>
+              Effect.orElseFail(
+                Arr.head(issues),
+                () => new HttpApiError.NotFound()
+              )
+            )
+          );
 
       return handlers
         .handle("teams", () => connected("teams", provider.teams))
@@ -79,17 +91,32 @@ export const LinearApiLive = HttpApiBuilder.group(
           )
         )
         .handle("issue", ({ path: { key } }) =>
-          connected("issue", (token) =>
-            provider
-              .issues(token, { _tag: "Keys", keys: [key] })
-              .pipe(
-                Effect.flatMap(({ issues }) =>
-                  Effect.orElseFail(
-                    Arr.head(issues),
-                    () => new HttpApiError.NotFound()
-                  )
-                )
+          connected("issue", (token) => issueOf(token, key))
+        )
+        .handle("update", ({ path: { key }, payload }) =>
+          connected("update", (token) =>
+            Effect.flatMap(issueOf(token, key), ({ id }) =>
+              provider.update(token, id, payload)
+            )
+          )
+        )
+        .handle("comments", ({ path: { key }, urlParams }) =>
+          connected("comments", (token) =>
+            Effect.flatMap(issueOf(token, key), ({ id }) =>
+              provider.comments(token, id, urlParams.cursor)
+            )
+          )
+        )
+        .handle("comment", ({ path: { key }, payload }) =>
+          connected("comment", (token, member) =>
+            Effect.all([issueOf(token, key), profileOf(member)]).pipe(
+              Effect.flatMap(([{ id }, { name, image }]) =>
+                provider.comment(token, id, payload.body, {
+                  name,
+                  avatarUrl: image,
+                })
               )
+            )
           )
         );
     })
