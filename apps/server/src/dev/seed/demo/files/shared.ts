@@ -31,7 +31,7 @@ export type StaffKey = keyof typeof staff;
 
 export const staffName = (key: StaffKey) => staff[key].name;
 
-export const contactName = (key: ContactKey) => external[key].name;
+const contactName = (key: ContactKey) => external[key].name;
 
 export const who = (key: ContactKey) => {
   const person = external[key];

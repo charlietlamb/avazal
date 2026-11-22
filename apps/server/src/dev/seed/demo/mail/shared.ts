@@ -8,7 +8,7 @@ import type {
   Triage,
 } from "../../seed-case";
 
-export type Speaker = "in" | "out" | keyof typeof team;
+type Speaker = "in" | "out" | keyof typeof team;
 export type Turn = readonly [
   speaker: Speaker,
   ago: Duration.DurationInput,

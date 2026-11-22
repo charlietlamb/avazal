@@ -194,6 +194,11 @@ export const MORE_ACCOUNT_THREADS: readonly SeedThread[] = [
         "7 days",
         "Events queue at the edge for up to 24 hours and replay in order when the region recovers. No data is dropped, but dashboards may lag.",
       ],
+      [
+        "out",
+        "6 days",
+        "Thanks for the thorough review, Erik. If your team wants a failover drill before rollout, Daniel can run one with you next week.",
+      ],
     ],
     { tab: "other" }
   ),
@@ -315,6 +320,11 @@ export const MORE_ACCOUNT_THREADS: readonly SeedThread[] = [
         "That adjustment is the make-good for the October ingestion delay, applied automatically as agreed in the incident review. The reference is on the line.",
       ],
       [
+        "out",
+        "1 day",
+        "Adding to Sarah's note: the make-good is a one-off and won't recur on December's invoice.",
+      ],
+      [
         "in",
         "7 hours",
         "That makes sense. Could you add the reason to the line description so my team doesn't ask again?",
@@ -340,6 +350,11 @@ export const MORE_ACCOUNT_THREADS: readonly SeedThread[] = [
         "in",
         "6 days",
         "We got it running. Latency overhead is under 3ms. Impressive.",
+      ],
+      [
+        "out",
+        "5 days",
+        "Great to hear, Sam. Send over your expected event volume and we'll size the Workers AI meter before you go live.",
       ],
     ],
     { tab: "other" }

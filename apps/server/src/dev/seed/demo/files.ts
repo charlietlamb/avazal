@@ -2,12 +2,12 @@ import { Documents } from "@avazal/documents/documents";
 import { DocumentsLive } from "@avazal/documents/documents-live";
 import { DocumentContentStoreLive } from "@avazal/documents/repositories/content-store";
 import { DocumentSourceAccess } from "@avazal/documents/sources/source-access";
+import { seededBy } from "@avazal/fixtures/demo-links";
 import {
   type DocumentId,
   DocumentNotFound,
 } from "@avazal/schema/documents/documents";
 import type { Member } from "@avazal/schema/principal";
-import { seededBy } from "@avazal/fixtures/demo-links";
 import { Effect, identity, Layer } from "effect";
 import { type DemoContext, ownerMember } from "./context";
 import { type DemoFile, FOLDERS } from "./files-content";

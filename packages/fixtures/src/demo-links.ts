@@ -1,6 +1,6 @@
 import { makeId } from "@avazal/schema/ids/make-id";
 import { Effect, Random } from "effect";
-import { type RequestKey, REQUESTS } from "./story";
+import { REQUESTS, type RequestKey } from "./story";
 
 export const seededBy = (key: string) => Effect.withRandom(Random.make(key));
 

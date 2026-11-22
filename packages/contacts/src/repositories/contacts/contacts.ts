@@ -151,9 +151,7 @@ export const updateDerived = (
   now: Date
 ) =>
   Effect.gen(function* () {
-    const [values] = yield* sealed.seal(Contacts, [
-      { ...stored, ...derived },
-    ]);
+    const [values] = yield* sealed.seal(Contacts, [{ ...stored, ...derived }]);
     if (values === undefined) {
       return;
     }

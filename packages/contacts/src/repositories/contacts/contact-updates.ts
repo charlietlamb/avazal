@@ -11,12 +11,18 @@ import { Contacts } from "../sealing/sealed-tables";
 import type { Db, Sealed } from "../types";
 import { ownedBy } from "./contact-summaries";
 
+export interface ContactProfile {
+  readonly company: string;
+  readonly photoUrl: string;
+  readonly title: string;
+}
+
 const updateContact = (
   db: Db,
   sealed: Sealed,
   owner: Session,
   contactId: string,
-  patch: ContactPatch,
+  patch: ContactPatch | ContactProfile,
   now: Date
 ) =>
   Effect.gen(function* () {
@@ -41,6 +47,17 @@ export const contactUpdates = Effect.gen(function* () {
   const sealed = yield* SealedTables;
   return (owner: Session, contactId: string, patch: ContactPatch, now: Date) =>
     updateContact(db, sealed, owner, contactId, patch, now);
+});
+
+export const contactProfiles = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  return (
+    owner: Session,
+    contactId: string,
+    profile: ContactProfile,
+    now: Date
+  ) => updateContact(db, sealed, owner, contactId, profile, now);
 });
 
 export const notifyContactsChanged = (

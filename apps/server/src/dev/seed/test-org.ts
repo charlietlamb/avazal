@@ -11,6 +11,7 @@ import {
   organization,
   user,
 } from "@avazal/db/schema";
+import { INACTIVE_STATUSES } from "@avazal/mail/domain/account";
 import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStore } from "@avazal/mail/repositories/mail-store";
 import {
@@ -22,7 +23,7 @@ import { ComposeDraftId } from "@avazal/schema/mail/ai";
 import { MailAccountId } from "@avazal/schema/mail/events";
 import { Recipient } from "@avazal/schema/mail/sending/recipient";
 import type { Session } from "@avazal/schema/principal";
-import { and, eq } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { Cause, Clock, Duration, Effect, Option, Schema } from "effect";
 import { isKeyFailure } from "../../worker/key-defect";
 import { SEED_CASES } from "./cases";
@@ -214,7 +215,7 @@ const seededOwner = Effect.gen(function* () {
         and(
           eq(mailAccount.organizationId, organization.id),
           eq(mailAccount.provider, SANDBOX_PROVIDER_ID),
-          eq(mailAccount.status, "Live")
+          notInArray(mailAccount.status, [...INACTIVE_STATUSES])
         )
       )
       .where(

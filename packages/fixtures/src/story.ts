@@ -118,43 +118,168 @@ type Entry = readonly [
 const PEOPLE = {
   ana: ["Ana Ruiz", "nvidia", "Director, AI Platform", "customer champion"],
   olive: ["Olive Grant", "nvidia", "VP Finance Operations", "economic buyer"],
-  raj: ["Raj Malhotra", "nvidia", "Staff Engineer, Billing", "customer champion"],
-  keiko: ["Keiko Tanaka", "nvidia", "Security & Compliance Lead", "customer champion"],
-  nina: ["Nina Alvarez", "shopify", "Director, Revenue Operations", "customer champion"],
+  raj: [
+    "Raj Malhotra",
+    "nvidia",
+    "Staff Engineer, Billing",
+    "customer champion",
+  ],
+  keiko: [
+    "Keiko Tanaka",
+    "nvidia",
+    "Security & Compliance Lead",
+    "customer champion",
+  ],
+  nina: [
+    "Nina Alvarez",
+    "shopify",
+    "Director, Revenue Operations",
+    "customer champion",
+  ],
   marcus: ["Marcus Bell", "shopify", "VP Finance", "economic buyer"],
-  ingrid: ["Ingrid Solberg", "shopify", "Data Platform Lead", "customer champion"],
-  ethan: ["Ethan Ross", "shopify", "Staff Engineer, Bulk Operations", "customer champion"],
+  ingrid: [
+    "Ingrid Solberg",
+    "shopify",
+    "Data Platform Lead",
+    "customer champion",
+  ],
+  ethan: [
+    "Ethan Ross",
+    "shopify",
+    "Staff Engineer, Bulk Operations",
+    "customer champion",
+  ],
   ben: ["Ben Carter", "figma", "Head of Platform", "economic buyer"],
-  chloe: ["Chloe Martin", "figma", "Engineering Manager, AI", "customer champion"],
-  helena: ["Helena Brooks", "apple", "Program Manager, Services Infrastructure", "customer champion"],
-  victor: ["Victor Almeida", "apple", "Director, Procurement", "economic buyer"],
+  chloe: [
+    "Chloe Martin",
+    "figma",
+    "Engineering Manager, AI",
+    "customer champion",
+  ],
+  helena: [
+    "Helena Brooks",
+    "apple",
+    "Program Manager, Services Infrastructure",
+    "customer champion",
+  ],
+  victor: [
+    "Victor Almeida",
+    "apple",
+    "Director, Procurement",
+    "economic buyer",
+  ],
   nathan: ["Nathan Cole", "apple", "Privacy Engineer", "customer champion"],
-  samir: ["Samir Haddad", "microsoft", "Principal PM, Azure AI", "customer champion"],
-  beatriz: ["Beatriz Costa", "microsoft", "Senior Procurement Manager", "economic buyer"],
-  elena: ["Elena Petrova", "google", "Group PM, Cloud AI Billing", "customer champion"],
-  arjun: ["Arjun Mehta", "google", "Staff Engineer, Vertex AI", "customer champion"],
-  grace: ["Grace Okafor", "amazon", "Senior Manager, Bedrock Partnerships", "partner"],
+  samir: [
+    "Samir Haddad",
+    "microsoft",
+    "Principal PM, Azure AI",
+    "customer champion",
+  ],
+  beatriz: [
+    "Beatriz Costa",
+    "microsoft",
+    "Senior Procurement Manager",
+    "economic buyer",
+  ],
+  elena: [
+    "Elena Petrova",
+    "google",
+    "Group PM, Cloud AI Billing",
+    "customer champion",
+  ],
+  arjun: [
+    "Arjun Mehta",
+    "google",
+    "Staff Engineer, Vertex AI",
+    "customer champion",
+  ],
+  grace: [
+    "Grace Okafor",
+    "amazon",
+    "Senior Manager, Bedrock Partnerships",
+    "partner",
+  ],
   lucy: ["Lucy Hart", "amazon", "Partner Solutions Architect", "partner"],
-  tomas: ["Tomás Reyes", "meta", "Engineering Manager, Llama API", "customer champion"],
-  yara: ["Yara Mansour", "meta", "Finance Director, AI Products", "economic buyer"],
+  tomas: [
+    "Tomás Reyes",
+    "meta",
+    "Engineering Manager, Llama API",
+    "customer champion",
+  ],
+  yara: [
+    "Yara Mansour",
+    "meta",
+    "Finance Director, AI Products",
+    "economic buyer",
+  ],
   hannah: ["Hannah Lee", "openai", "Head of Revenue Systems", "economic buyer"],
   owen: ["Owen Fletcher", "openai", "Billing Engineer", "customer champion"],
-  mira: ["Mira Kowalski", "anthropic", "Finance Systems Lead", "customer champion"],
-  leo: ["Leo Fontaine", "notion", "Head of AI Monetisation", "customer champion"],
+  mira: [
+    "Mira Kowalski",
+    "anthropic",
+    "Finance Systems Lead",
+    "customer champion",
+  ],
+  leo: [
+    "Leo Fontaine",
+    "notion",
+    "Head of AI Monetisation",
+    "customer champion",
+  ],
   sofia: ["Sofia Marin", "notion", "VP Finance", "economic buyer"],
   noor: ["Noor Khalil", "linear", "Customer Success Manager", "vendor"],
   jonah: ["Jonah Park", "vercel", "Solutions Engineer", "vendor"],
   mei: ["Mei Lin", "vercel", "Account Executive", "vendor"],
   aaron: ["Aaron Schultz", "datadog", "Account Executive", "vendor"],
   ellie: ["Ellie Ward", "datadog", "Customer Success Manager", "vendor"],
-  layla: ["Layla Nasser", "snowflake", "Partner Manager, Data Cloud", "partner"],
-  kenji: ["Kenji Watanabe", "airbnb", "Payments Platform Lead", "customer champion"],
-  carmen: ["Carmen Duarte", "uber", "Director, Developer Platform", "economic buyer"],
-  erik: ["Erik Johansson", "spotify", "Engineering Director, Platform", "customer champion"],
-  abby: ["Abby Nguyen", "netflix", "Senior Engineer, Studio Tools", "customer champion"],
-  rachel: ["Rachel Stein", "salesforce", "VP Partnerships, AppExchange", "partner"],
-  marco: ["Marco Bianchi", "adobe", "Product Manager, Firefly Platform", "customer champion"],
-  liam: ["Liam O'Connor", "atlassian", "Head of Marketplace Billing", "economic buyer"],
+  layla: [
+    "Layla Nasser",
+    "snowflake",
+    "Partner Manager, Data Cloud",
+    "partner",
+  ],
+  kenji: [
+    "Kenji Watanabe",
+    "airbnb",
+    "Payments Platform Lead",
+    "customer champion",
+  ],
+  carmen: [
+    "Carmen Duarte",
+    "uber",
+    "Director, Developer Platform",
+    "economic buyer",
+  ],
+  erik: [
+    "Erik Johansson",
+    "spotify",
+    "Engineering Director, Platform",
+    "customer champion",
+  ],
+  abby: [
+    "Abby Nguyen",
+    "netflix",
+    "Senior Engineer, Studio Tools",
+    "customer champion",
+  ],
+  rachel: [
+    "Rachel Stein",
+    "salesforce",
+    "VP Partnerships, AppExchange",
+    "partner",
+  ],
+  marco: [
+    "Marco Bianchi",
+    "adobe",
+    "Product Manager, Firefly Platform",
+    "customer champion",
+  ],
+  liam: [
+    "Liam O'Connor",
+    "atlassian",
+    "Head of Marketplace Billing",
+    "economic buyer",
+  ],
   lena: ["Lena Fischer", "stripe", "Partner Manager", "partner"],
   dev: ["Dev Kapoor", "stripe", "Solutions Architect", "partner"],
   zoe: ["Zoe Turner", "ramp", "Account Manager", "vendor"],
@@ -163,14 +288,39 @@ const PEOPLE = {
   rohan: ["Rohan Iyer", "a16z", "Partner, Infrastructure", "investor"],
   james: ["James Wu", "sequoia", "Partner", "investor"],
   amara: ["Amara Obi", "sequoia", "Associate", "investor"],
-  felix: ["Felix Weber", "cursor", "Head of Infrastructure", "customer champion"],
+  felix: [
+    "Felix Weber",
+    "cursor",
+    "Head of Infrastructure",
+    "customer champion",
+  ],
   nadia: ["Nadia Rahman", "perplexity", "Finance Lead", "economic buyer"],
   theo: ["Theo Laurent", "huggingface", "Partnerships Lead", "partner"],
-  sam: ["Sam Whitfield", "cloudflare", "Product Manager, Workers AI", "customer champion"],
+  sam: [
+    "Sam Whitfield",
+    "cloudflare",
+    "Product Manager, Workers AI",
+    "customer champion",
+  ],
   paula: ["Paula Jimenez", "github", "Partner Manager, Marketplace", "partner"],
-  rosa: ["Rosa Lindqvist", "spotify", "Staff Engineer (candidate)", "candidate"],
-  ahmed: ["Ahmed Saleh", "airbnb", "Senior Product Designer (candidate)", "candidate"],
-  megan: ["Megan Price", "salesforce", "Account Executive (candidate)", "candidate"],
+  rosa: [
+    "Rosa Lindqvist",
+    "spotify",
+    "Staff Engineer (candidate)",
+    "candidate",
+  ],
+  ahmed: [
+    "Ahmed Saleh",
+    "airbnb",
+    "Senior Product Designer (candidate)",
+    "candidate",
+  ],
+  megan: [
+    "Megan Price",
+    "salesforce",
+    "Account Executive (candidate)",
+    "candidate",
+  ],
 } as const satisfies Record<string, Entry>;
 
 export type ContactKey = keyof typeof PEOPLE;
@@ -266,7 +416,6 @@ export const REPOSITORY = {
   url: `https://github.com/${COMPANY.slug}/billing-api`,
 } as const;
 
-
 export const PULLS = {
   proration: { number: 482, title: "Proration fix for mid-cycle upgrades" },
   invoiceV3: { number: 491, title: "Invoice layout v3" },
@@ -318,7 +467,11 @@ export const CHANNELS = {
 
 export type ChannelKey = keyof typeof CHANNELS;
 
-export type RequestStatus = "not started" | "in progress" | "in review" | "done";
+export type RequestStatus =
+  | "not started"
+  | "in progress"
+  | "in review"
+  | "done";
 
 export interface StoryRequest {
   readonly channel?: ChannelKey;

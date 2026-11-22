@@ -2,7 +2,7 @@ import { charlie } from "@avazal/fixtures/story";
 import type { Duration } from "effect";
 import type { Person, SeedMessage, SeedThread } from "../../seed-case";
 
-export const NOTIFICATION = { "auto-submitted": "auto-generated" };
+const NOTIFICATION = { "auto-submitted": "auto-generated" };
 
 export const NEWSLETTER = {
   "list-unsubscribe": "<https://example.com/unsubscribe>",

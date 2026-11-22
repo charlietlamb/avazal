@@ -1,7 +1,8 @@
-import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
-import { Database } from "@avazal/db/client";
-import { contact } from "@avazal/db/schema";
-import { Contacts } from "@avazal/contacts/repositories/sealing/sealed-tables";
+import { contactList } from "@avazal/contacts/repositories/contacts/contact-summaries";
+import {
+  type ContactProfile,
+  contactProfiles,
+} from "@avazal/contacts/repositories/contacts/contact-updates";
 import {
   ContactBook,
   ContactBookLive,
@@ -14,14 +15,15 @@ import {
   COMPANIES,
   COMPANY,
   charlie,
-  contacts as storyContacts,
   external,
+  contacts as storyContacts,
   team,
 } from "@avazal/fixtures/story";
 import type { ContactSummary } from "@avazal/schema/contacts/contacts";
-import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import type { DemoContext } from "./context";
+
+const ALL_CONTACTS = 1000;
 
 const PINNED: readonly string[] = [
   external.ana.email,
@@ -29,13 +31,7 @@ const PINNED: readonly string[] = [
   external.james.email,
 ];
 
-interface Profile {
-  readonly company: string;
-  readonly photoUrl: string;
-  readonly title: string;
-}
-
-const PROFILES: ReadonlyMap<string, Profile> = new Map([
+const PROFILES: ReadonlyMap<string, ContactProfile> = new Map([
   ...[charlie, ...Object.values(team)].map(
     (person) =>
       [
@@ -61,32 +57,15 @@ const withProfiles = (
   listed: readonly ContactSummary[]
 ) =>
   Effect.gen(function* () {
-    const db = yield* Database;
-    const sealed = yield* SealedTables;
-    const rows = yield* sealed.seal(
-      Contacts,
-      listed.flatMap((summary) => {
+    const write = yield* contactProfiles;
+    yield* Effect.forEach(
+      listed,
+      (summary) => {
         const profile = PROFILES.get(summary.email);
         return profile === undefined
-          ? []
-          : [
-              {
-                id: summary.id,
-                organizationId: context.owner.organizationId,
-                ...profile,
-              },
-            ];
-      })
-    );
-    yield* Effect.forEach(
-      rows,
-      ({ id, photoUrl, title, company }) =>
-        Effect.promise(() =>
-          db
-            .update(contact)
-            .set({ photoUrl, title, company })
-            .where(eq(contact.id, id))
-        ),
+          ? Effect.void
+          : write(context.owner, summary.id, profile, context.now);
+      },
       { discard: true }
     );
   });
@@ -97,7 +76,7 @@ export const seedContacts = (context: DemoContext) =>
     const book = yield* ContactBook;
     yield* projection.backfill(context.mailAccountId);
     yield* projection.recordMeetings(context.mailAccountId);
-    const listed = yield* book.list(context.owner);
+    const listed = yield* (yield* contactList)(context.owner, ALL_CONTACTS);
     yield* withProfiles(context, listed);
     yield* Effect.forEach(
       listed.filter((summary) => PINNED.includes(summary.email)),

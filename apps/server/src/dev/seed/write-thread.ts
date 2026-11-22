@@ -1,5 +1,6 @@
 import { AiStore } from "@avazal/ai/repositories/ai-store";
 import { DraftStore } from "@avazal/ai/repositories/drafts/draft-store";
+import { seededBy } from "@avazal/fixtures/demo-links";
 import type { ProviderMessage } from "@avazal/mail/ports/mail-provider";
 import {
   type AccountSyncState,
@@ -14,7 +15,6 @@ import {
   type DraftStatus,
 } from "@avazal/schema/mail/ai";
 import { MailMessageId } from "@avazal/schema/mail/events";
-import { seededBy } from "@avazal/fixtures/demo-links";
 import { Duration, Effect, identity } from "effect";
 import { type SeedBody, seedBody } from "./seed-body";
 import type {

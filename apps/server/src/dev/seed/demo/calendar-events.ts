@@ -268,7 +268,8 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
       minutes: 30,
       link: "https://meet.google.com/fig-cred-bal",
       guests: [[external.ben], [external.chloe], [team.maya]],
-      description: "Chloe wants a dollar total beside remaining credits. Bring the dashboard build.",
+      description:
+        "Chloe wants a dollar total beside remaining credits. Bring the dashboard build.",
     },
   ],
   2: [
@@ -289,7 +290,8 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
       start: "14:00",
       minutes: 90,
       guests: [[team.tom], [team.sarah]],
-      description: "Metrics, runway and the enterprise pipeline: NVIDIA, Apple and Shopify.",
+      description:
+        "Metrics, runway and the enterprise pipeline: NVIDIA, Apple and Shopify.",
     },
   ],
   4: [TOM_ONE_ON_ONE],

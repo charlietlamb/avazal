@@ -5,6 +5,7 @@ import { LAUNCH_TRACKER_MESSAGES } from "@avazal/fixtures/chat-board-surfaces";
 import { CUSTOMER_REQUEST_MESSAGES } from "@avazal/fixtures/customer-requests";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { MailAccountId } from "@avazal/schema/mail/events";
+import { and, eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { messageChange } from "../chat/board-changes";
 import {
@@ -29,7 +30,12 @@ const demoContext = Effect.gen(function* () {
     db
       .select({ id: mailAccount.id })
       .from(mailAccount)
-      .where(sandboxMailboxes(owner.organizationId))
+      .where(
+        and(
+          sandboxMailboxes(owner.organizationId),
+          eq(mailAccount.userId, owner.userId)
+        )
+      )
   );
   const [chat] = yield* Effect.promise(() =>
     db
@@ -39,7 +45,7 @@ const demoContext = Effect.gen(function* () {
   );
   if (mail === undefined || chat === undefined) {
     return yield* Effect.dieMessage(
-      "the demo seed runs after the demo mail and canonical chat seeds"
+      "the demo seed runs after the demo mail and demo chat seeds"
     );
   }
   return {
