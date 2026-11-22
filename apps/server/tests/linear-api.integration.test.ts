@@ -131,7 +131,7 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
           {
             _tag: "LinearIssue",
             identifier,
-            title: "Ship the Linear foundation",
+            title: "Ship writes",
           },
         ]);
 
