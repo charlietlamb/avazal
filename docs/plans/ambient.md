@@ -141,7 +141,7 @@ Fixed behaviour, not settings:
 - Read only, plus draft PRs and draft thread replies. Anything outward needs a person's approval inside the run.
 - At most 20 runs a day per trigger, one run per thread, new messages only, never backfill.
 - Team triggers run on the workspace API key, never a personal subscription, and need admin rights.
-- A broken key or the daily limit pauses the trigger: one quiet status on its row ("Paused · until midnight" or "Paused · key revoked" with Reconnect), and the owner is told once.
+- A broken key or the daily limit pauses the trigger: its row reads a muted "Paused" in place of the switch, with the reason ("Until midnight" or "Key revoked", plus Reconnect) in the same row, and the owner is told once.
 
 Screens: the list (the Todo table: All / Team / Just you, Search, Filter, New trigger; columns Trigger, When, Agent, Owner, Last run, On; grouped Team / Just you), History (the same table over trigger runs: Message, Trigger, Agent, Result, Status, Time), the run state on the message's one ambient pill, an empty state with three templates, and the paused row.
 
