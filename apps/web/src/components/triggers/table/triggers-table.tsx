@@ -8,7 +8,7 @@ import {
 } from "@avazal/ui/components/tables/data-table";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 import { CalendarBlankIcon, UserIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useNow } from "@/agents/use-now";
 import { TableMessage } from "@/components/tasks/messages/table-message";
 import { GroupHeader } from "@/components/tasks/table/group-header";
 import { ColumnHead } from "@/components/triggers/table/column-head";
@@ -48,7 +48,7 @@ export function TriggersTable({
   readonly onRemove: (trigger: Trigger) => void;
   readonly onToggleGroup: (scope: TriggerScope) => void;
 }) {
-  const [now] = useState(() => new Date());
+  const now = useNow();
   const blocks = groups.map(
     ({ rows, scope }): DataBlock<Trigger> => ({
       _tag: "Group",

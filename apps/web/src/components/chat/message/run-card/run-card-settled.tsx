@@ -6,9 +6,9 @@ import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { Ref } from "react";
+import { RunStatus } from "@/components/agents/run-status";
 import { RunCardHeader } from "@/components/chat/message/run-card/run-card-header";
 import { RunCardPullRequest } from "@/components/chat/message/run-card/run-card-pull-request";
-import { RunStatusLabel } from "@/objects/runs/run-status-label";
 import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
 
 export function RunCardSettled({
@@ -44,11 +44,11 @@ export function RunCardSettled({
       <RunCardHeader
         harness={run.harness}
         status={
-          <RunStatusLabel
+          <RunStatus
             className="ml-auto text-ink-subtle"
             from={transcript?.startedAt ?? run.createdAt}
+            settled="duration"
             settledAt={transcript?.updatedAt ?? run.updatedAt}
-            size={12}
             state={state}
           />
         }
