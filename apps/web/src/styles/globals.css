@@ -345,9 +345,33 @@
   }
 }
 
+[data-message],
 [data-linked-message] {
-  background-image: linear-gradient(var(--color-alpha-4), var(--color-alpha-4));
-  box-shadow: inset 2px 0 var(--color-ink-muted);
+  --mark:
+    inset 2px 0 var(--color-ink-muted), inset 0 0 0 100vmax var(--color-alpha-4);
+  --mark-faded: inset 2px 0 transparent, inset 0 0 0 100vmax transparent;
+}
+
+[data-message][data-thread-open] {
+  box-shadow: var(--mark);
+}
+
+[data-message][data-thread-fading] {
+  box-shadow: var(--mark-faded);
+  transition: box-shadow var(--transition-duration-hover) var(--ease-out);
+}
+
+[data-linked-message] {
+  animation: unmark var(--transition-duration-dock-open) var(--ease-out);
+}
+
+@keyframes unmark {
+  from {
+    box-shadow: var(--mark);
+  }
+  to {
+    box-shadow: var(--mark-faded);
+  }
 }
 
 /* A pane drag owns the pointer: no text selection, one cursor everywhere. */
@@ -443,6 +467,13 @@ html[data-layout-motion] [data-design="tab-bar"] {
   view-transition-class: shell;
 }
 
+html[data-layout-motion] [data-pane-card="main"] [data-composer-card] {
+  view-transition-name: match-element;
+  view-transition-class: composer;
+  view-transition-group: nearest;
+  clip-path: inset(var(--line-width) round var(--radius-lg));
+}
+
 html[data-layout-motion] {
   --layout-duration: var(--transition-duration-layout-open);
   --layout-ease: var(--ease-out);
@@ -472,6 +503,13 @@ html[data-layout-motion]::view-transition-group(*) {
 html[data-layout-motion]::view-transition-group(.pane) {
   overflow: clip;
   border-radius: var(--radius-pane);
+}
+
+/* biome-ignore lint/correctness/noUnknownPseudoElement: nested view-transition groups, Chromium 140+ */
+html[data-layout-motion]::view-transition-group-children(.composer),
+html[data-layout-motion]::view-transition-group(.composer) {
+  overflow: clip;
+  border-radius: var(--radius-lg);
 }
 
 /* biome-ignore lint/correctness/noUnknownPseudoElement: nested view-transition groups, Chromium 140+ */
@@ -505,6 +543,13 @@ html[data-layout-motion]::view-transition-new(.pane) {
   outline: var(--line-width) solid var(--color-border);
   outline-offset: calc(-1 * var(--line-width));
   background: var(--color-panel);
+}
+
+html[data-layout-motion]::view-transition-new(.composer) {
+  outline: var(--line-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--line-width));
+  background: var(--color-raised);
+  border-radius: var(--radius-lg);
 }
 
 html[data-layout-motion]::view-transition-new(.pane-focused) {

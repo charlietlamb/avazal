@@ -11,6 +11,7 @@ export function ComposerCard({ className, ...props }: ComponentProps<"div">) {
         state.focused ? "ring-edge" : "ring-border",
         className
       )}
+      data-composer-card=""
       data-focused={state.focused ? "" : undefined}
       {...props}
     />

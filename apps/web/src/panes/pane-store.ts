@@ -354,13 +354,43 @@ const threadOf = (href: string) => {
   return isThread(url) ? parseChatSearch(url.search).thread : null;
 };
 
-export const useThreadPaneOpen = (rootId: string | null) =>
-  useStore(
-    stateStore,
-    (state) =>
-      rootId !== null &&
-      panesOf(layoutOf(state)).some((pane) => threadOf(pane.href) === rootId)
+const showsThread = (layout: PaneLayout, rootId: string | null) =>
+  rootId !== null &&
+  panesOf(layout).some((pane) => threadOf(pane.href) === rootId);
+
+const heldStore = createStore<{
+  readonly layout: PaneLayout;
+  readonly released: boolean;
+} | null>(null);
+
+export const holdLayout = () =>
+  heldStore.set({ layout: layoutStore.get(), released: false });
+
+export const releaseLayout = () => {
+  const held = heldStore.get();
+  heldStore.set(held === null ? null : { ...held, released: true });
+};
+
+stateStore.subscribe(() => {
+  if (heldStore.get()?.released) {
+    heldStore.set(null);
+  }
+});
+
+export type ThreadMark = "open" | "fading" | "closed";
+
+export const useThreadPaneMark = (rootId: string | null): ThreadMark => {
+  const open = useStore(stateStore, (state) =>
+    showsThread(layoutOf(state), rootId)
   );
+  const held = useStore(heldStore, (value) => {
+    if (value === null || !showsThread(value.layout, rootId)) {
+      return "closed";
+    }
+    return value.released ? "fading" : "open";
+  });
+  return open ? "open" : held;
+};
 
 const isAgentRun = (url: URL) =>
   url.pathname === "/agents" && url.searchParams.has("run");
