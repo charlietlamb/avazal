@@ -25,6 +25,7 @@ export function MessageContent({ children }: { readonly children: ReactNode }) {
         (hasExtras(state.message, thread) || working || state.editing) &&
           "[&>*+*]:mt-1"
       )}
+      data-message-content=""
     >
       {children}
     </div>

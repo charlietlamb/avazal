@@ -21,7 +21,7 @@ function Heading({ part }: { readonly part: Steps }) {
       </span>
       <CaretDownIcon
         aria-hidden="true"
-        className="size-2.5 shrink-0 transition-transform group-data-panel-open/disclosure:rotate-180 motion-reduce:transition-none"
+        className="size-2.5 shrink-0 transition-[rotate] duration-reveal ease-out group-data-panel-open/disclosure:rotate-180 motion-reduce:transition-none"
       />
     </span>
   );

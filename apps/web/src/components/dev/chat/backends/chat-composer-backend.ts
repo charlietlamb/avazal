@@ -38,6 +38,7 @@ export const fixtureBackend = ({
     new Date(now.getTime() + (sent.get().length + 1) * MINUTE_MS);
   let queue = scheduled;
   const backend: ComposerBackend = {
+    now: clock,
     typing: async () => undefined,
     recordSent: () => Promise.reject(new ApiError("/dev/sent", 404)),
     send: async (conversationId: ConversationId, body) => {
