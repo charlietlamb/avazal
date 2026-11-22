@@ -218,20 +218,35 @@ So a subscription run starts only when the owner clicks **Hand to @agent**. Auto
 | Field | Where | New? |
 |---|---|---|
 | Trigger message, rule, hand-off | `agent_runs.source` (sealed `RunSource`) gains `Ambient { message, ruleId, handOffId, excerpt, sender }` | variant |
-| Agent, runtime, tool policy | `agent_runs.identity_id`, `runtime` (`hosted \| vendor \| local`), `own_tools` bool | columns |
+| Agent, where it ran, tool policy | `agent_runs.identity_id`; `runs_on` (`avazal \| workspace_key \| device`: Avazal credits, a key the workspace connected, or a linked device), `device_id` when `device`, and `own_tools` bool, all set once at run start, with `(organization_id, runs_on, created_at)` indexed | columns |
 | Connection used | `agent_runs.connection_id` (renamed), plus a `connection_label` snapshot, e.g. "Anthropic ••••a1b2" or "Codex · Charlie's Mac" | rename + column |
 | The thread | `agent_run_events` (existing, sealed, append-only) with the four step kinds | events |
 | Tool calls, results, undo state | `StepStarted`, `StepFinished { undo }`, `Undone` | fields + event |
 | Asks and decisions | `Asked`, `Answered`; live state in `agent_asks` | fields + table |
 | Final result | `Reported` | event |
-| Cost, duration | `Usage` gains token counts; `agent_runs.cost_micros`, `ended_at` | fields + columns |
+| Status | `agent_runs.state`, with `undone` added to `RunState` (below) | literal |
+| Time, cost, duration | `agent_runs.created_at` (existing); `Usage` gains token counts; `agent_runs.cost_micros`, `ended_at` | fields + columns |
+
+### Status and Undo
+
+The designs show four statuses. Each maps to one `RunState`, so the list needs no derived logic:
+
+| Design status | `RunState` | When |
+|---|---|---|
+| Done | `done` (`review` folds in) | The run ended, with a `Reported` |
+| Waiting on ask | `needs_input` | An ask is pending (`Asked` with no `Answered`) |
+| Undone | `undone` (new, final) | A person undid the run |
+| Failed | `failed` (`cancelled` shows as Failed, with the cause) | Connection, budget or harness failure |
+
+`queued` and `working` show as running. **Undo on a step** reverts one Avazal effect and appends `Undone { stepId, by }`; the run keeps its state. **Undo on a run** (`POST /v1/agents/runs/:runId/undo`) reverts every step with `undo: available`, newest first, as one `Effect.forEach` with each step's own `Undone`, then appends `StateChanged { state: "undone" }`. It is offered only on finished runs with at least one available undo. If any revert fails, the run keeps `done` and the failed steps stay `available`, so a retry is safe. Outcomes outside Avazal are never undone; an undone run still lists them as links, with the line *"Links outside Avazal weren't changed."*
 
 ### Read API
 
 | Need | Endpoint |
 |---|---|
-| History list | `GET /v1/agents/runs?source=ambient&identityId&state&cursor` (`AgentRunsApi.list`). `RunView` gains `identity`, `runtime`, `ownTools`, `connection`, `trigger`, `report` (summary, status, outcomes), `costUsd`, `durationMs`, `toolCalls`, `pendingAsks` |
-| Run thread | `GET /v1/agents/runs/:runId` → `RunSnapshot`, then live through `/events` and `RunFeed.follow` (unchanged) |
+| History list | `GET /v1/agents/runs?source=ambient&identityId&state&runsOn&deviceId&cursor` (`AgentRunsApi.list`, which today takes no parameters, gains a `RunsQuery` URL schema). The runtime filter sends `runsOn=avazal`, `runsOn=workspace_key`, or `runsOn=device&deviceId=<this Mac>` (the desktop app knows its own device id). `RunView` gains `identity`, `runsOn`, `device` (name), `ownTools`, `connection`, `trigger` (sender, excerpt, link), `report` (summary, status, outcomes), `startedAt`, `costUsd`, `durationMs`, `toolCalls`, `pendingAsks` |
+| Run thread | `GET /v1/agents/runs/:runId` → `RunSnapshot`, then live through `/events` and `RunFeed.follow` (unchanged). Each tool step carries `summary` for the collapsed row and its `StepOutput` result (capped at 16 KB per step, sealed like every event) for the expanded row |
+| Undo a run | `POST /v1/agents/runs/:runId/undo` |
 | Answer an ask | `POST /v1/agents/asks/:id` with `{ decision, text?, input? }`; `GET /v1/agents/asks?status=pending` |
 | Undo a step | `POST /v1/agents/runs/:runId/steps/:stepId/undo` |
 | Link chip | Existing `routes/links.ts` |
@@ -272,7 +287,7 @@ Migrations start after `0099`.
 
 | Migration | Change |
 |---|---|
-| 0100 | `agent_credentials` → `agent_connections` (above). On `agent_runs`: `credential_id` → `connection_id`, plus `identity_id`, `runtime`, `own_tools`, `connection_label`, `cost_micros`, `ended_at` |
+| 0100 | `agent_credentials` → `agent_connections` (above). On `agent_runs`: `credential_id` → `connection_id`, plus `identity_id`, `runs_on`, `device_id`, `own_tools`, `connection_label`, `cost_micros`, `ended_at`, the `(organization_id, runs_on, created_at)` index, and `undone` added to `agent_runs_state_check` |
 | 0101 | `agent_asks`: `id`, `organization_id`, `run_id`, sealed `question`, sealed `action`, `action_hash`, `status` (`pending\|approved\|edited\|dismissed\|replied\|expired`), sealed `answer`, `used_at`, `decided_by`, `decided_at`, `expires_at`; indexed `(organization_id, status, expires_at)` and `run_id` |
 | 0102 | Ambient tables from `ambient.md`: `ambient_labels`, `ambient_feedback`, `ambient_rules` (+ versions and opt-outs), and `ambient_hand_offs`, unique on `(rule_id, source, message_id)` |
 
@@ -288,6 +303,8 @@ Migrations start after `0099`.
 | Ask round trip per runtime | Hosted resume from export; local pending → resume; vendor → `Harness.send` |
 | One step per Avazal call | Adapters drop `avazal` server steps; the gate's step remains |
 | Undo only for Avazal effects | Apply → undo → state equals before; external steps have no `undo` |
+| Run undo | Undo a run with two effects → both `Undone`, state `undone`; one revert fails → state stays `done`, retry finishes it |
+| Runtime filter | `runsOn` and `deviceId` return only matching rows; another member's device id returns nothing |
 | Subscriptions owner-only | Auto rules can't pick `Subscription`; another member's click → `NotApprover` |
 | External packets | Default refuses an own-tools agent; local external → read tools only |
 
@@ -298,10 +315,10 @@ Each PR runs the `CLAUDE.md` checks and owns only its paths. PRs 1, 2 and 3 can 
 | PR | Owns | Depends on | Acceptance |
 |---|---|---|---|
 | **1 Connections** | Migration 0100 (connections part), `packages/db/src/schema/agents/coding-agents.ts`, `packages/schema/src/agents/connections/**`, `packages/agents/src/connections/**` (replacing `harness-keys.ts` and its call sites), `log-redaction.ts`, `apps/server/src/routes/agents/connections*`, `apps/web/src/components/settings/agents/**` | — | Add an Anthropic or OpenAI key, see the last 4 characters, a bad key is refused; screenshots |
-| **2 Run contract** | `packages/schema/src/public/**` (`risk`, `report`, `ask`, in-app tools), `apps/server/src/public/**` (`RunGate`, handlers, MCP hints), migration 0101, `packages/agents/src/services/asks.ts`, ask and undo routes, `packages/schema/src/agents/runs/{events,fold}.ts` (`Reported`, `Undone`, field additions) | — | Gate tests; fold tests for the four step kinds |
+| **2 Run contract** | `packages/schema/src/public/**` (`risk`, `report`, `ask`, in-app tools), `apps/server/src/public/**` (`RunGate`, handlers, MCP hints), migration 0101, `packages/agents/src/services/asks.ts`, ask and undo routes, `packages/schema/src/agents/runs/{events,fold,describe}.ts` (`Reported`, `Undone`, the `undone` state, field additions) | — | Gate tests; fold tests for the four step kinds and both undo paths |
 | **3 Classify** | As `ambient.md` A1: `packages/ai/src/services/ambient/**`, `ai-queue.ts`, `message-arrivals.ts`, the `ingest.ts` and `classify.ts` hooks, migration 0102 (labels, feedback) | — | `ambient.md` R1 and R5; p95 under 5s |
-| **4 Hosted runs and history API** | `packages/ambient/**` (match, hand-offs, `AgentLoop`), rule tables in 0102, `@effect/ai-openai`, `agent_runs` columns, `run.ts`, `runs-api.ts`, the `Billing` `agent_runs` feature | 1, 2, 3 | A fake-model run from a Slack message to a task, an ask round trip and a `Reported`, on Avazal, Anthropic and OpenAI |
-| **5 Run thread UI** | `apps/web/src/agents/**`, `apps/web/src/components/agents/**` (history list, the four step kinds, outcome chips, ask card, undo, own-tools label) | 4 | `/dev/chat` light and dark screenshots; no layout shift |
+| **4 Hosted runs and history API** | `packages/ambient/**` (match, hand-offs, `AgentLoop`), rule tables in 0102, `@effect/ai-openai`, `agent_runs` columns, `run.ts`, `runs-api.ts`, the `Billing` `agent_runs` feature | 1, 2, 3 | A fake-model run from a Slack message to a task, an ask round trip and a `Reported`, on Avazal, Anthropic and OpenAI; the list filters by `runsOn` and `deviceId` |
+| **5 Run thread UI** | `apps/web/src/agents/**`, `apps/web/src/components/agents/**` (the history list with its runtime filter and four statuses, the four step kinds with expandable tool results, outcome chips, ask card, step and run undo, own-tools label), built to Paper [p-L-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-L-1) | 4 | `/dev/chat` light and dark screenshots; no layout shift |
 | **6 Local and vendor runs** | `apps/desktop/src/main/mcp/**` (CLI status, link, claim, `SPAWN`, stop hook, resume), the `stream-json` and `codex --json` parsers, `POST /v1/agents/runs/:id/key`, run-key refinement in `packages/auth/src/agents/**`, adapter changes in `packages/agents/src/harness/**` (custom `report` and `ask` for Claude, nudges, dropping `avazal` steps) | 1, 2, 4 | VM desktop lane: link both CLIs; owner click runs; the key is absent from argv, files and env; Avazal-only flags hold; ask resumes the session |
 
 ## Open questions
