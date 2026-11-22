@@ -33,7 +33,6 @@ export function ChannelConfirmDialog({
     <ChatDialog
       description={description}
       onClose={onClose}
-      open
       pending={confirm.isPending}
       title={title}
       width="confirm"

@@ -1,4 +1,5 @@
 import { Pill } from "@avazal/ui/components/pill/pill";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useState } from "react";
 import { GroupDialog } from "@/components/chat/directory/groups/group-dialog";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -18,9 +19,9 @@ export function CreateGroupButton() {
       >
         Create user group
       </Pill>
-      {open ? (
-        <GroupDialog group={null} onClose={() => setOpen(false)} />
-      ) : null}
+      <DialogPresence value={open}>
+        {() => <GroupDialog group={null} onClose={() => setOpen(false)} />}
+      </DialogPresence>
     </>
   );
 }

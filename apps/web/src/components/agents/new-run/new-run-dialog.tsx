@@ -22,7 +22,7 @@ export function NewRunDialog({
   readonly context?: RunContext;
   readonly onClose: () => void;
   readonly onStarted: (run: RunView) => void;
-  readonly open: boolean;
+  readonly open?: boolean;
 }) {
   const query = useQuery(credentialsQuery());
   const connected = (query.data ?? []).some(isUsable);

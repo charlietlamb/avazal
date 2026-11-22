@@ -18,7 +18,6 @@ export function NewMessageForm({
   return (
     <ChatDialog
       onClose={onClose}
-      open
       pending={picker.opening}
       title="New message"
       width="picker"

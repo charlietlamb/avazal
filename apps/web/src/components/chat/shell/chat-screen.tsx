@@ -7,6 +7,7 @@ import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat/chat";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { listedThreads, openThread } from "@/chat/activity/open-thread";
@@ -206,14 +207,20 @@ export function ChatScreen({
           <MessageDialogs />
           <ChannelDialogsHost />
           <OutboxReconnect />
-          {panes.details === null || conversation === null ? null : (
-            <ConversationDetails
-              conversation={conversation}
-              detail={data.detail}
-              tab={panes.details}
-            />
+          {conversation === null ? null : (
+            <DialogPresence value={panes.details}>
+              {(tab) => (
+                <ConversationDetails
+                  conversation={conversation}
+                  detail={data.detail}
+                  tab={tab}
+                />
+              )}
+            </DialogPresence>
           )}
-          {panes.prefs === null ? null : <NotificationsDialog />}
+          <DialogPresence value={panes.prefs !== null}>
+            {() => <NotificationsDialog />}
+          </DialogPresence>
           {children}
         </MessageActionsProvider>
       </ChatDisplayContext>

@@ -28,7 +28,6 @@ export function LinkDialog({
         document.getElementById(text === "" ? "linkText" : "linkUrl")
       }
       onClose={onClose}
-      open
       title="Add link"
       width="picker"
     >

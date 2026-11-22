@@ -1,3 +1,4 @@
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { ForwardMessageDialog } from "@/components/chat/forward/forward-message-dialog";
 import { DeleteMessageDialog } from "@/components/chat/message/delete-message-dialog";
 import {
@@ -17,11 +18,17 @@ export function MessageDialogs() {
   const close = () => store.set({ active: null });
   return (
     <>
-      <DeleteMessageDialog
-        message={active?.overlay === "delete" ? active.message : null}
-        onClose={close}
-        onDelete={actions.remove}
-      />
+      <DialogPresence
+        value={active?.overlay === "delete" ? active.message : null}
+      >
+        {(message) => (
+          <DeleteMessageDialog
+            message={message}
+            onClose={close}
+            onDelete={actions.remove}
+          />
+        )}
+      </DialogPresence>
       <ForwardMessageDialog
         message={active?.overlay === "forward" ? active.message : null}
         onClose={close}
@@ -31,10 +38,11 @@ export function MessageDialogs() {
         message={active?.overlay === "agent" ? active.message : null}
         onClose={close}
       />
-      <MessageItemDialog
-        message={active?.overlay === "item" ? active.message : null}
-        onClose={close}
-      />
+      <DialogPresence
+        value={active?.overlay === "item" ? active.message : null}
+      >
+        {(message) => <MessageItemDialog message={message} onClose={close} />}
+      </DialogPresence>
     </>
   );
 }

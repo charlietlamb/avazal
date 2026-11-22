@@ -21,18 +21,22 @@ export const MESSAGE_BAR_BUTTON = `flex size-7 shrink-0 items-center justify-cen
 
 const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
 
-const POP =
-  "origin-(--transform-origin) transition-[opacity,scale] ease-out data-starting-style:scale-97 data-starting-style:opacity-0 data-ending-style:scale-97 data-ending-style:opacity-0 motion-reduce:transition-opacity";
+const POP_STATES =
+  "ease-out data-starting-style:scale-97 data-starting-style:opacity-0 data-ending-style:scale-97 data-ending-style:opacity-0";
+
+const POP = `origin-(--transform-origin) transition-[opacity,scale] ${POP_STATES} motion-reduce:transition-opacity`;
 
 export const POPUP_MOTION = `${POP} duration-enter data-ending-style:duration-exit`;
 
 export const OVERLAY =
-  "fixed inset-0 isolate z-50 bg-white/70 transition-opacity duration-modal ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-modal-exit dark:bg-black/70";
+  "fixed inset-0 isolate z-50 bg-white/70 transition-opacity duration-modal ease-out starting:opacity-0 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-modal-exit dark:bg-black/70";
 
 export const SCRIM_BACKDROP =
   "[[data-slot=dialog-overlay]:has(~&)]:bg-scrim! [[data-slot=sheet-overlay]:has(~&)]:bg-scrim!";
 
-export const MODAL = `${POPUP} ${POP} duration-modal data-ending-style:duration-modal-exit fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
+const MODAL_MOTION = `transition-[filter,opacity,scale] ${POP_STATES} starting:scale-97 starting:opacity-0 [--tw-duration:var(--transition-duration-modal-exit),var(--transition-duration-modal),var(--transition-duration-modal)] data-nested-dialog-open:duration-modal data-nested-dialog-open:[filter:opacity(0.6)] data-ending-style:duration-modal-exit motion-reduce:transition-[filter,opacity]`;
+
+export const MODAL = `${POPUP} ${MODAL_MOTION} fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
 
 export const POPOVER_SURFACE = `${SURFACE} rounded-lg bg-menu text-ink-menu shadow-dropdown`;
 

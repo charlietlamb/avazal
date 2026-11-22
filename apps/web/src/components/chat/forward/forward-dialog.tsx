@@ -13,7 +13,6 @@ export function ForwardDialog() {
   return (
     <ChatDialog
       onClose={actions.close}
-      open
       pending={state.submitting}
       title="Forward message"
       width="picker"

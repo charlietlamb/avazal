@@ -16,7 +16,7 @@ export function DialogFrameRoot({
   ...props
 }: Omit<ComponentProps<typeof DialogContent>, "showCloseButton"> & {
   readonly onClose: () => void;
-  readonly open: boolean;
+  readonly open?: boolean;
   readonly pending?: boolean;
   readonly width: DialogFrameWidth;
 }) {

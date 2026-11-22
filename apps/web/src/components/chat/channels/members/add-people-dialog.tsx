@@ -78,7 +78,6 @@ export function AddPeopleDialog({
       description={copy.description}
       finalFocus={restoreChannelDialogFocus}
       onClose={onClose}
-      open
       pending={save.isPending}
       title={`${copy.title} #${conversation.name}`}
       width="picker"

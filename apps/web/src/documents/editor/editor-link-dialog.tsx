@@ -25,7 +25,6 @@ export function EditorLinkDialog({
     <DialogFrame
       initialFocus={() => document.getElementById("href")}
       onClose={onClose}
-      open
       width="form"
     >
       <DialogFrame.Header>
