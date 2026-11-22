@@ -3,7 +3,6 @@ import { cn } from "@avazal/ui/lib/utils";
 import { AppleIcon } from "@/components/icons/app-icons";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { installerUrl } from "@/lib/desktop/desktop-download";
-import { FADE_LINK } from "@/lib/links/link-classes";
 
 export function DesktopDownload() {
   return (
@@ -11,7 +10,7 @@ export function DesktopDownload() {
       body="The agentic workspace for engineering teams, native on macOS."
       title="Avazal for Mac."
     >
-      <div className="flex flex-col items-start gap-4.5">
+      <div className="flex flex-wrap items-center gap-3">
         <a
           className={buttonVariants({ size: "xl" })}
           download
@@ -20,16 +19,16 @@ export function DesktopDownload() {
           <AppleIcon />
           Download for Apple silicon
         </a>
-        <p className="text-label text-muted-foreground">
-          On an Intel Mac?{" "}
-          <a
-            className={cn(FADE_LINK, "text-ink-secondary")}
-            download
-            href={installerUrl("x64")}
-          >
-            Download for Intel
-          </a>
-        </p>
+        <a
+          className={cn(
+            buttonVariants({ variant: "glass", size: "xl" }),
+            "text-muted-foreground"
+          )}
+          download
+          href={installerUrl("x64")}
+        >
+          Download for Intel
+        </a>
       </div>
     </LandingFrame>
   );

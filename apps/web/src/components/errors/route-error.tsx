@@ -33,7 +33,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
         </a>
       </div>
       {detail ? (
-        <p className="max-w-120 break-words font-mono text-ink-faint text-xs">
+        <p className="max-w-120 text-pretty break-words text-label text-muted-foreground">
           {detail}
         </p>
       ) : null}
