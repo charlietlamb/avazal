@@ -4,6 +4,7 @@ import { reveal } from "../stream";
 
 const DESIGN = /^design$/;
 const BILLING = /BIL-212/;
+const HUDDLE = /^Huddle in #design/;
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(theme, () => {
@@ -16,7 +17,7 @@ for (const theme of ["light", "dark"] as const) {
       );
       const header = page
         .locator("header")
-        .filter({ hasText: "Huddle in #design" });
+        .filter({ has: page.getByTitle(HUDDLE) });
       await expect(header).toBeVisible();
       const name = header.locator("span.truncate").filter({ hasText: DESIGN });
       const width = await name.evaluate((e) => e.getBoundingClientRect().width);

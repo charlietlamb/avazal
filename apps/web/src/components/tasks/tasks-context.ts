@@ -30,7 +30,7 @@ export interface TasksContextValue {
   readonly adding: boolean;
   readonly cells: readonly TaskField[];
   readonly conversation: Conversation;
-  readonly create: (values: Task["values"]) => void;
+  readonly create: (values: Task["values"]) => Promise<Task>;
   readonly doneField: TaskField | undefined;
   readonly edit: (change: ViewEdit) => void;
   readonly editing: CellRef | null;

@@ -87,7 +87,6 @@ describe("mail-ai schemas", () => {
       threads: [{ ...rowJson, sorting: true }],
       counts: { needs_reply: 3, updates: 12, other: 4 },
       unreadCounts: { needs_reply: 1, updates: 5, other: 0 },
-      primaryUnread: 1,
       drafts: 2,
     };
     expect(roundTrip(InboxPage, page).encoded).toEqual(page);

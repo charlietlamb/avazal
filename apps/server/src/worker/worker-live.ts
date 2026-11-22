@@ -15,27 +15,19 @@ import { JobQueue, Outcome } from "@avazal/jobs";
 import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
-import {
-  Config,
-  Duration,
-  Effect,
-  Layer,
-  Match,
-  Option,
-  Schedule,
-  Schema,
-} from "effect";
+import { Config, Duration, Effect, Layer, Match, Option, Schema } from "effect";
 import { SlackLinksLive } from "@/agents/slack-links";
 import { KeyJob, keyGroupOf } from "@/keys/jobs";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
 import { CanvasChangesLive } from "../adapters/canvas-changes";
+import { makeActivityGate } from "./activity-gate";
 import { AiWorkerLive } from "./ai-worker-live";
 import { attemptEach } from "./attempt-each";
 import { finishWhenScopeDestroyed } from "./destroyed-scope";
+import { CompletionWake, GithubWake, recoverWhenDue } from "./due-wakes";
 import { GithubDeliveryJob } from "./github-jobs";
 import { makeGithubReconciliation } from "./github-reconciliation";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
-import { keepRunning } from "./keep-running";
 import { LocalSchedulesLive } from "./local-schedules";
 import { OutboxWorkerLive } from "./outbox-worker-live";
 import { RefreshWorkMergeJob, WorkCompletionJob } from "./work-completion-jobs";
@@ -105,6 +97,10 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const keys = yield* KeyLifecycle;
     const github = yield* makeGithubReconciliation;
     const completion = yield* makeWorkCompletionWorker;
+    const staleGate = yield* makeActivityGate();
+    const chatGate = yield* makeActivityGate();
+    const githubWake = yield* GithubWake;
+    const completionWake = yield* CompletionWake;
 
     const handle = (job: typeof WorkerJob.Type) =>
       Effect.gen(function* () {
@@ -149,12 +145,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
           RenewWatches: () =>
             attemptEach([mailSync.renewWatches(), calendarSync.renewWatches()]),
           SweepStale: () =>
-            attemptEach([
-              mailSync.sweepStale(),
-              calendarSync.sweepStale(),
-              peopleCleanup.sweep(),
-              outbox.sweep(),
-            ]),
+            staleGate.run(
+              attemptEach([
+                mailSync.sweepStale(),
+                calendarSync.sweepStale(),
+                peopleCleanup.sweep(),
+                outbox.sweep(),
+              ])
+            ),
           CalendarSync: ({ accountId, calendarId }) =>
             calendarSync
               .sync(accountId, calendarId, "push")
@@ -187,7 +185,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatSyncRosters: chatSync.handle,
           ChatResolveMembers: chatSync.handle,
           ChatDelete: chatSync.handle,
-          ChatSweep: chatSync.handle,
+          ChatSweep: (sweep) => chatGate.run(chatSync.handle(sweep)),
           ChatFollowUps: chatSync.handle,
         }).pipe(
           Effect.annotateLogs({
@@ -209,20 +207,20 @@ export const MailWorkerLive = Layer.scopedDiscard(
       );
 
     yield* Effect.forkScoped(
-      github
-        .recover()
-        .pipe(
-          keepRunning("GitHub reconciliation recovery failed"),
-          Effect.repeat(Schedule.spaced("15 seconds"))
-        )
+      recoverWhenDue(
+        githubWake,
+        "GitHub reconciliation recovery failed",
+        "15 seconds",
+        github.recover()
+      )
     );
     yield* Effect.forkScoped(
-      completion
-        .recover()
-        .pipe(
-          keepRunning("Work completion recovery failed"),
-          Effect.repeat(Schedule.spaced("5 seconds"))
-        )
+      recoverWhenDue(
+        completionWake,
+        "Work completion recovery failed",
+        "5 seconds",
+        completion.recover()
+      )
     );
     yield* Effect.forkScoped(
       queue.consume(({ body }) =>

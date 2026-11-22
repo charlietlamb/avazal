@@ -3,9 +3,19 @@ import {
   type GlobalPath,
   globalCommandGroups,
 } from "@/command-menu/sources/global-commands";
+import {
+  type FeatureSwitches,
+  featureSwitches,
+} from "@/workspace-features/use-workspace-features";
 
-const groups = (go: (to: GlobalPath) => void = () => undefined) =>
+const ALL_ON = featureSwitches({ gmail: true, calendar: true });
+
+const groups = (
+  go: (to: GlobalPath) => void = () => undefined,
+  features: FeatureSwitches = ALL_ON
+) =>
   globalCommandGroups({
+    features,
     go,
     mod: "⌘",
     selectTheme: () => undefined,
@@ -46,5 +56,27 @@ describe("globalCommandGroups", () => {
 
   test("jumps to every settings section", () => {
     expect(groups().map((item) => item.label)).toContain("Draft settings");
+  });
+
+  test("leaves out Email and Calendar when the workspace doesn't have them", () => {
+    const labels = groups(
+      undefined,
+      featureSwitches({ gmail: false, calendar: false })
+    ).map((item) => item.label);
+    expect(labels).not.toContain("Go to Email");
+    expect(labels).not.toContain("Go to Calendar");
+    expect(labels).not.toContain("Draft settings");
+    expect(labels).not.toContain("Manage connected accounts");
+    expect(labels).toContain("Go to Slack");
+  });
+
+  test("keeps connected accounts when only Calendar is on", () => {
+    const labels = groups(
+      undefined,
+      featureSwitches({ gmail: false, calendar: true })
+    ).map((item) => item.label);
+    expect(labels).toContain("Go to Calendar");
+    expect(labels).toContain("Manage connected accounts");
+    expect(labels).not.toContain("Go to Email");
   });
 });

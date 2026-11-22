@@ -4,7 +4,10 @@ import {
   type Inline,
   SkinTone,
 } from "@avazal/schema/chat/messages/rich-text";
-import { mentionClass } from "@avazal/ui/lib/text/mention";
+import {
+  inlineRefChildren,
+  inlineRefClass,
+} from "@avazal/ui/lib/text/inline-ref";
 import { Option, Schema } from "effect";
 import { type EmojiGlyph, withSkinTone } from "@/chat/emoji/emoji";
 
@@ -60,7 +63,7 @@ const tokenLabel = (token: ComposerToken, labels: TokenLabels) => {
     case "MemberMention":
       return `@${labels.member(token.memberId)}`;
     case "ConversationMention":
-      return `#${labels.channel(token.conversationExternalId)}`;
+      return labels.channel(token.conversationExternalId);
     case "GroupMention":
       return `@${labels.group(token.groupId)}`;
     case "Broadcast":
@@ -73,6 +76,29 @@ const tokenLabel = (token: ComposerToken, labels: TokenLabels) => {
         `:${token.name}:`
       );
   }
+};
+
+const tokenIcon = (token: ComposerToken) =>
+  token._tag === "ConversationMention" ? "#" : null;
+
+const tokenClass = (token: ComposerToken, labels: TokenLabels) =>
+  token._tag === "ConversationMention" || token._tag === "Link"
+    ? inlineRefClass()
+    : inlineRefClass(labels.mine(token) ? "attention" : "mention");
+
+const labelToken = (
+  element: Element,
+  token: ComposerToken,
+  labels: TokenLabels
+) => {
+  const icon = tokenIcon(token);
+  const label = tokenLabel(token, labels);
+  if (element.textContent !== `${icon ?? ""}${label}`) {
+    element.replaceChildren(
+      ...inlineRefChildren(element.ownerDocument, icon, label)
+    );
+  }
+  element.className = tokenClass(token, labels);
 };
 
 export const tokenElement = (
@@ -91,12 +117,11 @@ export const tokenElement = (
     element.setAttribute(TEXT_ATTRIBUTE, token.text);
   }
   if (token._tag !== "Emoji") {
-    element.className = mentionClass(
-      labels.mine(token) ? "attention" : "mention"
-    );
+    labelToken(element, token, labels);
+    return element;
   }
-  const glyph = token._tag === "Emoji" ? labels.emoji(token.name) : null;
-  if (glyph?.url) {
+  const glyph = labels.emoji(token.name);
+  if (glyph.url) {
     const image = doc.createElement("img");
     image.setAttribute("src", glyph.url);
     image.setAttribute("alt", `:${tokenValue(token)}:`);
@@ -143,13 +168,7 @@ export const relabelTokens = (root: Element, labels: TokenLabels) => {
       }
       continue;
     }
-    const label = tokenLabel(token, labels);
-    if (element.textContent !== label) {
-      element.textContent = label;
-    }
-    element.className = mentionClass(
-      labels.mine(token) ? "attention" : "mention"
-    );
+    labelToken(element, token, labels);
   }
 };
 

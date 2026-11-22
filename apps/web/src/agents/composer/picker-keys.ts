@@ -21,6 +21,7 @@ export const pickerKeyDown =
       blank: false,
       cancellable: false,
       inList: false,
+      itemStart: false,
       mac: isMac(),
       open: false,
       suggesting: false,

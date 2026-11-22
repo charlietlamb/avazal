@@ -22,6 +22,7 @@ import { NoticeReadsLive } from "../src/repositories/notices/notice-reads";
 import { ChatHintsLive } from "../src/services/chat-hints";
 import type { NoticeEnvelope } from "../src/services/notice-steps";
 import { Notices, NoticesLive } from "../src/services/notices";
+import { ReminderChangesLive } from "../src/services/reminder-changes";
 import {
   ChatTestLive,
   connectWorkspace,
@@ -39,7 +40,7 @@ const Harness = NoticesLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(ChatEventsLive, ChatHintsLive, NoticeReadsLive)
   ),
-  Layer.provideMerge(ChatTestLive)
+  Layer.provideMerge(Layer.merge(ChatTestLive, ReminderChangesLive))
 );
 
 const DM = x("D0MAYA");

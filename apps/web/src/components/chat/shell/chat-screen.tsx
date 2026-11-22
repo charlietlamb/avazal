@@ -1,4 +1,7 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import {
+  NO_SIDEBAR_THREADS,
+  type SidebarRow,
+} from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat/chat";
 import type { ConversationId } from "@avazal/schema/chat/ids";
@@ -6,6 +9,7 @@ import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { listedThreads, openThread } from "@/chat/activity/open-thread";
 import { useChatDesktopCommands } from "@/chat/commands/use-chat-desktop-commands";
 import { useRunChatCommand } from "@/chat/commands/use-run-chat-command";
 import { CONNECTABLE } from "@/chat/connect/provider-display";
@@ -154,6 +158,7 @@ export function ChatScreen({
   });
   useChatDesktopCommands(chatCommands.run);
   const { preferences } = useChatPreferences();
+  const openedThread = openThread(view, data.threads.data);
   return (
     <ChatDirectoryContext value={directory}>
       <ChatDisplayContext value={preferences}>
@@ -162,6 +167,11 @@ export function ChatScreen({
             <ChatSidebar
               connection={connection}
               connections={data.workspaces}
+              followed={{
+                more: data.moreThreads,
+                open: openedThread,
+                page: listedThreads(data, openedThread),
+              }}
               linking={data.linking}
               loading={data.connection.loading}
               rail={
@@ -177,6 +187,7 @@ export function ChatScreen({
               rows={data.sidebar.data?.rows ?? null}
               sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
               slackSidebar={data.sidebar.data?.slackSidebar ?? null}
+              threads={data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS}
               view={view}
             />
             <AppPanel

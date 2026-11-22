@@ -31,6 +31,15 @@ export type GithubPull = typeof GithubPull.Type;
 
 export const GithubRepository = repository;
 
+export const branchPath = (branch: string) =>
+  branch.split("/").map(encodeURIComponent).join("/");
+
+export const githubBranchUrl = (repository: string, branch: string) =>
+  `https://github.com/${repository}/tree/${branchPath(branch)}`;
+
+export const githubPullUrl = (repository: string, number: number) =>
+  `https://github.com/${repository}/pull/${number}`;
+
 export type DevelopmentIdentity =
   | {
       readonly kind: "branch";

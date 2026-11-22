@@ -31,12 +31,12 @@ People select tools based on the overall experience, not just functionality. Goo
 
 Always apply these alongside this skill:
 
-- `animations` — animation decision framework, easing, springs, CSS transforms, clip-path, gestures, performance, accessibility, and the Sonner principles. Apply when any motion or transition work is involved.
+- `emil-design-eng` — animation decision framework, easing, springs, CSS transforms, clip-path, gestures, performance, accessibility, and the Sonner principles. Apply when any motion or transition work is involved.
 - `references` — use the Mobbin MCP to research real-world UI from top design companies (Attio, ElevenLabs, OpenAI, Intercom, Dub, Cursor, Midday, Peec AI). Apply before building any non-trivial UI pattern to study how the best products handle it.
 
 ## Workflow
 
 1. **Research first** — before building a UI pattern, invoke `references` to search Mobbin for how leading products handle it. Fetch screenshots, study the layouts, spacing, hierarchy, and interaction patterns.
-2. **Design with motion in mind** — invoke `animations` when deciding what should animate, how it should ease, and how fast it should be. Use the animation decision framework to avoid over-animating.
+2. **Design with motion in mind** — invoke `emil-design-eng` when deciding what should animate, how it should ease, and how fast it should be. Use the animation decision framework to avoid over-animating.
 3. **Build with intent** — don't copy references blindly. Understand _why_ a choice was made and adapt it to the current context. Combine the best patterns from research with polished motion.
-4. **Review with craft** — use the Before/After/Why table format from `animations` when reviewing UI code. Check both visual design choices and motion quality.
+4. **Review with craft** — use the Before/After/Why table format from `emil-design-eng` when reviewing UI code. Check both visual design choices and motion quality.

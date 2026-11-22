@@ -5,7 +5,7 @@ import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { Chunk, Effect, Option, Stream } from "effect";
 
 const KEEPALIVE = "5 seconds";
-const SESSION_CHECK_EVERY = 5;
+const SESSION_TTL = "25 seconds";
 const COALESCE_WINDOW = "250 millis";
 const COALESCE_LIMIT = 1024;
 const RECONNECT_MS = 3000;
@@ -26,15 +26,21 @@ export const latestPerKey =
     ).values(),
   ];
 
-const keepalive = (sessionValid: Effect.Effect<boolean>) =>
-  Stream.tick(KEEPALIVE).pipe(
-    Stream.zipWithIndex,
-    Stream.mapEffect(([, beat]) =>
-      beat % SESSION_CHECK_EVERY === 0 ? sessionValid : Effect.succeed(true)
-    ),
-    Stream.takeWhile(Boolean),
-    Stream.map(() => sse(": ping"))
-  );
+const keepalive = Stream.tick(KEEPALIVE).pipe(Stream.as(sse(": ping")));
+
+const whileValid =
+  (sessionValid: Effect.Effect<boolean>) => (lines: Stream.Stream<string>) =>
+    Stream.unwrap(
+      Effect.map(Effect.cachedWithTTL(sessionValid, SESSION_TTL), (valid) =>
+        lines.pipe(
+          Stream.mapEffect((line) =>
+            Effect.map(valid, (ok) => (ok ? Option.some(line) : Option.none()))
+          ),
+          Stream.takeWhile(Option.isSome),
+          Stream.map((line) => line.value)
+        )
+      )
+    );
 
 export const liveStream = (
   lines: Stream.Stream<string>,
@@ -42,9 +48,11 @@ export const liveStream = (
 ) =>
   Stream.make(sse(`: connected\nretry: ${RECONNECT_MS}`)).pipe(
     Stream.concat(
-      Stream.merge(lines.pipe(Stream.map(sse)), keepalive(sessionValid), {
-        haltStrategy: "either",
-      })
+      Stream.merge(
+        lines.pipe(whileValid(sessionValid), Stream.map(sse)),
+        keepalive,
+        { haltStrategy: "either" }
+      )
     )
   );
 

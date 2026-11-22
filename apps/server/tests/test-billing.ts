@@ -6,9 +6,9 @@ class WaitlistedWorkspaces extends Context.Tag(
   "@avazal/server/tests/WaitlistedWorkspaces"
 )<WaitlistedWorkspaces, Ref.Ref<ReadonlySet<string>>>() {}
 
-class EntitledWorkspaces extends Context.Tag(
-  "@avazal/server/tests/EntitledWorkspaces"
-)<EntitledWorkspaces, Ref.Ref<ReadonlySet<string>>>() {}
+class WithheldEntitlements extends Context.Tag(
+  "@avazal/server/tests/WithheldEntitlements"
+)<WithheldEntitlements, Ref.Ref<ReadonlySet<string>>>() {}
 
 const grantKey = (organizationId: string, entitlement: Entitlement) =>
   `${organizationId}:${entitlement}`;
@@ -26,8 +26,8 @@ export const approve = (organizationId: string) =>
     )
   );
 
-export const entitle = (organizationId: string, entitlement: Entitlement) =>
-  Effect.flatMap(EntitledWorkspaces, (ref) =>
+export const withhold = (organizationId: string, entitlement: Entitlement) =>
+  Effect.flatMap(WithheldEntitlements, (ref) =>
     Ref.update(
       ref,
       (keys) => new Set([...keys, grantKey(organizationId, entitlement)])
@@ -38,11 +38,12 @@ export const TestBilling = Layer.effect(
   Billing,
   Effect.gen(function* () {
     const waitlisted = yield* WaitlistedWorkspaces;
-    const entitledKeys = yield* EntitledWorkspaces;
+    const withheld = yield* WithheldEntitlements;
     return Billing.of({
       entitled: (customer, entitlement) =>
-        Effect.map(Ref.get(entitledKeys), (keys) =>
-          keys.has(grantKey(customer.id, entitlement))
+        Effect.map(
+          Ref.get(withheld),
+          (keys) => !keys.has(grantKey(customer.id, entitlement))
         ),
       hasAccess: (customer) =>
         Effect.map(Ref.get(waitlisted), (ids) => !ids.has(customer.id)),
@@ -59,7 +60,10 @@ export const TestBilling = Layer.effect(
         WaitlistedWorkspaces,
         Ref.make<ReadonlySet<string>>(new Set())
       ),
-      Layer.effect(EntitledWorkspaces, Ref.make<ReadonlySet<string>>(new Set()))
+      Layer.effect(
+        WithheldEntitlements,
+        Ref.make<ReadonlySet<string>>(new Set())
+      )
     )
   )
 );

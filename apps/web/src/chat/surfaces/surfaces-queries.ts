@@ -25,7 +25,7 @@ export const huddlesQuery = (
     queryFn: workspaceId
       ? ({ signal }) => backend.fetchHuddles(workspaceId, signal)
       : skipToken,
-    staleTime: SURFACES_STALE_MS,
+    ...polled(SURFACES_STALE_MS),
     refetchInterval: HUDDLES_POLL_MS,
     meta: INLINE_ERRORS,
   });
@@ -43,7 +43,7 @@ export const conversationFilesQuery = (
         CONVERSATION_FILES,
         signal
       ),
-    staleTime: SURFACES_STALE_MS,
+    ...polled(SURFACES_STALE_MS),
     meta: INLINE_ERRORS,
   });
 
@@ -58,7 +58,7 @@ export const bookmarksQuery = (
     queryFn: enabled
       ? ({ signal }) => backend.fetchBookmarks(conversationId, signal)
       : skipToken,
-    staleTime: SURFACES_STALE_MS,
+    ...polled(SURFACES_STALE_MS),
     meta: INLINE_ERRORS,
   });
 
@@ -72,7 +72,7 @@ export const canvasQuery = (
     queryKey: chatKeys.canvas(workspaceId, conversationId, fileId),
     queryFn: ({ signal }) =>
       backend.fetchCanvas(conversationId, fileId, signal),
-    staleTime: SURFACES_STALE_MS,
+    ...polled(SURFACES_STALE_MS),
     retry: false,
     meta: INLINE_ERRORS,
   });

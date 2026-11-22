@@ -12,6 +12,7 @@ import type { WorkItemId } from "@avazal/schema/tasks/work";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
+import { CompletionWake } from "../worker/due-wakes";
 import {
   refreshWorkMergeEnqueuer,
   workCompletionEnqueuer,
@@ -40,6 +41,7 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
     const links = workDocumentsStore(db);
     const developments = workDevelopmentStore(db);
     const queue = yield* JobQueue;
+    const completionWake = yield* CompletionWake;
     const refresh = refreshWorkMergeEnqueuer(queue);
     const notify = workCompletionEnqueuer(queue);
     const query = tracedQuery("WorkApi");
@@ -189,6 +191,7 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
             return yield* new HttpApiError.Conflict();
           }
           if (op.state === "queued") {
+            yield* completionWake.nudge;
             yield* notify({
               _tag: "CompleteWorkItem",
               operationId: op.id,

@@ -16,7 +16,9 @@ import {
   githubAppConfig,
   verifyGithubInstallation,
 } from "./github-app";
+import { githubCandidates } from "./github-candidates";
 import { githubInstallStore } from "./github-install-store";
+import { workDevelopmentStore } from "./work-development-store";
 
 const INSTALL_INTENT_TTL = 20 * 60 * 1000;
 const actor = Effect.gen(function* () {
@@ -37,7 +39,9 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
   "githubWork",
   (handlers) =>
     Effect.gen(function* () {
-      const store = githubInstallStore(yield* Database);
+      const db = yield* Database;
+      const store = githubInstallStore(db);
+      const developments = workDevelopmentStore(db);
       const authConfig = yield* AuthConfig;
       const app = yield* githubAppConfig;
       const githubOrigin = yield* githubApiOrigin;
@@ -65,6 +69,19 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
               installations: yield* store.count(organizationId),
             };
           }).pipe(Effect.withSpan("GitHubWork.status"))
+        )
+        .handle("candidates", () =>
+          Effect.gen(function* () {
+            const { organizationId } = yield* CurrentMember;
+            if (Option.isNone(app)) {
+              return [];
+            }
+            return yield* githubCandidates(
+              app.value,
+              githubOrigin,
+              yield* developments.listGrants(organizationId)
+            );
+          }).pipe(Effect.withSpan("GitHubWork.candidates"))
         )
         .handle("begin", () =>
           Effect.gen(function* () {

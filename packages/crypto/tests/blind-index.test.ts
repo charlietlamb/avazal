@@ -124,7 +124,7 @@ describe("query parsing", () => {
   test("words, prefixes, phrases, exclusions and filters", () => {
     expect(
       parseSearchQuery(
-        'Launch "release notes" deplo* -draft from:@maya in:#eng has:link before:2026-01-01 after:2025-06-01 re-org'
+        'Launch "release notes" deplo* -draft from:@maya in:#eng has:link is:thread before:2026-01-01 after:2025-06-01 re-org'
       )
     ).toEqual({
       words: ["launch", "release", "notes", "re", "org"],
@@ -138,6 +138,7 @@ describe("query parsing", () => {
         from: ["@maya"],
         in: ["#eng"],
         has: ["link"],
+        is: ["thread"],
         before: "2026-01-01",
         after: "2025-06-01",
       },

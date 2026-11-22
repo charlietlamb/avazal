@@ -19,6 +19,7 @@ import { ChatHintsLive } from "@avazal/chat/services/chat-hints";
 import { ChatLinksLive } from "@avazal/chat/services/chat-links";
 import { NoticesLive } from "@avazal/chat/services/notices";
 import { ChatRealtimeLive } from "@avazal/chat/services/realtime";
+import { ReminderChangesLive } from "@avazal/chat/services/reminder-changes";
 import { HistoryNudgeLive } from "@avazal/chat-sync/services/backfill/history-nudge";
 import { ChatChannelsLive } from "@avazal/chat-sync/services/chat-channels";
 import { ChatMeLive } from "@avazal/chat-sync/services/chat-me";
@@ -104,4 +105,7 @@ export const ChatLive = Layer.mergeAll(
     )
   ),
   ChatWritesWithContextLive
-).pipe(Layer.provideMerge(ChatEngineLive));
+).pipe(
+  Layer.provideMerge(ChatEngineLive),
+  Layer.provideMerge(ReminderChangesLive)
+);

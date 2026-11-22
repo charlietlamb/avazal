@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { pickDay } from "./pick-day";
 
 type Theme = "dark" | "light";
 
@@ -106,7 +107,7 @@ const ACTS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
   },
   "32-editing-save-failed": async (page) => {
     await openCell(OPEN_INDEX[3], "due")(page);
-    await page.getByRole("button", { name: "Tomorrow" }).click();
+    await pickDay(page);
     await toast("Couldn't save Due date")(page);
     await park(page);
   },

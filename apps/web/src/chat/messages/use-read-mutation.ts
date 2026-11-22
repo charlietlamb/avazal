@@ -19,6 +19,7 @@ import {
 } from "@tanstack/react-query";
 import { markRead } from "@/chat/api/chat-write-api";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
+import { cachedConversation } from "@/chat/data/cached-chat";
 import { chatKeys } from "@/chat/data/chat-keys";
 import {
   cursorAt,
@@ -54,9 +55,11 @@ export function useReadMutation(
   /* OAuth can't move Slack's thread read cursor, so the desktop session mirrors it; a miss only leaves Slack's own badge. */
   const mirrorThreadRead = ({ body }: ReadVars) => {
     const rootId = body.threadRootId;
-    const channel = queryClient.getQueryData<MessagePage>(
-      chatKeys.messages(workspaceId, body.conversationId)
-    )?.conversation.externalId;
+    const channel = cachedConversation(
+      queryClient,
+      workspaceId,
+      body.conversationId
+    )?.externalId;
     if (
       session === null ||
       body.unread ||
@@ -81,6 +84,7 @@ export function useReadMutation(
   const readScope = ({ body }: ReadVars): readonly QueryKey[] => [
     messagesKey(body.conversationId),
     sidebarKey,
+    ...(body.threadRootId === undefined ? [] : [chatKeys.threads(workspaceId)]),
   ];
   const read = useMutation(
     optimisticMutation<ReadVars>(queryClient, {
@@ -172,16 +176,18 @@ export function useReadMutation(
         unread: 0,
       });
     }
-    const message = queryClient
-      .getQueryData<MessagePage>(messagesKey(conversationId))
-      ?.messages.find((entry) => entry.id === messageId);
+    const messages =
+      queryClient.getQueryData<MessagePage>(messagesKey(conversationId))
+        ?.messages ?? [];
+    const message = messages.find((entry) => entry.id === messageId);
+    const cursor =
+      message === undefined
+        ? { conversationId, messageId, at: new Date() }
+        : cursorAt(message);
     return sendRead({
       body: { conversationId, messageId, unread: false },
-      cursor:
-        message === undefined
-          ? { conversationId, messageId, at: new Date() }
-          : cursorAt(message),
-      unread: 0,
+      cursor,
+      unread: unreadCount(messages, cursor, me),
     });
   };
 

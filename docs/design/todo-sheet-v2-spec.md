@@ -85,9 +85,11 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
 | Toolbar | 44px. Views left; search, filter, sort, group icon buttons right, then New item `brand` with `N` |
 | View tab | 26px, `rounded`, 9px inline padding, 6px gap, medium label, count 12 / 16 `ink-faint`. Active: `chip` fill, `ink` |
 | Filters | Chips follow the views after a 16px rule, in the same row, with Clear |
-| Table | 1px `border`, 10px corners, content clipped. On long lists it fills the page and rows scroll inside; the header stays |
-| Header | 34px, `alpha` soft fill, 12 / 16 medium `ink-muted`, no glyphs |
-| Row | 32px, unchanged from `todo-sheet-spec.md` |
+| Table | Hairline `border` frame (`shadow-frame`), 10px corners, content clipped. On long lists it fills the page and rows scroll inside; the header stays |
+| Header | 32px, `soft` fill over `panel` (the group band's tone), hairline `border` rule below (`shadow-head-rule`). Each field: 12px field-type glyph in `icon`, 6px gap, 12 / 16 medium `ink-muted` |
+| Row | 36px, hairline `border-subtle` rule below (`shadow-rule`) |
+| Grid | Every lane after the title, and the actions lane, has a hairline `border-subtle` rule on its left in the header and every row (`shadow-lane`), so columns read as a table rather than a list. All table lines follow `--line-width`: 0.5px on Retina at the raised `divider` alpha. Paper "avazal premium", page "Todo · table · for review" |
+| Group | 32px band, `soft` fill, caret, lead (priority bars), 13px medium label, count `ink-faint` |
 | Title lane | Flexible, 14px left inset, 14px check, 10px gap. Comment count on the right. Pencil takes the same slot on hover, so text is reserved room and never overlapped |
 | Lanes | Assignee 150, Due date 104, Priority 96, Message 150, Context 172, Actions 40. Cells `px-3` |
 | New item | Last row inside the table |
@@ -97,7 +99,7 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
 ## Editing (21–33)
 
 - Text stays exactly where it sat. The cell takes a `selected` fill and a caret: no box, ring, shadow or hint.
-- Long titles grow the row and push rows down, then return to 32px.
+- Long titles grow the row and push rows down, then return to 36px.
 - Enter or blur saves. Esc cancels. Tab saves and moves on. This changes today's blur-cancels behaviour.
 - A title cleared and saved shows "Untitled". Check what Slack accepts.
 - Assignee, Due date and Priority keep the value in the cell with the fill and open the shared picker anchored under the cell.
@@ -120,7 +122,7 @@ Open item ↵ (rows only), Go to message G (only with a message), Copy Avazal li
 ## Message links (40–42)
 
 - Click: same tab, the conversation's Messages tab, message highlighted, with Back to Todo returning to the same row, view and scroll. ⌘ click opens a new tab.
-- Hover: pill shows an arrow and a preview card with sender, date, channel and text. Items only store the link, so this needs a lookup by permalink. If that isn't possible cleanly, leave the preview out and list it under Gaps.
+- The pill is the shared `InlineRef`: the channel's own glyph (muted `#`, lock, or the other company's icon for a shared channel) and its name. Hover fills it and shows a preview card with sender, date, channel and text. Items only store the link, so this needs a lookup by permalink. If that isn't possible cleanly, leave the preview out and list it under Gaps.
 - Several messages: "+N" and a menu of each.
 - Not found or no access: toast "That message isn't available", Open in Slack.
 
@@ -134,11 +136,45 @@ Loading keeps the real toolbar and header with skeleton rows. "No items yet" wit
 
 ## Pane (05, 43–48)
 
-The ellipsis sits between next and close. Rename in the pane works the same way. "Item 3 of 8" counts the current view only. The source message, comments, and reply composer are rendered in Avazal; see the source and comments Data table in `side-panes-spec.md`.
+Paper "avazal premium" / review page, board 05 (Item opens in its own plane): opening an item from the table opens it in its own split pane beside the conversation card, like a thread, so the table keeps its width and the conversation header and tabs stay whole. One item pane per tab: opening another item reuses it. The pane's bar reads "Todo in # design", then "3 of 8" (the current view only, " · Completed" when done), previous, next, the ellipsis, and the pane's own back, forward, menu and close. Stepping navigates the pane; closing it closes the pane. Without a pane grid (the `/dev/todo-sheet` boards) the item opens in the card's 380px side pane as before, with its own close. The ellipsis sits between next and close. Rename in the pane works the same way. The source message, comments, and reply composer are rendered in Avazal; see the source and comments Data table in `side-panes-spec.md`.
+
+### Pane states (11)
+
+Paper "avazal premium" / "Todo · item pane · edge cases", board 11. Every editable value, and the title, is one tile (`PANE_TILE` in `cells/cell-look.ts`): 28px inside the 32px row, `rounded-sm`, starting 8px before the text (6px for the title) so the text never moves, and ending on the content edge, level with the section hairlines. Hover `alpha-4`, press `alpha-8`, open and editing `selected`, keyboard focus `alpha-4` with a 1px inset `tab-edge` ring; fills fade over 100ms. Empty hints lift from `ink-faint` to `ink-muted` on hover. Wrapped values (Context) keep 4px above and below the lines. Labels stop 8px short of the tile. Read-only values and the message row have no tile (the card owns its hover). Links inside sections (documents, pull requests, the suggestion) go `ink-body` to `ink` on hover, never underlined.
 
 ## Comments
 
 Slack shows a count on the row. Avazal reads the newest comments through the Slack bridge, posts replies into that thread, and loads older comments using the cursor on the previous page.
+
+## New item dialog (00F, 00F.1–00F.3)
+
+Paper page "Todos · New item dialog (Linear-style)": dialog over the Todo tab (00F), states (00F.1), property menus (00F.2), keyboard map (00F.3). It replaces the inline New item row; the toolbar button and `N` open it.
+
+- `DialogFrame` at `details` (600) with `DialogFooter` ("Create item", ⌘↵) and `DialogFailure`. Header: list breadcrumb ("#team · Todo ▾", picks the list) and ×.
+- Title, then Context: the list's Context column (its first long-text field that isn't the title), edited like the pane's Context. No Context column, no box.
+- Pills are the list's editable fields in table order: role fields first (Assignee, Due date, Priority), then a rule, Branch or PR, then `···` for the rest. Each opens the cell's existing picker under the pill. A set pill shows its value with a faint fill.
+- `+` is a 28px square outlined button: Link a document (the pane's picker), Link a message (only when the list has a Message column).
+- Branch or PR needs a GitHub connection; without one the menu shows Connect GitHub and the item can still be created.
+- Esc keeps the draft for that list; the next `N` restores it. Pending: "Creating…", both buttons off, Esc ignored.
+- Failure: Slack rejected the create, so the draft stays and Create item retries. If the item is created but a link fails, the dialog closes, the item opens, and the pane shows the link error.
+- `⌘⌥↵` creates and opens the item in the pane.
+- From a message: More actions → "Create item" opens the dialog with the message text as the title, the message linked, and the breadcrumb on this conversation's list (or the last list used).
+
+| Step | Reads / writes |
+|---|---|
+| Fields, members | `TaskSource` already loaded for the tab |
+| Create | `POST /v1/chat/conversations/:conversationId/lists/:fileId/items` (`createTask`, one `slackLists.items.create` with title, Context, pills and Message) → `Task` with `work` |
+| Branch or PR | `PUT /v1/work/items/:id/development` with the pasted or picked URL |
+| Documents | `POST /v1/work/items/:id/documents` per document |
+| PR picker (new) | `GET /v1/work/connections/github/candidates?q=` → open PRs and branches across the org's installed repos |
+| List picker | Conversations with a Todo list Avazal has opened |
+
+### Build order
+
+1. **Dialog.** `components/tasks/new-item/`: dialog, field pills (reusing the cell editors), `+` menu; `useCreateItem` wraps `taskCreateMutation`, waits for the saved `Task`, then links development and documents. Remove `NewTaskRow` and `adding` from tasks context. Paste-a-URL for Branch or PR.
+2. **PR picker.** Server: candidates route in `github-work.ts`, reading through the installation client in `github-development-provider.ts` (open PRs, then branches, matched on `q`, 20 max). Web: Branch or PR menu lists them, paste still works.
+3. **From a message.** `MessageMoreMenu` item "Create item", list picker in the breadcrumb, draft prefill.
+4. **Checks.** Unit tests for the create-then-link sequence and failure split; `42-todo-sheet-slack` e2e: create with Context and pills, Esc restores draft, link failure opens the pane, from-message prefill; Paper parity screenshots light and dark on `/dev/todo-sheet`.
 
 ## Not in this build
 

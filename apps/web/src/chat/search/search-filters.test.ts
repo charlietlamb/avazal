@@ -117,8 +117,8 @@ describe("typeCount", () => {
     canvases: 2,
   };
 
-  test("All counts the messages it lists", () => {
-    expect(typeCount(counts, "all")).toBe(12);
+  test("All counts every result it lists", () => {
+    expect(typeCount(counts, "all")).toBe(18);
   });
 
   test("other tabs show their own count", () => {

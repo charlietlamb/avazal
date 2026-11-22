@@ -598,6 +598,7 @@ export const chatBoard = (now: Date): ChatBoard => {
           kind: "channel",
           name: "design",
           purpose: "Product, design reviews and the Northwind pilot",
+          topic: "Reviews, crits and anything with pixels in it",
           tabs: [
             { kind: "canvas", label: "Pilot plan", fileId: PILOT_PLAN_FILE.id },
             {

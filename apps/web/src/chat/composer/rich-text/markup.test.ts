@@ -99,6 +99,14 @@ describe("parseMarkup", () => {
     );
   });
 
+  test("list items nest at most one level below the item above", () => {
+    expect(
+      parseMarkup(
+        "    - orphan\n- one\n        - deep\n          - deeper"
+      ).blocks.map((block) => (block._tag === "List" ? block.indent : null))
+    ).toEqual([0, 1, 2]);
+  });
+
   test("plain text has no formatting", () => {
     expect(hasFormatting(parseMarkup("hi @maya\nsee you"))).toBe(false);
     expect(hasFormatting(parseMarkup("hi *maya*"))).toBe(true);

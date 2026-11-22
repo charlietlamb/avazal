@@ -1,3 +1,5 @@
+import type { FeatureSwitches } from "@/workspace-features/use-workspace-features";
+
 const SETTINGS_GROUPS = [
   {
     label: "Account",
@@ -21,10 +23,11 @@ const SETTINGS_GROUPS = [
         to: "/settings/keyboard",
       },
       {
-        id: "scheduling",
-        label: "Scheduling",
-        command: "Set scheduling preferences",
-        to: "/settings/scheduling",
+        id: "mailboxes",
+        label: "Connected accounts",
+        command: "Manage connected accounts",
+        to: "/settings/mailboxes",
+        feature: "google",
       },
     ],
   },
@@ -43,22 +46,29 @@ const SETTINGS_GROUPS = [
         command: "Invite and manage members",
         to: "/settings/members",
       },
-      {
-        id: "billing",
-        label: "Billing",
-        command: "View plan and usage",
-        to: "/settings/billing",
-      },
     ],
   },
   {
     label: "Mail",
     items: [
       {
-        id: "mailboxes",
-        label: "Connected accounts",
-        command: "Manage connected accounts",
-        to: "/settings/mailboxes",
+        id: "drafts",
+        label: "Drafts",
+        command: "Draft settings",
+        to: "/settings/drafts",
+        feature: "gmail",
+      },
+    ],
+  },
+  {
+    label: "Calendar",
+    items: [
+      {
+        id: "scheduling",
+        label: "Scheduling",
+        command: "Set scheduling preferences",
+        to: "/settings/scheduling",
+        feature: "calendar",
       },
     ],
   },
@@ -70,17 +80,6 @@ const SETTINGS_GROUPS = [
         label: "Slack",
         command: "Choose where Slack opens and turn Full sync on or off",
         to: "/settings/slack",
-      },
-    ],
-  },
-  {
-    label: "AI",
-    items: [
-      {
-        id: "drafts",
-        label: "Drafts",
-        command: "Draft settings",
-        to: "/settings/drafts",
       },
     ],
   },
@@ -154,5 +153,15 @@ const isAtPath = (pathname: string, to: string) =>
 export const sectionAtPath = (pathname: string) =>
   SETTINGS_ENTRIES.find((entry) => isAtPath(pathname, entry.to)) ?? null;
 
-export const visibleGroups = (admin: boolean) =>
-  SETTINGS_GROUPS.filter((group) => admin || !("admin" in group));
+export const settingsEntryShown = (
+  entry: SettingsSectionEntry,
+  features: FeatureSwitches
+) => !("feature" in entry) || features[entry.feature];
+
+export const visibleGroups = (admin: boolean, features: FeatureSwitches) =>
+  SETTINGS_GROUPS.filter((group) => admin || !("admin" in group))
+    .map((group) => ({
+      label: group.label,
+      items: group.items.filter((item) => settingsEntryShown(item, features)),
+    }))
+    .filter((group) => group.items.length > 0);

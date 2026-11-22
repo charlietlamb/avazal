@@ -18,6 +18,7 @@
     "./services/run-feed": "./src/services/run-feed.ts",
     "./services/run-imports": "./src/services/run-imports.ts",
     "./services/run-links": "./src/services/run-links.ts",
+    "./services/run-wake": "./src/services/run-wake.ts",
     "./services/run-watcher": "./src/services/run-watcher.ts"
   },
   "scripts": {

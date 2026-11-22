@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
 import { toggleCommandMenu } from "@/command-menu/command-menu-state";
-import { RAIL_TILES } from "@/components/shell/rail/rail-spaces";
+import { shownTiles } from "@/components/shell/rail/rail-spaces";
 import { stepFocusArea } from "@/keyboard/focus-areas";
 import { isSingleKey } from "@/keyboard/keybindings";
 import { useSyncKeyboard } from "@/keyboard/keyboard-store";
@@ -16,6 +16,7 @@ import { handledElsewhere } from "@/lib/input/owns-its-keys";
 import { togglePrimaryInput } from "@/lib/input/primary-input";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { focusedPaneCard } from "@/panes/pane-store";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 const SPACE_COMMANDS = {
   "go.chat": "chat",
@@ -62,6 +63,7 @@ export function AppKeys(): null {
   const router = useRouter();
   const { toggle: toggleTheme } = useToggleTheme();
   const spaceSearch = useSpaceSearch();
+  const features = useWorkspaceFeatures();
   useSyncKeyboard();
 
   const go = (to: string, search?: object) => {
@@ -70,7 +72,7 @@ export function AppKeys(): null {
   };
 
   const spaceOf = (id: keyof typeof SPACE_COMMANDS) =>
-    RAIL_TILES.find((space) => space.id === SPACE_COMMANDS[id]);
+    shownTiles(features).find((space) => space.id === SPACE_COMMANDS[id]);
 
   const run = (id: AppCommandId): boolean => {
     switch (id) {

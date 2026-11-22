@@ -1,12 +1,16 @@
 import type { DocumentId } from "@avazal/schema/documents/documents";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDocument } from "@avazal/schema/tasks/work-documents";
-import { Button } from "@avazal/ui/components/buttons/button";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import { FileTextIcon, XIcon } from "@phosphor-icons/react";
+import { FileTextIcon, LockSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import {
+  PANE_NOTE,
+  PaneAction,
+  PaneSection,
+} from "@/components/tasks/pane/pane-section";
 import { TaskDocumentPicker } from "@/components/tasks/pane/task-document-picker";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { documentsQuery } from "@/documents/api/documents-queries";
@@ -24,6 +28,8 @@ const documentIdOf = (entry: WorkDocument) =>
   entry._tag === "Readable" ? entry.node.id : entry.documentId;
 
 type LinkTarget = { readonly id: DocumentId } | { readonly url: string };
+
+const SHOWN = 3;
 
 export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
   const { conversation } = useTasks();
@@ -61,76 +67,87 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
     onSuccess: (_, documentId) => refresh(documentId),
     meta: INLINE_ERRORS,
   });
+  const empty = !(links.isError || remove.isError || visible.length > 0);
   return (
-    <section aria-label="Documents" className="shrink-0 px-5 pb-3">
-      <div className="flex min-h-10 items-center justify-between border-subtle border-t">
-        <h3 className="font-medium text-ink-muted text-xs">Documents</h3>
+    <PaneSection
+      action={
         <TaskDocumentPicker
           busy={add.isPending}
           failed={add.isError}
           linked={new Set(visible.map(documentIdOf))}
-          onDocument={(documentId) => add.mutateAsync({ id: documentId })}
+          onDocument={(documentId) => add.mutate({ id: documentId })}
           onUrl={(url) => add.mutateAsync({ url })}
         />
-      </div>
-      {links.isError && (
-        <p className="text-ink-muted text-xs" role="status">
-          Couldn’t load linked documents.
-        </p>
-      )}
-      {remove.isError && (
-        <p className="text-ink-muted text-xs" role="alert">
-          Couldn’t remove this link.
-        </p>
-      )}
-      <ul>
-        {(expanded ? visible : visible.slice(0, 3)).map((entry) =>
-          entry._tag === "Restricted" ? (
-            <li
-              className="flex min-h-8 items-center gap-2 text-ink-muted text-label"
-              key={entry.documentId}
+      }
+      count={visible.length === 0 ? null : visible.length}
+      label="Documents"
+    >
+      {empty ? undefined : (
+        <>
+          {links.isError && (
+            <p className={PANE_NOTE} role="status">
+              Couldn’t load linked documents.
+            </p>
+          )}
+          {remove.isError && (
+            <p className={PANE_NOTE} role="alert">
+              Couldn’t remove this link.
+            </p>
+          )}
+          <ul>
+            {(expanded ? visible : visible.slice(0, SHOWN)).map((entry) =>
+              entry._tag === "Restricted" ? (
+                <li
+                  className="flex min-h-8 items-center gap-2 text-ink-muted text-label"
+                  key={entry.documentId}
+                >
+                  <LockSimpleIcon className="size-4 shrink-0" />
+                  Restricted document
+                </li>
+              ) : (
+                <li
+                  className="group/doc flex min-h-8 items-center gap-2"
+                  key={entry.node.id}
+                >
+                  <FileTextIcon className="size-4 shrink-0 text-ink-muted" />
+                  <Link
+                    className="min-w-0 flex-1 truncate text-ink-body text-label transition-colors duration-100 hover:text-ink"
+                    search={{ document: entry.node.id }}
+                    to="/files"
+                  >
+                    {entry.node.name}
+                  </Link>
+                  {!library.isError && (
+                    <span className="max-w-28 truncate text-ink-muted text-xs">
+                      {fileTrail(library.data ?? [], entry.node.id)
+                        .slice(0, -1)
+                        .map(({ name }) => name)
+                        .join(" / ")}
+                    </span>
+                  )}
+                  <IconButton
+                    aria-label={`Remove link to ${entry.node.name}`}
+                    className="opacity-0 focus-visible:opacity-100 group-hover/doc:opacity-100"
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate(entry.node.id)}
+                  >
+                    <XIcon />
+                  </IconButton>
+                </li>
+              )
+            )}
+          </ul>
+          {visible.length > SHOWN && (
+            <PaneAction
+              aria-expanded={expanded}
+              className="-ml-2 self-start"
+              onClick={() => setExpanded(!expanded)}
             >
-              <FileTextIcon /> Restricted document
-            </li>
-          ) : (
-            <li className="flex min-h-8 items-center gap-2" key={entry.node.id}>
-              <FileTextIcon className="size-4 shrink-0 text-ink-muted" />
-              <Link
-                className="min-w-0 flex-1 truncate text-ink-body text-label hover:underline"
-                search={{ document: entry.node.id }}
-                to="/files"
-              >
-                {entry.node.name}
-              </Link>
-              {!library.isError && (
-                <span className="max-w-28 truncate text-ink-muted text-xs">
-                  {fileTrail(library.data ?? [], entry.node.id)
-                    .slice(0, -1)
-                    .map(({ name }) => name)
-                    .join(" / ")}
-                </span>
-              )}
-              <IconButton
-                aria-label={`Remove link to ${entry.node.name}`}
-                disabled={remove.isPending}
-                onClick={() => remove.mutate(entry.node.id)}
-              >
-                <XIcon />
-              </IconButton>
-            </li>
-          )
-        )}
-      </ul>
-      {visible.length > 3 && (
-        <Button
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-          size="sm"
-          variant="quiet"
-        >
-          {expanded ? "Show less" : "Show more"}
-        </Button>
+              {expanded ? "Show less" : `Show ${visible.length - SHOWN} more`}
+            </PaneAction>
+          )}
+        </>
       )}
-    </section>
+    </PaneSection>
   );
 }

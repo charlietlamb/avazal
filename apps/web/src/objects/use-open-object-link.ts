@@ -17,6 +17,7 @@ import {
 import { openOutside } from "@/lib/links/open-outside";
 import { withPane } from "@/objects/object-pane-search";
 import { refOf, refQuery } from "@/objects/ref-queries";
+import { useOpenObjectPane } from "@/objects/use-open-object-pane";
 
 const conversationSearchOf = (summary: SummaryOf<"Conversation">) =>
   validateChatSearch({
@@ -83,6 +84,7 @@ export const chatSearchOf = (
 export function useOpenObjectLink() {
   const client = useQueryClient();
   const navigate = useNavigate();
+  const openPane = useOpenObjectPane();
   return useCallback(
     (url: string): boolean => {
       const ref = refOf(url);
@@ -96,7 +98,9 @@ export function useOpenObjectLink() {
           if (search !== null) {
             navigate({ to: "/chat", search });
           } else if (summary !== null && isPaneSummary(summary)) {
-            navigate({ to: ".", search: withPane(summary.id) });
+            if (!openPane(summary.id)) {
+              navigate({ to: ".", search: withPane(summary.id) });
+            }
           } else {
             openOutside(url);
           }
@@ -104,7 +108,7 @@ export function useOpenObjectLink() {
         .catch(() => openOutside(url));
       return true;
     },
-    [client, navigate]
+    [client, navigate, openPane]
   );
 }
 

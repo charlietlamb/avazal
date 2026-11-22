@@ -5,10 +5,19 @@ const merge = extendTailwindMerge({
   extend: {
     theme: {
       container: ["toast"],
-      ease: ["emphasised", "sheet"],
+      ease: ["sheet"],
       font: ["display"],
       "font-weight": ["book", "strong"],
-      radius: ["2xs", "xs", "tile", "item", "control", "panel", "palette"],
+      radius: [
+        "2xs",
+        "xs",
+        "tile",
+        "item",
+        "control",
+        "pane",
+        "panel",
+        "palette",
+      ],
       shadow: [
         "floating",
         "line",
@@ -44,7 +53,14 @@ const merge = extendTailwindMerge({
         "display-lg",
         "display-xl",
       ],
-      tracking: ["control", "heading", "display-sm", "display", "display-xl"],
+      tracking: [
+        "control",
+        "title",
+        "heading",
+        "display-sm",
+        "display",
+        "display-xl",
+      ],
     },
     classGroups: {
       "border-w": [{ border: ["thin", "medium", "control"] }],

@@ -10,6 +10,7 @@ import { GmailOption } from "@/components/onboarding/gmail-option";
 import { OnboardingFrame } from "@/components/onboarding/onboarding-frame";
 import { OnboardingHeader } from "@/components/onboarding/onboarding-header";
 import { mailboxesQuery } from "@/settings/api/settings-queries";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 export function ConnectedStep({
   connection,
@@ -17,6 +18,7 @@ export function ConnectedStep({
   readonly connection: WorkspaceConnection;
 }) {
   const mailboxes = useQuery(mailboxesQuery);
+  const { google } = useWorkspaceFeatures();
   const { workspace } = connection;
   return (
     <OnboardingFrame>
@@ -34,7 +36,9 @@ export function ConnectedStep({
         }
         title={`${workspace.name} is connected`}
       />
-      <GmailOption connected={(mailboxes.data?.length ?? 0) > 0} />
+      {google ? (
+        <GmailOption connected={(mailboxes.data?.length ?? 0) > 0} />
+      ) : null}
       <Link
         className={cn(
           buttonVariants({ variant: "brand", size: "mail" }),

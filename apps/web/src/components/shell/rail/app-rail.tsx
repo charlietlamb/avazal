@@ -14,14 +14,15 @@ import {
 } from "@/components/chat/rail/rail-icons";
 import { RailLink } from "@/components/shell/rail/rail-link";
 import {
-  RAIL_TILES,
   type RailTile,
   type RailUnread,
+  shownTiles,
   tileAttention,
 } from "@/components/shell/rail/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { useCommandHeld } from "@/lib/input/use-command-held";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 export function AppRail({
   account,
@@ -39,6 +40,7 @@ export function AppRail({
   const { toggle } = useToggleTheme();
   const commandHeld = useCommandHeld();
   const spaceSearch = useSpaceSearch();
+  const features = useWorkspaceFeatures();
   const icons: Readonly<Record<RailTile, ReactNode>> = {
     chat: <RailHomeIcon filled={active === "chat"} />,
     notifications: <RailBellIcon filled={active === "notifications"} />,
@@ -55,8 +57,8 @@ export function AppRail({
       <span className="flex size-9 items-center justify-center">
         <Logo className="size-4.5 text-ink" />
       </span>
-      <div className="flex flex-col gap-2 pt-1.5">
-        {RAIL_TILES.map((space, index) => (
+      <div className="flex flex-col gap-1.5 pt-1.5">
+        {shownTiles(features).map((space, index) => (
           <RailLink
             active={active === space.id}
             hint={index + 1}
@@ -79,7 +81,7 @@ export function AppRail({
             <button
               aria-label="Toggle theme"
               className={cn(
-                "flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:text-ink-secondary",
+                "flex size-8 items-center justify-center rounded-control text-ink-faint outline-none transition-colors hover:text-ink-secondary",
                 FOCUS_RING
               )}
               onClick={toggle}

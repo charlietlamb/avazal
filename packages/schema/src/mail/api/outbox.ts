@@ -5,7 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
+import { GmailAccess } from "../../workspace-features";
 import { ComposeDraft, ThreadDraft } from "../ai";
 import { ReceivedAttachment } from "../content/attachment";
 import {
@@ -90,4 +90,4 @@ export class OutboxApi extends HttpApiGroup.make("outbox")
       .setUrlParams(Schema.Struct({ status: Schema.Literal("scheduled") }))
       .addSuccess(Schema.Array(ScheduledSend))
   )
-  .middleware(Authentication) {}
+  .middleware(GmailAccess) {}

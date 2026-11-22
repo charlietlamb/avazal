@@ -3,8 +3,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
-import { mentionClass } from "@avazal/ui/lib/text/mention";
+import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { useUsergroups } from "@/chat/directory/use-directory-data";
@@ -22,7 +21,7 @@ export function GroupInline({
     (entry) => entry.externalId === groupId
   );
   if (group === undefined) {
-    return <span className={mentionClass("mention")}>@group</span>;
+    return <span className={inlineRefClass("mention")}>@group</span>;
   }
   const count = group.memberIds.length;
   const mine = me !== null && group.memberIds.includes(me);
@@ -30,8 +29,8 @@ export function GroupInline({
     <Popover>
       <PopoverTrigger
         className={cn(
-          mentionClass(mine ? "attention" : "mention"),
-          `cursor-pointer outline-none ${FOCUS_RING}`
+          inlineRefClass(mine ? "attention" : "mention"),
+          "cursor-pointer"
         )}
       >
         @{group.handle}

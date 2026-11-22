@@ -1,11 +1,15 @@
+import { ChatEventPage } from "@avazal/schema/chat/api/events";
 import {
   ActivityPage,
   type ActivityTab,
   ConversationDetail,
   MessagePage,
+  PagesResponse,
   SidebarPage,
   type SidebarScope,
   ThreadPage,
+  ThreadPagesResponse,
+  type ThreadRef,
   ThreadsPage,
 } from "@avazal/schema/chat/api/read";
 import {
@@ -24,7 +28,16 @@ import {
   messagePath,
   workspacePath,
 } from "@/chat/api/chat-http";
-import { requestJson } from "@/lib/network/api";
+import { jsonBody, requestJson } from "@/lib/network/api";
+
+export const fetchChatEvents = async (
+  workspaceId: ChatWorkspaceId,
+  after: number
+) =>
+  requestJson(
+    ChatEventPage,
+    `/v1/chat/events/list?${new URLSearchParams({ workspaceId, after: `${after}` })}`
+  );
 
 export const fetchWorkspaces = async (signal?: AbortSignal) =>
   requestJson(Schema.Array(WorkspaceConnection), "/v1/chat/workspaces", {
@@ -80,17 +93,39 @@ export const fetchMessages = async (
     { signal }
   );
 
+export const fetchPages = async (
+  workspaceId: ChatWorkspaceId,
+  conversationIds: readonly ConversationId[],
+  signal?: AbortSignal
+) =>
+  (
+    await requestJson(PagesResponse, `${workspacePath(workspaceId)}/pages`, {
+      ...jsonBody("POST", { conversationIds }),
+      signal,
+    })
+  ).pages;
+
+export const fetchThreadPages = async (
+  workspaceId: ChatWorkspaceId,
+  threads: readonly ThreadRef[],
+  signal?: AbortSignal
+) =>
+  (
+    await requestJson(
+      ThreadPagesResponse,
+      `${workspacePath(workspaceId)}/threads`,
+      { ...jsonBody("POST", { threads }), signal }
+    )
+  ).threads;
+
 export const fetchReplies = async (
   conversationId: ConversationId,
   rootId: ExternalId,
-  signal?: AbortSignal,
-  warm = false
+  signal?: AbortSignal
 ) =>
-  requestJson(
-    ThreadPage,
-    `${messagePath(conversationId, rootId)}/replies${warm ? "?warm=true" : ""}`,
-    { signal }
-  );
+  requestJson(ThreadPage, `${messagePath(conversationId, rootId)}/replies`, {
+    signal,
+  });
 
 export const fetchActivity = async (
   workspaceId: ChatWorkspaceId,

@@ -1,6 +1,14 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { Context, Effect, Layer, Redacted, Runtime } from "effect";
+import {
+  Context,
+  Effect,
+  Layer,
+  Redacted,
+  Runtime,
+  SubscriptionRef,
+} from "effect";
 import { Pool } from "pg";
+import { DatabaseActivity, DatabaseActivityLive } from "./activity";
 import { DatabaseConfig } from "./config";
 import { schema } from "./schema";
 
@@ -13,6 +21,7 @@ export const DatabaseLive = Layer.scoped(
   Database,
   Effect.gen(function* () {
     const config = yield* DatabaseConfig;
+    const activity = yield* DatabaseActivity;
     const runtime = yield* Effect.runtime<never>();
     const pool = yield* Effect.acquireRelease(
       Effect.sync(() => {
@@ -27,6 +36,11 @@ export const DatabaseLive = Layer.scoped(
             )
           )
         );
+        created.on("acquire", () =>
+          Runtime.runSync(runtime)(
+            SubscriptionRef.update(activity, (count) => count + 1)
+          )
+        );
         return created;
       }),
       (pool) => Effect.promise(() => pool.end())
@@ -34,4 +48,4 @@ export const DatabaseLive = Layer.scoped(
 
     return drizzle(pool, { schema });
   })
-);
+).pipe(Layer.provideMerge(DatabaseActivityLive));

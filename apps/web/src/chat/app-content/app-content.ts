@@ -126,6 +126,11 @@ export interface AppFile {
   readonly url: string | null;
 }
 
+export interface AppImageSize {
+  readonly height: number;
+  readonly width: number;
+}
+
 export type AppImageSource =
   | { readonly kind: "url"; readonly url: string }
   | { readonly kind: "file"; readonly fileId: string };
@@ -202,6 +207,7 @@ type AppBlockContent =
   | {
       readonly kind: "image";
       readonly alt: string;
+      readonly size?: AppImageSize;
       readonly source: AppImageSource;
       readonly title: string | null;
     }
@@ -217,22 +223,10 @@ type AppBlockContent =
     }
   | { readonly kind: "unknown"; readonly label: string };
 
-const isButton = (
+export const isButton = (
   control: AppControl
 ): control is Extract<AppControl, { kind: "button" }> =>
   control.kind === "button";
-
-export const firstButtons = (
-  blocks: readonly AppBlock[]
-): readonly AppButton[] | null => {
-  const actions = blocks.find(
-    (block): block is Extract<AppBlock, { kind: "actions" }> =>
-      block.kind === "actions"
-  );
-  return actions === undefined
-    ? null
-    : actions.controls.filter(isButton).map((control) => control.button);
-};
 
 export const coversText = (blocks: readonly AppBlock[]) =>
   blocks.some((block) => block.kind !== "unknown");

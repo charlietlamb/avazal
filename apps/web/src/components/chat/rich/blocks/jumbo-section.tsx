@@ -2,7 +2,7 @@ import type { RichBlockProps } from "@/components/chat/rich/blocks/block-props";
 import { Inlines } from "@/components/chat/rich/inline/inlines";
 import { RichTextContext } from "@/components/chat/rich/rich-text-context";
 
-const JUMBO = { state: { jumbo: true } } as const;
+const JUMBO = { state: { jumbo: true, links: "pill" } } as const;
 
 export function JumboSection({ block }: RichBlockProps<"Section">) {
   return (

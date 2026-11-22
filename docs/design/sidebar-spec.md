@@ -35,7 +35,7 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx` (`ChatSidebar
 | Trailing slot | one 18px slot (`SidebarItem.Slot variant="count"`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
 | New message | compose glyph, "New message", `<KbdKeys keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
-| Notifications | moved to the app rail as the bell tile under Home, as in Slack (shell-nav R01). No sidebar row. |
+| Notifications | moved to the app rail as the bell tile under Home, as in Slack (shell-nav R01). No sidebar row; on the Notifications view the sidebar shows its tabs and list instead (home-screens "Notifications list in the sidebar"). |
 | Threads | removed: followed threads are the Threads tab in Notifications, as in Slack (Paper page "Activity · Threads tab"). |
 | Drafts & sent | paper-plane glyph, count = drafts. |
 | Files | removed in section 3; files live on each channel's Files tab. |
@@ -147,7 +147,7 @@ Charlie 2 → avazal chat, board `2G6F-0` direction 01 and context board `2GH7-0
 
 ## Compact density · 4 November 2026
 
-Chat sidebar rows are 26px (`h-6.5`) with no gap, section labels 28px and sections 12px apart. Text stays 13px. The override lives in the chat rows, so `SIDEBAR_ITEM` stays 28px for mail, calendar and settings. Source: Paper Charlie 2 → "Avazal chat · compact", Option B.
+Chat sidebar rows are 28px (`h-7`) with no gap, section labels 28px and sections 12px apart, the same height as mail, calendar and settings. Text stays 13 / 18 medium with `tracking-control` (−0.006em). Counts are 12 / 16 medium tabular, `ink-muted` for unread and the neutral `Badge variant="count"` (`ink` fill, `background` text) for mentions. Source: avazal premium → "Target · best in class", T1 (`LC-1`).
 
 ## DM company marker · Option A built, 4 November 2026
 

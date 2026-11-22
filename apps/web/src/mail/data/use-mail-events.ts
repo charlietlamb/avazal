@@ -2,10 +2,12 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshCalendar } from "@/calendar/calendar-queries";
 import { CONTACTS_KEY } from "@/contacts/contacts-queries";
+import { userPresence } from "@/lib/desktop/user-presence";
 import { connectEventStream, reconnectDelay } from "@/lib/network/event-stream";
 import { shareConnection } from "@/lib/network/shared-connection";
 import { mailFeed } from "@/mail/data/mail-feed";
 import { mailRefresher } from "@/mail/threads/refresh-after-actions";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 const CLOCK_TICK_MS = 60_000;
 
@@ -55,6 +57,7 @@ const connectMailEvents = (queryClient: QueryClient) => {
       refresh(Date.now());
       mailFeed.hint(data).catch(retryLater);
     },
+    presence: userPresence,
     random: Math.random,
     setTimer: (run, delay) => setTimeout(run, delay),
     clearTimer: clearTimeout,
@@ -69,18 +72,21 @@ const connectMailEvents = (queryClient: QueryClient) => {
 export function useMailEvents() {
   const queryClient = useQueryClient();
   const [now, setNow] = useState(() => new Date());
+  const { google } = useWorkspaceFeatures();
 
   useEffect(() => {
     const tick = () => setNow(new Date());
     const clock = setInterval(tick, CLOCK_TICK_MS);
     clocks.add(tick);
-    const close = shareConnection("mail", () => connectMailEvents(queryClient));
+    const close = google
+      ? shareConnection("mail", () => connectMailEvents(queryClient))
+      : undefined;
     return () => {
       clearInterval(clock);
       clocks.delete(tick);
-      close();
+      close?.();
     };
-  }, [queryClient]);
+  }, [queryClient, google]);
 
   return now;
 }

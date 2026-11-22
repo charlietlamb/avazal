@@ -1,11 +1,9 @@
 import { flushSync } from "react-dom";
-import { focusedPane, paneLayout, takePlaced } from "@/panes/pane-store";
+import { takePlaced } from "@/panes/pane-store";
 
 export const PLACED_CARD = "pane-placed";
 
-const cards = () => [
-  ...document.querySelectorAll<HTMLElement>("[data-pane-card]"),
-];
+const DROP_ZONE = '[data-pane-drop-zone]:not([data-pane-drop-zone="tab"])';
 
 let current: ViewTransition | null = null;
 
@@ -13,50 +11,46 @@ const still = () =>
   typeof document.startViewTransition !== "function" ||
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export const interruptPaneMotion = () => {
+export const interruptLayoutMotion = () => {
   current?.skipTransition();
   return current !== null;
 };
 
-export const animatePanes = (update: () => void) => {
+export const animateLayout = (
+  update: () => void,
+  { leaving = false }: { leaving?: boolean } = {}
+) => {
   if (still()) {
     update();
     return;
   }
   takePlaced();
   const root = document.documentElement;
-  root.setAttribute("data-pane-motion", "");
-  let staying: HTMLElement[] = [];
-  let placed: HTMLElement | undefined;
+  root.dataset.layoutMotion = "old";
+  root.toggleAttribute("data-layout-leaving", leaving);
+  const dropped = document.querySelector(DROP_ZONE) !== null;
+  let placed: HTMLElement | null = null;
   const transition = document.startViewTransition(() => {
     flushSync(update);
+    root.dataset.layoutMotion = "new";
     const id = takePlaced();
-    staying = cards();
-    placed = staying.find((card) => card.dataset.paneCard === id);
-    const lit = paneLayout().columns.length > 0 ? focusedPane() : null;
-    for (const card of staying) {
-      card.style.setProperty(
-        "view-transition-class",
-        card.dataset.paneCard === lit
-          ? "pane-staying pane-focused"
-          : "pane-staying"
-      );
-    }
+    placed =
+      id === null || !dropped
+        ? null
+        : document.querySelector<HTMLElement>(`[data-pane-card="${id}"]`);
     placed?.style.setProperty("view-transition-name", PLACED_CARD);
   });
   current = transition;
   transition.ready.catch(() => undefined);
   transition.finished.finally(() => {
-    for (const card of staying) {
-      card.style.removeProperty("view-transition-class");
-    }
     placed?.style.setProperty(
       "view-transition-name",
       `pane-${placed.dataset.paneCard}`
     );
     if (current === transition) {
       current = null;
-      root.removeAttribute("data-pane-motion");
+      delete root.dataset.layoutMotion;
+      delete root.dataset.layoutLeaving;
     }
   });
 };

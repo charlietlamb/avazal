@@ -21,6 +21,7 @@ import { DocumentProviders } from "../../src/sources/document-providers";
 import { DocumentSourceAccess } from "../../src/sources/source-access";
 import type { DocumentSync } from "../../src/sync/document-sync";
 import { DocumentSyncLive } from "../../src/sync/document-sync-live";
+import { DocumentWakeLive } from "../../src/sync/document-wake";
 import { seedChatWorkspace, TestDocumentContentStore } from "../testing";
 
 type ProviderMode = "normal" | "lost" | "partial" | "delayed-append";
@@ -217,6 +218,7 @@ export const runSync = <A, E>(
         );
         const services = DocumentSyncLive.pipe(
           Layer.provideMerge(DocumentsLive),
+          Layer.provideMerge(DocumentWakeLive),
           Layer.provideMerge(shared)
         );
         return yield* program({

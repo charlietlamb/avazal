@@ -6,9 +6,13 @@ import type {
 } from "@/command-menu/command-menu-types";
 import { commandMenuView } from "@/command-menu/command-menu-view";
 import { SEARCH_ROW_VALUE } from "@/components/shell/command-menu/command-menu-search-row";
-import { stepCommandMenuApp } from "@/components/shell/command-menu/command-menu-tabs";
+import {
+  commandMenuApps,
+  stepCommandMenuApp,
+} from "@/components/shell/command-menu/command-menu-tabs";
 import { isModKey } from "@/lib/input/modifier-keys";
 import { openInNewTab } from "@/tabs/store/tab-store";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 const APP_STEP: Readonly<Record<string, 1 | -1>> = {
   ArrowLeft: -1,
@@ -49,6 +53,7 @@ export function useCommandMenu({
   readonly query: string;
 }) {
   const { sections, searchText } = commandMenuView(contents, query, app);
+  const apps = commandMenuApps(useWorkspaceFeatures());
   const [choice, setChoice] = useState<CommandMenuChoice | null>(null);
   const first =
     sections[0]?.items[0]?.key ?? (searchText === null ? "" : SEARCH_ROW_VALUE);
@@ -98,7 +103,7 @@ export function useCommandMenu({
     const step = appStep(event, query);
     if (step !== undefined) {
       event.preventDefault();
-      onAppChange(stepCommandMenuApp(app, step));
+      onAppChange(stepCommandMenuApp(apps, app, step));
       return;
     }
     if (event.key === "Enter" && event.shiftKey && searchText !== null) {

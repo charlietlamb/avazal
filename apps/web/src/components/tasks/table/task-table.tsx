@@ -48,7 +48,7 @@ export function TaskTable({
   readonly loading: boolean;
   readonly onClearFilters: () => void;
 }) {
-  const { adding, doneField, edit, selected, source, tab, view } = useTasks();
+  const { doneField, edit, selected, source, tab, view } = useTasks();
   const keys = useSheetKeys();
   const restore = useTodoRestore(
     source.ref.fileId,
@@ -64,32 +64,28 @@ export function TaskTable({
     titleField !== undefined &&
     tab.preset !== "completed";
   const columns = useTaskColumns(titleField, fit, loading);
-  const groupBlocks = applied.groups.flatMap((group): DataBlock<Task>[] =>
-    applied.grouped
-      ? [
-          full(
-            `group:${group.key ?? ""}`,
-            <GroupHeader
-              count={group.tasks.length}
-              label={group.label}
-              lead={groupLead(source, view.groupBy, group.key)}
-              onToggle={() => edit(toggleCollapsed(group.key))}
-              open={!group.collapsed}
-              quiet={group.key === null}
-            />
-          ),
-          {
-            _tag: "Rows",
-            key: `rows:${group.key ?? ""}`,
+  const groupBlocks = applied.groups.map(
+    (group): DataBlock<Task> =>
+      applied.grouped
+        ? {
+            _tag: "Group",
+            key: `group:${group.key ?? ""}`,
+            header: (
+              <GroupHeader
+                count={group.tasks.length}
+                label={group.label}
+                lead={groupLead(source, view.groupBy, group.key)}
+                onToggle={() => edit(toggleCollapsed(group.key))}
+                open={!group.collapsed}
+                quiet={group.key === null}
+              />
+            ),
             rows: group.collapsed ? [] : group.tasks,
-          },
-        ]
-      : [{ _tag: "Rows", key: "rows", rows: group.tasks }]
+          }
+        : { _tag: "Rows", key: "rows", rows: group.tasks }
   );
   const newRow =
-    canCreate && (adding || !applied.grouped) && titleField !== undefined
-      ? [full("new", <NewTaskRow titleField={titleField} />)]
-      : [];
+    canCreate && !applied.grouped ? [full("new", <NewTaskRow />)] : [];
   const bodies: Readonly<Record<TasksContent, DataBlock<Task>[]>> = {
     table: [
       ...groupBlocks,

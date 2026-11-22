@@ -8,10 +8,7 @@ import { localToday } from "@/calendar/layout/calendar-layout";
 import { memberName } from "@/chat/directory/chat-directory";
 import { useConversationMembers } from "@/chat/directory/conversation-members";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import {
-  useChatDirectory,
-  useServiceName,
-} from "@/components/chat/shell/chat-context";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { placeholderSource } from "@/components/tasks/placeholder-source";
 import { useTaskSelection } from "@/components/tasks/table/use-task-selection";
 import type {
@@ -53,10 +50,9 @@ export type TasksContent = "table" | "empty" | "noMatch";
 const contentOf = (
   applied: AppliedView,
   loading: boolean,
-  adding: boolean,
   everything: number
 ): TasksContent => {
-  if (loading || adding || applied.shown > 0 || applied.nothingOpen) {
+  if (loading || applied.shown > 0 || applied.nothingOpen) {
     return "table";
   }
   return everything === 0 ? "empty" : "noMatch";
@@ -72,7 +68,7 @@ export function useTasksTab(
   const enabled = capabilities?.lists === true;
   const key = { workspaceId, conversationId: conversation.id, fileId };
   const tasks = useQuery({ ...tasksQuery(backend, key), enabled });
-  const mutations = useTaskMutations(key, useServiceName());
+  const mutations = useTaskMutations(key);
   const { listed } = useConversationMembers(conversation);
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
@@ -80,7 +76,12 @@ export function useTasksTab(
   const { paneOf, select, selected } = useTaskSelection(fileId);
 
   const source = tasks.data ?? placeholderSource(conversation, fileId);
-  const viewTab = useViewTab({ enabled, fileId, key, source });
+  const viewTab = useViewTab({
+    enabled: enabled && tasks.data !== undefined,
+    fileId,
+    key,
+    source,
+  });
   const { tab, tabs, view } = viewTab;
   const doneField = fieldWithRole(source.fields, "done");
   const save = (itemId: ExternalId, fieldId: string, value: FieldValue) =>
@@ -140,7 +141,7 @@ export function useTasksTab(
       context.edit(clearFilters);
     },
     close: () => select(null),
-    content: contentOf(applied, loading, ui.adding, source.tasks.length),
+    content: contentOf(applied, loading, source.tasks.length),
     context,
     enabled,
     fit,

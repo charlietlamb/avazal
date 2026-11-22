@@ -2,14 +2,14 @@ import { createContext } from "react";
 
 export const DIVIDER_VARIANT = {
   quiet: {
-    row: "h-8 pt-3 pb-1",
-    label: "font-medium text-ink-subtle",
-    rule: "bg-border-subtle",
+    row: "h-8 pt-2",
+    label: "font-medium text-ink-faint",
+    rule: "h-hairline bg-border",
   },
   strong: {
     row: "h-6",
-    label: "font-semibold text-primary",
-    rule: "bg-primary",
+    label: "font-semibold text-brand-text",
+    rule: "bg-new-rule",
   },
 } as const;
 

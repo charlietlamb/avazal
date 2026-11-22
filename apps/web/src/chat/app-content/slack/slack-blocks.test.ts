@@ -427,6 +427,28 @@ describe("slackBlocks", () => {
     ]);
   });
 
+  test("keeps the image's reported size", () => {
+    expect(
+      slackBlocks([
+        {
+          type: "image",
+          image_url: "https://media.giphy.com/salute.gif",
+          alt_text: "salute",
+          image_width: 480,
+          image_height: 204,
+        },
+      ])
+    ).toStrictEqual([
+      {
+        kind: "image",
+        alt: "salute",
+        title: null,
+        size: { width: 480, height: 204 },
+        source: { kind: "url", url: "https://media.giphy.com/salute.gif" },
+      },
+    ]);
+  });
+
   test("reads image titles, slack_file images and context images", () => {
     expect(
       slackBlocks([

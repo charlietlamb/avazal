@@ -163,6 +163,40 @@ describe("SlackFake lists", () => {
       })
     ));
 
+  test("a created item lands last with its initial fields", () =>
+    run(
+      Effect.gen(function* () {
+        const list = yield* seed;
+        const created = yield* call(
+          "slackLists.items.create",
+          {
+            list_id: list.id,
+            initial_fields: JSON.stringify([
+              { column_id: "Col1", checkbox: false },
+            ]),
+          },
+          yield* aliceToken
+        );
+        const { item } = created.body;
+        const fake = yield* SlackFake;
+        const stored = yield* fake.surfaces.listItem(list.id, item.id);
+        expect(stored?.fields.get("Col1")).toEqual({
+          checkbox: false,
+          value: false,
+        });
+        const listed = yield* call(
+          "slackLists.items.list",
+          { list_id: list.id },
+          yield* aliceToken
+        );
+        const positions = listed.body.items.map((entry: { position: string }) =>
+          Number(entry.position)
+        );
+        expect(Number(item.position)).toBe(Math.max(...positions));
+        expect(positions.length).toBe(list.itemIds.length + 1);
+      })
+    ));
+
   test("views written with lists.views.* read back through files.info", () =>
     run(
       Effect.gen(function* () {

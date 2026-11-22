@@ -4,6 +4,7 @@ import {
   openDeviceCache,
   wipeDeviceCache,
 } from "@/data/device-cache/open-device-cache";
+import { restoreDeviceCache } from "@/data/device-cache/persist";
 import { STREAMED } from "@/data/policy";
 
 const stored = new Map<string, unknown>();
@@ -23,6 +24,7 @@ const settled = <T>(value: () => T) => {
 
 const entries = {
   clear: () => settled(() => stored.clear()),
+  delete: (key: string) => settled(() => stored.delete(key)),
   get: (key: string) => settled(() => stored.get(key)),
   put: (value: unknown, key: string) => settled(() => stored.set(key, value)),
 };
@@ -100,5 +102,44 @@ describe("wipeDeviceCache", () => {
     await tick();
 
     expect([...stored.keys()]).toEqual([]);
+  });
+});
+
+describe("per-query entries", () => {
+  const SIDEBAR = ["chat", "sidebar"];
+  const MESSAGES = ["chat", "messages", "c1"];
+  const entryKeys = () =>
+    [...stored.keys()].filter((key) => key.startsWith("cache:u2:"));
+
+  test("restore each query, drop removed ones, and refuse swapped entries", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryDefaults(["chat"], STREAMED);
+    await openDeviceCache(queryClient, "u2");
+    queryClient.setQueryData(SIDEBAR, { rows: 1 });
+    queryClient.setQueryData(MESSAGES, { text: "hello" });
+    hide();
+    await until(() => entryKeys().length === 2);
+
+    const sealedSidebar = stored.get(entryKeys()[0] ?? "");
+    queryClient.removeQueries({ queryKey: MESSAGES });
+    hide();
+    await until(() => entryKeys().length === 1);
+    expect(stored.get(entryKeys()[0] ?? "")).toBe(sealedSidebar);
+
+    const restored = new QueryClient();
+    await restoreDeviceCache(restored, "u2");
+    expect([
+      restored.getQueryData(SIDEBAR),
+      restored.getQueryData(MESSAGES),
+    ]).toEqual([{ rows: 1 }, undefined]);
+
+    const [only] = entryKeys();
+    const manifest = stored.get("cache:u2") as { hashes: string[] };
+    stored.set("cache:u2", { ...manifest, hashes: [...manifest.hashes, "x"] });
+    stored.set("cache:u2:x", stored.get(only ?? ""));
+    const swapped = new QueryClient();
+    await restoreDeviceCache(swapped, "u2");
+    expect(swapped.getQueryCache().getAll()).toHaveLength(1);
+    await wipeDeviceCache();
   });
 });

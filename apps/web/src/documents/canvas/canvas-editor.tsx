@@ -1,7 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Suspense, useState } from "react";
-import { CanvasSkeleton } from "@/documents/canvas/canvas-skeleton";
 import { useRichDocumentEditor } from "@/documents/document/document-editors";
+import { DocumentReader } from "@/documents/document/document-reader";
 import { useAfter } from "@/documents/use-after";
 
 const EDITOR_PATIENCE_MS = 3000;
@@ -21,8 +21,9 @@ export function CanvasEditor({
       <div
         className={cn(
           "flex flex-1 flex-col",
-          ready ? "opacity-100" : "pointer-events-none opacity-0"
+          ready ? "opacity-100" : "opacity-0"
         )}
+        inert={!ready}
       >
         <Suspense fallback={null}>
           <RichDocumentEditor
@@ -33,8 +34,8 @@ export function CanvasEditor({
         </Suspense>
       </div>
       {ready ? null : (
-        <div className="absolute inset-x-0 top-0">
-          <CanvasSkeleton />
+        <div className="pointer-events-none absolute inset-x-0 top-0">
+          <DocumentReader markdown={markdown} />
         </div>
       )}
     </div>

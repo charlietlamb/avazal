@@ -5,7 +5,7 @@ import {
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { member, organization, user } from "@avazal/db/schema";
-import { USAGE_FEATURES } from "@avazal/schema/billing";
+import { Entitlement, USAGE_FEATURES } from "@avazal/schema/billing";
 import {
   FetchHttpClient,
   HttpClient,
@@ -17,11 +17,19 @@ import { and, asc, eq } from "drizzle-orm";
 import { Console, Effect, Layer, Option, Redacted, Schema } from "effect";
 
 const USAGE =
-  "usage: bun run billing:grant-access [workspace id, email or name ...] [--apply]";
+  "usage: bun run billing:grant-access [workspace id, email or name ...] [--feature=gmail,calendar] [--apply]";
+
+const FEATURE_FLAG = "--feature=";
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const matches = args.filter((arg) => !arg.startsWith("--"));
+const decodeEntitlements = Schema.decodeUnknownSync(Schema.Array(Entitlement));
+const entitlements = decodeEntitlements(
+  args
+    .filter((arg) => arg.startsWith(FEATURE_FLAG))
+    .flatMap((arg) => arg.slice(FEATURE_FLAG.length).split(","))
+);
 
 const AutumnCustomer = Schema.Struct({
   features: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
@@ -118,10 +126,20 @@ const program = Effect.gen(function* () {
           unlimited: true,
         });
       }
+      const missingFeatures = entitlements.filter(
+        (feature) => !(feature in customer.features)
+      );
+      for (const feature of missingFeatures) {
+        yield* post("/v1/balances/create", {
+          customer_id: workspace.id,
+          feature_id: feature,
+        });
+      }
+      const granted = [...missing, ...missingFeatures];
       yield* Console.log(
-        missing.length === 0
+        granted.length === 0
           ? "    already has access"
-          : `    granted ${missing.join(", ")}`
+          : `    granted ${granted.join(", ")}`
       );
     }
   }

@@ -1,11 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import type { SearchParams } from "@avazal/schema/chat/api/search";
+import { SEARCH_PAGE, type SearchParams } from "@avazal/schema/chat/api/search";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
-import { isEmptyPlan, searchPlan, wantsProvider } from "./search-plan";
+import {
+  isEmptyPlan,
+  onlyMessages,
+  searchPlan,
+  wantsProvider,
+} from "./search-plan";
 
 const params = (overrides: Partial<SearchParams> = {}): SearchParams => ({
   workspaceId: ChatWorkspaceId.make("chws_one"),
@@ -13,6 +18,7 @@ const params = (overrides: Partial<SearchParams> = {}): SearchParams => ({
   type: "messages",
   threads: false,
   sort: "relevant",
+  limit: SEARCH_PAGE,
   ...overrides,
 });
 
@@ -70,5 +76,20 @@ describe("wantsProvider", () => {
     expect(
       wantsProvider("messages", searchPlan(params({ threads: true })), 0)
     ).toBe(false);
+  });
+});
+
+describe("onlyMessages", () => {
+  test("plain text also searches files, people and channels", () => {
+    expect(onlyMessages(searchPlan(params()))).toBe(false);
+  });
+
+  test("a message filter narrows the search to messages", () => {
+    expect(
+      onlyMessages(searchPlan(params({ from: ExternalId.make("U1") })))
+    ).toBe(true);
+    expect(
+      onlyMessages(searchPlan(params({ after: new Date(2026, 0, 1) })))
+    ).toBe(true);
   });
 });

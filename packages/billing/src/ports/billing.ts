@@ -39,7 +39,7 @@ export class Billing extends Context.Tag("@avazal/billing/Billing")<
 
 export const billingOff = (reason: string) =>
   Billing.of({
-    entitled: () => Effect.succeed(false),
+    entitled: () => Effect.succeed(true),
     hasAccess: () => Effect.succeed(true),
     register: () => Effect.void,
     track: () => Effect.void,

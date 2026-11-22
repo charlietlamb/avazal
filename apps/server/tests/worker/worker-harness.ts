@@ -60,6 +60,7 @@ import { AiServicesLive } from "../../src/layers/ai";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
+import { DueWakesLive } from "../../src/worker/due-wakes";
 import { OutboxWorkerLive } from "../../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../../src/worker/worker-live";
 import { TestBilling } from "../test-billing";
@@ -164,7 +165,8 @@ const Infrastructure = Layer.mergeAll(
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
   KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
   OrganizationDeletionLive,
-  ContactProjectionLive
+  ContactProjectionLive,
+  DueWakesLive
 ).pipe(
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(

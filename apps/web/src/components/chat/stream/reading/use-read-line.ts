@@ -1,7 +1,7 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useState } from "react";
 import {
-  keepReadLine,
+  keepLine,
   newLineKey,
   type StreamItem,
 } from "@/chat/messages/stream-items";
@@ -9,9 +9,34 @@ import {
 interface HeldLine {
   readonly before: string | null;
   readonly conversationId: ConversationId;
+  readonly read: boolean;
 }
 
-/* Once read, the New line stays until you leave the conversation, so the stream never jumps. */
+const indexOf = (items: readonly StreamItem[], key: string) =>
+  items.findIndex((item) => item.key === key);
+
+const nextLine = (
+  held: HeldLine,
+  conversationId: ConversationId,
+  items: readonly StreamItem[],
+  live: string | null
+): HeldLine => {
+  const fresh: HeldLine = { before: live, conversationId, read: false };
+  const same = held.conversationId === conversationId;
+  if (same && held.before === live && !held.read) {
+    return held;
+  }
+  if (!same || held.before === null) {
+    return fresh;
+  }
+  if (live === null) {
+    return held.read ? held : { ...held, read: true };
+  }
+  const at = indexOf(items, held.before);
+  return held.read || at === -1 || indexOf(items, live) < at ? fresh : held;
+};
+
+/* The New line holds its place while you read through, and stays as a read line until you leave the conversation, so the stream never jumps. */
 export function useReadLine({
   conversationId,
   items,
@@ -23,11 +48,13 @@ export function useReadLine({
   const [held, setHeld] = useState<HeldLine>({
     before: live,
     conversationId,
+    read: false,
   });
-  const same = held.conversationId === conversationId;
-  const before = live ?? (same ? held.before : null);
-  if (!same || before !== held.before) {
-    setHeld({ before, conversationId });
+  const line = nextLine(held, conversationId, items, live);
+  if (line !== held) {
+    setHeld(line);
   }
-  return live === null && before !== null ? keepReadLine(items, before) : items;
+  return line.before === null || line.before === live
+    ? items
+    : keepLine(items, line.before, live === null);
 }

@@ -26,6 +26,7 @@ import { LinkMenu } from "@/panes/link-menu";
 import { PaneKeys } from "@/panes/pane-keys";
 import { MAIN_SCOPE } from "@/panes/pane-scopes";
 import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zone";
+import { useForgetHiddenAppTabs } from "@/tabs/navigation/use-forget-hidden-app-tabs";
 import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
 import { useTabNavigation } from "@/tabs/navigation/use-tab-navigation";
 
@@ -51,6 +52,7 @@ function WindowLayout() {
   useDesktopTabKeys();
   usePressNavigation();
   useTabNavigation();
+  useForgetHiddenAppTabs();
   useRefreshAfterLink();
   useLaunchNewTab(Boolean(live.data) && session !== "waitlisted");
   const needsSlack = useNeedsSlack(

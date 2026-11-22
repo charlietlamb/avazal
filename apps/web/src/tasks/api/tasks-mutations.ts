@@ -6,7 +6,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import { failureNotice } from "@/components/chat/feedback/chat-toasts";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -25,8 +24,6 @@ interface CreateVars {
 }
 
 type Values = Task["values"];
-
-type Notice = (id: string, title: string, error: unknown) => void;
 
 type ValueNotice = (
   id: string,
@@ -144,8 +141,7 @@ export const taskValueMutation = (
 export const taskCreateMutation = (
   queryClient: QueryClient,
   key: TaskSourceKey,
-  run: (vars: CreateVars) => Promise<Task>,
-  notice: Notice
+  run: (vars: CreateVars) => Promise<Task>
 ) => {
   const cache = taskSourceCache(queryClient, key);
   return {
@@ -157,18 +153,16 @@ export const taskCreateMutation = (
     },
     onSuccess: (saved: Task, vars: CreateVars) =>
       cache.patch(replaceTask(vars.draftId, saved)),
-    onError: (error: unknown, vars: CreateVars) => {
+    onError: (_error: unknown, vars: CreateVars) => {
       cache.patch((tasks) => tasks.filter((task) => task.id !== vars.draftId));
       cache.reconcile();
-      notice("task:create", "Item not added", error);
     },
   };
 };
 
-export function useTaskMutations(key: TaskSourceKey, service: string) {
+export function useTaskMutations(key: TaskSourceKey) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
-  const notice = failureNotice(service);
   const setValue = useMutation(
     taskValueMutation(
       queryClient,
@@ -188,20 +182,16 @@ export function useTaskMutations(key: TaskSourceKey, service: string) {
     )
   );
   const create = useMutation(
-    taskCreateMutation(
-      queryClient,
-      key,
-      (vars) =>
-        backend.createTask(key.conversationId, key.fileId, {
-          values: vars.values,
-        }),
-      notice
+    taskCreateMutation(queryClient, key, (vars) =>
+      backend.createTask(key.conversationId, key.fileId, {
+        values: vars.values,
+      })
     )
   );
   return {
     setValue: (vars: ValueVars) => setValue.mutate(vars),
     create: (values: Values) =>
-      create.mutate({
+      create.mutateAsync({
         draftId: ExternalId.make(`draft-${crypto.randomUUID()}`),
         values,
       }),

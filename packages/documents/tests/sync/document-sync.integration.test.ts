@@ -513,7 +513,9 @@ test(
         expect(
           first.filter((row) => row.refreshedAt?.getTime() === 0)
         ).toHaveLength(3);
-        const old = new Date((yield* Clock.currentTimeMillis) - 31_000);
+        const old = new Date(
+          (yield* Clock.currentTimeMillis) - 7 * 60 * 60 * 1000
+        );
         yield* Effect.promise(() =>
           db
             .update(documentBinding)
@@ -683,6 +685,38 @@ test(
         ).toBe("verified");
         expect((yield* Ref.get(remote)).markdown).toBe("local");
         expect(yield* Ref.get(writes)).toBe(1);
+      })
+    ),
+  30_000
+);
+
+test(
+  "blank connected canvases stay out of the list until they hold content",
+  () =>
+    runSync(({ member, remote }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        yield* Ref.set(remote, { title: "Canvas", markdown: "" });
+        const blank = yield* sync.connect(member, source);
+        const native = yield* docs.create(member, {
+          parentId: null,
+          name: "Untitled",
+          kind: "file",
+        });
+        const listed = () =>
+          docs.list(member).pipe(Effect.map((nodes) => nodes.map((n) => n.id)));
+        expect(yield* listed()).toEqual([native.id]);
+        yield* docs.saveDraft(member, {
+          id: blank.node.id,
+          baseRevisionId: revision(blank.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "typing",
+        });
+        expect(yield* listed()).toContain(blank.node.id);
+        yield* Ref.set(remote, { title: "Canvas", markdown: "filled" });
+        yield* sync.refresh(member, blank.node.id);
+        expect(yield* listed()).toContain(blank.node.id);
       })
     ),
   30_000

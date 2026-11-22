@@ -19,6 +19,7 @@ import {
   MessageContext,
 } from "@/components/chat/message/message-context";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { useThreadPaneOpen } from "@/panes/pane-store";
 
 export function MessageProvider({
   children,
@@ -34,15 +35,15 @@ export function MessageProvider({
   const target: MessageTarget = { message, place };
   const { bar, editing, key } = useMessageBar(target);
   const overlay = useOverlay(value?.store, key);
-  const thread = message.thread;
-  const threadOpen = useSearch({
+  const rootId =
+    place === "stream" && message.thread?.broadcast !== true
+      ? message.id
+      : null;
+  const threadInSearch = useSearch({
     strict: false,
-    select: (search) =>
-      place === "stream" &&
-      thread !== null &&
-      !thread.broadcast &&
-      search.thread === thread.rootId,
+    select: (search) => rootId !== null && search.thread === rootId,
   });
+  const threadOpen = useThreadPaneOpen(rootId) || threadInSearch;
   const actions: MessageCommands | null =
     value === null
       ? null

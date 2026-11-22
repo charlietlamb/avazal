@@ -21,6 +21,7 @@ const DEFAULTS: ChatPreferences = {
   sidebarFilter: "slack",
   sidebarSort: "slack",
   showTabs: true,
+  conversationWidth: "wide",
   keybindings: {},
   singleKeyShortcuts: true,
   homeChannel: null,

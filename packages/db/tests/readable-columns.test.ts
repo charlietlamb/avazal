@@ -321,6 +321,12 @@ const READABLE: Readonly<Record<string, string>> = {
     "opaque provider document id for sync and deduplication",
   "document_bindings.actor_id": "user id for background membership rechecks",
   "document_bindings.base_revision_id": "last reconciled immutable revision id",
+  "document_access_confirmations.user_id":
+    "user id whose provider access was confirmed",
+  "document_access_confirmations.workspace_id":
+    "local chat workspace id for access checks",
+  "document_access_confirmations.remote_object_id":
+    "opaque provider document id the confirmation covers",
   "document_sync_operations.id": ID,
   "document_sync_operations.document_id": ID,
   "document_sync_operations.organization_id": ID,

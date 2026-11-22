@@ -18,7 +18,7 @@ export function SkeletonTitle({
   return (
     <span
       className={cn(
-        "flex h-8 min-w-0 flex-1 items-center",
+        "flex h-9 min-w-0 flex-1 items-center",
         check ? "pl-3.5" : "pl-6"
       )}
       data-design="todo-skeleton"
@@ -47,7 +47,7 @@ export function SkeletonLane({
 }) {
   const width = LANE_BAR[lane]?.(index) ?? null;
   return (
-    <span className="flex h-8 w-full items-center px-3">
+    <span className="flex h-9 w-full items-center px-3">
       {width === null ? null : <span className={BAR} style={{ width }} />}
     </span>
   );

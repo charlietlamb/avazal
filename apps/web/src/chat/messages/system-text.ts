@@ -18,14 +18,28 @@ const listOf = (names: readonly string[]) => {
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 };
 
+const firstNamesOf = (memberIds: readonly ExternalId[], members: Members) =>
+  listOf(memberIds.map((id) => firstName(members, id)));
+
+export const liveHuddleText = (
+  memberIds: readonly ExternalId[],
+  members: Members
+) => {
+  if (memberIds.length === 0) {
+    return "Huddle started.";
+  }
+  const verb = memberIds.length === 1 ? "is" : "are";
+  return `Huddle started. ${firstNamesOf(memberIds, members)} ${verb} in it.`;
+};
+
 const huddleText = (
   event: Extract<SystemEvent, { _tag: "huddle" }>,
   members: Members
 ) => {
-  const people = listOf(event.memberIds.map((id) => firstName(members, id)));
   if (event.endedAt === null) {
-    return `A huddle is happening · ${people}`;
+    return liveHuddleText(event.memberIds, members);
   }
+  const people = firstNamesOf(event.memberIds, members);
   const minutes = Math.max(
     1,
     Math.round(

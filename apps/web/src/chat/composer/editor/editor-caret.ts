@@ -12,6 +12,7 @@ import {
   type Caret,
   caretIn,
   enclosing,
+  outerInline,
   removeLeading,
   startsLine,
   startsMessage,
@@ -68,8 +69,13 @@ export const placeCaretAtEnd = (root: HTMLElement) => {
   const range = root.ownerDocument.createRange();
   const last = deepestLast(root);
   const chip = last.parentElement?.closest(`[${TOKEN_ATTRIBUTE}]`);
+  const styled = outerInline(root, last);
   if (chip) {
     range.setStartAfter(chip);
+  } else if (styled !== null) {
+    const resume = root.ownerDocument.createTextNode(ZERO_WIDTH_SPACE);
+    styled.after(resume);
+    range.setStart(resume, resume.data.length);
   } else if (last.nodeType === Node.TEXT_NODE) {
     range.setStart(last, last.textContent?.length ?? 0);
   } else {

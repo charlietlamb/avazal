@@ -69,31 +69,24 @@ export function DragOverlay({ drag }: { readonly drag: PaneDragState }) {
       </div>
     );
   }
-  const tab = hit.drop.kind === "tab";
+  if (!("zone" in hit)) {
+    return null;
+  }
   return (
     <div aria-hidden className="fixed inset-0 z-50">
       <div
-        className={cn(
-          "absolute top-0 left-0 flex items-center justify-center bg-primary/10 px-3 starting:opacity-0 ring-1 ring-primary ring-inset backdrop-blur-md transition-[transform,width,height,opacity] duration-150 ease-emphasised motion-reduce:transition-[opacity]",
-          tab
-            ? "gap-1.5 rounded-md font-medium text-ink text-label [&_svg]:text-icon"
-            : "rounded-pane"
-        )}
+        className="absolute top-0 left-0 flex items-center justify-center rounded-pane bg-primary/10 px-3 starting:opacity-0 ring-1 ring-primary ring-inset transition-[transform,width,height,opacity] duration-150 ease-out motion-reduce:transition-[opacity]"
         data-pane-drop-zone={hit.drop.kind}
         style={{
-          viewTransitionName: tab ? undefined : PLACED_CARD,
+          viewTransitionName: PLACED_CARD,
           transform: `translate(${hit.zone.x}px, ${hit.zone.y}px)`,
           width: hit.zone.width,
           height: hit.zone.height,
         }}
       >
-        {tab ? (
+        <Chip className="min-w-0">
           <Label label={source.label} />
-        ) : (
-          <Chip className="min-w-0">
-            <Label label={source.label} />
-          </Chip>
-        )}
+        </Chip>
       </div>
     </div>
   );

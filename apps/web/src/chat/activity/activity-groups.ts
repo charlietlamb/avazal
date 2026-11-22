@@ -52,8 +52,11 @@ const kindOf = (row: SidebarRow, scope: ActivityScope): ActivityGroupKind => {
   return row.muted && !hasNewReplies(row, scope) ? "muted" : "channels";
 };
 
-export const isUnreadRow = (row: SidebarRow) =>
+const isUnreadRow = (row: SidebarRow) =>
   row.mentions > 0 || (row.unread > 0 && !(row.muted || row.closed));
+
+export const unreadIds = (rows: readonly SidebarRow[]) =>
+  rows.filter(isUnreadRow).map((row) => row.conversation.id);
 
 const needsAttention = (row: SidebarRow, scope: ActivityScope) =>
   isUnreadRow(row) || hasNewReplies(row, scope);
@@ -150,13 +153,4 @@ export const viewConversationId = (
     members: membersById(page?.members ?? []),
     threaded: new Set(page?.threads.conversations),
   });
-};
-
-export const neighbourOf = (
-  rows: readonly SidebarRow[],
-  openId: ConversationId | null,
-  step: 1 | -1
-): ConversationId | null => {
-  const index = rows.findIndex((row) => row.conversation.id === openId);
-  return rows[index + step]?.conversation.id ?? null;
 };

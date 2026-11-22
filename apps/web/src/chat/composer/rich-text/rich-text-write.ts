@@ -78,7 +78,7 @@ const fill = (
 
 const blockNodes = (
   doc: Document,
-  block: RichTextBlock,
+  block: Exclude<RichTextBlock, { readonly _tag: "List" }>,
   labels: TokenLabels
 ): readonly Node[] => {
   switch (block._tag) {
@@ -98,7 +98,7 @@ const blockNodes = (
       });
       return [quote];
     }
-    case "Code": {
+    default: {
       const pre = doc.createElement("pre");
       if (block.language) {
         pre.setAttribute("data-language", block.language);
@@ -110,46 +110,68 @@ const blockNodes = (
         .join("");
       return [pre];
     }
-    default:
-      return listNodes(doc, block, labels);
   }
 };
 
 type ListBlock = Extract<RichTextBlock, { readonly _tag: "List" }>;
 
-const listElement = (doc: Document, block: ListBlock, offset: number) => {
-  const list = doc.createElement(block.style === "ordered" ? "ol" : "ul");
-  if (block.indent > 0) {
-    list.setAttribute("data-indent", String(block.indent));
-  }
-  if (block.style === "ordered" && offset > 0) {
-    list.setAttribute("start", String(offset + 1));
-  }
-  return list;
-};
+const listTag = (block: ListBlock) => (block.style === "ordered" ? "OL" : "UL");
 
-const listNodes = (
-  doc: Document,
-  block: ListBlock,
-  labels: TokenLabels
-): readonly Node[] => {
-  const nodes: Node[] = [];
-  let list: Element | null = null;
-  block.items.forEach((item, index) => {
-    const [first = [], ...rest] = splitLines(item);
-    if (list === null) {
-      list = listElement(doc, block, (block.offset ?? 0) + index);
+const outline = (doc: Document, labels: TokenLabels) => {
+  const open: Element[] = [];
+  const reuse = (block: ListBlock) => {
+    const current = open[block.indent];
+    if (current?.tagName !== listTag(block)) {
+      return null;
+    }
+    open.length = block.indent + 1;
+    return current;
+  };
+  const nest = (block: ListBlock, nodes: Node[]) => {
+    const list = doc.createElement(listTag(block));
+    const parent = open.at(-1);
+    if (parent === undefined) {
       nodes.push(list);
+    } else {
+      parent.append(list);
     }
-    list.append(fill(doc, doc.createElement("li"), first, labels));
-    if (rest.length > 0) {
-      nodes.push(
-        ...rest.map((line) => fill(doc, doc.createElement("div"), line, labels))
-      );
-      list = null;
+    open.push(list);
+    return list;
+  };
+  const create = (block: ListBlock, offset: number, nodes: Node[]) => {
+    open.length = Math.min(open.length, block.indent);
+    let list = nest(block, nodes);
+    while (open.length <= block.indent) {
+      list = nest(block, nodes);
     }
-  });
-  return nodes;
+    if (block.style === "ordered" && offset > 0) {
+      list.setAttribute("start", String(offset + 1));
+    }
+    return list;
+  };
+  return {
+    close: () => {
+      open.length = 0;
+    },
+    write: (block: ListBlock): readonly Node[] => {
+      const nodes: Node[] = [];
+      block.items.forEach((item, index) => {
+        const [first = [], ...rest] = splitLines(item);
+        const list =
+          reuse(block) ?? create(block, (block.offset ?? 0) + index, nodes);
+        list.append(fill(doc, doc.createElement("li"), first, labels));
+        if (rest.length > 0) {
+          nodes.push(
+            ...rest.map((line) =>
+              fill(doc, doc.createElement("div"), line, labels)
+            )
+          );
+          open.length = 0;
+        }
+      });
+      return nodes;
+    },
+  };
 };
 
 export const writeRichText = (
@@ -158,8 +180,14 @@ export const writeRichText = (
   labels: TokenLabels
 ): DocumentFragment => {
   const fragment = doc.createDocumentFragment();
+  const lists = outline(doc, labels);
   for (const block of content.blocks) {
-    fragment.append(...blockNodes(doc, block, labels));
+    if (block._tag === "List") {
+      fragment.append(...lists.write(block));
+    } else {
+      lists.close();
+      fragment.append(...blockNodes(doc, block, labels));
+    }
   }
   return fragment;
 };

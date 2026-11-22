@@ -114,6 +114,7 @@ const searching = (owner: Session, workspaceId: ChatWorkspaceId) =>
           type: "messages",
           threads: false,
           sort: "newest",
+          limit: 20,
           ...params,
         })
       );

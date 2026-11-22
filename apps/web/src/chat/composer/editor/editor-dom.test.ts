@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { Window } from "happy-dom";
 import type { TokenLabels } from "@/chat/composer/editor/composer-tokens";
+import { placeCaretAtEnd } from "@/chat/composer/editor/editor-caret";
 import {
   applyInlineShortcut,
   caretIn,
   formatsAt,
   insertToken,
+  startsLine,
   textBefore,
 } from "@/chat/composer/editor/editor-dom";
 import { readRichText } from "@/chat/composer/rich-text/rich-text-read";
@@ -113,5 +115,35 @@ describe("editor DOM", () => {
     expect(
       formatsAt(root, root.querySelector("pre")?.firstChild ?? null)
     ).toEqual({ active: new Set(["codeBlock"]), language: "go" });
+  });
+});
+
+describe("line starts", () => {
+  test("a caret inside formatting at the start of a line starts it", () => {
+    const { root } = setup(
+      "<div>one</div><div><s><i>- </i></s></div><div><s>x<i>- </i></s></div>"
+    );
+    const starts = [...root.querySelectorAll("i")].map((element) =>
+      element.firstChild === null ? null : startsLine(root, element.firstChild)
+    );
+    expect(starts).toEqual([true, false]);
+  });
+
+  test("the caret placed at the end resumes outside trailing formatting", () => {
+    const { root, selection } = setup("<div>one <s>two</s></div>");
+    placeCaretAtEnd(root as HTMLElement);
+    const caret = caretIn(root, selection);
+    expect(caret?.node.parentElement?.tagName).toBe("DIV");
+    expect(readRichText(root)).toEqual({
+      blocks: [
+        {
+          _tag: "Section",
+          inlines: [
+            { _tag: "Text", text: "one " },
+            { _tag: "Text", text: "two", style: { strike: true } },
+          ],
+        },
+      ],
+    });
   });
 });

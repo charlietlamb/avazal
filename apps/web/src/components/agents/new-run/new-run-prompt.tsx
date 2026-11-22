@@ -12,8 +12,9 @@ import { NewRunCaptain } from "@/components/agents/new-run/new-run-captain";
 import { NewRunImages } from "@/components/agents/new-run/new-run-images";
 import { NewRunMessage } from "@/components/agents/new-run/new-run-message";
 import { NewRunReply } from "@/components/agents/new-run/new-run-reply";
-import { ComposerAgentSubmit } from "@/components/chat/composer/agent/composer-agent-submit";
+import { ComposerAgentPicks } from "@/components/chat/composer/agent/composer-agent-picks";
 import { ComposerDropOverlay } from "@/components/chat/composer/attachments/composer-drop-overlay";
+import { SendButton } from "@/components/chat/composer/toolbar/send-button";
 import {
   caretText,
   plainObjectText,
@@ -111,19 +112,20 @@ export function NewRunPrompt({
           Couldn't start the run. {failure}
         </p>
       )}
-      <div className="flex h-11 items-center gap-2 px-2.5">
+      <div className="flex h-11 items-center gap-1.5 px-2.5">
+        <ComposerAgentPicks agent={agent} />
         <span className="min-w-0 flex-1">
           {context?.source._tag === "ChatThread" ? (
             <NewRunReply form={form} />
           ) : null}
         </span>
-        <ComposerAgentSubmit
-          agent={agent}
+        <NewRunCaptain agent={agent} captains={captains} form={form} />
+        <SendButton
+          keys="enter"
+          label="Start"
           onSubmit={submit}
           ready={filled && !submitting}
-        >
-          <NewRunCaptain agent={agent} captains={captains} form={form} />
-        </ComposerAgentSubmit>
+        />
       </div>
       {drop.dragging ? (
         <ComposerDropOverlay label="Images go to the agent with your prompt" />

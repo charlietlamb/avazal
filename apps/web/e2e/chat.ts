@@ -48,10 +48,17 @@ export const prepareChat = async (browser: Browser) => {
 export const chatSidebar = (page: Page) =>
   page.locator("[data-design=chat-sidebar]");
 
-export const openChat = async (page: Page, path = "/chat") => {
-  await page.goto(path);
+export const openChat = async (page: Page, path?: string) => {
+  await page.goto(path ?? "/chat");
   await expectHydrated(chatSidebar(page));
   await expect(chatSidebar(page)).toBeVisible();
+  if (path === undefined) {
+    await page
+      .getByRole("navigation", { name: "Apps" })
+      .getByRole("link", { name: "Home" })
+      .click();
+    await expect(chatSidebar(page).getByRole("link").first()).toBeVisible();
+  }
 };
 
 export const sidebarLink = (page: Page, name: string) =>

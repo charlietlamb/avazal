@@ -25,6 +25,10 @@ const CLEARED = {
   dir: undefined,
   q: undefined,
   type: undefined,
+  from: undefined,
+  in: undefined,
+  date: undefined,
+  sort: undefined,
 } as const;
 
 export const searchFor = (view: ChatView): ChatSearch => {
@@ -64,12 +68,17 @@ export const searchFor = (view: ChatView): ChatSearch => {
         view: "search",
         q: view.query === "" ? undefined : view.query,
         type: view.type === "all" ? undefined : view.type,
+        from: view.filters.from ?? undefined,
+        in: view.filters.in ?? undefined,
+        date: view.filters.date ?? undefined,
+        sort: view.filters.sort === "relevant" ? undefined : view.filters.sort,
       };
     default:
       return {
         ...CLEARED,
         tab: view.tab === "unread" ? undefined : view.tab,
         open: view.conversationId,
+        thread: view.threadId,
       };
   }
 };

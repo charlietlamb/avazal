@@ -193,7 +193,7 @@ it.live(Live)("chat seed", (it) => {
         const first = yield* seedChat("canonical");
         const second = yield* seedChat("canonical");
         expect(second.workspaceId).not.toBe(first.workspaceId);
-        const events = Option.getOrThrow(
+        const { events } = Option.getOrThrow(
           yield* (yield* ChatEvents).list(second.owner, second.workspaceId, 0)
         );
         expect(events.length).toBeGreaterThan(50);

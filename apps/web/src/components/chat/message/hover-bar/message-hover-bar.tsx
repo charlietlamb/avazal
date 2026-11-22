@@ -42,11 +42,7 @@ export function MessageHoverBar() {
   const canReply = target.place === "stream" && present && writable;
   return (
     <div
-      className={cn(
-        MESSAGE_BAR,
-        "absolute -top-3.5 z-10",
-        target.place === "stream" ? "right-6" : "right-5"
-      )}
+      className={cn(MESSAGE_BAR, "absolute -top-3.5 right-4 z-10")}
       data-hover-bar
       ref={measure}
     >

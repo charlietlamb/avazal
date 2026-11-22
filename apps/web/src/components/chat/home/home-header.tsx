@@ -2,8 +2,7 @@ import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { cn } from "@avazal/ui/lib/utils";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { PANE_BAR, PaneControls, PaneNav } from "@/panes/frame/pane-header";
-import { usePaneHeaderClaim } from "@/panes/pane-context";
+import { usePaneBar } from "@/panes/frame/pane-header";
 
 /* In a split pane this bar is the pane's header: one title row, not two. */
 export function HomeHeader({
@@ -17,15 +16,15 @@ export function HomeHeader({
   readonly tabs?: ReactNode;
   readonly children?: ReactNode;
 }) {
-  const pane = usePaneHeaderClaim();
+  const bar = usePaneBar();
   return (
     <>
       <HeaderBar
-        className={cn("gap-2", tabs && "border-b-0", pane !== null && PANE_BAR)}
-        data-pane-drag={pane ?? undefined}
+        className={cn("gap-2", tabs && "border-b-0", bar.className)}
+        data-pane-drag={bar.id ?? undefined}
         size="pane"
       >
-        {pane === null ? null : <PaneNav />}
+        {bar.lead}
         <Icon
           aria-hidden="true"
           className="size-4 shrink-0 text-icon"
@@ -35,7 +34,7 @@ export function HomeHeader({
           {title}
         </HeaderBar.Title>
         {children}
-        {pane === null ? null : <PaneControls id={pane} />}
+        {bar.trail}
       </HeaderBar>
       {tabs}
     </>

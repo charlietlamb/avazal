@@ -2,9 +2,12 @@ import type { Session } from "@avazal/schema/principal";
 import {
   Clock,
   Context,
+  Duration,
   Effect,
   Layer,
   Option,
+  PubSub,
+  Queue,
   Ref,
   type Scope,
   Stream,
@@ -25,13 +28,13 @@ import {
   type NoticeStepDeps,
   reminderNotices,
 } from "./notice-steps";
+import { ReminderChanges } from "./reminder-changes";
 
 type Trigger =
   | { readonly _tag: "Workspace"; readonly workspaceId: string }
   | { readonly _tag: "All" }
   | { readonly _tag: "Reminders" };
 
-const REMINDER_EVERY = "15 seconds";
 const ALL: Trigger = { _tag: "All" };
 const REMINDERS: Trigger = { _tag: "Reminders" };
 
@@ -80,6 +83,7 @@ export const NoticesLive = Layer.effect(
     const hints = yield* ChatHints;
     const events = yield* ChatEvents;
     const preferences = yield* ChatPreferencesStore;
+    const reminderChanges = yield* ReminderChanges;
 
     const stream = (session: Session, resume: Option.Option<NoticeCursor>) =>
       Effect.gen(function* () {
@@ -141,9 +145,26 @@ export const NoticesLive = Layer.effect(
             }
           }
         };
+        const changed = yield* PubSub.subscribe(reminderChanges);
+        const nextReminder = Effect.gen(function* () {
+          const now = yield* Clock.currentTimeMillis;
+          const next = yield* reads.nextReminder(
+            yield* Ref.get(viewers),
+            new Date(now)
+          );
+          yield* Option.match(next, {
+            onNone: () => Queue.take(changed),
+            onSome: (at) =>
+              Effect.race(
+                Queue.take(changed),
+                Effect.sleep(Duration.millis(at.getTime() - now))
+              ),
+          });
+          return REMINDERS;
+        });
         const triggers = Stream.merge(
           signals.pipe(Stream.filterMap(triggerOf)),
-          Stream.tick(REMINDER_EVERY).pipe(Stream.as(REMINDERS))
+          Stream.repeatEffect(nextReminder)
         );
         return Stream.concat(
           Option.isSome(resume) ? Stream.make(ALL) : Stream.empty,

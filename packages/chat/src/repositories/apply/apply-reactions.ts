@@ -56,6 +56,23 @@ const insertReactions = async (
     .onConflictDoNothing();
 };
 
+const reactionKey = (reaction: {
+  readonly emoji: string;
+  readonly memberId: string;
+  readonly url?: string | null;
+}) => JSON.stringify([reaction.emoji, reaction.memberId, reaction.url ?? null]);
+
+const sameReactions = (
+  stored: readonly { emoji: string; memberId: string; url: string | null }[],
+  incoming: readonly ReactionRow[]
+) => {
+  const want = new Set(incoming.map(reactionKey));
+  return (
+    stored.length === want.size &&
+    stored.every((reaction) => want.has(reactionKey(reaction)))
+  );
+};
+
 const emitChanged = (
   context: ApplyContext,
   conversationId: ConversationId,
@@ -103,25 +120,30 @@ export const replaceReactions = async (
   if (conversationId === undefined) {
     return;
   }
-  await context.tx
-    .delete(chatReaction)
-    .where(
-      and(
-        eq(chatReaction.conversationId, conversationId),
-        eq(chatReaction.messageId, change.messageId)
-      )
-    );
-  await insertReactions(
-    context,
-    conversationId,
-    change.messageId,
-    change.reactions.flatMap((reaction) =>
+  const incoming: readonly ReactionRow[] = change.reactions.flatMap(
+    (reaction) =>
       reaction.memberIds.map((memberId) => ({
         emoji: reaction.emoji,
         memberId,
         ...(reaction.url === undefined ? {} : { url: reaction.url }),
       }))
-    )
   );
+  const forMessage = and(
+    eq(chatReaction.conversationId, conversationId),
+    eq(chatReaction.messageId, change.messageId)
+  );
+  const stored = await context.tx
+    .select({
+      emoji: chatReaction.emoji,
+      memberId: chatReaction.memberExternalId,
+      url: chatReaction.url,
+    })
+    .from(chatReaction)
+    .where(forMessage);
+  if (sameReactions(stored, incoming)) {
+    return;
+  }
+  await context.tx.delete(chatReaction).where(forMessage);
+  await insertReactions(context, conversationId, change.messageId, incoming);
   emitChanged(context, conversationId, change.messageId);
 };

@@ -23,7 +23,7 @@ export function GroupHeader({
   return (
     <button
       aria-expanded={open}
-      className="flex h-7.5 w-full items-center gap-2 bg-soft pl-4 text-left outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+      className="flex h-8 w-full items-center gap-2 bg-soft pl-4 text-left outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
       data-design="todo-group"
       onClick={onToggle}
       type="button"

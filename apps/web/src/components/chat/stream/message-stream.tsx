@@ -11,6 +11,7 @@ import {
 import type { PendingEntries } from "@/chat/composer/outbox/use-pending-messages";
 import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
 import type { StreamItem } from "@/chat/messages/stream-items";
+import { useReadingColumn } from "@/chat/view/chat-display";
 import { MessageLoading } from "@/components/chat/message/message-loading";
 import { EphemeralMessages } from "@/components/chat/stream/ephemeral/ephemeral-messages";
 import { HistoryEdge } from "@/components/chat/stream/lines/history-edge";
@@ -26,6 +27,7 @@ import { useMessageKeys } from "@/components/chat/stream/use-message-keys";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
+import { userPresent } from "@/lib/desktop/user-presence";
 import { whenIdle } from "@/lib/when-idle";
 
 const continues = (next: StreamItem | undefined) =>
@@ -45,6 +47,14 @@ const channelName = (conversation: Conversation) =>
   conversation.kind === "channel" || conversation.kind === "private"
     ? conversation.name
     : null;
+
+const sentBy = (
+  messages: readonly ChatMessage[],
+  through: ChatMessage | null
+) =>
+  through === null
+    ? []
+    : messages.filter((message) => message.sentAt <= through.sentAt);
 
 const BACKFILL_RECHECK_MS = 10_000;
 
@@ -90,6 +100,7 @@ export function MessageStream({
   const channel = channelName(conversation);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const readingColumn = useReadingColumn();
   const [atBottom, setAtBottom] = useState(true);
   const items = useReadLine({
     conversationId: conversation.id,
@@ -128,14 +139,19 @@ export function MessageStream({
     atBottom,
     conversationId: conversation.id,
     items,
+    landOnLine: !loading && targetMessage === undefined,
+    pinned: stick.pinned,
+    release: stick.release,
     virtualizer: stream.virtualizer,
   });
   const jump = useKeptJump(conversation.id, line.jumpable);
   useAutoRead({
     conversationId: conversation.id,
     cursor: autoRead.cursor,
-    enabled: autoRead.enabled && line.caughtUp,
-    messages: autoRead.messages,
+    enabled: autoRead.enabled && (line.caughtUp || line.seenThrough !== null),
+    messages: line.caughtUp
+      ? autoRead.messages
+      : sentBy(autoRead.messages, line.seenThrough),
     threadRootId: null,
   });
   const edge = loading ? (
@@ -163,7 +179,11 @@ export function MessageStream({
       return;
     }
     recheckOlder();
-    const timer = setInterval(recheckOlder, BACKFILL_RECHECK_MS);
+    const timer = setInterval(() => {
+      if (userPresent()) {
+        recheckOlder();
+      }
+    }, BACKFILL_RECHECK_MS);
     return () => clearInterval(timer);
   }, [backfilling]);
   return (
@@ -171,7 +191,7 @@ export function MessageStream({
       className={cn("relative flex min-h-0 flex-1 flex-col", footer && "pb-3")}
     >
       <div
-        className="data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+        className="data-thumb-held:skeleton-rows layout-centre flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
         onScroll={() => {
           stick.onScroll();
           line.track();
@@ -190,6 +210,7 @@ export function MessageStream({
         <div
           className={cn(
             "flex min-h-full shrink-0 flex-col justify-end",
+            readingColumn,
             footer ? null : "pb-1"
           )}
           ref={content}

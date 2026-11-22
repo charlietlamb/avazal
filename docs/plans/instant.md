@@ -118,7 +118,8 @@ The client folds each event with `patchEntity`. Invalidation is reserved for `re
 - **Encryption at rest.** One AES-GCM key per user per device.
   - **Desktop.** The key is generated in the main process and wrapped with `safeStorage`. The renderer gets a non-extractable `CryptoKey` over the preload bridge.
   - **Web.** A non-extractable WebCrypto key is stored in IndexedDB beside the data. This stops casual reads of the files on disk, not a script running in the page.
-- **Buster.** `buildId + userId + schemaVersion`. A schema change drops the cache instead of reviving old shapes.
+- **Buster.** `userId` plus a hash of `packages/schema/src` and the device-cache code, computed at build (`VITE_CACHE_VERSION`). A schema change drops the cache instead of reviving old shapes; a deploy that leaves both alone keeps it.
+- **Layout.** One sealed entry per query, `cache:<user>:<queryHash>`, plus a manifest at `cache:<user>`. Each entry's key is bound as AES-GCM additional data, so entries can't be swapped. A save re-seals only queries whose `dataUpdatedAt` moved and deletes entries for removed queries in the same transaction.
 - **Wipe.** Sign-out, user switch and a 7-day idle TTL delete the key and the store. `avazal:tabs:v1` and `avazal:recent-places:v1` move into the same store, so one wipe covers everything.
 - **Never persisted.** Tokens, the session, Slack cookies and `volatile` queries.
 - **Boot.** Restore runs before the first render, and the router waits on it (`PersistQueryClientProvider` `onSuccess` resumes paused mutations). A persisted query paints instantly and then reconciles through the event cursor stored alongside it: the client asks the feed for everything since that cursor, rather than refetching lists.
@@ -298,6 +299,30 @@ Not done yet: canvas open, mail To keystroke and calendar week switch have no se
 - Unit: warm queue priority and pause.
 - Live: walking every route and tab from a warm cache shows 0 skeleton frames.
 - Perf: every navigation in IN-0 stays within budget.
+
+### IN-6: Every channel opens instantly
+
+Goal: any channel in the sidebar paints its newest page in the frame after the click, on first visit, after a reload and offline. Slack webhooks keep the database current; the device only ever reads Avazal's database, never Slack, on this path.
+
+How it fits together:
+
+1. **Preload from the database.** `POST /v1/chat/workspaces/:id/pages` (`ChatReads.pages`) returns the newest page for up to 40 conversations at once, through the same viewer check as `/messages`. Unknown or foreign ids are dropped, not errors.
+2. **Keep it synced.** `keepPagesSynced` runs on the first chat visit and after every sidebar fetch. It asks for the 200 likeliest channels (mentions, unread, recent) whose cached page is missing or older than the sidebar's `latestMessageAt`, and forgets cached pages for channels that left the sidebar. The sidebar re-checks every 5 minutes on top of the event stream.
+3. **Live changes.** Pushed messages patch the open page (`withArrived`). Deletes now blank the message in every cached copy as the event lands, so the next save drops the text from disk. An expired event cursor sends `resync`, which refetches everything.
+4. **Device.** Per-query encrypted entries (Device cache above), so 200 channel pages cost one seal each when they change, not one large blob every 2 seconds.
+
+Done (2026-11-20):
+- [x] Batch endpoint, client sync, per-query device entries, schema-hash buster, delete propagation.
+
+**Verify.**
+- Unit: which channels load, forgetting channels you lost, per-entry save, restore and swapped-entry refusal, delete propagation.
+- Integration: the batch matches `/messages`, skips unknown ids, returns nothing to another user, and rejects more than 40 ids.
+- e2e `48-chat-instant-channels`: every sidebar channel opens with no `/messages` request, then again after a reload with `/messages` and `/pages` cut. Hermetic stack, 15 channels: 33 to 94 ms per switch in session, 33 to 76 ms after reload. Budget 300 ms.
+
+Next:
+- [ ] Event catch-up from the persisted cursor instead of a full refetch after a reload.
+- [ ] Purge a channel from disk the moment `conversation.removed` or a membership loss arrives, not on the next sidebar fetch.
+- [ ] Apply workspace retention (`historyDays`) to cached pages, and a "Don't keep data on this device" choice.
 
 Order: IN-0, then IN-1, then IN-2 and IN-3 in parallel, then IN-4, then IN-5. IN-2 delivers the first visible win on its own. IN-4 depends on IN-1's policies to decide what to persist.
 

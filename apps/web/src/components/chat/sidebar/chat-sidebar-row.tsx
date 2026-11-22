@@ -76,11 +76,12 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
     <SidebarItem.Button
       active={active}
       className={cn(
-        "h-6.5",
+        "h-7",
         (unread || attention > 0) && "font-semibold text-ink",
         row.muted && "opacity-60",
         sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"
       )}
+      data-newest={newest ? "" : undefined}
       render={
         <ChatLink
           to={{

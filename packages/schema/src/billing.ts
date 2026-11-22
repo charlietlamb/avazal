@@ -1,6 +1,7 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { Authentication } from "./principal";
+import { WorkspaceFeature } from "./workspace-features";
 
 export const UsageFeature = Schema.Literal(
   "emails",
@@ -11,7 +12,10 @@ export type UsageFeature = typeof UsageFeature.Type;
 
 export const USAGE_FEATURES = UsageFeature.literals;
 
-export const Entitlement = Schema.Literal("change_requests");
+export const Entitlement = Schema.Union(
+  Schema.Literal("change_requests"),
+  WorkspaceFeature
+);
 export type Entitlement = typeof Entitlement.Type;
 
 export const FeatureUsage = Schema.Struct({

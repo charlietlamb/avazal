@@ -2,6 +2,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TaskTable } from "@/components/tasks/table/task-table";
 import { useMeasuredWidth } from "@/components/tasks/table/use-measured-width";
@@ -75,6 +76,16 @@ export function TasksTab({
             </div>
           </SidePane.Layout>
         </div>
+        {context.adding ? (
+          <NewItemDialog
+            list={{
+              conversation,
+              fileId,
+              label: tabLabel(conversation, fileId),
+            }}
+            onClose={() => context.setAdding(false)}
+          />
+        ) : null}
       </WithMembers>
     </TasksContext>
   );

@@ -21,16 +21,18 @@ export const MESSAGE_BAR_BUTTON = `flex size-7 shrink-0 items-center justify-cen
 
 const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
 
-export const POPUP_MOTION =
-  "origin-(--transform-origin) duration-100 data-open:fade-in-0 data-open:zoom-in-98 data-open:animate-in data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:animate-out motion-reduce:animate-none";
+const POP =
+  "origin-(--transform-origin) transition-[opacity,scale] ease-out data-starting-style:scale-97 data-starting-style:opacity-0 data-ending-style:scale-97 data-ending-style:opacity-0 motion-reduce:transition-opacity";
+
+export const POPUP_MOTION = `${POP} duration-150 data-ending-style:duration-100`;
 
 export const OVERLAY =
-  "fixed inset-0 isolate z-50 bg-white/70 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/70";
+  "fixed inset-0 isolate z-50 bg-white/70 transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-150 dark:bg-black/70";
 
 export const SCRIM_BACKDROP =
   "[[data-slot=dialog-overlay]:has(~&)]:bg-scrim! [[data-slot=sheet-overlay]:has(~&)]:bg-scrim!";
 
-export const MODAL = `${POPUP} ${POPUP_MOTION} fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
+export const MODAL = `${POPUP} ${POP} duration-200 data-ending-style:duration-150 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
 
 export const POPOVER_SURFACE = `${SURFACE} rounded-lg bg-menu text-ink-menu shadow-dropdown`;
 
@@ -63,7 +65,7 @@ export const MENU_CARET = "ml-auto size-3 shrink-0 text-ink-subtle";
 export const MENU_SEPARATOR = "m-1 h-px bg-border-subtle";
 
 export const PALETTE_PANEL =
-  "top-35 animate-none! gap-0 overflow-clip rounded-palette border-0 bg-menu shadow-palette [[data-slot=dialog-overlay]:has(~&)]:animate-none!";
+  "top-35 transition-none! gap-0 overflow-clip rounded-palette border-0 bg-menu shadow-palette [[data-slot=dialog-overlay]:has(~&)]:transition-none!";
 
 export const PALETTE_GROUP =
   "p-0 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-ink-muted first:**:[[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pt-2.5";

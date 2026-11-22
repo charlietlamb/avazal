@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { ConfigProvider, Effect, Option } from "effect";
 import { apiClient, apiWithoutWorker } from "./api-client";
-import { entitle } from "./test-billing";
+import { withhold } from "./test-billing";
 import { authSession, signUpAndOpen } from "./worker/worker-harness";
 
 const ROUTINE_ID = "trig_test";
@@ -57,8 +57,8 @@ const member = (slug: string, entitled: boolean) =>
       onNone: () => "",
       onSome: (found) => found.organizationId,
     });
-    if (entitled) {
-      yield* entitle(organizationId, "change_requests");
+    if (!entitled) {
+      yield* withhold(organizationId, "change_requests");
     }
     return { session, email };
   });

@@ -1,5 +1,9 @@
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
+import { Leaving } from "@avazal/ui/components/leaving";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
+import { useLeaving } from "@avazal/ui/hooks/use-leaving";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import {
   ACTIVITY_GROUP_LABEL,
@@ -8,20 +12,25 @@ import {
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityListRow } from "@/components/chat/activity/list/activity-list-row";
 
+const rowKey = (row: SidebarRow) => row.conversation.id;
+
 export function ActivityGroup({
   folded,
   group,
   onToggle,
   openId,
   tab,
+  threaded,
 }: {
   readonly folded: boolean;
   readonly group: Group;
   readonly onToggle: () => void;
   readonly openId: ConversationId | null;
   readonly tab: ShownActivityTab;
+  readonly threaded: ReadonlySet<ConversationId>;
 }) {
   const Caret = folded ? CaretRightIcon : CaretDownIcon;
+  const rows = useLeaving(group.rows, rowKey);
   return (
     <div className="flex flex-col not-first:pt-3">
       <h3 className="font-medium text-ink-faint text-xs">
@@ -46,13 +55,20 @@ export function ActivityGroup({
       </h3>
       {folded ? null : (
         <SidebarMenu className="gap-px">
-          {group.rows.map((row) => (
-            <ActivityListRow
-              active={row.conversation.id === openId}
-              key={row.conversation.id}
-              row={row}
-              tab={tab}
-            />
+          {rows.items.map((row) => (
+            <SidebarItem key={row.conversation.id}>
+              <Leaving
+                leaving={rows.leaving(row.conversation.id)}
+                onLeft={() => rows.left(row.conversation.id)}
+              >
+                <ActivityListRow
+                  active={row.conversation.id === openId}
+                  replies={threaded.has(row.conversation.id)}
+                  row={row}
+                  tab={tab}
+                />
+              </Leaving>
+            </SidebarItem>
           ))}
         </SidebarMenu>
       )}

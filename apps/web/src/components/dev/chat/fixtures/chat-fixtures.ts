@@ -16,6 +16,10 @@ import type { ChatView } from "@/chat/view/chat-view";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
 import { audioConversation } from "@/components/dev/chat/fixtures/chat-audio-fixtures";
 import {
+  busyConversations,
+  busyThreadSeeds,
+} from "@/components/dev/chat/fixtures/chat-busy-fixture";
+import {
   boardEntry,
   conversationIdOf,
   fixtureConnection,
@@ -46,10 +50,12 @@ import { FIXTURE_NOW } from "@/components/dev/mail/fixtures/mail-fixture-builder
 
 export const CHAT_FIXTURE_STATES = [
   "design",
+  "busy",
   "sections",
   "paper",
   "channel-empty",
   "types",
+  "unread",
   "paging",
   "backfilling",
   "importing",
@@ -66,18 +72,25 @@ export const CHAT_FIXTURE_STATES = [
 export type ChatFixtureState = (typeof CHAT_FIXTURE_STATES)[number];
 export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
   "design",
+  "busy",
   "paper",
   "channel-empty",
   "types",
+  "unread",
   "image-error",
 ]);
 
 export const CHAT_FIXTURE_NOW = FIXTURE_NOW;
 
+const BUSY = busyConversations(designBoard);
+
+const UNREAD_TAIL = 12;
+
 const withTypes = (logo: LogoUrl): ChatBoard => ({
   ...designBoard,
   conversations: [
     ...designBoard.conversations,
+    ...BUSY,
     messageTypesConversation(CHAT_FIXTURE_NOW, logo),
     videoConversation(CHAT_FIXTURE_NOW),
     audioConversation(CHAT_FIXTURE_NOW),
@@ -115,6 +128,11 @@ const membersFor = (state: ChatFixtureState) =>
     state === "paper" ? { ...member, displayName: member.name } : member
   );
 
+const boardMessages = (
+  entry: ChatBoard["conversations"][number],
+  state: ChatFixtureState
+) => (state === "paper" ? paperMessages(CHAT_FIXTURE_NOW) : entry.messages);
+
 const brokenUrl = (url: string | null | undefined) =>
   url === null || url === undefined ? null : BROKEN_IMAGE_HREF;
 
@@ -137,6 +155,27 @@ const withBrokenImages = (message: ChatMessage): ChatMessage => ({
   attachments: message.attachments.map(withBrokenImage),
 });
 
+const readIn = (
+  entry: ChatBoard["conversations"][number],
+  messages: ChatBoard["conversations"][number]["messages"],
+  state: ChatFixtureState
+) => {
+  switch (state) {
+    case "paper":
+      return messages[0];
+    case "unread": {
+      const sorted = messages
+        .filter(isTopLevel)
+        .toSorted(
+          (left, right) => left.sentAt.getTime() - right.sentAt.getTime()
+        );
+      return sorted[Math.max(0, sorted.length - UNREAD_TAIL - 1)];
+    }
+    default:
+      return messages.find((message) => message.id === entry.lastReadId);
+  }
+};
+
 const messagePage = (
   conversationId: ConversationId,
   state: ChatFixtureState
@@ -148,12 +187,8 @@ const messagePage = (
   if (entry === undefined) {
     return null;
   }
-  const messages =
-    state === "paper" ? paperMessages(CHAT_FIXTURE_NOW) : entry.messages;
-  const read =
-    state === "paper"
-      ? messages[3]
-      : messages.find((message) => message.id === entry.lastReadId);
+  const messages = boardMessages(entry, state);
+  const read = readIn(entry, messages, state);
   return {
     conversation: fixtureConversation(entry),
     messages: (state === "channel-empty" ? [] : messages)
@@ -177,10 +212,12 @@ const messagePage = (
 const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
   {
     design: "live",
+    busy: "live",
     sections: "live",
     paper: "live",
     "channel-empty": "live",
     types: "live",
+    unread: "live",
     paging: "live",
     backfilling: "live",
     importing: "live",
@@ -212,12 +249,20 @@ const UNSYNCED: ReadonlySet<string> = new Set([
   "C0NORTHWIND",
 ]);
 
-const threadOf = (conversationId: ConversationId, threadId: ExternalId) => {
+const threadOf = (
+  conversationId: ConversationId,
+  threadId: ExternalId,
+  state: ChatFixtureState
+) => {
   const entry = boardEntry(board, conversationId);
-  const root = entry?.messages.find((message) => message.id === threadId);
-  return entry === undefined || root === undefined
+  if (entry === undefined) {
+    return null;
+  }
+  const messages = boardMessages(entry, state);
+  const root = messages.find((message) => message.id === threadId);
+  return root === undefined
     ? null
-    : fixtureThread(entry, root, FIXTURE_MEMBERS);
+    : fixtureThread({ ...entry, messages }, root, membersFor(state));
 };
 
 const UNCONNECTED: ReadonlySet<ChatFixtureState> = new Set([
@@ -244,8 +289,11 @@ export const chatFixtureData = (
     ? null
     : withHistory(state, fixtureConnection(board, STATUS[state]));
   const rows = (
-    state === "types" || state === "image-error" ? board : designBoard
+    state === "types" || state === "unread" || state === "image-error"
+      ? board
+      : designBoard
   ).conversations
+    .concat(state === "busy" ? BUSY : [])
     .map((entry) => fixtureRow(entry, board.me, board.members))
     .map((row) =>
       state === "syncing" && UNSYNCED.has(row.conversation.externalId)
@@ -255,9 +303,11 @@ export const chatFixtureData = (
           }
         : row
     );
-  const threads = loading
-    ? null
-    : designThreadsPage(designBoard, CHAT_FIXTURE_NOW);
+  const followed =
+    state === "busy"
+      ? designThreadsPage(board, CHAT_FIXTURE_NOW, busyThreadSeeds(BUSY))
+      : designThreadsPage(designBoard, CHAT_FIXTURE_NOW);
+  const threads = loading ? null : followed;
   const sidebarThreads = designSidebarThreads(threads);
   const conversationId = viewConversationId(view, {
     rows,
@@ -268,7 +318,7 @@ export const chatFixtureData = (
   const thread =
     conversationId === null || threadId === null
       ? null
-      : threadOf(conversationId, threadId);
+      : threadOf(conversationId, threadId, state);
   return {
     connection: slot(connection),
     connectable: state === "unavailable" ? [] : ["slack"],

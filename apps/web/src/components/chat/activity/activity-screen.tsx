@@ -3,29 +3,19 @@ import {
   type SidebarRow,
 } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
-import { BellIcon, ChecksIcon } from "@phosphor-icons/react";
-import { useState } from "react";
-import {
-  type ActivityGroupKind,
-  activityGroups,
-  type ConversationTab,
-  FOLDED_BY_DEFAULT,
-  isConversationTab,
-  openConversationId,
-  shownRows,
-  tabCount,
-} from "@/chat/activity/activity-groups";
+import { BellIcon } from "@phosphor-icons/react";
+import { isConversationTab } from "@/chat/activity/activity-groups";
+import { activityStops } from "@/chat/activity/activity-stops";
+import { listedThreads, type OpenThread } from "@/chat/activity/open-thread";
+import { useActivityList } from "@/chat/activity/use-activity-list";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
-import { placeHeld } from "@/chat/sidebar/held-place";
-import { useHeldRow } from "@/chat/sidebar/use-held-row";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
-import { ActivityGroup } from "@/components/chat/activity/list/activity-group";
+import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
-import { ActivitySplit } from "@/components/chat/activity/list/activity-split";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
-import { MarkReadButton } from "@/components/chat/activity/mark-read-button";
+import { useDockedThread } from "@/components/chat/activity/use-docked-thread";
 import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
@@ -35,102 +25,78 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadsList } from "@/components/chat/threads/threads-list";
 import { usePaneId } from "@/panes/pane-context";
 
-const EMPTY_COPY: Record<ConversationTab, string> = {
+const EMPTY_COPY: Record<ShownActivityTab, string> = {
   unread: "Unread channels, DMs, apps and thread replies show up here.",
   mentions: "Conversations where someone mentions you show up here.",
   dms: "Direct messages with something new show up here.",
+  threads: "Followed threads show up here after their next reply.",
   all: "Your conversations show up here.",
 };
 
-const toggled = (
-  folded: ReadonlySet<ActivityGroupKind>,
-  kind: ActivityGroupKind
-): ReadonlySet<ActivityGroupKind> => {
-  const next = new Set(folded);
-  if (!next.delete(kind)) {
-    next.add(kind);
-  }
-  return next;
-};
-
+/* The tabs and list live in the sidebar (Paper "Shell · Notifications in the
+   rail · list in the sidebar"); the panel shows the open conversation. A split
+   pane has no sidebar, so there it keeps its own tabs and list (Paper MP8). */
 export function ActivityScreen({
   data,
   requested,
   rows,
   tab,
+  thread,
 }: {
   readonly data: ChatData;
   readonly requested: ConversationId | undefined;
   readonly rows: readonly SidebarRow[];
   readonly tab: ShownActivityTab;
+  readonly thread: OpenThread | null;
 }) {
-  const { members } = useChatDirectory();
-  const [folded, setFolded] = useState(FOLDED_BY_DEFAULT);
-  const threaded = data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS;
-  const scope = { members, threaded: new Set(threaded.conversations) };
-  const threads = !isConversationTab(tab);
-  const openId = threads
-    ? null
-    : openConversationId(tab, requested, rows, scope);
-  const held = useHeldRow(rows, openId);
-  const groups = threads
-    ? []
-    : placeHeld(rows, held, (placed) => activityGroups(tab, placed, scope));
-  const actions = useActivityKeys({
-    open: openId,
-    pinned: requested !== undefined,
-    rows: shownRows(groups, folded),
+  const list = useActivityList({
+    requested,
+    rows,
     tab,
+    threads: data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS,
   });
-  const open = rows.find((row) => row.conversation.id === openId) ?? null;
-  const loading = data.sidebar.loading && rows.length === 0;
-  /* Paper MP8: in a split pane Notifications is its list; rows open inside the pane. */
+  const { now } = useChatDirectory();
+  const actions = useActivityKeys({
+    ...activityStops({
+      list,
+      now,
+      page: listedThreads(data, thread),
+      tab,
+      thread,
+    }),
+    pinned: requested !== undefined,
+  });
   const inPane = usePaneId() !== null;
-  const list = (
-    <nav
-      aria-label="Notifications conversations"
-      className="flex min-w-0 flex-1 flex-col overflow-y-auto pt-2.5 pr-2 pb-4 pl-4 [scrollbar-gutter:stable]"
-    >
-      {groups.map((group) => (
-        <ActivityGroup
-          folded={folded.has(group.kind)}
-          group={group}
-          key={group.kind}
-          onToggle={() => setFolded(toggled(folded, group.kind))}
-          openId={openId}
-          tab={tab}
+  useDockedThread(inPane ? null : thread);
+  const openId = isConversationTab(tab)
+    ? list.openId
+    : (thread?.conversationId ?? null);
+  const open = rows.find((row) => row.conversation.id === openId) ?? null;
+  const loading = isConversationTab(tab)
+    ? data.sidebar.loading && rows.length === 0
+    : data.threads.loading;
+  if (inPane) {
+    return (
+      <HomeScreen>
+        <HomeHeader
+          icon={BellIcon}
+          tabs={<ActivityTabs active={tab} countOf={list.countOf} />}
+          title="Notifications"
         />
-      ))}
-    </nav>
-  );
-  let body = (
-    <div className="flex min-h-0 flex-1">
-      {inPane ? (
-        list
-      ) : (
-        <ActivitySplit
-          list={list}
-          preview={
-            open === null ? null : (
-              <ActivityPane
-                content={conversationContent(data)}
-                conversation={
-                  data.messages.data?.conversation ?? open.conversation
-                }
-                key={open.conversation.id}
-                onMarkRead={actions.markRead}
-                row={open}
-              />
-            )
-          }
-        />
-      )}
-    </div>
-  );
-  if (!isConversationTab(tab)) {
-    body = <ThreadsList data={data} />;
-  } else if (groups.length === 0 && !loading) {
-    body = (
+        {isConversationTab(tab) ? (
+          <ActivityList
+            className="pt-2.5 pr-2 pb-4 pl-4"
+            list={list}
+            tab={tab}
+          />
+        ) : (
+          <ThreadsList data={data} />
+        )}
+      </HomeScreen>
+    );
+  }
+  if (open === null) {
+    return loading ? null : (
       <HomeBody>
         <ListEmpty
           description={EMPTY_COPY[tab]}
@@ -141,32 +107,12 @@ export function ActivityScreen({
     );
   }
   return (
-    <HomeScreen>
-      <HomeHeader
-        icon={BellIcon}
-        tabs={
-          <ActivityTabs
-            active={tab}
-            aside={
-              inPane || threads ? null : (
-                <MarkReadButton
-                  icon={ChecksIcon}
-                  label="Mark all read"
-                  onClick={actions.markAllRead}
-                  shortcut="⇧E"
-                />
-              )
-            }
-            countOf={(shown) =>
-              isConversationTab(shown)
-                ? tabCount(shown, rows, scope)
-                : threaded.withReplies
-            }
-          />
-        }
-        title="Notifications"
-      />
-      {body}
-    </HomeScreen>
+    <ActivityPane
+      content={conversationContent(data)}
+      conversation={data.messages.data?.conversation ?? open.conversation}
+      key={open.conversation.id}
+      onMarkRead={actions.markRead}
+      row={open}
+    />
   );
 }

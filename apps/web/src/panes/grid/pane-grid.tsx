@@ -1,3 +1,4 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
 import { PaneSurface } from "@/panes/frame/pane-surface";
 import { PaneResizer } from "@/panes/grid/pane-resizer";
@@ -12,7 +13,11 @@ import {
   withMain,
 } from "@/panes/pane-layout";
 import { setGridWidth } from "@/panes/pane-room";
-import { useFocusedPane, usePaneLayout } from "@/panes/pane-store";
+import {
+  isDockedPane,
+  useFocusedPane,
+  usePaneLayout,
+} from "@/panes/pane-store";
 import { useSoloPane } from "@/panes/use-solo-pane";
 
 const measure = (grid: HTMLDivElement | null) => {
@@ -28,9 +33,15 @@ const measure = (grid: HTMLDivElement | null) => {
   return () => observer.disconnect();
 };
 
-/* Paper MP1: the main surface and the split panes as floating cards, 2px apart.
+/* Paper T2: the main surface and the split panes as floating cards, 8px apart.
    The main card sits in a column like any pane, so panes can land on any side of it. */
-export function PaneGrid({ main }: { readonly main: ReactNode }) {
+export function PaneGrid({
+  className,
+  main,
+}: {
+  readonly className?: string;
+  readonly main: ReactNode;
+}) {
   const layout = usePaneLayout();
   const solo = useSoloPane()?.shown ?? null;
   const split = layout.columns.length > 0;
@@ -38,10 +49,9 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
   const focused = useFocusedPane();
   const lit = split ? focused : null;
   const { columns } = withMain(layout);
-  const corner = solo ?? columns.at(-1)?.panes.at(-1)?.id;
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1"
+      className={cn("flex min-h-0 min-w-0 flex-1", className)}
       data-pane-grid=""
       ref={measure}
     >
@@ -76,7 +86,7 @@ export function PaneGrid({ main }: { readonly main: ReactNode }) {
                   ) : null}
                   <PaneSlot
                     axis="y"
-                    className={pane.id === corner ? "pane-corner" : undefined}
+                    docked={pane.id !== MAIN_PANE && isDockedPane(pane.href)}
                     focused={pane.id === lit}
                     focusId={pane.id}
                     hidden={!shows(pane.id)}

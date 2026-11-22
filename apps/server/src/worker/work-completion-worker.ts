@@ -6,8 +6,10 @@ import {
   makeWorkCompletionSource,
 } from "../routes/work-completion-source";
 import type { CompletionRow } from "../routes/work-completion-store";
+import { delayUntilDue } from "./due-wakes";
 import { workCompletionLease } from "./work-completion-lease";
 
+const RETRY_FLOOR = "5 seconds";
 const currentTime = Clock.currentTimeMillis.pipe(
   Effect.map((now) => new Date(now))
 );
@@ -100,6 +102,9 @@ export const makeWorkCompletionWorker = Effect.gen(function* () {
           discard: true,
         }
       );
+      return delayUntilDue(yield* currentTime, RETRY_FLOOR, [
+        yield* leases.nextDue(),
+      ]);
     }).pipe(Effect.withSpan("WorkCompletionWorker.recover"));
   const processId = (id: string) =>
     Effect.gen(function* () {

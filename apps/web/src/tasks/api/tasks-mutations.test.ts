@@ -103,11 +103,11 @@ describe("task mutations", () => {
     const slow = deferred();
     const addFirst = new MutationObserver(
       client,
-      taskCreateMutation(client, KEY, () => slow.promise, IGNORE)
+      taskCreateMutation(client, KEY, () => slow.promise)
     ).mutate({ draftId: ExternalId.make("draft-1"), values: {} });
     await new MutationObserver(
       client,
-      taskCreateMutation(client, KEY, async () => task("c", "C"), IGNORE)
+      taskCreateMutation(client, KEY, async () => task("c", "C"))
     ).mutate({ draftId: ExternalId.make("draft-2"), values: {} });
     slow.reject(new Error("offline"));
     await addFirst.catch(() => undefined);

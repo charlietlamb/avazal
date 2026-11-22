@@ -31,7 +31,7 @@ Owner decisions that override the boards:
 |---|---|---|---|
 | `QuoteBar` | `packages/ui/src/components/quote-bar.tsx` | `className?`; 3px `rounded-2xs` `line-strong` bar | rich-text quote, `MessageShare` |
 | `Dot` | `packages/ui/src/components/dot.tsx` | `className?`; 3px `rounded-2xs` `ink-subtle` | DM status line, outbox lines, share footer, thread summary |
-| `Message` | `chat/message.tsx`, parts in `chat/message/` | `Message` (provider: `message`, `place`) exposing `{ state: { message, target, bar, editing, overlay, threadOpen }, actions: { api, setOverlay, closeOverlay, startEditing, stopEditing, hover } \| null, meta: { speaker, conversation, own } }`; parts `Row` (`className` inset), `Avatar`, `Gutter`, `Content`, `Header`, `Author`, `Time`, `Edited`, `ActionsLinkOut`, `Broadcast`, `Body` (`tone`), `Thread`, `HoverBar` | `StreamMessage`, `FollowUpMessage`, `ThreadRootMessage`, `ThreadReplyMessage`, `DeletedMessage`, `OutboxMessage` (header only) |
+| `Message` | `chat/message.tsx`, parts in `chat/message/` | `Message` (provider: `message`, `place`) exposing `{ state: { message, target, bar, editing, overlay, threadOpen }, actions: { api, setOverlay, closeOverlay, startEditing, stopEditing, hover } \| null, meta: { speaker, conversation, own } }`; parts `Row` (`className` inset), `Avatar`, `Gutter`, `Content`, `Header`, `Author`, `Time`, `Edited`, `Broadcast`, `Body` (`tone`), `Thread`, `HoverBar` | `StreamMessage`, `FollowUpMessage`, `ThreadRootMessage`, `ThreadReplyMessage`, `DeletedMessage`, `OutboxMessage` (header only) |
 | `MessageMenu` | `chat/message-menu.tsx`, parts in `chat/message-menu/` | root (trigger + 260px content, runs `data-shortcut` keys), `Item` (`shortcut`, `onSelect`), `Icon`, `Label`, `Note`, and one item per action: `MarkUnread`, `Remind` (submenu), `CopyLink`, `CopyText`, `Pin`, `OpenInProvider`, `Edit`, `Delete`; composed by `message-menu/message-more-menu.tsx` | hover bar More |
 | App blocks | `chat/blocks/block-view.tsx` (`BLOCK` registry), `chat/controls/control-view.tsx` (`CONTROL` registry) | `{ block, id }` / `{ control, id, label }`; one component per kind in `chat/blocks/` and `chat/controls/` | `AppBlocks` |
 | Rich text | `chat/rich-text.tsx`, `chat/rich/rich-block.tsx` (`RICH_BLOCK`), `chat/rich/rich-inline.tsx` (`INLINE`) | one component per block and inline tag in `chat/rich/`; jumbo emoji through `RichTextContext` | every message body |
@@ -48,10 +48,10 @@ Owner decisions that override the boards:
 | Element | Value |
 |---|---|
 | Row | `px-6 py-1.5`, 8px gap, 32px avatar `rounded-md` 1px `avatar-edge`, set 1px below the name row (`mt-px`) so the name sits a touch higher, as in Slack. A message followed by a grouped follow-up has no bottom padding; a follow-up is `pt-1`, and the last in a group adds `pb-1.5`. Hovered, editing or thread-open row `fill-card`. |
-| Header | `h-5`, `gap-1.5`: name 14 / 20 semibold `ink`, `Badge variant="app"`, 12 / 16 `ink-muted` 12-hour time, `(edited)` 12 / 16 `ink-muted`. |
+| Header | `h-5`, `gap-1.5`: name 14 / 20 semibold `ink`, `AppTag`, 12 / 16 `ink-muted` 12-hour time, `(edited)` 12 / 16 `ink-muted`. |
 | Column gaps | header→body none; with extras (files, reactions, thread, blocks) `mt-1`; rich blocks inside the body `gap-1.5`. |
 | Gutter time | follow-up rows: 32px slot, 10 / 12 `ink-muted` right-aligned, `h-5` centred, visible on hover only. |
-| `Badge variant="app"` | `h-4 px-1 rounded-tile bg-chip`, 10 / 12 semibold `ink-muted` `tracking-[0.04em]` "APP". |
+| `AppTag` | `h-4 px-1 rounded-xs bg-chip`, `text-3xs` medium `ink-muted` "App". |
 | Reactions | `reactionPill` unchanged (own `ink/10` + `ink/25`, other `alpha-4` + `border` + `ink-muted`, `h-5.5 px-2 rounded-sm` 12 semibold), add button `w-7 h-5.5` 14px glyph `icon`. Tooltip content: `:tada:` 12 / 16 medium `ink`, then names 12 / 16 semibold `ink-muted` ("You, Maya Chen, Daniel Ortiz and Priya Raman"), `py-1.5 px-2.5`, 2px gap. |
 | Thread summary | `h-5.5 -ml-1 pl-1 pr-2 rounded-md gap-2 w-fit`: `Avatar.Stack` 20, "3 replies" 13 / 16 semibold `ink-menu`, "Last reply today at 10:02 AM" 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-4 ring-1 ring-border ring-inset`, the last-reply text swaps for "View thread" 12 / 16 `ink-muted` + 12px chevron `ink-muted` in the same slot (no width jump below the row). |
 | Broadcast reply | `h-4.5 gap-1` above the body: 12px reply glyph `ink-faint`, "replied to a thread:" 12 / 16 `ink-faint`, root text 12 / 16 medium `ink-muted` truncating (`thread.rootPreview` from the API; hidden when null). |
@@ -70,8 +70,8 @@ Owner decisions that override the boards:
 | Quote | `flex gap-3 py-0.5`, `QuoteBar`, 15 / 22 `ink-muted`. |
 | Lists | no wrapper indent; rows `flex gap-2`; marker `w-4.5 text-right` 15 / 22 `ink-faint` ("1.", "a.", "•"); each nesting level `pl-5`. |
 | Jumbo emoji | 32 / 36 (`text-jumbo`). |
-| Pill | `h-5.5 pl-1 pr-1.5 rounded-sm gap-1.25`, `bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 13px glyph `icon`, label 14 / 18 medium `ink`, detail 13 / 18 `ink-subtle` (link domain, "3 messages", "Thu 2:00 PM"). People, groups and channels are not pills: they are Slack mentions (`mentionClass`, see `composer-spec.md`). Colour pill `pl-1.25`, 10px `rounded-xs` swatch with an inset `edge` ring, Geist Mono 12 / 18 `ink`. Hover / open: `bg-alpha-8 ring-line-strong`. |
-| Mentions | Plain text in the message size, `rounded-tile`, 3px sides: `mention` on `mention-surface` for others and channels, `attention` on `attention-surface` when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
+| Reference | `InlineRef` (DESIGN.md, Inline text): 1.3em `rounded-tile` `chip` tile, 5px sides, no ring, 0.93em muted `icon` glyph 4px before a medium `ink-menu` label, detail regular `ink-subtle` (link domain, "3 messages"). Channels are references: muted `#`, lock for private, the other company's tile for shared. Colour: swatch in the icon slot, Geist Mono label. Hover / open: `bg-alpha-8`. |
+| Mentions | People, groups and broadcasts only. `InlineRef` with no icon, the same shape as references: `tone="mention"` (`mention` on `mention-surface`) for others, `tone="attention"` (`attention` on `attention-surface`) when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
 | User group popover | 240px, `p-1`, header `h-6.5 px-2` 12 / 16 medium `ink-subtle` "@design-team · 4 members"; rows `h-7 px-2 gap-2` 16px face, 13 / 16 medium `ink-secondary`, your own row adds "you" 12 / 16 `ink-subtle`. |
 
 ## Code (51) and snippets (52)
@@ -115,7 +115,8 @@ Owner decisions that override the boards:
 
 | Element | Value |
 |---|---|
-| Layout | blocks render inline in the column, no outer card, `w-160 max-w-full`, `gap-2.5`. Text inside blocks is 14 / 20 `ink-body` so message text stays loudest. |
+| Layout | blocks without fields or buttons render inline in the column, no outer card, `w-160 max-w-full`, `gap-2.5`. Text inside blocks is 14 / 20 `ink-body` so message text stays loudest. |
+| App card (Paper "App cards · round 1", A1) | blocks with fields or buttons sit in one `w-140 max-w-full rounded-lg bg-fill-card shadow-frame overflow-hidden` card (`data-app-card`). Body `px-3.5 py-3 gap-2.5` holds text, fields and context together; consecutive button rows form a footer `bg-fill-footer px-3.5 py-2.5` with a top `border`. A Slack attachment colour is a 3px full-height edge on the left. The source line (16px icon + name) leads the first section. Labelled links inside the card are plain text that underline on hover, not pills; bare URLs stay pills. Trailing context blocks sit below the card. |
 | Header block | 16 / 22 semibold `ink`. |
 | Section + accessory | text grows, accessory right, `gap-4`. |
 | Divider | 1px `bg-border`, full width. |
@@ -123,7 +124,7 @@ Owner decisions that override the boards:
 | Image block | `h-40` card `rounded-md ring-1 ring-inset ring-border bg-raised`. |
 | Context | 16px `rounded-tile` images, 12 / 16 `ink-faint`, `gap-1.5`. |
 | Table | raised card `w-160 rounded-md ring-1 ring-inset ring-border-subtle bg-raised overflow-hidden`; header `h-8 px-3.5 gap-5 bg-alpha-4` 12 / 16 medium `ink-subtle`; rows `h-9.5 px-3.5 gap-5` top inset `border-subtle`, cells 13 / 18 `ink-body`, first column 12 / 18 `ink-secondary`, numbers right-aligned tabular `ink`, muted columns `ink-muted`; zebra `fill-card` on even rows; footer `h-8.5 px-3.5` "Show 4 more" 12 / 16 medium `ink-muted` grows + "9 rows" 12 / 16 `ink-subtle`. |
-| Buttons | `h-7 px-3 rounded-control` 13 / 16 medium. Primary `action-primary` + `primary-foreground`. Default `bg-tab ring-1 ring-inset ring-border` `ink-menu`, hover `alpha-8`. Danger: the default quiet button with `destructive` text. URL: label then "↗" 12 / 16 medium `ink-faint`, `gap-1`. Overflow: 28px square quiet button, 14px glyph. |
+| Buttons | `h-6.5 px-2.5 gap-1.5 rounded-control` 12 / 16 medium. Primary `action-primary` + `primary-foreground`. Default `bg-tab ring-1 ring-inset ring-border` `ink-menu`, hover `alpha-8`. Danger: the default quiet button with `destructive` text. URL buttons and buttons that open the provider end in "↗" at 50% opacity; provider buttons show an "Opens in Slack" tooltip. More than four buttons in a row show the first three and fold the rest into a 26px "···" menu, only when every folded control is a plain button. Overflow: 26px square quiet button, 14px glyph. |
 | Select / date / time | `h-7 rounded-control` quiet button; select `w-50 pl-2.5 pr-2 gap-1.5`, value 13 / 16 `ink-menu` grows, 10px chevron; date and time `px-2.5 gap-1.5` 13px glyph + value. |
 | Checkboxes | rows `gap-2`, list `gap-1.5 pt-0.5`; box 16px `rounded-tile`, checked `brand` + 10px tick, unchecked `ring-[1.5px] ring-inset ring-line-strong`; label 14 / 20 `ink-body`. |
 | Resolved line | an app context block; 14px glyph + 13 / 18 `ink-muted` ("Approved by Charlie Lamb · 10:14 AM"). |

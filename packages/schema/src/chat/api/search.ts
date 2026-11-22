@@ -24,6 +24,14 @@ export type SearchSort = typeof SearchSort.Type;
 
 const DateParam = Schema.Date;
 
+export const SEARCH_PAGE = 20;
+export const MAX_SEARCH_LIMIT = 200;
+
+const SearchLimit = Schema.NumberFromString.pipe(
+  Schema.int(),
+  Schema.between(1, MAX_SEARCH_LIMIT)
+);
+
 export const SearchParams = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   q: Schema.String,
@@ -37,6 +45,7 @@ export const SearchParams = Schema.Struct({
     default: () => false,
   }),
   sort: Schema.optionalWith(SearchSort, { default: () => "relevant" }),
+  limit: Schema.optionalWith(SearchLimit, { default: () => SEARCH_PAGE }),
 });
 export type SearchParams = typeof SearchParams.Type;
 
@@ -78,6 +87,7 @@ export type ProviderSearchState = typeof ProviderSearchState.Type;
 export const SearchPage = Schema.Struct({
   counts: SearchCounts,
   messages: Schema.Array(MessageHit),
+  more: Schema.Boolean,
   files: Schema.Array(FileHit),
   people: Schema.Array(Member),
   channels: Schema.Array(Conversation),

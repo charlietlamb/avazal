@@ -28,7 +28,6 @@ const thread = (
   latestInboundTab: tab,
   messageCount: 1,
   ownerSentLast: false,
-  primary: false,
   snippet: "",
   sorting: false,
   subject: id,
@@ -91,20 +90,19 @@ describe("inboxRows drafts folder", () => {
     expect([row.tab, row.sorting]).toEqual(["other", undefined]);
   });
 
-  test("counts unread threads per tab, and unread Gmail Primary threads for the badge", () => {
+  test("counts unread threads per tab beside the totals", () => {
     const rows = inboxRows(
       [
-        { ...thread("asked", 1, "needs_reply"), unread: true, primary: true },
+        { ...thread("asked", 1, "needs_reply"), unread: true },
         { ...thread("update", 2, "updates"), unread: true },
-        { ...thread("read", 3, "needs_reply"), primary: true },
+        thread("read", 3, "needs_reply"),
       ],
       view({})
     );
 
-    expect([rows.counts, rows.unreadCounts, rows.primaryUnread]).toEqual([
+    expect([rows.counts, rows.unreadCounts]).toEqual([
       { needs_reply: 2, updates: 1, other: 0 },
       { needs_reply: 1, updates: 1, other: 0 },
-      1,
     ]);
   });
 

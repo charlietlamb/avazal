@@ -10,7 +10,12 @@ import {
 } from "../sidebar/chat-sidebar-store";
 import { dndUntilOf, type MessageRef } from "./notice-lookups";
 import { loadNoticeMessages, type NoticeMessage } from "./notice-messages";
-import { type DueReminder, dueReminders, viewersFor } from "./notice-reminders";
+import {
+  type DueReminder,
+  dueReminders,
+  nextReminderAt,
+  viewersFor,
+} from "./notice-reminders";
 
 export interface NoticeReadsShape {
   readonly dndUntil: (viewer: Viewer) => Effect.Effect<Date | null>;
@@ -18,6 +23,10 @@ export interface NoticeReadsShape {
     viewer: Viewer,
     refs: readonly MessageRef[]
   ) => Effect.Effect<readonly NoticeMessage[]>;
+  readonly nextReminder: (
+    viewers: readonly Viewer[],
+    after: Date
+  ) => Effect.Effect<Option.Option<Date>>;
   readonly reminders: (
     viewer: Viewer,
     after: Date,
@@ -58,6 +67,11 @@ export const NoticeReadsLive = Layer.effect(
       messages: (viewer, refs) =>
         loadNoticeMessages(db, sealed, viewer, refs).pipe(
           Effect.withSpan("NoticeReads.messages")
+        ),
+      nextReminder: (viewers, after) =>
+        Effect.promise(() => nextReminderAt(db, viewers, after)).pipe(
+          Effect.map(Option.fromNullable),
+          Effect.withSpan("NoticeReads.nextReminder")
         ),
       reminders: (viewer, after, now) =>
         dueReminders(db, sealed, viewer, after, now).pipe(

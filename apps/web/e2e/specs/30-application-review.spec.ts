@@ -36,7 +36,6 @@ const screens = [
     "scheduling",
     "members",
     "organization",
-    "billing",
   ].map((name) => `/settings/${name}`),
 ];
 test.use({ storageState: CHAT_STATE, video: "on" });

@@ -149,7 +149,8 @@
     "./tasks/work-development": "./src/tasks/work-development.ts",
     "./tasks/work-documents": "./src/tasks/work-documents.ts",
     "./time/format-date": "./src/time/format-date.ts",
-    "./time/zoned-time": "./src/time/zoned-time.ts"
+    "./time/zoned-time": "./src/time/zoned-time.ts",
+    "./workspace-features": "./src/workspace-features.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

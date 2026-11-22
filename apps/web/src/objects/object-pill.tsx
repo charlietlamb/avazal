@@ -3,27 +3,29 @@ import {
   isPaneSummary,
   type ObjectSummary,
 } from "@avazal/schema/refs/object-summary";
+import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { Kbd } from "@avazal/ui/components/kbd";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
-import { Pill } from "@avazal/ui/components/pill/pill";
+import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ProviderMark } from "@/components/chat/sources/provider-mark";
 import { browserTimeZone } from "@/lib/browser-time-zone";
+import { isPlainClick } from "@/lib/input/plain-click";
 import { objectKind, providerNoun } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";
-import { OBJECT_PILL } from "@/objects/pill-class";
 import { refQuery } from "@/objects/ref-queries";
 import { RunChip } from "@/objects/runs/run-chip";
 import { chatSearchOf } from "@/objects/use-open-object-link";
+import { useOpenObjectPane } from "@/objects/use-open-object-pane";
 
-function PillBody({
+function RefBody({
   detail,
   icon,
   label,
@@ -37,24 +39,29 @@ function PillBody({
   return (
     <>
       {icon}
-      <Pill.Label className={cn(loading && "skeleton-text")}>
+      <InlineRef.Label className={cn(loading && "skeleton-text")}>
         {label}
-      </Pill.Label>
-      {detail === null ? null : <Pill.Detail>{detail}</Pill.Detail>}
+      </InlineRef.Label>
+      {detail === null ? null : <InlineRef.Detail>{detail}</InlineRef.Detail>}
     </>
   );
 }
 
 function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
+  const openPane = useOpenObjectPane();
   if (summary._tag === "Run") {
     return <RunChip summary={summary} />;
   }
   const kind = objectKind(summary);
   const Icon = kind.icon(summary);
   const body = (
-    <PillBody
+    <RefBody
       detail={kind.detail(summary, new Date(), browserTimeZone())}
-      icon={<Pill.Icon render={<Icon weight="bold" />} />}
+      icon={
+        <InlineRef.Icon>
+          <Icon weight="bold" />
+        </InlineRef.Icon>
+      }
       label={kind.label(summary)}
     />
   );
@@ -62,7 +69,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
   if (search !== null) {
     return (
       <Link
-        className={OBJECT_PILL}
+        className={inlineRefClass()}
         data-object={summary._tag}
         search={search}
         title={kind.label(summary)}
@@ -75,7 +82,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
   if (!isPaneSummary(summary)) {
     return (
       <a
-        className={cn(OBJECT_PILL, "group/source")}
+        className={cn(inlineRefClass(), "group/source")}
         data-object={summary._tag}
         href={summary.url}
         rel="noreferrer"
@@ -91,8 +98,16 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
       <TooltipTrigger
         render={
           <Link
-            className={OBJECT_PILL}
+            className={inlineRefClass()}
             data-object={summary._tag}
+            onClick={(event) => {
+              if (
+                isPlainClick(event) &&
+                openPane(summary.id, event.currentTarget)
+              ) {
+                event.preventDefault();
+              }
+            }}
             search={withPane(summary.id)}
             to="."
           />
@@ -101,7 +116,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
         {body}
       </TooltipTrigger>
       <TooltipContent align="start" side="bottom">
-        Open in side pane
+        Open in new pane
         <Kbd>↵</Kbd>
       </TooltipContent>
     </Tooltip>
@@ -113,7 +128,9 @@ const providerIcon = (ref: ObjectRef) =>
   ref._tag === "ChatList" ||
   ref._tag === "ChatMember" ||
   (ref._tag === "RemoteFile" && ref.provider === "slack") ? (
-    <Pill.Icon render={<ProviderMark provider="slack" />} />
+    <InlineRef.Icon>
+      <ProviderMark provider="slack" />
+    </InlineRef.Icon>
   ) : null;
 
 export function ObjectPill({
@@ -135,21 +152,21 @@ export function ObjectPill({
   const icon = providerIcon(objectRef) ?? fallbackIcon;
   if (query.isPending) {
     return (
-      <span aria-busy className={OBJECT_PILL} data-object="loading">
-        <PillBody detail={null} icon={icon} label={label} loading />
+      <span aria-busy className={inlineRefClass()} data-object="loading">
+        <RefBody detail={null} icon={icon} label={label} loading />
       </span>
     );
   }
   return (
     <a
-      className={cn(OBJECT_PILL, "group/source")}
+      className={cn(inlineRefClass(), "group/source")}
       data-object="external"
       href={url}
       rel="noreferrer"
       target="_blank"
       title={url}
     >
-      <PillBody detail={null} icon={icon} label={label} />
+      <RefBody detail={null} icon={icon} label={label} />
     </a>
   );
 }

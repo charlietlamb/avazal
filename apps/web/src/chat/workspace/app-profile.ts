@@ -7,6 +7,7 @@ import type {
   MessageAuthor,
 } from "@avazal/schema/chat/messages/message";
 import type { QueryClient } from "@tanstack/react-query";
+import { type CachedChat, cachedMessages } from "@/chat/data/cached-chat";
 import { chatKeys } from "@/chat/data/chat-keys";
 import type { Members } from "@/chat/directory/chat-directory";
 
@@ -61,32 +62,20 @@ export const appProfile = (
   presence: null,
 });
 
-interface CachedMessages {
-  readonly messages?: readonly ChatMessage[];
-  readonly replies?: readonly ChatMessage[];
-  readonly root?: ChatMessage;
-}
-
-const messagesIn = (data: CachedMessages | undefined) => [
-  ...(data?.messages ?? []),
-  ...(data?.root === undefined ? [] : [data.root]),
-  ...(data?.replies ?? []),
-];
-
 export const cachedApp = (
   queryClient: QueryClient,
   workspaceId: ChatWorkspaceId | null,
   appId: ExternalId
 ): AppAuthor | null => {
   const posts = [
-    ...queryClient.getQueriesData<CachedMessages>({
+    ...queryClient.getQueriesData<CachedChat>({
       queryKey: chatKeys.messages(workspaceId),
     }),
-    ...queryClient.getQueriesData<CachedMessages>({
+    ...queryClient.getQueriesData<CachedChat>({
       queryKey: chatKeys.replies(workspaceId),
     }),
   ]
-    .flatMap(([, data]) => messagesIn(data))
+    .flatMap(([, data]) => cachedMessages(data))
     .filter(
       (message) =>
         message.author._tag === "App" && message.author.appId === appId

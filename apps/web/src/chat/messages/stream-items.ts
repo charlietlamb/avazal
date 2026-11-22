@@ -166,19 +166,21 @@ export const newLineKey = (items: readonly StreamItem[]) => {
   return line === -1 ? null : (items[line + 1]?.key ?? null);
 };
 
-export const keepReadLine = (
+export const keepLine = (
   items: readonly StreamItem[],
-  before: string
+  before: string,
+  read: boolean
 ): readonly StreamItem[] => {
-  const at = items.findIndex((item) => item.key === before);
-  const next = items[at];
-  if (next === undefined || items.some((item) => item.kind === "new")) {
+  const rest = dropNewLine(items);
+  const at = rest.findIndex((item) => item.key === before);
+  const next = rest[at];
+  if (next === undefined) {
     return items;
   }
   return [
-    ...items.slice(0, at),
-    { kind: "new", key: "new", read: true },
+    ...rest.slice(0, at),
+    { kind: "new", key: "new", read },
     next.kind === "message" ? { ...next, grouped: false } : next,
-    ...items.slice(at + 1),
+    ...rest.slice(at + 1),
   ];
 };
