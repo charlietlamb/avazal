@@ -138,7 +138,7 @@ describe("chatMenuGroups", () => {
         row("general"),
       ],
     }).items.map((item) => (item.icon as ReactElement).type);
-    expect(icons).toEqual([OrgIcon, ConversationIcon]);
+    expect(icons).toEqual([ConversationIcon, OrgIcon]);
   });
 
   test("opens a conversation tab and runs chat commands", () => {

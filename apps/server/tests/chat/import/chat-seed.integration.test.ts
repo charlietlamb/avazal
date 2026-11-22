@@ -207,6 +207,46 @@ it.live(Live)("chat seed", (it) => {
       })
   );
 
+  it.effect(
+    "the demo seeds each partner as a connected org with its own shared channel, reseeded identically",
+    () =>
+      Effect.gen(function* () {
+        const read = Effect.gen(function* () {
+          const { owner, workspaceId } = yield* seedChat("demo");
+          const page = Option.getOrThrow(
+            yield* (yield* ChatReads).sidebar(owner, workspaceId)
+          );
+          const orgs = new Map(page.orgs.map((org) => [org.externalId, org]));
+          return {
+            sections: page.sections.map((section) => section.type),
+            partners: page.rows
+              .filter((row) => row.conversation.shared === "external")
+              .map((row) => [
+                row.conversation.name,
+                (row.externalOrgIds ?? [])
+                  .map((id) => orgs.get(id))
+                  .filter((org) => org !== undefined && !org.isHome)
+                  .map((org) => org?.name),
+              ]),
+          };
+        });
+        const first = yield* read;
+        expect(first.sections).toEqual([
+          "channels",
+          "slack_connect",
+          "direct_messages",
+        ]);
+        expect(Object.fromEntries(first.partners)).toEqual({
+          nvidia: ["NVIDIA"],
+          shopify: ["Shopify"],
+          figma: ["Figma"],
+          stripe: ["Stripe"],
+          vercel: ["Vercel"],
+        });
+        expect(yield* read).toEqual(first);
+      })
+  );
+
   it.effect("a stranger cannot read the seeded workspace", () =>
     Effect.gen(function* () {
       const { workspaceId } = yield* seedChat("canonical");
