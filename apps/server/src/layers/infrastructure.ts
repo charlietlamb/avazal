@@ -10,6 +10,7 @@ import { GmailConfigLive } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
+import { LinearConfigLive } from "@avazal/linear/linear-config";
 import { SlackConfigLive } from "@avazal/slack/config";
 import { FetchHttpClient } from "@effect/platform";
 import { Layer } from "effect";
@@ -28,6 +29,7 @@ const BaseInfrastructureLive = Layer.mergeAll(
   EmailLive.pipe(Layer.provide(EmailConfigLive)),
   AuthConfigLive,
   GmailConfigLive,
+  LinearConfigLive,
   CalendarConfigLive,
   GmailQuotaLive,
   FetchHttpClient.layer,
