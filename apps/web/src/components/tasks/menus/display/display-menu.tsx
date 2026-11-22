@@ -5,6 +5,7 @@ import {
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
+import { MENU_SEPARATOR } from "@avazal/ui/lib/popup";
 import { useRef } from "react";
 import { DisplayGrouping } from "@/components/tasks/menus/display/display-grouping";
 import { DisplayOrdering } from "@/components/tasks/menus/display/display-ordering";
@@ -42,7 +43,7 @@ export function DisplayMenu({
       >
         <DisplayGrouping />
         <DisplayOrdering />
-        <div className="mx-1 my-1 h-px bg-border" />
+        <div className={MENU_SEPARATOR} />
         <DisplayProperties dropped={dropped} fields={fields} />
       </PopoverContent>
     </Popover>
