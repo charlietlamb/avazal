@@ -171,19 +171,27 @@ const AccessLive = Layer.effect(
       fresh
     );
     return DocumentSourceAccess.of({
-      check: (member, binding) =>
+      check: (member, binding, revalidate = false) =>
         Effect.gen(function* () {
           if (binding.organizationId !== member.organizationId) {
             return yield* new DocumentNotFound();
           }
-          const { caller, canWrite } = yield* identity.resolve(member, binding);
+          const { caller, canWrite } = yield* identity.authorize(
+            member,
+            binding
+          );
           yield* confirmed(
             {
               userId: member.userId,
               workspaceId: binding.workspaceId,
               remoteObjectId: binding.remoteObjectId,
             },
-            slack.access(caller, binding.remoteObjectId)
+            caller.pipe(
+              Effect.flatMap((resolved) =>
+                slack.access(resolved, binding.remoteObjectId)
+              )
+            ),
+            revalidate
           ).pipe(Effect.mapError(documentError));
           return {
             canWrite,
