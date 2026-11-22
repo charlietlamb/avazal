@@ -8,9 +8,11 @@ import { applyEnvelope } from "@/agents/use-run-transcript";
 import { AgentsScreen } from "@/components/agents/agents-screen";
 import {
   DONE_RUN,
+  FAILED_RUN,
   FIXTURE_CREDENTIALS,
   FIXTURE_RUNS,
   INVITE_RUN,
+  REVIEW_RUN,
   STREAM_LIVE,
   STREAM_RUN,
 } from "@/components/dev/agents/agent-fixtures";
@@ -21,12 +23,17 @@ import { seedQuery } from "@/components/dev/mail/seed-query";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 
 const STEP_MS = 700;
+const PENDING = new Promise<never>(() => undefined);
 
 const SELECTED: Readonly<Record<AgentsState, AgentRunId | null>> = {
   "needs-you": INVITE_RUN.view.id,
   streaming: STREAM_RUN.view.id,
-  done: DONE_RUN.view.id,
+  review: REVIEW_RUN.view.id,
+  failed: FAILED_RUN.view.id,
+  "new-run": null,
   empty: null,
+  loading: null,
+  done: DONE_RUN.view.id,
 };
 
 export function AgentsPreview({ state }: { readonly state: AgentsState }) {
@@ -34,11 +41,17 @@ export function AgentsPreview({ state }: { readonly state: AgentsState }) {
   useFixtureSidebarData();
   useState(() => {
     const runs = state === "empty" ? [] : FIXTURE_RUNS;
-    seedQuery(
-      queryClient,
-      runKeys.list(),
-      runs.map((run) => run.view)
-    );
+    if (state === "loading") {
+      queryClient
+        .prefetchQuery({ queryKey: runKeys.list(), queryFn: () => PENDING })
+        .catch(() => undefined);
+    } else {
+      seedQuery(
+        queryClient,
+        runKeys.list(),
+        runs.map((run) => run.view)
+      );
+    }
     seedQuery(queryClient, runKeys.credentials(), FIXTURE_CREDENTIALS);
     for (const run of runs) {
       seedQuery(

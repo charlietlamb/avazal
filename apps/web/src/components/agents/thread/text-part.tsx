@@ -16,7 +16,7 @@ export function TextPart({ part }: { readonly part: Text }) {
   const text = useSmoothText(part.text, part.streaming);
   const caret = part.streaming ? <Caret /> : undefined;
   return (
-    <div className="flex flex-col gap-2.5 text-ink-body text-label leading-5.5">
+    <div className="flex flex-col gap-2.5 text-ink-body text-message leading-5.5">
       {text.trim() === "" ? (
         <p>{caret}</p>
       ) : (

@@ -22,9 +22,11 @@ const NO_MENTIONS: readonly PickedObject[] = [];
 export function useNewRun({
   context,
   onStarted,
+  initialPrompt = "",
 }: {
   readonly context: RunContext | undefined;
   readonly onStarted: (run: RunView) => void;
+  readonly initialPrompt?: string;
 }) {
   const queryClient = useQueryClient();
   const agent = useAgentPicker({ agentFirst: true, steering: undefined });
@@ -44,7 +46,7 @@ export function useNewRun({
       captainId: null as string | null,
       images: NO_IMAGES,
       mentions: NO_MENTIONS,
-      prompt: "",
+      prompt: initialPrompt,
     },
     onSubmit: async ({ value }) => {
       const pick = agent.state.selected?.pick;

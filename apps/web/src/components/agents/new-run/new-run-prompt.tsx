@@ -23,13 +23,15 @@ import {
 
 export function NewRunPrompt({
   context,
+  initialPrompt,
   onStarted,
 }: {
   readonly context: RunContext | undefined;
   readonly onStarted: (run: RunView) => void;
+  readonly initialPrompt?: string;
 }) {
   const { agent, attach, captains, failure, form, quote, submit, submitting } =
-    useNewRun({ context, onStarted });
+    useNewRun({ context, initialPrompt, onStarted });
   const drop = useComposerDropzone(true, attach, false);
   const prompt = useRef<HTMLTextAreaElement | null>(null);
   const focusOnMount = (node: HTMLTextAreaElement | null) => {
@@ -97,7 +99,7 @@ export function NewRunPrompt({
             onSelect={(event) => picker.track(caretText(event.currentTarget))}
             placeholder={
               context === undefined
-                ? "Tell an agent what to do…"
+                ? "Describe the task. Paste a link, an error or a screenshot."
                 : "What should the agent do with this?"
             }
             ref={focusOnMount}
