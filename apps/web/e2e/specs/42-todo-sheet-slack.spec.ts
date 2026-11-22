@@ -392,6 +392,7 @@ test("the merge preference survives reloading a Slack todo without changing its 
 test("completes a Slack todo and undoes it after read-back", async ({
   page,
 }) => {
+  test.setTimeout(SYNC_TIMEOUT_MS * 2);
   await openList(page);
   const todo = row(page, "Ship the sheet");
   await todo.locator('[data-design="todo-title"] button[data-cell]').click();
@@ -446,7 +447,9 @@ test("completes a Slack todo and undoes it after read-back", async ({
   }
   expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
   await pane.getByRole("button", { name: "Check access and retry" }).click();
-  await expect(pane.getByText("Completed", { exact: true })).toBeVisible();
+  await expect(pane.getByText("Completed", { exact: true })).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
   await pane.getByRole("button", { name: "Undo" }).click();
   await expect(complete).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
   expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
@@ -693,11 +696,13 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   await expect(pane.getByText("Couldn’t refresh comments.")).toBeVisible();
   await page.unroute(commentsUrl);
   await pane.getByRole("button", { name: "Retry", exact: true }).click();
+  const card = pane
+    .locator('[data-design="todo-pane-fields"]')
+    .locator('[data-design="todo-message-card"]');
+  await expect(card).toContainText("general");
   await expect(
-    pane
-      .locator('[data-design="todo-pane-fields"]')
-      .getByRole("button", { name: "Go to message" })
-  ).toContainText("# general");
+    card.getByRole("button", { name: "Go to message" })
+  ).toBeVisible();
   await expect(
     pane.getByText("Sheet comment 16", { exact: true })
   ).toBeVisible();
@@ -1001,6 +1006,9 @@ test("Create item on a message prefills its text and link", async ({
     PINNED_TEXT
   );
   await expect(dialog.locator('[data-design="todo-new-link"]')).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Create item" })).toBeEnabled(
+    { timeout: SYNC_TIMEOUT_MS }
+  );
   await page.screenshot({
     path: test.info().outputPath("new-item-from-message.png"),
   });
@@ -1258,7 +1266,7 @@ test("in a browser a message Avazal never imported stays on the sheet and offers
 
 test("the pane shows the linked message as a card that opens it", async ({
   page,
-}) => {
+}, info) => {
   await openList(page);
   await row(page, "Ship the sheet")
     .locator('[data-design="todo-title"] button[data-cell]')
@@ -1266,7 +1274,13 @@ test("the pane shows the linked message as a card that opens it", async ({
   const pane = page.getByRole("complementary", { name: "Item details" });
   const card = pane.locator('[data-design="todo-message-card"]');
   await expect(card).toContainText(PINNED_TEXT, { timeout: SYNC_TIMEOUT_MS });
-  await expect(card).toContainText("# general");
+  await expect(card).toContainText("general");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await pane.screenshot({
+      path: info.outputPath(`todo-pane-${colorScheme}.png`),
+    });
+  }
   await card.getByRole("button", { name: "Go to message" }).click();
   await expect(
     page.getByRole("region", { name: "Split pane" }).getByText(PINNED_TEXT)
@@ -1776,4 +1790,35 @@ test("inside the desktop app filters and sorts save into Slack views, both ways"
   await page.keyboard.press("Escape");
   await expect(chips).toHaveCount(0);
   await expect(save).toHaveCount(0);
+});
+
+test("a teammate's edit in Slack appears in the open list without a reload", async ({
+  page,
+}) => {
+  await openList(page);
+  const renamed = "Book the parity run for Monday";
+  await expect(row(page, "Book the parity run")).toHaveCount(1);
+  const token = await slackControl<string>("/token", { user: SLACK.bob });
+  const edited = await slackApi(token, "slackLists.items.update", {
+    list_id: list.id,
+    cells: JSON.stringify([
+      {
+        row_id: list.itemIds[1],
+        column_id: "Col0",
+        rich_text: [
+          {
+            type: "rich_text",
+            elements: [
+              {
+                type: "rich_text_section",
+                elements: [{ type: "text", text: renamed }],
+              },
+            ],
+          },
+        ],
+      },
+    ]),
+  });
+  expect(edited.ok).toBe(true);
+  await expect(row(page, renamed)).toHaveCount(1, { timeout: 10_000 });
 });

@@ -12,7 +12,7 @@ import type {
 } from "@avazal/schema/chat/messages/message";
 import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
 import { and, eq, inArray } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Ref } from "effect";
 import { systemMembers } from "../../domain/members/member-refs";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
@@ -227,14 +227,51 @@ export const loadMembers = (
     return opened.map(memberFromRow);
   });
 
+export type MemberLoader = (
+  workspaceId: ChatWorkspaceId,
+  memberIds: Iterable<string>
+) => Effect.Effect<readonly Member[]>;
+
+export const sharedMemberLoader = (
+  db: Db,
+  sealed: typeof SealedTables.Service
+): Effect.Effect<MemberLoader> =>
+  Effect.map(
+    Ref.make<ReadonlyMap<string, Member | null>>(new Map()),
+    (known) => (workspaceId, memberIds) =>
+      Effect.gen(function* () {
+        const keyOf = (id: string) => `${workspaceId}:${id}`;
+        const ids = [...new Set(memberIds)];
+        const seen = yield* Ref.get(known);
+        const missing = ids.filter((id) => !seen.has(keyOf(id)));
+        const loaded = new Map(
+          (yield* loadMembers(db, sealed, workspaceId, missing)).map(
+            (member) => [member.externalId as string, member]
+          )
+        );
+        const all = yield* Ref.updateAndGet(
+          known,
+          (current) =>
+            new Map([
+              ...current,
+              ...missing.map(
+                (id) => [keyOf(id), loaded.get(id) ?? null] as const
+              ),
+            ])
+        );
+        return ids.flatMap((id) => all.get(keyOf(id)) ?? []);
+      })
+  );
+
+export const memberIdsOf = (
+  messages: readonly ChatMessage[],
+  extra: readonly string[] = []
+) => [...messages.flatMap(referencedMembers), ...extra];
+
 export const membersOf = (
   db: Db,
   sealed: typeof SealedTables.Service,
   workspaceId: ChatWorkspaceId,
   messages: readonly ChatMessage[],
   extra: readonly string[] = []
-) =>
-  loadMembers(db, sealed, workspaceId, [
-    ...messages.flatMap(referencedMembers),
-    ...extra,
-  ]);
+) => loadMembers(db, sealed, workspaceId, memberIdsOf(messages, extra));

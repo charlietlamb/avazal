@@ -28,6 +28,7 @@ const ID_PREFIXES = [
   "arun",
   "acred",
   "arev",
+  "aask",
   "awfl",
 ] as const;
 

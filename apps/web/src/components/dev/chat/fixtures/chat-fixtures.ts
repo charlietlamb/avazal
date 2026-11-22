@@ -235,13 +235,17 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
 const withHistory = (
   state: ChatFixtureState,
   connection: WorkspaceConnection
-): WorkspaceConnection =>
-  state === "importing"
-    ? {
-        ...connection,
-        sync: { conversations: 13, backfilled: 13, complete: 4 },
-      }
+): WorkspaceConnection => {
+  if (state === "importing") {
+    return {
+      ...connection,
+      sync: { conversations: 13, backfilled: 13, complete: 4 },
+    };
+  }
+  return state === "cut"
+    ? { ...connection, workspace: { ...connection.workspace, plan: "free" } }
     : connection;
+};
 
 const UNSYNCED: ReadonlySet<string> = new Set([
   "C0CUSTOMERS",

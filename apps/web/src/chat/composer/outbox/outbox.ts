@@ -181,7 +181,7 @@ export const unlanded = (
     (entry) =>
       !(
         (MAYBE_DELIVERED.has(entry.status._tag) ||
-          (entry.status._tag === "Sending" && entry.files.length > 0)) &&
+          entry.status._tag === "Sending") &&
         hasLanded(entry, messages, me)
       )
   );

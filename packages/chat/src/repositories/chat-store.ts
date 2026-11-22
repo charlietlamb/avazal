@@ -41,6 +41,7 @@ import {
 } from "./apply/apply-workspace";
 import { appendChatEvents } from "./chat-events";
 import { MemberNames, MemberNamesLive } from "./members/member-names";
+import { WorkspaceOrgs, WorkspaceOrgsLive } from "./members/workspace-orgs";
 
 type Handler<Tag extends ChatChange["_tag"]> = (
   context: ApplyContext,
@@ -148,6 +149,7 @@ export const ChatStoreLive = Layer.effect(
     const sealed = yield* SealedTables;
     const run = Runtime.runPromise(yield* Effect.runtime<never>());
     const memberNames = yield* MemberNames;
+    const workspaceOrgs = yield* WorkspaceOrgs;
 
     const apply = (
       workspaceId: ChatWorkspaceId,
@@ -190,9 +192,24 @@ export const ChatStoreLive = Layer.effect(
             await appendChatEvents(tx, context, events, now);
           })
         );
-        if (changes.some((change) => change._tag === "MemberUpserted")) {
-          yield* memberNames.invalidate(workspaceId);
-        }
+        const members = changes.flatMap((change) =>
+          change._tag === "MemberUpserted" ? [change.member] : []
+        );
+        yield* memberNames.patch(
+          workspaceId,
+          members.flatMap(({ deleted, displayName, externalId, name }) =>
+            deleted ? [] : [{ displayName, externalId, name }]
+          ),
+          members.flatMap((member) =>
+            member.deleted ? [member.externalId] : []
+          )
+        );
+        yield* workspaceOrgs.patch(
+          workspaceId,
+          changes.flatMap((change) =>
+            change._tag === "OrgUpserted" ? [change.org] : []
+          )
+        );
       }).pipe(
         Effect.withSpan("ChatStore.apply"),
         Effect.annotateLogs({ workspaceId, changes: changes.length })
@@ -200,4 +217,4 @@ export const ChatStoreLive = Layer.effect(
 
     return ChatStore.of({ apply });
   })
-).pipe(Layer.provide(MemberNamesLive));
+).pipe(Layer.provide(Layer.merge(MemberNamesLive, WorkspaceOrgsLive)));

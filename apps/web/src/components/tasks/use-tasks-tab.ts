@@ -1,6 +1,10 @@
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { type FieldValue, fieldWithRole } from "@avazal/schema/tasks/tasks";
+import {
+  type FieldValue,
+  fieldWithRole,
+  type Task,
+} from "@avazal/schema/tasks/tasks";
 import { localDateKey } from "@avazal/schema/time/zoned-time";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -21,17 +25,20 @@ import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useTaskMutations } from "@/tasks/api/tasks-mutations";
 import { tasksQuery } from "@/tasks/api/tasks-queries";
 import { type AppliedView, applyView } from "@/tasks/views/apply-view";
+import { boardFieldOf, boardLanes, boardView } from "@/tasks/views/board-lanes";
+import { listLanes } from "@/tasks/views/list-lanes";
 import { fitLanes } from "@/tasks/views/sheet-lanes";
+import { useTodoLayout } from "@/tasks/views/todo-layout";
 import { clearFilters } from "@/tasks/views/view-edits";
 
 interface TabUi {
-  readonly adding: boolean;
+  readonly adding: Task["values"] | null;
   readonly editing: CellRef | null;
   readonly search: string;
 }
 
 const INITIAL_UI: TabUi = {
-  adding: false,
+  adding: null,
   editing: null,
   search: "",
 };
@@ -88,6 +95,10 @@ export function useTasksTab(
     mutations.setValue({ itemId, fieldId, value });
   const done = useDoneToggle({ doneField, save });
   const nameOf = (memberId: string) => memberName(members, memberId);
+  const today = localDateKey(localToday(now, browserTimeZone()));
+  const layout = useTodoLayout(fileId, tab);
+  const boardField =
+    layout === "board" ? boardFieldOf(source.fields, view.groupBy) : undefined;
   const applied = applyView({
     holds: done.holds,
     me,
@@ -96,7 +107,8 @@ export function useTasksTab(
     source,
     tab,
     tabs,
-    view,
+    today,
+    view: boardView(view, boardField),
   });
   const ordered = applied.ordered;
   const fit = fitLanes(
@@ -104,13 +116,19 @@ export function useTasksTab(
     width
   );
   const titleField = applied.fields.find((field) => field.role === "title");
+  const title = titleField === undefined ? [] : [titleField];
+  const lanes = listLanes(applied.fields);
 
   const context: TasksContextValue = {
     adding: ui.adding,
-    cells: [
-      ...(titleField === undefined ? [] : [titleField]),
-      ...fit.lanes.map((lane) => lane.field),
-    ],
+    cells:
+      layout === "list"
+        ? [
+            ...(lanes.lead === null ? [] : [lanes.lead.field]),
+            ...title,
+            ...lanes.trail.map((lane) => lane.field),
+          ]
+        : [...title, ...fit.lanes.map((lane) => lane.field)],
     conversation,
     create: mutations.create,
     doneField,
@@ -127,7 +145,7 @@ export function useTasksTab(
     slackView: viewTab.slackView,
     source,
     tab,
-    today: localDateKey(localToday(now, browserTimeZone())),
+    today,
     toggleDone: done.toggle,
     view,
   };
@@ -136,6 +154,10 @@ export function useTasksTab(
   const narrowed = view.filters.length > 0 || ui.search.trim() !== "";
   return {
     applied,
+    board: {
+      field: boardField,
+      lanes: boardLanes(applied.groups, boardField),
+    },
     clearAll: () => {
       patchUi({ search: "" });
       context.edit(clearFilters);
@@ -146,6 +168,8 @@ export function useTasksTab(
     enabled,
     fit,
     error: tasks.isError && loading ? tasks.error : null,
+    lanes,
+    layout,
     loading,
     narrowed,
     pane: paneOf(source, ordered, doneField),

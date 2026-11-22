@@ -25,7 +25,8 @@ const commandItem =
 export const menuTemplate = (
   commands: readonly MenuCommand[],
   send: (id: string) => void,
-  dev: boolean
+  dev: boolean,
+  extra: readonly MenuItemConstructorOptions[] = []
 ): MenuItemConstructorOptions[] => {
   const item = commandItem(send);
   const inGroup = (group: string) =>
@@ -76,6 +77,7 @@ export const menuTemplate = (
       const submenu = inGroup(group);
       return submenu.length === 0 ? [] : [{ label, submenu }];
     }),
+    ...extra,
     { role: "windowMenu" },
     {
       role: "help",
@@ -92,8 +94,9 @@ export const menuTemplate = (
 export const setAppMenu = (
   commands: readonly MenuCommand[],
   send: (id: string) => void,
-  dev: boolean
+  dev: boolean,
+  extra: readonly MenuItemConstructorOptions[] = []
 ) =>
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate(menuTemplate(commands, send, dev))
+    Menu.buildFromTemplate(menuTemplate(commands, send, dev, extra))
   );

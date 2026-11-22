@@ -139,26 +139,39 @@ export const DONE_RUN = fixtureRun(
   DONE_BEATS
 );
 
+const IDLE_TITLES = [
+  "Add dithered custom backgrounds to themes",
+  "Redesign the premium empty states",
+  "Design instant local-first Slack messages",
+  "Notifications sidebar",
+  "Search skeleton matches one-line results",
+  "Tidy the settings lanes",
+] as const;
+
+export const FAILED_RUN = fixtureRun(
+  "release",
+  "codex",
+  "Publish desktop release 0.42 to S3 and CloudFront, invalidate the download cache, then post the changelog to #releases",
+  "Avazal",
+  300,
+  FAILED_BEATS
+);
+
+export const REVIEW_RUN = fixtureRun(
+  "billing",
+  "devin",
+  "Rename billing webhook",
+  "acme/api",
+  45,
+  REVIEW_BEATS
+);
+
 export const FIXTURE_RUNS: readonly FixtureRun[] = [
   INVITE_RUN,
   STREAM_RUN,
-  fixtureRun(
-    "billing",
-    "devin",
-    "Rename billing webhook",
-    "acme/api",
-    45,
-    REVIEW_BEATS
-  ),
+  REVIEW_RUN,
   DONE_RUN,
-  fixtureRun(
-    "dates",
-    "claude",
-    "Upgrade the date library",
-    null,
-    300,
-    FAILED_BEATS
-  ),
+  FAILED_RUN,
   fixtureRun(
     "audit",
     "capy",
@@ -166,5 +179,15 @@ export const FIXTURE_RUNS: readonly FixtureRun[] = [
     "Avazal",
     1500,
     DONE_BEATS
+  ),
+  ...IDLE_TITLES.map((title, index) =>
+    fixtureRun(
+      `idle${index}`,
+      index % 2 === 0 ? "capy" : "claude",
+      title,
+      "Avazal",
+      120 * (index + 2),
+      REVIEW_BEATS
+    )
   ),
 ];

@@ -9,10 +9,16 @@ import { inApiOrder, listItemJson } from "../lists/list-items";
 import { viewEdit } from "../lists/list-view-writes";
 import { listViewsJson } from "../lists/list-views";
 import { fileJson, visibleFileOf } from "../messages/files";
-import { bookmarkJson, bookmarksIn, listOf } from "../workspace/surfaces";
+import {
+  bookmarkJson,
+  bookmarksIn,
+  createList,
+  listOf,
+} from "../workspace/surfaces";
 import {
   type JsonObject,
   joinedConversation,
+  liveTokenHolders,
   nextSequence,
   visibleConversation,
 } from "../workspace/workspace-state";
@@ -28,6 +34,14 @@ const VALUE_KEYS = [
   "number",
   "checkbox",
   "message",
+  "rating",
+  "link",
+  "email",
+  "phone",
+  "channel",
+  "attachment",
+  "reference",
+  "timestamp",
 ] as const;
 
 const plainText = (value: unknown): string => {
@@ -209,6 +223,42 @@ export const surfacesMethods: MethodFamily = {
     });
     return {};
   }),
+  "slackLists.create": userMethod(({ state, params, now }, caller) => {
+    if (!state.workspace.surfaces.listsAllowed) {
+      throw new SlackError({ code: "not_allowed" });
+    }
+    const schema = jsonParam(params, "schema") ?? [];
+    if (!(Array.isArray(schema) && schema.every(isRecord))) {
+      throw new SlackError({ code: "invalid_arguments" });
+    }
+    const list = createList(state.workspace, now, {
+      title: requiredParam(params, "name"),
+      user: caller.userId,
+      schema: schema.map((column, index) => ({
+        ...column,
+        id: `Col${String(index).padStart(8, "0")}`,
+      })),
+      items: [],
+    });
+    return { list_id: list.id };
+  }),
+  "slackLists.access.set": userMethod(({ state, params }, caller) => {
+    const list = listFor(state, params);
+    const level = requiredParam(params, "access_level");
+    const channels = jsonParam(params, "channel_ids");
+    const valid =
+      Array.isArray(channels) &&
+      channels.length > 0 &&
+      ["read", "write"].includes(level);
+    if (!valid) {
+      throw new SlackError({ code: "invalid_arguments" });
+    }
+    for (const channel of channels.map(String)) {
+      visibleConversation(state.workspace, channel, caller.userId);
+      list.access.set(channel, level);
+    }
+    return {};
+  }),
   "slackLists.items.list": userMethod(({ state, params }) => {
     const list = listFor(state, params);
     return {
@@ -238,16 +288,27 @@ export const surfacesMethods: MethodFamily = {
     list.items.set(id, item);
     return { item: listItemJson(list, item) };
   }),
-  "slackLists.items.update": userMethod(({ state, params }) => {
-    const list = listFor(state, params);
-    const cells = cellsParam(params, "cells");
-    for (const cell of cells) {
-      const item = list.items.get(String(cell.row_id));
-      if (item === undefined) {
-        throw new SlackError({ code: "row_not_found" });
+  "slackLists.items.update": userMethod(
+    ({ state, params, now, emit }, caller) => {
+      const list = listFor(state, params);
+      const cells = cellsParam(params, "cells");
+      for (const cell of cells) {
+        const item = list.items.get(String(cell.row_id));
+        if (item === undefined) {
+          throw new SlackError({ code: "row_not_found" });
+        }
+        item.fields.set(String(cell.column_id), fieldOf(cell));
       }
-      item.fields.set(String(cell.column_id), fieldOf(cell));
+      emit({
+        event: {
+          type: "file_change",
+          file_id: list.id,
+          user_id: caller.userId,
+          event_ts: String(now / 1000),
+        },
+        userIds: [...liveTokenHolders(state.workspace)],
+      });
+      return {};
     }
-    return {};
-  }),
+  ),
 };

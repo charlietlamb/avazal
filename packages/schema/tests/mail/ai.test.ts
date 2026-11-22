@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { Schema } from "effect";
+import { Probability } from "../../src/ai/probability";
 import {
   Classification,
   Draft,
   DraftStatus,
   gapToken,
   gapTokenIds,
-  Probability,
   Tab,
   ThreadDetail,
   ThreadRow,

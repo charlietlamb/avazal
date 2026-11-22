@@ -1,13 +1,15 @@
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { QuestionPart as Question } from "@avazal/schema/agents/runs/transcript";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useRunActions } from "@/agents/use-run-actions";
 import { useAnswerKeys } from "@/components/agents/thread/use-answer-keys";
 
 const OPTION =
-  "flex h-8 w-full items-center gap-3 px-3 text-left text-ink-body text-label";
+  "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-ink-body text-label outline-none";
 
 export function QuestionPart({
   part,
@@ -26,13 +28,21 @@ export function QuestionPart({
   return (
     <section
       aria-label="Question"
-      className="overflow-hidden rounded-lg border border-border"
+      className="flex flex-col gap-2 rounded-[10px] bg-raised p-2 shadow-[inset_0_0_0_0.5px_var(--color-edge)]"
       data-question={part.id}
     >
-      <h3 className="px-3 py-2.5 font-semibold text-ink text-label leading-5">
-        {part.text}
-      </h3>
-      <ul className="divide-y divide-border-subtle border-border-subtle border-t">
+      <header className="flex flex-col gap-1 px-2 pt-1.5">
+        {closed ? null : (
+          <p className="flex items-center gap-1.5 font-medium text-ink-muted text-xs">
+            <span aria-hidden className="size-1.5 rounded-full bg-attention" />
+            {HARNESS_INFO[run.harness].name} needs you
+          </p>
+        )}
+        <h3 className="font-semibold text-ink text-label leading-5">
+          {part.text}
+        </h3>
+      </header>
+      <ul className="flex flex-col">
         {part.options.map((option, index) => {
           const chosen = part.answer?.text === option.label;
           return (
@@ -41,6 +51,7 @@ export function QuestionPart({
                 aria-pressed={answered ? chosen : undefined}
                 className={cn(
                   OPTION,
+                  FOCUS_RING,
                   closed ? "cursor-default" : "hover:bg-alpha-4",
                   closed && !chosen && "text-ink-faint"
                 )}
@@ -48,7 +59,7 @@ export function QuestionPart({
                 onClick={() => answer(option)}
                 type="button"
               >
-                <span className="flex w-3 justify-center text-ink-faint tabular-nums">
+                <span className="flex size-4.5 shrink-0 items-center justify-center rounded-sm bg-chip font-medium text-2xs text-ink-muted tabular-nums">
                   {chosen ? (
                     <CheckIcon className="size-3 text-ink" weight="bold" />
                   ) : (
@@ -65,7 +76,7 @@ export function QuestionPart({
         })}
       </ul>
       {closed ? (
-        <p className="border-border-subtle border-t px-3 py-2 text-ink-faint text-xs">
+        <p className="px-2 pb-1 text-ink-faint text-xs">
           {part.answer === null
             ? "Not answered"
             : `Answered by ${part.answer.by}`}

@@ -22,7 +22,11 @@ import {
   parseTypingEvent,
   staleKeys,
 } from "@/chat/data/chat-feed";
-import { chatKeys, isResumableKey } from "@/chat/data/chat-keys";
+import {
+  chatKeys,
+  isFileTasksKey,
+  isResumableKey,
+} from "@/chat/data/chat-keys";
 import { refreshWorkspace } from "@/chat/data/chat-queries";
 import { patchCachedMessage, tombstoned } from "@/chat/messages/message-cache";
 import { withArrived } from "@/chat/messages/message-window";
@@ -190,6 +194,12 @@ export const connectChatEvents = ({
         Option.map(parseCanvasEvent(data), (event) => {
           canvasActivity.seen(event.fileId, event.memberId);
           invalidate(documentKeys.all);
+          queryClient
+            .invalidateQueries({
+              predicate: ({ queryKey }) =>
+                isFileTasksKey(event.workspaceId, event.fileId)(queryKey),
+            })
+            .catch(() => undefined);
         }),
       resync: recover,
     },

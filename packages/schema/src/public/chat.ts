@@ -51,6 +51,7 @@ export class PublicWorkspacesApi extends HttpApiGroup.make("workspaces")
   .add(
     rpcList("workspaces", "list", endpointOf(ChatWorkspacesApi, "list"), {
       scope: "chat:read",
+      risk: "read",
       summary: "List connected chat workspaces",
       description:
         "Slack workspaces connected to Avazal, with their ids, ordered by name.",
@@ -63,6 +64,7 @@ export class PublicConversationsApi extends HttpApiGroup.make("conversations")
   .add(
     rpcList("conversations", "list", endpointOf(ChatReadApi, "sidebar"), {
       scope: "chat:read",
+      risk: "read",
       summary: "List channels and DMs",
       description:
         "Channels and direct messages in a workspace with unread state, most recently active first.",
@@ -76,6 +78,7 @@ export class PublicConversationsApi extends HttpApiGroup.make("conversations")
   .add(
     rpcFrom("conversations", "get", endpointOf(ChatReadApi, "conversation"), {
       scope: "chat:read",
+      risk: "read",
       summary: "Read a channel or DM",
     }).setPayload(ConversationRef)
   )
@@ -85,6 +88,7 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
   .add(
     rpcList("messages", "list", endpointOf(ChatReadApi, "messages"), {
       scope: "chat:read",
+      risk: "read",
       summary: "List messages in a conversation",
       description:
         "Newest message first; each next page goes further back in time. Thread replies are read with messages_replies.",
@@ -96,6 +100,7 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
   .add(
     rpcList("messages", "replies", endpointOf(ChatReadApi, "replies"), {
       scope: "chat:read",
+      risk: "read",
       summary: "Read a message's thread replies",
       description: "The thread root, then its replies oldest first.",
       item: ChatMessage,
@@ -106,6 +111,7 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
   .add(
     rpcList("messages", "search", endpointOf(ChatSearchApi, "search"), {
       scope: "chat:read",
+      risk: "read",
       summary: "Search chat messages",
       description:
         "Search messages in channels, or only DMs, in a workspace. Use conversations_list for channels and contacts_search for people.",
@@ -122,6 +128,7 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
   .add(
     rpcFrom("messages", "send", endpointOf(ChatWriteApi, "send"), {
       scope: "chat:write",
+      risk: "outward",
       summary: "Post a message",
       description:
         "Posts to a channel or DM as you. Set threadRootId to reply in a thread.",
@@ -139,6 +146,7 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
   .add(
     rpcFrom("messages", "edit", endpointOf(ChatWriteApi, "edit"), {
       scope: "chat:write",
+      risk: "outward",
       summary: "Edit a message you posted",
     }).setPayload(
       withBody(Schema.Struct({ ...MessageRef.fields, ...MessageBody.fields }))
@@ -147,6 +155,7 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
   .add(
     rpcFrom("messages", "react", endpointOf(ChatWriteApi, "react"), {
       scope: "chat:write",
+      risk: "outward",
       summary: "Add an emoji reaction",
       description: "emoji is the Slack short name without colons, e.g. eyes.",
     }).setPayload(

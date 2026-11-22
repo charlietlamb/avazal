@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { elapsed, stepVerb } from "@avazal/schema/agents/runs/describe";
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import { groupRuns } from "@/agents/run-sections";
+import { groupRuns, shownRuns } from "@/agents/run-sections";
 
 const run = (id: string, state: RunView["state"], minute: number) =>
   ({
@@ -29,6 +29,21 @@ test("groups runs by state in board order, newest first, hiding archived runs an
   ]);
 });
 
+const many = (state: RunView["state"]) =>
+  groupRuns(
+    Array.from({ length: 8 }, (_, minute) =>
+      run(`arun_${minute}`, state, minute)
+    )
+  )[0] ?? { id: "idle" as const, label: "", runs: [] };
+
+test("Idle shows its newest five until expanded or the open run is further down", () => {
+  const idle = many("review");
+  expect(shownRuns(idle, null, false)).toHaveLength(5);
+  expect(shownRuns(idle, null, true)).toHaveLength(8);
+  expect(shownRuns(idle, idle.runs[6]?.id ?? null, false)).toHaveLength(8);
+  expect(shownRuns(many("failed"), null, false)).toHaveLength(8);
+});
+
 test("formats elapsed time", () => {
   const start = new Date(2026, 10, 12, 9, 0, 0);
   expect(elapsed(start, new Date(2026, 10, 12, 9, 0, 6))).toBe("6s");
@@ -42,8 +57,11 @@ test("a step reads in the present while it runs and in the past after", () => {
     id: "s1",
     kind: "run",
     output: "",
+    risk: null,
     summary: null,
     title: "ls",
+    undo: null,
+    undoneBy: null,
   } as const;
   expect(stepVerb({ ...step, outcome: "running" })).toBe("Running");
   expect(stepVerb({ ...step, outcome: "ok" })).toBe("Ran");

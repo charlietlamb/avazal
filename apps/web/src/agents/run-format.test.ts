@@ -7,9 +7,9 @@ test("model ids read like product names", () => {
   expect(modelLabel("gpt-5.6-sol")).toBe("GPT 5.6 Sol");
 });
 
-test("usage shows cost then model, and skips what is unknown", () => {
+test("usage shows model then cost, and skips what is unknown", () => {
   expect(usageLabel({ costUsd: 0.012, model: "claude-opus-5-5" })).toBe(
-    "$0.01 · Claude Opus 5.5"
+    "Claude Opus 5.5 · $0.01"
   );
   expect(usageLabel({ costUsd: 0.004, model: null })).toBe("<$0.01");
   expect(usageLabel({ costUsd: null, model: null })).toBe("");

@@ -9,6 +9,7 @@ import { useTasks } from "@/components/tasks/tasks-context";
 import { TasksSearch } from "@/components/tasks/tasks-search";
 import { toolPill } from "@/components/tasks/tool-class";
 import { ViewChips } from "@/components/tasks/views/view-chips";
+import { ViewSave } from "@/components/tasks/views/view-save";
 import { ViewTabs } from "@/components/tasks/views/view-tabs";
 import type { ViewTab } from "@/tasks/views/list-views";
 
@@ -49,6 +50,7 @@ export function TasksToolbar({
           tabs={tabs}
         />
         <TasksSearch label={source.title} onSearch={onSearch} search={search} />
+        <ViewSave />
         <FilterMenu className={toolPill(view.filters.length > 0)} shortcut="f">
           <FilterGlyph />
           Filter
@@ -59,7 +61,7 @@ export function TasksToolbar({
             aria-keyshortcuts="N"
             className="ml-1 gap-2 pr-1.5 pl-2.5"
             data-design="todo-new-item"
-            onClick={() => setAdding(true)}
+            onClick={() => setAdding({})}
             ref={newRef}
             size="mail"
             variant="brand"

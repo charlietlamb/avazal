@@ -36,7 +36,8 @@ const packagedExecutable = (bundle: string) =>
 
 export const launchDesktop = async (
   userData: string | null = mkdtempSync(join(tmpdir(), "avazal-desktop-")),
-  packagedApp?: string
+  packagedApp?: string,
+  env: Record<string, string> = {}
 ): Promise<Desktop> => {
   const isolatedDisplay =
     Boolean(process.env.NSC_INSTANCE_ID) ||
@@ -86,6 +87,7 @@ export const launchDesktop = async (
       AVAZAL_BACKGROUND: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
       AVAZAL_HIDDEN: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
       ...(userData === null ? {} : { AVAZAL_USER_DATA: userData }),
+      ...env,
     },
   });
   await app.evaluate(({ app: electronApp, BrowserWindow, shell }) => {

@@ -201,7 +201,45 @@ export const DONE_BEATS: readonly Beat[] = [
 ];
 
 export const FAILED_BEATS: readonly Beat[] = [
-  prompt("Upgrade the date library."),
+  prompt(
+    "Publish desktop release 0.42 to S3 and CloudFront, invalidate the download cache, then post the changelog to #releases."
+  ),
   [1, { _tag: "StateChanged", state: "working" }],
-  [30, { _tag: "StateChanged", state: "failed", detail: "Build failed" }],
+  [
+    4,
+    {
+      _tag: "TextDone",
+      partId: "t1",
+      text: "Building the signed macOS artifacts first, then uploading.",
+    },
+  ],
+  ...step(5, "s1", "run", "bun run desktop:build", "exit 0"),
+  [
+    260,
+    {
+      _tag: "StepStarted",
+      stepId: "s2",
+      kind: "run",
+      title: "aws s3 sync dist/ s3://avazal-downloads",
+    },
+  ],
+  [
+    262,
+    {
+      _tag: "StepFinished",
+      stepId: "s2",
+      outcome: "failed",
+      summary: "exit 1",
+    },
+  ],
+  [263, { _tag: "Usage", model: "gpt-5.3-codex", costUsd: 0.41 }],
+  [
+    264,
+    {
+      _tag: "StateChanged",
+      state: "failed",
+      detail:
+        "AWS credentials expired during upload. Nothing was published; the build artifacts were discarded.",
+    },
+  ],
 ];

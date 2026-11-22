@@ -36,26 +36,35 @@ export function AgentsScreen({
   readonly selectedId: AgentRunId | null;
   readonly user: SidebarUserInfo | null;
 }) {
-  const runs = useQuery(runsQuery()).data ?? [];
+  const runs = useQuery(runsQuery());
   const credentialsLoad = useQuery(credentialsQuery());
   const credentials = credentialsLoad.data ?? [];
   const inPane = usePaneId() !== null;
   const [paneOpen, setPaneOpen] = useState(
     () => !inPane && matchMedia(WIDE).matches
   );
+  const [draft, setDraft] = useState({ prompt: "", version: 0 });
   const ready = credentials.some(isUsable);
-  const home =
-    credentialsLoad.isSuccess && !ready ? (
-      <AgentsEmpty />
-    ) : (
-      <AgentsHome onStarted={(run) => onSelect(run.id)} />
-    );
   const openNewRun = () => {
     onSelect(null);
     document.getElementById("prompt")?.focus();
   };
+  const editPrompt = (prompt: string) => {
+    setDraft((current) => ({ prompt, version: current.version + 1 }));
+    onSelect(null);
+  };
   useEnsureTab(AGENTS_HOME_TAB, openInNewTab);
   useShortcutCommand("agents.newRun", openNewRun, { disabled: !ready });
+  const home =
+    credentialsLoad.isSuccess && !ready ? (
+      <AgentsEmpty />
+    ) : (
+      <AgentsHome
+        key={draft.version}
+        onStarted={(run) => onSelect(run.id)}
+        prompt={draft.prompt}
+      />
+    );
   return (
     <MailUiProvider>
       <SettingsCommands>
@@ -69,6 +78,7 @@ export function AgentsScreen({
                 plus={null}
               />
               <AgentsSidebar
+                agents={credentials.length}
                 canStart={ready}
                 onNewRun={openNewRun}
                 onSelect={onSelect}
@@ -82,15 +92,7 @@ export function AgentsScreen({
               />
             </div>
           </Sidebar>
-          <AppPanel
-            bar={
-              <AgentsTabBar
-                onTogglePane={() => setPaneOpen((open) => !open)}
-                paneOpen={paneOpen}
-              />
-            }
-            overlay={<PanelToaster />}
-          >
+          <AppPanel bar={<AgentsTabBar />} overlay={<PanelToaster />}>
             {selectedId === null ? (
               home
             ) : (
@@ -98,6 +100,9 @@ export function AgentsScreen({
                 credentials={credentials}
                 key={selectedId}
                 live={live}
+                onEditPrompt={editPrompt}
+                onStarted={(run) => onSelect(run.id)}
+                onTogglePane={() => setPaneOpen((open) => !open)}
                 paneOpen={paneOpen}
                 runId={selectedId}
               />

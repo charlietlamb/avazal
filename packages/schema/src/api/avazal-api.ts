@@ -3,6 +3,7 @@ import { AnyMember } from "../access/org-permissions";
 import { AgentKeysApi } from "../agents/agent-keys";
 import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
 import { AgentCredentialsApi } from "../agents/runs/credentials-api";
+import { AgentDecisionsApi } from "../agents/runs/decisions-api";
 import { AgentRunsApi } from "../agents/runs/runs-api";
 import { BillingApi } from "../billing";
 import { CalendarApi } from "../calendar/api";
@@ -61,6 +62,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentPicturesApi.annotate(AnyMember, true))
   .add(AgentCredentialsApi.annotate(AnyMember, true))
   .add(AgentRunsApi.annotate(AnyMember, true))
+  .add(AgentDecisionsApi.annotate(AnyMember, true))
   .add(BillingApi.annotate(AnyMember, true))
   .add(ChangeRequestsApi.annotate(AnyMember, true))
   .add(WorkspaceFeaturesApi.annotate(AnyMember, true))

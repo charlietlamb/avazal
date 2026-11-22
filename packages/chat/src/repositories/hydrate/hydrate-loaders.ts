@@ -19,7 +19,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect, Schema } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
-import { fileFromRow, type MessageRow } from "../db/rows";
+import { fileColumns, fileFromRow, type MessageRow } from "../db/rows";
 import type { Db } from "../db/tx";
 import { ChatFiles, ChatMessages } from "../sealing/sealed-tables";
 
@@ -94,7 +94,7 @@ export const loadFiles = (
         .select({
           conversationId: chatMessageFile.conversationId,
           messageId: chatMessageFile.messageId,
-          file: chatFile,
+          file: fileColumns,
         })
         .from(chatMessageFile)
         .innerJoin(

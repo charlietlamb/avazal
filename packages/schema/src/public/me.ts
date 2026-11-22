@@ -26,6 +26,7 @@ export class PublicMeApi extends HttpApiGroup.make("me")
   .add(
     rpc("me", "get", {
       scope: null,
+      risk: "read",
       summary: "Who am I",
       description:
         "The member and organization this key acts for, the scopes it carries and the identity it posts as. Call it first to check what you can do.",

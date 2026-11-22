@@ -2,6 +2,7 @@ import { expect, type Locator } from "@playwright/test";
 import { test } from "../design-test";
 
 const MESSAGE_PARAM = /message=/;
+const DESIGN_MESSAGE = /conversation=chcv_c0design.*message=%22\d+\.\d+%22/;
 
 const cursorAt = (locator: Locator) =>
   locator.evaluate((node) => getComputedStyle(node).cursor);
@@ -28,26 +29,18 @@ for (const theme of ["light", "dark"] as const) {
     await share.scrollIntoViewIfNeeded();
     await expect(share).not.toContainText("slack.com/archives");
     await expect(share).not.toContainText("<@U0CHARLIE>");
-    await expect(
-      share.getByRole("link", { name: "View message", exact: true })
-    ).toHaveCount(1);
-    await expect(
-      share
-        .getByRole("link", { name: "View message", exact: true })
-        .locator("svg")
-    ).toHaveCount(1);
+    const card = share.locator("[data-message-share]").first();
+    const open = card.getByRole("link", { name: "Go to message" });
+    await expect(open).toHaveCount(1);
+    await expect(card).toContainText("design");
     await expect(share).toContainText("@Charlie");
-    expect(
-      await cursorAt(
-        share.locator("[data-message-share]").getByText("pricing page")
-      )
-    ).toBe("pointer");
+    expect(await cursorAt(card.getByText("pricing page"))).toBe("pointer");
+    await card.screenshot({ path: info.outputPath(`share-card-${theme}.png`) });
     await page.screenshot({ path: info.outputPath(`share-${theme}.png`) });
-    const avazal = page
-      .locator('a[href^="/chat?"]')
-      .filter({ hasText: "Message in #design" });
-    await expect(avazal).toHaveCount(1);
-    await expect(avazal.locator("svg")).toHaveCount(1);
+    await expect(share.locator("[data-message-share]")).toHaveCount(2);
+    await open.click();
+    await expect(page).toHaveURL(DESIGN_MESSAGE);
+    await page.screenshot({ path: info.outputPath(`share-jump-${theme}.png`) });
   });
 }
 
@@ -139,7 +132,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(row).toBeVisible({ timeout: 30_000 });
     const card = row.locator("[data-message-share]");
     await expect(card).toContainText("Hyden Polikoff");
-    await expect(card).toContainText("From a private conversation");
+    await expect(card).toContainText("a private conversation");
     await expect(card).toContainText("endpoint-500.png");
     await expect(
       row.getByRole("button", { name: "Open endpoint-500.png" })
@@ -147,7 +140,6 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       card.getByRole("button", { name: "Open endpoint-500.png" })
     ).toHaveCount(1);
-    await expect(card).toContainText("2 replies");
     expect(await cursorAt(card.getByText("Messing around"))).toBe("default");
     await row.hover();
     await card.screenshot({

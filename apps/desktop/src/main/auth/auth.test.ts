@@ -15,6 +15,9 @@ const fakeJar = () => {
     merge: (headers: readonly string[]) => {
       cookies = applySetCookies(cookies, headers);
     },
+    clear: () => {
+      cookies = {};
+    },
     flushed: () => Promise.resolve(),
     writing: () => false,
   };

@@ -1,13 +1,18 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
+import { cn } from "@avazal/ui/lib/utils";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useForm, useStore } from "@tanstack/react-form";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { groupRuns } from "@/agents/run-sections";
 import { AgentsNav } from "@/components/agents/sidebar/agents-nav";
-import { RunSection } from "@/components/agents/sidebar/run-section";
+import { AgentsSidebarHead } from "@/components/agents/sidebar/agents-sidebar-head";
+import { RunList, RunListSkeleton } from "@/components/agents/sidebar/run-list";
+import { InlineError } from "@/components/errors/inline-error";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 
 export function AgentsSidebar({
+  agents,
   canStart,
   onNewRun,
   onSelect,
@@ -15,53 +20,82 @@ export function AgentsSidebar({
   selectedId,
   toFix,
 }: {
+  readonly agents: number;
   readonly canStart: boolean;
   readonly onNewRun: () => void;
   readonly onSelect: (id: RunView["id"]) => void;
-  readonly runs: readonly RunView[];
+  readonly runs: UseQueryResult<readonly RunView[]>;
   readonly selectedId: RunView["id"] | null;
   readonly toFix: number;
 }) {
-  const form = useForm({ defaultValues: { search: "" } });
-  const query = useStore(form.store, (state) =>
-    state.values.search.trim().toLowerCase()
-  );
-  const sections = groupRuns(
-    runs.filter((run) => run.title.toLowerCase().includes(query))
-  );
-  return (
-    <aside aria-label="Agents navigation" className={SIDEBAR_PANEL}>
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 pt-1.5 pr-5 pl-2">
-        <div className="flex h-7 shrink-0 items-center pl-2.5">
-          <h1 className="font-semibold text-ink text-label">Agents</h1>
-        </div>
-        <form.Field name="search">
-          {(field) => (
-            <SearchField className="h-7 w-full">
-              <SearchField.Icon render={<MagnifyingGlassIcon />} />
-              <SearchField.Input
-                onValue={field.handleChange}
-                placeholder="Filter runs"
-                value={field.state.value}
-              />
-            </SearchField>
+  const form = useForm({ defaultValues: { filtering: false, search: "" } });
+  const { filtering, query } = useStore(form.store, (state) => ({
+    filtering: state.values.filtering,
+    query: state.values.filtering
+      ? state.values.search.trim().toLowerCase()
+      : "",
+  }));
+  const list = () => {
+    if (runs.data !== undefined) {
+      return (
+        <RunList
+          filtering={query !== ""}
+          onSelect={onSelect}
+          sections={groupRuns(
+            runs.data.filter((run) => run.title.toLowerCase().includes(query))
           )}
-        </form.Field>
-        <AgentsNav canStart={canStart} onNewRun={onNewRun} toFix={toFix} />
-        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
-          {sections.map((section) => (
-            <RunSection
-              key={section.id}
-              onSelect={onSelect}
-              section={section}
-              selectedId={selectedId}
-            />
-          ))}
-          {sections.length === 0 ? (
-            <p className="px-2.5 py-4 text-ink-muted text-label">
-              {query === "" ? "Runs will appear here." : "No matching runs."}
-            </p>
-          ) : null}
+          selectedId={selectedId}
+        />
+      );
+    }
+    return runs.isError ? (
+      <InlineError
+        className="mt-3"
+        error={runs.error}
+        onRetry={() => runs.refetch()}
+        subject="runs"
+      />
+    ) : (
+      <RunListSkeleton />
+    );
+  };
+  return (
+    <aside aria-label="Agents navigation" className={cn(SIDEBAR_PANEL, "pt-0")}>
+      <AgentsSidebarHead
+        canStart={canStart}
+        filtering={filtering}
+        onNewRun={onNewRun}
+        onToggleFilter={() => form.setFieldValue("filtering", !filtering)}
+      />
+      <div className="flex min-h-0 flex-1 flex-col px-2">
+        {filtering ? (
+          <form.Field name="search">
+            {(field) => (
+              <SearchField className="mb-1.5 h-7 w-full shrink-0">
+                <SearchField.Icon render={<MagnifyingGlassIcon />} />
+                <SearchField.Input
+                  autoFocus
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      form.reset();
+                    }
+                  }}
+                  onValue={field.handleChange}
+                  placeholder="Filter runs"
+                  value={field.state.value}
+                />
+              </SearchField>
+            )}
+          </form.Field>
+        ) : null}
+        <AgentsNav
+          agents={agents}
+          canStart={canStart}
+          onNewRun={onNewRun}
+          toFix={toFix}
+        />
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-3">
+          {list()}
         </div>
       </div>
     </aside>

@@ -8,6 +8,7 @@ const jarWith = (merged: string[][]): CookieJar =>
   ({
     header: () => "avazal.session=abc",
     merge: (cookies: readonly string[]) => merged.push([...cookies]),
+    clear: () => undefined,
     flushed: () => Promise.resolve(),
     writing: () => false,
   }) as CookieJar;

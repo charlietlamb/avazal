@@ -7,7 +7,10 @@ import {
 import { Schema } from "effect";
 import { parseTaskDate } from "@/tasks/cells/task-date";
 
-export type InputKind = Extract<FieldKind, "Text" | "Date" | "Number" | "Link">;
+export type InputKind = Extract<
+  FieldKind,
+  "Text" | "Date" | "Number" | "Link" | "Contact"
+>;
 
 export const valueInput = (value: FieldValue | undefined) => {
   switch (value?._tag) {
@@ -19,6 +22,8 @@ export const valueInput = (value: FieldValue | undefined) => {
       return value.date;
     case "Link":
       return value.url;
+    case "Contact":
+      return value.value;
     default:
       return "";
   }
@@ -43,6 +48,8 @@ export const parseValueInput = (
       return text(input);
     case "Link":
       return { _tag: "Link", url: input };
+    case "Contact":
+      return { _tag: "Contact", value: input };
     case "Number": {
       const value = Number(input.replaceAll(",", ""));
       return Number.isFinite(value) ? { _tag: "Number", value } : null;
@@ -64,6 +71,7 @@ const INPUT_KINDS: ReadonlySet<FieldKind> = new Set<InputKind>([
   "Number",
   "Date",
   "Link",
+  "Contact",
 ]);
 
 export const isInputKind = (kind: FieldKind): kind is InputKind =>

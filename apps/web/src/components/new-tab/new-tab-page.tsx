@@ -13,7 +13,7 @@ export function NewTabPage() {
       className="relative isolate flex min-h-0 flex-1 items-center justify-center px-4 pb-16"
       data-design="new-tab"
     >
-      <NewTabBackdrop src={background} />
+      <NewTabBackdrop background={background} />
       <div className="absolute top-2.5 right-2.5">
         <NewTabBackgroundMenu
           hasImage={background !== null}

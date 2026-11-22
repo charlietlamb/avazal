@@ -279,9 +279,9 @@ test.describe("todo sheet v2", () => {
       "Plan turns on once the invoice is paid or checkout completes"
     );
     await page.keyboard.press("Shift+Enter");
-    await page.keyboard.type("- on_finalize");
+    await page.keyboard.type("on_finalize");
     await page.keyboard.press("Shift+Enter");
-    await page.keyboard.type("- immediately");
+    await page.keyboard.type("immediately");
     const editing = await box.boundingBox();
     const fill = await box.evaluate(
       (element) =>
@@ -294,9 +294,9 @@ test.describe("todo sheet v2", () => {
     await expect
       .poll(() => reading.evaluate((element: HTMLElement) => element.innerText))
       .toBe(
-        "Plan turns on once the invoice is paid or checkout completes\n- on_finalize\n- immediately"
+        "Plan turns on once the invoice is paid or checkout completes\non_finalize\nimmediately"
       );
-    const read = await reading.locator("span").first().boundingBox();
+    const read = await reading.locator("p").first().boundingBox();
     expect(Math.abs((read?.x ?? 0) - (editing?.x ?? 0))).toBeLessThanOrEqual(1);
     expect(Math.abs((read?.y ?? 0) - (editing?.y ?? 0))).toBeLessThanOrEqual(1);
     expect(
@@ -309,7 +309,7 @@ test.describe("todo sheet v2", () => {
     const pane = page.getByRole("complementary", { name: "Item details" });
     const card = pane.locator('[data-design="todo-message-card"]');
     await expect(card).toContainText("Tanvir");
-    await expect(card).toContainText("# team");
+    await expect(card).toContainText("team");
     await expect(card).toContainText("Their next reset date looks a month out");
     await expect(
       card.getByRole("button", { name: "Go to message" })

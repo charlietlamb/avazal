@@ -30,7 +30,7 @@ const ago = clockOf(CHAT_FIXTURE_NOW).minutesAgo;
 const daysAgo = (days: number, hour: number, minute = 0) =>
   atHour(CHAT_FIXTURE_NOW, -days, hour, minute);
 
-const link = (path: string): ProviderLink => ({
+export const fixtureLink = (path: string): ProviderLink => ({
   appUrl: `slack://open?team=T0AUTUMN&${path}`,
   webUrl: `https://autumn.slack.com/${path}`,
 });
@@ -191,7 +191,7 @@ export const FIXTURE_HUDDLES: HuddlesPage = {
       memberIds: ["U0MAYA", "U0DANIEL", "U0PRIYA"].map(member),
       notesFileId: null,
       replyCount: 4,
-      join: link("huddle/T0AUTUMN/C0DESIGN"),
+      join: fixtureLink("huddle/T0AUTUMN/C0DESIGN"),
     },
   ],
   recent: [
@@ -235,7 +235,7 @@ const HOSTILE_LINE =
 export const FIXTURE_CANVAS: CanvasDocument = {
   ...pilotPlan(CHAT_FIXTURE_NOW),
   html: pilotPlan(CHAT_FIXTURE_NOW).html + HOSTILE_LINE,
-  link: link(`docs/T0AUTUMN/${PILOT_PLAN_FILE.id}`),
+  link: fixtureLink(`docs/T0AUTUMN/${PILOT_PLAN_FILE.id}`),
 };
 
 const edgeTask = (id: string, values: Task["values"]): Task => ({
@@ -286,7 +286,7 @@ export const FIXTURE_TASKS: TaskSource = {
   fields: launchTracker.fields,
   tasks: [...launchTracker.tasks, ...EDGE_TASKS],
   members: FIXTURE_MEMBERS,
-  link: link(`lists/T0AUTUMN/${LAUNCH_TRACKER_FILE.id}`),
+  link: fixtureLink(`lists/T0AUTUMN/${LAUNCH_TRACKER_FILE.id}`),
   capabilities: { create: true, comments: "native" },
   views: [],
   defaultView: null,

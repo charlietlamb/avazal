@@ -1,3 +1,4 @@
+import { use } from "react";
 import {
   startingAgent,
   useComposerAgentContext,
@@ -6,15 +7,17 @@ import { useComposer } from "@/components/chat/composer/frame/composer-context";
 import { ComposerSchedule } from "@/components/chat/composer/schedule/composer-schedule";
 import { ComposerSubmit } from "@/components/chat/composer/toolbar/composer-submit";
 import { SendButton } from "@/components/chat/composer/toolbar/send-button";
+import { ConversationComposerContext } from "@/components/chat/composer/variants/conversation-composer-context";
 
 export function ComposerSend() {
   const agent = useComposerAgentContext();
   const { actions, state } = useComposer();
-  if (startingAgent(agent)) {
+  const creating = use(ConversationComposerContext)?.state.surface != null;
+  if (startingAgent(agent) || creating) {
     return (
       <SendButton
         keys="enter"
-        label="Start"
+        label={creating ? "Create" : "Start"}
         onSubmit={actions.submit}
         ready={state.ready}
       />

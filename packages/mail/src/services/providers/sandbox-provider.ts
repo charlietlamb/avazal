@@ -14,12 +14,14 @@ import type { SyncCursor } from "../../domain/cursor";
 import { topContentType } from "../../domain/mime/mime";
 import type { ResolvedEmail } from "../../domain/mime/outgoing";
 import type {
+  Changes,
   MailProviderShape,
   ProviderMailbox,
   ProviderMessage,
 } from "../../ports/mail-provider";
 import { MailStore } from "../../repositories/mail-store";
 import { newIdsFor } from "../sync/new-ids";
+import { SandboxInbox } from "./sandbox-inbox";
 
 export const SANDBOX_PROVIDER_ID = "sandbox";
 export const SANDBOX_CURSOR: SyncCursor = { _tag: "Sandbox", historyId: 0n };
@@ -42,6 +44,12 @@ const addressHeader = (recipients: ResolvedEmail["cc"]) =>
 export const makeSandboxProvider = Effect.gen(function* () {
   const db = yield* Database;
   const store = yield* MailStore;
+  const inbox = yield* SandboxInbox;
+
+  const latestCursor = Effect.map(
+    inbox.latest,
+    (historyId): SyncCursor => ({ _tag: "Sandbox", historyId })
+  );
 
   const owner = (accountId: MailAccountId) =>
     Effect.promise(() =>
@@ -170,31 +178,40 @@ export const makeSandboxProvider = Effect.gen(function* () {
 
   const mailbox = (accountId: MailAccountId): ProviderMailbox => ({
     profile: () =>
-      Effect.map(owner(accountId), ({ email }) => ({
+      Effect.zipWith(owner(accountId), latestCursor, ({ email }, cursor) => ({
         email,
-        cursor: SANDBOX_CURSOR,
+        cursor,
       })),
     ensureWatch: () =>
-      Effect.map(DateTime.nowAsDate, (at) => ({
+      Effect.zipWith(DateTime.nowAsDate, latestCursor, (at, cursor) => ({
         expiresAt: new Date(at.getTime() + Duration.toMillis(WATCH_LIFETIME)),
-        cursor: SANDBOX_CURSOR,
+        cursor,
       })),
     stopWatch: () => Effect.void,
     revokeAccess: () => Effect.void,
-    pullChanges: () =>
-      Effect.succeed({
-        cursor: SANDBOX_CURSOR,
-        upserted: [],
-        deleted: [],
-        relabeled: [],
-        next: undefined,
-      }),
+    pullChanges: (cursor) =>
+      Effect.zipWith(
+        inbox.since(accountId, cursor.historyId),
+        inbox.latest,
+        (upserted, latest): Changes => ({
+          cursor: {
+            _tag: "Sandbox",
+            historyId: latest > cursor.historyId ? latest : cursor.historyId,
+          },
+          upserted,
+          deleted: [],
+          relabeled: [],
+          next: undefined,
+        })
+      ),
     listPage: () =>
       Effect.succeed({ providerMessageIds: [], nextPageToken: undefined }),
-    fetchMessages: () => Effect.succeed([]),
+    fetchMessages: (providerMessageIds) =>
+      inbox.messages(accountId, providerMessageIds),
     fetchAttachment: () => Effect.succeedNone,
     fetchAttachments: () => Effect.succeed([]),
-    fetchBodies: () => Effect.succeed([]),
+    fetchBodies: (providerMessageIds) =>
+      inbox.messages(accountId, providerMessageIds),
     modify: () => Effect.void,
     findByMessageId: (messageId) =>
       store

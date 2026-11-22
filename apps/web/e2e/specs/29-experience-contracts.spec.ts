@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
   composer,
@@ -18,6 +18,29 @@ import {
   RETRY,
   readingAnchorIsPreserved,
 } from "../experience-contracts";
+
+const DEVICE_CACHE = "avazal-device-cache";
+
+const failUntilRetried = async (page: Page, match: (url: URL) => boolean) => {
+  let failing = true;
+  let release: () => void = () => undefined;
+  const retried = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(match, async (route) => {
+    if (failing) {
+      await route.abort();
+      return;
+    }
+    await retried;
+    await route.continue();
+  });
+  return async (retry: Locator) => {
+    failing = false;
+    await retry.click();
+    release();
+  };
+};
 
 test.use({ storageState: CHAT_STATE });
 test.beforeAll(async ({ browser }) => {
@@ -103,26 +126,32 @@ test("conversation and thread failures can recover without leaving the view", as
   page,
 }) => {
   const messages = (url: URL) =>
-    url.pathname.includes("/conversations/") &&
-    url.pathname.endsWith("/messages");
-  await page.route(messages, (route) => route.abort());
+    (url.pathname.includes("/conversations/") &&
+      url.pathname.endsWith("/messages")) ||
+    url.pathname.endsWith("/pages");
+  const replies = (url: URL) =>
+    url.pathname.endsWith("/replies") ||
+    (url.pathname.startsWith("/v1/chat/workspaces/") &&
+      url.pathname.endsWith("/threads"));
+  const retryMessages = await failUntilRetried(page, messages);
+  const retryReplies = await failUntilRetried(page, replies);
+  await page.addInitScript(
+    (name) => indexedDB.deleteDatabase(name),
+    DEVICE_CACHE
+  );
   await page.reload();
   const main = page.getByRole("main");
   await expect(main.getByText("Couldn't load messages")).toBeVisible({
     timeout: 20_000,
   });
-  await page.unroute(messages);
-  await main.getByRole("button", { name: RETRY }).click();
+  await retryMessages(main.getByRole("button", { name: RETRY }));
   await expect(page.locator("[data-message]").first()).toBeVisible();
-  const replies = (url: URL) => url.pathname.endsWith("/replies");
-  await page.route(replies, (route) => route.abort());
   await page.getByRole("link").filter({ hasText: REPLIES }).first().click();
   const thread = threadPane(page);
   await expect(thread.getByText("Couldn't load this thread")).toBeVisible({
     timeout: 20_000,
   });
-  await page.unroute(replies);
-  await thread.getByRole("button", { name: RETRY }).click();
+  await retryReplies(thread.getByRole("button", { name: RETRY }));
   await expect(thread.getByText("Couldn't load this thread")).toHaveCount(0);
   await expect(
     thread.getByRole("link", { name: PROFILE }).first()

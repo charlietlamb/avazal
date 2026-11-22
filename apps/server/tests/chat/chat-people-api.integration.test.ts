@@ -6,12 +6,7 @@ import { it } from "@avazal/testing/effect-test";
 import { and, eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatApiHarness } from "./chat-read-harness";
-import { connectSlack, SLACK } from "./chat-write-harness";
-
-const json = (method: string, body?: unknown) => ({
-  method,
-  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-});
+import { connectSlack, json, SLACK } from "./chat-write-harness";
 
 const joinedRows = (conversationId: string) =>
   Effect.flatMap(Database, (db) =>

@@ -23,6 +23,7 @@ export default defineConfig({
     reducedMotion: "reduce",
     contextOptions: { reducedMotion: "reduce" },
     launchOptions: {
+      executablePath: process.env.DESIGN_CHROME_PATH,
       args: ["--disable-gpu", "--disable-webgl", "--disable-3d-apis"],
     },
   },
