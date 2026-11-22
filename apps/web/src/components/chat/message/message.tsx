@@ -1,3 +1,4 @@
+import { MessageAmbient } from "@/components/chat/message/ambient/message-ambient";
 import { MessageHoverBar } from "@/components/chat/message/hover-bar/message-hover-bar";
 import { MessageAuthor } from "@/components/chat/message/layout/message-author";
 import { MessageAvatar } from "@/components/chat/message/layout/message-avatar";
@@ -14,6 +15,7 @@ import { MessageRuns } from "@/components/chat/message/message-runs";
 import { MessageThread } from "@/components/chat/message/threads/message-thread";
 
 export const Message = Object.assign(MessageProvider, {
+  Ambient: MessageAmbient,
   Author: MessageAuthor,
   Avatar: MessageAvatar,
   Body: MessageBody,

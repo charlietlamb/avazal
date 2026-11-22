@@ -2,7 +2,7 @@ import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { useRender } from "@base-ui/react/use-render";
 import { AgentMark } from "@/components/agents/agent-mark";
-import { TriggerPill } from "@/components/triggers/pills/trigger-pill";
+import { ChipPill } from "@/components/pills/chip-pill";
 
 export function AgentPill({
   harness,
@@ -12,7 +12,7 @@ export function AgentPill({
   readonly harness: HarnessId | null;
 }) {
   return (
-    <TriggerPill
+    <ChipPill
       lead={
         harness === null ? null : (
           <AgentMark className="size-3 rounded-[3px]" harness={harness} />
@@ -21,6 +21,6 @@ export function AgentPill({
       {...props}
     >
       {harness === null ? "Pick an agent" : HARNESS_INFO[harness].name}
-    </TriggerPill>
+    </ChipPill>
   );
 }

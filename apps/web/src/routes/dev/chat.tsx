@@ -12,6 +12,10 @@ import {
   type ChatFixtureState,
 } from "@/components/dev/chat/fixtures/chat-fixtures";
 import {
+  type AmbientScene,
+  isAmbientScene,
+} from "@/components/dev/chat/scenes/chat-ambient-scenes";
+import {
   type ComposerScene,
   isComposerScene,
 } from "@/components/dev/chat/scenes/chat-composer-scenes";
@@ -34,6 +38,7 @@ import {
 } from "@/components/dev/chat/scenes/chat-surface-scenes";
 
 interface DevChatSearch extends ChatSearch {
+  readonly ambient?: AmbientScene;
   readonly composer?: ComposerScene;
   readonly dialog?: DialogScene;
   readonly dialogState?: DialogState;
@@ -49,6 +54,7 @@ const isState = (value: unknown): value is ChatFixtureState =>
 export const Route = createFileRoute("/dev/chat")({
   validateSearch: (
     search: ChatSearchInput & {
+      readonly ambient?: unknown;
       readonly composer?: unknown;
       readonly dialog?: unknown;
       readonly dialogState?: unknown;
@@ -59,6 +65,7 @@ export const Route = createFileRoute("/dev/chat")({
     }
   ): DevChatSearch => ({
     ...validateChatSearch(search),
+    ...(isAmbientScene(search.ambient) ? { ambient: search.ambient } : {}),
     ...(isDialogScene(search.dialog) ? { dialog: search.dialog } : {}),
     dialogState:
       search.dialogState === "pending" || search.dialogState === "failed"
@@ -77,10 +84,11 @@ function DevChatRoute() {
   const search = Route.useSearch();
   return (
     <ChatPreview
+      ambient={search.ambient ?? null}
       composer={search.composer ?? null}
       dialog={search.dialog ?? null}
       dialogState={search.dialogState ?? "idle"}
-      key={`${search.state}:${search.run ?? ""}:${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}:${search.dialog ?? ""}:${search.dialogState ?? ""}`}
+      key={`${search.ambient ?? ""}:${search.state}:${search.run ?? ""}:${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}:${search.dialog ?? ""}:${search.dialogState ?? ""}`}
       panes={panesOf(search)}
       run={search.run ?? null}
       scene={search.scene ?? null}

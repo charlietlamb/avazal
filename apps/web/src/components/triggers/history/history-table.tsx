@@ -11,8 +11,8 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { RunStateMark } from "@/components/agents/run-state-mark";
+import { ChipPill } from "@/components/pills/chip-pill";
 import { MessageCell } from "@/components/triggers/message-cell";
-import { TriggerPill } from "@/components/triggers/pills/trigger-pill";
 import { ColumnHead } from "@/components/triggers/table/column-head";
 import { agentColumn, LANE } from "@/components/triggers/table/trigger-columns";
 import { personTime } from "@/mail/mail-time";
@@ -84,9 +84,7 @@ export function HistoryTable({
           header: <ColumnHead icon={LinkSimpleIcon} label="Result" />,
           cell: (run) => (
             <span className={LANE}>
-              <TriggerPill lead={<RunStateMark state={run.state} />}>
-                Run
-              </TriggerPill>
+              <ChipPill lead={<RunStateMark state={run.state} />}>Run</ChipPill>
             </span>
           ),
         },

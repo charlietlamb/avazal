@@ -4,15 +4,17 @@ import type { useRender } from "@base-ui/react/use-render";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-export function TriggerPill({
+export function ChipPill({
   chevron = false,
   children,
   className,
   lead,
+  trail,
   ...props
 }: useRender.ComponentProps<"span"> & {
   readonly chevron?: boolean;
   readonly lead?: ReactNode;
+  readonly trail?: ReactNode;
 }) {
   return (
     <Badge
@@ -34,6 +36,7 @@ export function TriggerPill({
           weight="bold"
         />
       ) : null}
+      {trail}
     </Badge>
   );
 }

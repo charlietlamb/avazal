@@ -1,5 +1,6 @@
 import type { RunState } from "@avazal/schema/agents/runs/events";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
+import { cn } from "@avazal/ui/lib/utils";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 
 const MARKED: ReadonlySet<RunState> = new Set([
@@ -11,7 +12,15 @@ const MARKED: ReadonlySet<RunState> = new Set([
 
 export const isMarked = (state: RunState) => MARKED.has(state);
 
-export function RunStateMark({ state }: { readonly state: RunState }) {
+const WARNING_SIZE = { 10: "size-2.5!", 12: "size-3.5!" } as const;
+
+export function RunStateMark({
+  size = 12,
+  state,
+}: {
+  readonly size?: keyof typeof WARNING_SIZE;
+  readonly state: RunState;
+}) {
   switch (state) {
     case "needs_input":
       return (
@@ -24,13 +33,13 @@ export function RunStateMark({ state }: { readonly state: RunState }) {
     case "queued":
     case "working":
       return (
-        <RingSpinner className="text-ink-faint" size={12} strokeWidth={1.6} />
+        <RingSpinner className="text-ink-faint" size={size} strokeWidth={1.6} />
       );
     case "failed":
       return (
         <WarningCircleIcon
           aria-hidden
-          className="size-3.5! shrink-0 text-destructive!"
+          className={cn(WARNING_SIZE[size], "shrink-0 text-destructive!")}
           data-mark="failed"
         />
       );
