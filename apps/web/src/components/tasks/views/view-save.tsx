@@ -8,13 +8,17 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { describeFilter } from "@/tasks/filters/filter-choices";
 import { isComplete } from "@/tasks/filters/filter-parts";
 import { sortLabel } from "@/tasks/views/sort-label";
 
-const TRIGGER = buttonVariants({ variant: "tab", size: "compact-sm" });
+const TRIGGER = cn(
+  buttonVariants({ variant: "ghost", size: "compact-md" }),
+  "mr-1 shrink-0 px-2.5 font-normal text-ink-muted hover:text-ink data-popup-open:bg-alpha-4 data-popup-open:text-ink"
+);
 
 const PASS_THROUGH: ReadonlySet<string> = new Set([
   "ArrowDown",
@@ -64,7 +68,7 @@ export function ViewSave() {
       >
         Save view
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Save to Slack</DropdownMenuLabel>
           {slackView.saveToTab === null ? null : (
