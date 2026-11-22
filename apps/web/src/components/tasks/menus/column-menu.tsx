@@ -38,7 +38,7 @@ export function ColumnMenu({
   readonly design?: string;
   readonly field: TaskField;
 }) {
-  const { edit, view } = useTasks();
+  const { edit, view } = useTasks("edit", "view");
   const toolbar = useTableToolbar();
   const filterField = toolbar.meta.fields.find(
     (entry) => entry.id === field.id

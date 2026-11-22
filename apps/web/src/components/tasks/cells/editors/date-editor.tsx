@@ -15,12 +15,13 @@ export function DateEditor({
   cell,
   design,
   lane,
+  opened = false,
   save,
   value,
   view,
 }: EditorProps) {
-  const { today } = useTasks();
-  const [open, setOpen] = useState(false);
+  const { today } = useTasks("today");
+  const [open, setOpen] = useState(opened);
   const typed = useRef<HTMLInputElement>(null);
   const selected = value._tag === "Date" ? dayOf(value.date) : undefined;
   const commit = (next: Parameters<typeof save>[0]) => {

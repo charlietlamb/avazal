@@ -10,7 +10,7 @@ const NONE = "No grouping";
 const DUE_LABEL = "Due window";
 
 export function DisplayGrouping() {
-  const { edit, source, view } = useTasks();
+  const { edit, source, view } = useTasks("edit", "source", "view");
   const grouped = source.fields.find((field) => field.id === view.groupBy);
   const due = fieldWithRole(source.fields, "due");
   const byDue = view.groupBy === DUE_WINDOWS;

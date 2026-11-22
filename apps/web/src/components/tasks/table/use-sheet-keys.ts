@@ -48,7 +48,13 @@ const shortcutOf = (event: KeyboardEvent): string | null => {
 type Command = (task: Task, fieldId: string) => (() => void) | null;
 
 export function useSheetKeys() {
-  const { cells, rows, setEditing, source, toggleDone } = useTasks();
+  const { cells, rows, setEditing, source, toggleDone } = useTasks(
+    "cells",
+    "rows",
+    "setEditing",
+    "source",
+    "toggleDone"
+  );
   const links = useItemLinks();
   const jump = useMessageJump();
   const title = fieldWithRole(source.fields, "title");

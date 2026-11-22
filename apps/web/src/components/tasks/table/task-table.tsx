@@ -14,6 +14,7 @@ import { GroupHeader } from "@/components/tasks/table/group-header";
 import { groupLead } from "@/components/tasks/table/group-lead";
 import { NewTaskRow } from "@/components/tasks/table/new-task-row";
 import { TableAction } from "@/components/tasks/table/table-action";
+import { useFirstScreen } from "@/components/tasks/table/use-first-screen";
 import { useSheetKeys } from "@/components/tasks/table/use-sheet-keys";
 import { useTaskColumns } from "@/components/tasks/table/use-task-columns";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -55,8 +56,15 @@ export function TaskTable({
   readonly loading: boolean;
   readonly onClearFilters: () => void;
 }) {
-  const { doneField, edit, selected, setAdding, source, tab, view } =
-    useTasks();
+  const { doneField, edit, selected, setAdding, source, tab, view } = useTasks(
+    "doneField",
+    "edit",
+    "selected",
+    "setAdding",
+    "source",
+    "tab",
+    "view"
+  );
   const keys = useSheetKeys();
   const restore = useTodoRestore(
     source.ref.fileId,
@@ -132,9 +140,12 @@ export function TaskTable({
       ),
     ],
   };
-  const body: DataBlock<Task>[] = loading
-    ? [{ _tag: "Rows", key: "loading", rows: source.tasks }]
-    : bodies[content];
+  const body = useFirstScreen(
+    loading
+      ? [{ _tag: "Rows", key: "loading", rows: source.tasks }]
+      : bodies[content],
+    [tab.id, view, layout, content]
+  );
   return (
     <DataTable
       actions={(task) =>
