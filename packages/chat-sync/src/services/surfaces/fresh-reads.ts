@@ -50,11 +50,12 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
     const live = (all: Map<string, Entry<A>>, now: number) =>
       new Map([...all].filter(([, entry]) => now - entry.at < ttlMillis));
 
-    const read = (key: FetchKey<A, E>) =>
+    const read = (key: FetchKey<A, E>, fresh = false) =>
       Effect.gen(function* () {
         const id = idOf(key);
         const cached = (yield* Ref.get(entries)).get(id);
         if (
+          !fresh &&
           cached !== undefined &&
           (yield* Clock.currentTimeMillis) - cached.at < ttlMillis
         ) {

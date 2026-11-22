@@ -152,7 +152,8 @@ export interface ChatSurfacesShape {
   readonly tasks: (
     session: Session,
     conversationId: ConversationId,
-    fileId: ExternalId
+    fileId: ExternalId,
+    options?: { readonly recent?: boolean }
   ) => Surface<WithSourceWorkspace<TaskSource>>;
   readonly updateTask: (
     session: Session,
@@ -213,13 +214,18 @@ export const ChatSurfacesLive = Layer.effect(
       readonly Bookmark[],
       WriteError
     >(BOOKMARK_READ_TTL);
-    const readList = (writer: ConversationWriter, fileId: ExternalId) =>
+    const readList = (
+      writer: ConversationWriter,
+      fileId: ExternalId,
+      recent: boolean
+    ) =>
       lists.read(
         new FetchKey(
           writer.viewer.accountId,
           fileId,
           writer.run((chat) => chat.tasks(fileId))
-        )
+        ),
+        !recent
       );
     const patchTasks = (
       writer: ConversationWriter,
@@ -383,11 +389,16 @@ export const ChatSurfacesLive = Layer.effect(
     const tasks: ChatSurfacesShape["tasks"] = (
       session,
       conversationId,
-      fileId
+      fileId,
+      options
     ) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
-        const content = yield* readList(writer, fileId);
+        const content = yield* readList(
+          writer,
+          fileId,
+          options?.recent === true
+        );
         return {
           ref: { _tag: "SlackList" as const, conversationId, fileId },
           ...content,

@@ -147,6 +147,21 @@ test("forgetAll drops every cached file", async () => {
   expect(reads).toBe(2);
 });
 
+test("a fresh read skips the cached copy and replaces it", async () => {
+  const source = counting();
+  const values = await run(
+    Effect.gen(function* () {
+      const cache = yield* makeFreshReads<string, never>("30 seconds");
+      yield* cache.read(source.key("a"));
+      const fresh = yield* cache.read(source.key("b"), true);
+      const cached = yield* cache.read(source.key("c"));
+      return [fresh, cached];
+    })
+  );
+  expect(values).toEqual(["b", "b"]);
+  expect(source.reads()).toBe(2);
+});
+
 const EDITOR = "U1" as ExternalId;
 
 test("the echo of the viewer's own patch keeps the patched copy", async () => {
