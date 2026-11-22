@@ -10,6 +10,7 @@ export function ChoiceEditor({
   design,
   field,
   lane,
+  opened,
   save,
   value,
   view,
@@ -21,6 +22,7 @@ export function ChoiceEditor({
   return (
     <PickerMenu
       cell={cell}
+      defaultOpen={opened}
       design={design}
       lane={lane}
       multi={type.multi}
