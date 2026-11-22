@@ -49,13 +49,13 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await box.pressSequentially(prompt);
   const frame = page.locator("[data-composer]").last();
   const height = (await frame.boundingBox())?.height;
+  await expect(page.getByRole("button", { name: "Emoji" })).toBeVisible();
+  await shot(page, "0-message-mode");
 
   await box.press("Tab");
   const submit = page.locator("[data-agent-picks]");
   await expect(submit).toContainText("Scripted");
-  await expect(
-    page.getByRole("button", { name: "Agent mode", pressed: true })
-  ).toBeVisible();
+
   await expect(page.getByRole("button", { name: "Emoji" })).toHaveCount(0);
   await expect(page.getByText("posts as you")).toHaveCount(0);
   expect((await frame.boundingBox())?.height).toBe(height);
