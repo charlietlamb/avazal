@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Probability } from "@avazal/schema/mail/ai";
+import { Probability } from "@avazal/schema/ai/probability";
 import { HttpClient, HttpClientResponse } from "@effect/platform";
 import { ConfigProvider, Effect, Either, Layer } from "effect";
 import { fromPerson, needsReply } from "../../src/domain/questions";

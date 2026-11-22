@@ -9,6 +9,7 @@ import { inSpamOrTrash, isFromOwner } from "../../domain/facts/stored-facts";
 import { type ClassifyJob, laneOf } from "../../domain/jobs";
 import { AiStore, type LoadedFacts } from "../../repositories/ai-store";
 import { DraftTrigger } from "../drafts/draft-trigger";
+import { attemptOrFallback } from "../jev/attempts";
 import { Jev, type JevError } from "../jev/jev";
 import { ownerAliases } from "../owner-aliases";
 import { classifyFacts, needsModel } from "./classify-facts";
@@ -22,8 +23,6 @@ export type ClassifyResult =
   | "fallback";
 
 type ClassifyMode = "with_model" | "without_model";
-
-const CLASSIFY_ATTEMPTS = 3;
 
 export interface ClassifierShape {
   readonly classify: (
@@ -179,11 +178,7 @@ export const ClassifierLive = Layer.effect(
 
     const classifyAttempt = (job: ClassifyJob, attempt: number) =>
       classify(job).pipe(
-        Effect.catchTag("JevError", (error) =>
-          attempt < CLASSIFY_ATTEMPTS
-            ? Effect.fail(error)
-            : fallback(job, error.reason)
-        ),
+        attemptOrFallback(attempt, (reason) => fallback(job, reason)),
         Effect.withSpan("Classifier.classifyAttempt"),
         Effect.annotateLogs({ messageId: job.messageId, attempt })
       );
