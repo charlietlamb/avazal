@@ -51,13 +51,19 @@ export const DemoEdit = Schema.TaggedStruct("Edit", {
   to: Schema.optional(Schema.String),
 });
 
+export const DemoMerge = Schema.TaggedStruct("Merge", {
+  pull: Schema.Number,
+  title: Schema.String,
+});
+
 export const DemoEvent = Schema.Union(
   DemoEmail,
   DemoMessage,
   DemoReply,
   DemoReaction,
   DemoTyping,
-  DemoEdit
+  DemoEdit,
+  DemoMerge
 );
 export type DemoEvent = typeof DemoEvent.Type;
 export type DemoEventOf<Tag extends DemoEvent["_tag"]> = Extract<
@@ -65,11 +71,15 @@ export type DemoEventOf<Tag extends DemoEvent["_tag"]> = Extract<
   { readonly _tag: Tag }
 >;
 
-export const DemoSurface = Schema.Literal("Email", "Slack");
+export const DemoSurface = Schema.Literal("Email", "Slack", "GitHub");
 export type DemoSurface = typeof DemoSurface.Type;
 
-export const surfaceOf = (event: DemoEvent): DemoSurface =>
-  event._tag === "Email" ? "Email" : "Slack";
+export const surfaceOf = (event: DemoEvent): DemoSurface => {
+  if (event._tag === "Email") {
+    return "Email";
+  }
+  return event._tag === "Merge" ? "GitHub" : "Slack";
+};
 
 export interface DemoPreset {
   readonly event: DemoEvent;

@@ -19,6 +19,7 @@ import {
 } from "effect";
 import { makeDemoChat } from "./demo-chat";
 import { DemoUnavailable } from "./demo-errors";
+import { makeDemoGithub } from "./demo-github";
 import { makeDemoMail } from "./demo-mail";
 import {
   DEMO_DEFAULT_EMAILS,
@@ -68,6 +69,7 @@ const describe = (event: DemoEvent) =>
       "Edit",
       ({ channel, text }) => `Edit in ${demoName(channel)}: ${text}`
     ),
+    Match.tag("Merge", ({ pull, title }) => `#${pull} merged: ${title}`),
     Match.exhaustive
   );
 
@@ -98,6 +100,7 @@ const draftMatch = (text: string) =>
 export const makeDemoPlayer = Effect.gen(function* () {
   const mail = yield* makeDemoMail;
   const chat = yield* makeDemoChat;
+  const github = yield* makeDemoGithub;
   const draftsUrl = yield* Config.option(Config.string("ANTHROPIC_API_URL"));
   const current = yield* Ref.make<Position>({
     defaults: 0,
@@ -134,6 +137,7 @@ export const makeDemoPlayer = Effect.gen(function* () {
       Match.tag("Reaction", chat.react),
       Match.tag("Typing", chat.typing),
       Match.tag("Edit", chat.edit),
+      Match.tag("Merge", github.merge),
       Match.exhaustive
     );
 

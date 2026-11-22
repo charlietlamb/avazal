@@ -58,6 +58,26 @@ stack_slack_env() {
   export E2E_SLACK_CONTROL_URL="http://127.0.0.1:$SLACK_CONTROL_PORT"
 }
 
+stack_github_env() {
+  local key="$1/github-key.pem"
+  [ -s "$key" ] || openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$key" 2>/dev/null
+  export GITHUB_API_ORIGIN="http://127.0.0.1:$GITHUB_PORT"
+  export E2E_GITHUB_CONTROL_URL="$GITHUB_API_ORIGIN"
+  export E2E_GITHUB_WEBHOOK_URL="http://127.0.0.1:$SERVER_PORT/webhooks/github/events"
+  export GITHUB_APP_ID=99 GITHUB_APP_SLUG=e2e-app
+  export GITHUB_WEBHOOK_SECRET=e2e-github-webhook-secret
+  GITHUB_APP_PRIVATE_KEY="$(cat "$key")"
+  export GITHUB_APP_PRIVATE_KEY
+}
+
+start_github_fake() {
+  offline bun run "$STACK_ROOT/apps/server/scripts/e2e/stack-github-fake.ts" "$GITHUB_PORT" </dev/null >"$1/github.log" 2>&1 &
+}
+
+wait_github_fake() {
+  wait_for "github fake" "curl -sf -m 10 $E2E_GITHUB_CONTROL_URL/healthz >/dev/null" 30
+}
+
 start_gmail_fake() {
   GOOGLE_FAKE_LOG_REQUESTS=true offline bun run "$STACK_ROOT/apps/server/scripts/e2e/stack-gmail-fake.ts" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" </dev/null >"$1/gmail.log" 2>&1 &
 }

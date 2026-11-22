@@ -4,6 +4,7 @@ import {
   COMPANY,
   external,
   MEMBERS,
+  PULLS,
 } from "@avazal/fixtures/story";
 import type {
   DemoEvent,
@@ -274,6 +275,14 @@ export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
   "slack-edit-design": {
     label: "Priya edits her #design post",
     event: slack.editDesign,
+  },
+  "github-merge": {
+    label: `#${PULLS.invoiceV3.number} merges, todo completes`,
+    event: {
+      _tag: "Merge",
+      pull: PULLS.invoiceV3.number,
+      title: PULLS.invoiceV3.title,
+    },
   },
 };
 
