@@ -14,12 +14,18 @@ export interface EventStreamSource {
   readonly readyState: number;
 }
 
+export interface StreamPresence {
+  readonly present: () => boolean;
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
 interface EventStreamOptions<Timer> {
   readonly clearTimer: (timer: Timer) => void;
   readonly create: () => EventStreamSource;
   readonly listeners: Readonly<Record<string, (data: unknown) => void>>;
   readonly onMessage: (data: unknown) => void;
   readonly onOpen: () => void;
+  readonly presence?: StreamPresence;
   readonly random: () => number;
   readonly setTimer: (run: () => void, delay: number) => Timer;
 }
@@ -33,44 +39,65 @@ export const connectEventStream = <Timer>({
   listeners,
   onMessage,
   onOpen,
+  presence,
   random,
   setTimer,
 }: EventStreamOptions<Timer>) => {
   let attempt = 0;
   let timer: Timer | undefined;
   let disposed = false;
-  let source: EventStreamSource;
+  let source: EventStreamSource | undefined;
+
+  const present = () => presence?.present() ?? true;
+
+  const stop = () => {
+    if (timer !== undefined) {
+      clearTimer(timer);
+      timer = undefined;
+    }
+    source?.close();
+    source = undefined;
+  };
 
   const open = () => {
     timer = undefined;
-    if (disposed) {
+    if (disposed || !present()) {
       return;
     }
-    source = create();
-    source.onopen = () => {
+    const opened = create();
+    source = opened;
+    opened.onopen = () => {
       attempt = 0;
       onOpen();
     };
-    source.onmessage = (message) => onMessage(message.data);
+    opened.onmessage = (message) => onMessage(message.data);
     for (const [type, listener] of Object.entries(listeners)) {
-      source.addEventListener(type, (event) => listener(event.data));
+      opened.addEventListener(type, (event) => listener(event.data));
     }
-    source.onerror = () => {
-      if (disposed || source.readyState !== CLOSED) {
+    opened.onerror = () => {
+      if (disposed || opened.readyState !== CLOSED) {
         return;
       }
-      source.close();
+      opened.close();
+      source = undefined;
       timer = setTimer(open, reconnectDelay(attempt, random()));
       attempt += 1;
     };
   };
 
+  const unsubscribe = presence?.subscribe(() => {
+    if (!present()) {
+      stop();
+    } else if (source === undefined && timer === undefined) {
+      attempt = 0;
+      open();
+    }
+  });
+
   open();
   return () => {
     disposed = true;
-    if (timer !== undefined) {
-      clearTimer(timer);
-    }
-    source.close();
+    unsubscribe?.();
+    stop();
   };
 };

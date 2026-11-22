@@ -2,6 +2,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshCalendar } from "@/calendar/calendar-queries";
 import { CONTACTS_KEY } from "@/contacts/contacts-queries";
+import { userPresence } from "@/lib/desktop/user-presence";
 import { connectEventStream, reconnectDelay } from "@/lib/network/event-stream";
 import { shareConnection } from "@/lib/network/shared-connection";
 import { mailFeed } from "@/mail/data/mail-feed";
@@ -56,6 +57,7 @@ const connectMailEvents = (queryClient: QueryClient) => {
       refresh(Date.now());
       mailFeed.hint(data).catch(retryLater);
     },
+    presence: userPresence,
     random: Math.random,
     setTimer: (run, delay) => setTimeout(run, delay),
     clearTimer: clearTimeout,

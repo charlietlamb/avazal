@@ -5,6 +5,7 @@ import { fetchChatEvents } from "@/chat/api/chat-api";
 import { fetchProfile } from "@/chat/api/directory-api";
 import { refreshReads } from "@/chat/data/chat-queries";
 import { connectChatEvents } from "@/chat/realtime/chat-event-stream";
+import { userPresence } from "@/lib/desktop/user-presence";
 import { shareConnection } from "@/lib/network/shared-connection";
 
 export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
@@ -19,6 +20,7 @@ export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
         create: () => new EventSource("/v1/chat/events"),
         fetchProfile: (memberId) => fetchProfile(workspaceId, memberId),
         listEvents: (after) => fetchChatEvents(workspaceId, after),
+        presence: userPresence,
         queryClient,
         workspaceId,
       })
