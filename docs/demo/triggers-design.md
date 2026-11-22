@@ -54,14 +54,16 @@ A scripted draft still goes through the app's draft checker, so it must read lik
 
 Retargeting to the demo dataset (`apps/server/src/dev/seed/demo/story.ts`) is a one-file edit of `demo-presets.ts`: the `mail`, `member` and `channel` maps at the top. Senders already match the demo story (James Wu, Ana Ruiz, Ben Carter, Nina Alvarez, Rosa Lindqvist). Slack members and channels use the canonical chat seed ids until that dataset lands.
 
-Scenarios: Investor follow-up, Customer escalation, Busy Monday morning, Hiring, Ship it.
+Scenarios: Investor follow-up, Customer escalation, Busy Monday morning, Hiring, Ship it. Customer escalation ends with an agent run; Hiring ends with Rosa's calendar invite.
+
+Calendar invites (`calendar-invite`, `calendar-invite-rosa`) build a Google event, convert it with the same `changeOf` that calendar sync uses and apply it to Charlie's seeded primary calendar through `CalendarEvents.apply`, so the grid updates live from its change notification. The matching "Invitation: …" email then arrives through the sandbox inbox, and the event panel links to it under "From your inbox". The demo mailbox has no calendar API behind it, so the provider fetch is the one step skipped.
+
+Agent runs (`agent-run`, `agent-run-question`) start a run through `RunControl.start` on the demo's scripted agent key, exactly as the New run button does. The scripted harness streams the transcript; a prompt containing "?" stops at Needs you, otherwise the run ends in review.
 
 ## Not built, and why
 
 | Trigger | Status |
 | - | - |
-| Calendar invite | Deferred. The sandbox mailbox has no calendar provider, so an invite would need a sandbox calendar source first. |
-| Agent run status change | Deferred. The scripted agent drives runs in e2e, but the demo stack has no agent provider wired; adding one belongs with the agents demo data. |
 | Linear update | Infeasible today. The demo org has no Linear connection and there is no Linear fake. |
 | File in chat | Deferred. The sandbox chat provider keeps uploads in memory and cannot serve non-image bodies back (see feature map). |
 

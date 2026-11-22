@@ -207,6 +207,44 @@ const slack = {
   },
 } satisfies Record<string, DemoEvent>;
 
+const invite = {
+  partnerPrep: {
+    _tag: "Invite",
+    from: mail.james,
+    title: `${COMPANY.name} partner meeting prep`,
+    description:
+      "Quick run through MRR, net retention and burn before Thursday's partner meeting.",
+    inWorkdays: 1,
+    at: "14:00",
+    minutes: 30,
+  },
+  systemDesign: {
+    _tag: "Invite",
+    from: mail.rosa,
+    title: "System design round with Rosa",
+    description:
+      "Staff engineer loop: ledger design deep dive with Daniel and Tom.",
+    inWorkdays: 2,
+    at: "15:00",
+    minutes: 60,
+  },
+} satisfies Record<string, DemoEvent>;
+
+const agent = {
+  webhookFix: {
+    _tag: "AgentRun",
+    title: "Fix invoice sync after the webhook secret rotation",
+    prompt:
+      "Acme's invoices stopped syncing at 8am because their webhook secret rotated overnight. Reload rotated secrets without a restart and backfill the missed invoices.",
+  },
+  prorationQuestion: {
+    _tag: "AgentRun",
+    title: "Proration edge case for annual plans",
+    prompt:
+      "Annual plans upgraded on the last day of the cycle are charged twice. Can you find the cause and propose a fix?",
+  },
+} satisfies Record<string, DemoEvent>;
+
 export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
   "email-investor": {
     label: "James asks for metrics",
@@ -284,6 +322,22 @@ export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
       title: PULLS.invoiceV3.title,
     },
   },
+  "calendar-invite": {
+    label: "James sends a meeting invite",
+    event: invite.partnerPrep,
+  },
+  "calendar-invite-rosa": {
+    label: "Rosa's system design round",
+    event: invite.systemDesign,
+  },
+  "agent-run": {
+    label: "Agent fixes invoice sync (to review)",
+    event: agent.webhookFix,
+  },
+  "agent-run-question": {
+    label: "Agent asks a question (needs input)",
+    event: agent.prorationQuestion,
+  },
 };
 
 export const DEMO_DEFAULT_EMAILS: readonly DemoEvent[] = [
@@ -316,6 +370,7 @@ export const DEMO_SCENARIOS: Readonly<Record<string, DemoScenario>> = {
       { event: slack.sarahDm, pauseMs: 3000 },
       { event: { ...slack.eyesReaction, to: "escalation" }, pauseMs: 2500 },
       { event: { ...slack.danielReply, to: "escalation" }, pauseMs: 3500 },
+      { event: agent.webhookFix, pauseMs: 3000 },
     ],
   },
   "busy-monday": {
@@ -364,6 +419,7 @@ export const DEMO_SCENARIOS: Readonly<Record<string, DemoScenario>> = {
         },
         pauseMs: 2500,
       },
+      { event: invite.systemDesign, pauseMs: 3000 },
     ],
   },
   "ship-it": {

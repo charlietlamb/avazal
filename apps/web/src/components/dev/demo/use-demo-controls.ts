@@ -18,6 +18,8 @@ const GROUPS: readonly { readonly kind: string; readonly label: string }[] = [
   { kind: "Typing", label: "Typing" },
   { kind: "Edit", label: "Edits" },
   { kind: "Merge", label: "GitHub" },
+  { kind: "Invite", label: "Calendar" },
+  { kind: "AgentRun", label: "Agent runs" },
 ];
 
 const groupsOf = (presets: readonly DemoPresetInfo[]) =>
