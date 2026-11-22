@@ -12,7 +12,7 @@ export function LaneLead({
   readonly field: TaskField;
   readonly laneKey: string | null;
 }) {
-  const { source } = useTasks();
+  const { source } = useTasks("source");
   const lead = groupLead(source, field.id, laneKey);
   if (lead !== null || laneKey === null) {
     return lead;

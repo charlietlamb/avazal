@@ -1,15 +1,12 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks/tasks";
-import {
-  type QueryClient,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
+import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
 import { sameValue } from "@/tasks/cells/value-input";
 
 interface ValueVars {
@@ -163,7 +160,7 @@ export const taskCreateMutation = (
 export function useTaskMutations(key: TaskSourceKey) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
-  const setValue = useMutation(
+  const setValue = useQuietMutation(
     taskValueMutation(
       queryClient,
       key,
@@ -181,7 +178,7 @@ export function useTaskMutations(key: TaskSourceKey) {
         })
     )
   );
-  const create = useMutation(
+  const create = useQuietMutation(
     taskCreateMutation(queryClient, key, (vars) =>
       backend.createTask(key.conversationId, key.fileId, {
         values: vars.values,

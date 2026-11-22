@@ -89,6 +89,7 @@ export function TasksTab({
                     lanes={tab.lanes}
                     layout={tab.layout}
                     loading={tab.loading}
+                    narrowed={tab.narrowed}
                     onClearFilters={tab.clearAll}
                   />
                 ) : null}

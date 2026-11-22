@@ -11,7 +11,7 @@ import { clearSort, sortBy } from "@/tasks/views/view-edits";
 const MANUAL = "Manual";
 
 export function DisplayOrdering() {
-  const { edit, source, view } = useTasks();
+  const { edit, source, view } = useTasks("edit", "source", "view");
   const [sort] = view.sorts;
   const sorted = source.fields.find((field) => field.id === sort?.fieldId);
   return (
