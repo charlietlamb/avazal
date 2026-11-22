@@ -12,7 +12,7 @@ export const customersFolder: DemoFolder = {
         "Annual commitment of $640k, 13% of ARR, renewing next quarter.",
         "Expansion to the remaining 31 teams is conditional on SSO and SCIM.",
         "Executive sponsor on their side is Olive Grant; Ana Ruiz owns the platform relationship.",
-        "Shared Slack channel #ext-nvidia is active daily.",
+        "Shared Slack channel #nvidia is active daily.",
       ],
       risks: [
         "Security sign-off slipping would hold the expansion into the next fiscal year.",
@@ -33,7 +33,7 @@ export const customersFolder: DemoFolder = {
       commercial: [
         "Annual commitment of $520k, expanding by a third if bulk export meets their reconciliation needs.",
         "Marcus Bell approves spend; Nina Alvarez runs the day-to-day relationship.",
-        "Shared Slack channel #ext-shopify is used by their data and revenue operations teams.",
+        "Shared Slack channel #shopify is used by their data and revenue operations teams.",
       ],
       risks: [
         "Bulk export must land before their year-end freeze.",

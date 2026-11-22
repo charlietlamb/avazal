@@ -48,7 +48,7 @@ const LABELS: Partial<Record<SidebarSectionType, string>> = {
   stars: "Starred",
   channels: "Channels",
   direct_messages: "Direct messages",
-  slack_connect: "External",
+  slack_connect: "External connections",
   recent_apps: "Apps",
 };
 

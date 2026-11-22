@@ -33,7 +33,7 @@ const NAMES: Readonly<Record<string, string>> = {
   [channel.design]: "#design",
   [channel.customers]: "#customers",
   [channel.billing]: "#billing-approvals",
-  [channel.nvidia]: "#ext-nvidia",
+  [channel.nvidia]: "#nvidia",
   [channel.dmMaya]: "DM with Maya",
   [channel.dmSarah]: "DM with Sarah",
   tada: "🎉",
@@ -266,7 +266,7 @@ export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
   },
   "slack-design": { label: "Priya in #design", event: slack.designReview },
   "slack-nvidia": {
-    label: "Ana in #ext-nvidia",
+    label: "Ana in #nvidia",
     event: slack.nvidiaNote,
   },
   "slack-dm-maya": { label: "DM from Maya", event: slack.mayaDm },

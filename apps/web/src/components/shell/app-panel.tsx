@@ -73,7 +73,7 @@ export function AppPanel({
                 {content}
               </div>
             </PaneHeaderContext>
-            {blank === null ? null : <NewTabPage key={blank} />}
+            {blank === null ? null : <NewTabPage key={blank} tab={blank} />}
             {overlay}
           </main>
         }

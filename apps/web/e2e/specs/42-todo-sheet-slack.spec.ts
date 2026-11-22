@@ -318,6 +318,20 @@ test("an item opens in its own split pane beside the table, steps and closes", a
   await expect(header).toContainText("Todo");
   await expect(header).toContainText("in");
   await expect(header).toContainText("2 of 2");
+  await expect(
+    row(page, "Book the parity run").locator(
+      '[data-design="todo-title"] button[data-cell]'
+    )
+  ).toBeFocused();
+  for (const [key, at] of [
+    ["k", "1 of 2"],
+    ["j", "2 of 2"],
+  ] as const) {
+    await page.keyboard.press(key);
+    await page.keyboard.press("Enter");
+    await expect(header).toContainText(at);
+  }
+  await expect(card).toHaveCount(1);
   await header.getByRole("button", { name: "Previous item" }).click();
   await expect(header).toContainText("1 of 2");
   await expect(card).toHaveCount(1);

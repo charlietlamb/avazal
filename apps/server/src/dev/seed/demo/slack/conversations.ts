@@ -191,27 +191,27 @@ const SPECS: readonly Spec[] = [
     unread: 1,
   },
   {
-    fields: shared(CHANNELS.nvidia, "ext-nvidia", "NVIDIA"),
+    fields: shared(CHANNELS.nvidia, "nvidia", "NVIDIA"),
     entries: extNvidia,
     unread: 6,
   },
   {
-    fields: shared(CHANNELS.shopify, "ext-shopify", "Shopify"),
+    fields: shared(CHANNELS.shopify, "shopify", "Shopify"),
     entries: extShopify,
     unread: 3,
   },
   {
-    fields: shared(CHANNELS.figma, "ext-figma", "Figma"),
+    fields: shared(CHANNELS.figma, "figma", "Figma"),
     entries: extFigma,
     unread: 0,
   },
   {
-    fields: shared(CHANNELS.stripe, "ext-stripe", "Stripe"),
+    fields: shared(CHANNELS.stripe, "stripe", "Stripe"),
     entries: extStripe,
     unread: 1,
   },
   {
-    fields: shared(CHANNELS.vercel, "ext-vercel", "Vercel"),
+    fields: shared(CHANNELS.vercel, "vercel", "Vercel"),
     entries: extVercel,
     unread: 0,
   },
