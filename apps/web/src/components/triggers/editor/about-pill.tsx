@@ -4,14 +4,14 @@ import {
   removeFilter,
 } from "@avazal/ui/lib/table-toolbar/filter-list";
 import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
-import { TriggerPill } from "@/components/triggers/pills/trigger-pill";
+import { ChipPill } from "@/components/pills/chip-pill";
 import { valuesOf } from "@/triggers/trigger-sentence";
 
 export function AboutPill({ filter }: { readonly filter: Filter }) {
   const { actions, state } = useTableToolbar();
   const text = filter.op._tag === "Contains" ? filter.op.text : "";
   return (
-    <TriggerPill className="focus-within:inset-ring-ink-muted">
+    <ChipPill className="focus-within:inset-ring-ink-muted">
       <input
         aria-label="About"
         autoFocus={text === ""}
@@ -37,6 +37,6 @@ export function AboutPill({ filter }: { readonly filter: Filter }) {
         placeholder="a topic"
         value={text}
       />
-    </TriggerPill>
+    </ChipPill>
   );
 }

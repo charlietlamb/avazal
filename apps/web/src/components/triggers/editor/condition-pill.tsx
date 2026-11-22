@@ -15,8 +15,8 @@ import {
 } from "@avazal/ui/lib/table-toolbar/filter-list";
 import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
 import { Fragment } from "react";
+import { ChipPill } from "@/components/pills/chip-pill";
 import { ClauseLead } from "@/components/triggers/pills/clause-lead";
-import { TriggerPill } from "@/components/triggers/pills/trigger-pill";
 import {
   type Clause,
   clauseLabel,
@@ -46,7 +46,7 @@ export function ConditionPill({
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         render={
-          <TriggerPill
+          <ChipPill
             chevron
             lead={<ClauseLead clause={clause} label={label} />}
             render={<button type="button" />}
