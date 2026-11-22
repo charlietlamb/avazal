@@ -3,7 +3,13 @@ import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { cn } from "@avazal/ui/lib/utils";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 import { useCommandMenuContents } from "@/command-menu/sources/command-sources";
@@ -26,8 +32,10 @@ const HINTS: readonly CommandMenuHint[] = [
 ];
 
 export function NewTabSearch({
+  children,
   input,
 }: {
+  readonly children?: ReactNode;
   readonly input: RefObject<HTMLInputElement | null>;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -99,10 +107,11 @@ export function NewTabSearch({
   return (
     <Command
       className={cn(
-        "relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-sheet ease-sheet motion-reduce:transition-none",
+        "group/new-tab-search relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-sheet ease-sheet motion-reduce:transition-none",
         open && "-translate-y-[min(13.5rem,25vh)]"
       )}
       data-design="new-tab-search"
+      data-open={open || undefined}
       loop
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -126,6 +135,7 @@ export function NewTabSearch({
       shouldFilter={false}
       value={menu.selected}
     >
+      {children}
       <CommandInput
         aria-expanded={open}
         aria-label="Search commands"

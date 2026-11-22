@@ -23,6 +23,14 @@ Brief: keep the content minimal (search and recent places only); try different a
 
 N3 · Cards, built. The header is the shared `HomeHeader` with its bottom rule, like every other screen; the content stays in the centred 720px column.
 
+## Title
+
+Paper page "New tab · title · round 1", T1 chosen. A greeting sits 28px above the search field: 32/36 `font-strong` `ink`, `tracking-heading`, centred and balanced over two lines if it ever wraps. It is absolutely placed above the field, so the field never moves.
+
+- **Copy** is one list in `greeting/greetings.ts`: 14 short, second-person questions ending with the first name ("Where we headed, Charlie?"). Without a name the ", {name}" part is dropped ("Where we headed?"). No time-of-day variants.
+- **Rotation**: each blank tab id gets one random greeting the first time it shows and keeps it for its lifetime (re-renders, resizes, theme changes and reopening the same tab keep it). The next new tab never repeats the previous greeting.
+- **Motion**: the greeting is a child of the search, so it is carried by the search's `sheet` lift when ⌘K opens it. It enters with `ENTER_MOTION` on `reveal` plus a 6px rise, fades out on `exit` while the search is open, and fades back in on close. Reduced motion keeps the fade and drops the rise. It never overlaps the field or the results (`31-new-tab-background.spec.ts` samples every frame of open and close).
+
 ## Recommendation (before review)
 
 N1, with N2's greeting as a preference later if wanted. A new tab exists to get somewhere, which the search and one list do best; cards (N3) cost twice the height for previews most places can't fill. N4 is the most distinctive, but it makes the page look like a modal with nothing behind it.
