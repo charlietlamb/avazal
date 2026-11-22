@@ -83,3 +83,18 @@ export const SectionCaretGlyph = glyph("m4 6 4 4 4-4", 10, 1.6);
 export const TickGlyph = glyph("M3.5 8.5 6.5 11.5 12.5 4.5", 10, 2);
 export const PaneTickGlyph = glyph("M3.5 8.5 6.5 11.5 12.5 4.5", 12, 2);
 export const HoverTickGlyph = glyph("M3.5 8.5 6.5 11.5 12.5 4.5", 9, 2);
+export const OverdueGlyph = glyph(
+  "M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM8 5v3.2l2 1.3",
+  14,
+  1.5
+);
+export const WeekGlyph = glyph(
+  "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v2.5M10.5 2v2.5",
+  14,
+  1.4
+);
+export const LaterGlyph = glyph(
+  "M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z",
+  14,
+  1.5
+);

@@ -82,16 +82,21 @@ export function TasksTab({
             </div>
           </SidePane.Layout>
         </div>
-        {context.adding ? (
+        {context.adding === null ? null : (
           <NewItemDialog
             list={{
               conversation,
               fileId,
               label: tabLabel(conversation, fileId),
             }}
-            onClose={() => context.setAdding(false)}
+            onClose={() => context.setAdding(null)}
+            prefill={
+              Object.keys(context.adding).length === 0
+                ? undefined
+                : { values: context.adding }
+            }
           />
-        ) : null}
+        )}
       </WithMembers>
     </TasksContext>
   );

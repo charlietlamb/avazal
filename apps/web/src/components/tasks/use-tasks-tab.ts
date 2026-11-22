@@ -1,6 +1,10 @@
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { type FieldValue, fieldWithRole } from "@avazal/schema/tasks/tasks";
+import {
+  type FieldValue,
+  fieldWithRole,
+  type Task,
+} from "@avazal/schema/tasks/tasks";
 import { localDateKey } from "@avazal/schema/time/zoned-time";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -25,13 +29,13 @@ import { fitLanes } from "@/tasks/views/sheet-lanes";
 import { clearFilters } from "@/tasks/views/view-edits";
 
 interface TabUi {
-  readonly adding: boolean;
+  readonly adding: Task["values"] | null;
   readonly editing: CellRef | null;
   readonly search: string;
 }
 
 const INITIAL_UI: TabUi = {
-  adding: false,
+  adding: null,
   editing: null,
   search: "",
 };
@@ -88,6 +92,7 @@ export function useTasksTab(
     mutations.setValue({ itemId, fieldId, value });
   const done = useDoneToggle({ doneField, save });
   const nameOf = (memberId: string) => memberName(members, memberId);
+  const today = localDateKey(localToday(now, browserTimeZone()));
   const applied = applyView({
     holds: done.holds,
     me,
@@ -96,6 +101,7 @@ export function useTasksTab(
     source,
     tab,
     tabs,
+    today,
     view,
   });
   const ordered = applied.ordered;
@@ -127,7 +133,7 @@ export function useTasksTab(
     slackView: viewTab.slackView,
     source,
     tab,
-    today: localDateKey(localToday(now, browserTimeZone())),
+    today,
     toggleDone: done.toggle,
     view,
   };
