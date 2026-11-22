@@ -1,0 +1,49 @@
+import type {
+  Trigger,
+  TriggerCondition,
+  TriggerField,
+} from "@avazal/schema/ambient/triggers/trigger";
+import {
+  type FilterKey,
+  matchesFilter,
+} from "@avazal/schema/filters/matches-filter";
+import { Array as Arr } from "effect";
+
+export type TriggerSubject = {
+  readonly [Field in TriggerField]: readonly FilterKey[];
+};
+
+export type TriggerFacts = Pick<TriggerSubject, "where" | "from">;
+
+const holds =
+  (subject: Partial<TriggerSubject>) =>
+  ({ fieldId, op }: TriggerCondition) => {
+    const keys = subject[fieldId];
+    return keys === undefined || matchesFilter(op, keys);
+  };
+
+const isLive = (trigger: Trigger) =>
+  trigger.enabled && trigger.paused === null && trigger.agent !== null;
+
+export const prefilter = (
+  triggers: readonly Trigger[],
+  facts: TriggerFacts
+): readonly Trigger[] =>
+  triggers.filter(
+    (trigger) => isLive(trigger) && trigger.when.every(holds(facts))
+  );
+
+export const matchTrigger = (trigger: Trigger, subject: TriggerSubject) =>
+  isLive(trigger) && trigger.when.every(holds(subject));
+
+export const aboutTopics = (
+  triggers: readonly Trigger[],
+  max: number
+): readonly string[] =>
+  Arr.dedupe(
+    triggers.flatMap((trigger) =>
+      trigger.when.flatMap(({ fieldId, op }) =>
+        fieldId === "about" && op._tag === "Contains" ? [op.text.trim()] : []
+      )
+    )
+  ).slice(0, max);

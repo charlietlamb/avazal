@@ -1,6 +1,6 @@
 # Triggers
 
-Status: proposed, 2026-11-22. Nothing here is built. This is the ship plan for **Triggers**, the one kind of rule a person writes in Avazal. Product context, the taxonomy and classification are in [`ambient.md`](ambient.md); the run contract, connections, `RunGate` and runs history are in [`ambient-backend.md`](ambient-backend.md). Design: Paper "avazal premium", page [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1) (boards 1 · List, 2 · Editor, 3 · History, 4 · In chat, 5 · Empty, 6 · Paused).
+Status: in progress. T1 (shared toolbar) and T2 (model, storage, matcher, CRUD API) are built; the label hook, past matches and dispatch are next. This is the ship plan for **Triggers**, the one kind of rule a person writes in Avazal. Product context, the taxonomy and classification are in [`ambient.md`](ambient.md); the run contract, connections, `RunGate` and runs history are in [`ambient-backend.md`](ambient-backend.md). Design: Paper "avazal premium", page [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1) (boards 1 · List, 2 · Editor, 3 · History, 4 · In chat, 5 · Empty, 6 · Paused).
 
 ## What a trigger is
 
@@ -106,13 +106,13 @@ export const Trigger = Schema.Struct({
   id: TriggerId, name: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(60)),
   scope: TriggerScope, ownerId: Schema.String,
   when: TriggerConditions,
-  agent: AgentPick,                       // existing { credentialId, targetId } from run.ts
+  agent: Schema.NullOr(AgentPick),        // existing { credentialId, targetId } from run.ts; null once the key is deleted
   prompt: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(2_000)),
   enabled: Schema.Boolean,
   paused: Schema.NullOr(Schema.Struct({ reason: PauseReason, until: Schema.NullOr(Schema.Date) })),
   lastRunAt: Schema.NullOr(Schema.Date),
 });
-export const TriggerDraft = Trigger.pipe(Schema.pick("name", "scope", "when", "agent", "prompt"));
+export const TriggerDraft = Schema.Struct({ name, scope, when, agent: AgentPick, prompt }).pipe(Schema.filter(noPrivatePlacesOnTeam));
 ```
 
 Field values reuse existing ids and the `VIEWER`-style `@` tokens from `tasks.ts`: `type` and `priority` take `MessageType` and `Priority` literals (`ambient.md`); `where` takes `ConversationId`s or `@dms`, `@email`, `@slack-connect`; `from` takes `member:<ExternalId>`, `team:<usergroup ExternalId>`, `org:<org ExternalId>`; `about` and `label` use `Contains { text }` and `Is { values: [labelId] }`. A decode-time `Schema.filter` rejects `@dms` and `@email` on `team` triggers (Guardrail 8).
@@ -125,10 +125,10 @@ Runs: `RunView` gains `triggerId: Schema.NullOr(TriggerId)`. `RunDraft` (the cli
 
 | Piece | File | Notes |
 |---|---|---|
-| `matchTrigger(trigger, facts, label, answers) → boolean`, `prefilter(triggers, facts) → readonly Trigger[]`, `aboutQuestions(triggers) → Questions` | `packages/ambient/src/domain/triggers/match.ts` | Pure. Uses `matchesFilter` per condition, AND across conditions. `facts` are the `ambient.md` data facts (sender kind, org, conversation kind, `shared`) |
+| `matchTrigger(trigger, subject) → boolean`, `prefilter(triggers, facts) → readonly Trigger[]`, `aboutTopics(triggers, max) → readonly string[]` | `packages/ambient/src/domain/triggers/match.ts` (built) | Pure. `TriggerSubject` is one `FilterKey[]` per `TriggerField` (`facts` is its `where` + `from` part), so every condition is `matchesFilter` over keys, AND across conditions. Only an enabled, unpaused trigger with an agent matches. The label hook builds the subject from the label, the answered *about* topics and the data facts, and builds none for a `fallback` label |
 | `threadKey(message)` | `packages/ambient/src/domain/triggers/thread-key.ts` | Chat: `conversationId:threadRootId ?? messageId`. Mail: thread id |
-| `TriggerStore` (`list`, `enabledFor(org)`, `get`, `insert`, `update`, `remove`, `pause`, `resume`, `markNotified`) | `packages/ambient/src/repositories/trigger-store.ts` | Drizzle, sealed `name`, `when`, `prompt` |
-| `Triggers` (CRUD, `toggle`, `pastMatches`, `notAMatch`) | `packages/ambient/src/services/triggers.ts` | Admin and key checks live here, not in handlers |
+| `TriggerStore` (built: `list`, `enabledFor(org)`, `get`, `count`, `insert`, `update`, `setEnabled`, `remove`; T3 adds `pause` and `markNotified`) | `packages/ambient/src/repositories/trigger-store.ts` | Drizzle, sealed `name`, `when`, `prompt` (`SealedTriggers`). `lastRunAt` is `max(agent_runs.created_at)` by `trigger_id`; `paused` reads as `null` once `paused_until` has passed. `setEnabled(true)` sets `enabled_at` and clears the pause and `notified_at` |
+| `Triggers` (built: CRUD and `toggle`; `pastMatches`, `notAMatch` come with the label hook) | `packages/ambient/src/services/triggers.ts` | Admin and key checks live here, not in handlers. The agent is checked on create, update and switching on, against `HarnessKeys.list`: missing or `broken` → `AgentUnavailable`, a team trigger on an unshared key → `SharedKeyRequired`. Someone else's personal trigger reads as `TriggerNotFound` |
 | `TriggerDispatch.fire(job)` | `packages/ambient/src/services/trigger-dispatch.ts` | The job handler: guardrails, then `MessageRuns.start` |
 | `MessageRuns.start(member, message, pick, prompt, origin)` | `packages/agents/src/services/message-runs.ts` | Builds the packet with the shared `threadQuote`, then `RunControl.start` with an internal `origin` argument that sets `trigger_id` and `triggerRunId` |
 | `TriggerFired` job | `packages/ambient/src/domain/jobs.ts`, on the AI realtime lane (`ai-queue.ts`) | `{ triggerId, message, threadKey }`, `groupId = triggerId`, `deduplicationId = dedupHash("trigger:" + triggerId + ":" + threadKey)` |
@@ -181,11 +181,11 @@ Reconnect opens the existing connect dialog (`apps/web/src/components/settings/a
 
 ## Storage
 
-One migration, numbered after the `ambient-backend.md` migrations (0104 at the time of writing).
+T2 shipped `triggers` and `agent_runs.trigger_id` in one migration (`0101_triggers.sql`), with the table defined beside `agent_runs` in `packages/db/src/schema/agents/coding-agents.ts`. `ambient_feedback.trigger_id` follows `ambient_feedback` (PR 3).
 
 | Table | Columns | Notes |
 |---|---|---|
-| `triggers` | `id`, `organization_id`, `workspace_id`, `owner_user_id`, `scope` (`team \| personal`), sealed `name`, sealed `when`, sealed `prompt`, `credential_id` (FK, set null), `target_id`, `enabled`, `enabled_at`, `paused_reason`, `paused_until`, `notified_at`, `created_at`, `updated_at` | Index `(organization_id, enabled)`. `sameTenant` FK to members, as `agent_runs`. `notified_at` is cleared on resume, so each pause notifies once |
+| `triggers` | `id`, `organization_id`, `owner_user_id`, `scope` (`team \| personal`), sealed `name`, sealed `when`, sealed `prompt`, `credential_id` (FK, set null), `target_id`, `enabled`, `enabled_at`, `paused_reason`, `paused_until`, `notified_at`, `created_at`, `updated_at` | Index `(organization_id, enabled)`. `sameTenant` FK to members, as `agent_runs`. `notified_at` is cleared on resume, so each pause notifies once |
 | `agent_runs` | + `trigger_id` (FK `triggers`, set null) | Index `(organization_id, trigger_id, created_at)` for the cap and History |
 | `ambient_feedback` | + `trigger_id`; `kind` gains `not_a_match` | Already planned in `ambient.md` |
 
@@ -200,7 +200,7 @@ No `trigger_runs`, no history table, no counters.
 | `GET /v1/triggers` | → `Trigger[]` (team + the viewer's personal) | — |
 | `POST /v1/triggers` | `TriggerDraft` → `Trigger` 201 | `TriggerLimit`, `SharedKeyRequired`, `AgentUnavailable`, `Forbidden` |
 | `PUT /v1/triggers/:id` | `TriggerDraft` → `Trigger` | `TriggerNotFound`, `SharedKeyRequired`, `AgentUnavailable`, `Forbidden` |
-| `PUT /v1/triggers/:id/enabled` | `{ enabled }` → `Trigger` | `TriggerNotFound`, `AgentUnavailable`, `Forbidden` |
+| `PUT /v1/triggers/:id/enabled` | `TriggerSwitch { enabled }` → `Trigger` | `TriggerNotFound`, `SharedKeyRequired`, `AgentUnavailable`, `Forbidden` |
 | `DELETE /v1/triggers/:id` | → 204 | `TriggerNotFound`, `Forbidden` |
 | `POST /v1/triggers/matches` | `{ scope, when }` → `PastMatch[]` (≤ 50, last 14 days) | — |
 | `POST /v1/triggers/:id/misses` | `{ message: MessageRef }` → 204 | `TriggerNotFound` |
@@ -257,8 +257,9 @@ Each PR runs `bunx ultracite check`, `bun run typecheck`, `bun run knip` and `bu
 | PR | Ships | Depends on | Acceptance |
 |---|---|---|---|
 | **T1 Shared table toolbar** | `packages/ui/src/components/table-toolbar/**`; Todo moved onto it; `TasksSearch`, `ViewTabs`, `view-tab-button.tsx`, the Todo filter menus and `chat/home/filter-menu.tsx` deleted or moved; the filter-model move (pulled forward from T2): `packages/schema/src/filters/{filter,matches-filter}.ts`, `TaskFilter` deleted | — | Todo e2e unchanged; before/after screenshots of Todo and the chat home pixel-identical in light and dark; `knip` shows no leftovers |
-| **T2 Model and matcher** | `packages/schema/src/ambient/triggers/**` (the `filters/**` move landed in T1), `packages/ambient/src/{domain,repositories}/triggers/**`, `Triggers` service, migration (`triggers`, `ambient_feedback.trigger_id`), `apps/server/src/routes/ambient/triggers.ts` | `ambient-backend.md` PR 3 (labels) for `matches` | Table tests for `matchTrigger` and `prefilter` per field and operator; Guardrails 2, 7, 8; CRUD integration tests |
-| **T3 Dispatch** | `TriggerFired`, `TriggerDispatch`, `MessageRuns.start` (vendor branch), `message-quote.ts` move, `agent_runs.trigger_id`, `RunView.triggerId`, `RunsQuery.origin/triggerId`, the `HARNESSES`/`RUN_STATES` dedup, `messages.draft`, `run-watcher.ts` pause, the *about* questions in the classify call | T2; `ambient-backend.md` PR 2 (`RunGate`) and PR 7 (`notices.send`) | Guardrails 1, 3 to 6, 9 to 11 as integration tests; a fake-harness trigger run end to end from a Slack webhook fixture |
+| **T2 Model and matcher** (built) | `packages/schema/src/ambient/triggers/**`, the new `packages/ambient` package (`domain/triggers/match.ts`, `repositories/{trigger-store,sealed-rows}.ts`, `services/triggers.ts`), migration 0101 (`triggers`, `agent_runs.trigger_id`), `apps/server/src/routes/ambient/triggers.ts` | — | Table tests for `matchTrigger` and `prefilter` per field and operator; Guardrails 2, 7, 8; CRUD integration tests |
+| **T2b Label hook** | The *about* topics in PR 3's one `jev.decide` call, the subject built from the label, the matcher run right after the label is written, `matches` and `misses`, `ambient_feedback.trigger_id` | `ambient-backend.md` PR 3 | Fallback labels match nothing; no second model call |
+| **T3 Dispatch** | `TriggerFired`, `TriggerDispatch`, `MessageRuns.start` (vendor branch, setting the existing `agent_runs.trigger_id`), `message-quote.ts` move, `RunView.triggerId`, `RunsQuery.origin/triggerId`, the `HARNESSES`/`RUN_STATES` dedup, `messages.draft`, `TriggerStore.pause`/`markNotified`, `run-watcher.ts` pause | T2, T2b; `ambient-backend.md` PR 2 (`RunGate`) and PR 7 (`notices.send`) | Guardrails 1, 3 to 6, 9 to 11 as integration tests; a fake-harness trigger run end to end from a Slack webhook fixture |
 | **T4 Settings → Triggers** | Route, list, editor, past matches, empty templates, `apps/web/src/{triggers,components/triggers}/**` | T1, T2 | e2e: create from a template, edit pills, save, toggle, "Not a match"; member sees Team read-only; screenshots against boards 1, 2, 5 |
 | **T5 History, in chat, paused** | History tab, the pill's `Run` state, `useMessageRuns` split, paused status and Reconnect | T3, T4; `ambient-backend.md` PR 8 (the pill) | e2e: a fake run shows running → done with its result link → failed in the pill; History filters; a revoked key shows "Paused" with "Key revoked" and Reconnect clears it; screenshots against boards 3, 4, 6 |
 
