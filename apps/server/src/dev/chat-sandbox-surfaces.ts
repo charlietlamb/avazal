@@ -18,6 +18,7 @@ type SurfaceMethods = Pick<
   | "createSurface"
   | "editBookmark"
   | "createTask"
+  | "deleteTask"
   | "pins"
   | "removeBookmark"
   | "tasks"
@@ -163,6 +164,12 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
         yield* Ref.update(tasks, (current) => [...current, task]);
         return task;
       }),
+    deleteTask: (fileId, itemId) =>
+      fileId === launchTracker.fileId
+        ? Ref.update(tasks, (current) =>
+            current.filter((task) => task.id !== itemId)
+          )
+        : missing("list"),
     updateTask: (fileId, itemId, change) =>
       Effect.gen(function* () {
         if (fileId !== launchTracker.fileId) {

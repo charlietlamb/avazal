@@ -10,6 +10,7 @@ import {
 } from "../domain/notices/notice-cursor";
 import type { NoticeLog } from "../domain/notices/notice-log";
 import { followSlack } from "../domain/notices/notice-rules";
+import type { SentNotices } from "../ports/sent-notices";
 import type { ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
@@ -27,6 +28,7 @@ export interface NoticeStepDeps {
   readonly log: NoticeLog;
   readonly preferences: ChatPreferencesStoreShape;
   readonly reads: NoticeReadsShape;
+  readonly sent: Option.Option<SentNotices["Type"]>;
   readonly session: Session;
 }
 
@@ -153,8 +155,21 @@ export const reminderNotices = (
           items.map((item) => reminderNotice(viewer.workspace.id, item, prefs))
       )
     );
-    return due
-      .flat()
+    const sent = yield* Option.match(deps.sent, {
+      onNone: () => Effect.succeed([]),
+      onSome: (port) =>
+        port.between(
+          deps.session,
+          new Date(Math.max(at.since, at.remindersAt)),
+          new Date(now)
+        ),
+    });
+    const delivery = prefs.desktopNotifications ? "native" : "inApp";
+    return [
+      ...due.flat(),
+      ...sent.map((notice): Notice => ({ ...notice, delivery })),
+    ]
+      .toSorted((a, b) => a.at.getTime() - b.at.getTime())
       .flatMap((notice) =>
         envelope(deps, notice, { ...at, remindersAt: notice.at.getTime() })
       );

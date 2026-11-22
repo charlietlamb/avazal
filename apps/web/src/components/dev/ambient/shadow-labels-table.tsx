@@ -99,6 +99,33 @@ const COLUMNS: readonly DataColumn<ShadowLabel>[] = [
       ),
   },
   {
+    id: "priority",
+    header: lane("Priority"),
+    width: 176,
+    cell: (row) =>
+      lane(
+        row.verdict === null ? null : (
+          <>
+            <span className="text-ink text-label">{row.verdict.priority}</span>
+            {muted(row.verdict.reason.replaceAll("_", " "))}
+          </>
+        )
+      ),
+  },
+  {
+    id: "links",
+    header: lane("Links"),
+    width: 200,
+    cell: (row) =>
+      lane(
+        row.links.map((link) => (
+          <Badge key={link.id} size="sm" title={link.basis} variant="chip">
+            {link.target.title}
+          </Badge>
+        ))
+      ),
+  },
+  {
     id: "matches",
     header: lane("Matches"),
     width: 200,

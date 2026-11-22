@@ -15,7 +15,7 @@ import {
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import { linkUrls, plainText } from "@avazal/schema/chat/messages/rich-text";
 import { and, arrayContains, eq } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import type { ClassifyChatJob } from "../../domain/jobs";
@@ -28,6 +28,7 @@ export interface ChatArrival {
   readonly sentAt: Date;
   readonly text: string;
   readonly threadId: string;
+  readonly urls: readonly string[];
 }
 
 export interface ChatArrivalsShape {
@@ -119,6 +120,7 @@ export const ChatArrivalsLive = Layer.effect(
         const memberId = authorKind === "app" ? null : found.authorExternalId;
         return Option.some<ChatArrival>({
           text: plainText(found.content).trim(),
+          urls: linkUrls(found.content),
           sentAt: found.sentAt,
           edited: found.editedAt !== null,
           threadId: found.threadRootId ?? found.externalId,

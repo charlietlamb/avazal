@@ -1,3 +1,5 @@
+import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
+import { SentNoticesLive } from "@avazal/ambient/services/sent-notices";
 import { ChatBotGrantsLive } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import { ChatActivityDoneLive } from "@avazal/chat/repositories/activity/chat-activity-done";
 import { ChatEventsLive } from "@avazal/chat/repositories/chat-events";
@@ -100,7 +102,8 @@ export const ChatLive = Layer.mergeAll(
         ChatEventsLive,
         ChatHintsLive,
         ChatPreferencesStoreLive,
-        NoticeReadsLive
+        NoticeReadsLive,
+        SentNoticesLive.pipe(Layer.provide(ReceiptStoreLive))
       )
     )
   ),

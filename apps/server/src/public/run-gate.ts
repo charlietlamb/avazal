@@ -34,7 +34,8 @@ export class RunTools extends Context.Tag("@avazal/server/RunTools")<
     readonly invoke: (
       grant: RunGrant,
       operation: PublicOperation,
-      input: ToolInput
+      input: ToolInput,
+      stepId: string
     ) => Effect.Effect<unknown, ToolFailed>;
   }
 >() {}
@@ -148,7 +149,7 @@ export const RunGateLive = Layer.effect(
           key: `${stepId}:started`,
         },
       ]);
-      return yield* tools.invoke(grant, operation, input).pipe(
+      return yield* tools.invoke(grant, operation, input, stepId).pipe(
         Effect.tapBoth({
           onFailure: (error) => finish("failed", { summary: error.message }),
           onSuccess: (result) =>

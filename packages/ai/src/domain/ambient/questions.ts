@@ -46,6 +46,28 @@ const aboutTopic = (topic: string) =>
     },
   });
 
+const PAIR =
+  "Compare `message` with `earlier`, two messages from the same conversation.";
+
+export const linkQuestions = {
+  duplicate: Question.noul({
+    instructions: `Do they report the same problem? ${PAIR}`,
+    criteria: {
+      true: "Both describe the same broken behaviour in the same product or system: the same symptom, the same feature, the same failure.",
+      false:
+        "Different problems, even from the same person or customer, or the same words about a different feature, or one is a follow-up rather than a new report.",
+    },
+  }),
+  answers: Question.noul({
+    instructions: `Does \`message\` answer or finish what \`earlier\` asked for? ${PAIR}`,
+    criteria: {
+      true: "`message` gives the answer, decision or result that `earlier` asked for, or says the requested work is done.",
+      false:
+        "`message` is about something else, only acknowledges the ask, asks a follow-up question, or says the work is still in progress.",
+    },
+  }),
+} as const;
+
 type AboutKey = `about_${number}`;
 
 const aboutKey = (index: number): AboutKey => `about_${index + 1}`;

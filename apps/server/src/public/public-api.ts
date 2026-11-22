@@ -9,6 +9,7 @@ import {
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { AgentAuthenticationLive } from "./agent-authentication";
+import { PublicAmbientLive } from "./handlers/ambient";
 import {
   PublicConversationsLive,
   PublicMessagesLive,
@@ -40,7 +41,8 @@ const GroupsLive = Layer.mergeAll(
   PublicCalendarsLive,
   PublicContactsLive,
   PublicDocumentsLive,
-  PublicRunsLive
+  PublicRunsLive,
+  PublicAmbientLive
 );
 
 const DocsLive = Layer.mergeAll(

@@ -49,13 +49,14 @@ export const RunUndoLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const store = yield* RunStore;
-    const effects = yield* Effect.serviceOption(RunEffects);
-
     const revert = (member: Member, token: UndoToken) =>
-      Option.match(effects, {
-        onNone: () => Effect.fail(notUndoable("Avazal can't undo this yet.")),
-        onSome: (service) => service.revert(member, token),
-      });
+      Effect.flatMap(
+        Effect.serviceOption(RunEffects),
+        Option.match({
+          onNone: () => Effect.fail(notUndoable("Avazal can't undo this yet.")),
+          onSome: (service) => service.revert(member, token),
+        })
+      );
 
     const opened = (member: Member, runId: AgentRunId) =>
       Effect.gen(function* () {

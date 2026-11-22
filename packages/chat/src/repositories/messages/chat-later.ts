@@ -107,6 +107,10 @@ export interface ChatLaterShape {
     workspaceId: ChatWorkspaceId,
     state: LaterState
   ) => Effect.Effect<Option.Option<LaterPage>>;
+  readonly reminder: (
+    session: Session,
+    key: LaterKey
+  ) => Effect.Effect<Option.Option<{ readonly remindAt: Date | null }>>;
   readonly remove: (
     session: Session,
     key: LaterKey
@@ -285,6 +289,25 @@ export const ChatLaterLive = Layer.effect(
         })
       );
 
+    const reminder = (session: Session, key: LaterKey) =>
+      Effect.promise(async () => {
+        const viewer = await viewerOf(db, session, key.conversationId);
+        if (viewer === undefined) {
+          return Option.none();
+        }
+        const [row] = await db
+          .select({ remindAt: chatLater.remindAt })
+          .from(chatLater)
+          .where(
+            and(
+              eq(chatLater.accountId, viewer.accountId),
+              eq(chatLater.conversationId, key.conversationId),
+              eq(chatLater.messageId, key.messageId)
+            )
+          );
+        return Option.fromNullable(row);
+      }).pipe(Effect.withSpan("ChatLater.reminder"));
+
     const replaceSlack = (
       owner: {
         readonly accountId: ChatAccountId;
@@ -363,6 +386,7 @@ export const ChatLaterLive = Layer.effect(
 
     return ChatLater.of({
       list,
+      reminder,
       remove: (session, key) => announce(remove(session, key)),
       save: (session, request) => announce(save(session, request)),
       replaceSlack: (owner, items) => announce(replaceSlack(owner, items)),

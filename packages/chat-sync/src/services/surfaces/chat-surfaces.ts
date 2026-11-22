@@ -98,6 +98,12 @@ export interface ChatSurfacesShape {
     fileId: ExternalId,
     create: TaskCreate
   ) => Surface<WithSourceWorkspace<Task>>;
+  readonly deleteTask: (
+    session: Session,
+    conversationId: ConversationId,
+    fileId: ExternalId,
+    itemId: ExternalId
+  ) => Surface<void>;
   readonly editBookmark: (
     session: Session,
     conversationId: ConversationId,
@@ -412,6 +418,21 @@ export const ChatSurfacesLive = Layer.effect(
         Effect.annotateLogs({ conversationId, fileId })
       );
 
+    const deleteTask: ChatSurfacesShape["deleteTask"] = (
+      session,
+      conversationId,
+      fileId,
+      itemId
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* gated(session, conversationId, "lists");
+        yield* writer.run((chat) => chat.deleteTask(fileId, itemId));
+        yield* forgetListRead(writer, fileId);
+      }).pipe(
+        Effect.withSpan("ChatSurfaces.deleteTask"),
+        Effect.annotateLogs({ conversationId, fileId })
+      );
+
     const updateTask: ChatSurfacesShape["updateTask"] = (
       session,
       conversationId,
@@ -467,6 +488,7 @@ export const ChatSurfacesLive = Layer.effect(
       tasks,
       createSurface,
       createTask,
+      deleteTask,
       pins,
       removeBookmark,
       sent,
