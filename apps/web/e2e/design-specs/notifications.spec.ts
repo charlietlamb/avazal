@@ -72,6 +72,13 @@ for (const theme of ["light", "dark"] as const) {
       (element) => element.scrollWidth - element.clientWidth
     );
     expect(overflow).toBe(0);
+    for (const label of TABS) {
+      await expect(
+        tabs.getByRole("link", { name: label }).getByText(label, {
+          exact: true,
+        })
+      ).toBeVisible();
+    }
     expect(
       await page
         .locator(SIDEBAR)
@@ -145,19 +152,27 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       pane.getByRole("heading", { name: "You're all caught up" })
     ).toBeVisible();
+    const art = pane.locator('svg[data-art="bell"]');
+    await expect(art).toBeVisible();
+    expect(await art.evaluate((svg) => svg.getBoundingClientRect().width)).toBe(
+      132
+    );
     const offset = await pane.evaluate((element) => {
       const panel = element.parentElement?.getBoundingClientRect();
-      const box = element
-        .querySelector("h2")
-        ?.parentElement?.getBoundingClientRect();
-      if (panel === undefined || box === undefined) {
-        return Number.POSITIVE_INFINITY;
+      const art = element.querySelector("svg")?.getBoundingClientRect();
+      const text = element.querySelector("p")?.getBoundingClientRect();
+      if (panel === undefined || art === undefined || text === undefined) {
+        return { x: Number.POSITIVE_INFINITY, y: Number.POSITIVE_INFINITY };
       }
-      return Math.abs(
-        box.top + box.height / 2 - (panel.top + panel.height / 2)
-      );
+      return {
+        x: Math.abs(art.left + art.width / 2 - (panel.left + panel.width / 2)),
+        y: Math.abs(
+          (art.top + text.bottom) / 2 - (panel.top + panel.height / 2)
+        ),
+      };
     });
-    expect(offset).toBeLessThan(40);
+    expect(offset.x).toBeLessThan(1);
+    expect(offset.y).toBeLessThan(20);
     await page.screenshot({ path: info.outputPath(`caught-up-${theme}.png`) });
     await muted.click();
     await expect(
@@ -170,7 +185,7 @@ for (const theme of ["light", "dark"] as const) {
 
   test(`selected: the pane shows the open conversation · ${theme}`, async ({
     page,
-  }) => {
+  }, info) => {
     await open(page, "state=design", theme);
     const active = page.locator(`${SIDEBAR} section li a[data-active]`);
     await expect(active).toHaveCount(1);
@@ -178,6 +193,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("button", { name: "Mark read" }).first()
     ).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`selected-${theme}.png`) });
   });
 
   test(`skeleton: placeholder rows match loaded row geometry · ${theme}`, async ({

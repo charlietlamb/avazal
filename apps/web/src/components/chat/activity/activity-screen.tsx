@@ -18,12 +18,12 @@ import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
 import { useDockedThread } from "@/components/chat/activity/use-docked-thread";
-import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadsList } from "@/components/chat/threads/threads-list";
+import { BellArt } from "@/components/shell/empty-art";
 import { usePaneId } from "@/panes/pane-context";
 
 /* The tabs and list live in the sidebar (Paper "Shell · Notifications in the
@@ -90,9 +90,9 @@ export function ActivityScreen({
   }
   if (open === null) {
     return loading ? null : (
-      <EmptyState data-activity-pane-empty="" variant="surface">
+      <EmptyState data-activity-pane-empty="" variant="art">
         <EmptyState.Icon>
-          <CheckIcon />
+          <BellArt />
         </EmptyState.Icon>
         <EmptyState.Title>You're all caught up</EmptyState.Title>
         <EmptyState.Description>

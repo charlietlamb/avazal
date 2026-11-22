@@ -57,6 +57,15 @@ const LOOKS = {
     descriptionTag: "p",
     actions: "pt-2.5",
   },
+  art: {
+    root: "flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 px-6 pb-6 text-center",
+    icon: "contents",
+    title: "text-balance pt-2 font-medium text-ink-body text-label leading-5",
+    titleTag: "h2",
+    description: "max-w-100 text-pretty text-ink-faint text-xs leading-4",
+    descriptionTag: "p",
+    actions: "pt-2.5",
+  },
   sidebar: {
     root: "mt-3 flex flex-col gap-1 px-2",
     icon: "contents",
