@@ -3,6 +3,7 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { TaskBoard } from "@/components/tasks/board/task-board";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TaskTable } from "@/components/tasks/table/task-table";
@@ -53,7 +54,7 @@ export function TasksTab({
             >
               <TasksToolbar
                 counts={tab.applied.counts}
-                dropped={tab.layout === "list" ? [] : tab.fit.dropped}
+                dropped={tab.layout === "table" ? tab.fit.dropped : []}
                 loading={tab.loading || tab.error !== null}
                 onSearch={tab.setSearch}
                 onTab={tab.setTab}
@@ -65,7 +66,22 @@ export function TasksTab({
                 search={tab.search}
                 tabs={tab.tabs}
               />
-              {tab.error === null ? (
+              {tab.error === null ? null : (
+                <TasksFailed
+                  error={tab.error}
+                  label={tabLabel(conversation, fileId)}
+                  onRetry={tab.retry}
+                />
+              )}
+              {tab.error === null && tab.layout === "board" ? (
+                <TaskBoard
+                  field={tab.board.field}
+                  fields={tab.applied.fields}
+                  lanes={tab.board.lanes}
+                  loading={tab.loading}
+                />
+              ) : null}
+              {tab.error === null && tab.layout !== "board" ? (
                 <TaskTable
                   applied={tab.applied}
                   content={tab.content}
@@ -75,13 +91,7 @@ export function TasksTab({
                   loading={tab.loading}
                   onClearFilters={tab.clearAll}
                 />
-              ) : (
-                <TasksFailed
-                  error={tab.error}
-                  label={tabLabel(conversation, fileId)}
-                  onRetry={tab.retry}
-                />
-              )}
+              ) : null}
             </div>
           </SidePane.Layout>
         </div>

@@ -33,6 +33,14 @@ const VALUE_KEYS = [
   "number",
   "checkbox",
   "message",
+  "rating",
+  "link",
+  "email",
+  "phone",
+  "channel",
+  "attachment",
+  "reference",
+  "timestamp",
 ] as const;
 
 const plainText = (value: unknown): string => {
@@ -232,6 +240,23 @@ export const surfacesMethods: MethodFamily = {
       items: [],
     });
     return { list_id: list.id };
+  }),
+  "slackLists.access.set": userMethod(({ state, params }, caller) => {
+    const list = listFor(state, params);
+    const level = requiredParam(params, "access_level");
+    const channels = jsonParam(params, "channel_ids");
+    const valid =
+      Array.isArray(channels) &&
+      channels.length > 0 &&
+      ["read", "write"].includes(level);
+    if (!valid) {
+      throw new SlackError({ code: "invalid_arguments" });
+    }
+    for (const channel of channels.map(String)) {
+      visibleConversation(state.workspace, channel, caller.userId);
+      list.access.set(channel, level);
+    }
+    return {};
   }),
   "slackLists.items.list": userMethod(({ state, params }) => {
     const list = listFor(state, params);

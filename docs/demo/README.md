@@ -46,11 +46,20 @@ The fakes' control servers (3043, 3045) are where live triggers such as a new em
 
 ## Desktop app
 
-The desktop app reads its API and web URLs from `AVAZAL_API_URL` and `AVAZAL_WEB_URL`. To point a source build at the demo, run the renderer and Electron without Infisical:
+`bun run demo:desktop` opens the Electron app as **Avazal Demo**, signed in as `charlie@avazal.test` against the running demo, with no browser step. Run `bun run demo:up` first; without it the command says so and stops.
 
-```sh
-bun --cwd apps/web dev:desktop
-AVAZAL_API_URL=http://127.0.0.1:3041 AVAZAL_WEB_URL=http://127.0.0.1:3040 bun --cwd apps/desktop dev:desktop
-```
+| Command | What it does |
+| - | - |
+| `bun run demo:desktop` | Quits any running Avazal Demo, deletes its data, builds the app when the source changed (a few minutes the first time, instant after) and opens it signed in. |
+| `bun run demo:desktop quit` | Quits Avazal Demo. Run it before `demo:down`. |
 
-This path has not been verified end to end; desktop sign-in may also need the desktop origin added to `AUTH_TRUSTED_ORIGINS` in `scripts/e2e/stack-env.sh`.
+Before the next take: `bun run demo:reset`, then `bun run demo:desktop`. The relaunch starts from an empty data dir, so nothing cached before the reset shows. A window left open through a reset keeps showing its cached pre-reset data until it is relaunched.
+
+It never touches the installed Avazal or Avazal Dev:
+
+- Its own name and data dir: `.e2e/demo/desktop/user-data` (`demo:down` deletes it). On macOS it runs from `apps/desktop/.demo-app/Avazal Demo.app`, a renamed Electron with bundle id `com.avazal.desktop.demo`, so it has its own Dock icon and single-instance lock.
+- Its own link scheme, `com.avazal.desktop.demo`, so it never claims the `com.avazal.desktop.dev` links that open Avazal Dev.
+- A mock keychain, so it adds no Keychain items.
+- It signs in by calling the demo server's `/api/dev/sign-in` itself (`AVAZAL_TEST_ORG_SIGN_IN=1`, honoured only when running from source; the route only exists with `DEV_SANDBOX` on and only answers loopback). Clicking **Sign in** after a reset signs in as the test org the same way.
+
+Logs are in `.e2e/demo/desktop/app.log` and `build.log`. Extra arguments are passed to Electron, for example `bun run demo:desktop --remote-debugging-port=9333` to drive or record it over CDP. `apps/desktop/e2e/specs/32-demo-sign-in.spec.ts` covers the sign-in.

@@ -1,14 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { Probability } from "@avazal/schema/mail/ai";
+import { Probability } from "@avazal/schema/ai/probability";
 import { HttpClient, HttpClientResponse } from "@effect/platform";
 import { ConfigProvider, Effect, Either, Layer } from "effect";
-import { fromPerson, needsReply } from "../../src/domain/questions";
+import { fromPerson, needsReply, Question } from "../../src/domain/questions";
 import {
   DEFAULT_JEV_MODEL,
   Jev,
   JevLive,
   jevCostUsd,
 } from "../../src/services/jev/jev";
+import {
+  type JevAnswers,
+  makeJevMemory,
+} from "../../src/services/jev/jev-memory";
 
 interface Captured {
   readonly authorization: string | undefined;
@@ -177,5 +181,33 @@ describe("JevLive", () => {
     const result = await decide(layer);
 
     expect(Either.isLeft(result) && result.left.reason).toBe("jev timeout");
+  });
+});
+
+describe("makeJevMemory", () => {
+  const kind = Question.choice({
+    instructions: "What kind?",
+    criteria: { bug: "Broken", question: "Asks", other: "Else" },
+  });
+
+  const ask = (answers: JevAnswers) =>
+    Effect.runPromise(
+      Effect.flatMap(Jev, (jev) =>
+        jev.decide({}, { kind, from_person: fromPerson })
+      ).pipe(Effect.provide(makeJevMemory(answers).layer))
+    );
+
+  test("answers choice questions with the most likely option", async () => {
+    const { answers } = await ask(() => ({
+      kind: { question: 0.7, bug: 0.2 },
+    }));
+    expect(answers.kind.choice).toBe("question");
+    expect(answers.kind.probabilities.other).toBe(Probability.make(0));
+  });
+
+  test("answers what it was not told with no and the last option", async () => {
+    const { answers } = await ask(() => ({}));
+    expect(answers.from_person).toBe(Probability.make(0));
+    expect(answers.kind.choice).toBe("other");
   });
 });

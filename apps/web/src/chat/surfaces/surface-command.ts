@@ -1,40 +1,67 @@
+import type { ChatCapabilities } from "@avazal/schema/chat/chat";
 import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
-import type { SurfaceCreate } from "@avazal/schema/chat/surfaces";
+import type { CreatedSurface } from "@avazal/schema/chat/surfaces";
 import type { SlackCommand } from "@avazal/schema/desktop/slack/slack-command-requests";
+
+export type SurfaceKind = CreatedSurface["kind"];
+
+export interface SurfaceIntent {
+  readonly kind: SurfaceKind;
+  readonly title: string;
+}
 
 const UNTITLED = "Untitled";
 
-const COMMAND = /^\/canvas(?:\s+([\s\S]*))?$/i;
+const COMMAND = /^\/(canvas|list)(?:\s+([\s\S]*))?$/i;
 
-const SURFACE_COMMANDS: readonly SlackCommand[] = [
-  {
+const SURFACE_COMMANDS: Readonly<Record<SurfaceKind, SlackCommand>> = {
+  canvas: {
     name: "/canvas",
     usage: "[title]",
     description: "Create a canvas in this channel",
     app: null,
   },
-];
+  list: {
+    name: "/list",
+    usage: "[title]",
+    description: "Create a list in this channel",
+    app: null,
+  },
+};
+
+export const surfaceKinds = (
+  capabilities: Pick<ChatCapabilities, "canvases" | "lists"> | null,
+  threadRootId: string | null
+): readonly SurfaceKind[] =>
+  threadRootId === null && capabilities !== null
+    ? (["canvas", "list"] as const).filter((kind) =>
+        kind === "canvas" ? capabilities.canvases : capabilities.lists
+      )
+    : [];
 
 export const withSurfaceCommands = (
   commands: readonly SlackCommand[],
-  enabled: boolean
-): readonly SlackCommand[] =>
-  enabled
-    ? [
-        ...SURFACE_COMMANDS,
-        ...commands.filter(
-          (command) =>
-            !SURFACE_COMMANDS.some((own) => own.name === command.name)
-        ),
-      ]
-    : commands;
+  kinds: readonly SurfaceKind[]
+): readonly SlackCommand[] => {
+  const own = kinds.map((kind) => SURFACE_COMMANDS[kind]);
+  return [
+    ...own,
+    ...commands.filter(
+      (command) => !own.some((surface) => surface.name === command.name)
+    ),
+  ];
+};
 
-export const surfaceCommandOf = (content: RichText): SurfaceCreate | null => {
+export const surfaceCommandOf = (
+  content: RichText,
+  kinds: readonly SurfaceKind[]
+): SurfaceIntent | null => {
   const match = COMMAND.exec(plainText(content).trim());
-  return match === null
+  const kind = kinds.find((each) => each === match?.[1]?.toLowerCase());
+  return kind === undefined
     ? null
-    : { _tag: "Canvas", title: match[1]?.trim() || UNTITLED };
+    : { kind, title: match?.[2]?.trim() || UNTITLED };
 };

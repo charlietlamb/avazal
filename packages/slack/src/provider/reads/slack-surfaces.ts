@@ -217,17 +217,26 @@ export const makeSurfaces = ({
             ),
             ({ result }) => ExternalId.make(result.canvas_id)
           )
-        : Effect.map(
-            call(
+        : Effect.gen(function* () {
+            const { result } = yield* call(
               "slackLists.create",
               {
                 name: request.title,
                 schema: JSON.stringify(slackListSchema(request.fields)),
               },
               ListCreated
-            ),
-            ({ result }) => ExternalId.make(result.list_id)
-          ),
+            );
+            yield* call(
+              "slackLists.access.set",
+              {
+                list_id: result.list_id,
+                access_level: "write",
+                channel_ids: JSON.stringify([conversationId]),
+              },
+              Empty
+            );
+            return ExternalId.make(result.list_id);
+          }),
     tasks,
     createTask: (fileId, create) =>
       Effect.gen(function* () {

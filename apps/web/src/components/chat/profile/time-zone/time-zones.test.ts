@@ -11,8 +11,13 @@ const ids = (query: string) =>
 
 describe("time zone options", () => {
   test("run west to east with each zone's offset and city", () => {
-    const offsets = options.map((option) => option.offset);
-    expect(offsets.indexOf("GMT-5")).toBeLessThan(offsets.indexOf("GMT"));
+    const zones = options.map((option) => option.id);
+    expect(zones.indexOf("America/New_York")).toBeLessThan(
+      zones.indexOf("Europe/London")
+    );
+    expect(zones.indexOf("Europe/London")).toBeLessThan(
+      zones.indexOf("Asia/Tokyo")
+    );
     expect(options.find((option) => option.id === "America/New_York")).toEqual(
       expect.objectContaining({ city: "New York", offset: "GMT-5" })
     );

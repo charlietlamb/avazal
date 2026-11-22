@@ -159,6 +159,10 @@ const VIEWS: Readonly<Record<FieldKind, Render>> = {
       <span className={valueClass(faint, "tabular-nums")}>▲ {value.value}</span>
     ) : null,
   Link: (value) => (value._tag === "Link" ? linkView(value.url) : null),
+  Contact: (value, _field, { faint }) =>
+    value._tag === "Contact" ? (
+      <span className={valueClass(faint)}>{value.value}</span>
+    ) : null,
   Ref: (value, _field, { faint }) =>
     value._tag === "Refs" ? (
       <MessageRefs done={faint} refs={value.refs} />

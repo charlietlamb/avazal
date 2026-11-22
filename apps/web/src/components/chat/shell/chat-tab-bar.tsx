@@ -1,4 +1,3 @@
-import { ChatPaneToggle } from "@/components/chat/shell/chat-pane-toggle";
 import { MailHomeContext } from "@/components/mail/shell/mail-link";
 import { TabBar } from "@/components/tabs/strip/tab-bar";
 import type { TabActions } from "@/tabs/navigation/use-tab-actions";
@@ -16,7 +15,7 @@ export function ChatTabBar({
       <TabBar
         actions={actions}
         activeId={activeId ?? CHAT_HOME_TAB.id}
-        pane={<ChatPaneToggle />}
+        pane={null}
       />
     </MailHomeContext>
   );

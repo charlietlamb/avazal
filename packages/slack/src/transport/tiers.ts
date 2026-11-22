@@ -75,6 +75,7 @@ const SLACK_METHODS = {
   "reactions.get": { tier: "tier3", retry: "safe" },
   "reactions.remove": { tier: "tier2", retry: "never" },
   "search.messages": { tier: "tier2", retry: "safe" },
+  "slackLists.access.set": { tier: "tier3", retry: "safe" },
   "slackLists.create": { tier: "tier2", retry: "never" },
   "slackLists.items.create": { tier: "tier3", retry: "never" },
   "slackLists.items.list": { tier: "tier2", retry: "safe" },

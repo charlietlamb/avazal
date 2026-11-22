@@ -1,13 +1,24 @@
+import type { Task } from "@avazal/schema/tasks/tasks";
+import { cn } from "@avazal/ui/lib/utils";
 import { PlusGlyph } from "@/components/tasks/table/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 
-export function NewTaskRow() {
+export function NewTaskRow({
+  className,
+  values = {},
+}: {
+  readonly className?: string;
+  readonly values?: Task["values"];
+}) {
   const { setAdding } = useTasks();
   return (
     <button
-      className="flex h-9 w-full items-center gap-2.5 pl-3.5 text-ink-subtle outline-none hover:text-ink-muted focus-visible:text-ink-muted"
+      className={cn(
+        "flex h-9 w-full items-center gap-2.5 pl-3.5 text-ink-subtle outline-none hover:text-ink-muted focus-visible:text-ink-muted",
+        className
+      )}
       data-design="todo-new-row"
-      onClick={() => setAdding({})}
+      onClick={() => setAdding(values)}
       type="button"
     >
       <PlusGlyph />
