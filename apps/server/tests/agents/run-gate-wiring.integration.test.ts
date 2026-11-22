@@ -58,7 +58,7 @@ const runIn = (
       harness: "claude",
       title: "Checkout fails",
       target: null,
-      state: "running",
+      state: "working",
       externalId: null,
       externalUrl: null,
       source: {
