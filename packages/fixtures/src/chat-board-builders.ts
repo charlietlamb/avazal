@@ -20,6 +20,7 @@ import type {
   RichTextText,
   TextStyle,
 } from "@avazal/schema/chat/messages/rich-text";
+import { COMPANY } from "./story";
 
 export interface BoardReaction {
   readonly emoji: string;
@@ -124,7 +125,7 @@ export const person = (
   name,
   displayName: name.split(" ")[0] ?? name,
   title,
-  email: `${name.split(" ")[0]?.toLowerCase()}@useautumn.com`,
+  email: `${name.split(" ")[0]?.toLowerCase()}@${COMPANY.domain}`,
   avatarUrl: null,
   avatarImages: [],
   timeZone: "Europe/London",

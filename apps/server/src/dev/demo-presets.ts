@@ -1,3 +1,10 @@
+import {
+  BRANDS,
+  CHANNELS,
+  COMPANY,
+  external,
+  MEMBERS,
+} from "@avazal/fixtures/story";
 import type {
   DemoEvent,
   DemoPreset,
@@ -6,40 +13,22 @@ import type {
 } from "@avazal/schema/dev/demo";
 
 const mail = {
-  james: { name: "James Wu", email: "james@cedarventures.com" },
-  ana: { name: "Ana Ruiz", email: "ana@northwind.vc" },
-  ben: { name: "Ben Carter", email: "ben@acme.dev" },
-  nina: { name: "Nina Alvarez", email: "nina@harbor.io" },
-  rosa: { name: "Rosa Lindqvist", email: "rosa.lindqvist@hey.com" },
-  stripe: { name: "Stripe", email: "notifications@stripe.com" },
+  ...external,
+  paylark: {
+    name: BRANDS.paylark.name,
+    email: `notifications@${BRANDS.paylark.domain}`,
+  },
 } satisfies Record<string, DemoSender>;
 
-const member = {
-  maya: "U0MAYA",
-  daniel: "U0DANIEL",
-  priya: "U0PRIYA",
-  sarah: "U0SARAH",
-  tom: "U0TOM",
-  ana: "U0ANA",
-};
-
-const channel = {
-  general: "C0GENERAL",
-  eng: "C0ENG",
-  design: "C0DESIGN",
-  customers: "C0CUSTOMERS",
-  billing: "C0BILLING",
-  northwind: "C0NORTHWIND",
-  dmMaya: "D0MAYA",
-  dmSarah: "D0SARAH",
-};
+const member = MEMBERS;
+const channel = CHANNELS;
 
 const email = {
   investorMetrics: {
     _tag: "Email",
     from: mail.james,
     subject: "Updated metrics before Thursday's partner meeting?",
-    text: "Hi Charlie,\n\nI'm presenting Autumn at our partner meeting on Thursday. Could you send me the latest MRR, net retention and burn numbers by Wednesday evening?\n\nA one-pager is perfect, no need for the full deck.\n\nThanks,\nJames",
+    text: `Hi Charlie,\n\nI'm presenting ${COMPANY.name} at our partner meeting on Thursday. Could you send me the latest MRR, net retention and burn numbers by Wednesday evening?\n\nA one-pager is perfect, no need for the full deck.\n\nThanks,\nJames`,
     draft:
       "Hi James,\n\nOf course. I'll send a one-pager with MRR, net retention and burn by Wednesday at 6pm. Happy to jump on a quick call afterwards if the partners have questions.\n\nBest,\nCharlie",
   },
@@ -77,13 +66,13 @@ const email = {
   },
   payout: {
     _tag: "Email",
-    from: mail.stripe,
+    from: mail.paylark,
     subject: "Your payout of $18,420.00 is on the way",
     text: "A payout of $18,420.00 is on its way to your bank account ending 4410. It should arrive within two business days.",
     labels: ["CATEGORY_UPDATES"],
     headers: {
       "Auto-Submitted": "auto-generated",
-      "Feedback-ID": "payouts:stripe",
+      "Feedback-ID": "payouts:paylark",
     },
   },
 } satisfies Record<string, DemoEvent>;
@@ -209,7 +198,7 @@ export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
   },
   "email-candidate": { label: "Candidate follow-up", event: email.candidate },
   "email-intro": { label: "Harbor expansion", event: email.partnerIntro },
-  "email-payout": { label: "Stripe payout (Updates)", event: email.payout },
+  "email-payout": { label: "Paylark payout (Updates)", event: email.payout },
   "slack-general": { label: "Maya in #general", event: slack.mayaInvestorPing },
   "slack-eng": { label: "Daniel ships in #eng", event: slack.danielShipped },
   "slack-customers": {
