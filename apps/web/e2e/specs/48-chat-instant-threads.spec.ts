@@ -1,5 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { CHAT_STATE, openChat, prepareChat } from "../chat";
+import {
+  CHAT_STATE,
+  message,
+  openChat,
+  prepareChat,
+  sidebarLink,
+} from "../chat";
 import {
   describeOpens,
   expectInstant,
@@ -10,6 +16,7 @@ import {
 } from "../instant";
 
 const ALL_CHANNELS = "/chat?tab=all";
+const NEW_THREAD_ROOT = "Call notes attached";
 const PERSIST_TIMEOUT_MS = 20_000;
 const THREADS_PATH = /\/v1\/chat\/workspaces\/[^/]+\/threads$/;
 const PAGES_PATH = /\/v1\/chat\/workspaces\/[^/]+\/pages$/;
@@ -146,6 +153,33 @@ test("every preloaded thread opens with its replies, no fetch and no loading sta
     "reply fetches while opening complete threads"
   ).toEqual([]);
   expectInstant(opens);
+});
+
+test("starting a thread on a message with no replies opens instantly while replies are still fetching", async ({
+  page,
+}, info) => {
+  await page.route(
+    (url) => REPLIES_PATH.test(url.pathname),
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await route.continue();
+    }
+  );
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  const notes = message(page.locator("main"), NEW_THREAD_ROOT);
+  await notes.hover();
+  await expect(
+    notes.getByRole("link", { name: "Reply to thread" })
+  ).toBeVisible();
+  const opened = await openTimed(page, {
+    click: 'main a[aria-label="Reply to thread"]',
+    loading: loadingIn("aside"),
+    shown: "aside [data-message]",
+    shownText: NEW_THREAD_ROOT,
+  });
+  await page.screenshot({ path: info.outputPath("new-thread.png") });
+  expectInstant(new Map([["new thread", opened]]));
 });
 
 test("after a reload every thread paints from the device with the network for messages cut", async ({

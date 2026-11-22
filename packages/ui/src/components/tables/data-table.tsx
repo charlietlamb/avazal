@@ -27,6 +27,12 @@ export type DataBlock<Row> =
       readonly content: ReactNode;
       readonly key: string;
       readonly props?: DataAttributes;
+    }
+  | {
+      readonly _tag: "Group";
+      readonly header: ReactNode;
+      readonly key: string;
+      readonly rows: readonly Row[];
     };
 
 const VARIANTS = {
@@ -38,14 +44,14 @@ const VARIANTS = {
     full: "px-3",
   },
   sheet: {
-    head: "sticky top-0 z-2 border-border border-b bg-panel",
+    head: "sticky top-0 z-3 border-border border-b bg-panel",
     headCell: "self-stretch text-ink-muted",
     row: "h-8 gap-0 rounded-none border-border-subtle border-b px-0 data-selected:ring-1 data-selected:ring-tab-edge data-selected:ring-inset",
     cell: "self-stretch",
     full: "h-8 border-border-subtle border-b",
   },
   contained: {
-    head: "sticky top-0 z-2 bg-panel bg-linear-to-b from-soft to-soft shadow-head-rule",
+    head: "sticky top-0 z-3 bg-panel bg-linear-to-b from-soft to-soft shadow-head-rule",
     headCell: "self-stretch text-ink-muted not-first:shadow-lane",
     row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-rule data-selected:bg-transparent data-selected:shadow-line",
     cell: "self-stretch not-first:shadow-lane",
@@ -60,6 +66,8 @@ const CONTAINED_FRAME =
 export type DataTableVariant = keyof typeof VARIANTS;
 
 const FROZEN = "sticky left-0 z-1";
+
+const GROUP_HEADER = "sticky top-8 z-2 bg-panel";
 
 const laneClass = <Row,>(column: DataColumn<Row>) =>
   cn(
@@ -118,8 +126,17 @@ export function DataTable<Row>({
 }) {
   const look = VARIANTS[variant];
   const frozenAt = (index: number) => frozen && index === 0 && FROZEN;
-  const fullRow = (key: string, content: ReactNode, props?: DataAttributes) => (
-    <tr {...props} className={cn("flex items-center", look.full)} key={key}>
+  const fullRow = (
+    key: string,
+    content: ReactNode,
+    props?: DataAttributes,
+    className?: string
+  ) => (
+    <tr
+      {...props}
+      className={cn("flex items-center", look.full, className)}
+      key={key}
+    >
       <td className="sticky left-0 flex h-full min-w-0 flex-1 items-center p-0">
         {content}
       </td>
@@ -196,13 +213,20 @@ export function DataTable<Row>({
           )}
         </tr>
       </thead>
-      <tbody className="contents">
-        {blocks.flatMap((block) =>
-          block._tag === "Rows"
-            ? bodyRows(block.rows)
-            : [fullRow(block.key, block.content, block.props)]
-        )}
-      </tbody>
+      {blocks.map((block) =>
+        block._tag === "Group" ? (
+          <tbody className="flex flex-col" key={block.key}>
+            {fullRow("header", block.header, undefined, GROUP_HEADER)}
+            {bodyRows(block.rows)}
+          </tbody>
+        ) : (
+          <tbody className="contents" key={block.key}>
+            {block._tag === "Rows"
+              ? bodyRows(block.rows)
+              : fullRow(block.key, block.content, block.props)}
+          </tbody>
+        )
+      )}
     </table>
   );
   return variant === "contained" ? (
