@@ -17,7 +17,7 @@ export function TaskBoard({
   readonly lanes: readonly Lane[];
   readonly loading: boolean;
 }) {
-  const { source, tab } = useTasks();
+  const { source, tab } = useTasks("source", "tab");
   const drag = useBoardDrag(field);
   if (loading) {
     return <BoardSkeleton />;

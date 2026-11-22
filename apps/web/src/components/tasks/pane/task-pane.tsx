@@ -27,7 +27,7 @@ export function TaskPane({
   readonly position: TaskPanePosition;
   readonly task: Task;
 }) {
-  const { source } = useTasks();
+  const { source } = useTasks("source");
   const title = source.fields.find((field) => field.role === "title");
   const painted = useDeferredValue(true, false);
   return (

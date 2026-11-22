@@ -10,14 +10,16 @@ export function PersonEditor({
   design,
   field,
   lane,
+  opened,
   save,
   value,
   view,
 }: EditorProps) {
-  const { people } = useTasks();
+  const { people } = useTasks("people");
   return (
     <PickerMenu
       cell={cell}
+      defaultOpen={opened}
       design={design}
       lane={lane}
       multi={field.type._tag === "Person" && field.type.multi}

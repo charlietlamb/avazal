@@ -1,6 +1,6 @@
 import type { Task, TaskRef } from "@avazal/schema/tasks/tasks";
 import { useJumpToMessage } from "@/components/tasks/messages/use-jump-to-message";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasksLatest } from "@/components/tasks/tasks-context";
 import { openOutside } from "@/lib/links/open-outside";
 import { rememberTodoPlace, todoReturn } from "@/tasks/todo-places";
 
@@ -12,9 +12,10 @@ const scrollTopOf = () =>
 
 export function useMessageJump(allowSlackFallback = true) {
   const jump = useJumpToMessage(allowSlackFallback);
-  const { conversation, source, tab } = useTasks();
+  const latest = useTasksLatest();
   return (task: Task, ref: TaskRef, newTab: boolean) =>
     jump(ref, newTab, (target) => {
+      const { conversation, source, tab } = latest();
       rememberTodoPlace(source.ref.fileId, {
         itemId: task.id,
         scrollTop: scrollTopOf(),
