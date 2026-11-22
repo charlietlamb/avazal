@@ -27,7 +27,7 @@ export function LegalContents({
           <li key={id}>
             <a
               aria-current={id === active ? "location" : undefined}
-              className="block border-border border-l py-1.25 pl-4 text-label text-muted-foreground transition-[color,border-color] duration-200 ease-out hover:text-foreground aria-[current]:border-foreground aria-[current]:font-medium aria-[current]:text-foreground"
+              className="block border-border border-l py-1.25 pl-4 text-label text-muted-foreground transition-[color,border-color] duration-reveal ease-out hover:text-foreground aria-[current]:border-foreground aria-[current]:font-medium aria-[current]:text-foreground"
               href={`#${id}`}
               onClick={(event) => jumpTo(event, id)}
             >

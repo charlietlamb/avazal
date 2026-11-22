@@ -51,9 +51,9 @@ export function ActivitySidebar({
   const { now } = useChatDirectory();
   const thread = tab === "threads";
   const loading = thread ? followed.page === null : rows === null;
+  const quiet = list.groups.every((group) => group.kind === "muted");
   const empty =
-    !loading &&
-    (thread ? followed.page?.threads.length === 0 : list.groups.length === 0);
+    !loading && (thread ? followed.page?.threads.length === 0 : quiet);
   const body = () => {
     if (loading) {
       return (
@@ -71,12 +71,14 @@ export function ActivitySidebar({
     }
     if (empty) {
       return (
-        <EmptyState className="mx-2" data-activity-empty="" variant="sidebar">
-          <EmptyState.Title>{ACTIVITY_EMPTY[tab].title}</EmptyState.Title>
-          <EmptyState.Description>
-            {ACTIVITY_EMPTY[tab].description}
-          </EmptyState.Description>
-        </EmptyState>
+        <>
+          <EmptyState className="mx-2" data-activity-empty="" variant="sidebar">
+            <EmptyState.Title>{ACTIVITY_EMPTY[tab].title}</EmptyState.Title>
+          </EmptyState>
+          {list.groups.length > 0 && (
+            <ActivityList className={LIST} list={list} tab={tab} />
+          )}
+        </>
       );
     }
     if (thread && followed.page !== null) {
@@ -114,7 +116,7 @@ export function ActivitySidebar({
         <SidebarToggle />
       </SidebarHead>
       <HomeTabs
-        className="no-scrollbar mx-2 flex-none shrink-0 gap-2.5 overflow-x-auto pl-2 shadow-rule [&>a]:shrink-0"
+        className="no-scrollbar mx-2 max-w-80 flex-none shrink-0 justify-between gap-1.5 overflow-x-auto pl-2 shadow-rule [&>a]:shrink-0"
         label="Notifications"
         size="sm"
       >

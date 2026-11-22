@@ -27,11 +27,7 @@ export function HomeTab({
 }) {
   const marked = unseen !== null && unseen > 0;
   return (
-    <Tabs.Tab
-      active={active}
-      className={marked ? "relative" : undefined}
-      render={<ChatLink to={to} />}
-    >
+    <Tabs.Tab active={active} render={<ChatLink to={to} />}>
       {icon === undefined ? null : <Tabs.Icon icon={icon} />}
       <Tabs.Label>{children}</Tabs.Label>
       {count === undefined ? null : (
@@ -41,7 +37,7 @@ export function HomeTab({
       )}
       {marked ? (
         <>
-          <Badge className="absolute top-2 -right-1.5" variant="dot" />
+          <Badge className="mb-2 -ml-1" variant="dot" />
           <span className="sr-only">, {unseen} new</span>
         </>
       ) : null}
