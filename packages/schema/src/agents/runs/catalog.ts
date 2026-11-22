@@ -150,6 +150,14 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
 
 export const HARNESS_IDS = Object.keys(HARNESS_INFO) as readonly HarnessId[];
 
+export const KEY_HARNESSES = HARNESS_IDS.filter(
+  (id) => id !== "fake" && HARNESS_INFO[id].key !== null
+);
+
+export const KEY_HARNESS_NAMES = new Intl.ListFormat("en-GB", {
+  type: "disjunction",
+}).format(KEY_HARNESSES.map((id) => HARNESS_INFO[id].name));
+
 export const isMirrored = (harness: HarnessId, credentialId: string | null) =>
   credentialId === null && HARNESS_INFO[harness].slackApp?.mirror === true;
 
