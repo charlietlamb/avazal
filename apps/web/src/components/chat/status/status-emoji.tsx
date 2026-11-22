@@ -5,7 +5,10 @@ import {
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { useState } from "react";
-import { EmojiPicker } from "@/components/chat/emoji/emoji-picker";
+import {
+  EmojiPicker,
+  pickerIntent,
+} from "@/components/chat/emoji/emoji-picker";
 
 export function StatusEmoji({
   onChange,
@@ -18,6 +21,7 @@ export function StatusEmoji({
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
+        {...pickerIntent}
         aria-label="Choose status emoji"
         className="flex size-6 shrink-0 items-center justify-center rounded-item bg-chip text-label"
         type="button"
