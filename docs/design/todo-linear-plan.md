@@ -52,7 +52,7 @@ Ship L1 as the default layout and L2 as the alternative, switched in Display. Li
 3. **List layout.** Built. Display › Layout switches List / Table, stored per list on this device (`todo-layout.ts`). The list (`components/tasks/list/`, `DataTable` variant `rows`) has no column headers: priority glyph lane, check and title, then comments, assignee avatars, due date (attention colour when overdue) and message. It shares cell pickers, selection, arrow keys and `J`/`K`. Grouping gains "Due window" (Overdue · This week · Later), local only and never saved to Slack. Group headers carry a `+` that opens New item prefilled with the group's value, shown only where the value can be prefilled.
 4. **Pane.** Built. `task-pane-fields.tsx` to a chip row; `task-comments.tsx` below the source and documents; composer pinned.
 5. **Dialog.** Built. Typed dates in the shared date picker (`typed-date-field.tsx`), so the dialog pill, cells and pane all take them; Create more switch in the dialog footer. Spec: "Typed dates and Create more (L4)".
-6. **Checks.** Update `42-todo-sheet-slack` e2e for chips, Display, list layout and Create more; screenshots of every board on `/dev/todo-sheet` light and dark.
+6. **Checks.** Done. `42-todo-sheet-slack` e2e covers chips, Display, List layout with Due window grouping, typed dates and Create more; `todo-sheet:parity` boards and the Context and pane-hover fuzz suites pass.
 
 ## Not in this plan
 
