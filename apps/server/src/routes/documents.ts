@@ -3,7 +3,7 @@ import { DocumentSync } from "@avazal/documents/sync/document-sync";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
-import { Effect } from "effect";
+import { Duration, Effect } from "effect";
 import { DocumentSourceIdentity } from "../adapters/document-source-identity";
 import { withChannelNames } from "../refs/with-channel-names";
 
@@ -62,7 +62,13 @@ export const DocumentsApiLive = HttpApiBuilder.group(
         .handle("list", () =>
           asMember("list")((member) =>
             documents.list(member).pipe(
+              Effect.timed,
+              Effect.tap(([d]) => Effect.sync(() => require("node:fs").appendFileSync("/tmp/probe-server.log", ["PROBE list total", Duration.toMillis(d)))].join(" ") + "\n"),
+              Effect.map(([, n]) => n),
               Effect.flatMap(withChannelNames(member)),
+              Effect.timed,
+              Effect.tap(([d]) => Effect.sync(() => require("node:fs").appendFileSync("/tmp/probe-server.log", ["PROBE with names", Duration.toMillis(d)))].join(" ") + "\n"),
+              Effect.map(([, n]) => n),
               Effect.map((nodes) => ({ nodes }))
             )
           )
