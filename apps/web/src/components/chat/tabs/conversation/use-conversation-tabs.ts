@@ -6,20 +6,31 @@ import {
 } from "@/chat/channels/conversation-tabs";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { tabTitlesQuery } from "@/chat/surfaces/surfaces-queries";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import {
+  type ChatDirectory,
+  useChatDirectory,
+} from "@/components/chat/shell/chat-context";
 
-export function useConversationTabs(conversation: Conversation) {
+type TitleSource = Pick<ChatDirectory, "capabilities" | "workspaceId">;
+
+export function useTitledTabs(
+  conversation: Conversation | null,
+  { capabilities, workspaceId }: TitleSource
+) {
   const backend = useSurfacesBackend();
-  const { capabilities, workspaceId } = useChatDirectory();
+  const tabs = conversation?.tabs ?? [];
   const withTitles =
     capabilities?.canvases === true || capabilities?.lists === true;
   const titles = useQuery(
     tabTitlesQuery(
       backend,
       workspaceId,
-      conversation.id,
-      withTitles ? untitledFileIds(conversation.tabs) : []
+      conversation?.id ?? null,
+      withTitles ? untitledFileIds(tabs) : []
     )
   );
-  return conversationTabs(conversation.tabs, titles.data);
+  return conversationTabs(tabs, titles.data);
 }
+
+export const useConversationTabs = (conversation: Conversation) =>
+  useTitledTabs(conversation, useChatDirectory());

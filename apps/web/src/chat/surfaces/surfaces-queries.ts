@@ -89,13 +89,13 @@ export const canvasDirectoryQuery = (workspaceId: ChatWorkspaceId) =>
 export const tabTitlesQuery = (
   backend: SurfacesBackend,
   workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId,
+  conversationId: ConversationId | null,
   fileIds: readonly ExternalId[]
 ) =>
   queryOptions({
     queryKey: chatKeys.tabTitles(workspaceId, conversationId, fileIds),
     queryFn:
-      fileIds.length === 0
+      conversationId === null || fileIds.length === 0
         ? skipToken
         : ({ signal }) =>
             backend.fetchTabTitles(conversationId, fileIds, signal),
