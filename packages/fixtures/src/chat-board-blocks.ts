@@ -6,7 +6,7 @@ export const APP_BLOCKS = {
   refundRequest: {
     ts: "1792885327.955019",
     username: BILLING_APP,
-    text: "Refund request: Northwind Ltd, $1,200.00",
+    text: "Refund request: NVIDIA Ltd, $1,200.00",
     blocks: [
       {
         type: "header",
@@ -19,7 +19,7 @@ export const APP_BLOCKS = {
         fields: [
           {
             type: "mrkdwn",
-            text: "*Customer*\nNorthwind Ltd",
+            text: "*Customer*\nNVIDIA Ltd",
             verbatim: false,
           },
           { type: "mrkdwn", text: "*Amount*\n$1,200.00", verbatim: false },
@@ -102,14 +102,14 @@ export const APP_BLOCKS = {
   planChange: {
     ts: "1792885328.181549",
     username: BILLING_APP,
-    text: "Plan change approval: Harbor, Pro to Scale with 20% off",
+    text: "Plan change approval: Shopify, Pro to Scale with 20% off",
     blocks: [
       {
         type: "section",
         block_id: "lRsuJ",
         text: {
           type: "mrkdwn",
-          text: "*Harbor* wants to move from *Pro* to *Scale* with a *20% discount* for 12 months.",
+          text: "*Shopify* wants to move from *Pro* to *Scale* with a *20% discount* for 12 months.",
           verbatim: false,
         },
       },
@@ -154,14 +154,14 @@ export const APP_BLOCKS = {
   usageLimit: {
     ts: "1792885328.336549",
     username: BILLING_APP,
-    text: "Usage limit: Acme at 95% of API credits",
+    text: "Usage limit: Apple at 95% of API credits",
     blocks: [
       {
         type: "section",
         block_id: "hIHB+",
         text: {
           type: "mrkdwn",
-          text: ":warning: *Acme Corp* has used *95%* of its monthly API credits (1.9M of 2M).",
+          text: ":warning: *Apple Corp* has used *95%* of its monthly API credits (1.9M of 2M).",
           verbatim: false,
         },
       },
@@ -216,14 +216,14 @@ export const APP_BLOCKS = {
   supportDraft: {
     ts: "1792885328.574339",
     username: BILLING_APP,
-    text: "Support agent drafted a reply to <mailto:sarah@harbor.io|sarah@harbor.io>",
+    text: "Support agent drafted a reply to <mailto:sarah@shopify.io|sarah@shopify.io>",
     blocks: [
       {
         type: "section",
         block_id: "yC3/o",
         text: {
           type: "mrkdwn",
-          text: "*Support agent* drafted a reply to *sarah@harbor.io* about _Invoice question for October_",
+          text: "*Support agent* drafted a reply to *sarah@shopify.io* about _Invoice question for October_",
           verbatim: false,
         },
       },

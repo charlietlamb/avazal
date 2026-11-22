@@ -188,14 +188,14 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
       calendar: TEAM_CALENDAR,
       link: "https://meet.google.com/spr-intp-lan",
       guests: [[team.tom], [team.daniel], [team.maya], [team.priya]],
-      description: "Scope the credit balance work for the Northwind pilot.",
+      description: "Scope the credit balance work for the NVIDIA pilot.",
     },
   ],
   [-4]: [focus("focus-credits", "Focus: credit billing model", "14:00")],
   [-3]: [
     {
-      key: "harbor-renewal",
-      title: "Harbor renewal call",
+      key: "shopify-renewal",
+      title: "Shopify renewal call",
       start: "11:00",
       minutes: 45,
       link: "https://meet.google.com/har-borr-enw",
@@ -216,8 +216,8 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
   ],
   [-1]: [
     {
-      key: "paylark-sync",
-      title: "Paylark partner sync",
+      key: "stripe-sync",
+      title: "Stripe partner sync",
       start: "14:00",
       minutes: 30,
       link: "https://meet.google.com/pay-lark-snc",
@@ -236,8 +236,8 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
       description: "System design round. Scorecard in the hiring tracker.",
     },
     {
-      key: "northwind-review",
-      title: "Northwind dashboard beta review",
+      key: "nvidia-review",
+      title: "NVIDIA dashboard beta review",
       start: "14:00",
       minutes: 60,
       link: "https://meet.google.com/nor-thwi-ndr",
@@ -248,7 +248,7 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
         [team.priya, "tentative"],
       ],
       description:
-        "Walk Northwind through the credit balance dashboard and collect beta feedback.",
+        "Walk NVIDIA through the credit balance dashboard and collect beta feedback.",
     },
     TOM_ONE_ON_ONE,
   ],
@@ -261,8 +261,8 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
       guests: [[team.maya]],
     },
     {
-      key: "acme-overage",
-      title: "Acme overage pricing call",
+      key: "apple-overage",
+      title: "Apple overage pricing call",
       start: "15:00",
       minutes: 30,
       link: "https://meet.google.com/acm-eove-rag",
@@ -272,8 +272,8 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
   ],
   2: [
     {
-      key: "harbor-kickoff",
-      title: "Harbor onboarding kickoff",
+      key: "shopify-kickoff",
+      title: "Shopify onboarding kickoff",
       start: "10:30",
       minutes: 45,
       link: "https://meet.google.com/har-bork-ick",
@@ -288,14 +288,14 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
       start: "14:00",
       minutes: 90,
       guests: [[team.tom], [team.sarah]],
-      description: "Metrics, runway and the Northwind pilot story.",
+      description: "Metrics, runway and the NVIDIA pilot story.",
     },
   ],
   4: [TOM_ONE_ON_ONE],
   6: [
     {
       key: "board",
-      title: "Board meeting: Cedar Ventures",
+      title: "Board meeting: Sequoia Capital",
       start: "15:00",
       minutes: 90,
       link: "https://meet.google.com/ced-arve-ntu",

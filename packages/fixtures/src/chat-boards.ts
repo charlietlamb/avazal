@@ -26,7 +26,7 @@ import {
   designHuddle,
   engHuddle,
   LAUNCH_TRACKER_FILE,
-  northwindHuddle,
+  nvidiaHuddle,
   PILOT_PLAN_FILE,
 } from "./chat-board-surfaces";
 
@@ -61,7 +61,7 @@ const PARTNERS = [
   {
     org: "E0STRIPE",
     channel: "C0STRIPE",
-    ...BRANDS.paylark,
+    ...BRANDS.stripe,
     contact: ["U0LENA", "Lena Fischer", "Partner manager"],
     line: "Billing migration plan is in the doc, have a look when you can.",
     minutesAgo: 90,
@@ -100,8 +100,8 @@ const SAZABI = app("A0SAZABI", "Lookout", {
 
 export const CALL_NOTES_FILE: ChatFile = {
   id: id("F0CALLNOTES"),
-  name: "harbor-pm-call-notes.pdf",
-  title: "Harbor PM — call notes.pdf",
+  name: "shopify-pm-call-notes.pdf",
+  title: "Shopify PM — call notes.pdf",
   mimeType: "application/pdf",
   fileType: "pdf",
   mode: "hosted",
@@ -154,11 +154,11 @@ const releaseChecklist: RichText = {
       indent: 0,
       items: [
         [t("Run the export against the sandbox")],
-        [t("Check the proration fix on Harbor")],
+        [t("Check the proration fix on Shopify")],
       ],
     },
     { _tag: "Quote", inlines: [t("Ship nothing on Friday afternoon")] },
-    { _tag: "Code", inlines: [t("bun run export --tenant harbor")] },
+    { _tag: "Code", inlines: [t("bun run export --tenant shopify")] },
   ],
 };
 
@@ -173,7 +173,7 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
             _tag: "Section",
             inlines: [
               t(
-                "Export script for Harbor is up. Run it against the sandbox first:"
+                "Export script for Shopify is up. Run it against the sandbox first:"
               ),
             ],
           },
@@ -181,7 +181,7 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
             _tag: "Code",
             inlines: [
               t(
-                "bun run export --tenant harbor \\\n--since 2018-01-01 --format csv"
+                "bun run export --tenant shopify \\\n--since 2018-01-01 --format csv"
               ),
             ],
           },
@@ -200,13 +200,13 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
         say(
           signedAt,
           by(MEMBERS.maya),
-          plain("Northwind signed page is live"),
+          plain("NVIDIA signed page is live"),
           {
             attachments: [
               {
                 _tag: "Unfurl",
-                url: `${COMPANY.docs}/northwind-pilot`,
-                title: "Northwind pilot — success criteria",
+                url: `${COMPANY.docs}/nvidia-pilot`,
+                title: "NVIDIA pilot — success criteria",
                 text: "Owners, dates and the three metrics we agreed on the kickoff call.",
                 imageUrl: null,
                 imageSize: null,
@@ -241,7 +241,7 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
           say(
             clock.minutesAgo(12),
             by(MEMBERS.charlie),
-            plain("Thanks both. Let's walk Northwind through it on Thursday."),
+            plain("Thanks both. Let's walk NVIDIA through it on Thursday."),
             { rootAt: signedAt }
           ),
         ]
@@ -336,7 +336,7 @@ const engMessages = (clock: ReturnType<typeof clockOf>) => {
 
 const supportDraftText = paragraph(
   t("Support agent drafted a reply to "),
-  link("mailto:sarah@harbor.io", "sarah@harbor.io")
+  link("mailto:sarah@shopify.io", "sarah@shopify.io")
 );
 
 const billingMessages = (clock: ReturnType<typeof clockOf>) => {
@@ -412,20 +412,20 @@ export const chatBoard = (now: Date): ChatBoard => {
     say(
       clock.daysAgo(2, 30),
       by(MEMBERS.charlie),
-      plain("Northwind kickoff is booked for the 4th.")
+      plain("NVIDIA kickoff is booked for the 4th.")
     ),
     say(
       clock.minutesAgo(48),
       by(MEMBERS.sarah),
-      plain("Harbor renewed for two more years.")
+      plain("Shopify renewed for two more years.")
     ),
     say(
       clock.minutesAgo(20),
       by(MEMBERS.sarah),
-      plain("Acme wants a call about overage pricing. Anyone free Thursday?")
+      plain("Apple wants a call about overage pricing. Anyone free Thursday?")
     ),
   ];
-  const northwind = [
+  const nvidia = [
     say(
       clock.daysAgo(1, 120),
       by(MEMBERS.charlie),
@@ -477,7 +477,7 @@ export const chatBoard = (now: Date): ChatBoard => {
     say(
       clock.daysAgo(4, 60),
       by(MEMBERS.maya),
-      plain("Lunch Thursday after the Northwind call?")
+      plain("Lunch Thursday after the NVIDIA call?")
     ),
     say(clock.daysAgo(4, 55), by(MEMBERS.daniel), plain("In")),
   ];
@@ -523,9 +523,9 @@ export const chatBoard = (now: Date): ChatBoard => {
         isHome: true,
       },
       {
-        externalId: id("E0NORTHWIND"),
-        name: "Northwind",
-        domain: BRANDS.northwind.domain,
+        externalId: id("E0NVIDIA"),
+        name: "NVIDIA",
+        domain: BRANDS.nvidia.domain,
         iconUrl: null,
         isHome: false,
       },
@@ -553,7 +553,7 @@ export const chatBoard = (now: Date): ChatBoard => {
         timeZone: "Europe/Berlin",
       }),
       person(MEMBERS.ana, "Ana Ruiz", "Partner", {
-        orgExternalId: id("E0NORTHWIND"),
+        orgExternalId: id("E0NVIDIA"),
         email: external.ana.email,
         timeZone: "Europe/Madrid",
       }),
@@ -593,7 +593,7 @@ export const chatBoard = (now: Date): ChatBoard => {
           externalId: id("C0DESIGN"),
           kind: "channel",
           name: "design",
-          purpose: "Product, design reviews and the Northwind pilot",
+          purpose: "Product, design reviews and the NVIDIA pilot",
           topic: "Reviews, crits and anything with pixels in it",
           tabs: [
             { kind: "canvas", label: "Pilot plan", fileId: PILOT_PLAN_FILE.id },
@@ -679,16 +679,16 @@ export const chatBoard = (now: Date): ChatBoard => {
       ),
       conversation(
         {
-          externalId: id("C0NORTHWIND"),
+          externalId: id("C0NVIDIA"),
           kind: "channel",
-          name: "ext-northwind",
+          name: "ext-nvidia",
           shared: "external",
-          purpose: `${COMPANY.name} and Northwind`,
+          purpose: `${COMPANY.name} and NVIDIA`,
         },
         {
           memberIds: [MEMBERS.charlie, MEMBERS.maya, MEMBERS.ana].map(id),
-          lastReadId: readThrough(northwind, clock.daysAgo(1)),
-          messages: [...northwind, ...northwindHuddle(clock)],
+          lastReadId: readThrough(nvidia, clock.daysAgo(1)),
+          messages: [...nvidia, ...nvidiaHuddle(clock)],
         }
       ),
       ...PARTNERS.map((partner) => {
@@ -757,7 +757,7 @@ export const chatBoard = (now: Date): ChatBoard => {
         say(
           clock.daysAgo(6, 30),
           by(MEMBERS.sarah),
-          plain("Harbor wants the export by Friday. Is that realistic?")
+          plain("Shopify wants the export by Friday. Is that realistic?")
         ),
       ]),
       dm(MEMBERS.ana, [
@@ -773,7 +773,7 @@ export const chatBoard = (now: Date): ChatBoard => {
           say(
             clock.daysAgo(2, 10),
             by(MEMBERS.charlie),
-            plain("Send Northwind the pilot metrics")
+            plain("Send NVIDIA the pilot metrics")
           ),
         ],
         "self"
