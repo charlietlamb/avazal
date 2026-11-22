@@ -41,7 +41,12 @@ export function RunPane({
       <SidePane.Body className="gap-5 px-4 pt-3 pb-4">
         <dl className="flex flex-col">
           <PaneRow label="Status">
-            <RunStatus run={run} state={transcript.state} />
+            <RunStatus
+              from={run.createdAt}
+              settled="age"
+              settledAt={run.updatedAt}
+              state={transcript.state}
+            />
           </PaneRow>
           <PaneRow label="Agent">
             <AgentMark harness={run.harness} />

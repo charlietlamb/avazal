@@ -14,7 +14,8 @@ import {
   HashIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useNow } from "@/agents/use-now";
 import { HashIcon as ChannelIcon } from "@/components/chat/chat-icons";
 import { ChipPill } from "@/components/pills/chip-pill";
 import { NotAMatch } from "@/components/triggers/editor/not-a-match";
@@ -49,7 +50,7 @@ export function PastMatches({
   readonly query: PastMatchesQuery;
 }) {
   const matches = useQuery(pastMatchesQuery(query)).data;
-  const [now] = useState(() => new Date());
+  const now = useNow();
   const { triggerId } = query;
   if (matches === undefined) {
     return null;

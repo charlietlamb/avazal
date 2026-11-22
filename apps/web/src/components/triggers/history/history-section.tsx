@@ -1,6 +1,6 @@
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useNow } from "@/agents/use-now";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { HistoryTable } from "@/components/triggers/history/history-table";
 import { TriggersCrumbs } from "@/components/triggers/triggers-crumbs";
@@ -18,7 +18,7 @@ export function HistorySection({
   const runs = useQuery({ ...triggerRunsQuery(), select: triggerRuns });
   const triggers = useQuery(triggersQuery()).data;
   const { people } = useTriggerFields("personal");
-  const [now] = useState(() => new Date());
+  const now = useNow();
   const nameOf = (id: string) =>
     triggers?.find((trigger) => trigger.id === id)?.name ?? "Deleted trigger";
   const view = useHistoryView(runs.data ?? [], { nameOf, now, triggerId });

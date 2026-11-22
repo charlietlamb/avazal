@@ -48,7 +48,9 @@ export function RunHeader({
       <span className="min-w-4 flex-1" />
       <RunStatus
         className="mr-1.5 shrink-[100] text-ink-muted text-xs"
-        run={run}
+        from={run.createdAt}
+        settled="age"
+        settledAt={run.updatedAt}
         state={state}
       />
       <RunMenu onCancel={onCancel} run={run} state={state} />
