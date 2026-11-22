@@ -23,7 +23,7 @@ Conditions are AND; for OR, write a second trigger. The editor has five things: 
 2. Read only, plus draft PRs and draft thread replies. Anything outward needs a person's approval inside the run (an `ask`).
 3. At most 20 runs a day per trigger, one run per thread, new messages only, never backfill.
 4. Team triggers run on a workspace (shared) API key, never a personal key or subscription, and need admin rights.
-5. A broken key or the daily limit pauses the trigger: one quiet status on its row ("Paused · until midnight" or "Paused · key revoked" with Reconnect), and the owner is told once.
+5. A broken key or the daily limit pauses the trigger: its row keeps the same columns, the On cell reads a muted "Paused" in place of the switch, Last run shows the reason ("Until midnight" or "Key revoked"), a revoked key adds Reconnect at the end of the trigger cell, and the owner is told once.
 
 ## What exists, verified
 
@@ -246,7 +246,7 @@ Follows `.agents/skills/charlie/SKILL.md`: TanStack Query for server state, TanS
 | History | `TableToolbar` (Search, Filter) + `DataTable`. Columns: Message (`Avatar` + `source.label`), Trigger (name), Agent (`AgentPill`), Result (`RunChip` / outcome link chips; opens the run on the Agents page via `useRunLinkClick`), Status (`RunStatus`), Time. Filter fields: Trigger, Agent, Status |
 | In chat | The ambient pill gains one `Run` state: `RunStateMark` + `AgentMark` while running, the outcome link (`RunChip`) when done, red `WarningCircleIcon` + agent when failed. `useMessageRuns` splits runs by `triggerId`: trigger runs feed the pill, person-started runs keep `RunCard` |
 | Empty | `EmptyState` `table` variant inside the table frame with three template rows (`trigger-templates.ts`): bugs → Claude Code, feature requests → Codex, customer incidents → Claude Code. "Use" opens the editor with the draft prefilled |
-| Paused | `TriggerPausedStatus`: muted "Paused · until midnight" or "Paused · key revoked" + Reconnect (`outline` `sm`) |
+| Paused | The List row unchanged except: On shows muted "Paused" (`TriggerPausedStatus`) in place of the `Switch`; Last run shows the reason, "Until midnight" or "Key revoked"; a revoked key adds Reconnect (`outline` `sm`) right-aligned in the trigger cell, in the hover-action slot. Column widths stay the List widths |
 
 `TriggerSentence` composes `Pill` with `TypePill` (type + `PriorityBars`), `PlacePill` (`ChannelRowIcon` or the DM/email/Slack Connect glyph), `FromPill` (`Avatar` or org icon) and `AgentPill` (`AgentMark` + name). These four live in `apps/web/src/components/triggers/pills/` and are the only new pill files; each is a thin composition of existing parts.
 
@@ -260,7 +260,7 @@ Each PR runs `bunx ultracite check`, `bun run typecheck`, `bun run knip` and `bu
 | **T2 Model and matcher** | `packages/schema/src/filters/**` (move), `packages/schema/src/ambient/triggers/**`, `packages/ambient/src/{domain,repositories}/triggers/**`, `Triggers` service, migration (`triggers`, `ambient_feedback.trigger_id`), `apps/server/src/routes/ambient/triggers.ts` | `ambient-backend.md` PR 3 (labels) for `matches` | Table tests for `matchTrigger` and `prefilter` per field and operator; Guardrails 2, 7, 8; CRUD integration tests |
 | **T3 Dispatch** | `TriggerFired`, `TriggerDispatch`, `MessageRuns.start` (vendor branch), `message-quote.ts` move, `agent_runs.trigger_id`, `RunView.triggerId`, `RunsQuery.origin/triggerId`, the `HARNESSES`/`RUN_STATES` dedup, `messages.draft`, `run-watcher.ts` pause, the *about* questions in the classify call | T2; `ambient-backend.md` PR 2 (`RunGate`) and PR 7 (`notices.send`) | Guardrails 1, 3 to 6, 9 to 11 as integration tests; a fake-harness trigger run end to end from a Slack webhook fixture |
 | **T4 Settings → Triggers** | Route, list, editor, past matches, empty templates, `apps/web/src/{triggers,components/triggers}/**` | T1, T2 | e2e: create from a template, edit pills, save, toggle, "Not a match"; member sees Team read-only; screenshots against boards 1, 2, 5 |
-| **T5 History, in chat, paused** | History tab, the pill's `Run` state, `useMessageRuns` split, paused status and Reconnect | T3, T4; `ambient-backend.md` PR 8 (the pill) | e2e: a fake run shows running → done with its result link → failed in the pill; History filters; a revoked key shows "Paused · key revoked" and Reconnect clears it; screenshots against boards 3, 4, 6 |
+| **T5 History, in chat, paused** | History tab, the pill's `Run` state, `useMessageRuns` split, paused status and Reconnect | T3, T4; `ambient-backend.md` PR 8 (the pill) | e2e: a fake run shows running → done with its result link → failed in the pill; History filters; a revoked key shows "Paused" with "Key revoked" and Reconnect clears it; screenshots against boards 3, 4, 6 |
 
 Codex appears in the agent picker once `ambient-backend.md` PRs 1 and 4 add the OpenAI connection and hosted loop. Until then the Codex template shows "Connect OpenAI" in place of Use.
 
