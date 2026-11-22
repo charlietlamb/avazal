@@ -255,6 +255,8 @@ const start = async () => {
       maxFileBytes: MEDIA_FILE_BYTES,
     }),
     root: config.rendererDir,
+    onUploadProgress: (id, fraction) =>
+      send("uploadProgress", { id, fraction }),
     onApiResult: (result) => {
       slack.onApiResult(result);
       if (slackResetFor(result) === "signed_out") {

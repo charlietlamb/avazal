@@ -1,6 +1,9 @@
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, relative, resolve } from "node:path";
-import { DESKTOP_READ_ID } from "@avazal/schema/desktop/bridge";
+import {
+  DESKTOP_READ_ID,
+  DESKTOP_UPLOAD_ID,
+} from "@avazal/schema/desktop/bridge";
 import { ServerUnreachable } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { net, protocol } from "electron";
@@ -8,6 +11,7 @@ import { absorbCookies, apiHeaders, sessionIdentity } from "./auth/api-session";
 import type { CookieJar } from "./auth/cookie-jar";
 import type { MediaCache } from "./media/media-cache";
 import { readController } from "./read-cancellation";
+import { progressBody } from "./upload-progress";
 
 const APP_SCHEME = "app";
 
@@ -111,11 +115,33 @@ const cacheKeyOf = (
     ? cache.keyOf(url.pathname + url.search, sessionIdentity(jar.header()))
     : null;
 
+export type UploadProgressListener = (id: string, fraction: number) => void;
+
+const requestBody = (
+  body: ArrayBuffer | undefined,
+  uploadId: string | null,
+  onUploadProgress: UploadProgressListener
+): Pick<RequestInit, "body"> & { readonly duplex?: "half" } => {
+  if (body === undefined || body.byteLength === 0) {
+    return {};
+  }
+  if (uploadId === null) {
+    return { body };
+  }
+  return {
+    body: progressBody(body, (fraction) =>
+      onUploadProgress(uploadId, fraction)
+    ),
+    duplex: "half",
+  };
+};
+
 const forwardToApi =
   (
     apiUrl: string,
     jar: CookieJar,
     onResult: (result: ApiResult) => void,
+    onUploadProgress: UploadProgressListener,
     cache: MediaCache | undefined
   ) =>
   async (request: Request) => {
@@ -131,6 +157,8 @@ const forwardToApi =
     const headers = new Headers(request.headers);
     const readId = headers.get(DESKTOP_READ_ID);
     headers.delete(DESKTOP_READ_ID);
+    const uploadId = headers.get(DESKTOP_UPLOAD_ID);
+    headers.delete(DESKTOP_UPLOAD_ID);
     const signal =
       readId && RETRYABLE_METHODS.has(request.method)
         ? AbortSignal.any([request.signal, readController(readId).signal])
@@ -153,7 +181,7 @@ const forwardToApi =
         headers,
         redirect: "manual",
         cache: "no-store",
-        ...(body && body.byteLength > 0 ? { body } : {}),
+        ...requestBody(body, uploadId, onUploadProgress),
       });
     const response = await send()
       .catch(async (error: unknown) => {
@@ -249,16 +277,18 @@ export const serveApp = ({
   mediaCache,
   root,
   onApiResult = () => undefined,
+  onUploadProgress = () => undefined,
 }: {
   readonly apiUrl: string;
   readonly mediaCache?: MediaCache;
   readonly devUrl: string | undefined;
   readonly jar: Promise<CookieJar>;
   readonly onApiResult?: (result: ApiResult) => void;
+  readonly onUploadProgress?: UploadProgressListener;
   readonly root: string;
 }) => {
   const forward = jar.then((ready) =>
-    forwardToApi(apiUrl, ready, onApiResult, mediaCache)
+    forwardToApi(apiUrl, ready, onApiResult, onUploadProgress, mediaCache)
   );
   const csp = contentSecurityPolicy(
     devUrl ? new URL(devUrl).origin : undefined
