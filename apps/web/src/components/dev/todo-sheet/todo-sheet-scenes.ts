@@ -208,6 +208,11 @@ const SCENES = {
     layout: "list",
     view: edited({ groupBy: "Priority" }),
   }),
+  "board-by-priority": scene({
+    layout: "board",
+    view: edited({ groupBy: "Priority" }),
+  }),
+  "board-loading": scene({ layout: "board", loading: true }),
 } satisfies Record<string, TodoSheetScene>;
 
 export type TodoSheetBoard = keyof typeof SCENES;

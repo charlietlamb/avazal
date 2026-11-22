@@ -25,6 +25,7 @@ import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useTaskMutations } from "@/tasks/api/tasks-mutations";
 import { tasksQuery } from "@/tasks/api/tasks-queries";
 import { type AppliedView, applyView } from "@/tasks/views/apply-view";
+import { boardFieldOf, boardLanes, boardView } from "@/tasks/views/board-lanes";
 import { listLanes } from "@/tasks/views/list-lanes";
 import { fitLanes } from "@/tasks/views/sheet-lanes";
 import { useTodoLayout } from "@/tasks/views/todo-layout";
@@ -95,6 +96,9 @@ export function useTasksTab(
   const done = useDoneToggle({ doneField, save });
   const nameOf = (memberId: string) => memberName(members, memberId);
   const today = localDateKey(localToday(now, browserTimeZone()));
+  const layout = useTodoLayout(fileId, tab);
+  const boardField =
+    layout === "board" ? boardFieldOf(source.fields, view.groupBy) : undefined;
   const applied = applyView({
     holds: done.holds,
     me,
@@ -104,10 +108,9 @@ export function useTasksTab(
     tab,
     tabs,
     today,
-    view,
+    view: boardView(view, boardField),
   });
   const ordered = applied.ordered;
-  const layout = useTodoLayout(fileId);
   const fit = fitLanes(
     applied.fields.filter((field) => field.role !== "title"),
     width
@@ -151,6 +154,10 @@ export function useTasksTab(
   const narrowed = view.filters.length > 0 || ui.search.trim() !== "";
   return {
     applied,
+    board: {
+      field: boardField,
+      lanes: boardLanes(applied.groups, boardField),
+    },
     clearAll: () => {
       patchUi({ search: "" });
       context.edit(clearFilters);

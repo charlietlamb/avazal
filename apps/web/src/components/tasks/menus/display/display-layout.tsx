@@ -10,12 +10,13 @@ import {
 const LAYOUTS: readonly { id: TodoLayout; label: string }[] = [
   { id: "list", label: "List" },
   { id: "table", label: "Table" },
+  { id: "board", label: "Board" },
 ];
 
 export function DisplayLayout() {
-  const { source } = useTasks();
+  const { source, tab } = useTasks();
   const fileId = source.ref.fileId;
-  const layout = useTodoLayout(fileId);
+  const layout = useTodoLayout(fileId, tab);
   return (
     <DisplayRow label="Layout">
       {LAYOUTS.map((entry) => (
@@ -23,7 +24,7 @@ export function DisplayLayout() {
           className="h-6 px-2"
           key={entry.id}
           on={layout === entry.id}
-          onClick={() => setTodoLayout(fileId, entry.id)}
+          onClick={() => setTodoLayout(fileId, entry.id, tab.id)}
           variant="toggle"
         >
           {entry.label}
