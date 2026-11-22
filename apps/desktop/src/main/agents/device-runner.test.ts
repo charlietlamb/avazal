@@ -19,6 +19,7 @@ const session = {
 const jar = {
   header: () => "better-auth.session_token=test-only",
   merge: () => undefined,
+  clear: () => undefined,
   writing: () => false,
   flushed: () => Promise.resolve(),
 };

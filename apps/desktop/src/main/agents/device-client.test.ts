@@ -51,6 +51,7 @@ test("device client sends desktop authentication, decodes boundaries and absorbs
       cookies.push(...set);
     },
     writing: () => false,
+    clear: () => undefined,
     flushed: () => Promise.resolve(),
   });
   const signal = AbortSignal.timeout(5000);
