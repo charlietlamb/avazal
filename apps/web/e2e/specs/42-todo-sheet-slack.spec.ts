@@ -1275,6 +1275,13 @@ test("the pane shows the linked message as a card that opens it", async ({
   const card = pane.locator('[data-design="todo-message-card"]');
   await expect(card).toContainText(PINNED_TEXT, { timeout: SYNC_TIMEOUT_MS });
   await expect(card).toContainText("general");
+  await page.setViewportSize({ width: 1560, height: 1000 });
+  await expect(pane.getByText("Sheet comment 16")).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `/tmp/verify/full-${colorScheme}.png` });
+  }
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await pane.screenshot({
