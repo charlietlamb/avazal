@@ -16,6 +16,27 @@ export const seedDocumentPicker = async (browser: Browser) => {
   await disconnectSlack(browser);
   await prepareChat(browser);
   await slackControl("/channels", { count: 32 });
+  const list = await slackControl<{
+    readonly id: string;
+    readonly itemIds: readonly string[];
+  }>("/list", {
+    title: "Todo",
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+      { id: "Col1", name: "Done", type: "todo_completed" },
+    ],
+    items: [
+      { fields: { Col0: { text: "First" } } },
+      { fields: { Col0: { text: "Empty" } } },
+    ],
+  });
+  await slackControl("/tab", {
+    channel: SLACK.general,
+    type: "list",
+    fileId: list.id,
+    label: "Todo",
+  });
   const context = await browser.newContext({ storageState: CHAT_STATE });
   const page = await context.newPage();
   await linkSlack(page);
@@ -35,21 +56,6 @@ export const seedDocumentPicker = async (browser: Browser) => {
         ?.conversation.id ?? "";
     expect(generalId).not.toBe("");
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  const list = await slackControl<{
-    readonly id: string;
-    readonly itemIds: readonly string[];
-  }>("/list", {
-    title: "Todo",
-    user: SLACK.bob,
-    schema: [
-      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
-      { id: "Col1", name: "Done", type: "todo_completed" },
-    ],
-    items: [
-      { fields: { Col0: { text: "First" } } },
-      { fields: { Col0: { text: "Empty" } } },
-    ],
-  });
   for (let index = 0; index < CANVASES; index += 1) {
     const { id } = await slackControl<{ readonly id: string }>("/canvas", {
       title: `Canvas ${index}`,
