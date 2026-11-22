@@ -15,6 +15,7 @@ import {
   RichCellInput,
 } from "@/components/tasks/cells/editors/rich-cell-input";
 import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
+import { FieldIcon } from "@/components/tasks/cells/field-icon";
 import { FieldView } from "@/components/tasks/cells/field-view";
 import { MessageCell } from "@/components/tasks/messages/message-cell";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -30,6 +31,26 @@ const HINTS: Partial<Record<FieldKind, string>> = {
 
 const blank = (value: FieldValue, field: TaskField) =>
   value._tag === "Empty" && field.type._tag !== "Checkbox";
+
+const dateGlyph = (field: TaskField, look: CellLook) =>
+  look.named && field.type._tag === "Date" ? <FieldIcon field={field} /> : null;
+
+function EmptyHint({
+  field,
+  look,
+}: {
+  readonly field: TaskField;
+  readonly look: CellLook;
+}) {
+  return look.named ? (
+    <span className={look.hint}>
+      <FieldIcon field={field} />
+      <span className="truncate">{field.name}</span>
+    </span>
+  ) : (
+    <span className={look.hint}>{HINTS[field.type._tag] ?? "Add"}</span>
+  );
+}
 
 export function FieldCell({
   design,
@@ -55,22 +76,22 @@ export function FieldCell({
     start();
   };
   const empty = blank(value, field);
-  const hint = (
-    <span className={look.hint}>{HINTS[field.type._tag] ?? "Add"}</span>
-  );
   const view = empty ? (
-    hint
+    <EmptyHint field={field} look={look} />
   ) : (
-    <FieldView
-      context={{
-        done: isTaskDone(task, doneField),
-        faint: look.faint,
-        place: look.place,
-        today,
-      }}
-      field={field}
-      value={value}
-    />
+    <>
+      {dateGlyph(field, look)}
+      <FieldView
+        context={{
+          done: isTaskDone(task, doneField),
+          faint: look.faint,
+          place: look.place,
+          today,
+        }}
+        field={field}
+        value={value}
+      />
+    </>
   );
   const kind = field.type._tag;
   const cell = cellKey(task.id, field.id);
