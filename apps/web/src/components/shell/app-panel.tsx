@@ -8,11 +8,11 @@ import type { ReactNode } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
 import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
 import { ObjectPane } from "@/objects/object-pane";
-import { PaneHeader } from "@/panes/frame/pane-header";
+import { UnclaimedPaneHeader } from "@/panes/frame/pane-header";
 import { PaneGrid } from "@/panes/grid/pane-grid";
 import { PaneHeaderContext, usePaneHeaderSlot } from "@/panes/pane-context";
 import { MAIN_PANE } from "@/panes/pane-layout";
-import { usePaneLayout } from "@/panes/pane-store";
+import { usePaneSplit } from "@/panes/pane-store";
 import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
 import { useShownBlankTab } from "@/tabs/store/tab-store";
 
@@ -34,8 +34,8 @@ export function AppPanel({
   const { pane } = useSearch({ strict: false });
   const barHidden = useTabBarHidden();
   const { open, isMobile } = useSidebar();
-  const split = usePaneLayout().columns.length > 0;
-  const { claimed, header } = usePaneHeaderSlot(MAIN_PANE);
+  const split = usePaneSplit();
+  const header = usePaneHeaderSlot(MAIN_PANE);
   const content = (
     <SidePane.Layout pane={pane ? <ObjectPane id={pane} key={pane} /> : null}>
       {children}
