@@ -6,7 +6,7 @@
   color: var(--color-ink-body);
   overflow-wrap: anywhere;
 }
-:where(.document-prose, .document-prose .ProseMirror) > * + * {
+:where(.document-prose, .document-prose .ProseMirror) > :where(:not(:first-child)) {
   margin-top: 6px;
 }
 .document-prose :is(h1, h2, h3, h4, h5, h6) {
@@ -194,7 +194,7 @@
   color: var(--color-ink-muted);
   border-left: 2px solid var(--color-border);
 }
-.document-prose blockquote > * + * {
+.document-prose blockquote > :where(:not(:first-child)) {
   margin-top: 6px;
 }
 .document-prose [data-callout] {
@@ -203,7 +203,7 @@
   background: var(--color-raised);
   border-radius: var(--radius-control);
 }
-.document-prose [data-callout] > * + * {
+.document-prose [data-callout] > :where(:not(:first-child)) {
   margin-top: 6px;
 }
 .document-prose [data-callout][data-kind="layout"] {
@@ -214,7 +214,7 @@
   padding: 0;
   background: none;
 }
-.document-prose [data-callout][data-kind="layout"] > * + * {
+.document-prose [data-callout][data-kind="layout"] > :where(:not(:first-child)) {
   margin-top: 0;
 }
 .document-prose [data-callout][data-kind="column"] {
@@ -239,7 +239,9 @@
   border: 0;
   border-top: 1px solid var(--color-border-subtle);
 }
-.document-prose hr + * {
+.document-prose
+  hr
+  + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div, figure, img) {
   margin-top: 20px;
 }
 
