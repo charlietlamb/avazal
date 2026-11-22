@@ -8,6 +8,7 @@ import {
   type SurfaceKind,
   surfaceCommandOf,
   surfaceKinds,
+  surfaceLimit,
 } from "@/chat/surfaces/surface-command";
 import { useCreateSurface } from "@/chat/surfaces/use-create-surface";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -30,13 +31,15 @@ export function useSurfaceCommand(
   conversation: Conversation,
   threadRootId: ExternalId | null
 ) {
-  const { capabilities } = useChatDirectory();
+  const { capabilities, plan } = useChatDirectory();
   const canvas = useCreateSurface(conversation);
   const list = useCreateSurface(conversation, INLINE_ERRORS);
   const [request, setRequest] = useState<SurfaceIntent | null>(null);
   const [drafting, setDrafting] = useState<Drafting | null>(null);
   const chosen = useRef<SurfaceKind | null>(null);
   const kinds = surfaceKinds(capabilities, threadRootId);
+  const limitOf = (kind: SurfaceKind) =>
+    surfaceLimit(kind, plan, conversation.tabs);
   const draft: ListDraft | null =
     drafting === null
       ? null
@@ -55,7 +58,7 @@ export function useSurfaceCommand(
           pending: list.isPending,
         };
   return {
-    kinds,
+    options: kinds.map((kind) => ({ kind, limit: limitOf(kind) })),
     list: draft,
     request,
     choose: (kind: SurfaceKind) => {
@@ -66,12 +69,18 @@ export function useSurfaceCommand(
       chosen.current = null;
       setRequest(surfaceCommandOf(content, kinds));
     },
-    submit: (content: RichText, restore: (content: RichText) => void) => {
+    submit: (
+      content: RichText,
+      restore: (content: RichText) => void
+    ): "sent" | "held" | null => {
       const parsed = surfaceCommandOf(content, kinds);
       if (parsed === null) {
-        return false;
+        return null;
       }
       const kind = chosen.current ?? parsed.kind;
+      if (limitOf(kind) !== null) {
+        return "held";
+      }
       chosen.current = null;
       setRequest(null);
       if (kind === "list") {
@@ -83,7 +92,7 @@ export function useSurfaceCommand(
           { onError: () => restore(content) }
         );
       }
-      return true;
+      return "sent";
     },
   };
 }

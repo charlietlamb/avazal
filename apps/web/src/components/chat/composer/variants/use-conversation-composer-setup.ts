@@ -116,8 +116,9 @@ export function useConversationComposerSetup({
     },
     onEditLast,
     onSubmit: (submission) => {
-      if (surface.submit(submission.content, restore.current)) {
-        return "sent";
+      const created = surface.submit(submission.content, restore.current);
+      if (created !== null) {
+        return created;
       }
       const command = slashCommandOf(submission.content);
       if (command !== null && runCommand !== null) {
@@ -207,7 +208,7 @@ export function useConversationComposerSetup({
       sharing: share.isPending,
       list: surface.list,
       surface: surface.request,
-      surfaceKinds: surface.kinds,
+      surfaceOptions: surface.options,
     },
     actions: {
       chooseSurface: surface.choose,

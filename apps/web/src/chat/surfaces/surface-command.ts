@@ -1,4 +1,8 @@
-import type { ChatCapabilities } from "@avazal/schema/chat/chat";
+import type {
+  ChatCapabilities,
+  ConversationTab,
+  Workspace,
+} from "@avazal/schema/chat/chat";
 import {
   plainText,
   type RichText,
@@ -11,6 +15,11 @@ export type SurfaceKind = CreatedSurface["kind"];
 export interface SurfaceIntent {
   readonly kind: SurfaceKind;
   readonly title: string;
+}
+
+export interface SurfaceOption {
+  readonly kind: SurfaceKind;
+  readonly limit: string | null;
 }
 
 const UNTITLED = "Untitled";
@@ -41,6 +50,22 @@ export const surfaceKinds = (
         kind === "canvas" ? capabilities.canvases : capabilities.lists
       )
     : [];
+
+export const surfaceLimit = (
+  kind: SurfaceKind,
+  plan: Workspace["plan"],
+  tabs: readonly ConversationTab[]
+): string | null => {
+  if (plan !== "free") {
+    return null;
+  }
+  if (kind === "list") {
+    return "Lists need a paid Slack plan";
+  }
+  return tabs.some((tab) => tab.kind === "canvas")
+    ? "Slack's free plan allows one canvas per channel"
+    : null;
+};
 
 export const withSurfaceCommands = (
   commands: readonly SlackCommand[],

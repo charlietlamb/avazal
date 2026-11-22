@@ -15,7 +15,7 @@ const COPY: Readonly<Record<SurfaceKind, { name: string; hint: string }>> = {
 export function SurfaceCreateMenu() {
   const { actions, meta, state } = useComposer();
   const conversation = useConversationComposer();
-  const { surface, surfaceKinds } = conversation.state;
+  const { surface, surfaceOptions } = conversation.state;
   const { members } = useChatDirectory();
   if (surface === null || state.autocomplete !== null) {
     return null;
@@ -26,12 +26,14 @@ export function SurfaceCreateMenu() {
         Create in #{conversationTitle(meta.conversation, members)}
       </SuggestionMenu.Label>
       <SuggestionMenu.List aria-label="Create">
-        {surfaceKinds.map((kind) => {
+        {surfaceOptions.map(({ kind, limit }) => {
           const Icon = TAB_ICONS[kind];
           const highlighted = kind === surface.kind;
           return (
             <SuggestionMenu.Item
+              aria-disabled={limit !== null}
               className="h-10"
+              data-disabled={limit === null ? undefined : ""}
               highlighted={highlighted}
               key={kind}
               onChoose={() => {
@@ -48,10 +50,12 @@ export function SurfaceCreateMenu() {
                   {COPY[kind].name} “{surface.title}”
                 </span>
                 <span className="truncate text-ink-subtle text-xs leading-4">
-                  {COPY[kind].hint}
+                  {limit ?? COPY[kind].hint}
                 </span>
               </span>
-              {highlighted ? <Kbd aria-hidden="true">↵</Kbd> : null}
+              {highlighted && limit === null ? (
+                <Kbd aria-hidden="true">↵</Kbd>
+              ) : null}
             </SuggestionMenu.Item>
           );
         })}

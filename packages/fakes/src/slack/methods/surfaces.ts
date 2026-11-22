@@ -18,6 +18,7 @@ import {
 import {
   type JsonObject,
   joinedConversation,
+  liveTokenHolders,
   nextSequence,
   visibleConversation,
 } from "../workspace/workspace-state";
@@ -287,16 +288,27 @@ export const surfacesMethods: MethodFamily = {
     list.items.set(id, item);
     return { item: listItemJson(list, item) };
   }),
-  "slackLists.items.update": userMethod(({ state, params }) => {
-    const list = listFor(state, params);
-    const cells = cellsParam(params, "cells");
-    for (const cell of cells) {
-      const item = list.items.get(String(cell.row_id));
-      if (item === undefined) {
-        throw new SlackError({ code: "row_not_found" });
+  "slackLists.items.update": userMethod(
+    ({ state, params, now, emit }, caller) => {
+      const list = listFor(state, params);
+      const cells = cellsParam(params, "cells");
+      for (const cell of cells) {
+        const item = list.items.get(String(cell.row_id));
+        if (item === undefined) {
+          throw new SlackError({ code: "row_not_found" });
+        }
+        item.fields.set(String(cell.column_id), fieldOf(cell));
       }
-      item.fields.set(String(cell.column_id), fieldOf(cell));
+      emit({
+        event: {
+          type: "file_change",
+          file_id: list.id,
+          user_id: caller.userId,
+          event_ts: String(now / 1000),
+        },
+        userIds: [...liveTokenHolders(state.workspace)],
+      });
+      return {};
     }
-    return {};
-  }),
+  ),
 };

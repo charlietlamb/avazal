@@ -5,6 +5,7 @@ import type { Snippet } from "@/chat/composer/attachments/use-share-snippet";
 import type {
   SurfaceIntent,
   SurfaceKind,
+  SurfaceOption,
 } from "@/chat/surfaces/surface-command";
 import type { ListDraft } from "@/chat/surfaces/use-surface-command";
 
@@ -17,7 +18,7 @@ interface ConversationComposerState {
   readonly shareFailed: boolean;
   readonly sharing: boolean;
   readonly surface: SurfaceIntent | null;
-  readonly surfaceKinds: readonly SurfaceKind[];
+  readonly surfaceOptions: readonly SurfaceOption[];
 }
 
 interface ConversationComposerActions {
