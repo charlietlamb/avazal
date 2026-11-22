@@ -27,9 +27,7 @@ export function SyncStatus({
     <div
       aria-live="polite"
       className={
-        status
-          ? "flex min-w-24 @max-3xl/titlebar:max-w-28"
-          : "flex min-w-0 shrink"
+        status ? "flex min-w-24 @max-3xl/titlebar:max-w-28" : "contents"
       }
       role="status"
       title={status?.label}
