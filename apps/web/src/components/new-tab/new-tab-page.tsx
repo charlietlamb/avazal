@@ -1,12 +1,16 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
+import { backdropLook } from "@/components/new-tab/background/backdrop-tone";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 import { useNewTabBackground } from "@/components/new-tab/background/new-tab-background";
 import { NewTabBackgroundMenu } from "@/components/new-tab/background/new-tab-background-menu";
+import { NewTabVeil } from "@/components/new-tab/background/new-tab-veil";
 import { NewTabGreeting } from "@/components/new-tab/greeting/new-tab-greeting";
 import { NewTabSearch } from "@/components/new-tab/new-tab-search";
 
 export function NewTabPage({ tab }: { readonly tab: string }) {
   const background = useNewTabBackground();
+  const look = background === null ? null : backdropLook(background.tone);
   const search = useRef<HTMLInputElement>(null);
   return (
     <section
@@ -21,7 +25,11 @@ export function NewTabPage({ tab }: { readonly tab: string }) {
           returnFocus={search}
         />
       </div>
-      <div className="w-full max-w-180">
+      <div
+        className={cn("relative w-full max-w-180", look?.scheme)}
+        data-design="new-tab-content"
+      >
+        {look === null ? null : <NewTabVeil strength={look.veil} />}
         <NewTabSearch input={search}>
           <NewTabGreeting tab={tab} />
         </NewTabSearch>
