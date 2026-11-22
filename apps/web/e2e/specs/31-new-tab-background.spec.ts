@@ -5,6 +5,8 @@ const PIXEL = Buffer.from(
   "base64"
 );
 
+const GLOW = '[data-design="glow-dither"]';
+
 const openNewTab = async (page: Page) => {
   await page.goto("/");
   await page.evaluate(() =>
@@ -50,6 +52,17 @@ test("new tab search opens when typing anywhere and settles back on Escape", asy
   await page.keyboard.type("x");
   await expect(search).toHaveValue("x");
   await expect(results).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "New tab background" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page
+    .locator('[data-design="new-tab"]')
+    .click({ position: { x: 40, y: 200 } });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.keyboard.type("ca");
+  await expect(search).toHaveValue("ca");
+  await expect(page.locator('[data-design="new-tab"]')).toBeVisible();
 });
 
 test("new tab background uploads, survives a reload and can be removed", async ({
@@ -57,7 +70,8 @@ test("new tab background uploads, survives a reload and can be removed", async (
 }) => {
   await openNewTab(page);
   const backdrop = page.locator('[data-design="new-tab-backdrop"]');
-  await expect(backdrop).toHaveCount(0);
+  await expect(backdrop.locator("img")).toHaveCount(0);
+  await expect(backdrop.locator(GLOW)).toBeVisible();
   await page
     .getByLabel("Upload background")
     .setInputFiles({ name: "bg.webp", mimeType: "image/webp", buffer: PIXEL });
@@ -68,5 +82,6 @@ test("new tab background uploads, survives a reload and can be removed", async (
 
   await page.getByRole("button", { name: "New tab background" }).click();
   await page.getByRole("menuitem", { name: "Remove background" }).click();
-  await expect(backdrop).toHaveCount(0);
+  await expect(backdrop.locator("img")).toHaveCount(0);
+  await expect(backdrop.locator(GLOW)).toBeVisible();
 });
