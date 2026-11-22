@@ -15,6 +15,7 @@ const BULK_MESSAGES = 2000;
 const LOAD_MESSAGES = 10_000;
 const SCROLL_MESSAGES = 1200;
 const SCROLL_GROUP = 3;
+const LONG_THREAD_OFFSET = 200;
 const SPACING_MS = 45_000;
 const AUTHORS = ["U0MAYA", "U0DANIEL", "U0PRIYA", "U0SARAH", "U0TOM"].map(id);
 
@@ -80,7 +81,8 @@ const fixtureConversation = ({
   const messages = Array.from({ length: count }, (_, index) => {
     const sentAt = new Date(start + index * SPACING_MS);
     const rootIndex = index - (index % 100);
-    const inThread = index % 100 > 0 && index % 100 <= 3;
+    const replies = rootIndex === count - LONG_THREAD_OFFSET ? 60 : 3;
+    const inThread = index % 100 > 0 && index % 100 <= replies;
     return bulkMessage(
       conversationId,
       me,
