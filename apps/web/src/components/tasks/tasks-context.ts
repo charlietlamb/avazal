@@ -27,7 +27,7 @@ export interface CellRef {
 }
 
 export interface TasksContextValue {
-  readonly adding: boolean;
+  readonly adding: Task["values"] | null;
   readonly cells: readonly TaskField[];
   readonly conversation: Conversation;
   readonly create: (values: Task["values"]) => Promise<Task>;
@@ -44,7 +44,7 @@ export interface TasksContextValue {
     value: FieldValue
   ) => void;
   readonly selected: ExternalId | null;
-  readonly setAdding: (adding: boolean) => void;
+  readonly setAdding: (prefill: Task["values"] | null) => void;
   readonly setEditing: (cell: CellRef | null) => void;
   readonly slackView: SlackViewSave;
   readonly source: TaskSource;
