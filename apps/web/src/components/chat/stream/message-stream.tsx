@@ -191,7 +191,10 @@ export function MessageStream({
       className={cn("relative flex min-h-0 flex-1 flex-col", footer && "pb-3")}
     >
       <div
-        className="data-thumb-held:skeleton-rows layout-centre flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+        className={cn(
+          "data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]",
+          readingColumn && "layout-centre"
+        )}
         onScroll={() => {
           stick.onScroll();
           line.track();

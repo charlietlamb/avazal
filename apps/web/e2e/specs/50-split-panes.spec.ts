@@ -265,13 +265,71 @@ test.describe("layout motion", () => {
         .getByRole("link", { name: "3 replies" })
         .click()
     );
-    expect(opened.some((name) => name.includes(" pane-slide-in "))).toBe(true);
+    expect(opened.some((name) => name.endsWith(" pane-slide-in 280"))).toBe(
+      true
+    );
     await expect(threadPane(page)).toContainText(LOOKS_GOOD);
     const closed = await layoutMotion(page, () =>
       threadPane(page).getByRole("button", { name: "Close pane" }).click()
     );
-    expect(closed.some((name) => name.includes(" pane-slide-out "))).toBe(true);
+    expect(closed.some((name) => name.endsWith(" pane-slide-out 200"))).toBe(
+      true
+    );
     await expect(panes(page)).toHaveCount(0);
+  });
+
+  test("the main card and an opening thread share one edge from the first frame", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = ((update: () => void) => {
+        document.startViewTransition = start;
+        const transition = start(update);
+        transition.ready.then(() => {
+          const html = document.documentElement;
+          const box = (pseudo: string) => {
+            const style = getComputedStyle(html, pseudo);
+            return {
+              x: new DOMMatrix(style.transform).e,
+              width: Number.parseFloat(style.width),
+            };
+          };
+          let slide = "";
+          for (const animation of document.getAnimations()) {
+            const pseudo = (animation.effect as KeyframeEffect | null)
+              ?.pseudoElement;
+            if (pseudo?.startsWith("::view-transition")) {
+              animation.pause();
+              animation.currentTime = 1000 / 60;
+              if (
+                (animation as CSSAnimation).animationName === "pane-slide-in"
+              ) {
+                slide = pseudo;
+              }
+            }
+          }
+          const main = box("::view-transition-group(pane-main)");
+          const pane = box(slide.replace("-new(", "-group(")).x + box(slide).x;
+          html.dataset.firstFrame = String(
+            Math.round(pane - (main.x + main.width))
+          );
+          transition.skipTransition();
+        });
+        return transition;
+      }) as typeof document.startViewTransition;
+    });
+    await message(mainCard(page), "Northwind signed page is live")
+      .getByRole("link", { name: "3 replies" })
+      .click();
+    const gap = Number(
+      await page
+        .locator("html[data-first-frame]")
+        .getAttribute("data-first-frame")
+    );
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(24);
   });
 });
 
