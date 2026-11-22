@@ -24,30 +24,35 @@ export const makeDeviceQueue = Effect.gen(function* () {
             )
           )
         );
-        const candidate = db
-          .select({ id: agentRun.id })
-          .from(agentRun)
-          .where(
-            and(
-              claimable,
-              sql`exists (select 1 from ${agentRunEvent} where ${agentRunEvent.runId} = ${agentRun.id} and ${agentRunEvent.key} = 'prompt')`
-            )
-          )
-          .orderBy(asc(agentRun.createdAt), asc(agentRun.id))
-          .limit(1)
-          .for("update", { skipLocked: true });
-        const rows = yield* Effect.promise(() =>
-          db
-            .update(agentRun)
-            .set({
-              externalId: sql`${agentRun.id}`,
-              leaseOwner: deviceId,
-              leaseUntil: new Date(now + CLAIM_GRACE),
-            })
-            .where(and(claimable, inArray(agentRun.id, candidate)))
-            .returning({ id: agentRun.id })
+        return yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            const [candidate] = await tx
+              .select({ id: agentRun.id })
+              .from(agentRun)
+              .where(
+                and(
+                  claimable,
+                  sql`exists (select 1 from ${agentRunEvent} where ${agentRunEvent.runId} = ${agentRun.id} and ${agentRunEvent.key} = 'prompt')`
+                )
+              )
+              .orderBy(asc(agentRun.createdAt), asc(agentRun.id))
+              .limit(1)
+              .for("update", { skipLocked: true });
+            if (candidate === undefined) {
+              return Option.none();
+            }
+            const [row] = await tx
+              .update(agentRun)
+              .set({
+                externalId: sql`${agentRun.id}`,
+                leaseOwner: deviceId,
+                leaseUntil: new Date(now + CLAIM_GRACE),
+              })
+              .where(eq(agentRun.id, candidate.id))
+              .returning({ id: agentRun.id });
+            return Option.fromNullable(row?.id);
+          })
         );
-        return Option.fromNullable(rows[0]?.id);
       }).pipe(Effect.withSpan("Devices.claim")),
     acknowledge: (organizationId: string, deviceId: string, runId: string) =>
       Effect.promise(() =>

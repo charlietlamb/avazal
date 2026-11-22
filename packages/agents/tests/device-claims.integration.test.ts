@@ -13,6 +13,47 @@ import { draft, report, TestLive } from "./support/device-runs-test-live";
 
 it.live(TestLive)("device claim recovery", (it) => {
   it.effect(
+    "leases only one queued run per claim and leaves the rest available",
+    () =>
+      Effect.gen(function* () {
+        const { alice } = yield* tenancy("device-single-claim");
+        const service = yield* DeviceRuns;
+        const devices = yield* Devices;
+        const store = yield* RunStore;
+        const id = AgentDeviceId.make("adev_single_claim");
+        yield* service.report(alice, id, report);
+        const runs = yield* Effect.forEach([0, 1, 2], () =>
+          service.start(alice, id, draft)
+        );
+        const first = Option.getOrThrow(
+          yield* devices.claim(id, alice.organizationId)
+        );
+        expect(runs.some((run) => run.id === first)).toBe(true);
+        for (const run of runs) {
+          const row = Option.getOrThrow(yield* store.row(run.id));
+          expect(row.externalId).toBe(run.id === first ? first : null);
+          expect(row.leaseOwner).toBe(run.id === first ? id : null);
+          if (run.id !== first) {
+            expect(row.leaseUntil).toBeNull();
+          }
+        }
+        const remaining = yield* Effect.all(
+          [
+            devices.claim(id, alice.organizationId),
+            devices.claim(id, alice.organizationId),
+          ],
+          { concurrency: "unbounded" }
+        );
+        expect(new Set([first, ...remaining.flatMap(Option.toArray)])).toEqual(
+          new Set(runs.map((run) => run.id))
+        );
+        expect(
+          Option.isNone(yield* devices.claim(id, alice.organizationId))
+        ).toBe(true);
+      })
+  );
+
+  it.effect(
     "recovers lost responses once, but never acknowledged or final runs",
     () =>
       Effect.gen(function* () {
