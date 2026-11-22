@@ -10,6 +10,7 @@ import {
   TaskView,
 } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
+import { isComplete } from "@/tasks/filters/filter-parts";
 
 export interface ViewTab {
   readonly id: string;
@@ -108,7 +109,7 @@ export type SlackViewShape = Pick<
 >;
 
 export const slackShapeOf = (view: TaskView): SlackViewShape => ({
-  filters: view.filters,
+  filters: view.filters.filter(isComplete),
   sorts: view.sorts,
   groupBy: view.groupBy,
   hidden: view.hidden.toSorted(),
