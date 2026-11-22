@@ -48,6 +48,7 @@ import { ImagesApiLive } from "./mail/images";
 import { InboxApiLive } from "./mail/inbox";
 import { OutboxApiLive } from "./mail/outbox";
 import { RefsApiLive } from "./refs";
+import { AmbientApiLive } from "./ambient";
 import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
@@ -87,6 +88,7 @@ const GroupsLive = Layer.mergeAll(
   ContactsApiLive,
   CalendarApiLive,
   RefsApiLive,
+  AmbientApiLive,
   LinksApiLive,
   ChatWorkspacesApiLive,
   ChatReadApiLive,

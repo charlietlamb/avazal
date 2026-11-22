@@ -6,11 +6,14 @@
   "exports": {
     "./domain/jobs": "./src/domain/jobs.ts",
     "./repositories/ai-store": "./src/repositories/ai-store.ts",
+    "./repositories/ambient/ambient-labels": "./src/repositories/ambient/ambient-labels.ts",
     "./repositories/compose/compose-store": "./src/repositories/compose/compose-store.ts",
     "./repositories/drafts/draft-store": "./src/repositories/drafts/draft-store.ts",
     "./repositories/sealing/sealed-registry": "./src/repositories/sealing/sealed-registry.ts",
     "./services/classification/classify": "./src/services/classification/classify.ts",
     "./services/classification/classify-facts": "./src/services/classification/classify-facts.ts",
+    "./services/ambient/chat-classifier": "./src/services/ambient/chat-classifier.ts",
+    "./services/ambient/label-hooks": "./src/services/ambient/label-hooks.ts",
     "./services/compose/compose": "./src/services/compose/compose.ts",
     "./services/compose/forward-compose": "./src/services/compose/forward-compose.ts",
     "./services/compose/send-reply": "./src/services/compose/send-reply.ts",
@@ -44,6 +47,7 @@
   "dependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/billing": "workspace:*",
+    "@avazal/chat": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/contacts": "workspace:*",
     "@avazal/crypto": "workspace:*",

@@ -1,4 +1,5 @@
 import { AiStoreLive } from "@avazal/ai/repositories/ai-store";
+import { AmbientLabelsLive } from "@avazal/ai/repositories/ambient/ambient-labels";
 import { ComposeStoreLive } from "@avazal/ai/repositories/compose/compose-store";
 import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
 import { ClassifierLive } from "@avazal/ai/services/classification/classify";
@@ -64,6 +65,7 @@ export const AiServicesLive = Layer.mergeAll(
     Layer.mergeAll(
       OutboxRepositoryLive,
       AiStoreLive,
+      AmbientLabelsLive,
       DraftStoreLive,
       ComposeStoreLive,
       SendAsLive,

@@ -13,7 +13,7 @@ export interface LabelWords {
   readonly labels: readonly string[];
 }
 
-const MAIL_WORDS: LabelWords = {
+const CLASSIFY_WORDS: LabelWords = {
   labels: [
     "updates?",
     "other",
@@ -24,8 +24,21 @@ const MAIL_WORDS: LabelWords = {
     "urgent",
     "important",
     "needs?(?: a)?[ _]repl(?:y|ies)",
+    "bugs?",
+    "questions?",
+    "requests?",
+    "feature[ _]requests?",
+    "incidents?",
+    "attention",
+    "quiet",
   ],
-  keys: ["from_person", "needs_reply"],
+  keys: [
+    "from_person",
+    "needs_reply",
+    "message_type",
+    "is_incident",
+    "asks_action",
+  ],
 };
 
 const FIXED_PATTERNS = [
@@ -71,4 +84,4 @@ export const makeNeutralizer = (words: LabelWords) => {
       .trim();
 };
 
-export const neutralizeInstructions = makeNeutralizer(MAIL_WORDS);
+export const neutralizeInstructions = makeNeutralizer(CLASSIFY_WORDS);
