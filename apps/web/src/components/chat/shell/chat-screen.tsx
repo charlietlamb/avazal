@@ -8,6 +8,7 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
 import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
+import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -172,37 +173,40 @@ export function ChatScreen({
   useChatDesktopCommands(chatCommands.run);
   const { preferences } = useChatPreferences();
   const openedThread = openThread(view, data.threads.data);
+  const { inPane } = usePaneScope();
   return (
     <ChatDirectoryContext value={directory}>
       <ChatDisplayContext value={preferences}>
         <MessageActionsProvider actions={actions} initial={messageUi}>
           <AppSidebarProvider>
-            <ChatSidebar
-              connection={connection}
-              connections={data.workspaces}
-              followed={{
-                more: data.moreThreads,
-                open: openedThread,
-                page: listedThreads(data, openedThread),
-              }}
-              linking={data.linking}
-              loading={data.connection.loading}
-              rail={
-                <ChatRail
-                  active={view.kind === "activity" ? "notifications" : "chat"}
-                  loading={data.connection.loading}
-                  now={now}
-                  provider={connection?.workspace.provider ?? CONNECTABLE}
-                  unread={railUnread}
-                  user={user}
-                />
-              }
-              rows={data.sidebar.data?.rows ?? null}
-              sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
-              slackSidebar={data.sidebar.data?.slackSidebar ?? null}
-              threads={data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS}
-              view={view}
-            />
+            {inPane ? null : (
+              <ChatSidebar
+                connection={connection}
+                connections={data.workspaces}
+                followed={{
+                  more: data.moreThreads,
+                  open: openedThread,
+                  page: listedThreads(data, openedThread),
+                }}
+                linking={data.linking}
+                loading={data.connection.loading}
+                rail={
+                  <ChatRail
+                    active={view.kind === "activity" ? "notifications" : "chat"}
+                    loading={data.connection.loading}
+                    now={now}
+                    provider={connection?.workspace.provider ?? CONNECTABLE}
+                    unread={railUnread}
+                    user={user}
+                  />
+                }
+                rows={data.sidebar.data?.rows ?? null}
+                sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
+                slackSidebar={data.sidebar.data?.slackSidebar ?? null}
+                threads={data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS}
+                view={view}
+              />
+            )}
             <AppPanel
               bar={<ChatTabBar actions={tabActions} activeId={activeId} />}
               overlay={<PanelToaster />}

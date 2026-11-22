@@ -16,8 +16,7 @@ import {
   workspaceState,
 } from "@/chat/workspace/workspace-state";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { panesOf } from "@/panes/pane-layout";
-import { usePaneLayout } from "@/panes/pane-store";
+import { usePaneHrefs } from "@/panes/pane-store";
 
 const READY = (): RowSync => "ready";
 
@@ -56,7 +55,7 @@ export function useSidebarGroups({
 }) {
   const { members, now } = useChatDirectory();
   const { preferences } = useChatPreferences();
-  const paneHrefs = panesOf(usePaneLayout()).map((pane) => pane.href);
+  const paneHrefs = usePaneHrefs();
   const state = connection === null ? null : workspaceState(connection);
   const held = useHeldRow(rows, openId);
   const groups = placeHeld(rows, held, (placed) =>
