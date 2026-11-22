@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { ChannelGlyph } from "@/components/chat/rich/inline/channel-glyph";
 import { useRefName } from "@/components/tasks/messages/message-refs";
+import { TaskDocumentLink } from "@/components/tasks/task-document-link";
 import { documentsQuery } from "@/documents/api/documents-queries";
 import type { ItemDraft } from "@/tasks/new-item/item-draft";
 
@@ -48,7 +49,9 @@ function MessageName({ refValue }: { readonly refValue: TaskRef }) {
 export function ItemLinks({
   draft,
   setDraft,
+  onDocumentOpen,
 }: {
+  readonly onDocumentOpen: () => void;
   readonly draft: ItemDraft;
   readonly setDraft: Dispatch<SetStateAction<ItemDraft>>;
 }) {
@@ -86,8 +89,15 @@ export function ItemLinks({
               }))
             }
           >
-            <FileChip.Icon render={<FileTextIcon className="text-icon" />} />
-            <FileChip.Name>{name}</FileChip.Name>
+            <TaskDocumentLink
+              className="flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+              id={id}
+              name={name}
+              onOpen={onDocumentOpen}
+            >
+              <FileChip.Icon render={<FileTextIcon className="text-icon" />} />
+              <FileChip.Name>{name}</FileChip.Name>
+            </TaskDocumentLink>
           </LinkChip>
         );
       })}

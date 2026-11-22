@@ -9,7 +9,8 @@ export class DocumentSourceAccess extends Context.Tag(
   {
     readonly check: (
       member: Member,
-      binding: typeof documentBinding.$inferSelect
+      binding: typeof documentBinding.$inferSelect,
+      revalidate?: boolean
     ) => Effect.Effect<
       { readonly canWrite: boolean; readonly url: string | null },
       DocumentError
