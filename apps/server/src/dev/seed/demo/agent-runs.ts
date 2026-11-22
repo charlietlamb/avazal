@@ -82,7 +82,7 @@ const creditDashboard: RunScript = {
   threaded: true,
   events: [
     message(
-      "Northwind is moving to credit-based billing. Add a credit balance card to the pilot dashboard: remaining credits, burn rate and projected runout date. Follow the existing usage card."
+      "Figma is moving its AI add-on to credit-based billing. Add a credit balance card to the pilot dashboard: remaining credits, burn rate and projected runout date. Follow the existing usage card."
     ),
     working,
     ...step(
@@ -134,40 +134,40 @@ const creditDashboard: RunScript = {
   ],
 };
 
-const harborExport: RunScript = {
-  slug: "harbor-export",
-  title: "Migrate the Harbor export to streaming CSV",
+const shopifyExport: RunScript = {
+  slug: "shopify-export",
+  title: "Migrate the Shopify export to streaming CSV",
   startedMinutesAgo: 41,
   durationMinutes: 9,
   threaded: false,
   events: [
     message(
-      "Harbor's monthly export times out above 50k invoices. Switch it to streaming CSV and keep the column order."
+      "Shopify's monthly export times out above 50k invoices. Switch it to streaming CSV and keep the column order."
     ),
     working,
     ...step(
       "s1",
       "read",
-      "src/exports/harbor-export.ts",
-      "export async function harborExport(orgId: string) {\n  const rows = await db.invoices.findMany({ orgId });\n  return toXlsx(rows);\n}"
+      "src/exports/shopify-export.ts",
+      "export async function shopifyExport(orgId: string) {\n  const rows = await db.invoices.findMany({ orgId });\n  return toXlsx(rows);\n}"
     ),
     ...step(
       "s2",
       "search",
       "Search toXlsx",
-      "src/exports/harbor-export.ts:3\nsrc/exports/xlsx.ts:12\nsrc/exports/xlsx.test.ts:8"
+      "src/exports/shopify-export.ts:3\nsrc/exports/xlsx.ts:12\nsrc/exports/xlsx.test.ts:8"
     ),
     ...step(
       "s3",
       "edit",
-      "src/exports/harbor-export.ts",
-      "- const rows = await db.invoices.findMany({ orgId });\n- return toXlsx(rows);\n+ return Readable.from(streamInvoices(orgId)).pipe(csvStringify(HARBOR_COLUMNS));"
+      "src/exports/shopify-export.ts",
+      "- const rows = await db.invoices.findMany({ orgId });\n- return toXlsx(rows);\n+ return Readable.from(streamInvoices(orgId)).pipe(csvStringify(SHOPIFY_COLUMNS));"
     ),
     ...step(
       "s4",
       "run",
       "bun test src/exports",
-      "src/exports/harbor-export.test.ts:\n✓ streams 120k invoices without buffering [212ms]\n✓ keeps the column order [1.1ms]\n\n 2 pass\n 0 fail",
+      "src/exports/shopify-export.test.ts:\n✓ streams 120k invoices without buffering [212ms]\n✓ keeps the column order [1.1ms]\n\n 2 pass\n 0 fail",
       { summary: "2 passed" }
     ),
     ...text(
@@ -287,45 +287,45 @@ const invoiceV3: RunScript = {
 };
 
 const sdkUpgrade: RunScript = {
-  slug: "paylark-v18",
-  title: "Upgrade paylark-node to v18",
+  slug: "stripe-v18",
+  title: "Upgrade stripe-node to v18",
   startedMinutesAgo: 320,
   durationMinutes: 11,
   threaded: false,
   events: [
     message(
-      "Upgrade paylark-node to v18 and fix whatever breaks. Lena at Paylark says v16 webhooks get retired next quarter."
+      "Upgrade stripe-node to v18 and fix whatever breaks. Lena at Stripe says v16 webhooks get retired next quarter."
     ),
     working,
     ...step(
       "s1",
       "run",
-      "bun add paylark@18",
-      "installed paylark@18.2.0\n\n1 package installed [1.42s]"
+      "bun add stripe@18",
+      "installed stripe@18.2.0\n\n1 package installed [1.42s]"
     ),
     ...step(
       "s2",
       "run",
       "bunx tsc --noEmit",
-      "src/webhooks/paylark.ts(41,22): error TS2339: Property 'subscription' does not exist on type 'Invoice'.\nsrc/webhooks/paylark.ts(58,9): error TS2554: Expected 2 arguments, but got 3.\nFound 2 errors.",
+      "src/webhooks/stripe.ts(41,22): error TS2339: Property 'subscription' does not exist on type 'Invoice'.\nsrc/webhooks/stripe.ts(58,9): error TS2554: Expected 2 arguments, but got 3.\nFound 2 errors.",
       { failed: true, summary: "2 type errors" }
     ),
     ...step(
       "s3",
       "edit",
-      "src/webhooks/paylark.ts",
+      "src/webhooks/stripe.ts",
       "- const sub = invoice.subscription;\n+ const sub = invoice.parent?.subscription_details?.subscription;"
     ),
     ...step(
       "s4",
       "run",
       "bun test src/webhooks",
-      "src/webhooks/paylark.test.ts:\n✓ verifies the signature [2ms]\n✗ maps invoice.paid to a ledger credit [6ms]\n  error: expected 4900, received undefined\n\n 8 pass\n 3 fail",
+      "src/webhooks/stripe.test.ts:\n✓ verifies the signature [2ms]\n✗ maps invoice.paid to a ledger credit [6ms]\n  error: expected 4900, received undefined\n\n 8 pass\n 3 fail",
       { failed: true, summary: "3 failed" }
     ),
     ...text(
       "t1",
-      "Three webhook tests still fail: the invoice.paid payload moved the line amounts under a new key and the fixtures need regenerating from Paylark. I stopped before guessing at the amounts."
+      "Three webhook tests still fail: the invoice.paid payload moved the line amounts under a new key and the fixtures need regenerating from Stripe. I stopped before guessing at the amounts."
     ),
     state("failed", "bun test src/webhooks: 3 tests failed"),
     usage(0.61),
@@ -373,7 +373,7 @@ const flakyTest: RunScript = {
 
 export const RUN_SCRIPTS: readonly RunScript[] = [
   creditDashboard,
-  harborExport,
+  shopifyExport,
   prorationFix,
   invoiceV3,
   sdkUpgrade,

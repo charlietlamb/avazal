@@ -21,7 +21,7 @@ import {
   notifyContactsChanged,
 } from "../repositories/contacts/contact-updates";
 
-const LIST_LIMIT = 50;
+const LIST_LIMIT = 100;
 
 export interface ContactBookShape {
   readonly detail: (

@@ -2,6 +2,7 @@ import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace, mailAccount } from "@avazal/db/schema";
 import { LAUNCH_TRACKER_MESSAGES } from "@avazal/fixtures/chat-board-surfaces";
+import { CUSTOMER_REQUEST_MESSAGES } from "@avazal/fixtures/customer-requests";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import { Clock, Effect } from "effect";
@@ -51,12 +52,14 @@ const demoContext = Effect.gen(function* () {
 
 const seedLaunchMessages = (context: DemoContext) =>
   Effect.flatMap(ChatStore, (store) =>
-    store.apply(
-      context.chatWorkspaceId,
-      LAUNCH_TRACKER_MESSAGES.messages.map((message) =>
+    store.apply(context.chatWorkspaceId, [
+      ...LAUNCH_TRACKER_MESSAGES.messages.map((message) =>
         messageChange(LAUNCH_TRACKER_MESSAGES.conversationId, message)
-      )
-    )
+      ),
+      ...CUSTOMER_REQUEST_MESSAGES.map(({ conversationId, note }) =>
+        messageChange(conversationId, note)
+      ),
+    ])
   );
 
 export const seedDemo = Effect.gen(function* () {

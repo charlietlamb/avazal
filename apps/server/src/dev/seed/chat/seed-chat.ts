@@ -8,6 +8,7 @@ import { BOARD_ME, chatBoard } from "@avazal/fixtures/chat-boards";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect } from "effect";
+import { demoBoard } from "../demo/slack/board";
 import {
   refuseRealConnections,
   SANDBOX_CHAT_PROVIDER,
@@ -29,6 +30,7 @@ export const CHAT_SEED_MODES = [
   "load",
   "scroll",
   "media",
+  "demo",
 ] as const;
 export type ChatSeedMode = (typeof CHAT_SEED_MODES)[number];
 
@@ -52,7 +54,7 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
   Effect.gen(function* () {
     const now = new Date(yield* Clock.currentTimeMillis);
     const db = yield* Database;
-    const board = chatBoard(now);
+    const board = mode === "demo" ? demoBoard(now) : chatBoard(now);
     yield* refuseRealConnections(owner.organizationId);
     yield* Effect.promise(() =>
       db
