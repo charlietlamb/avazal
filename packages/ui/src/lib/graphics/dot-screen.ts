@@ -15,6 +15,8 @@ export interface DotScreen {
   readonly flowB: Float32Array;
   readonly lum: Float32Array;
   readonly pixels: ImageData;
+  readonly sampler: OffscreenCanvasRenderingContext2D;
+  readonly source: DotSource;
   readonly threshold: Float32Array;
 }
 
@@ -44,54 +46,90 @@ export type DotSource = (
   rows: number
 ) => void;
 
-export const coverImage =
-  (image: HTMLImageElement): DotSource =>
-  (context, cols, rows) => {
-    const scale = Math.max(
-      cols / image.naturalWidth,
-      rows / image.naturalHeight
-    );
-    const w = image.naturalWidth * scale;
-    const h = image.naturalHeight * scale;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(image, (cols - w) / 2, (rows - h) / 2, w, h);
-  };
-
-const sampleCells = (source: DotSource, width: number, height: number) => {
-  const cols = Math.ceil(width / CELL);
-  const rows = Math.ceil(height / CELL);
-  const context = new OffscreenCanvas(cols, rows).getContext("2d", {
-    willReadFrequently: true,
-  });
-  if (context === null) {
-    return null;
-  }
-  source(context, cols, rows);
-  return context.getImageData(0, 0, cols, rows);
-};
-
-export const createDotScreen = (
-  source: DotSource,
+const drawCover = (
+  context: OffscreenCanvasRenderingContext2D,
+  cols: number,
+  rows: number,
+  image: CanvasImageSource,
   width: number,
   height: number
-): DotScreen | null => {
-  const cells = sampleCells(source, width, height);
-  if (cells === null) {
-    return null;
-  }
-  const count = cells.width * cells.height;
-  const screen = {
-    color: new Float32Array(count * 3),
-    flowA: new Float32Array(count),
-    flowB: new Float32Array(count),
-    lum: new Float32Array(count),
-    pixels: new ImageData(cells.width, cells.height),
-    threshold: new Float32Array(count),
+) => {
+  const scale = Math.max(cols / width, rows / height);
+  const w = width * scale;
+  const h = height * scale;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, (cols - w) / 2, (rows - h) / 2, w, h);
+};
+
+export const coverImage =
+  (image: HTMLImageElement): DotSource =>
+  (context, cols, rows) =>
+    drawCover(
+      context,
+      cols,
+      rows,
+      image,
+      image.naturalWidth,
+      image.naturalHeight
+    );
+
+const MIN_FRAME_MS = 20;
+
+export const coverAnimation = async (
+  src: string,
+  signal: AbortSignal
+): Promise<DotSource> => {
+  const blob = await fetch(src, { signal }).then((response) => response.blob());
+  const decoder = new ImageDecoder({
+    data: await blob.arrayBuffer(),
+    type: blob.type,
+  });
+  await decoder.tracks.ready;
+  const count = decoder.tracks.selectedTrack?.frameCount ?? 1;
+  let index = 0;
+  let frame = (await decoder.decode({ frameIndex: 0 })).image;
+  let timer = 0;
+  const wait = () => Math.max(MIN_FRAME_MS, (frame.duration ?? 0) / 1000);
+  const advance = async () => {
+    index = (index + 1) % count;
+    const next = await decoder.decode({ frameIndex: index }).catch(() => null);
+    if (next === null || signal.aborted) {
+      next?.image.close();
+      return;
+    }
+    frame.close();
+    frame = next.image;
+    timer = window.setTimeout(advance, wait());
   };
-  for (let i = 0; i < count; i++) {
-    const x = i % cells.width;
-    const y = Math.floor(i / cells.width);
-    const rgb = cells.data.subarray(i * 4, i * 4 + 3);
+  timer = window.setTimeout(advance, wait());
+  const stop = () => {
+    window.clearTimeout(timer);
+    decoder.close();
+    frame.close();
+  };
+  if (signal.aborted) {
+    stop();
+  }
+  signal.addEventListener("abort", stop);
+  return (context, cols, rows) =>
+    drawCover(
+      context,
+      cols,
+      rows,
+      frame,
+      frame.displayWidth,
+      frame.displayHeight
+    );
+};
+
+export const sampleDotScreen = (screen: DotScreen) => {
+  const { sampler, source } = screen;
+  const { width, height } = screen.pixels;
+  sampler.clearRect(0, 0, width, height);
+  source(sampler, width, height);
+  const cells = sampler.getImageData(0, 0, width, height).data;
+  for (let i = 0; i < screen.lum.length; i++) {
+    const rgb = cells.subarray(i * 4, i * 4 + 3);
     const lum =
       0.2126 * (rgb[0] ?? 0) + 0.7152 * (rgb[1] ?? 0) + 0.0722 * (rgb[2] ?? 0);
     const hue = 1 / Math.max(lum, MIN_LUM);
@@ -100,11 +138,42 @@ export const createDotScreen = (
       screen.color[i * 3 + c] = Math.max(0, chroma * hue);
     }
     screen.lum[i] = (lum * EXPOSURE) / LEVEL;
+  }
+};
+
+export const createDotScreen = (
+  source: DotSource,
+  width: number,
+  height: number
+): DotScreen | null => {
+  const cols = Math.ceil(width / CELL);
+  const rows = Math.ceil(height / CELL);
+  const sampler = new OffscreenCanvas(cols, rows).getContext("2d", {
+    willReadFrequently: true,
+  });
+  if (sampler === null) {
+    return null;
+  }
+  const count = cols * rows;
+  const screen = {
+    color: new Float32Array(count * 3),
+    flowA: new Float32Array(count),
+    flowB: new Float32Array(count),
+    lum: new Float32Array(count),
+    pixels: new ImageData(cols, rows),
+    sampler,
+    source,
+    threshold: new Float32Array(count),
+  };
+  for (let i = 0; i < count; i++) {
+    const x = i % cols;
+    const y = Math.floor(i / cols);
     screen.threshold[i] = ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
     screen.flowA[i] = cloud(x, y, 1);
     screen.flowB[i] = cloud(x, y, 2);
   }
   screen.pixels.data.fill(255);
+  sampleDotScreen(screen);
   return screen;
 };
 
