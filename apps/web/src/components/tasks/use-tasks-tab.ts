@@ -24,6 +24,7 @@ import { useViewTab } from "@/components/tasks/views/use-view-tab";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useTaskMutations } from "@/tasks/api/tasks-mutations";
 import { tasksQuery } from "@/tasks/api/tasks-queries";
+import { taskToolbar } from "@/tasks/filters/task-toolbar";
 import { type AppliedView, applyView } from "@/tasks/views/apply-view";
 import { boardFieldOf, boardLanes, boardView } from "@/tasks/views/board-lanes";
 import { listLanes } from "@/tasks/views/list-lanes";
@@ -174,12 +175,11 @@ export function useTasksTab(
     narrowed,
     pane: paneOf(source, ordered, doneField),
     retry: () => tasks.refetch().catch(() => undefined),
-    search: ui.search,
-    setSearch: (search: string) => patchUi({ search }),
     setTab: (tabId: string) => {
       patchUi({ editing: null });
       viewTab.setTab(tabId);
     },
     tabs,
+    toolbar: taskToolbar(context, ui.search, (search) => patchUi({ search })),
   };
 }

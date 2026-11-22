@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_TASK_VIEW } from "@avazal/schema/tasks/tasks";
 import {
-  addFilter,
   clearFilters,
   groupBy,
-  removeFilter,
   sortBy,
   toggleCollapsed,
   toggleFrozen,
@@ -12,18 +10,12 @@ import {
 } from "@/tasks/views/view-edits";
 
 describe("view edits", () => {
-  test("one filter per field, replaced not stacked", () => {
-    const view = [
-      addFilter({ fieldId: "ColDone", op: { _tag: "Is", values: ["false"] } }),
-      addFilter({ fieldId: "ColDone", op: { _tag: "Is", values: ["true"] } }),
-      addFilter({ fieldId: "ColDue", op: { _tag: "Empty" } }),
-    ].reduce((current, edit) => edit(current), DEFAULT_TASK_VIEW);
-    expect(view.filters).toEqual([
-      { fieldId: "ColDone", op: { _tag: "Is", values: ["true"] } },
-      { fieldId: "ColDue", op: { _tag: "Empty" } },
-    ]);
-    expect(removeFilter("ColDone")(view).filters).toHaveLength(1);
-    expect(clearFilters(view).filters).toEqual([]);
+  test("clearing filters keeps the rest of the view", () => {
+    const view = {
+      ...DEFAULT_TASK_VIEW,
+      filters: [{ fieldId: "ColDue", op: { _tag: "Empty" } } as const],
+    };
+    expect(clearFilters(view)).toEqual(DEFAULT_TASK_VIEW);
   });
 
   test("grouping resets collapsed groups; toggles flip", () => {

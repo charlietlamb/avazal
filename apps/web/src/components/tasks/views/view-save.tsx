@@ -1,3 +1,4 @@
+import { isComplete } from "@avazal/schema/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,11 +9,11 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { describeFilter } from "@avazal/ui/lib/table-toolbar/filter-labels";
+import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { describeFilter } from "@/tasks/filters/filter-choices";
-import { isComplete } from "@/tasks/filters/filter-parts";
 import { sortLabel } from "@/tasks/views/sort-label";
 
 const TRIGGER = cn(
@@ -30,16 +31,16 @@ const PASS_THROUGH: ReadonlySet<string> = new Set([
 const MAX_NAME = 60;
 
 function useSuggestedName() {
-  const { nameOf, source, tab, today, view } = useTasks();
+  const { source, tab, view } = useTasks();
+  const { meta } = useTableToolbar();
   const byId = new Map(source.fields.map((field) => [field.id, field]));
+  const filterFields = new Map(meta.fields.map((field) => [field.id, field]));
   const parts = [
     ...view.filters.filter(isComplete).flatMap((filter) => {
-      const field = byId.get(filter.fieldId);
+      const field = filterFields.get(filter.fieldId);
       return field === undefined
         ? []
-        : [
-            `${field.name} ${describeFilter(filter, field, source, today, nameOf)}`,
-          ];
+        : [`${field.label} ${describeFilter(filter, field, meta.dates)}`];
     }),
     ...view.sorts.flatMap((sort) => {
       const field = byId.get(sort.fieldId);

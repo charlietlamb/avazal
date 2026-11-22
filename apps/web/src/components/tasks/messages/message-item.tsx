@@ -1,8 +1,8 @@
 import type { Task, TaskRef } from "@avazal/schema/tasks/tasks";
 import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
+import { ArrowGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { useRefName } from "@/components/tasks/messages/message-refs";
 import { useOpenRef } from "@/components/tasks/messages/use-message-jump";
-import { ArrowGlyph } from "@/components/tasks/table/sheet-icons";
 
 export function MessageItem({
   allowSlackFallback,

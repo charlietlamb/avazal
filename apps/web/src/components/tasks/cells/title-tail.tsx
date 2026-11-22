@@ -1,7 +1,7 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { PencilGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
 import { CommentCount } from "@/components/tasks/cells/comment-count";
-import { PencilGlyph } from "@/components/tasks/table/sheet-icons";
 
 export function TitleTail({
   editable,

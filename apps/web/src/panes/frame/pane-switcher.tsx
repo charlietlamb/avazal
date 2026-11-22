@@ -1,10 +1,10 @@
+import { ChevronIcon } from "@avazal/ui/components/icons/menu-icons";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { ChevronIcon } from "@/components/icons/app-icons";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
 import { TAB_MARK } from "@/components/tabs/tab-styles";
 import { useTabView } from "@/components/tabs/tab-view";

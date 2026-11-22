@@ -14,12 +14,16 @@ export function TabsTab({
   ...props
 }: useRender.ComponentProps<"button"> & { readonly active: boolean }) {
   const { look, variant } = use(TabsContext);
+  const tab = props.role === "tab";
   const element = useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
       {
-        "aria-current": variant === "segmented" || !active ? undefined : "page",
+        "aria-current":
+          tab || variant === "segmented" || !active ? undefined : "page",
         "aria-pressed": variant === "segmented" ? active : undefined,
+        "aria-selected": tab ? active : undefined,
+        tabIndex: tab && !active ? -1 : undefined,
         className: cn(look.tab, active ? look.active : look.idle, className),
         type: render === undefined ? "button" : undefined,
       },

@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { ChevronIcon } from "@avazal/ui/components/icons/menu-icons";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -12,7 +13,6 @@ import { useTabWarmup } from "@/chat/tabs/use-tab-warmup";
 import type { ConversationPanel } from "@/chat/view/chat-view";
 import { useConversationTabs } from "@/components/chat/tabs/conversation/use-conversation-tabs";
 import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
-import { ChevronIcon } from "@/components/icons/app-icons";
 
 export function ConversationTabSwitcher({
   conversation,

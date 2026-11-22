@@ -1,4 +1,6 @@
-import { IsoDay, type TaskFilter, VIEWER } from "@avazal/schema/tasks/tasks";
+import type { Filter } from "@avazal/schema/filters/filter";
+import { VIEWER } from "@avazal/schema/tasks/tasks";
+import { IsoDay } from "@avazal/schema/time/iso-day";
 import { Schema } from "effect";
 import type { SlackViewFilter } from "../../schemas/lists/list-views";
 
@@ -37,7 +39,7 @@ const toSlackValue = (value: string) =>
 export const fromSlackFilter = (
   filter: SlackViewFilter,
   textColumns: ReadonlySet<string>
-): TaskFilter | null => {
+): Filter | null => {
   const values = (filter.values ?? [])
     .filter((value): value is string => typeof value === "string")
     .map(fromSlackValue);
@@ -82,7 +84,7 @@ const slackFilter = (
   values: values.map(toSlackValue),
 });
 
-export const toSlackFilter = ({ fieldId, op }: TaskFilter): SlackFilterJson => {
+export const toSlackFilter = ({ fieldId, op }: Filter): SlackFilterJson => {
   switch (op._tag) {
     case "Is":
       return slackFilter(fieldId, "contains", op.values);
