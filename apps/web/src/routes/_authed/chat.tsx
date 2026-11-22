@@ -10,7 +10,9 @@ import {
 import { useChatConnectResult } from "@/chat/connect/use-chat-connect-result";
 import {
   chatProvidersQuery,
+  messagesQuery,
   repliesQuery,
+  sidebarQuery,
   workspacesQuery,
 } from "@/chat/data/chat-queries";
 import { validateChatSearch } from "@/chat/search/chat-search";
@@ -71,11 +73,19 @@ export const Route = createFileRoute("/_authed/chat")({
     }
     const { workspace } = connection;
     warmWorkspaceOnce(queryClient, workspace);
-    await Promise.all([
-      prefetchWorkspace(queryClient, workspace.id),
+    prefetchWorkspace(queryClient, workspace.id).catch(() => undefined);
+    if (deps.conversation !== undefined) {
+      prefetchConversation(queryClient, workspace, deps.conversation).catch(
+        () => undefined
+      );
+    }
+    await Promise.allSettled([
+      queryClient.ensureQueryData(sidebarQuery(workspace.id)),
       deps.conversation === undefined
         ? null
-        : prefetchConversation(queryClient, workspace, deps.conversation),
+        : queryClient.ensureQueryData(
+            messagesQuery(workspace.id, deps.conversation)
+          ),
     ]);
   },
   component: ChatRoute,
