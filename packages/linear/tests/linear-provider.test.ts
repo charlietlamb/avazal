@@ -169,6 +169,29 @@ it.layer(LinearTestLayer)("Linear provider against the fake", (it) => {
     })
   );
 
+  it.effect("creates an issue credited to the member via Avazal", () =>
+    Effect.gen(function* () {
+      const { fake, provider } = yield* setup;
+      const token = tokenOf(fake);
+      const [team] = yield* provider.teams(token);
+      const input = { teamId: team?.id ?? "", title: "From chat" };
+      const created = yield* provider.create(
+        token,
+        { ...input, priority: 3 },
+        { name: "Dana", avatarUrl: null }
+      );
+      expect(created).toMatchObject({ title: "From chat", priority: 3 });
+      const refused = yield* Effect.flip(
+        provider.create(
+          token,
+          { ...input, teamId: "elsewhere" },
+          { name: "Dana", avatarUrl: null }
+        )
+      );
+      expect(refused._tag).toBe("LinearInvalid");
+    })
+  );
+
   it.effect("posts comments as the member via Avazal and lists them", () =>
     Effect.gen(function* () {
       const { fake, provider } = yield* setup;
@@ -183,6 +206,7 @@ it.layer(LinearTestLayer)("Linear provider against the fake", (it) => {
         avatarUrl: "https://avatars.test/dana.png",
       });
       expect(posted.author).toEqual({
+        userId: null,
         name: "Dana",
         avatarUrl: "https://avatars.test/dana.png",
         via: "Avazal",

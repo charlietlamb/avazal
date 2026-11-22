@@ -49,7 +49,7 @@ Pages are 50 issues. Archived issues are excluded unless a ref names one.
 
 ## Linear as a task source
 
-`TaskSourceRef` gains `LinearTeam { teamId }`, `LinearView { viewId }` and `LinearMine {}`. The sheet, views, filters and pane stay as they are, and the source maps onto the existing schema:
+`LinearSourceRef` is `LinearTeam { teamId }`, `LinearView { viewId }` or `LinearMine {}`. It lives beside the Slack `TaskSourceRef` rather than inside it, so the sheet adopts Linear sources without the shared union changing under it. `/v1/linear/sources` lists them, `/v1/linear/tasks?team=|view=` returns a `LinearTaskSource` (a `TaskSource` plus `truncated` after 200 issues), and `/v1/linear/tasks/:key` takes `TaskValueUpdate` edits and `TaskCommentCreate` comments. The sheet, views, filters and pane stay as they are, and the source maps onto the existing schema:
 
 | Linear | `TaskField` | Notes |
 |---|---|---|
@@ -62,7 +62,7 @@ Pages are 50 issues. Archived issues are excluded unless a ref names one.
 | Labels | `Choice` `select`, multi | Team and workspace labels |
 | Comments | `capabilities.comments: "native"` | Read through the same comment bridge, written with `commentCreate` |
 
-- Linear users become the source's `members`, using the chat `Member` shape keyed by Linear user id. When their email matches a Slack member, the client shows that person's Slack avatar so one person looks the same everywhere.
+- Team members and assignees become the source's `members`, using the chat `Member` shape keyed by Linear user id. When their email matches a Slack member, the client shows that person's Slack avatar so one person looks the same everywhere.
 - Views come from Linear's custom views, read-only. Saving a view stays Slack-only, and local `TaskView` edits work the same for both sources.
 - `capabilities.create` is true for teams. For views and "My issues", New item asks for a team.
 
@@ -87,7 +87,7 @@ Descriptions and comments are Markdown both ways. Rich text from the composer go
 3. Stores the facts (`Linear-Delivery` id, Linear org, type, action, entity id and issue id) in `linear_delivery`, deduplicated on the delivery id. Titles and bodies are never stored.
 4. Answers 200 within Linear's 5-second budget. `OAuthApp revoked` deletes the connection in the same request.
 
-In Phase 1 a worker turns each delivery into the existing realtime hint shape: `linear.changed { issueIds }` to the org's members. Clients invalidate `["linear", …]` and `["ref", "lin", …]`, so there are no new channels.
+Each newly stored issue delivery sends the realtime hint `LinearChanged { issueIds }` to every org connected to that Linear workspace, and the chat event stream names it `linear`. Clients invalidate `["linear", …]` and `["ref", "lin", …]`, so there are no new channels.
 
 ## Refs and chips
 

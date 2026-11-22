@@ -112,6 +112,12 @@ export const makeLinearFake = (options: LinearFakeOptions = {}) =>
           ? undefined
           : { issueUpdate: { success: true, issue: wire(updated) } };
       },
+      IssueCreate: ({ input }) => {
+        const created = state.create((input ?? {}) as Record<string, unknown>);
+        return typeof created === "string"
+          ? undefined
+          : { issueCreate: { success: true, issue: wire(created) } };
+      },
       CommentCreate: ({ input }) => {
         const { issueId, body, createAsUser, displayIconUrl } = (input ??
           {}) as Record<string, string | undefined>;
