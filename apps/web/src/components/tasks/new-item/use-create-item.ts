@@ -15,7 +15,7 @@ interface CreateItem {
 }
 
 export function useCreateItem() {
-  const { create, open, source } = useTasks();
+  const { create, open, source } = useTasks("create", "open", "source");
   const { workspaceId } = useChatDirectory();
   const client = useQueryClient();
   const { ref } = source;

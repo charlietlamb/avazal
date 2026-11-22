@@ -32,7 +32,7 @@ type LinkTarget = { readonly id: DocumentId } | { readonly url: string };
 const SHOWN = 3;
 
 export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
-  const { conversation } = useTasks();
+  const { conversation } = useTasks("conversation");
   const [expanded, setExpanded] = useState(false);
   const client = useQueryClient();
   const options = workDetailQuery(id, conversation.id);
