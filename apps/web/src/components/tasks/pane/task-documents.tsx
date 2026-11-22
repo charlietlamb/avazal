@@ -38,10 +38,7 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
   const options = workDetailQuery(id, conversation.id);
   const links = useQuery({ ...options, select: (item) => item.documents });
   const visible = links.isError ? [] : (links.data ?? []);
-  const library = useQuery({
-    ...documentsQuery(),
-    enabled: visible.some((entry) => entry._tag === "Readable"),
-  });
+  const library = useQuery(documentsQuery());
   const refresh = (documentId: DocumentId) =>
     Promise.all([
       client.invalidateQueries({ queryKey: options.queryKey }),
@@ -113,7 +110,6 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
                   <TaskDocumentLink
                     className="min-w-0 flex-1 truncate text-ink-body text-label transition-colors hover:text-ink"
                     id={entry.node.id}
-                    name={entry.node.name}
                   >
                     {entry.node.name}
                   </TaskDocumentLink>
