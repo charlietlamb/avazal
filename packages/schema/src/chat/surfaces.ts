@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { DocumentId } from "../documents/documents";
 import { ProviderLink } from "../providers/link";
+import { NewListField } from "../tasks/tasks";
 import { Member } from "./chat";
 import { ConversationId, ExternalId } from "./ids";
 import { ChatFile, ChatMessage } from "./messages/message";
@@ -76,6 +77,20 @@ export const CanvasEntry = Schema.Struct({
   documentId: Schema.NullOr(DocumentId),
 });
 export type CanvasEntry = typeof CanvasEntry.Type;
+
+const SurfaceTitle = Schema.Trim.pipe(
+  Schema.minLength(1),
+  Schema.maxLength(255)
+);
+
+export const SurfaceCreate = Schema.Union(
+  Schema.TaggedStruct("Canvas", { title: SurfaceTitle }),
+  Schema.TaggedStruct("List", {
+    title: SurfaceTitle,
+    fields: Schema.Array(NewListField).pipe(Schema.maxItems(50)),
+  })
+);
+export type SurfaceCreate = typeof SurfaceCreate.Type;
 
 export const CanvasDirectory = Schema.Struct({
   canvases: Schema.Array(CanvasEntry),

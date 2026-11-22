@@ -14,6 +14,8 @@ import {
   SlackError,
   textParam,
 } from "../http/params";
+import { createCanvas } from "../workspace/surfaces";
+import { joinedConversation } from "../workspace/workspace-state";
 import {
   type Caller,
   type MethodContext,
@@ -68,14 +70,19 @@ const blockChange = (
 };
 const decodeChanges = Schema.decodeUnknownOption(Schema.Array(Change));
 
-const canvasOf = (
-  { state, params }: MethodContext,
+const requireScope = (
+  { state }: MethodContext,
   caller: Caller,
   scope: string
 ) => {
   if (!state.workspace.tokens.get(caller.token)?.scopes.includes(scope)) {
     throw new SlackError({ code: "missing_scope" });
   }
+};
+
+const canvasOf = (context: MethodContext, caller: Caller, scope: string) => {
+  requireScope(context, caller, scope);
+  const { state, params } = context;
   const id = requiredParam(params, "canvas_id");
   const canvas = state.workspace.surfaces.canvases.get(id);
   const file = state.workspace.files.get(id);
@@ -126,6 +133,26 @@ const applyChange = (
 };
 
 export const canvasMethods: MethodFamily = {
+  "canvases.create": userMethod((context, caller) => {
+    requireScope(context, caller, "canvases:write");
+    const { state, params, now } = context;
+    const channel = textParam(params, "channel_id");
+    if (channel !== undefined) {
+      joinedConversation(state.workspace, channel, caller.userId);
+    }
+    const title = textParam(params, "title") ?? "Untitled";
+    const canvasId = createCanvas(state.workspace, now, {
+      title,
+      html: "",
+      user: caller.userId,
+    });
+    if (channel !== undefined) {
+      state.workspace.conversations
+        .get(channel)
+        ?.tabs.push({ type: "canvas", fileId: canvasId, label: title });
+    }
+    return { canvas_id: canvasId };
+  }),
   "canvases.getContent": userMethod((context, caller) => {
     const { canvas, file } = canvasOf(context, caller, "canvases:read");
     if (textParam(context.params, "content_type") === "html") {

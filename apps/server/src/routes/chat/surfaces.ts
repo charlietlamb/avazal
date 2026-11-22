@@ -203,6 +203,14 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             surfaces.canvas(member, path.conversationId, path.fileId)
           ).pipe(answered("ChatSurfacesApi.canvas"), Effect.annotateLogs(path))
         )
+        .handle("createSurface", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            surfaces.createSurface(member, path.conversationId, payload)
+          ).pipe(
+            answered("ChatSurfacesApi.createSurface"),
+            Effect.annotateLogs(path)
+          )
+        )
         .handle("tabTitles", ({ path, urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
             tabTitles.titles(member, path.conversationId, urlParams.fileIds)

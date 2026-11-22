@@ -9,7 +9,12 @@ import { inApiOrder, listItemJson } from "../lists/list-items";
 import { viewEdit } from "../lists/list-view-writes";
 import { listViewsJson } from "../lists/list-views";
 import { fileJson, visibleFileOf } from "../messages/files";
-import { bookmarkJson, bookmarksIn, listOf } from "../workspace/surfaces";
+import {
+  bookmarkJson,
+  bookmarksIn,
+  createList,
+  listOf,
+} from "../workspace/surfaces";
 import {
   type JsonObject,
   joinedConversation,
@@ -208,6 +213,25 @@ export const surfacesMethods: MethodFamily = {
       ...viewEdit(list, params),
     });
     return {};
+  }),
+  "slackLists.create": userMethod(({ state, params, now }, caller) => {
+    if (!state.workspace.surfaces.listsAllowed) {
+      throw new SlackError({ code: "not_allowed" });
+    }
+    const schema = jsonParam(params, "schema") ?? [];
+    if (!(Array.isArray(schema) && schema.every(isRecord))) {
+      throw new SlackError({ code: "invalid_arguments" });
+    }
+    const list = createList(state.workspace, now, {
+      title: requiredParam(params, "name"),
+      user: caller.userId,
+      schema: schema.map((column, index) => ({
+        ...column,
+        id: `Col${String(index).padStart(8, "0")}`,
+      })),
+      items: [],
+    });
+    return { list_id: list.id };
   }),
   "slackLists.items.list": userMethod(({ state, params }) => {
     const list = listFor(state, params);

@@ -115,6 +115,54 @@ export interface FakeListInput {
   readonly user: string;
 }
 
+export const createCanvas = (
+  workspace: WorkspaceState,
+  now: number,
+  input: FakeCanvasInput
+) => {
+  const { id } = createFile(workspace, now, {
+    prefix: "CANVAS",
+    name: input.title,
+    user: input.user,
+    mimeType: "text/html",
+    bytes: new TextEncoder().encode(input.html).buffer,
+  });
+  workspace.surfaces.canvases.set(id, {
+    blocks: { ids: [], next: 0 },
+    markdown: input.markdown ?? "",
+    exportMarkdown: input.exportMarkdown,
+    loseNextResponse: input.loseNextResponse ?? false,
+    readOnly: input.readOnly ?? false,
+    renameLagReads: input.renameLagReads ?? 0,
+    staleTitle: undefined,
+    id,
+    lastEditor: input.user,
+    updated: Math.floor(now / 1000),
+  });
+  return id;
+};
+
+export const createList = (
+  workspace: WorkspaceState,
+  now: number,
+  input: FakeListInput
+): FakeList => {
+  const { id } = createFile(workspace, now, {
+    prefix: "LIST",
+    name: input.title,
+    user: input.user,
+  });
+  const list = {
+    id,
+    creator: input.user,
+    schema: input.schema,
+    items: seedListItems(workspace, now, id, input),
+    viewEdits: new Map(),
+  };
+  workspace.surfaces.lists.set(id, list);
+  return list;
+};
+
 export interface FakeSurfaceOperations {
   readonly addBookmark: (
     channel: string,
@@ -154,44 +202,13 @@ export const makeSurfaceOperations = (
         return id;
       }),
     addCanvas: (input) =>
-      Effect.map(Clock.currentTimeMillis, (now) => {
-        const { id } = createFile(workspace, now, {
-          prefix: "CANVAS",
-          name: input.title,
-          user: input.user,
-          mimeType: "text/html",
-          bytes: new TextEncoder().encode(input.html).buffer,
-        });
-        surfaces.canvases.set(id, {
-          blocks: { ids: [], next: 0 },
-          markdown: input.markdown ?? "",
-          exportMarkdown: input.exportMarkdown,
-          loseNextResponse: input.loseNextResponse ?? false,
-          readOnly: input.readOnly ?? false,
-          renameLagReads: input.renameLagReads ?? 0,
-          staleTitle: undefined,
-          id,
-          lastEditor: input.user,
-          updated: Math.floor(now / 1000),
-        });
-        return id;
-      }),
+      Effect.map(Clock.currentTimeMillis, (now) =>
+        createCanvas(workspace, now, input)
+      ),
     addList: (input) =>
       Effect.map(Clock.currentTimeMillis, (now) => {
-        const { id } = createFile(workspace, now, {
-          prefix: "LIST",
-          name: input.title,
-          user: input.user,
-        });
-        const items = seedListItems(workspace, now, id, input);
-        surfaces.lists.set(id, {
-          id,
-          creator: input.user,
-          schema: input.schema,
-          items,
-          viewEdits: new Map(),
-        });
-        return { id, itemIds: [...items.keys()] };
+        const list = createList(workspace, now, input);
+        return { id: list.id, itemIds: [...list.items.keys()] };
       }),
     addTab: (channel, tab) =>
       Effect.sync(() => {
