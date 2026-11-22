@@ -422,3 +422,16 @@ export const openRunPane = (href: string, origin: Element | null) =>
 
 export const openItemPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isTaskItem);
+
+export const openObjectPane = (
+  href: string,
+  origin: Element | null,
+  param: string
+) => {
+  const { pathname } = new URL(href, "http://pane");
+  return openPaneOfKind(
+    href,
+    origin,
+    (url) => url.pathname === pathname && url.searchParams.has(param)
+  );
+};
