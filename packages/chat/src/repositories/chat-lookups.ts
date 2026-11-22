@@ -29,6 +29,10 @@ import {
 } from "./db/viewer";
 import { hydrateMessages } from "./hydrate/hydrate";
 import { heldBy } from "./members/membership";
+import {
+  type MessageContext,
+  messageContext,
+} from "./messages/message-context";
 
 const toWorkspaceId = Schema.decodeUnknownOption(ChatWorkspaceId);
 
@@ -38,6 +42,11 @@ export interface ChatLookupsShape {
     accountId: ChatAccountId,
     provider: ChatProviderId
   ) => Effect.Effect<Option.Option<string | null>, Cause.UnknownException>;
+  readonly context: (
+    conversationId: ConversationId,
+    messageId: ExternalId,
+    earlier: number
+  ) => Effect.Effect<Option.Option<MessageContext>>;
   readonly conversationIds: (
     accountId: ChatAccountId,
     externalIds: readonly string[]
@@ -294,8 +303,18 @@ export const ChatLookupsLive = Layer.effect(
         Effect.withSpan("ChatLookups.authScopeOf")
       );
 
+    const context = (
+      conversationId: ConversationId,
+      messageId: ExternalId,
+      earlier: number
+    ) =>
+      messageContext(db, sealed, conversationId, messageId, earlier).pipe(
+        Effect.withSpan("ChatLookups.context")
+      );
+
     return ChatLookups.of({
       authScopeOf,
+      context,
       conversationWorkspace,
       storedMessageIds,
       liveSince,

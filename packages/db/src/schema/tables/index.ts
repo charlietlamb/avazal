@@ -1,4 +1,5 @@
 export * from "../agents/coding-agents";
+export * from "../ambient/labels";
 export * from "../auth/accounts";
 export * from "../auth/agent-identities";
 export * from "../auth/api-keys";
