@@ -1791,3 +1791,34 @@ test("inside the desktop app filters and sorts save into Slack views, both ways"
   await expect(chips).toHaveCount(0);
   await expect(save).toHaveCount(0);
 });
+
+test("a teammate's edit in Slack appears in the open list without a reload", async ({
+  page,
+}) => {
+  await openList(page);
+  const renamed = "Book the parity run for Monday";
+  await expect(row(page, "Book the parity run")).toHaveCount(1);
+  const token = await slackControl<string>("/token", { user: SLACK.bob });
+  const edited = await slackApi(token, "slackLists.items.update", {
+    list_id: list.id,
+    cells: JSON.stringify([
+      {
+        row_id: list.itemIds[1],
+        column_id: "Col0",
+        rich_text: [
+          {
+            type: "rich_text",
+            elements: [
+              {
+                type: "rich_text_section",
+                elements: [{ type: "text", text: renamed }],
+              },
+            ],
+          },
+        ],
+      },
+    ]),
+  });
+  expect(edited.ok).toBe(true);
+  await expect(row(page, renamed)).toHaveCount(1, { timeout: 10_000 });
+});

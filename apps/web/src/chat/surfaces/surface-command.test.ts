@@ -3,6 +3,7 @@ import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import {
   surfaceCommandOf,
   surfaceKinds,
+  surfaceLimit,
   withSurfaceCommands,
 } from "@/chat/surfaces/surface-command";
 
@@ -63,5 +64,24 @@ describe("withSurfaceCommands", () => {
 
   test("leaves commands alone when surfaces are off", () => {
     expect(withSurfaceCommands([slack], [])).toEqual([slack]);
+  });
+});
+
+describe("surfaceLimit", () => {
+  const canvasTab = { kind: "canvas", label: "Plan", fileId: null } as const;
+
+  test("free plans cannot make lists or a second channel canvas", () => {
+    expect(surfaceLimit("list", "free", [])).toBe(
+      "Lists need a paid Slack plan"
+    );
+    expect(surfaceLimit("canvas", "free", [])).toBeNull();
+    expect(surfaceLimit("canvas", "free", [canvasTab])).toBe(
+      "Slack's free plan allows one canvas per channel"
+    );
+  });
+
+  test("paid and unknown plans are not limited", () => {
+    expect(surfaceLimit("list", "paid", [canvasTab])).toBeNull();
+    expect(surfaceLimit("canvas", null, [canvasTab])).toBeNull();
   });
 });
