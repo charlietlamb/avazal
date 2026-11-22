@@ -1,5 +1,6 @@
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { SurfaceCreate } from "@avazal/schema/chat/surfaces";
 import { createContext, use } from "react";
 import type { Snippet } from "@/chat/composer/attachments/use-share-snippet";
 
@@ -10,6 +11,7 @@ interface ConversationComposerState {
   readonly scheduling: boolean;
   readonly shareFailed: boolean;
   readonly sharing: boolean;
+  readonly surface: SurfaceCreate | null;
 }
 
 interface ConversationComposerActions {

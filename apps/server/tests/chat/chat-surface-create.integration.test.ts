@@ -18,7 +18,8 @@ it.live(ChatApiHarness, 120_000)("chat surface create api", (it) => {
           path,
           json("POST", { _tag: "Canvas", title: "  Launch notes " })
         );
-        expect([canvas.status, { ...canvas.body, fileId: "F" }]).toEqual([
+        const { link, ...entry } = canvas.body;
+        expect([canvas.status, { ...entry, fileId: "F" }, link]).toEqual([
           201,
           {
             kind: "canvas",
@@ -27,12 +28,16 @@ it.live(ChatApiHarness, 120_000)("chat surface create api", (it) => {
             conversationId,
             documentId: null,
           },
+          {
+            appUrl: `slack://file?team=T0FAKE&id=${entry.fileId}`,
+            webUrl: `https://app.slack.com/docs/T0FAKE/${entry.fileId}`,
+          },
         ]);
         const directory = yield* call(
           `/v1/chat/workspaces/${workspaceId}/canvases`,
           json("GET")
         );
-        expect(directory.body.canvases).toContainEqual(canvas.body);
+        expect(directory.body.canvases).toContainEqual(entry);
 
         const kinds = [
           "text",

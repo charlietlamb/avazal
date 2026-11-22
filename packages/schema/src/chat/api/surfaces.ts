@@ -44,7 +44,7 @@ import {
   BookmarkRequest,
   CanvasDirectory,
   CanvasDocument,
-  CanvasEntry,
+  CreatedSurface,
   FilesPage,
   FilesQuery,
   HuddlesPage,
@@ -232,7 +232,7 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
     )
       .setPath(ConversationPath)
       .setPayload(SurfaceCreate)
-      .addSuccess(CanvasEntry, { status: 201 })
+      .addSuccess(CreatedSurface, { status: 201 })
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

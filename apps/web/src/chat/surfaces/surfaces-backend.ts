@@ -1,6 +1,7 @@
 import { createContext, use } from "react";
 import {
   addBookmark,
+  createSurface,
   editBookmark,
   fetchBookmarks,
   fetchCanvas,
@@ -38,6 +39,7 @@ export const API_SURFACES_BACKEND = {
   commentOnTask,
   commentThroughDesktop,
   connectCanvas: connectSlackCanvas,
+  createSurface,
   createTask,
   editBookmark,
   fetchBookmarks,

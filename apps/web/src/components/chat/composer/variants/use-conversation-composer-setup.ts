@@ -26,6 +26,7 @@ import { useChatSend } from "@/chat/composer/sending/use-chat-send";
 import { useScheduled } from "@/chat/composer/sending/use-scheduled";
 import { conversationTitle, isDirect } from "@/chat/directory/chat-directory";
 import { useTypingSignal } from "@/chat/realtime/use-realtime";
+import { useSurfaceCommand } from "@/chat/surfaces/use-surface-command";
 import type { ConversationComposerValue } from "@/components/chat/composer/variants/conversation-composer-context";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -74,6 +75,7 @@ export function useConversationComposerSetup({
   const agent = useComposerAgent(conversation.id, threadRootId);
   const steer = useSteer();
   const runCommand = useSlackCommand(conversation, threadRootId);
+  const surface = useSurfaceCommand(conversation, threadRootId);
   const deliver = (submission: ComposerSubmission) => {
     const pick = agent.start?.pick;
     chat.send({
@@ -109,10 +111,14 @@ export function useConversationComposerSetup({
     onChange: (content) => {
       draft.changed(content);
       typing(content);
+      surface.changed(content);
       agent.actions.close();
     },
     onEditLast,
     onSubmit: (submission) => {
+      if (surface.submit(submission.content, restore.current)) {
+        return "sent";
+      }
       const command = slashCommandOf(submission.content);
       if (command !== null && runCommand !== null) {
         runCommand(submission.content).catch((error: unknown) => {
@@ -199,6 +205,7 @@ export function useConversationComposerSetup({
       scheduling: scheduled.pending,
       shareFailed: share.error !== null,
       sharing: share.isPending,
+      surface: surface.request,
     },
     actions: {
       cancelScheduled: (item) => {

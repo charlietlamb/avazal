@@ -35,6 +35,7 @@ import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory/directory-queries";
 import { usePeople, useUsergroups } from "@/chat/directory/use-directory-data";
 import { emojiGlyph } from "@/chat/emoji/emoji";
+import { withSurfaceCommands } from "@/chat/surfaces/surface-command";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useObjectSearch } from "@/search/use-object-search";
 
@@ -141,7 +142,7 @@ export function useComposerSuggestions(
   conversation: Conversation,
   rootId: ExternalId | null
 ): readonly Suggestion[] {
-  const { conversations, emoji } = useChatDirectory();
+  const { capabilities, conversations, emoji } = useChatDirectory();
   const { groups, listed, people } = useMentionDirectory(conversation);
   const mentioning = autocomplete?.trigger === "@";
   const query = autocomplete?.query ?? "";
@@ -153,11 +154,13 @@ export function useComposerSuggestions(
   const runs =
     useQuery({ ...runsQuery(), enabled: mentioning }).data ?? NO_RUNS;
   const signals = useMentionSignals(conversation, listed, rootId, mentioning);
-  const commands =
+  const commands = withSurfaceCommands(
     useQuery({
       ...slackCommandsQuery(useSlackSession()),
       enabled: autocomplete?.trigger === "/",
-    }).data ?? NO_COMMANDS;
+    }).data ?? NO_COMMANDS,
+    capabilities?.canvases === true && rootId === null
+  );
   switch (autocomplete?.trigger) {
     case "@":
       return rankMentions(
