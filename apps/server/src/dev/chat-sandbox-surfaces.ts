@@ -15,6 +15,7 @@ type SurfaceMethods = Pick<
   | "addBookmark"
   | "bookmarks"
   | "canvas"
+  | "createSurface"
   | "editBookmark"
   | "createTask"
   | "pins"
@@ -42,6 +43,7 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
   );
   const tasks = yield* Ref.make<readonly Task[]>(launchTracker.tasks);
   const sequence = yield* Ref.make(0);
+  const created = yield* Ref.make<ReadonlyMap<string, string>>(new Map());
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
   const update = (
@@ -106,11 +108,25 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
       ),
     pins: () => Effect.succeed({ changes: [], next: Option.none() }),
     canvas: (fileId) =>
-      Effect.flatMap(now, (at) => {
+      Effect.gen(function* () {
+        const at = yield* now;
         const plan = pilotPlan(at);
-        return fileId === plan.fileId
-          ? Effect.succeed(plan)
-          : missing("canvas");
+        if (fileId === plan.fileId) {
+          return plan;
+        }
+        const title = (yield* Ref.get(created)).get(fileId);
+        return title === undefined
+          ? yield* missing("canvas")
+          : { title, html: "", editedBy: null, editedAt: at };
+      }),
+    createSurface: (_conversationId, request) =>
+      Effect.gen(function* () {
+        const next = yield* Ref.updateAndGet(sequence, (value) => value + 1);
+        const fileId = ExternalId.make(`F0SANDBOX${request._tag}${next}`);
+        yield* Ref.update(created, (current) =>
+          new Map(current).set(fileId, request.title)
+        );
+        return fileId;
       }),
     tasks: (fileId) =>
       fileId === launchTracker.fileId

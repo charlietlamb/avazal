@@ -137,6 +137,32 @@ export const connectSlack = (
     };
   });
 
+export const json = (method: string, body?: unknown) => ({
+  method,
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
+
+export const connectWithChannel = (
+  slug: string,
+  kind: "public_channel" | "private_channel" = "public_channel"
+) =>
+  Effect.gen(function* () {
+    const fake = yield* SlackFake;
+    const channel = `C0${slug.toUpperCase().replace(NOT_ID, "")}`;
+    yield* fake.addConversation({
+      id: channel,
+      kind,
+      name: slug,
+      members: [`U0${channel.slice(2)}`, SLACK.bob],
+    });
+    const connected = yield* connectSlack(slug);
+    return {
+      ...connected,
+      channel,
+      conversationId: connected.conversationOf(channel),
+    };
+  });
+
 export const uploadForm = (
   session: Effect.Effect.Success<ReturnType<typeof signUpWithSession>>,
   workspaceId: string,

@@ -24,9 +24,11 @@ import type {
   BookmarkRequest,
   CanvasDirectory,
   CanvasDocument,
+  CanvasEntry,
   FilesPage,
   HuddlesPage,
   MessageList,
+  SurfaceCreate,
 } from "@avazal/schema/chat/surfaces";
 import type { Session } from "@avazal/schema/principal";
 import type {
@@ -82,6 +84,11 @@ export interface ChatSurfacesShape {
     conversationId: ConversationId,
     query: SurfaceFileQuery
   ) => Stored<FilesPage>;
+  readonly createSurface: (
+    session: Session,
+    conversationId: ConversationId,
+    request: SurfaceCreate
+  ) => Surface<CanvasEntry>;
   readonly createTask: (
     session: Session,
     conversationId: ConversationId,
@@ -168,6 +175,9 @@ const providerLink = (
         toExternalId(writer.viewer.workspace.externalId),
         target
       );
+
+const SURFACE_KIND = { Canvas: "canvas", List: "list" } as const;
+const GATE = { canvas: "canvases", list: "lists" } as const;
 
 const pinsSkipped = (reason: string) =>
   Effect.logWarning("chat pins refresh skipped").pipe(
@@ -280,6 +290,41 @@ export const ChatSurfacesLive = Layer.effect(
         };
       }).pipe(Effect.withSpan("ChatSurfaces.canvas"));
 
+    const createSurface: ChatSurfacesShape["createSurface"] = (
+      session,
+      conversationId,
+      request
+    ) =>
+      Effect.gen(function* () {
+        const kind = SURFACE_KIND[request._tag];
+        const writer = yield* gated(session, conversationId, GATE[kind]);
+        const fileId = yield* writer.run((chat) =>
+          chat.createSurface(writer.conversationExternalId, request)
+        );
+        yield* writer
+          .run((chat) => chat.conversationInfo(writer.conversationExternalId))
+          .pipe(
+            Effect.flatMap((page) =>
+              store.apply(writer.workspaceId, page.changes)
+            ),
+            Effect.catchAll((error) =>
+              Effect.logWarning("chat surface tab refresh skipped").pipe(
+                Effect.annotateLogs({ reason: error._tag })
+              )
+            )
+          );
+        return {
+          kind,
+          fileId,
+          title: request.title,
+          conversationId,
+          documentId: null,
+        };
+      }).pipe(
+        Effect.withSpan("ChatSurfaces.createSurface"),
+        Effect.annotateLogs({ conversationId, kind: request._tag })
+      );
+
     const tasks: ChatSurfacesShape["tasks"] = (
       session,
       conversationId,
@@ -375,6 +420,7 @@ export const ChatSurfacesLive = Layer.effect(
       files,
       huddles,
       tasks,
+      createSurface,
       createTask,
       pins,
       removeBookmark,

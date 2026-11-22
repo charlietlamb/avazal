@@ -72,6 +72,42 @@ export const FieldType = Schema.Union(
 export type FieldType = typeof FieldType.Type;
 export type FieldKind = FieldType["_tag"];
 
+export const ListFieldKind = Schema.Literal(
+  "text",
+  "number",
+  "select",
+  "person",
+  "date",
+  "checkbox",
+  "rating",
+  "vote",
+  "link",
+  "email",
+  "phone",
+  "message",
+  "channel",
+  "canvas",
+  "attachment",
+  "reference",
+  "created_by",
+  "last_edited_by",
+  "created_time",
+  "last_edited_time"
+);
+export type ListFieldKind = typeof ListFieldKind.Type;
+
+const FieldName = Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(80));
+
+export const NewListField = Schema.Struct({
+  name: FieldName,
+  kind: ListFieldKind,
+  multi: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+  options: Schema.optionalWith(Schema.Array(FieldName), {
+    default: () => [],
+  }),
+});
+export type NewListField = typeof NewListField.Type;
+
 export const TaskField = Schema.Struct({
   id: Schema.String,
   name: Schema.String,

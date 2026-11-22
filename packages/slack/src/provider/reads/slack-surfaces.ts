@@ -3,7 +3,7 @@ import { type ChatWriteError, Rejected } from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { TaskContent } from "@avazal/chat/ports/chat-provider-types";
 import { FeaturedWorkflow } from "@avazal/schema/chat/featured-workflows";
-import type { ExternalId } from "@avazal/schema/chat/ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type { FieldValue } from "@avazal/schema/tasks/tasks";
 import { Effect, Option, Schema } from "effect";
 import {
@@ -17,6 +17,7 @@ import {
   isCanvas,
 } from "../../mapping/conversations/canvas";
 import { messageChanges } from "../../mapping/history/from-history";
+import { slackListSchema } from "../../mapping/lists/list-schema";
 import { withCommentCounts } from "../../mapping/tasks/task-comments";
 import { slackCell, toTask, toTaskField } from "../../mapping/tasks/tasks";
 import { Empty } from "../../schemas/responses";
@@ -47,6 +48,7 @@ type SurfaceMethods = Required<
     | "addBookmark"
     | "bookmarks"
     | "canvas"
+    | "createSurface"
     | "editBookmark"
     | "createTask"
     | "pins"
@@ -57,6 +59,8 @@ type SurfaceMethods = Required<
 >;
 
 const NOT_A_CANVAS = new Rejected({ reason: "This file isn't a canvas" });
+const CanvasCreated = Schema.Struct({ canvas_id: Schema.String });
+const ListCreated = Schema.Struct({ list_id: Schema.String });
 
 const pinnedChanges = (
   conversationId: ExternalId,
@@ -203,6 +207,27 @@ export const makeSurfaces = ({
         }
         return { ...canvasMeta(file), html: yield* download(url) };
       }),
+    createSurface: (conversationId, request) =>
+      request._tag === "Canvas"
+        ? Effect.map(
+            call(
+              "canvases.create",
+              { title: request.title, channel_id: conversationId },
+              CanvasCreated
+            ),
+            ({ result }) => ExternalId.make(result.canvas_id)
+          )
+        : Effect.map(
+            call(
+              "slackLists.create",
+              {
+                name: request.title,
+                schema: JSON.stringify(slackListSchema(request.fields)),
+              },
+              ListCreated
+            ),
+            ({ result }) => ExternalId.make(result.list_id)
+          ),
     tasks,
     createTask: (fileId, create) =>
       Effect.gen(function* () {

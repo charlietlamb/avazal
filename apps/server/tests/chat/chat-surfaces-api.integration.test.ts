@@ -15,41 +15,17 @@ import {
   conversationNamed,
   signedInWithBoard,
 } from "./chat-read-harness";
-import { connectSlack, SLACK, uploadForm } from "./chat-write-harness";
-
-const NOT_ID = /[^A-Z0-9]/g;
-
-const idOf = (slug: string) => slug.toUpperCase().replace(NOT_ID, "");
-
-const json = (method: string, body?: unknown) => ({
-  method,
-  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-});
+import {
+  connectSlack,
+  connectWithChannel,
+  json,
+  SLACK,
+  uploadForm,
+} from "./chat-write-harness";
 
 const section = (text: string): RichText => ({
   blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }],
 });
-
-const connectWithChannel = (
-  slug: string,
-  kind: "public_channel" | "private_channel" = "public_channel"
-) =>
-  Effect.gen(function* () {
-    const fake = yield* SlackFake;
-    const channel = `C0${idOf(slug)}`;
-    yield* fake.addConversation({
-      id: channel,
-      kind,
-      name: slug,
-      members: [`U0${idOf(slug)}`, SLACK.bob],
-    });
-    const connected = yield* connectSlack(slug);
-    return {
-      ...connected,
-      channel,
-      conversationId: connected.conversationOf(channel),
-    };
-  });
 
 const rawGet = (
   session: { readonly jar: { readonly header: () => string } },
@@ -205,7 +181,7 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
     () =>
       Effect.gen(function* () {
         const fake = yield* SlackFake;
-        const me = `U0${idOf("surf-canvases")}`;
+        const me = "U0SURFCANVASES";
         const canvas = (title: string, user: string = SLACK.bob) =>
           fake.surfaces.addCanvas({
             title,
