@@ -193,12 +193,12 @@ Following Meta's [Rule of Two](https://ai.meta.com/blog/practical-ai-agent-secur
 
 ## Surfaces
 
-Paper first ("avazal premium", [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2), [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1), then "Ambient · where it lands").
+Paper "avazal premium", page [Ambient · where it lands](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-K-2). Every piece of text earns its place: context comes from structure, icons and position, or sits one hover away.
 
-- **Inline chip** under the message, at the weight of a reaction pill: `Bug · attention`. Hovering shows the reason ("Customer in #acme-shared asked about a broken export"), the rule, and *Not a bug* / *Not attention* corrections. Normal and other show no chip.
-- **Agent receipt**, a single quiet line in the thread, not a message: "@triage filed a Bug task and set a reminder for tomorrow · Undo".
-- **Approval card** in the thread and in the Priority view: "@triage wants to reply in #acme-shared", showing the exact text, with Approve, Edit and Dismiss.
-- **Notifications** for urgent only, through the existing notice pipeline (`notices.md`) with a new `urgent` reason and template text.
+- **Inline mark** (`10AU-2`, I1): `Bug · attention` under the message, in the 18px row-tag style. Normal priority shows no mark (`10AX-2`, I4). The reason, the rule, corrections and Undo sit on hover (`10AT-2`, I5; `10LP-2`, I6).
+- **Approval card** (`10AU-2`): the agent, the destination icon (for example Linear), the title, at most one body line, and Dismiss / Edit / Approve. No visibility note, repeated labels or footer: the icon says it leaves Avazal and the buttons say it needs approval. Used for shared-channel posts, external messages and issues in other tools.
+- **Agent receipt**: one line in the thread, not a message: "@triage filed a task · Undo".
+- **Notifications** (`10ZW-2`, V1; applied to `Y2Y-2`, `YHW-2`, `YR4-2`): a top-level view with the Email tab beside Unread, mentions and threads, and the groups Needs you, Mentions & DMs, Channels, Done for you and Apps. Rows are one line; a dot carries the level (destructive for urgent, unread for attention) and the destination icon marks approvals. Urgent also goes out through the existing notice pipeline (`notices.md`) with a new `urgent` reason.
 - **Settings → Ambient**: the global switch, built-ins, rules and identities. No canvas.
 
 ## Effect architecture
