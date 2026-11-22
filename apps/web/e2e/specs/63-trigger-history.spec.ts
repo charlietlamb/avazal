@@ -8,14 +8,35 @@ const TRIGGER_URL = /trigger=trg_/;
 const NAME = "Checkout bugs";
 const MESSAGE = "Checkout fails for EU cards";
 
+const RESULTS = [
+  {
+    message: "Should refunds retry the webhook?",
+    state: "needs_input",
+    status: "Needs you",
+    pill: "running",
+  },
+  {
+    message: "Invoice totals round down",
+    state: "review",
+    status: "Idle",
+    pill: "done",
+  },
+  {
+    message: "Login loops on Safari [fail]",
+    state: "failed",
+    status: "Failed",
+    pill: "failed",
+  },
+] as const;
+
 interface Seeded {
-  readonly runId: string;
+  readonly runIds: readonly string[];
   readonly triggerId: string;
 }
 
-const seed = (page: Page) =>
+const seed = (page: Page, messages: readonly string[]) =>
   page.evaluate(
-    async ({ message, name }) => {
+    async ({ messages, name }) => {
       const json = async <T>(path: string, init?: RequestInit) =>
         (await (
           await fetch(path, {
@@ -67,11 +88,14 @@ const seed = (page: Page) =>
             bound: false,
           }),
         });
-      const run = await start(message);
+      const runs: { id: string }[] = [];
+      for (const prompt of messages) {
+        runs.push(await start(prompt));
+      }
       await start("A run nobody's trigger started");
-      return { runId: run.id, triggerId: created.id };
+      return { runIds: runs.map(({ id }) => id), triggerId: created.id };
     },
-    { message: MESSAGE, name: NAME }
+    { messages, name: NAME }
   ) as Promise<Seeded>;
 
 const breakTrigger = (triggerId: string) =>
@@ -80,14 +104,14 @@ const breakTrigger = (triggerId: string) =>
     [triggerId]
   );
 
-const setup = async (page: Page) => {
+const setup = async (page: Page, messages: readonly string[] = [MESSAGE]) => {
   await page.goto("/settings/triggers");
-  const seeded = await seed(page);
-  await stackQuery("UPDATE agent_runs SET trigger_id = $1 WHERE id = $2", [
+  const seeded = await seed(page, messages);
+  await stackQuery("UPDATE agent_runs SET trigger_id = $1 WHERE id = ANY($2)", [
     seeded.triggerId,
-    seeded.runId,
+    seeded.runIds,
   ]);
-  return seeded;
+  return { runId: seeded.runIds[0] ?? "", ...seeded };
 };
 
 const row = (page: Page) =>
@@ -146,6 +170,43 @@ for (const theme of ["light", "dark"] as const) {
       .click();
     await expect(page).toHaveURL(RUN_URL);
     expect(page.url()).toContain(runId);
+  });
+
+  test(`History shows each run's status and result like the in-chat pill · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const { runIds } = await setup(
+      page,
+      RESULTS.map(({ message }) => message)
+    );
+    await expect
+      .poll(async () =>
+        (
+          await stackQuery<{ state: string }>(
+            "SELECT state FROM agent_runs WHERE id = ANY($1) ORDER BY state",
+            [runIds]
+          )
+        ).map(({ state }) => state)
+      )
+      .toEqual(RESULTS.map(({ state }) => state).sort());
+    await page.goto("/settings/triggers/history");
+    const history = page.locator('[data-design="trigger-history"]');
+
+    for (const { message, pill, state, status } of RESULTS) {
+      const run = history.locator(
+        `[data-design="trigger-run"][data-state="${state}"]`
+      );
+      await expect(run).toContainText(message);
+      await expect(run.locator(`[data-run-status="${state}"]`)).toContainText(
+        status
+      );
+      await expect(run.locator(`[data-ambient-pill="${pill}"]`)).toBeVisible();
+    }
+    await expect(
+      history.locator('[data-run-status] [data-mark="failed"]')
+    ).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`results-${theme}.png`) });
   });
 }
 
