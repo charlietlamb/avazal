@@ -52,7 +52,7 @@ export function TasksTab({
             >
               <TasksToolbar
                 counts={tab.applied.counts}
-                dropped={tab.fit.dropped}
+                dropped={tab.layout === "list" ? [] : tab.fit.dropped}
                 loading={tab.loading || tab.error !== null}
                 onSearch={tab.setSearch}
                 onTab={tab.setTab}
@@ -69,6 +69,8 @@ export function TasksTab({
                   applied={tab.applied}
                   content={tab.content}
                   fit={tab.fit}
+                  lanes={tab.lanes}
+                  layout={tab.layout}
                   loading={tab.loading}
                   onClearFilters={tab.clearAll}
                 />
@@ -82,16 +84,21 @@ export function TasksTab({
             </div>
           </SidePane.Layout>
         </div>
-        {context.adding ? (
+        {context.adding === null ? null : (
           <NewItemDialog
             list={{
               conversation,
               fileId,
               label: tabLabel(conversation, fileId),
             }}
-            onClose={() => context.setAdding(false)}
+            onClose={() => context.setAdding(null)}
+            prefill={
+              Object.keys(context.adding).length === 0
+                ? undefined
+                : { values: context.adding }
+            }
           />
-        ) : null}
+        )}
       </WithMembers>
     </TasksContext>
   );

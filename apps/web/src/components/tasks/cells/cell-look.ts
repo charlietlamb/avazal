@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 
-export type CellPlace = "sheet" | "pane";
+export type CellPlace = "sheet" | "list" | "pane";
 
 export interface CellLook {
   readonly faint: boolean;
@@ -24,6 +24,16 @@ export const sheetLook = (faint: boolean): CellLook => ({
     OPEN
   ),
   place: "sheet",
+});
+
+export const listLook = (faint: boolean): CellLook => ({
+  faint,
+  hint: "hidden",
+  lane: cn(
+    "flex h-7 min-w-0 max-w-full items-center justify-end gap-1.5 rounded-sm px-1.5 text-xs outline-none hover:bg-alpha-4 focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
+    OPEN
+  ),
+  place: "list",
 });
 
 export const PANE_LOOK: CellLook = {

@@ -25,6 +25,7 @@ import {
 } from "@/components/dev/todo-sheet/todo-sheet-scenes";
 import { TasksTab } from "@/components/tasks/tasks-tab";
 import { rememberTodoPlace } from "@/tasks/todo-places";
+import { setTodoLayout } from "@/tasks/views/todo-layout";
 
 const [TEAM] = TODO_SHEET_CHANNELS;
 
@@ -86,6 +87,7 @@ export function TodoSheetPreview({
       scrollTop: 0,
       tabId: scene.tab,
     });
+    setTodoLayout(TODO_SHEET_FILE, scene.layout);
     return todoSheetBackend(scene, board === "merge-rule");
   });
   if (TEAM === undefined) {

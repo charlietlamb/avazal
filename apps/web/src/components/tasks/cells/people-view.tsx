@@ -75,6 +75,15 @@ export function PeopleView({
   if (first === undefined) {
     return null;
   }
+  if (place === "list") {
+    return (
+      <span className="flex -space-x-1">
+        {ids.map((id) => (
+          <PersonTile done={done} id={id} key={id} />
+        ))}
+      </span>
+    );
+  }
   if (place === "pane") {
     return ids.map((id, index) => (
       <Fragment key={id}>
