@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { ChatClassifier } from "@avazal/ai/services/ambient/chat-classifier";
 import { Classifier } from "@avazal/ai/services/classification/classify";
 import { DraftReply } from "@avazal/ai/services/drafts/draft-reply";
 import { AiQueue } from "@avazal/ai/services/queue/ai-queue";
@@ -79,6 +80,10 @@ it.effect("ai worker finishes jobs whose key scope was destroyed", () =>
                 Layer.succeed(
                   DraftReply,
                   DraftReply.of({ run: () => destroyed })
+                ),
+                Layer.succeed(
+                  ChatClassifier,
+                  ChatClassifier.of({ classifyAttempt: () => destroyed })
                 )
               )
             )

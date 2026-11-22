@@ -32,6 +32,10 @@ import {
   ChatConnectLive,
   ConnectChat,
 } from "../src/services/connections/connect-chat";
+import {
+  type LiveMessage,
+  MessageArrivals,
+} from "../src/services/surfaces/message-arrivals";
 
 const SIGNING_SECRET = "test-signing-secret";
 
@@ -52,6 +56,17 @@ const RecordedJobs = Layer.succeed(
       ),
   })
 );
+
+const arrivalLog = Effect.runSync(Ref.make<readonly LiveMessage[]>([]));
+
+const RecordedArrivals = Layer.succeed(
+  MessageArrivals,
+  MessageArrivals.of({
+    arrived: (arrival) => Ref.update(arrivalLog, (seen) => [...seen, arrival]),
+  })
+);
+
+export const takeArrivals = Ref.getAndSet(arrivalLog, []);
 
 const memory = makeConnectionsMemory();
 const connections = memory.control;
@@ -87,7 +102,12 @@ export const harness = (
     Layer.provideMerge(ProvidersLive),
     Layer.provideMerge(SlackWireLive),
     Layer.provideMerge(
-      Layer.mergeAll(slackConfig(listed), budgets, RecordedJobs)
+      Layer.mergeAll(
+        slackConfig(listed),
+        budgets,
+        RecordedJobs,
+        RecordedArrivals
+      )
     ),
     Layer.provideMerge(
       Layer.mergeAll(

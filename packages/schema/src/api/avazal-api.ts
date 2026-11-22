@@ -42,6 +42,7 @@ import { GithubWorkApi, WorkApi } from "../tasks/work-api";
 import { WorkDevelopmentApi } from "../tasks/work-development";
 import { WorkDocumentsApi } from "../tasks/work-documents";
 import { WorkspaceFeaturesApi } from "../workspace-features";
+import { AmbientApi } from "../ambient/api";
 
 export class AvazalApi extends HttpApi.make("avazal")
   .add(DocumentsApi)
@@ -67,6 +68,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ContactsApi)
   .add(CalendarApi)
   .add(RefsApi)
+  .add(AmbientApi)
   .add(ChatWorkspacesApi)
   .add(ChatReadApi)
   .add(ChatPeopleApi)

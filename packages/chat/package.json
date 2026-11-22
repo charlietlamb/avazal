@@ -27,6 +27,7 @@
     "./repositories/chat-preferences": "./src/repositories/chat-preferences.ts",
     "./repositories/chat-reads": "./src/repositories/chat-reads.ts",
     "./repositories/chat-store": "./src/repositories/chat-store.ts",
+    "./testing/chat-fixtures": "./tests/chat-fixtures.ts",
     "./repositories/db/importable": "./src/repositories/db/importable.ts",
     "./repositories/db/viewer": "./src/repositories/db/viewer.ts",
     "./repositories/members/affinity": "./src/repositories/members/affinity.ts",
