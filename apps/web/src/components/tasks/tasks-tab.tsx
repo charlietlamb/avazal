@@ -52,9 +52,15 @@ export function TasksTab({
             >
               <TasksToolbar
                 counts={tab.applied.counts}
+                dropped={tab.fit.dropped}
                 loading={tab.loading || tab.error !== null}
                 onSearch={tab.setSearch}
                 onTab={tab.setTab}
+                properties={[
+                  ...tab.fit.lanes.map((lane) => lane.field),
+                  ...tab.fit.dropped,
+                  ...tab.applied.hiddenFields,
+                ]}
                 search={tab.search}
                 tabs={tab.tabs}
               />
