@@ -232,6 +232,11 @@ const SCENES = {
     readOnly: true,
     tasks: SCHEMA_TASKS,
   }),
+  "schema-variation-table": scene({
+    fields: SCHEMA_FIELDS,
+    tasks: SCHEMA_TASKS,
+    view: edited({ hidden: ["Message", "Context", "Due"] }),
+  }),
   "schema-variation-list": scene({
     fields: SCHEMA_FIELDS,
     layout: "list",

@@ -85,12 +85,12 @@ const EXTRA_VALUES: Readonly<Record<string, Task["values"]>> = {
     Stage: choices("Col0GHOST"),
     Reviewer: people("U0GONE"),
   },
-  [sheetTaskId(3)]: {
+  [sheetTaskId(4)]: { Status: choices("blocked") },
+  [sheetTaskId(5)]: {
     Status: choices("legal"),
     Labels: choices(),
     Creator: people("U0GONE"),
   },
-  [sheetTaskId(5)]: { Status: choices("blocked") },
 };
 
 export const SCHEMA_TASKS: readonly Task[] = tasksOf(ROWS).map((task) => ({

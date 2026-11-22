@@ -17,7 +17,6 @@ import {
   TasksContext,
   type TasksContextValue,
 } from "@/components/tasks/tasks-context";
-import { isBlankValue } from "@/tasks/cells/shown-value";
 import { makeRng, type Rng } from "../../../../e2e/fuzz/rng";
 
 const SEEDS = 200;
@@ -30,7 +29,9 @@ const LABELS = [
 ] as const;
 const NAMES = ["Status", "Labels", "Stage", "Reviewer", "Effort", "Ship"];
 const ROLES = [null, null, "status", "priority", "assignee", "due"] as const;
-const LABEL = /<dt[^>]*>.*?<\/dt>/;
+const LABEL = /<dt[^>]*>(.*?)<\/dt>/;
+const ROW = /data-design="todo-pane-field"[^>]*>(.*?)<\/dd>/g;
+const CONTROL = /<button|<input|role="checkbox"/;
 const MEMBER = ExternalId.make("U0KNOWN");
 
 const directory = {
@@ -141,8 +142,24 @@ const text = (html: string) =>
     .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ");
 
-const fieldCount = (html: string) =>
-  html.split('data-design="todo-pane-field"').length - 1;
+const holdsValue = (field: TaskField, value: FieldValue | undefined) => {
+  const { type } = field;
+  switch (value?._tag) {
+    case "Choices":
+      return (
+        type._tag === "Choice" &&
+        value.ids.some((id) => type.options.some((option) => option.id === id))
+      );
+    case "People":
+      return type._tag === "Person" && value.ids.length > 0;
+    case "Date":
+    case "Number":
+    case "Checkbox":
+      return type._tag === value._tag;
+    default:
+      return false;
+  }
+};
 
 test("the pane renders any list schema without fabricated or blank properties", () => {
   for (let seed = 1; seed <= SEEDS; seed++) {
@@ -158,10 +175,16 @@ test("the pane renders any list schema without fabricated or blank properties", 
     const html = render(fields, task);
     const shown = text(html);
     const visible = fields.filter(
-      (field) => field.editable || !isBlankValue(field, values[field.id])
+      (field) => field.editable || holdsValue(field, values[field.id])
     );
     const where = `seed ${seed}: ${JSON.stringify({ fields, values })}`;
-    expect(fieldCount(html), where).toBe(visible.length);
+    const rows = [...html.matchAll(ROW)].map(([, row = ""]) => ({
+      name: text(LABEL.exec(row)?.[1] ?? "").trim(),
+      row,
+    }));
+    expect(rows.map((each) => each.name).toSorted(), where).toEqual(
+      visible.map((field) => field.name).toSorted()
+    );
     for (const field of fields) {
       const value = values[field.id];
       if (field.type._tag !== "Choice") {
@@ -192,17 +215,14 @@ test("the pane renders any list schema without fabricated or blank properties", 
     if (!fields.some((field) => field.name.startsWith("Status"))) {
       expect(shown, where).not.toContain("Status");
     }
-    for (const match of html.matchAll(
-      /data-design="todo-pane-field"[^>]*>(.*?)<\/dd>/g
-    )) {
-      const [, row = ""] = match;
+    for (const { name, row } of rows) {
+      const field = fields.find((each) => each.name === name);
       const lane = text(row.replace(LABEL, "")).trim();
-      const checkbox = row.includes('role="checkbox"') || row.includes("<svg");
-      const readOnlyEmpty = !row.includes("<button");
-      expect(
-        lane.length > 0 || checkbox || readOnlyEmpty,
-        `${where}: ${row}`
-      ).toBe(true);
+      const checkbox = field?.type._tag === "Checkbox";
+      expect(lane.length > 0 || checkbox, `${where}: blank ${row}`).toBe(true);
+      expect(CONTROL.test(row), `${where}: control ${row}`).toBe(
+        field?.editable === true
+      );
     }
   }
 });

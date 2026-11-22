@@ -16,7 +16,11 @@ export interface PickerOption {
   readonly text: string;
 }
 
-const toggled = (selected: readonly string[], id: string, multi: boolean) => {
+export const toggled = (
+  selected: readonly string[],
+  id: string,
+  multi: boolean
+) => {
   if (!multi) {
     return selected.includes(id) ? [] : [id];
   }

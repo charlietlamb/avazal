@@ -22,7 +22,9 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
     (field) =>
       field.role !== "title" &&
       field.role !== "done" &&
-      (field.editable || !isBlankValue(field, task.values[field.id]))
+      (field.editable ||
+        (task.values[field.id] !== undefined &&
+          !isBlankValue(field, task.values[field.id])))
   );
   const chips = fields.filter(isChip);
   const properties = fields.filter(
