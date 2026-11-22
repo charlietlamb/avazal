@@ -466,7 +466,7 @@ export const openRunPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isAgentRun);
 
 export const openItemPane = (href: string, origin: Element | null) =>
-  openPaneOfKind(href, origin, isTaskItem);
+  openPaneOfKind(href, origin, isTaskItem, { focus: false });
 
 export const openObjectPane = (
   href: string,
