@@ -16,7 +16,7 @@ export type Relationship =
 export const AVATARS = "/demo/avatars";
 export const LOGOS = "/demo/logos";
 
-const avatarOf = (key: string) => `${AVATARS}/${key}.webp`;
+const avatarOf = (key: string) => `${AVATARS}/${key}.svg`;
 
 const at = (
   key: string,

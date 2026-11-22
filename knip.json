@@ -52,6 +52,9 @@
     "packages/slack": {
       "entry": ["scripts/*.ts"]
     },
+    "packages/fixtures": {
+      "entry": ["scripts/*.ts"]
+    },
     "packages/testing": {
       "entry": ["scripts/*.ts"]
     }

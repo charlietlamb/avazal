@@ -12,7 +12,6 @@ import { OrganizationSettingsLive } from "@avazal/auth/organizations/organizatio
 import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
 import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
-import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
@@ -56,6 +55,7 @@ import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
+import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
@@ -182,7 +182,7 @@ const Infrastructure = Layer.mergeAll(
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
   KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
   OrganizationDeletionLive,
-  ContactProjectionLive,
+  DemoContactProjectionLive,
   DueWakesLive
 ).pipe(
   Layer.provideMerge(CryptoMemoryKmsLive),
