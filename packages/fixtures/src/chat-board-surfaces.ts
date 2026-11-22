@@ -16,8 +16,8 @@ type Clock = ReturnType<typeof clockOf>;
 
 export const PILOT_PLAN_FILE: ChatFile = {
   id: id("F0PILOTPLAN"),
-  name: "Northwind pilot plan",
-  title: "Northwind pilot plan",
+  name: "NVIDIA pilot plan",
+  title: "NVIDIA pilot plan",
   mimeType: "text/html",
   fileType: "quip",
   mode: "canvas",
@@ -41,11 +41,11 @@ export const LAUNCH_TRACKER_FILE: ChatFile = {
 };
 
 const PILOT_PLAN_HTML = [
-  "<h1>Northwind pilot plan</h1>",
-  "<p>A six-week pilot moving Northwind from seat-based invoices to credit-based usage billing, with a dashboard their finance team can reconcile against.</p>",
+  "<h1>NVIDIA pilot plan</h1>",
+  "<p>A six-week pilot moving NVIDIA from seat-based invoices to credit-based usage billing, with a dashboard their finance team can reconcile against.</p>",
   "<h2>Launch checklist</h2>",
   '<ul class="checklist">',
-  '<li class="checked">Agree credit rate card with Northwind finance</li>',
+  '<li class="checked">Agree credit rate card with NVIDIA finance</li>',
   '<li class="checked">Ship invoice layout v3 to staging</li>',
   "<li>Pilot dashboard shows credits with a dollar total</li>",
   "<li>First credit-based invoice in the November run</li>",
@@ -61,7 +61,7 @@ const PILOT_PLAN_HTML = [
 
 export const pilotPlan = (now: Date) => ({
   fileId: PILOT_PLAN_FILE.id,
-  title: "Northwind pilot plan",
+  title: "NVIDIA pilot plan",
   html: PILOT_PLAN_HTML,
   editedBy: id("U0DANIEL"),
   editedAt: clockOf(now).minutesAgo(120),
@@ -76,7 +76,7 @@ const STATUS = {
 
 const PRIORITY = { high: "3", medium: "2", low: "1" } as const;
 
-const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
+const TRACKER_FIELDS: readonly TaskField[] = [
   {
     id: "ColItem",
     name: "Item",
@@ -211,12 +211,12 @@ export const LAUNCH_TRACKER_MESSAGES = {
   messages: Object.values(LAUNCH_NOTES),
 };
 
-const message = (note: BoardMessage): FieldValue => ({
+const messageRef = (channel: string, note: BoardMessage): FieldValue => ({
   _tag: "Refs",
   refs: [
     {
       kind: "message",
-      url: `https://app.slack.com/archives/${LAUNCH_CHANNEL}/p${note.id.replace(".", "")}`,
+      url: `https://app.slack.com/archives/${channel}/p${note.id.replace(".", "")}`,
       label: null,
     },
   ],
@@ -243,7 +243,10 @@ const task = (row: TrackerRow): Task => ({
     ColAssignee: { _tag: "People", ids: [id(row.assignee)] },
     ColDue: { _tag: "Date", date: dueIn(row.dueInDays) },
     ColPriority: { _tag: "Choices", ids: [row.priority] },
-    ColMessage: row.message === null ? { _tag: "Empty" } : message(row.message),
+    ColMessage:
+      row.message === null
+        ? { _tag: "Empty" }
+        : messageRef(LAUNCH_CHANNEL, row.message),
   },
   createdAt: null,
   createdBy: null,
@@ -325,7 +328,7 @@ const LAUNCH_TRACKER_TASKS: readonly Task[] = [
 export const launchTracker = {
   fileId: LAUNCH_TRACKER_FILE.id,
   title: "Q4 launch tracker",
-  fields: LAUNCH_TRACKER_FIELDS,
+  fields: TRACKER_FIELDS,
   tasks: LAUNCH_TRACKER_TASKS,
 };
 
@@ -334,15 +337,15 @@ export const DESIGN_BOOKMARKS: readonly Bookmark[] = [
     id: id("Bk0PILOTBRIEF"),
     kind: "link",
     title: "Pilot brief",
-    url: `${COMPANY.docs}/northwind-pilot`,
+    url: `${COMPANY.docs}/nvidia-pilot`,
     emoji: null,
     iconUrl: null,
     parentId: null,
   },
   {
-    id: id("Bk0NORTHWIND"),
+    id: id("Bk0NVIDIA"),
     kind: "folder",
-    title: "Northwind docs",
+    title: "NVIDIA docs",
     url: null,
     emoji: null,
     iconUrl: null,
@@ -352,10 +355,10 @@ export const DESIGN_BOOKMARKS: readonly Bookmark[] = [
     id: id("Bk0CONTRACT"),
     kind: "link",
     title: "Signed contract",
-    url: "https://drive.google.com/northwind-contract",
+    url: "https://drive.google.com/nvidia-contract",
     emoji: null,
     iconUrl: null,
-    parentId: id("Bk0NORTHWIND"),
+    parentId: id("Bk0NVIDIA"),
   },
 ];
 
@@ -466,7 +469,7 @@ export const customersHuddle = (clock: Clock): readonly BoardMessage[] => {
   ];
 };
 
-export const northwindHuddle = (clock: Clock): readonly BoardMessage[] => {
+export const nvidiaHuddle = (clock: Clock): readonly BoardMessage[] => {
   const { startedAt, endedAt } = ended(clock, 4 * 1440, 48);
   return [
     huddle(

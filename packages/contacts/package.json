@@ -8,6 +8,7 @@
     "./bench/contacts-search": "./bench/contacts-search.ts",
     "./domain/eligibility": "./src/domain/eligibility.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
+    "./repositories/contacts/contact-profiles": "./src/repositories/contacts/contact-profiles.ts",
     "./repositories/sealing/sealed-registry": "./src/repositories/sealing/sealed-registry.ts",
     "./repositories/sealing/sealed-tables": "./src/repositories/sealing/sealed-tables.ts",
     "./services/contact-book": "./src/services/contact-book.ts",

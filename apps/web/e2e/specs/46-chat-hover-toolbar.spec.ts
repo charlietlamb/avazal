@@ -7,7 +7,7 @@ import {
   sidebarLink,
 } from "../chat";
 
-const ROW = "Northwind signed page is live";
+const ROW = "NVIDIA signed page is live";
 const BAR_HEIGHT = 36;
 const SLOT = 28;
 const GLYPH = 16;

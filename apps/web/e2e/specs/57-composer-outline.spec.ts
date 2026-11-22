@@ -161,7 +161,7 @@ for (const theme of ["dark", "light"] as const) {
     }) => {
       await openChat(page);
       await sidebarLink(page, "design").click();
-      await message(page, "Northwind signed page is live")
+      await message(page, "NVIDIA signed page is live")
         .getByRole("link", { name: "3 replies" })
         .click();
       const pane = threadPane(page);

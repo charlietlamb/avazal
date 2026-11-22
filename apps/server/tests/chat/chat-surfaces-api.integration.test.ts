@@ -190,7 +190,7 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
             user,
           });
         const roadmap = yield* canvas("Roadmap draft", me);
-        const pilot = yield* canvas("Northwind pilot plan");
+        const pilot = yield* canvas("NVIDIA pilot plan");
         const hidden = yield* canvas("Board pack");
         const hiring = yield* canvas("Hiring plan");
         const archived = yield* canvas("Old launch");
@@ -301,7 +301,7 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
               {
                 kind: "canvas",
                 fileId: pilot,
-                title: "Northwind pilot plan",
+                title: "NVIDIA pilot plan",
                 conversationId: conversationOf("C0CANVTABS"),
                 documentId: null,
               },
@@ -338,8 +338,8 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
       const { call, conversationId, channel } =
         yield* connectWithChannel("surf-canvas");
       const fileId = yield* fake.surfaces.addCanvas({
-        title: "Northwind pilot plan",
-        html: "<h1>Northwind pilot plan</h1><p>Six weeks.</p>",
+        title: "NVIDIA pilot plan",
+        html: "<h1>NVIDIA pilot plan</h1><p>Six weeks.</p>",
         user: SLACK.bob,
       });
       const canvas = yield* call(
@@ -350,8 +350,8 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
       expect({ ...canvas.body, editedAt: typeof canvas.body.editedAt }).toEqual(
         {
           fileId,
-          title: "Northwind pilot plan",
-          html: "<h1>Northwind pilot plan</h1><p>Six weeks.</p>",
+          title: "NVIDIA pilot plan",
+          html: "<h1>NVIDIA pilot plan</h1><p>Six weeks.</p>",
           editedBy: SLACK.bob,
           editedAt: "string",
           link: {
@@ -767,9 +767,9 @@ it.live(ChatSandboxHarness, 120_000)(
             (entry: { file: { id: string } }) => entry.file.id
           ),
         }).toEqual({
-          canvas: [200, "Northwind pilot plan", "U0DANIEL"],
+          canvas: [200, "NVIDIA pilot plan", "U0DANIEL"],
           list: ["Q4 launch tracker", 6, 5],
-          bookmarks: ["Pilot brief", "Northwind docs", "Signed contract"],
+          bookmarks: ["Pilot brief", "NVIDIA docs", "Signed contract"],
           live: [[4, null]],
           recent: ["F0ENGNOTES", "F0CUSTNOTES", null],
           canvasFiles: ["F0ENGNOTES", "F0CUSTNOTES"],

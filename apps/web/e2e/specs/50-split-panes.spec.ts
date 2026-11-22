@@ -388,7 +388,7 @@ test.describe("reduced motion", () => {
   }) => {
     await openDesign(page);
     const opened = await movedProperties(page, () =>
-      message(mainCard(page), "Northwind signed page is live")
+      message(mainCard(page), "NVIDIA signed page is live")
         .getByRole("link", { name: "3 replies" })
         .click()
     );
@@ -471,7 +471,7 @@ test.describe("layout motion", () => {
   }) => {
     await openDesign(page);
     const opened = await layoutMotion(page, () =>
-      message(mainCard(page), "Northwind signed page is live")
+      message(mainCard(page), "NVIDIA signed page is live")
         .getByRole("link", { name: "3 replies" })
         .click()
     );
@@ -530,7 +530,7 @@ test.describe("layout motion", () => {
         return transition;
       }) as typeof document.startViewTransition;
     });
-    await message(mainCard(page), "Northwind signed page is live")
+    await message(mainCard(page), "NVIDIA signed page is live")
       .getByRole("link", { name: "3 replies" })
       .click();
     const gap = Number(
@@ -548,7 +548,7 @@ test.describe("layout motion", () => {
     await openDesign(page);
     await openThread(page, mainCard(page));
     await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
-    const root = message(mainCard(page), "Northwind signed page is live");
+    const root = message(mainCard(page), "NVIDIA signed page is live");
     const id = await root.getAttribute("data-message");
     await page.evaluate((rootId) => {
       const html = document.documentElement;
@@ -670,7 +670,7 @@ test.describe("layout motion", () => {
         return transition;
       }) as typeof document.startViewTransition;
     });
-    await message(mainCard(page), "Northwind signed page is live")
+    await message(mainCard(page), "NVIDIA signed page is live")
       .getByRole("link", { name: "3 replies" })
       .click();
     const sampled = page.locator("html[data-send-frames]");
@@ -1030,7 +1030,7 @@ const LOOKS_GOOD =
   "Looks good. I'll wire the metrics into the dashboard today.";
 
 const openThread = async (page: Page, scope: Locator) => {
-  await message(scope, "Northwind signed page is live")
+  await message(scope, "NVIDIA signed page is live")
     .getByRole("link", { name: "3 replies" })
     .click();
   await expect(panes(page)).toHaveCount(1);
@@ -1046,7 +1046,7 @@ test("threads open in one pane on the right that the next thread reuses", async 
   await expect(page).not.toHaveURL(THREAD_URL);
   await expect(mainCard(page)).toContainText("Message #design");
   await expect(mainCard(page).getByRole("complementary")).toHaveCount(0);
-  const northwind = message(mainCard(page), "Northwind signed page is live");
+  const northwind = message(mainCard(page), "NVIDIA signed page is live");
   const openRoots = mainCard(page).locator("[data-thread-open]");
   await expect(northwind).toHaveAttribute("data-thread-open");
   await expect(openRoots).toHaveCount(1);
@@ -1074,7 +1074,7 @@ test("a thread opens beside the channel it came from and stays where it is dragg
   const eng = pane(page, "eng");
   const thread = panes(page).filter({ has: threadPane(page) });
 
-  await message(mainCard(page), "Northwind signed page is live")
+  await message(mainCard(page), "NVIDIA signed page is live")
     .getByRole("link", { name: "3 replies" })
     .click();
   await expect(threadPane(page)).toContainText(LOOKS_GOOD);
@@ -1157,10 +1157,10 @@ test("a thread from a Notifications conversation opens beside it", async ({
   await openNotifications(page);
   await notificationsList(page).getByRole("link", { name: DESIGN_ROW }).click();
   const main = mainCard(page);
-  await expect(main).toContainText("Northwind signed page is live");
+  await expect(main).toContainText("NVIDIA signed page is live");
   await pause(page);
   await openThread(page, main);
-  await expect(main).toContainText("Northwind signed page is live");
+  await expect(main).toContainText("NVIDIA signed page is live");
   await expect(notificationsList(page)).toBeVisible();
   await expect(page).not.toHaveURL(THREAD_URL);
   await page.screenshot({

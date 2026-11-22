@@ -29,13 +29,13 @@ export const LIST = "ul[data-view]";
 export const SIDEBAR = "[data-design=sidebar]";
 export const CHAT_SIDEBAR = "[data-design=chat-sidebar]";
 export const WEEK = "[data-week-view]";
-const DESIGN_MESSAGE = "Northwind signed page is live";
+const DESIGN_MESSAGE = "NVIDIA signed page is live";
 const CONVERSATION_URL = /conversation=/;
 export const GENERAL = /^general( \d+)?$/;
 export const DESIGN = /^design( \d+)?$/;
 const PILOT_PLAN = /Pilot plan/;
 const MESSAGES = /^Messages$/;
-const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
+const CANVAS = { selector: "h1", text: "NVIDIA pilot plan" } as const;
 
 export const LOADS: readonly Load[] = [
   { name: "inbox", path: "/", target: LIST },

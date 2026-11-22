@@ -158,6 +158,9 @@ it.live(Harness, 60_000)("ContactProjection", (it) => {
         pinned: true,
         hidden: true,
         nameOverride: "Maya (Fund)",
+        company: "Fund Capital",
+        title: "Partner",
+        photoUrl: "/maya.webp",
       });
       yield* projection.recordFromMessages(box.accountId, ids);
       yield* projection.recompute([maya?.id ?? ""]);
@@ -170,11 +173,21 @@ it.live(Harness, 60_000)("ContactProjection", (it) => {
           pinned: again?.pinned,
           hidden: again?.hidden,
           nameOverride: again?.nameOverride,
+          company: again?.company,
+          title: again?.title,
+          photoUrl: again?.photoUrl,
         },
       }).toEqual({
         interactions,
         contacts: 2,
-        owned: { pinned: true, hidden: true, nameOverride: "Maya (Fund)" },
+        owned: {
+          pinned: true,
+          hidden: true,
+          nameOverride: "Maya (Fund)",
+          company: "Fund Capital",
+          title: "Partner",
+          photoUrl: "/maya.webp",
+        },
       });
     })
   );

@@ -25,7 +25,7 @@ BunRuntime.runMain(
   seedDemo.pipe(
     Effect.tap((context) =>
       Console.log(
-        `seeded demo surfaces in organization ${context.owner.organizationId}`
+        `seeded demo surfaces in organization ${context.owner.organizationId} at ${context.now.toISOString()}`
       )
     ),
     Effect.provide(SeedLive)

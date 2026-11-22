@@ -1,5 +1,5 @@
 import {
-  BRANDS,
+  COMPANIES,
   COMPANY,
   charlie,
   external,
@@ -104,16 +104,16 @@ const NEEDS_REPLY: readonly SeedThread[] = [
         cc: [team.tom],
         ago: "5 hours",
         unread: true,
-        text: "Charlie, looking forward to next week. Could you send the deck by Monday so the partners can read it ahead of time? I'd also like 15 minutes on the Northwind pilot and what it means for the usage-based pricing story.\n\nJames",
+        text: "Charlie, looking forward to next week. Could you send the deck by Monday so the partners can read it ahead of time? I'd also like 15 minutes on the NVIDIA pilot and what it means for the usage-based pricing story.\n\nJames",
       },
     ],
     draft: {
       _tag: "Ready",
-      body: "Hi James, will do, the deck will be with you by Monday morning. I've added a Northwind section: where the pilot is, what finance thinks of the credit model, and what it means for pricing across the rest of the book. Happy to give it 15 minutes.",
+      body: "Hi James, will do, the deck will be with you by Monday morning. I've added an NVIDIA section: where the pilot is, what finance thinks of the credit model, and what it means for pricing across the rest of the book. Happy to give it 15 minutes.",
     },
   },
   {
-    subject: "Overage pricing for Acme",
+    subject: "Overage pricing for Apple",
     triage: "needs_reply",
     messages: [
       {
@@ -144,7 +144,7 @@ const NEEDS_REPLY: readonly SeedThread[] = [
     },
   },
   {
-    subject: "Harbor renewal: order form",
+    subject: "Shopify renewal: order form",
     triage: "needs_reply",
     messages: [
       {
@@ -152,12 +152,12 @@ const NEEDS_REPLY: readonly SeedThread[] = [
         to: [charlie],
         cc: [team.sarah],
         ago: "1 day",
-        text: "Signed order form attached. Two more years, very happy with how the team has supported us.\n\nOne thing: invoices should now go to our new entity, Harbor Operations Ltd. Can you update that before the next run?\n\nNina",
+        text: "Signed order form attached. Two more years, very happy with how the team has supported us.\n\nOne thing: invoices should now go to our new entity, Shopify Operations Ltd. Can you update that before the next run?\n\nNina",
       },
     ],
     draft: {
       _tag: "Ready",
-      body: "Hi Nina, thank you, and we're really glad to keep working together. Sarah will move invoicing to Harbor Operations Ltd today, so the next run goes to the new entity.",
+      body: "Hi Nina, thank you, and we're really glad to keep working together. Sarah will move invoicing to Shopify Operations Ltd today, so the next run goes to the new entity.",
     },
   },
   {
@@ -185,7 +185,7 @@ const NEEDS_REPLY: readonly SeedThread[] = [
         to: [charlie],
         cc: [team.daniel],
         ago: "26 hours",
-        text: `Hi Charlie, the migration plan for moving ${COMPANY.name}'s invoicing onto Paylark usage meters is in the doc. Could you or Daniel review the cutover section by Friday?`,
+        text: `Hi Charlie, the migration plan for moving ${COMPANY.name}'s invoicing onto Stripe usage meters is in the doc. Could you or Daniel review the cutover section by Friday?`,
       },
     ],
   },
@@ -231,14 +231,14 @@ const OTHER: readonly SeedThread[] = [
     ],
   },
   {
-    subject: "Harbor renewed for two years",
+    subject: "Shopify renewed for two years",
     triage: "other",
     messages: [
       {
         from: team.sarah,
         to: [charlie, team.tom],
         ago: "20 hours",
-        text: "Harbor signed. Two years, 30% more committed credits than last year. Nina was full of praise for the support team.",
+        text: "Shopify signed. Two years, 30% more committed credits than last year. Nina was full of praise for the support team.",
       },
     ],
   },
@@ -259,7 +259,7 @@ const UPDATES: readonly SeedThread[] = [
     "26 hours"
   ),
   update(
-    person(BRANDS.paylark.name, `notifications@${BRANDS.paylark.domain}`),
+    person(COMPANIES.stripe.name, `notifications@${COMPANIES.stripe.domain}`),
     "Your payout is on the way",
     "A payout of $42,180.00 is on the way to your bank account ending in 4410. It covers 118 charges.",
     "4 hours",
@@ -272,26 +272,26 @@ const UPDATES: readonly SeedThread[] = [
     "1 day"
   ),
   update(
-    person(BRANDS.skyhook.name, `deploys@${BRANDS.skyhook.domain}`),
+    person(COMPANIES.vercel.name, `notifications@${COMPANIES.vercel.domain}`),
     `Production deployment ready: ${COMPANY.slug}-dashboard`,
     "Production deployment of main is ready.",
     "3 hours"
   ),
   update(
     external.ben,
-    "Invitation: Acme overage pricing",
-    "Ben Carter has invited you to Acme overage pricing. Join with Google Meet.",
+    "Invitation: Apple overage pricing",
+    "Ben Carter has invited you to Apple overage pricing. Join with Google Meet.",
     "80 minutes",
     true
   ),
   update(
-    person(BRANDS.brightcard.name, `receipts@${BRANDS.brightcard.domain}`),
-    "Receipt: Nimbus Cloud",
-    "Your card ending in 2291 was charged $3,912.44 by Nimbus Cloud.",
+    person(COMPANIES.ramp.name, `no-reply@${COMPANIES.ramp.domain}`),
+    "Receipt: AWS",
+    "Your card ending in 2291 was charged $3,912.44 by AWS.",
     "2 days"
   ),
   update(
-    person("The Pricing Letter", "editor@pricingletter.test"),
+    person("a16z", `newsletter@${COMPANIES.a16z.domain}`),
     "How the best AI companies price usage",
     "This week: credits, commitments and overage, with lessons from 30 AI startups.",
     "3 days",
@@ -306,7 +306,7 @@ export const DEMO_CASES: SeedCases = {
     {
       to: [external.james],
       subject: "Investor update",
-      body: "Hi James,\n\nQuick update ahead of the board: Harbor renewed for two years, the Northwind pilot dashboard is in beta, and Acme is moving to committed credits.\n\nCharlie",
+      body: "Hi James,\n\nQuick update ahead of the board: Shopify renewed for two years, the NVIDIA pilot dashboard is in beta, and Apple is moving to committed credits.\n\nCharlie",
     },
   ],
 };
