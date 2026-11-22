@@ -15,13 +15,15 @@ import type { AgentStatusView } from "@/components/chat/agent-status/use-agent-s
 import { ChevronRightIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
+import { useMessageThread } from "@/components/chat/message/message-context";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
+import type { ThreadMark } from "@/panes/pane-store";
 
 const MAX_FACES = 3;
 
 const LINK =
-  "group/thread -ml-1 flex h-5.5 w-full shrink-0 items-center gap-2 rounded-md pr-2 pl-1 outline-none hover:bg-alpha-4 hover:ring-1 hover:ring-border hover:ring-inset focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset";
+  "group/thread -ml-1 flex h-5.5 w-full shrink-0 items-center gap-2 rounded-md pr-2 pl-1 outline-none hover:bg-alpha-4 data-open:bg-alpha-4 hover:ring-1 hover:ring-border hover:ring-inset focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset";
 
 const SLOT =
   "col-start-1 row-start-1 flex min-w-0 items-center gap-1 whitespace-nowrap";
@@ -44,7 +46,12 @@ export function ThreadSummaryBar({
   const runs = useMessageRuns(message);
   const run = replies <= runs.length ? runs.at(0) : undefined;
   return (
-    <ThreadLink message={message} run={run} thread={thread}>
+    <ThreadLink
+      mark={useMessageThread()}
+      message={message}
+      run={run}
+      thread={thread}
+    >
       {replies === 0 ? null : (
         <>
           <Avatar.Stack>
@@ -65,7 +72,7 @@ export function ThreadSummaryBar({
         <span
           className={cn(
             SLOT,
-            "text-ink-muted group-hover/thread:invisible group-focus-visible/thread:invisible"
+            "text-ink-muted group-hover/thread:invisible group-focus-visible/thread:invisible group-data-open/thread:invisible"
           )}
         >
           {agents.length === 0 ? (
@@ -77,7 +84,7 @@ export function ThreadSummaryBar({
         <span
           className={cn(
             SLOT,
-            "invisible text-ink-muted group-hover/thread:visible group-focus-visible/thread:visible"
+            "invisible text-ink-muted group-hover/thread:visible group-focus-visible/thread:visible group-data-open/thread:visible"
           )}
         >
           {run === undefined ? "View thread" : "View run"}
@@ -90,11 +97,13 @@ export function ThreadSummaryBar({
 
 function ThreadLink({
   children,
+  mark,
   message,
   run,
   thread,
 }: {
   readonly children: ReactNode;
+  readonly mark: ThreadMark;
   readonly message: ChatMessage;
   readonly run: RunView | undefined;
   readonly thread: ChatMessage["thread"];
@@ -103,7 +112,8 @@ function ThreadLink({
   const warm = useThreadPrefetch(message.conversationId, rootId);
   return run === undefined ? (
     <ChatLink
-      className={LINK}
+      className={cn(LINK, mark === "fading" && "transition-colors ease-out")}
+      data-open={mark === "open" ? "" : undefined}
       onFocus={warm}
       onPointerEnter={warm}
       to={{

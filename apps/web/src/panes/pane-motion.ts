@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom";
-import { takePlaced } from "@/panes/pane-store";
+import { holdLayout, releaseLayout, takePlaced } from "@/panes/pane-store";
 
 export const PLACED_CARD = "pane-placed";
 
@@ -44,6 +44,7 @@ export const animateLayout = (
     return;
   }
   takePlaced();
+  holdLayout();
   const root = document.documentElement;
   root.dataset.layoutMotion = "old";
   const docked = dockedCards();
@@ -69,6 +70,7 @@ export const animateLayout = (
     );
     if (current === transition) {
       current = null;
+      releaseLayout();
       delete root.dataset.layoutMotion;
       delete root.dataset.layoutPace;
     }
