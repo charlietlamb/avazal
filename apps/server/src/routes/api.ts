@@ -38,6 +38,7 @@ import { DocumentsApiLive } from "./documents";
 import { GithubWorkApiLive } from "./github-work";
 import { LinearApiLive } from "./linear";
 import { LinearConnectionApiLive } from "./linear-connection";
+import { LinearTasksApiLive } from "./linear-tasks";
 import { LinksApiLive } from "./links";
 import { AttachmentsApiLive } from "./mail/attachments";
 import { ComposeApiLive } from "./mail/compose";
@@ -100,6 +101,7 @@ const GroupsLive = Layer.mergeAll(
   GithubWorkApiLive,
   LinearConnectionApiLive,
   LinearApiLive,
+  LinearTasksApiLive,
   ChatEventsApiLive,
   NoticesApiLive,
   ChatWriteApiLive,
