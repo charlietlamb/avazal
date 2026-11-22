@@ -8,6 +8,7 @@ import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
 import { MENU_SEPARATOR } from "@avazal/ui/lib/popup";
 import { useRef } from "react";
 import { DisplayGrouping } from "@/components/tasks/menus/display/display-grouping";
+import { DisplayLayout } from "@/components/tasks/menus/display/display-layout";
 import { DisplayOrdering } from "@/components/tasks/menus/display/display-ordering";
 import { DisplayProperties } from "@/components/tasks/menus/display/display-properties";
 import { DisplayGlyph } from "@/components/tasks/table/sheet-icons";
@@ -41,6 +42,7 @@ export function DisplayMenu({
         initialFocus={popup}
         ref={popup}
       >
+        <DisplayLayout />
         <DisplayGrouping />
         <DisplayOrdering />
         <div className={MENU_SEPARATOR} />

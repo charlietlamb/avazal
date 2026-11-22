@@ -43,7 +43,7 @@ export function MessageCell({
 }) {
   const { doneField, save, setEditing } = useTasks();
   const { active, start, value } = useCellEdit(task, field);
-  const allowSlackFallback = look.place === "sheet";
+  const allowSlackFallback = look.place !== "pane";
   const jump = useMessageJump(allowSlackFallback);
   const [bad, setBad] = useState(false);
   const cell = cellKey(task.id, field.id);
