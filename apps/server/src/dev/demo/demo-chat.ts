@@ -2,7 +2,11 @@ import type { ChatChange } from "@avazal/chat/domain/changes";
 import { notifyRealtime } from "@avazal/chat/repositories/members/presence";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { Database } from "@avazal/db/client";
-import { chatConversation, chatMessage, chatWorkspace } from "@avazal/db/schema";
+import {
+  chatConversation,
+  chatMessage,
+  chatWorkspace,
+} from "@avazal/db/schema";
 import { plain } from "@avazal/fixtures/chat-board-builders";
 import { chatBoard } from "@avazal/fixtures/chat-boards";
 import { FIXTURE_IMAGE } from "@avazal/fixtures/fixture-image";
@@ -64,8 +68,7 @@ export const makeDemoChat = Effect.gen(function* () {
   const memberOf = (name: string) =>
     Effect.flatMap(board, ({ members }) => {
       const member = members.find(
-        (candidate) =>
-          candidate.name === name || candidate.displayName === name
+        (candidate) => candidate.name === name || candidate.displayName === name
       );
       return member === undefined
         ? Effect.fail(failed(`no Slack member named "${name}"`))
@@ -155,7 +158,11 @@ export const makeDemoChat = Effect.gen(function* () {
         changes,
       }).pipe(Effect.orDie);
       const received = yield* ingest
-        .receive(SANDBOX_CHAT_PROVIDER, { headers: {}, rawBody }, { trusted: true })
+        .receive(
+          SANDBOX_CHAT_PROVIDER,
+          { headers: {}, rawBody },
+          { trusted: true }
+        )
         .pipe(Effect.mapError((error) => failed(String(error))));
       if (received.applied + received.enqueued === 0) {
         return yield* failed("the sandbox workspace did not take the delivery");
@@ -333,7 +340,14 @@ export const makeDemoChat = Effect.gen(function* () {
     Effect.as(handlers[event](args), describe(event, args));
 });
 
+const placeOf = (channel: string | undefined) => {
+  if (channel === undefined) {
+    return "";
+  }
+  return channel.startsWith("#") ? `in ${channel}` : "in a DM";
+};
+
 const describe = (event: ChatEvent, args: DemoArgs) =>
-  [event, args.from, args.channel === undefined ? "" : `in ${args.channel}`]
+  [event, args.from, placeOf(args.channel)]
     .filter((part) => part !== undefined && part !== "")
     .join(" ");

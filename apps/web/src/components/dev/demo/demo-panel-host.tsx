@@ -22,7 +22,9 @@ export function DemoPanelHost() {
       )}
     >
       <header className="flex h-10 items-center gap-2 border-border-subtle border-b pr-1.5 pl-3">
-        <h2 className="flex-1 font-medium text-ink text-label">Demo triggers</h2>
+        <h2 className="flex-1 font-medium text-ink text-label">
+          Demo triggers
+        </h2>
         <KbdKeys keys={DEMO_SHORTCUT} />
         <button
           aria-label="Hide demo triggers"

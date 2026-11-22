@@ -1,3 +1,5 @@
+import type { Database } from "@avazal/db/client";
+import type { MailJobs } from "@avazal/mail/services/mail-jobs";
 import {
   DEMO_EVENTS,
   type DemoArgs,
@@ -6,8 +8,6 @@ import {
   type DemoTriggerRequest,
 } from "@avazal/schema/dev/demo-triggers";
 import { Duration, Effect } from "effect";
-import type { Database } from "@avazal/db/client";
-import type { MailJobs } from "@avazal/mail/services/mail-jobs";
 import { makeDemoChat } from "./demo-chat";
 import type { DemoInbox } from "./demo-inbox";
 import { fireEmail } from "./demo-mail";
@@ -89,7 +89,11 @@ export const makeDemoTriggers = Effect.gen(function* () {
             Effect.zipRight(fire({ event, preset })),
             Effect.catchAll((error) =>
               Effect.logWarning("demo story step failed").pipe(
-                Effect.annotateLogs({ story: name, event, reason: error.reason })
+                Effect.annotateLogs({
+                  story: name,
+                  event,
+                  reason: error.reason,
+                })
               )
             )
           ),
@@ -98,7 +102,10 @@ export const makeDemoTriggers = Effect.gen(function* () {
       return {
         story: name,
         steps: found.steps.length,
-        durationMs: found.steps.reduce((total, step) => total + step.afterMs, 0),
+        durationMs: found.steps.reduce(
+          (total, step) => total + step.afterMs,
+          0
+        ),
       };
     }).pipe(Effect.withSpan("DemoTriggers.story"));
 

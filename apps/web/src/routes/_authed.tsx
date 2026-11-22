@@ -5,9 +5,9 @@ import {
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useRunNotices } from "@/agents/use-run-notices";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
-import { DemoPanelHost } from "@/components/dev/demo/demo-panel-host";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
+import { DemoPanelHost } from "@/components/dev/demo/demo-panel-host";
 import { Landing } from "@/components/landing/landing";
 import { SlackStep } from "@/components/onboarding/slack-step";
 import { AppCommandMenu } from "@/components/shell/command-menu/app-command-menu";

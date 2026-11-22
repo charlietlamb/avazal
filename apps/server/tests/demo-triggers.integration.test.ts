@@ -77,7 +77,9 @@ it.live(apiHarness({ enabled: true }), 60_000)("demo triggers", (it) => {
       const pages = yield* Effect.forEach(
         ["needs_reply", "updates", "other"] as const,
         (tab) =>
-          Effect.orDie(inbox.page(owner, { tab, folder: undefined, limit: 100 }))
+          Effect.orDie(
+            inbox.page(owner, { tab, folder: undefined, limit: 100 })
+          )
       );
 
       expect(fired).toEqual({
@@ -89,9 +91,7 @@ it.live(apiHarness({ enabled: true }), 60_000)("demo triggers", (it) => {
       });
       expect(
         pages.flatMap(({ threads }) => threads.map(({ subject }) => subject))
-      ).toContain(
-        "Revised term sheet"
-      );
+      ).toContain("Revised term sheet");
     })
   );
 
@@ -102,7 +102,11 @@ it.live(apiHarness({ enabled: true }), 60_000)("demo triggers", (it) => {
 
       const fired = yield* call(DEMO_PATHS.trigger, {
         event: "message",
-        args: { channel: "#eng", from: "Daniel Ortiz", text: "Deploy is green" },
+        args: {
+          channel: "#eng",
+          from: "Daniel Ortiz",
+          text: "Deploy is green",
+        },
       });
 
       expect(fired).toEqual({

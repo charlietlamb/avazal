@@ -1,7 +1,7 @@
 import type { DemoCatalogue } from "@avazal/schema/dev/demo-triggers";
 import { useMutation } from "@tanstack/react-query";
-import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type DemoFire, fireDemo } from "@/demo/demo-api";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { DemoRow } from "./demo-row";
 
 const STORIES = "Stories";
@@ -40,7 +40,11 @@ export function DemoPanel({
                 key={preset.name}
                 label={preset.label}
                 onFire={() =>
-                  run({ kind: "preset", event: entry.event, preset: preset.name })
+                  run({
+                    kind: "preset",
+                    event: entry.event,
+                    preset: preset.name,
+                  })
                 }
               />
             ))}

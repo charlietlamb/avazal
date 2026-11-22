@@ -29,7 +29,9 @@ const post = async <A, I>(
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-  }).catch(() => fail(`demo server unreachable at ${SERVER}; run bun run demo:up`));
+  }).catch(() =>
+    fail(`demo server unreachable at ${SERVER}; run bun run demo:up`)
+  );
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = Schema.decodeUnknownEither(DemoError)(payload);

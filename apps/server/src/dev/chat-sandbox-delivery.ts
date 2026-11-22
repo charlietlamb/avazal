@@ -1,6 +1,6 @@
+import { ChatChange } from "@avazal/chat/domain/changes";
 import { InvalidSignature } from "@avazal/chat/domain/errors";
 import type { IngestRequest } from "@avazal/chat/ports/chat-provider-types";
-import { ChatChange } from "@avazal/chat/domain/changes";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { Effect, Schema } from "effect";
 

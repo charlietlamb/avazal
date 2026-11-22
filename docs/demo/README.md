@@ -42,7 +42,33 @@ After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CR
 | `DEMO_DATABASE` | `avazal_demo` |
 | `DEMO_STATE_DIR` | `.e2e/demo` |
 
-The fakes' control servers (3043, 3045) are where live triggers such as a new email or Slack message are injected.
+## Triggers
+
+Fire live events into the running demo. Each one goes through the real sync or ingest path and appears in an open window with no reload. `demo:reset` undoes them.
+
+```sh
+bun run demo:trigger --list                         # every event, its flags, presets and stories
+bun run demo:trigger email --preset term-sheet      # investor email, files under Needs reply with a draft
+bun run demo:trigger message --channel '#eng' --from 'Daniel Ortiz' --text 'Deploy is green'
+bun run demo:trigger story investor-ping            # email, Slack ping, typing, thread reply over 14 s
+```
+
+| Event | Presets |
+| - | - |
+| `email` | `term-sheet`, `rollout-slip`, `board-digest` (newsletter, lands in Updates) |
+| `message` | `term-sheet-heads-up`, `acme-signed`, `deploy-green` |
+| `reply` | `pull-metrics`, `onboarding-pack`, `rollout-plan` |
+| `dm` | `maya-review`, `sarah-renewal`, `daniel-blocked` |
+| `reaction` | `tada-customers`, `rocket-eng`, `eyes-leadership` |
+| `typing` | `sarah-leadership`, `maya-dm`, `tom-customers` |
+| `edit` | `acme-time`, `deploy-time` |
+| `file` | `onboarding-mocks`, `pilot-dashboard` |
+
+Stories: `investor-ping`, `customer-win`, `busy-morning`.
+
+In the web app, **Ctrl+Alt+D** opens a small floating panel with the same presets and stories; click one to fire it and press the shortcut or Esc to hide it. `/dev/demo` shows the same list on its own page. The panel exists only in dev builds and the endpoint only answers on this machine with `DEV_SANDBOX=true`.
+
+Presets live in `apps/server/src/dev/demo/presets.ts`. A new dataset edits only that file. How each event is injected, and why calendar, agent, Linear and GitHub events are not included yet, is in [triggers-design.md](triggers-design.md).
 
 ## Desktop app
 

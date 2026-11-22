@@ -27,7 +27,10 @@ const DemoDraftModelLive = Layer.effect(
       generate: (prompt) =>
         inbox.draftFor(`${prompt.system}\n${prompt.user}`).pipe(
           Effect.map((draft) => ({
-            draft: { body: Option.getOrElse(draft, () => FALLBACK_DRAFT), gaps: [] },
+            draft: {
+              body: Option.getOrElse(draft, () => FALLBACK_DRAFT),
+              gaps: [],
+            },
             model: DEMO_MODEL,
             usage: { inputTokens: 0, outputTokens: 0 },
           })),

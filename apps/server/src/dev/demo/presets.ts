@@ -155,15 +155,15 @@ export const DEMO_PRESETS: Readonly<
   typing: {
     "sarah-leadership": {
       label: "Sarah is typing in #leadership",
-      args: { channel: "#leadership", from: "Sarah Kim", seconds: "4" },
+      args: { channel: "#leadership", from: "Sarah Kim", seconds: "3" },
     },
     "maya-dm": {
       label: "Maya is typing in your DM",
-      args: { channel: "Maya Chen", from: "Maya Chen", seconds: "4" },
+      args: { channel: "Maya Chen", from: "Maya Chen", seconds: "3" },
     },
     "tom-customers": {
       label: "Tom is typing in #customers",
-      args: { channel: "#customers", from: "Tom Becker", seconds: "4" },
+      args: { channel: "#customers", from: "Tom Becker", seconds: "3" },
     },
   },
   edit: {

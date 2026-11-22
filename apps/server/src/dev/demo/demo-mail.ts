@@ -19,7 +19,10 @@ export const sandboxMailbox = Effect.gen(function* () {
   const db = yield* Database;
   const [account] = yield* Effect.promise(() =>
     db
-      .select({ id: mailAccount.id, organizationId: mailAccount.organizationId })
+      .select({
+        id: mailAccount.id,
+        organizationId: mailAccount.organizationId,
+      })
       .from(mailAccount)
       .where(
         and(

@@ -9,7 +9,11 @@ import { queryOptions } from "@tanstack/react-query";
 import { jsonBody, requestJson } from "@/lib/network/api";
 
 export type DemoFire =
-  | { readonly kind: "preset"; readonly event: DemoEvent; readonly preset: string }
+  | {
+      readonly kind: "preset";
+      readonly event: DemoEvent;
+      readonly preset: string;
+    }
   | { readonly kind: "story"; readonly story: string };
 
 export const demoCatalogueQuery = queryOptions({
