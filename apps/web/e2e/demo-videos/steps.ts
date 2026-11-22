@@ -1,9 +1,11 @@
+import type { Page } from "@playwright/test";
 import type { Director, Target } from "./director";
 
 export type Step = (director: Director) => Promise<unknown>;
 
 export interface Storyboard {
   readonly name: string;
+  readonly prepare?: (page: Page) => Promise<unknown>;
   readonly steps: readonly Step[];
   readonly summary: string;
   readonly title: string;
@@ -55,6 +57,15 @@ export const waitFor =
   (target: Target, after = 0, timeout?: number): Step =>
   async (director) => {
     await director.settle(target, timeout);
+    await director.hold(after);
+  };
+
+export const fireAndAwait =
+  (preset: string, changes: Target, after = 0): Step =>
+  async (director) => {
+    await director.untilChanged(changes, () =>
+      director.fire({ kind: "preset", preset })
+    );
     await director.hold(after);
   };
 
