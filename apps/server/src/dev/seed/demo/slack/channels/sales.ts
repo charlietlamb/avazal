@@ -1,0 +1,216 @@
+import type { Entry } from "../script";
+
+export const sales: readonly Entry[] = [
+  [
+    14,
+    "09:40",
+    "charlie",
+    "Pipeline snapshot: $4.2M weighted. Biggest late-stage deals are Apple (data residency gating), Microsoft (marketplace metering), Meta (credit throttling).",
+    { pin: true },
+  ],
+  [
+    14,
+    "11:20",
+    "sarah",
+    "Two inbound this morning from AI infra startups. Both asked about prepaid credits with rollover. Pricing doc will help.",
+  ],
+  [
+    13,
+    "10:15",
+    "charlie",
+    "Call with Hannah at OpenAI went well. They want real-time spend alerts, and they'll sign a larger commitment once alerts work.",
+  ],
+  [
+    13,
+    "15:30",
+    "tom",
+    "Do we have a standard commitment discount? The numbers in the pricing doc are guesses.",
+  ],
+  [
+    13,
+    "15:42",
+    "charlie",
+    "10% at $250k, 15% at $500k, 20% at $1M. Writing it down properly in the doc.",
+  ],
+  [
+    12,
+    "10:00",
+    "sarah",
+    "Cursor trial converted. Felix says billing used to take them two weeks of engineering time each quarter and now they ship usage events and stop thinking about it.",
+    {
+      rx: [
+        ["tada", "charlie", "tom"],
+        ["heart", "maya"],
+      ],
+    },
+  ],
+  [
+    12,
+    "14:45",
+    "charlie",
+    "Quote for the website? Ask Felix if we can use that. Keep it as 'Head of Infrastructure, Cursor'.",
+  ],
+  [
+    11,
+    "10:20",
+    "sarah",
+    "Competitive note: Beatriz at Microsoft mentioned they're evaluating a homegrown solution. The only reason they'd build it is Azure Marketplace metering.",
+  ],
+  [
+    11,
+    "10:35",
+    "charlie",
+    "Let's not rush a marketplace integration for one deal. But I'll tell Samir we'll share a design note in December.",
+  ],
+  [
+    10,
+    "09:30",
+    "charlie",
+    "Sequoia and a16z both want a customer reference before the board meeting. I'll offer Ana at NVIDIA and Chloe at Figma.",
+  ],
+  [
+    10,
+    "09:50",
+    "sarah",
+    "I'll ask both. Chloe is keen, Ana asked for the exact questions in advance.",
+  ],
+  [
+    9,
+    "11:10",
+    "sarah",
+    "Spotify's Erik asked to join the design partner programme. He's interested in prepaid credits and per-team budgets.",
+  ],
+  [
+    9,
+    "11:30",
+    "charlie",
+    "Yes. Add him to the pilot list. Let's get a call in this week.",
+  ],
+  [
+    8,
+    "10:45",
+    "charlie",
+    "Shopify marketing wants a joint case study once bulk export is live. Marcus approved on their side.",
+  ],
+  [
+    8,
+    "14:20",
+    "sarah",
+    "Airbnb's Kenji referred us to a colleague on the Experiences team. Warm intro came through Gmail.",
+  ],
+  [
+    7,
+    "09:50",
+    "charlie",
+    "Meeting with Rachel at Salesforce AppExchange next week. A marketplace listing could bring a different customer profile.",
+  ],
+  [
+    7,
+    "10:10",
+    "tom",
+    "They'll ask about metering and usage reporting. We should have a one-pager.",
+  ],
+  [
+    6,
+    "11:00",
+    "sarah",
+    "Figma renewal is signed, plus two workspaces. Total ARR delta +$14,400.",
+    {
+      rx: [
+        ["moneybag", "charlie", "tom"],
+        ["tada", "maya", "priya"],
+      ],
+    },
+  ],
+  [
+    6,
+    "14:30",
+    "charlie",
+    "Great. Let's use that momentum to ask Ben for a reference call with Sequoia.",
+  ],
+  [
+    5,
+    "10:25",
+    "sarah",
+    "Notion wants a three-way call about hybrid pricing: Leo (product), Sofia (finance) and us. Thursday 14:00?",
+  ],
+  [
+    5,
+    "10:40",
+    "charlie",
+    "Works. I'll prep a worked example with their seat counts.",
+  ],
+  [
+    4,
+    "09:35",
+    "charlie",
+    "Hannah at OpenAI confirmed the amendment is signed. $100k prepaid credits granted, 15% commit discount.",
+    {
+      rx: [
+        ["moneybag", "sarah", "tom"],
+        ["rocket", "daniel"],
+      ],
+    },
+  ],
+  [
+    4,
+    "13:00",
+    "sarah",
+    "Snowflake's Layla offered a co-sell motion: our billing for their native apps. Needs a technical deep dive.",
+  ],
+  [
+    3,
+    "10:05",
+    "charlie",
+    "Atlassian Marketplace lead Liam wants a call about usage billing for Forge apps. I'll take this.",
+  ],
+  [
+    3,
+    "14:50",
+    "sarah",
+    "Perplexity trial: 6 seats, 2 teams. Nadia is positive but wants invoices split per team.",
+  ],
+  [
+    2,
+    "09:50",
+    "charlie",
+    "Forecast update for the board: Q4 bookings on track for $1.1M new ARR if Apple signs before 15 Dec.",
+  ],
+  [
+    2,
+    "14:20",
+    "tom",
+    "Is the Apple timeline realistic given the residency review?",
+  ],
+  [
+    2,
+    "14:35",
+    "charlie",
+    "Tight but doable. Helena says legal has the contract draft and security is the only open workstream.",
+    { rx: [["crossed_fingers", "sarah", "tom"]] },
+  ],
+  [
+    1,
+    "10:10",
+    "sarah",
+    "Microsoft procurement packet sent. Beatriz said the review window is three weeks.",
+  ],
+  [
+    1,
+    "15:05",
+    "charlie",
+    "Please refresh the pipeline sheet today, I'm copying it into the board deck.",
+  ],
+  [
+    0,
+    "09:15",
+    "sarah",
+    "Pipeline sheet refreshed. Three deals moved forward, one pushed to next quarter (Meta, waiting for their budget cycle).",
+  ],
+  [
+    0,
+    "09:30",
+    "charlie",
+    "Thanks. I'm doing the investor prep run-through at 16:00.",
+  ],
+];

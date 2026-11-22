@@ -1,0 +1,93 @@
+import type { Entry } from "../script";
+
+export const dmPriya: readonly Entry[] = [
+  [
+    12,
+    "17:30",
+    "priya",
+    "I've been thinking about invoice v3. I'd like to run a proper test with Figma's finance lead before we merge. Can you intro me?",
+  ],
+  [12, "17:45", "charlie", "Yes. I'll introduce you to Ben today."],
+  [
+    10,
+    "11:20",
+    "priya",
+    "Print test results: A4 and Letter both look fine. The only issue is a 40+ line items edge case, I've fixed it.",
+  ],
+  [10, "11:40", "charlie", "Great. Ship it."],
+  [
+    9,
+    "13:00",
+    "priya",
+    "I made a grayscale-safe chart palette. Should we use it everywhere?",
+  ],
+  [9, "13:10", "charlie", "Everywhere. Finance teams print."],
+  [
+    8,
+    "15:50",
+    "priya",
+    "Sorry to ask, but could you review my copy for the invoice footer? I keep rewriting it.",
+  ],
+  [
+    8,
+    "16:05",
+    "charlie",
+    "Read it. Option B, shorter is better. 'Need help? We're here.'",
+  ],
+  [
+    7,
+    "10:30",
+    "priya",
+    "Shopify's Nina asked for merchant-level invoice grouping. I scoped it: about 3 weeks.",
+  ],
+  [
+    7,
+    "10:45",
+    "charlie",
+    "It's on the list, not started. Let's finish v3 first.",
+  ],
+  [
+    6,
+    "16:00",
+    "priya",
+    "Candidate Ahmed Saleh's design challenge was really good. I'd love to work with him.",
+  ],
+  [6, "16:10", "charlie", "Noted. Thanks for the detailed review."],
+  [
+    5,
+    "12:20",
+    "priya",
+    "I'm a bit nervous about presenting at the design meetup. Any tips?",
+  ],
+  [
+    5,
+    "12:40",
+    "charlie",
+    "Tell one specific story about a customer. Skip the slide on process.",
+  ],
+  [
+    4,
+    "09:30",
+    "priya",
+    "Presentation went great! Lots of questions about credit-based invoicing.",
+  ],
+  [4, "09:35", "charlie", "I'm not surprised. Well done."],
+  [
+    3,
+    "14:50",
+    "priya",
+    "Invoice v3 shipped to Notion's workspace. Leo says it's the first time his finance team replied without questions.",
+  ],
+  [3, "15:00", "charlie", "Great signal. Collect that quote."],
+  [
+    2,
+    "11:30",
+    "priya",
+    "Can I take a design systems day on Friday? I want to clean up button heights and spacing tokens.",
+  ],
+  [2, "11:40", "charlie", "Yes. Maya's counting seven heights too."],
+  [1, "15:15", "priya", "Docs screenshots are all retaken in the new theme."],
+  [1, "15:20", "charlie", "Wonderful. Thank you for sweating the small stuff."],
+  [0, "09:00", "priya", "Morning. Empty state illustrations in review today."],
+  [0, "09:15", "charlie", "Looking forward to it."],
+];

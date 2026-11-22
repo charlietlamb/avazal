@@ -164,7 +164,7 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
   },
 ];
 
-const text = (value: string): FieldValue => ({
+export const text = (value: string): FieldValue => ({
   _tag: "Text",
   rich: {
     blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
@@ -176,10 +176,10 @@ const DAY_MS = 86_400_000;
 
 const TODAY_MS = Math.floor(Date.now() / DAY_MS) * DAY_MS;
 
-const dueIn = (days: number) =>
+export const dueIn = (days: number) =>
   new Date(TODAY_MS + days * DAY_MS).toISOString().slice(0, 10);
 
-const daysAgoAt = (days: number, hourUtc: number) =>
+export const daysAgoAt = (days: number, hourUtc: number) =>
   new Date(TODAY_MS - days * DAY_MS + hourUtc * 3_600_000);
 
 const LAUNCH_NOTES = {
@@ -211,12 +211,15 @@ export const LAUNCH_TRACKER_MESSAGES = {
   messages: Object.values(LAUNCH_NOTES),
 };
 
-const message = (note: BoardMessage): FieldValue => ({
+export const messageRef = (
+  channel: string,
+  note: BoardMessage
+): FieldValue => ({
   _tag: "Refs",
   refs: [
     {
       kind: "message",
-      url: `https://app.slack.com/archives/${LAUNCH_CHANNEL}/p${note.id.replace(".", "")}`,
+      url: `https://app.slack.com/archives/${channel}/p${note.id.replace(".", "")}`,
       label: null,
     },
   ],
@@ -243,7 +246,10 @@ const task = (row: TrackerRow): Task => ({
     ColAssignee: { _tag: "People", ids: [id(row.assignee)] },
     ColDue: { _tag: "Date", date: dueIn(row.dueInDays) },
     ColPriority: { _tag: "Choices", ids: [row.priority] },
-    ColMessage: row.message === null ? { _tag: "Empty" } : message(row.message),
+    ColMessage:
+      row.message === null
+        ? { _tag: "Empty" }
+        : messageRef(LAUNCH_CHANNEL, row.message),
   },
   createdAt: null,
   createdBy: null,
