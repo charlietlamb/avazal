@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { launchTracker } from "@avazal/fixtures/chat-board-surfaces";
 import { ConversationId } from "@avazal/schema/chat/ids";
-import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
-import { describeFilter, filterChoices } from "@/tasks/filters/filter-choices";
+import {
+  type TaskField,
+  type TaskSource,
+  VIEWER,
+} from "@avazal/schema/tasks/tasks";
+import { keysOf } from "@/tasks/filters/field-keys";
+import {
+  describeFilter,
+  filterChoices,
+  valueOptions,
+} from "@/tasks/filters/filter-choices";
 
 const source: TaskSource = {
   ref: {
@@ -37,6 +46,22 @@ describe("filter choices", () => {
         (choice) => choice.label
       )
     ).toEqual(["High", "Medium", "Low", "is empty", "is not empty"]);
+  });
+
+  test("values carry how many loaded rows hold them", () => {
+    const options = valueOptions(field("ColPriority"), source, nameOf);
+    const counted = options.map((option) => option.count ?? 0);
+    expect(counted.reduce((sum, count) => sum + count, 0)).toBe(
+      source.tasks.filter(
+        (task) =>
+          keysOf(task.values.ColPriority, field("ColPriority"), nameOf).length >
+          0
+      ).length
+    );
+    expect(valueOptions(field("ColAssignee"), source, nameOf)[0]).toEqual({
+      id: VIEWER,
+      label: "me",
+    });
   });
 
   test("checkboxes offer done states only; dates offer today bounds", () => {

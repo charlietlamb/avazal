@@ -12,6 +12,7 @@ export interface Mismatch {
 const PAGE_X = 24;
 const TOOLBAR = { y: 6, height: 44 };
 const TABLE_Y = 50;
+const CHIP_ROW_HEIGHT = 40;
 const HEADER_HEIGHT = 32;
 const ROW_HEIGHT = 36;
 const VIEW_TAB_HEIGHT = 26;
@@ -67,6 +68,8 @@ export const checkLayout = (
 ): LayoutReport => {
   const width = mainWidth - 2 * PAGE_X;
   const card = first(elements, "todo-scroll");
+  const chips = first(elements, "todo-chips");
+  const tableY = TABLE_Y + (chips === undefined ? 0 : CHIP_ROW_HEIGHT);
   const checks: Mismatch[][] = [
     toolbar
       ? boxCheck(
@@ -77,7 +80,7 @@ export const checkLayout = (
       : [],
     boxCheck(
       "todo-scroll",
-      { x: PAGE_X, y: toolbar ? TABLE_Y : PAGE_X, width },
+      { x: PAGE_X, y: toolbar ? tableY : PAGE_X, width },
       card?.box
     ),
     ...all(elements, "todo-view").map((tab, index) =>
@@ -96,7 +99,7 @@ export const checkLayout = (
     checks.push(
       boxCheck(
         "todo-columns",
-        { x: PAGE_X, y: TABLE_Y, width, height: HEADER_HEIGHT },
+        { x: PAGE_X, y: tableY, width, height: HEADER_HEIGHT },
         header.box
       )
     );
@@ -108,7 +111,7 @@ export const checkLayout = (
           `todo-row#${index}`,
           {
             x: PAGE_X,
-            y: TABLE_Y + HEADER_HEIGHT + ROW_HEIGHT * index,
+            y: tableY + HEADER_HEIGHT + ROW_HEIGHT * index,
             width,
             height: ROW_HEIGHT,
           },

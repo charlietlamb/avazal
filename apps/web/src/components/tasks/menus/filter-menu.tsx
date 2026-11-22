@@ -1,52 +1,40 @@
-import type { TaskField } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { TuneGlyph } from "@/components/tasks/table/sheet-icons";
+import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
+import type { ReactNode } from "react";
+import { FilterFields } from "@/components/tasks/menus/filter-fields";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { TOOL } from "@/components/tasks/tool-class";
-import { filterChoices } from "@/tasks/filters/filter-choices";
 import { addFilter } from "@/tasks/views/view-edits";
 
-const isFilterable = (field: TaskField) =>
-  field.role !== "title" && field.role !== "done";
-
-export function FilterMenu() {
-  const { edit, nameOf, source, today, view } = useTasks();
+export function FilterMenu({
+  children,
+  className,
+  label,
+  shortcut,
+}: {
+  readonly children: ReactNode;
+  readonly className: string;
+  readonly label?: string;
+  readonly shortcut?: string;
+}) {
+  const { edit } = useTasks();
+  const ref = useShortcutClick<HTMLButtonElement>(shortcut, {});
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label="Filter"
-        className={TOOL}
-        data-active={view.filters.length > 0 ? "" : undefined}
-        data-design="todo-tool"
+        aria-keyshortcuts={shortcut?.toUpperCase()}
+        aria-label={label}
+        className={className}
+        data-design="todo-filter"
+        ref={ref}
       >
-        <TuneGlyph />
+        {children}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-50">
-        {source.fields.filter(isFilterable).map((field) => (
-          <DropdownMenuSub key={field.id}>
-            <DropdownMenuSubTrigger>{field.name}</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-              {filterChoices(field, source, today, nameOf).map((choice) => (
-                <DropdownMenuItem
-                  key={JSON.stringify(choice.op)}
-                  onClick={() =>
-                    edit(addFilter({ fieldId: field.id, op: choice.op }))
-                  }
-                >
-                  {choice.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        ))}
+      <DropdownMenuContent align="end" className="w-58">
+        <FilterFields onPick={(filter) => edit(addFilter(filter))} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
