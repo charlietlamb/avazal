@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
-  chatSidebar,
   composer,
   message,
   prepareChat,
@@ -13,6 +12,7 @@ import {
 import {
   disconnectSlack,
   linkSlack,
+  openGeneral as openSlackGeneral,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
@@ -27,14 +27,14 @@ import {
   scrollToEnd,
   scrollTopOf,
   scrollToTop,
+  settled,
   traceScroll,
 } from "../stream-scroll";
 
-const GENERAL = /^general\b/;
 const CHANNEL_BOX = "Message #general";
 const THREAD_BOX = "Reply…";
 const HISTORY = 40;
-const REPLIES = 30;
+const REPLIES = 60;
 const ROOT = "Scroll thread root for the send-to-bottom checks";
 const STAMP = Date.now();
 const BACKDATE_S = Math.floor(STAMP / 1000) - 3600;
@@ -79,18 +79,14 @@ const seedHistory = async () => {
 };
 
 const openGeneral = async (page: Page) => {
-  await page.goto(`/chat?workspace=${workspaceId}`);
-  const general = chatSidebar(page).getByRole("link", { name: GENERAL });
-  await expect(general).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
-  await general.click();
-  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
+  const box = await openSlackGeneral(page, workspaceId);
   await expect(message(page, historyLine(HISTORY - 1))).toBeAttached({
     timeout: SYNC_TIMEOUT_MS,
   });
   await expect(page.locator("[data-new-line]")).toHaveCount(0, {
     timeout: SYNC_TIMEOUT_MS,
   });
-  return composer(page, CHANNEL_BOX);
+  return box;
 };
 
 const frameOf = (page: Page, name: string) =>
@@ -197,7 +193,9 @@ test("an image sent from just above the bottom stays at the bottom as it loads",
   await frameOf(page, CHANNEL_BOX)
     .locator("input[type=file]")
     .setInputFiles(path);
-  await expect(page.getByText(name).first()).toBeVisible();
+  await expect(
+    frameOf(page, CHANNEL_BOX).getByRole("listitem", { name })
+  ).toBeVisible();
   await scrollAboveBottom(scroller, 120);
   await traceScroll(scroller);
   const text = `Image send ${STAMP}`;
@@ -219,6 +217,7 @@ test("a reaction arriving on your last message keeps you at the bottom", async (
   await send(page, CHANNEL_BOX, text);
   const row = message(page, text);
   await expect(row).toBeInViewport();
+  await settled(scroller);
   await row.hover();
   await row.getByRole("button", { name: "Add reaction" }).click();
   await page.getByRole("textbox", { name: "Search emoji" }).fill("tada");
@@ -281,7 +280,9 @@ test("a thread reply sent from just above the bottom lands above the thread comp
     await scrollToTop(channel);
     await expect(message(page, ROOT)).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await message(page, ROOT).getByRole("link", { name: "30 replies" }).click();
+  await message(page, ROOT)
+    .getByRole("link", { name: `${REPLIES} replies` })
+    .click();
   const pane = threadPane(page);
   await expect(
     message(pane, `Scroll thread reply ${REPLIES - 1} with the pricing notes`)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Probability } from "@avazal/schema/mail/ai";
+import { Probability } from "@avazal/schema/ai/probability";
 import { Arbitrary, FastCheck } from "effect";
 import {
   AUTOMATED_AT_MOST,

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { CHAT_STATE, openChat, prepareChat } from "../chat";
+import { CHAT_STATE, openNotifications, prepareChat } from "../chat";
+import { FULL_MOTION } from "../motion";
 
 test.use({ storageState: CHAT_STATE });
 
@@ -7,27 +8,12 @@ test.beforeEach(async ({ browser }) => {
   await prepareChat(browser);
 });
 
-const NOTIFICATIONS = /^Notifications/;
 const UNREAD_COUNT = / \d+$/;
 
 const markRead = (page: Page) =>
   page.getByRole("button", { exact: true, name: "Mark read" });
 const markAllRead = (page: Page) =>
   page.getByRole("button", { exact: true, name: "Mark all read" });
-
-const openNotifications = async (page: Page, tab?: string) => {
-  await openChat(page);
-  await page
-    .getByRole("navigation", { name: "Apps" })
-    .getByRole("link", { name: NOTIFICATIONS })
-    .click();
-  if (tab !== undefined) {
-    await page
-      .getByRole("navigation", { name: "Notifications" })
-      .getByRole("link", { name: new RegExp(`^${tab}`) })
-      .click();
-  }
-};
 
 const expectTooltip = async (page: Page, label: string, key: string) => {
   const tooltip = page.locator("[data-open]").filter({ hasText: label }).last();
@@ -61,7 +47,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 test.describe("with motion", () => {
-  test.use({ reducedMotion: "no-preference" });
+  test.use(FULL_MOTION);
 
   for (const colorScheme of ["light", "dark"] as const) {
     test(`a read row collapses out of the list (${colorScheme})`, async ({

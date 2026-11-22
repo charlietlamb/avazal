@@ -24,6 +24,8 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { SidebarJumpKey } from "@/components/chat/sidebar/sidebar-jump-key";
 import { SidebarRowCompany } from "@/components/chat/sidebar/sidebar-row-company";
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
+import { focusPrimaryInput } from "@/lib/input/primary-input";
+import { focusedPaneCard } from "@/panes/pane-store";
 import { chatAttention, chatUnreadOf } from "@/tabs/bar/tab-indicator";
 
 const WIDEST_STAMP = "12:00 AM";
@@ -84,6 +86,11 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       data-newest={newest ? "" : undefined}
       render={
         <ChatLink
+          onClick={
+            active
+              ? () => focusPrimaryInput(document, focusedPaneCard() ?? document)
+              : undefined
+          }
           to={{
             kind: "conversation",
             conversationId: conversation.id,
