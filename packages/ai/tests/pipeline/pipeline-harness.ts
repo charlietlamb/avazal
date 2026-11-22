@@ -2,6 +2,7 @@ import { makeConnectionsMemory } from "@avazal/auth/connections/connections";
 import { BillingOff } from "@avazal/billing/ports/billing";
 import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
 import { GoogleCalendarLive } from "@avazal/calendar/services/google-calendar";
+import { ChatLookupsLive } from "@avazal/chat/repositories/chat-lookups";
 import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
@@ -41,11 +42,13 @@ import { FetchHttpClient } from "@effect/platform";
 import { type ConfigError, Duration, Effect, Layer, Option } from "effect";
 import type { DraftPrompt } from "../../src/domain/prompts/prompt";
 import { type AiStore, AiStoreLive } from "../../src/repositories/ai-store";
+import { AmbientLabelsLive } from "../../src/repositories/ambient/ambient-labels";
 import { ComposeStoreLive } from "../../src/repositories/compose/compose-store";
 import {
   type DraftStore,
   DraftStoreLive,
 } from "../../src/repositories/drafts/draft-store";
+import { ChatClassifierLive } from "../../src/services/ambient/chat-classifier";
 import {
   type Classifier,
   ClassifierLive,
@@ -151,7 +154,8 @@ export const pipelineHarness = <E>(
     ProposalChecksLive,
     DraftsLive,
     ReplySenderLive,
-    InboxLive
+    InboxLive,
+    ChatClassifierLive
   ).pipe(
     Layer.provideMerge(ready),
     Layer.provideMerge(ClassifierLive),
@@ -178,6 +182,8 @@ export const pipelineHarness = <E>(
         OutboxRepositoryLive,
         OutboxNow,
         AiStoreLive,
+        AmbientLabelsLive,
+        ChatLookupsLive,
         ContactProjectionLive,
         DraftStoreLive,
         ComposeStoreLive,

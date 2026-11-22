@@ -194,6 +194,7 @@
       "dependencies": {
         "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
+        "@avazal/chat": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
