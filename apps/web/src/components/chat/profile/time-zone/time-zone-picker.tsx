@@ -18,10 +18,12 @@ import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 export function TimeZonePicker({
+  disabled,
   id,
   onChange,
   value,
 }: {
+  readonly disabled: boolean;
   readonly id: string;
   readonly onChange: (next: TimeZoneSetting) => void;
   readonly value: TimeZoneSetting;
@@ -43,8 +45,9 @@ export function TimeZonePicker({
         className={cn(
           FIELD,
           FOCUS_RING,
-          "flex h-8 items-center gap-2 px-2.5 text-label outline-none data-popup-open:ring-edge"
+          "flex h-8 items-center gap-2 px-2.5 text-label outline-none disabled:opacity-60 data-popup-open:ring-edge"
         )}
+        disabled={disabled}
         id={id}
       >
         <span className="truncate text-ink">{zoneCity(value.timeZone)}</span>

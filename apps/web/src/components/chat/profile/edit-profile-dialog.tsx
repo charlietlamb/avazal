@@ -11,7 +11,6 @@ import { useState } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
-import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
 import { PhotoDialog } from "@/components/chat/profile/photo/photo-dialog";
 import {
@@ -24,7 +23,6 @@ import {
   useTimeZone,
 } from "@/components/chat/profile/time-zone/use-time-zone";
 import { useServiceLabel } from "@/components/chat/shell/chat-context";
-import { zoneCity } from "@/components/chat/status/status-time";
 import { useProfileMutation } from "@/components/chat/status/use-status-actions";
 
 const FIELDS = [
@@ -166,28 +164,16 @@ export function EditProfileDialog({
             <label className={FIELD_LABEL} htmlFor="profile-zone">
               Time zone
             </label>
-            {timeZone.editable ? (
-              <form.Field name="zone">
-                {(field) => (
-                  <TimeZonePicker
-                    id="profile-zone"
-                    onChange={field.handleChange}
-                    value={field.state.value ?? current}
-                  />
-                )}
-              </form.Field>
-            ) : (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-ink-muted text-label" id="profile-zone">
-                  {zoneCity(current.timeZone)}
-                </span>
-                <LinkOutLabel
-                  className="text-ink-muted text-xs"
-                  prefix="Change in"
-                  to="workspace"
+            <form.Field name="zone">
+              {(field) => (
+                <TimeZonePicker
+                  disabled={!timeZone.editable}
+                  id="profile-zone"
+                  onChange={field.handleChange}
+                  value={field.state.value ?? current}
                 />
-              </div>
-            )}
+              )}
+            </form.Field>
           </div>
         )}
         {failure === null ? null : (
