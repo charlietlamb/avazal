@@ -18,7 +18,7 @@ import {
   SelectedPull,
 } from "@/components/tasks/pane/task-development-rows";
 import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { hasStatus } from "@/lib/network/api";
 import { tasksKey } from "@/tasks/api/tasks-queries";
@@ -137,9 +137,7 @@ function DevelopmentActions({
 }
 
 export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
-  const {
-    source: { ref },
-  } = useTasks();
+  const ref = useTasksSelect((tasks) => tasks.source.ref);
   const { workspaceId } = useChatDirectory();
   const client = useQueryClient();
   const query = workDetailQuery(work.id, ref.conversationId);

@@ -7,7 +7,7 @@ import type { WorkItemDetail } from "@avazal/schema/tasks/work-detail";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { requestWorkCompletion } from "@/tasks/api/work-completion";
@@ -62,9 +62,7 @@ const display = (status: WorkCompletionStatus) => {
 };
 
 export function useTaskCompletion(work: WorkItem) {
-  const {
-    source: { ref },
-  } = useTasks();
+  const ref = useTasksSelect((tasks) => tasks.source.ref);
   const { workspaceId } = useChatDirectory();
   const client = useQueryClient();
   const query = workDetailQuery(work.id, ref.conversationId);
