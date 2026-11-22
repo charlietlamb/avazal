@@ -24,7 +24,7 @@ const SETTLE_LIMIT_MS = 8000;
 
 export const recordShifts = (page: Page) =>
   page.addInitScript(() => {
-    const store = window as ShiftWindow;
+    const store = window as unknown as ShiftWindow;
     store.__shifts = [];
     const rect = (value: DOMRectReadOnly) =>
       `${Math.round(value.x)},${Math.round(value.y)} ${Math.round(value.width)}x${Math.round(value.height)}`;
@@ -97,7 +97,9 @@ export const takeSkeletons = (page: Page): Promise<number> =>
   });
 
 export const takeShifts = (page: Page): Promise<Shift[]> =>
-  page.evaluate(() => (window as ShiftWindow).__shifts?.splice(0) ?? []);
+  page.evaluate(
+    () => (window as unknown as ShiftWindow).__shifts?.splice(0) ?? []
+  );
 
 export const layoutScore = (shifts: readonly Shift[]) =>
   shifts
@@ -118,7 +120,7 @@ export const settle = async (page: Page) => {
   let seen = 0;
   while (Date.now() - start < SETTLE_LIMIT_MS) {
     const count = await page.evaluate(
-      () => (window as ShiftWindow).__shifts?.length ?? 0
+      () => (window as unknown as ShiftWindow).__shifts?.length ?? 0
     );
     if (count !== seen || (await busy(page))) {
       seen = count;

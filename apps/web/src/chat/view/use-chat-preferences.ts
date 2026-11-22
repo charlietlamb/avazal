@@ -9,6 +9,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { preferencesQuery } from "@/chat/saved/saved-queries";
@@ -47,13 +48,17 @@ export function useChatPreferences() {
       showChatFailure("chat-preferences", "Couldn't save your preferences");
     },
   });
-  return {
-    loaded: query.data !== undefined,
-    preferences: {
+  const preferences = useMemo(
+    () => ({
       ...(query.data ?? DEFAULT_CHAT_PREFERENCES),
       threadReplies: true,
       showPreview: true,
-    },
+    }),
+    [query.data]
+  );
+  return {
+    loaded: query.data !== undefined,
+    preferences,
     set: (patch: ChatPreferencesPatch) => save.mutate(patch),
   };
 }

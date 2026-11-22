@@ -19,6 +19,8 @@ const HEADING_ORDER: readonly string[] = [RECENT_HEADING, "Go to", "Actions"];
 
 const COMMANDS_HEADING = "Actions";
 
+const MAX_MATCHES = 30;
+
 const headingRank = (heading: string) => {
   const index = HEADING_ORDER.indexOf(heading);
   return index === -1 ? HEADING_ORDER.length : index;
@@ -103,7 +105,8 @@ const rankedMatches = (
     .filter(({ item }) => matchesWords(query, ...item.keywords))
     .filter(({ item }) => first(item))
     .map((match) => ({ ...match, rank: labelRank(match.item.label, query) }))
-    .toSorted((a, b) => b.rank - a.rank);
+    .toSorted((a, b) => b.rank - a.rank)
+    .slice(0, MAX_MATCHES);
 };
 
 const appSection = (
