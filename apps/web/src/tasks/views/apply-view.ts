@@ -15,6 +15,7 @@ import {
   type NameOf,
 } from "@/tasks/filters/field-keys";
 import { matchesFilter } from "@/tasks/filters/filter-match";
+import { isComplete } from "@/tasks/filters/filter-parts";
 import { bySlackPosition, bySorts, newestFirst } from "@/tasks/task-order";
 import type { ViewTab } from "@/tasks/views/list-views";
 import { inTabSection, tabFilters, withViewer } from "@/tasks/views/tab-filter";
@@ -109,6 +110,7 @@ export function applyView(input: ApplyInput): AppliedView {
       const field = byId.get(filter.fieldId);
       return (
         field === undefined ||
+        !isComplete(filter) ||
         matchesFilter(withViewer(filter, me).op, keys(task, field))
       );
     });
