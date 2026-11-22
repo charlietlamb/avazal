@@ -1,6 +1,6 @@
 # Ambient listening
 
-Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and acting on it. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2) and [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1); a third page, "Ambient · where it lands", is in progress. How we build it, including bring-your-own key, the full MCP tool surface, run keys, storage and the PR plan, is in [`ambient-backend.md`](ambient-backend.md).
+Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and acting on it. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2) and [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1); a third page, "Ambient · where it lands", is in progress. How we build it, including connections (keys and linked subscriptions), runtimes, the MCP tools, runs history, storage and the PR plan, is in [`ambient-backend.md`](ambient-backend.md).
 
 ## Summary
 
@@ -118,7 +118,7 @@ The full tool surface, with risk, scope, undo and idempotency per tool, is detai
 
 ### Proposals for outward actions
 
-Every catalog operation declares one of `read`, `inApp` or `outward` explicitly. Today `reachesPeople` is a name check, true only for `send` and `reply` (`packages/schema/src/public/catalog.ts`), and it misses `drafts.send`, `events.respond`, `documents.update` and others. Under a **run key**, an `outward` call doesn't execute. It returns `Proposal { id, expiresAt }` and stops there.
+Every catalog operation declares one of `read`, `inApp` or `outward` explicitly. Today `reachesPeople` is a name check, true only for `send` and `reply` (`packages/schema/src/public/catalog.ts`), and it misses `drafts.send`, `events.respond`, `documents.update` and others. Inside an agent run (hosted or local), an `outward` call doesn't execute. It returns `Proposal { id, expiresAt }` and stops there.
 
 A proposal stores the operation, the sealed arguments, the run, the rule and the source message. People see it as an approval card with **Approve**, **Edit** and **Dismiss**. On Approve, the Avazal server runs the operation through the normal dashboard handler as the approving person, never as the agent. Edit opens the same operation pre-filled. Dismiss is recorded against the rule. Proposals expire after 24 hours. Only the identity's owner or the rule's audience can approve.
 
@@ -128,12 +128,12 @@ Posting into a team-only channel counts as outward at launch. See the open quest
 
 | Runtime | When | How |
 |---|---|---|
-| **Hosted (default)** | Team rules and personal agents that need no machine | [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/mcp-connector) on Avazal's Anthropic API key, with Avazal's MCP attached through the connector using a run key, and a [permission policy](https://platform.claude.com/docs/en/managed-agents/permission-policies) allowing only the listed tools. It slots in as the existing Claude harness adapter (`packages/agents/src/harness/claude/`) behind the run watcher. The fallback is the Agent SDK on our own servers |
-| **Local (opt-in)** | Personal agents whose owner wants their own machine and repos | The desktop app spawns the unmodified `claude -p` ([headless mode](https://code.claude.com/docs/en/headless)) with `--mcp-config` pointing at the local MCP proxy (`apps/desktop/src/main/mcp/local-mcp.ts`) and `--allowedTools` listing only Avazal tools. External packets never run locally |
+| **Hosted (default)** | Team rules and personal agents that need no machine | Avazal's own bounded agent loop (`@effect/ai`) in the worker, on Avazal's Anthropic key (credits) or a customer's Anthropic or OpenAI key. The run's granted catalog tools are called in-process through the same gate `/mcp` uses |
+| **Local (opt-in)** | Personal agents whose owner has linked their own Claude or ChatGPT subscription | The desktop app spawns the user's own unmodified `claude -p` ([headless mode](https://code.claude.com/docs/en/headless)) or `codex exec`, which they signed into themselves, pointed at the local MCP proxy (`apps/desktop/src/main/mcp/local-mcp.ts`) with only Avazal tools allowed. Only the owner can start one, by clicking; rules never auto-run on a subscription. External packets get read-only tools locally |
 
-**Cost.** Managed Agents bill tokens plus $0.08 per session-hour, and time spent waiting for approval is free ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)). A triage run on Sonnet 5.5 is estimated at about $0.08.
+**Cost.** Hosted runs pay tokens only ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)), and waiting for approval costs nothing because the loop has ended. A triage run on Sonnet 5.5 is estimated at a few cents.
 
-**Billing.** Anthropic's terms ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)) require developers to use API keys, forbid routing requests through users' Pro or Max plans, and forbid paying for or reselling Claude Code usage. So hosted Claude Code billed as credits is out. Managed Agents on our key is fine; the Agent SDK runs only on a customer's key. The proposal: hosted runs on Avazal's key, billed to the workspace as credits through Autumn; bring-your-own key later; local runs cost Avazal nothing. **Confirm credits billing with Anthropic before launch.** Bring-your-own key and payer rules are detailed in `ambient-backend.md`.
+**Billing.** Anthropic's terms ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)) forbid routing requests through users' Pro or Max plans and storing their Claude.ai tokens. OpenAI's Sign in with ChatGPT terms forbid storing plan tokens remotely and letting another user's activity trigger requests. So subscriptions only power the user's own local CLI. Hosted runs use API keys: Avazal's, billed as workspace credits through Autumn, or the customer's own key. Local runs cost Avazal nothing. **Confirm credits billing with Anthropic before launch.** Connections and the quoted terms are in `ambient-backend.md`.
 
 We also considered Claude Code scheduled tasks (research preview), Codex, Cursor Cloud Agents, Devin and eve with Jev. Capy, Devin and Cursor already have harness adapters (`packages/agents/src/harness/`) and stay available as an identity's runtime. They aren't the default because the guardrails below need tool-level permission policies and a scoped MCP key on every run.
 
@@ -146,11 +146,12 @@ Classify   chat: MessageArrivals → AI realtime job (group = conversation)
 Match      pure: rules × labels × facts → effects and hand-offs
            at most one hand-off per (rule, message), deduped on that pair
 Run        HandOff packet { trust: team | external, labels, prompt, message ref,
-           runKey scoped to the source conversation and listed tools for the run's lifetime }
-           → hosted harness or local claude -p, through the existing run model
+           RunGrant scoped to the source conversation and listed tools for the run's lifetime }
+           → hosted agent loop, or local claude -p / codex exec, through the existing run model
 Act        Avazal MCP: inApp tools run at once with a receipt; outward tools return Proposal{id}
 Approve    card in the thread or Priority item → server performs the action as the approver
-Report     run log (agent_run_events), quiet receipt in the thread, Agents space
+Report     run history (agent_runs + agent_run_events: tool calls, undo, proposals, cost),
+           quiet receipt in the thread, Agents space
 ```
 
 Durable waits ("if not answered in 4h") store a due-time row and fire through `packages/jobs` `Defer` (`deferUntil` carries waits past SQS's delay cap, `packages/jobs/src/job-queue.ts`), with a sweep as the backstop, the same way `chat_later` reminders work. Effect's durable `Workflow`, `DurableClock` and `DurableDeferred` are unstable, and the repo is on `effect` 3.22.3. Adopt `@effect/workflow` after the move to Effect 4.
@@ -179,8 +180,8 @@ Following Meta's [Rule of Two](https://ai.meta.com/blog/practical-ai-agent-secur
 
 | Guardrail | Enforced by | Test |
 |---|---|---|
-| No outward write from an agent call, only proposals | `outward` classification in the catalog plus the run-key check in the RPC layer | Every `outward` operation called with a run key returns `Proposal` |
-| Run key limited to the source conversation, the listed tools and the run's lifetime | `RunContext.mintKey` (today `run-control.ts` starts runs with `secrets: {}`, so this is new) | Calls outside the conversation get `WriteNotFound`, and calls after the run fail |
+| No outward write from an agent call, only proposals | `outward` classification in the catalog plus `RunGate` in the RPC layer | Every `outward` operation called under a run grant returns `Proposed` |
+| Run grant limited to the source conversation, the listed tools and the run's lifetime | `RunGate` for both runtimes; local runs also get a run key held only by the desktop proxy | Calls outside the conversation get `OutsideRun`, and calls after the run fail |
 | Identity scopes = its own ∩ its owner's | `narrowScopes` (`agent-identities.md`) | Existing tests |
 | A packet is `external` if any message is from a customer, guest, app or agent. External packets get read-only tools when run locally | `HandOffs.pack` | Table test |
 | Fail closed: missing labels, an expired key or an unknown tool means no action | Services | Service tests |
@@ -189,7 +190,7 @@ Following Meta's [Rule of Two](https://ai.meta.com/blog/practical-ai-agent-secur
 | Only the owner or the rule's audience can approve, and proposals expire | `Proposals.approve` | Service test |
 | Every tool call is audited | `agent_run_events` and receipts | Audit present for each call |
 | MCP tool annotations from other servers are untrusted ([spec](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)) | The catalog's own `read`/`inApp`/`outward` labels, never `readOnlyHint` | Lint test on the catalog |
-| No credentials in tool arguments | The run key travels in the MCP connection, never as an argument | Schema test |
+| No credentials in tool arguments | Hosted keys stay in the worker's model client; the local run key stays in the desktop proxy. Neither is ever an argument | Schema test |
 
 ## Surfaces
 
@@ -288,12 +289,12 @@ Columns, indexes and migration order are detailed in `ambient-backend.md`.
 | `ambient_labels` | `(source, message_id)` PK, `organization_id`, `type`, `type_p`, `incident_p`, `asks_action_p`, `source`, `model`, `policy_version`, `created_at` | One table for chat and mail. No text. Replaces `chat_triage` from `chat-priority.md`. `mail_classifications` keeps its tab |
 | `ambient_rules`, `ambient_rule_versions`, `ambient_opt_outs` | As `chat_triage_rules` in `chat-priority.md`, plus `then` and `mode` | Body sealed, channel ids indexed |
 | `ambient_hand_offs` | `id`, `rule_id`, `source`, `message_id`, `identity_id`, `trust`, `run_id`, `status`, `created_at`; unique `(rule_id, source, message_id)` | One run per pair |
-| `ambient_receipts` | `id`, `effect` jsonb, `target_ref`, `actor`, `rule_id`, `run_id`, `undone_at`, `created_at` | Undo and audit |
-| `ambient_proposals` | `id`, `run_id`, `rule_id`, `source`, `message_id`, `operation`, `args` sealed, `status`, `decided_by`, `expires_at` | |
+| `agent_run_events` (existing) | New `ToolCalled`, `Undone` and `ProposalDecided` events | Receipts, undo state and audit live in the run log; no receipts table |
+| `agent_proposals` | `id`, `run_id`, `operation`, `args` sealed, `status`, `decided_by`, `decided_at`, `expires_at` | Pending approvals |
 | `ambient_feedback` | `source`, `message_id`, `user_id`, `rule_id`, `kind` (`corrected`, `dismissed`, `accepted`, `undone`, `notified`), `value`, `at` | Budgets, "apply automatically?" and the labelled set |
 | `ambient_due` | `key` PK, `kind`, `due_at`, `payload`, `fired_at` | Durable waits |
 
-Events in the chat event log: `message.classified` (mail already emits one, `packages/ai/src/repositories/classifications/classification-writes.ts`), `ambient.handoff`, `ambient.receipt` and `ambient.proposal`, so the UI updates through the existing hints. Migrations: one per phase, additive only. `ambient_labels` and `ambient_feedback` come first, then rules and hand-offs, then proposals and receipts.
+Events in the chat event log: `message.classified` (mail already emits one, `packages/ai/src/repositories/classifications/classification-writes.ts`), `ambient.handoff`, `ambient.receipt` and `ambient.proposal`, so the UI updates through the existing hints. Migrations: one per phase, additive only. `ambient_labels` and `ambient_feedback` come first, then rules and hand-offs, then proposals.
 
 ## Evals and shadow mode
 
@@ -317,14 +318,14 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 | A1 | `packages/ambient`, `ambient_labels`, chat arrivals, the mail questions, shadow mode, labelled set, dev page | Dev page |
 | A2 | Type and attention chips with reasons, corrections, the global switch | Yes |
 | A3 | Urgent with the rubric, budgets and `urgent` notices, after its gate | Yes |
-| A4 | `tasks.create`, `notices.send` and `reminders.set` as services and MCP tools with receipts and Undo; the `outward` label in the catalog; run keys | Yes |
-| A5 | Rules with suggest/auto, hosted hand-offs on Managed Agents, proposals and approval cards, credits billing | Yes |
-| A6 | Local `claude -p` opt-in for personal agents | Yes |
+| A4 | `tasks.create`, `notices.send` and `reminders.set` as services and MCP tools with receipts and Undo; the `outward` label in the catalog; `RunGate` | Yes |
+| A5 | Rules with suggest/auto, hosted hand-offs on the agent loop (Avazal credits or a customer key), proposals and approval cards, runs history | Yes |
+| A6 | Linked subscriptions: local `claude -p` and `codex exec` for personal agents, owner-started | Yes |
 | A7 | Custom labels with preview; durable "if not answered" waits; scheduled hand-offs | Yes |
 
 ## Open questions
 
-- **Billing.** Confirm with Anthropic that Managed Agents runs on our key, resold as workspace credits, are allowed.
+- **Billing.** Confirm with Anthropic that hosted runs on our API key, resold as workspace credits, are allowed.
 - **Chat ground truth.** Is "acted on within 4h" a good enough weak label for chat, or do we need in-product corrections first?
 - **Internal channels.** Should posting into a team-only channel be in-app (no proposal)? Launch says outward. Tasks are Slack List rows that teammates can see in Slack. They're treated as in-app because the owner listed them, so the same question applies to them.
 - **Default hosted model.** Sonnet 5.5 for hand-offs, or let the identity pick?
