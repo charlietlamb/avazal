@@ -6,6 +6,8 @@ import {
 } from "@avazal/schema/agents/runs/describe";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { ENTER_MOTION } from "@avazal/ui/lib/motion";
+import { cn } from "@avazal/ui/lib/utils";
 import { useElapsed } from "@/agents/use-elapsed";
 import { useLiveTranscript } from "@/agents/use-live-transcript";
 import { useThreadRun } from "@/agents/use-thread-run";
@@ -32,7 +34,10 @@ function PinnedRun({
   }
   return (
     <div
-      className="fade-in-0 slide-in-from-top-1 absolute inset-x-2.5 top-2 flex h-9 animate-in items-center gap-2 rounded-md bg-raised pr-1.5 pl-2.5 text-xs shadow-card ring-1 ring-border ring-inset duration-150 ease-out motion-reduce:animate-none"
+      className={cn(
+        "absolute inset-x-2.5 top-2 flex h-9 starting:-translate-y-1 items-center gap-2 rounded-md bg-raised pr-1.5 pl-2.5 text-xs shadow-card ring-1 ring-border ring-inset",
+        ENTER_MOTION
+      )}
       data-run-bar={run.id}
     >
       <AgentMark harness={run.harness} />
