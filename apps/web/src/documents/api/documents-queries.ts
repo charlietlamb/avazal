@@ -28,6 +28,8 @@ export const documentsQuery = () =>
   queryOptions({
     queryKey: documentKeys.list(),
     queryFn: ({ signal }) => fetchDocuments(signal),
+    staleTime: 30_000,
+    gcTime: 30 * 60_000,
     meta: INLINE_ERRORS,
   });
 export const documentQuery = (id: DocumentId) =>

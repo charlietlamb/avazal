@@ -156,7 +156,7 @@ const ProvidersLive = Layer.effect(
     });
   })
 );
-const AccessLive = Layer.effect(
+const AccessLive = Layer.scoped(
   DocumentSourceAccess,
   Effect.gen(function* () {
     const identity = yield* DocumentSourceIdentity;
@@ -168,22 +168,36 @@ const AccessLive = Layer.effect(
     const confirmed = accessConfirmations(
       yield* documentAccessStore,
       busy,
-      fresh
+      fresh,
+      yield* Effect.scope
     );
     return DocumentSourceAccess.of({
-      check: (member, binding) =>
+      check: (member, binding, revalidate = false) =>
         Effect.gen(function* () {
           if (binding.organizationId !== member.organizationId) {
             return yield* new DocumentNotFound();
           }
-          const { caller, canWrite } = yield* identity.resolve(member, binding);
+          const { caller, canWrite } = yield* identity.authorize(
+            member,
+            binding
+          );
+          const authenticated = revalidate
+            ? caller
+            : Effect.succeed(
+                yield* caller.pipe(Effect.mapError(documentError))
+              );
           yield* confirmed(
             {
               userId: member.userId,
               workspaceId: binding.workspaceId,
               remoteObjectId: binding.remoteObjectId,
             },
-            slack.access(caller, binding.remoteObjectId)
+            authenticated.pipe(
+              Effect.flatMap((resolved) =>
+                slack.access(resolved, binding.remoteObjectId)
+              )
+            ),
+            revalidate
           ).pipe(Effect.mapError(documentError));
           return {
             canWrite,

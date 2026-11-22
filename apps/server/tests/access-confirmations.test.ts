@@ -5,6 +5,7 @@ import {
   Either,
   Option,
   Ref,
+  type Scope,
   TestClock,
   TestContext,
 } from "effect";
@@ -30,7 +31,8 @@ const checks = (outcomes: Outcome[], saved?: Ref.Ref<Option.Option<Date>>) =>
     const confirmed = accessConfirmations<string, Failure>(
       memoryStore(saved ?? (yield* Ref.make(Option.none<Date>()))),
       (error) => error === "busy",
-      Duration.minutes(5)
+      Duration.minutes(5),
+      yield* Effect.scope
     );
     const check = Effect.suspend(() => {
       calls += 1;
@@ -39,14 +41,17 @@ const checks = (outcomes: Outcome[], saved?: Ref.Ref<Option.Option<Date>>) =>
     });
     return {
       run: confirmed("user:workspace:F1", check).pipe(Effect.either),
+      list: confirmed("user:workspace:F1", check, true).pipe(Effect.either),
       calls: () => calls,
     };
   });
 
 const after = (minutes: number) => TestClock.adjust(`${minutes} minutes`);
 
-const run = <A>(effect: Effect.Effect<A>) =>
-  Effect.runPromise(effect.pipe(Effect.provide(TestContext.TestContext)));
+const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
+  Effect.runPromise(
+    effect.pipe(Effect.scoped, Effect.provide(TestContext.TestContext))
+  );
 
 test("a confirmed check is reused while fresh", async () => {
   const calls = await run(
@@ -129,4 +134,31 @@ test("a denial forgets the confirmation", async () => {
   );
   expect(result.denied).toEqual(Either.left("denied"));
   expect(result.busy).toEqual(Either.left("busy"));
+});
+
+test("a listing shows a stale confirmation at once and rechecks behind it", async () => {
+  const result = await run(
+    Effect.gen(function* () {
+      const access = yield* checks(["ok", "denied", "denied"]);
+      yield* access.run;
+      yield* after(10);
+      const listed = yield* access.list;
+      yield* TestClock.adjust("1 millis");
+      const relisted = yield* access.list;
+      return { listed, relisted, calls: access.calls() };
+    })
+  );
+  expect(Either.isRight(result.listed)).toBe(true);
+  expect(result.relisted).toEqual(Either.left("denied"));
+  expect(result.calls).toBe(3);
+});
+
+test("a listing waits for Slack when nothing is confirmed", async () => {
+  const result = await run(
+    Effect.gen(function* () {
+      const access = yield* checks(["denied"]);
+      return yield* access.list;
+    })
+  );
+  expect(result).toEqual(Either.left("denied"));
 });
