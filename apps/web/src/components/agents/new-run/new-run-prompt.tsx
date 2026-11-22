@@ -1,7 +1,7 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import { pickerKeyDown } from "@/agents/composer/picker-keys";
 import { runPrompt } from "@/agents/run-prompt";
 import { useNewRun } from "@/agents/use-new-run";
@@ -34,10 +34,10 @@ export function NewRunPrompt({
     useNewRun({ context, initialPrompt, onStarted });
   const drop = useComposerDropzone(true, attach, false);
   const prompt = useRef<HTMLTextAreaElement | null>(null);
-  const focusOnMount = (node: HTMLTextAreaElement | null) => {
+  const focusOnMount = useCallback((node: HTMLTextAreaElement | null) => {
     prompt.current = node;
     node?.focus();
-  };
+  }, []);
   const keyDown = pickerKeyDown(agent.binding, submit);
   const picker = useObjectPicker({
     container: () => prompt.current,

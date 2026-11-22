@@ -11,10 +11,8 @@ import { useForm } from "@tanstack/react-form";
 import { composerPlaceholder, DELIVERY_LABEL } from "@/agents/run-format";
 import { useRunActions } from "@/agents/use-run-actions";
 import { DeliveryMenu } from "@/components/agents/composer/delivery-menu";
-import {
-  PROMPT_CARD,
-  PROMPT_INPUT,
-} from "@/components/agents/composer/prompt-card";
+import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
+import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 
 export function RunComposer({
   onStop,
@@ -46,7 +44,7 @@ export function RunComposer({
         form.handleSubmit().catch(() => undefined);
       }}
     >
-      <div className={PROMPT_CARD}>
+      <div className={COMPOSER_CARD}>
         <form.Field name="text">
           {(field) => (
             <textarea
