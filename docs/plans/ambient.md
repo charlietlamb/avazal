@@ -132,7 +132,7 @@ The condition is a type, a priority, a custom label or a plain-words *about*, op
 
 | Mode | Behaviour |
 |---|---|
-| `suggest` (default) | A chip on the message, such as *Create task?*. One click applies it |
+| `suggest` (default) | The message's one pill in a dimmer state, such as *Task in Support bugs*. One click applies it |
 | `auto` | Applies as soon as the label lands, listed in Done for you with Undo |
 
 "Apply automatically?" is offered only after about 19 of the last 20 suggestions were accepted. Rules never edit themselves. Links need no rule: the brain writes them for everyone, under the guardrails above.
@@ -159,7 +159,7 @@ Classify   chat: MessageArrivals → AI realtime job (group = conversation)
 Connect    BrainLinks.connect: explicit refs → structure → sender/subject → fuzzy (≤5, ≥0.9)
            → brain_links rows + ambient.linked event; any failure → no link
 Match      pure: rules × labels × facts → effects, deduped on (rule, message, effect)
-Apply      suggest → chip; auto → AmbientEffects, receipt + ambient.receipt event, Undo
+Apply      suggest → dimmed pill; auto → AmbientEffects, receipt + ambient.receipt event, Undo
 ```
 
 Durable waits ("if not answered in 4h") store a due-time row and fire through `packages/jobs` `Defer` (`deferUntil` carries waits past SQS's delay cap, `packages/jobs/src/job-queue.ts`), with a sweep as the backstop, the same way `chat_later` reminders work. Effect's durable `Workflow`, `DurableClock` and `DurableDeferred` are unstable, and the repo is on `effect` 3.22.3. Adopt `@effect/workflow` after the move to Effect 4.
@@ -292,7 +292,7 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 
 | Gate | Before |
 |---|---|
-| Type accuracy ≥ 85% and `other` ≤ 25% | Showing type chips |
+| Type accuracy ≥ 85% and `other` ≤ 25% | Letting rules match on type |
 | Attention precision ≥ 80% | Showing attention |
 | Urgent precision ≥ 95% (at least 40 positives in the set), ≥ 2 weeks of shadow, median under 1 urgent per person per day in shadow | Showing urgent and notifying |
 | Deterministic links ≥ 98% precision in shadow | Showing Related |
@@ -305,7 +305,7 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 |---|---|---|
 | A0 | Shared AI core refactor: `Probability`, the neutralizer's words, attempt-then-fallback, `choice` questions | No |
 | A1 | `packages/ambient`, `ambient_labels`, chat arrivals, the mail questions, shadow mode, labelled set, dev page | Dev page |
-| A2 | Type and attention chips with reasons, corrections, the global switch | Yes |
+| A2 | Labels drive the priority dot in Notifications, with the reason on hover; corrections; the global switch | Yes |
 | A3 | Urgent with the rubric, budgets and `urgent` notices, after its gate | Yes |
 | A4 | `brain_links` with the deterministic tiers, Related on hover and in detail, Unlink | Yes |
 | A5 | `tasks.create`, `notices.send`, `reminders.set` and `links.add` as services and MCP tools with receipts; rules with suggest/auto; Done for you with Undo | Yes |

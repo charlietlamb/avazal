@@ -155,11 +155,11 @@ Tracking and priority stay separate primitives, joined in two places, both addit
 - **Action:** `Track { kind }` joins the `Action` union. "In #support, when a customer reports something broken, track it as Bug" is then a rule, and Try shows what it would have caught. A rule can track a message, but it can't claim or close one. Those stay human, like adding a reaction.
 - **Condition:** `Tracked { state, kind?, olderThan? }` joins the conditions. "Open Bugs with no owner for 2h → urgent for @oncall" is then a team rule, so escalation reuses the levels, audiences, opt-outs and guards that already exist, rather than adding a second escalation system.
 
-The built-in "Customer asked" rule can suggest tracking (shown as a one-click "Track as Ask" on the reason chip) but never applies it by itself. Here the AI suggests and the person decides, as Mio recommends.
+The built-in "Customer asked" rule can suggest tracking (shown as the message's one pill in a dimmer state, "Track as Ask", applied in one click) but never applies it by itself. Here the AI suggests and the person decides, as Mio recommends.
 
 ## Surfaces (Paper first)
 
-- **On the message:** a quiet chip below the message, such as `Ask · open`, `Bug · Dana's on it` or `Done`, at the same weight as the priority reason. Reaction pills render as they do now. Hovering the chip shows the actions: I'm on it, Assign…, Done, Remind me…, Change kind.
+- **On the message:** no kind or status chip. Under [`ambient.md`](ambient.md) → Surfaces a message shows at most one quiet pill, a link glyph and its target, with × Undo on hover. Tracking actions (I'm on it, Assign…, Done, Remind me…, Change kind) live in the message menu and the Notifications row. Reaction pills render as they do now.
 - **Message menu:** Track as ▸ (the channel's kinds), and Remind me ▸ (In 1 hour · Tomorrow · Unless someone replies…).
 - **Channel header:** an `Open · 3` filter on tracked channels, like Zulip's `-is:resolved`. Search gains `is:open`, `is:claimed`, `is:done`, `kind:bug` and `owner:me`.
 - **Priority view:** a "Yours" group for items you own, and "Waiting on others" for items you requested that are still open. Nothing new in the sidebar: Priority is already the one destination.
@@ -184,7 +184,7 @@ The built-in "Customer asked" rule can suggest tracking (shown as a one-click "T
 | Phase | Ships | Visible |
 |---|---|---|
 | T0 | `deriveTracking`, config schema, tables, and a dev page showing what existing 👀/✅ reactions in our workspace would derive | Dev page |
-| T1 | Channel settings with presets, chips, the message menu, the `Open` filter, search terms, writing reactions back, and claimed/done notices to the requester | Yes |
+| T1 | Channel settings with presets, the message menu, the `Open` filter, search terms, writing reactions back, and claimed/done notices to the requester | Yes |
 | T2 | "Unless someone replies" reminders, nudges, and the Priority view groups | Yes |
 | T3 | The `Track` action and `Tracked` condition in priority rules | Yes |
 | T4 | Send to Linear / GitHub through object refs | Yes |

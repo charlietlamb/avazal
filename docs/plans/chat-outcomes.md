@@ -97,7 +97,7 @@ There are no steps, no ordering, no variables and no connectors. A rule's effect
 Each channel, or each team rule, can set every effect to **auto** or **suggest**, as Linear's per-property triage behaviour does:
 
 - **Auto** applies the effect, marks it as applied by the rule, and shows the reason on hover with Undo.
-- **Suggest** puts one chip on the message and in the Priority item, such as *Track as Bug?*, with Accept and Dismiss.
+- **Suggest** shows the message's one pill in a dimmer state, such as *Task in Support bugs*. One click applies it; × dismisses it.
 
 Dismissals feed `chat_triage_feedback`. A rule whose suggestions are always accepted shows "Accepted 19 of 20. Apply automatically?", and one that's mostly dismissed shows "Narrow this rule?". It never changes itself. This is how a team moves from cautious to automatic at its own pace, and it's the main answer to being too opinionated: the same rule can be a quiet hint in one team and fully automatic in another.
 
