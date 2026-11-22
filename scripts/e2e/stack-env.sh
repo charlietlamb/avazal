@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+
+STACK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+STACK_GUARD="$STACK_ROOT/scripts/e2e/offline-guard.mjs"
+OFFLINE_ENV=()
+if [ "${E2E_OFFLINE:-1}" = 1 ]; then
+  OFFLINE_ENV=("BUN_OPTIONS=--preload=$STACK_GUARD ${BUN_OPTIONS:-}" "NODE_OPTIONS=--import file://$STACK_GUARD ${NODE_OPTIONS:-}")
+fi
+
+offline() {
+  env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} "$@"
+}
+
+stack_env() {
+  export DATABASE_URL="$DB_URL"
+  export BETTER_AUTH_SECRET="e2e-secret-e2e-secret-e2e-secret-e2e"
+  export BETTER_AUTH_URL="http://$WEB_HOST:$WEB_PORT"
+  export AUTH_SERVER_URL="http://127.0.0.1:$SERVER_PORT"
+  export AUTH_TRUSTED_ORIGINS="http://$WEB_HOST:$WEB_PORT"
+  export GOOGLE_CLIENT_ID=e2e GOOGLE_CLIENT_SECRET=e2e
+  export ANTHROPIC_API_KEY=e2e-unused TYPESAFE_API_KEY=e2e-unused
+  export TYPESAFE_API_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT/jev/v1/systemone"
+  export GMAIL_PUBSUB_TOPIC=projects/e2e/topics/gmail
+  export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-2
+  export AWS_ENDPOINT_URL_SQS="$LOCALSTACK_URL" MAIL_QUEUE_URL AI_QUEUE_URL
+  export AI_BACKFILL_QUEUE_URL OUTBOX_QUEUE_URL
+  export AWS_ENDPOINT_URL_S3="$LOCALSTACK_URL" ATTACHMENTS_BUCKET
+  export DATA_KMS_KEY_ID AWS_ENDPOINT_URL_KMS="$LOCALSTACK_URL"
+  export MAIL_QUEUE_WAIT_SECONDS=1 OUTBOX_QUEUE_WAIT_SECONDS=1 AI_QUEUE_WAIT_SECONDS=1
+  export MAIL_UNDO_SECONDS="${E2E_UNDO_SECONDS:-5}"
+  export MAIL_SEND_RETRY_BASE="${E2E_SEND_RETRY_BASE:-2 seconds}"
+  export RAMP_START_PER_DAY="${E2E_RAMP_PER_DAY:-3}" RAMP_WORKDAY_START_HOUR=0
+  export WORKER_ENABLED=true MAIL_LOCAL_SCHEDULES=false DEV_SANDBOX=true
+  export AGENTS_SCRIPTED_HARNESS=true
+  export VITE_WEB_TABS="${VITE_WEB_TABS:-true}"
+  export SLACK_REDIRECT_URL="${SLACK_REDIRECT_URL:-}"
+  export CHAT_MEMBERSHIP_CHECK_EVERY="${E2E_MEMBERSHIP_CHECK_EVERY:-15 seconds}"
+  export HOST=127.0.0.1 PORT="$SERVER_PORT"
+  export E2E_WEB_URL="http://$WEB_HOST:$WEB_PORT"
+  local gmail="http://127.0.0.1:$GMAIL_PORT"
+  export GMAIL_API_URL="$gmail" GMAIL_TOKEN_URL="$gmail/token"
+  export GOOGLE_REVOKE_URL="$gmail/revoke"
+  export GMAIL_AUTHORIZATION_URL="$gmail/o/oauth2/v2/auth"
+  export GMAIL_USERINFO_URL="$gmail/userinfo"
+  export GOOGLE_CALENDAR_API_URL="$gmail"
+  export GOOGLE_CALENDAR_WEBHOOK_URL="http://127.0.0.1:$SERVER_PORT/webhooks/calendar"
+  export E2E_GMAIL_CONTROL_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT"
+}
+
+stack_slack_env() {
+  local slack="http://127.0.0.1:$SLACK_PORT"
+  export SLACK_SIGNING_SECRET=e2e-slack-signing-secret
+  export SLACK_APP_LISTED=true
+  export SLACK_EVENTS_URL="http://127.0.0.1:$SERVER_PORT/webhooks/slack/events"
+  export SLACK_CLIENT_ID=fake-client-id SLACK_CLIENT_SECRET=fake-client-secret
+  export SLACK_API_URL="$slack/api" SLACK_TOKEN_URL="$slack/api/oauth.v2.access"
+  export SLACK_AUTHORIZATION_URL="$slack/oauth/v2/authorize"
+  export E2E_SLACK_CONTROL_URL="http://127.0.0.1:$SLACK_CONTROL_PORT"
+}
+
+start_gmail_fake() {
+  GOOGLE_FAKE_LOG_REQUESTS=true offline bun run "$STACK_ROOT/apps/server/scripts/e2e/stack-gmail-fake.ts" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" </dev/null >"$1/gmail.log" 2>&1 &
+}
+
+start_slack_fake() {
+  offline bun run "$STACK_ROOT/apps/server/scripts/e2e/stack-slack-fake.ts" "$SLACK_PORT" "$SLACK_CONTROL_PORT" </dev/null >"$1/slack.log" 2>&1 &
+}
+
+start_server() {
+  offline bun run "$STACK_ROOT/apps/server/src/server.ts" </dev/null >"$1/server.log" 2>&1 &
+}
+
+start_web() {
+  if [ "${E2E_WEB_MODE:-dev}" = "production" ]; then
+    (cd "$STACK_ROOT/apps/web" && bun x vite build >"$1/build.log" 2>&1)
+    # Production runs the build on Node; Bun never emits "close" on a node:http response, so proxied event streams would leak.
+    local runtime
+    runtime="$(command -v node || command -v bun)"
+    (cd "$STACK_ROOT/apps/web" && HOST=127.0.0.1 PORT="$WEB_PORT" exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} "$runtime" .output/server/index.mjs </dev/null >"$1/web.log" 2>&1) &
+  else
+    (cd "$STACK_ROOT/apps/web" && PORT="$WEB_PORT" exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} bun x vite dev --host 127.0.0.1 --port "$WEB_PORT" --strictPort </dev/null >"$1/web.log" 2>&1) &
+  fi
+}
+
+wait_gmail_fake() {
+  wait_for "gmail fake" "curl -sf -m 10 $E2E_GMAIL_CONTROL_URL/healthz >/dev/null" 30
+}
+
+wait_slack_fake() {
+  wait_for "slack fake" "curl -sf -m 10 $E2E_SLACK_CONTROL_URL/healthz >/dev/null" 30
+}
+
+wait_server() {
+  wait_for "server" "curl -sf -m 10 $AUTH_SERVER_URL/healthz >/dev/null" 60
+}
+
+wait_web() {
+  wait_for "web" "curl -sf -m 10 $E2E_WEB_URL/ >/dev/null" 120
+}
