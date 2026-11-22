@@ -8,7 +8,7 @@ export function LandingMark() {
     <Link aria-label="Avazal home" className={FADE_LINK} to="/">
       <svg
         aria-hidden="true"
-        className="size-10"
+        className="size-7.5"
         fill="currentColor"
         viewBox={MARK_VIEWBOX}
       >
