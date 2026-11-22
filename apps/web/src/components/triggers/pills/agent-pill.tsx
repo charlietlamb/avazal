@@ -13,11 +13,7 @@ export function AgentPill({
 }) {
   return (
     <ChipPill
-      lead={
-        harness === null ? null : (
-          <AgentMark className="size-3 rounded-[3px]" harness={harness} />
-        )
-      }
+      lead={harness === null ? null : <AgentMark harness={harness} size={12} />}
       {...props}
     >
       {harness === null ? "Pick an agent" : HARNESS_INFO[harness].name}

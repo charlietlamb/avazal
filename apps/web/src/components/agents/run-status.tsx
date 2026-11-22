@@ -8,7 +8,7 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import { shortAge } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { useNow } from "@/agents/use-now";
-import { RunStateMark } from "@/components/agents/run-state-mark";
+import { isMarked, RunStateMark } from "@/components/agents/run-state-mark";
 
 export function RunStatus({
   className,
@@ -32,7 +32,7 @@ export function RunStatus({
       )}
       data-run-status={state}
     >
-      <RunStateMark state={state} />
+      {isMarked(state) && <RunStateMark state={state} />}
       <span className="truncate">
         {STATE_LABEL[state]} · {time}
       </span>

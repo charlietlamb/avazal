@@ -1,3 +1,4 @@
+import type { RunRow } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Asks } from "@avazal/agents/services/asks";
 import {
@@ -5,23 +6,24 @@ import {
   type ToolInput,
   UndoToken,
 } from "@avazal/schema/agents/runs/events";
-import {
-  operationNamed,
-  type PublicOperation,
-} from "@avazal/schema/public/catalog";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type {
+  OrganizationId,
+  RunGrant,
+  RunPlace,
+} from "@avazal/schema/principal";
 import {
   AskFirst,
   OutsideRun,
-  type RunGrant,
-  type RunPlace,
   ToolNotGranted,
-} from "@avazal/schema/public/runs";
+} from "@avazal/schema/public/agent-authentication";
+import {
+  operationNamed,
+  PERSON_TOOLS,
+  type PublicOperation,
+  TRIGGER_TOOLS,
+} from "@avazal/schema/public/catalog";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-
-export class CurrentRun extends Context.Tag("@avazal/server/CurrentRun")<
-  CurrentRun,
-  RunGrant
->() {}
 
 export class ToolFailed extends Schema.TaggedError<ToolFailed>()("ToolFailed", {
   tool: Schema.String,
@@ -46,17 +48,33 @@ export interface ToolCall {
   readonly tool: string;
 }
 
-export type GateError = ToolNotGranted | OutsideRun | AskFirst | ToolFailed;
+export type Refusal = ToolNotGranted | OutsideRun | AskFirst;
+
+export type GateError = Refusal | ToolFailed;
 
 export class RunGate extends Context.Tag("@avazal/server/RunGate")<
   RunGate,
   {
+    readonly authorize: (
+      grant: RunGrant,
+      call: Omit<ToolCall, "callId">
+    ) => Effect.Effect<PublicOperation, Refusal>;
     readonly call: (
       grant: RunGrant,
       call: ToolCall
     ) => Effect.Effect<unknown, GateError>;
   }
 >() {}
+
+export const grantFor = (row: RunRow): RunGrant => ({
+  runId: row.id as AgentRunId,
+  organizationId: row.organizationId as OrganizationId,
+  place:
+    row.source._tag === "ChatThread"
+      ? { conversationId: row.source.conversationId }
+      : {},
+  tools: row.triggerId === null ? PERSON_TOOLS : TRIGGER_TOOLS,
+});
 
 const PLACE_KEYS = ["conversationId", "threadId"] as const;
 const DETAIL_LENGTH = 120;
@@ -87,9 +105,9 @@ export const RunGateLive = Layer.effect(
     const asks = yield* Asks;
     const tools = yield* RunTools;
 
-    const call = Effect.fn("RunGate.call")(function* (
+    const authorize = Effect.fn("RunGate.authorize")(function* (
       grant: RunGrant,
-      { callId, tool, input }: ToolCall
+      { tool, input }: Omit<ToolCall, "callId">
     ) {
       const granted = Option.filter(
         operationNamed(tool),
@@ -102,7 +120,6 @@ export const RunGateLive = Layer.effect(
           message: `${tool} isn't available in this run. Use the tools listed for it.`,
         });
       }
-      const operation = granted.value;
       if (strays(grant.place, input)) {
         return yield* new OutsideRun({
           message:
@@ -111,7 +128,7 @@ export const RunGateLive = Layer.effect(
       }
       const action = { tool, input };
       if (
-        operation.risk === "outward" &&
+        granted.value.risk === "outward" &&
         !(yield* asks.unlocks(grant.runId, action))
       ) {
         return yield* new AskFirst({
@@ -119,6 +136,14 @@ export const RunGateLive = Layer.effect(
           message: `Call runs_ask with action ${JSON.stringify(action)} and wait for approval, then call ${tool} with the approved input.`,
         });
       }
+      return granted.value;
+    });
+
+    const call = Effect.fn("RunGate.call")(function* (
+      grant: RunGrant,
+      { callId, tool, input }: ToolCall
+    ) {
+      const operation = yield* authorize(grant, { tool, input });
       const run = { id: grant.runId, organizationId: grant.organizationId };
       const stepId = `avazal:${callId}`;
       const finish = (
@@ -158,6 +183,6 @@ export const RunGateLive = Layer.effect(
       );
     });
 
-    return RunGate.of({ call });
+    return RunGate.of({ authorize, call });
   })
 );
