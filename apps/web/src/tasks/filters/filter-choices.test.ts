@@ -8,8 +8,8 @@ import {
 } from "@avazal/schema/tasks/tasks";
 import { keysOf } from "@/tasks/filters/field-keys";
 import {
+  boundChoices,
   describeFilter,
-  filterChoices,
   valueOptions,
 } from "@/tasks/filters/filter-choices";
 
@@ -40,12 +40,17 @@ const field = (id: string): TaskField => {
 const nameOf = (id: string) => (id === "U0MAYA" ? "Maya Chen" : id);
 
 describe("filter choices", () => {
-  test("choice fields offer values in option order, then emptiness", () => {
+  test("choice fields offer values in option order, bounded by emptiness", () => {
     expect(
-      filterChoices(field("ColPriority"), source, "2026-11-01", nameOf).map(
+      valueOptions(field("ColPriority"), source, nameOf).map(
+        (option) => option.label
+      )
+    ).toEqual(["High", "Medium", "Low"]);
+    expect(
+      boundChoices(field("ColPriority"), "2026-11-01").map(
         (choice) => choice.label
       )
-    ).toEqual(["High", "Medium", "Low", "is empty", "is not empty"]);
+    ).toEqual(["is empty", "is not empty"]);
   });
 
   test("values carry how many loaded rows hold them", () => {
@@ -66,13 +71,15 @@ describe("filter choices", () => {
 
   test("checkboxes offer done states only; dates offer today bounds", () => {
     expect(
-      filterChoices(field("ColDone"), source, "2026-11-01", nameOf).map(
-        (choice) => choice.label
+      valueOptions(field("ColDone"), source, nameOf).map(
+        (option) => option.label
       )
     ).toEqual(["Not done", "Done"]);
-    expect(
-      filterChoices(field("ColDue"), source, "2026-11-01", nameOf)[0]?.op
-    ).toEqual({ _tag: "Before", date: "2026-11-01" });
+    expect(boundChoices(field("ColDone"), "2026-11-01")).toEqual([]);
+    expect(boundChoices(field("ColDue"), "2026-11-01")[0]?.op).toEqual({
+      _tag: "Before",
+      date: "2026-11-01",
+    });
   });
 
   test("describes active filters with resolved labels", () => {
