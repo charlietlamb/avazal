@@ -196,17 +196,20 @@ export const previewTabs = (tabs: readonly OpenTab[]) => {
   write(tabs);
 };
 
-export const forgetUnavailableWorkspaceTabs = (
-  workspaceIds: ReadonlySet<ChatWorkspaceId>
-) => {
+export const forgetTabsWhere = (gone: (tab: OpenTab) => boolean) => {
   const tabs = snapshot();
-  const kept = tabs.filter(
-    (tab) => !isChatTab(tab) || workspaceIds.has(tab.workspaceId)
-  );
+  const kept = tabs.filter((tab) => !gone(tab));
   if (kept.length !== tabs.length) {
     write(kept);
   }
 };
+
+export const forgetUnavailableWorkspaceTabs = (
+  workspaceIds: ReadonlySet<ChatWorkspaceId>
+) =>
+  forgetTabsWhere(
+    (tab) => isChatTab(tab) && !workspaceIds.has(tab.workspaceId)
+  );
 
 export const forgetTab = (id: string) => {
   const { tabs, next } = closeTab(snapshot(), id);
