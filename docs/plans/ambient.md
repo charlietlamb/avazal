@@ -1,6 +1,6 @@
 # Ambient listening
 
-Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and connecting it to the work it's about. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2), [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1) and [Ambient · where it lands](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-K-2). What happens when a person hands something to an agent (the run packet, `report`, `ask`, connections, runs history) is in [`ambient-backend.md`](ambient-backend.md), and ambient never starts those runs itself.
+Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and connecting it to the work it's about. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", page [Final · ambient](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9), the one board to look at. What happens when a person hands something to an agent (the run packet, `report`, `ask`, connections, runs history) is in [`ambient-backend.md`](ambient-backend.md), and ambient never starts those runs itself.
 
 ## Summary
 
@@ -185,11 +185,10 @@ Each rule has a test that fails the build or the rollout gate.
 
 ## Surfaces
 
-Paper "avazal premium", page [Ambient · where it lands](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-K-2). Every piece of text earns its place: context comes from structure, icons and position, or sits one hover away.
+Paper "avazal premium", page [Final · ambient](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9), board `17ZK-9`. Every piece of text earns its place: context comes from structure, icons and position, or sits one hover away.
 
-- **Inline mark** (`10AU-2`, I1): `Bug · attention` under the message, in the 18px row-tag style, and nothing else in the transcript. Normal priority shows no mark (`10AX-2`, I4). The reason, corrections and Undo sit on hover (`10AT-2`, I5; `10LP-2`, I6).
-- **Related**: on hover of the mark, and in the message's detail, one quiet line, *Related: ENG-412 · Export hangs on large CSVs*, using the existing object-ref chip (favicon, title). Each link shows its basis on hover and has Unlink. At most 3, newest first.
-- **Notifications** (`10ZW-2`, V1; applied to `Y2Y-2`, `YHW-2`, `YR4-2`): a top-level view with the Email tab beside Unread, mentions and threads, and the groups Needs you, Mentions & DMs, Channels, Done for you and Apps. Rows are one line; a dot carries the level (destructive for urgent, unread for attention). **Done for you** lists what the brain linked or filed ("Linked to ENG-412", "Task created in Support bugs"), each with Undo and no actor beyond Avazal. Urgent also goes out through the existing notice pipeline (`notices.md`) with a new `urgent` reason.
+- **In the chat** (`18L5-9`; hover state `10AU-2`): under a message Avazal connected or filed, one dry grey pill, a link glyph and the target (`DATA-412`, "Related · Priya"), and nothing else. A message Avazal did nothing with has no pill. Undo is a × that shows inside the pill on hover. No classification chip appears in the transcript.
+- **Notifications** (`17ZS-9`; panes `Y2Y-2` bug open, `YHW-2` related open, `YR4-2` email open): a top-level view with the Email tab beside Unread, mentions and threads, and the groups Needs you, Mentions & DMs, Channels, Done for you and Apps. Rows are one line; the priority dot carries the level (destructive for urgent, unread for attention). **Done for you** lists what Avazal linked or filed ("Linked to DATA-412", "Task created in Support bugs"), each with Undo. Urgent also goes out through the existing notice pipeline (`notices.md`) with a new `urgent` reason.
 - **Settings → Ambient**: the global switch, built-ins and rules. No canvas.
 
 ## Effect architecture
