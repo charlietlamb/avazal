@@ -8,7 +8,7 @@ import {
   MessageSource,
   MessageType,
 } from "@avazal/schema/ambient/classification";
-import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 

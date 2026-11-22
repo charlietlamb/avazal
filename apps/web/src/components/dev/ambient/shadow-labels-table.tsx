@@ -6,12 +6,14 @@ import {
   DataTable,
 } from "@avazal/ui/components/tables/data-table";
 import type { BadgeTone } from "@avazal/ui/lib/styles/buttons/badge-styles";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
 import { typeName } from "@/components/dev/ambient/type-name";
 
 const SOURCE_TONE: Readonly<Record<LabelSource, BadgeTone<"state">>> = {
   jev: "ai",
   rule: "neutral",
-  fallback: "attention",
+  fallback: "neutral",
 };
 
 const TIME = new Intl.DateTimeFormat(undefined, {
@@ -26,75 +28,88 @@ const muted = (text: string) => (
   <span className="truncate text-ink-muted text-xs tabular-nums">{text}</span>
 );
 
+const lane = (content: ReactNode, end = false) => (
+  <span
+    className={cn(
+      "flex h-full min-w-0 flex-1 items-center gap-2 px-3",
+      end && "justify-end"
+    )}
+  >
+    {content}
+  </span>
+);
+
 const COLUMNS: readonly DataColumn<ShadowLabel>[] = [
   {
     id: "at",
-    header: "Time",
-    width: 64,
-    cell: (row) => muted(TIME.format(row.at)),
+    header: lane("Time"),
+    width: 88,
+    cell: (row) => lane(muted(TIME.format(row.at))),
   },
   {
     id: "message",
-    header: "Message",
-    cell: (row) => (
-      <span className="flex min-w-0 items-center gap-2">
-        <Badge size="sm" variant="chip">
-          {row.message.source}
-        </Badge>
-        <span className="truncate font-mono text-ink-secondary text-xs">
-          {row.message.id}
-        </span>
-      </span>
-    ),
+    header: lane("Message"),
+    cell: (row) =>
+      lane(
+        <>
+          <Badge size="sm" variant="chip">
+            {row.message.source}
+          </Badge>
+          <span className="truncate font-mono text-ink-secondary text-xs">
+            {row.message.id}
+          </span>
+        </>
+      ),
   },
   {
     id: "type",
-    header: "Type",
-    width: 168,
-    cell: (row) => (
-      <span className="flex items-center gap-2">
-        <span className="text-ink text-label">{typeName(row.type)}</span>
-        {muted(percent(row.typeP))}
-      </span>
-    ),
+    header: lane("Type"),
+    width: 184,
+    cell: (row) =>
+      lane(
+        <>
+          <span className="text-ink text-label">{typeName(row.type)}</span>
+          {muted(percent(row.typeP))}
+        </>
+      ),
   },
   {
     id: "incident",
-    header: "Incident",
-    width: 72,
+    header: lane("Incident", true),
+    width: 96,
     align: "end",
-    cell: (row) => muted(percent(row.incidentP)),
+    cell: (row) => lane(muted(percent(row.incidentP)), true),
   },
   {
     id: "action",
-    header: "Asks action",
-    width: 88,
+    header: lane("Asks action", true),
+    width: 112,
     align: "end",
-    cell: (row) => muted(percent(row.asksActionP)),
+    cell: (row) => lane(muted(percent(row.asksActionP)), true),
   },
   {
     id: "source",
-    header: "Source",
-    width: 88,
-    cell: (row) => (
-      <Badge tone={SOURCE_TONE[row.source]} variant="state">
-        {row.source}
-      </Badge>
-    ),
+    header: lane("Source"),
+    width: 104,
+    cell: (row) =>
+      lane(
+        <Badge tone={SOURCE_TONE[row.source]} variant="state">
+          {row.source}
+        </Badge>
+      ),
   },
   {
     id: "matches",
-    header: "Matches",
+    header: lane("Matches"),
     width: 200,
-    cell: (row) => (
-      <span className="flex min-w-0 gap-1">
-        {row.matches.map((match) => (
+    cell: (row) =>
+      lane(
+        row.matches.map((match) => (
           <Badge key={match.id} size="sm" variant="chip">
             {match.name}
           </Badge>
-        ))}
-      </span>
-    ),
+        ))
+      ),
   },
 ];
 

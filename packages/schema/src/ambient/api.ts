@@ -2,7 +2,7 @@ import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { Authentication } from "../principal";
 import { Classification } from "./classification";
-import { TriggerId } from "./triggers/trigger";
+import { TriggerId } from "./triggers/trigger-id";
 
 export const AMBIENT_LABELS_PATH = "/v1/ambient/labels";
 

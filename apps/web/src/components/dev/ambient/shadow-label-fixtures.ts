@@ -4,7 +4,7 @@ import {
   AMBIENT_POLICY_VERSION,
   type MessageType,
 } from "@avazal/schema/ambient/classification";
-import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 
 const minutesAgo = (minutes: number) =>
   new Date(Date.UTC(2026, 10, 22, 15, 0) - minutes * 60_000);

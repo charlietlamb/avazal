@@ -5,6 +5,7 @@ import type {
   MessageRef,
 } from "@avazal/schema/ambient/classification";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import {
@@ -67,8 +68,16 @@ const AboutPerMessage = Config.integer("TRIGGER_ABOUT_PER_MESSAGE").pipe(
 
 const SHADOW_WINDOW = Duration.days(1);
 
-const announce = (input: LabelInput, matched: readonly Trigger[]) =>
-  Effect.flatMap(
+const announce = (input: LabelInput, matched: readonly Trigger[]) => {
+  const { message } = input.label;
+  if (message.source !== "chat" || matched.length === 0) {
+    return Effect.void;
+  }
+  const conversationId = toConversationId(message.conversationId);
+  const messageId = toExternalId(message.id);
+  const thread =
+    input.threadId === null ? {} : { threadId: toExternalId(input.threadId) };
+  return Effect.flatMap(
     Effect.serviceOption(TriggerMatches),
     Option.match({
       onNone: () => Effect.void,
@@ -76,17 +85,12 @@ const announce = (input: LabelInput, matched: readonly Trigger[]) =>
         Effect.forEach(
           matched,
           (trigger) =>
-            onMatch({
-              trigger,
-
-              conversationId: input.label.message.conversationId,
-              messageId: input.label.message.id,
-              ...(input.threadId === null ? {} : { threadId: input.threadId }),
-            }),
+            onMatch({ trigger, conversationId, messageId, ...thread }),
           { discard: true }
         ),
     })
   );
+};
 
 export const AmbientLabelsLive = Layer.effect(
   AmbientLabels,
