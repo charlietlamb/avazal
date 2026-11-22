@@ -17,7 +17,7 @@ export function TaskCommentComposer({
     attempt: TaskCommentAttempt
   ) => Promise<TaskCommentOutcome>;
 }) {
-  const { conversation } = useTasks();
+  const { conversation } = useTasks("conversation");
   const revision = useRef(0);
   const attempted = useRef<{
     draft: Omit<TaskCommentAttempt, "retry">;

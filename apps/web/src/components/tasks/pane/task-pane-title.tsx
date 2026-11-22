@@ -47,7 +47,13 @@ export function TaskPaneTitle({
   readonly field: TaskField;
   readonly task: Task;
 }) {
-  const { doneField, editing, nameOf, save, setEditing } = useTasks();
+  const { doneField, editing, nameOf, save, setEditing } = useTasks(
+    "doneField",
+    "editing",
+    "nameOf",
+    "save",
+    "setEditing"
+  );
   const done = isTaskDone(task, doneField);
   const check = task.work ? (
     <WorkCheck done={done} task={task} work={task.work} />

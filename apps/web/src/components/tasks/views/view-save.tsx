@@ -31,7 +31,7 @@ const PASS_THROUGH: ReadonlySet<string> = new Set([
 const MAX_NAME = 60;
 
 function useSuggestedName() {
-  const { source, tab, view } = useTasks();
+  const { source, tab, view } = useTasks("source", "tab", "view");
   const { meta } = useTableToolbar();
   const byId = new Map(source.fields.map((field) => [field.id, field]));
   const filterFields = new Map(meta.fields.map((field) => [field.id, field]));
@@ -53,7 +53,7 @@ function useSuggestedName() {
 
 /* Shown once the view on screen differs from Slack's: saves it into the Slack view, as a new one, or drops the changes. */
 export function ViewSave() {
-  const { slackView, tab } = useTasks();
+  const { slackView, tab } = useTasks("slackView", "tab");
   const suggested = useSuggestedName();
   const [name, setName] = useState("");
   if (!(slackView.writable && slackView.changed)) {
