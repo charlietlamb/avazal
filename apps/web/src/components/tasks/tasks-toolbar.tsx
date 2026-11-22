@@ -9,6 +9,7 @@ import { useTasks } from "@/components/tasks/tasks-context";
 import { TasksSearch } from "@/components/tasks/tasks-search";
 import { toolPill } from "@/components/tasks/tool-class";
 import { ViewChips } from "@/components/tasks/views/view-chips";
+import { ViewSave } from "@/components/tasks/views/view-save";
 import { ViewTabs } from "@/components/tasks/views/view-tabs";
 import type { ViewTab } from "@/tasks/views/list-views";
 
@@ -49,6 +50,7 @@ export function TasksToolbar({
           tabs={tabs}
         />
         <TasksSearch label={source.title} onSearch={onSearch} search={search} />
+        <ViewSave />
         <FilterMenu className={toolPill(view.filters.length > 0)} shortcut="f">
           <FilterGlyph />
           Filter
