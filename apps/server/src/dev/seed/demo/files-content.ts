@@ -11,17 +11,17 @@ export interface DemoFolder {
 
 export const FOLDERS: readonly DemoFolder[] = [
   {
-    name: "Northwind pilot",
+    name: "NVIDIA pilot",
     files: [
       {
         name: "Success criteria",
-        markdown: `# Northwind pilot: success criteria
+        markdown: `# NVIDIA pilot: success criteria
 
-Agreed with Ana Ruiz and Olive Grant. The pilot succeeds if Northwind's finance team can close October on credit-based invoices without a spreadsheet side-channel.
+Agreed with Ana Ruiz and Olive Grant. The pilot succeeds if NVIDIA's finance team can close October on credit-based invoices without a spreadsheet side-channel.
 
 ## Must have
 
-- [x] Credit rate card signed off by Northwind finance
+- [x] Credit rate card signed off by NVIDIA finance
 - [x] Invoice layout v3 reviewed on staging
 - [ ] Pilot dashboard shows credit balance with a dollar total
 - [ ] First credit-based invoice generated in the November run
@@ -44,7 +44,7 @@ Seat-based plans stay as they are until the pilot report is signed.
         name: "Credit rate card",
         markdown: `# Credit rate card
 
-One credit is $0.01. Northwind buys credits in monthly packs and draws them down per API event.
+One credit is $0.01. NVIDIA buys credits in monthly packs and draws them down per API event.
 
 | Event | Credits | Notes |
 | --- | --- | --- |
@@ -96,13 +96,13 @@ Unused credits roll over for one billing period. Overage is billed at the Starte
         name: "Q4 board memo",
         markdown: `# Q4 board memo
 
-Prepared for the Cedar Ventures board meeting next week.
+Prepared for the Sequoia Capital board meeting next week.
 
 ## Headlines
 
-- Northwind pilot is on track; first credit-based invoice lands in the November run.
-- Harbor renewed for two years at a 30% larger commitment.
-- Acme is negotiating overage pricing; we expect a decision before the meeting.
+- NVIDIA pilot is on track; first credit-based invoice lands in the November run.
+- Shopify renewed for two years at a 30% larger commitment.
+- Apple is negotiating overage pricing; we expect a decision before the meeting.
 
 ## Metrics
 
@@ -116,9 +116,9 @@ Prepared for the Cedar Ventures board meeting next week.
 
 ## Risks
 
-1. Northwind slips past November, which delays the usage-billing case study.
+1. NVIDIA slips past November, which delays the usage-billing case study.
 2. Hiring a staff engineer takes longer than the plan assumes.
-3. Acme churns if overage pricing stays punitive.
+3. Apple churns if overage pricing stays punitive.
 
 ## Asks of the board
 
@@ -127,13 +127,13 @@ Prepared for the Cedar Ventures board meeting next week.
 `,
         revised: `# Q4 board memo
 
-Prepared for the Cedar Ventures board meeting next week.
+Prepared for the Sequoia Capital board meeting next week.
 
 ## Headlines
 
-- Northwind pilot is on track; first credit-based invoice lands in the November run.
-- Harbor renewed for two years at a 30% larger commitment.
-- Acme is negotiating overage pricing; we expect a decision before the meeting.
+- NVIDIA pilot is on track; first credit-based invoice lands in the November run.
+- Shopify renewed for two years at a 30% larger commitment.
+- Apple is negotiating overage pricing; we expect a decision before the meeting.
 - Proration fix (#482) shipped, closing the last open billing bug from the pilot.
 
 ## Metrics
@@ -148,9 +148,9 @@ Prepared for the Cedar Ventures board meeting next week.
 
 ## Risks
 
-1. Northwind slips past November, which delays the usage-billing case study.
+1. NVIDIA slips past November, which delays the usage-billing case study.
 2. Hiring a staff engineer takes longer than the plan assumes.
-3. Acme churns if overage pricing stays punitive.
+3. Apple churns if overage pricing stays punitive.
 
 ## Asks of the board
 
@@ -165,20 +165,20 @@ Prepared for the Cedar Ventures board meeting next week.
 
 ## Where we are
 
-Cedar Ventures led the seed. James Wu has offered to host a Series A pre-read with two partners before the board meeting.
+Sequoia Capital led the seed. James Wu has offered to host a Series A pre-read with two partners before the board meeting.
 
 ## Pipeline
 
 | Firm | Contact | Stage | Next step |
 | --- | --- | --- | --- |
-| Cedar Ventures | James Wu | Lead, existing | Board prep call |
-| Northwind | Ana Ruiz | Strategic interest | Pilot report |
-| Paylark | Lena Fischer | Partnership | Co-marketing call |
+| Sequoia Capital | James Wu | Lead, existing | Board prep call |
+| NVIDIA | Ana Ruiz | Strategic interest | Pilot report |
+| Stripe | Lena Fischer | Partnership | Co-marketing call |
 
 ## Story for Series A
 
 - Usage-based billing is the default for AI products; seats don't fit.
-- Northwind and Harbor are proof that finance teams trust credit invoices.
+- NVIDIA and Shopify are proof that finance teams trust credit invoices.
 - Net revenue retention above 120% for three quarters.
 `,
       },
@@ -234,7 +234,7 @@ Tracking PR #491 in brindle/billing-api.
 
 ## Open questions
 
-- [ ] Do we show per-user usage for Northwind?
+- [ ] Do we show per-user usage for NVIDIA?
 - [x] Should expired credits be a separate section? Yes.
 - [ ] PDF footer wording for credit rollover
 `,

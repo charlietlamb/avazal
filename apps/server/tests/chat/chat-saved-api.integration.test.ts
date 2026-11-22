@@ -289,7 +289,7 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           first,
           "in_progress",
           null,
-          "Export script for Harbor is up. Run it against the sandbox first:\nbun run export --tenant harbor \\\n--since 2018-01-01 --format csv",
+          "Export script for Shopify is up. Run it against the sandbox first:\nbun run export --tenant shopify \\\n--since 2018-01-01 --format csv",
         ],
       ]);
       expect(open.body.counts).toEqual({

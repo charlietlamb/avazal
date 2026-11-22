@@ -151,17 +151,22 @@ export const updateDerived = (
   now: Date
 ) =>
   Effect.gen(function* () {
-    const [values] = yield* sealed.seal(Contacts, [
-      { ...stored, ...derived, photoUrl: null, title: null },
-    ]);
+    const [values] = yield* sealed.seal(Contacts, [{ ...stored, ...derived }]);
     if (values === undefined) {
       return;
     }
+    const { company, ...facts } = values;
     yield* Effect.promise(() =>
-      db
-        .update(contact)
-        .set({ ...values, updatedAt: now })
-        .where(eq(contact.id, stored.id))
+      db.transaction(async (tx) => {
+        await tx
+          .update(contact)
+          .set({ ...facts, updatedAt: now })
+          .where(eq(contact.id, stored.id));
+        await tx
+          .update(contact)
+          .set({ company })
+          .where(and(eq(contact.id, stored.id), isNull(contact.company)));
+      })
     );
   });
 

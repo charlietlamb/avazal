@@ -43,7 +43,7 @@ for (const theme of ["light", "dark"]) {
           )
         ).toBeLessThanOrEqual(1);
         await expect(
-          row.getByText("Northwind Ltd", { exact: true })
+          row.getByText("NVIDIA Corporation", { exact: true })
         ).toBeVisible();
         await expect(row.getByText("$1,200.00", { exact: true })).toBeVisible();
       }

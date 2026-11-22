@@ -124,10 +124,10 @@ test("the board lists the Paper sidebar in order with its unread shape", () => {
     "billing-approvals",
     "customers",
     "leadership",
-    "ext-northwind",
-    "ext-paylark",
-    "ext-skyhook",
-    "ext-trackwell",
+    "ext-nvidia",
+    "ext-stripe",
+    "ext-vercel",
+    "ext-linear",
     "U0MAYA",
     "U0DANIEL",
     "U0PRIYA",
@@ -137,7 +137,7 @@ test("the board lists the Paper sidebar in order with its unread shape", () => {
     "U0CHARLIE",
   ]);
   expect(named("leadership")?.fields.kind).toBe("private");
-  expect(named("ext-northwind")?.fields.shared).toBe("external");
+  expect(named("ext-nvidia")?.fields.shared).toBe("external");
   const unread = (name: string) => {
     const conversation = named(name);
     const cursor = conversation?.messages.find(
@@ -156,7 +156,7 @@ test("the board lists the Paper sidebar in order with its unread shape", () => {
   };
   expect([
     unread("customers"),
-    unread("ext-northwind"),
+    unread("ext-nvidia"),
     unread("design"),
   ]).toEqual([2, 1, 2]);
 });

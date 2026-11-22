@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { existsSync } from "node:fs";
 import { AiStoreLive } from "@avazal/ai/repositories/ai-store";
 import { ComposeStoreLive } from "@avazal/ai/repositories/compose/compose-store";
 import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
@@ -12,6 +13,7 @@ import {
   calendarEvent,
   chatConversation,
   contact,
+  contactEmail,
   fileNode,
   mailDraft,
   workItem,
@@ -21,7 +23,18 @@ import {
   makeDocumentContentStore,
 } from "@avazal/documents/repositories/content-store";
 import { localstackFiles } from "@avazal/documents/testing/testing";
-import { BRANDS, charlie, external, team } from "@avazal/fixtures/story";
+import {
+  ContactEmails,
+  Contacts,
+} from "@avazal/contacts/repositories/sealing/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import {
+  COMPANIES,
+  COMPANY,
+  charlie,
+  external,
+  team,
+} from "@avazal/fixtures/story";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { it } from "@avazal/testing/effect-test";
@@ -36,6 +49,27 @@ import { NativeDocumentsLive } from "../src/dev/seed/demo/files";
 import { seedDemo } from "../src/dev/seed/demo/seed-demo";
 import { seedScenario } from "../src/dev/seed/scenarios";
 import { seedOrgWith } from "../src/dev/seed/test-org";
+
+const PUBLIC = `${import.meta.dir}/../../web/public`;
+
+const STORY_EXTERNAL = Object.values(external);
+
+const contactPhotos = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  const emails = yield* sealed.open(
+    ContactEmails,
+    yield* Effect.promise(() => db.select().from(contactEmail))
+  );
+  const contacts = yield* sealed.open(
+    Contacts,
+    yield* Effect.promise(() => db.select().from(contact))
+  );
+  const photoOf = new Map(contacts.map((row) => [row.id, row.photoUrl]));
+  return new Map(
+    emails.map((row) => [row.address, photoOf.get(row.contactId) ?? null])
+  );
+});
 
 const LocalstackContentLive = Layer.scoped(
   DocumentContentStore,
@@ -141,11 +175,40 @@ it.live(Live)("demo seed", (it) => {
             .where(eq(chatConversation.workspaceId, context.chatWorkspaceId))
         ),
       });
+      const people = [charlie, ...Object.values(team), ...STORY_EXTERNAL];
       expect(
-        [charlie, ...Object.values(team), ...Object.values(external)]
-          .map((person) => person.email)
-          .concat(Object.values(BRANDS).map((brand) => brand.domain))
+        [COMPANY.domain, charlie.email, ...Object.values(team).map((p) => p.email)]
           .filter((address) => !address.endsWith(".test"))
+      ).toEqual([]);
+      expect(STORY_EXTERNAL.length).toBeGreaterThanOrEqual(50);
+      expect(
+        new Set(STORY_EXTERNAL.map((person) => person.relationship))
+      ).toEqual(
+        new Set([
+          "customer champion",
+          "buyer",
+          "investor",
+          "partner",
+          "candidate",
+          "vendor",
+        ])
+      );
+      expect(new Set(people.map((person) => person.email)).size).toBe(
+        people.length
+      );
+      expect(
+        [
+          ...people.map((person) => person.avatar),
+          ...Object.values(COMPANIES).map((company) => company.logo),
+        ].filter((asset) => !existsSync(`${PUBLIC}${asset}`))
+      ).toEqual([]);
+      const photos = yield* contactPhotos;
+      const storyContacts = people.filter((person) => photos.has(person.email));
+      expect(storyContacts.length).toBeGreaterThanOrEqual(12);
+      expect(
+        storyContacts
+          .filter((person) => photos.get(person.email) !== person.avatar)
+          .map((person) => person.email)
       ).toEqual([]);
       expect(counts.credentials).toHaveLength(1);
       expect(counts.pinned).toHaveLength(3);

@@ -54,7 +54,7 @@ test("a link to a thread reply opens its thread on that reply", async ({
 }) => {
   await openChat(page);
   await sidebarLink(page, "design").click();
-  await message(page, "Northwind signed page is live")
+  await message(page, "NVIDIA signed page is live")
     .getByRole("link", { name: "3 replies" })
     .click();
   const pane = threadPane(page);
@@ -64,7 +64,7 @@ test("a link to a thread reply opens its thread on that reply", async ({
   expect(replyId).not.toBeNull();
   const rootId = await message(
     pane,
-    "Northwind signed page is live"
+    "NVIDIA signed page is live"
   ).getAttribute("data-message");
   const conversation = new URL(page.url()).searchParams.get("conversation");
   expect(rootId).not.toBeNull();

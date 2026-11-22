@@ -36,11 +36,11 @@ test("the sidebar opens a channel with its messages", async ({ page }) => {
   await expect(page).toHaveURL(CONVERSATION_URL);
   await expect(composer(page, "Message #design")).toBeFocused();
   await expect(
-    message(page, "Export script for Harbor is up. Run it against the sandbox")
+    message(page, "Export script for Shopify is up. Run it against the sandbox")
   ).toBeVisible();
-  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+  await expect(message(page, "NVIDIA signed page is live")).toBeVisible();
   await expect(message(page, "Call notes attached")).toContainText(
-    "Harbor PM — call notes.pdf"
+    "Shopify PM — call notes.pdf"
   );
 });
 
@@ -49,12 +49,12 @@ test("a thread opens beside the channel and takes a reply", async ({
 }) => {
   await openChat(page);
   await sidebarLink(page, "design").click();
-  await message(page, "Northwind signed page is live")
+  await message(page, "NVIDIA signed page is live")
     .getByRole("link", { name: "3 replies" })
     .click();
   const pane = threadPane(page);
   await expect(pane).toBeVisible();
-  await expect(message(pane, "Northwind signed page is live")).toBeVisible();
+  await expect(message(pane, "NVIDIA signed page is live")).toBeVisible();
   await expect(
     message(pane, "Looks good. I'll wire the metrics into the dashboard today.")
   ).toBeVisible();
@@ -71,7 +71,7 @@ test("a thread opens beside the channel and takes a reply", async ({
   await expect(message(pane, reply)).toBeVisible();
   await pane.getByRole("button", { name: "Close pane" }).click();
   await expect(pane).toBeHidden();
-  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+  await expect(message(page, "NVIDIA signed page is live")).toBeVisible();
 });
 
 test("a reply sent while the thread is still loading lands in that thread", async ({
@@ -84,7 +84,7 @@ test("a reply sent while the thread is still loading lands in that thread", asyn
     await route.continue();
   });
   const threadLoaded = page.waitForResponse(REPLIES_URL);
-  await message(page, "Northwind signed page is live")
+  await message(page, "NVIDIA signed page is live")
     .getByRole("link", { name: REPLY_COUNT })
     .click();
   const reply = `Early reply ${STAMP}`;
@@ -323,19 +323,19 @@ test("search finds a seeded message and opens it", async ({ page }) => {
   await openChat(page);
   await chatSidebar(page).getByRole("button", { name: "Search" }).click();
   const input = page.getByRole("textbox", { name: "Search" });
-  await input.fill("Harbor renewed");
+  await input.fill("Shopify renewed");
   await input.press("Enter");
   const result = page.getByRole("link", {
     name: "Open message from Sarah Kim",
   });
   await expect(result).toHaveCount(1);
   await expect(page.getByRole("main")).toContainText(
-    "Harbor renewed for two more years."
+    "Shopify renewed for two more years."
   );
   await result.click();
   await expect(page).toHaveURL(CONVERSATION_URL);
   await expect(
-    message(page, "Harbor renewed for two more years.")
+    message(page, "Shopify renewed for two more years.")
   ).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Message #customers" })
@@ -353,7 +353,7 @@ test("channel details open from the header and close", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Channel details" }).click();
   const details = page.getByRole("dialog", { name: "design" });
   await expect(details).toContainText(
-    "Product, design reviews and the Northwind pilot"
+    "Product, design reviews and the NVIDIA pilot"
   );
   await details.getByRole("link", { name: "Members" }).click();
   await expect(details).toContainText("Maya Chen");
@@ -361,7 +361,7 @@ test("channel details open from the header and close", async ({ page }) => {
   await expect(details).toContainText("Posting permissions");
   await details.getByRole("button", { name: "Close" }).click();
   await expect(details).toBeHidden();
-  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+  await expect(message(page, "NVIDIA signed page is live")).toBeVisible();
 });
 
 test("Drafts & sent lists drafts, scheduled and sent messages", async ({
@@ -390,25 +390,25 @@ test("Drafts & sent lists drafts, scheduled and sent messages", async ({
   await expect(main).toContainText(scheduled);
   await tabs.getByRole("link", { name: "Sent" }).click();
   await expect(main).toContainText("Call notes attached");
-  await expect(main).toContainText("Northwind kickoff is booked for the 4th.");
+  await expect(main).toContainText("NVIDIA kickoff is booked for the 4th.");
   await expect(main).not.toContainText(scheduled);
 });
 
 test("Later keeps saved messages across its tabs", async ({ page }) => {
   await openChat(page);
   await sidebarLink(page, "customers").click();
-  const renewal = message(page, "Harbor renewed for two more years.");
+  const renewal = message(page, "Shopify renewed for two more years.");
   await renewal.hover();
   await renewal.getByRole("button", { name: "Save for later" }).click();
 
   await chatSidebar(page).getByRole("link", { name: LATER_ROW }).click();
   const main = page.getByRole("main");
   const tabs = main.getByRole("navigation", { name: "Later" });
-  await expect(main).toContainText("Harbor renewed for two more years.");
+  await expect(main).toContainText("Shopify renewed for two more years.");
   await main.getByRole("button", { name: "Mark complete" }).click();
   await expect(main).toContainText("Nothing saved for later");
   await tabs.getByRole("link", { name: "Completed" }).click();
-  await expect(main).toContainText("Harbor renewed for two more years.");
+  await expect(main).toContainText("Shopify renewed for two more years.");
   await tabs.getByRole("link", { name: "Archived" }).click();
-  await expect(main).not.toContainText("Harbor renewed for two more years.");
+  await expect(main).not.toContainText("Shopify renewed for two more years.");
 });
