@@ -169,6 +169,9 @@ const preferenceFields = {
   sidebarShow: SidebarShow,
 };
 
+export const ConversationWidth = Schema.Literal("wide", "centred");
+export type ConversationWidth = typeof ConversationWidth.Type;
+
 export const ChatPreferences = Schema.Struct({
   ...preferenceFields,
   sidebarFilter: Schema.optionalWith(SidebarFilter, {
@@ -178,6 +181,9 @@ export const ChatPreferences = Schema.Struct({
     default: () => "slack",
   }),
   showTabs: Schema.optionalWith(Schema.Boolean, { default: () => true }),
+  conversationWidth: Schema.optionalWith(ConversationWidth, {
+    default: () => "wide",
+  }),
   keybindings: Schema.optionalWith(Keybindings, { default: () => ({}) }),
   singleKeyShortcuts: Schema.optionalWith(Schema.Boolean, {
     default: () => true,
@@ -207,6 +213,7 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   sidebarFilter: "slack",
   sidebarSort: "slack",
   showTabs: true,
+  conversationWidth: "wide",
   keybindings: {},
   singleKeyShortcuts: true,
   homeChannel: null,
@@ -218,6 +225,7 @@ export const ChatPreferencesPatch = Schema.partial(
     sidebarFilter: SidebarFilter,
     sidebarSort: SidebarSort,
     showTabs: Schema.Boolean,
+    conversationWidth: ConversationWidth,
     keybindings: Keybindings,
     singleKeyShortcuts: Schema.Boolean,
     homeChannel: Schema.NullOr(Schema.String),

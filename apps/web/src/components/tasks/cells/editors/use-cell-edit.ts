@@ -1,4 +1,8 @@
 import {
+  isBlankRichText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
+import {
   EMPTY_VALUE,
   type Task,
   type TaskField,
@@ -11,6 +15,7 @@ import {
   type InputKind,
   isInputKind,
   parseValueInput,
+  sameValue,
 } from "@/tasks/cells/value-input";
 
 export function useCellEdit(task: Task, field: TaskField) {
@@ -57,9 +62,20 @@ export function useCellEdit(task: Task, field: TaskField) {
       leave(exit);
       return true;
     };
+  const commitRich = (exit: CellExit, content: RichText | null) => {
+    const next =
+      content === null || isBlankRichText(content)
+        ? EMPTY_VALUE
+        : { _tag: "Text" as const, rich: content };
+    if (exit !== "cancel" && content !== null && !sameValue(value, next)) {
+      save(task.id, field.id, next);
+    }
+    leave(exit);
+  };
   return {
     active,
     commit,
+    commitRich,
     initial,
     start: () => setEditing({ itemId: task.id, fieldId: field.id }),
     value,

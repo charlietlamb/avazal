@@ -1,0 +1,64 @@
+# Todo · Linear-grade plan
+
+Source: Paper file "avazal premium", page "Todo · Linear-grade · round 1" (boards L1–L4). Draft for review, 21 November 2026. Builds on `todo-sheet-v2-spec.md`; everything there about Slack order, views, saving views, editing, menus and data states still holds unless this plan changes it. Once a direction is approved, the decisions move into that spec and the boards into its Paper file.
+
+## What feels off today
+
+- **Hard to scan.** Every row carries every column at the same weight, so the title competes with empty Context and Message cells. Nothing says what needs attention first.
+- **Hard to filter.** Filter, sort and group are three unlabeled icon buttons. Active filters read as text, not as editable chips with an operator.
+- **The pane reads like a form.** Labels in a left column, values on the right, comments far below. It doesn't feel like the item is the subject.
+- **The dialog is a different product.** Its header, pills and footer don't share the menu, chip and key styles the rest of the app uses.
+
+## Boards
+
+| Board | Direction | Keeps | Adds |
+|---|---|---|---|
+| L1 · Grouped list | Linear's list: one line per item, properties on the right, no column headers | Views, chips, Save view, row order | Group headers with count and `+`, priority glyph lane, focus row, Filter and Display as labeled buttons |
+| L2 · Refined table | The v2 table, quieter | Lanes, inline edit, contained table | Field-type glyph in each header, sort arrow on the header, Filter menu with field list and value submenu with counts |
+| L3 · Item pane | Item as a document | Shared 380px pane, `1 of 7`, ellipsis menu | Title, then property chips in one row, Context as body, source message card, linked docs, comments with a pinned composer |
+| L4 · New item dialog | Linear's create | `DialogFrame`, breadcrumb list picker, pills, ⌘↵ | Source message chip, typed date entry ("fri" → Friday · Nov 28), Create more |
+
+## Recommendation
+
+Ship L1 as the default layout and L2 as the alternative, switched in Display. Lists are mostly read and triaged, which L1 does better; spreadsheets with many custom fields still need L2. L3 and L4 replace the current pane and dialog for both layouts.
+
+## Decisions to confirm
+
+- **Display menu** replaces the Sort and Group icons: Layout (List, Table), Group by, Order by, Show completed, Properties (the view's visible columns). Filter stays its own button because it's used most.
+- **Filter chips** are three-part: field, operator, value. Each part opens its own menu. `+` adds another. Operators are only the ones Slack can save: is, is not, contains, is empty, is not empty, before, after.
+- **Group headers** are 34px, sticky inside the scroller, collapsible, with the count and `+` that creates an item prefilled with that group's value.
+- **Due-date groups** (Overdue, This week, Later) are a display grouping Avazal computes. Slack can only group by a field, so this grouping stays local and Save view doesn't offer it. Field grouping saves as today.
+- **List row** is 36px: priority glyph, check, title, then comment count, message pill, due date and assignee avatar right-aligned in fixed lanes so they line up across groups. Empty properties draw nothing.
+- **Overdue** dates use `attention`; urgent priority uses the existing priority glyph. No other colour on rows.
+- **Keyboard**: `J`/`K` and arrows move the focus row; `X` selects; `F` opens Filter; `⇧D` opens Display; everything in v2's Keyboard section still applies. Check `X` against "selecting several rows", which v2 parked.
+- **Pane**: property chips open the same pickers as the cells. Comments render through the existing comment bridge; there is no activity log.
+- **Dialog**: the date pill accepts typed dates ("fri", "next fri", "dec 3", "tomorrow"), parsed on the client. Create more keeps the dialog open with list and pills kept and the title cleared.
+
+## Slack parity
+
+| Feature | Slack | Plan |
+|---|---|---|
+| Views, order, columns | Read from `files.info` | Unchanged |
+| Filters, sorts, field grouping, visible columns | Saved with `lists.views.update` (desktop session) | Unchanged; Display writes the same view edits |
+| Due-date grouping, List layout | Not in Slack | Local per Slack view; Save view ignores it |
+| Comments | Record thread | Unchanged |
+| Activity (who changed what) | No API | Not drawn |
+| Read-only lists | No edits | No `+`, no New item, chips open read-only |
+
+## Build order
+
+1. **Toolbar.** Built. `tasks-toolbar.tsx`: labeled Filter and Display buttons; Display (board "L1b · Display menu") holds Grouping, Ordering with a direction toggle, and Properties as toggle pills, replacing `sort-menu.tsx`, `group-menu.tsx` and `columns-menu.tsx` (the table's +N header button is gone). Filters show as three-part chips (`views/chips/`) on their own 40px row under the toolbar with `+`, Clear and Save view; sorts no longer draw a chip, Display shows them. A chip with no values or text yet narrows nothing and isn't saved to Slack. `F` and `⇧D` shortcuts. Value counts from loaded rows are in the Filter menu and the chip's value menu.
+2. **Filter menu.** `filter-menu.tsx`: searchable field list, value submenu with counts from the loaded rows (counts built), multi-select for people and choices.
+3. **List layout.** New `components/tasks/list/` beside `table/`, sharing `use-task-selection`, `use-sheet-keys` and the cell pickers. Group headers reuse `group-header.tsx`. Layout and due grouping stored on the local view (`TaskView`).
+4. **Pane.** `task-pane-fields.tsx` to a chip row; `task-comments.tsx` below the source and documents; composer pinned.
+5. **Dialog.** `new-item-dialog.tsx` restyle, typed dates in `item-pills.tsx`, Create more in `use-create-item.ts`.
+6. **Checks.** Update `42-todo-sheet-slack` e2e for chips, Display, list layout and Create more; screenshots of every board on `/dev/todo-sheet` light and dark.
+
+## Not in this plan
+
+Board layout, sub-items, bulk edits beyond selection, notifications on field changes, an activity log.
+
+## Gaps
+
+- **Due-date grouping in Slack.** Not expressible as a Slack view; stays in Avazal.
+- **Value counts on large lists.** Counts come from loaded rows; lists that page will undercount until the list is fully read.

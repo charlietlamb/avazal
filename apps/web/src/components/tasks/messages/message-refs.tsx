@@ -1,19 +1,22 @@
 import type { TaskRef } from "@avazal/schema/tasks/tasks";
+import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
+import { ChatCircleIcon } from "@phosphor-icons/react";
+import { ChannelGlyph } from "@/components/chat/rich/inline/channel-glyph";
 import { useLinkedMessage } from "@/components/tasks/messages/use-linked-message";
-import { ArrowGlyph, LockGlyph } from "@/components/tasks/table/sheet-icons";
 
 type Glyph = "hash" | "lock" | "none";
 
 export const MORE = "shrink-0 text-ink-subtle text-xs leading-4";
 
-export function useRefName(ref: TaskRef): { glyph: Glyph; name: string } {
+export function useRefName(ref: TaskRef) {
   const { conversation } = useLinkedMessage(ref);
   const name = conversation?.name ?? ref.label;
   if (name === null) {
-    return { glyph: "none", name: "Message" };
+    return { conversation, glyph: "none" as Glyph, name: "Message" };
   }
-  return { glyph: conversation?.kind === "private" ? "lock" : "hash", name };
+  const glyph: Glyph = conversation?.kind === "private" ? "lock" : "hash";
+  return { conversation, glyph, name };
 }
 
 export function MessagePill({
@@ -23,27 +26,21 @@ export function MessagePill({
   readonly done: boolean;
   readonly refValue: TaskRef;
 }) {
-  const { glyph, name } = useRefName(refValue);
+  const { conversation, glyph, name } = useRefName(refValue);
   return (
-    <span
-      className="flex h-5 min-w-0 items-center gap-0.75 overflow-hidden rounded-item bg-chip px-1.5 group-hover/pill:bg-selected"
+    <InlineRef
+      className={cn("text-label", done && "text-ink-faint")}
       data-design="todo-ref"
     >
-      {glyph === "hash" ? (
-        <span className="text-ink-faint text-xs leading-4">#</span>
-      ) : null}
-      {glyph === "lock" ? <LockGlyph className="text-ink-faint" /> : null}
-      <span
-        className={cn(
-          "min-w-0 truncate font-medium text-xs leading-4",
-          done ? "text-ink-faint" : "text-ink-secondary",
-          "group-hover/pill:text-ink"
+      <InlineRef.Icon>
+        {glyph === "none" ? (
+          <ChatCircleIcon />
+        ) : (
+          <ChannelGlyph conversation={conversation} />
         )}
-      >
-        {name}
-      </span>
-      <ArrowGlyph className="hidden shrink-0 text-ink group-hover/pill:block" />
-    </span>
+      </InlineRef.Icon>
+      <InlineRef.Label>{name}</InlineRef.Label>
+    </InlineRef>
   );
 }
 

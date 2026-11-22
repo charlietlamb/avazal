@@ -14,18 +14,15 @@ import {
 } from "@/components/chat/rail/rail-icons";
 import { RailLink } from "@/components/shell/rail/rail-link";
 import {
-  RAIL_TILES,
   type RailTile,
   type RailUnread,
+  shownTiles,
   tileAttention,
 } from "@/components/shell/rail/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { useCommandHeld } from "@/lib/input/use-command-held";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
-import {
-  appShown,
-  useWorkspaceFeatures,
-} from "@/workspace-features/use-workspace-features";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 export function AppRail({
   account,
@@ -60,23 +57,21 @@ export function AppRail({
       <span className="flex size-9 items-center justify-center">
         <Logo className="size-4.5 text-ink" />
       </span>
-      <div className="flex flex-col gap-2 pt-1.5">
-        {RAIL_TILES.map((space, index) =>
-          appShown(features, space.id) ? (
-            <RailLink
-              active={active === space.id}
-              hint={index + 1}
-              key={space.id}
-              label={space.label}
-              search={spaceSearch(space.id)}
-              showHint={commandHeld}
-              to={space.to}
-              unread={tileAttention(unread, space.id)}
-            >
-              {icons[space.id]}
-            </RailLink>
-          ) : null
-        )}
+      <div className="flex flex-col gap-1.5 pt-1.5">
+        {shownTiles(features).map((space, index) => (
+          <RailLink
+            active={active === space.id}
+            hint={index + 1}
+            key={space.id}
+            label={space.label}
+            search={spaceSearch(space.id)}
+            showHint={commandHeld}
+            to={space.to}
+            unread={tileAttention(unread, space.id)}
+          >
+            {icons[space.id]}
+          </RailLink>
+        ))}
       </div>
       <div className="mt-auto flex flex-col items-center gap-2">
         {plus}
@@ -86,7 +81,7 @@ export function AppRail({
             <button
               aria-label="Toggle theme"
               className={cn(
-                "flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:text-ink-secondary",
+                "flex size-8 items-center justify-center rounded-control text-ink-faint outline-none transition-colors hover:text-ink-secondary",
                 FOCUS_RING
               )}
               onClick={toggle}

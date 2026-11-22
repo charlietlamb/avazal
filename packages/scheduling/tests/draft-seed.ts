@@ -88,7 +88,7 @@ const seedSlotsDraft = ({
         messageId,
         status: {
           _tag: "Ready" as const,
-          draft: new Draft({ body: "Does one of these work?", gaps: [] }),
+          draft: Draft.make({ body: "Does one of these work?", gaps: [] }),
         },
         statusTag: "Ready",
         attachments: [],

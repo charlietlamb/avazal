@@ -1,6 +1,7 @@
 import type { Bookmark } from "@avazal/schema/chat/surfaces";
+import { cn } from "@avazal/ui/lib/utils";
 import type { BookmarkNode } from "@/chat/saved/bookmark-cache";
-import { AddBookmarkButton } from "@/components/chat/tabs/bookmarks/add-bookmark-button";
+import { BOOKMARK_DIVIDER } from "@/components/chat/tabs/bookmarks/bookmark-chip";
 import { BookmarkItems } from "@/components/chat/tabs/bookmarks/bookmark-items";
 
 export function BookmarksRow({
@@ -15,13 +16,12 @@ export function BookmarksRow({
   const links = nodes.filter((node) => node.bookmark.kind !== "folder");
   const folders = nodes.filter((node) => node.bookmark.kind === "folder");
   return (
-    <div className="no-scrollbar flex h-9 items-center gap-0.5 overflow-x-auto overflow-y-hidden pr-3 pl-4.5">
+    <div className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden">
       <BookmarkItems editable={editable} nodes={links} onRemove={onRemove} />
       {links.length > 0 && folders.length > 0 ? (
-        <span className="mx-1.5 h-3.5 w-px shrink-0 bg-border" />
+        <span aria-hidden="true" className={cn(BOOKMARK_DIVIDER, "mx-1.5")} />
       ) : null}
       <BookmarkItems editable={editable} nodes={folders} onRemove={onRemove} />
-      {editable ? <AddBookmarkButton /> : null}
     </div>
   );
 }

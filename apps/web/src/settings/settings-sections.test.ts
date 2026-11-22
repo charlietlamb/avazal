@@ -3,6 +3,7 @@ import {
   SETTINGS_ENTRIES,
   sectionAtPath,
   settingsSection,
+  visibleGroups,
 } from "@/settings/settings-sections";
 
 describe("settings sections", () => {
@@ -19,8 +20,20 @@ describe("settings sections", () => {
       command: "Draft settings",
       to: "/settings/drafts",
       feature: "gmail",
-      group: "AI",
+      group: "Mail",
     });
+  });
+
+  test("mail and calendar groups follow the workspace's apps", () => {
+    const labels = (gmail: boolean, calendar: boolean) =>
+      visibleGroups(false, { gmail, calendar, google: gmail || calendar }).map(
+        (group) => group.label
+      );
+    expect(labels(true, true)).toContain("Mail");
+    expect(labels(true, true)).toContain("Calendar");
+    expect(labels(false, true)).not.toContain("Mail");
+    expect(labels(true, false)).not.toContain("Calendar");
+    expect(labels(false, false)).not.toContain("Mail");
   });
 
   test("the current path resolves to its section", () => {

@@ -24,7 +24,6 @@ import {
 import { FOLDER_ORDER } from "@/mail/inbox/folders";
 import { TAB_ORDER } from "@/mail/inbox/tabs";
 import type { MailView } from "@/mail/state/mail-view";
-import { billingQuery } from "@/settings/api/settings-queries";
 import { previewTabs } from "@/tabs/store/tab-store";
 
 const SIDEBAR_VIEWS: readonly MailView[] = [
@@ -75,9 +74,5 @@ export function useDesignFixtureData(state: FixtureState, edits: FixtureEdits) {
     seedQuery(queryClient, contactsListQuery.queryKey, DESIGN_CONTACTS);
     previewTabs(DESIGN_TABS);
     seedQuery(queryClient, DEVICE_SESSIONS_KEY, DESIGN_DEVICE_SESSIONS);
-    seedQuery(queryClient, billingQuery.queryKey, {
-      plan: { id: "pro", name: "Pro" },
-      usage: [],
-    });
   });
 }

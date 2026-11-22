@@ -23,8 +23,14 @@ import { DocumentProviders } from "../sources/document-providers";
 import { DocumentSourceAccess } from "../sources/source-access";
 import { documentRefresh } from "./document-refresh";
 import { DocumentSync } from "./document-sync";
+import { DocumentWake } from "./document-wake";
+import { dueIn } from "./due-in";
 import { revisionSweep } from "./revision-sweep";
-import { makeSyncRepository, type OperationRow } from "./sync-repository";
+import {
+  makeSyncRepository,
+  type OperationRow,
+  REFRESH_AFTER_MS,
+} from "./sync-repository";
 
 const SWEEP_AGE_MS = 60 * 60 * 1000;
 
@@ -47,6 +53,7 @@ export const DocumentSyncLive = Layer.effect(
     const ops = makeOperationRepository(db);
     const { refresh, refreshBinding } = yield* documentRefresh;
     const sweep = yield* revisionSweep;
+    const wake = yield* DocumentWake;
     return DocumentSync.of({
       refresh,
       sweepRevisions: () =>
@@ -73,6 +80,9 @@ export const DocumentSyncLive = Layer.effect(
             discard: true,
             concurrency: 2,
           });
+          return yield* databaseCall(() => sync.nextStaleAt()).pipe(
+            Effect.flatMap((at) => dueIn(at, REFRESH_AFTER_MS))
+          );
         }).pipe(Effect.withSpan("DocumentSync.refreshAll")),
       connect: (member: Member, source: DocumentSourceRef) =>
         Effect.gen(function* () {
@@ -115,6 +125,7 @@ export const DocumentSyncLive = Layer.effect(
               source
             )
           );
+          yield* wake.refresh.nudge;
           return yield* docs.read(
             member,
             Schema.decodeUnknownSync(DocumentId)(actualId)
@@ -145,6 +156,7 @@ export const DocumentSyncLive = Layer.effect(
               time
             )
           );
+          yield* wake.operations.nudge;
           return operationView(op);
         }).pipe(Effect.withSpan("DocumentSync.publish")),
       operation: (member, id, operationId) =>
@@ -181,6 +193,12 @@ export const DocumentSyncLive = Layer.effect(
                 )
               ),
             { discard: true }
+          );
+          if (due.length > 0) {
+            yield* wake.refresh.nudge;
+          }
+          return yield* databaseCall(() => ops.nextDueAt()).pipe(
+            Effect.flatMap((at) => dueIn(at))
           );
         }).pipe(Effect.withSpan("DocumentSync.recover")),
     });

@@ -2,10 +2,7 @@ import { PaneScopeContext } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { Matches, RouterContextProvider } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
-import {
-  PANEL_ALONE,
-  PANEL_SURFACE,
-} from "@/components/shell/app-sidebar-style";
+import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
 import { PaneHeader } from "@/panes/frame/pane-header";
 import {
   PaneHeaderContext,
@@ -37,7 +34,7 @@ export function PaneSurface({
   return (
     <section
       aria-label="Split pane"
-      className={cn(PANEL_SURFACE, PANEL_ALONE, "min-w-0 flex-col")}
+      className={cn(PANEL_SURFACE, "min-w-0 flex-col")}
       data-pane-surface={id}
     >
       <PaneScopeContext value={scope}>

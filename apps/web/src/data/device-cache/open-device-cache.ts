@@ -4,6 +4,7 @@ import {
   keepDeviceCache,
   restoreDeviceCache,
 } from "@/data/device-cache/persist";
+import { forgetResumes } from "@/data/device-cache/resume-points";
 import { clearEntries } from "@/data/device-cache/store";
 
 const RESTORE_PATIENCE_MS = 400;
@@ -23,10 +24,10 @@ export const openDeviceCache = (queryClient: QueryClient, userId: string) => {
   const openedIn = generation;
   opened ??= restoreDeviceCache(queryClient, userId)
     .catch(() => undefined)
-    .then(() => {
+    .then((written) => {
       performance.measure(RESTORE_MEASURE, { start: startedAt });
       if (openedIn === generation) {
-        stopKeeping = keepDeviceCache(queryClient, userId);
+        stopKeeping = keepDeviceCache(queryClient, userId, written);
       }
     });
   return Promise.race([opened, patience()]);
@@ -38,6 +39,7 @@ const closeDeviceCache = () => {
   stopKeeping = null;
   opened = null;
   forgetDeviceKey();
+  forgetResumes();
 };
 
 export const wipeDeviceCache = () => {

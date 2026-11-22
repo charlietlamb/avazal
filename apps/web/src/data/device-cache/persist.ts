@@ -6,59 +6,119 @@ import {
 } from "@tanstack/react-query";
 import { decodeData, encodeData } from "@/data/device-cache/codec";
 import { deviceKey } from "@/data/device-cache/device-key";
+import {
+  resumeRestored,
+  type SavedResume,
+  savedResumes,
+} from "@/data/device-cache/resume-points";
 import { openText, type Sealed, sealText } from "@/data/device-cache/seal";
-import { readEntry, writeEntry } from "@/data/device-cache/store";
-import { isLongLived } from "@/data/policy";
+import { readEntry, writeEntries } from "@/data/device-cache/store";
+import { isLongLived, LONG_LIVED_MS } from "@/data/policy";
 import { whenIdle } from "@/lib/when-idle";
 
 const SAVE_EVERY_MS = 2000;
-const MAX_AGE_MS = 7 * 24 * 60 * 60_000;
-const BUILD = String(import.meta.env.VITE_BUILD_ID ?? "dev");
+const DAY_MS = 24 * 60 * 60_000;
+const MAX_AGE_MS = 7 * DAY_MS;
+const RESUME_WITHIN_MS = 3 * DAY_MS;
+const VERSION = String(import.meta.env.VITE_CACHE_VERSION ?? "dev");
 
-interface Snapshot {
-  readonly build: string;
+type Dehydrated = DehydratedState["queries"][number];
+
+export type Written = Map<string, number>;
+
+interface Manifest {
+  readonly hashes?: readonly string[];
+  readonly resumes?: readonly SavedResume[];
   readonly savedAt: number;
-  readonly sealed: Sealed;
+  readonly version?: string;
 }
 
-const entryFor = (userId: string) => `cache:${userId}`;
+const manifestKey = (userId: string) => `cache:${userId}`;
+const entryKey = (userId: string, hash: string) => `cache:${userId}:${hash}`;
 
-export const snapshotText = (queryClient: QueryClient) => {
-  const { queries } = dehydrate(queryClient, {
+export const persistable = (queryClient: QueryClient) =>
+  dehydrate(queryClient, {
     shouldDehydrateQuery: (query) =>
       query.state.status === "success" &&
       query.state.data !== undefined &&
       isLongLived(query),
-  });
-  const parts = queries.flatMap((query) => {
-    const text = encodeData(query);
-    return text === null ? [] : [text];
-  });
-  return `[${parts.join(",")}]`;
-};
+  }).queries;
+
+const isUnchanged = (written: Written) => (query: Dehydrated) =>
+  written.get(query.queryHash) === query.state.dataUpdatedAt;
+
+const sealChanged = (
+  key: CryptoKey,
+  userId: string,
+  queries: readonly Dehydrated[]
+) =>
+  Promise.all(
+    queries.flatMap((query) => {
+      const text = encodeData(query);
+      const at = entryKey(userId, query.queryHash);
+      return text === null
+        ? []
+        : [sealText(key, text, at).then((sealed) => ({ query, at, sealed }))];
+    })
+  );
 
 const save = async (
   queryClient: QueryClient,
   userId: string,
+  written: Written,
   live: () => boolean
 ) => {
   const key = await deviceKey();
   if (key === null) {
     return;
   }
-  const snapshot: Snapshot = {
-    build: BUILD,
+  const queries = persistable(queryClient);
+  const resumes = savedResumes(queries);
+  const unchanged = isUnchanged(written);
+  const sealed = await sealChanged(
+    key,
+    userId,
+    queries.filter((query) => !unchanged(query))
+  );
+  const next: Written = new Map(
+    [...queries.filter(unchanged), ...sealed.map(({ query }) => query)].map(
+      (query) => [query.queryHash, query.state.dataUpdatedAt]
+    )
+  );
+  if (!live()) {
+    return;
+  }
+  const manifest: Manifest = {
+    version: VERSION,
     savedAt: Date.now(),
-    sealed: await sealText(key, snapshotText(queryClient)),
+    hashes: [...next.keys()],
+    resumes,
   };
-  if (live()) {
-    await writeEntry(entryFor(userId), snapshot);
+  await writeEntries(
+    [
+      [manifestKey(userId), manifest],
+      ...sealed.map(({ at, sealed }) => [at, sealed] as const),
+    ],
+    [...written.keys()]
+      .filter((hash) => !next.has(hash))
+      .map((hash) => entryKey(userId, hash))
+  );
+  written.clear();
+  for (const [hash, at] of next) {
+    written.set(hash, at);
   }
 };
 
-export const hydrateText = (queryClient: QueryClient, text: string) => {
-  const queries = decodeData(text) as DehydratedState["queries"];
-  hydrate(queryClient, { queries, mutations: [] });
+export const hydrateQueries = (
+  queryClient: QueryClient,
+  queries: readonly Dehydrated[],
+  fresh: ReadonlySet<string> = new Set()
+) => {
+  hydrate(
+    queryClient,
+    { queries: [...queries], mutations: [] },
+    { defaultOptions: { queries: { gcTime: LONG_LIVED_MS } } }
+  );
   const restored = new Set(queries.map((query) => query.queryHash));
   /* A fetch already in flight reverts to its pre-restore state when its last
      observer leaves; a manual write makes the restored data its revert point. */
@@ -74,37 +134,74 @@ export const hydrateText = (queryClient: QueryClient, text: string) => {
     }
   }
   return queryClient.invalidateQueries({
-    predicate: (query) => restored.has(query.queryHash),
+    predicate: (query) =>
+      restored.has(query.queryHash) && !fresh.has(query.queryHash),
     refetchType: "none",
   });
 };
 
+const openEntry = async (key: CryptoKey, userId: string, hash: string) => {
+  const at = entryKey(userId, hash);
+  const sealed = await readEntry<Sealed>(at);
+  return sealed === undefined
+    ? []
+    : [decodeData(await openText(key, sealed, at)) as Dehydrated];
+};
+
+/* Every hash in the manifest is written as unknown, so the first save deletes
+   whatever was not restored and re-seals nothing that was. */
 export const restoreDeviceCache = async (
   queryClient: QueryClient,
   userId: string
-) => {
-  const [key, snapshot] = await Promise.all([
+): Promise<Written> => {
+  const [key, manifest] = await Promise.all([
     deviceKey(),
-    readEntry<Snapshot>(entryFor(userId)),
+    readEntry<Manifest>(manifestKey(userId)),
   ]);
+  const written: Written = new Map(
+    (manifest?.hashes ?? []).map((hash) => [hash, Number.NaN])
+  );
   if (
     key === null ||
-    snapshot === undefined ||
-    snapshot.build !== BUILD ||
-    Date.now() - snapshot.savedAt > MAX_AGE_MS
+    manifest?.version !== VERSION ||
+    Date.now() - manifest.savedAt > MAX_AGE_MS
   ) {
-    return;
+    return written;
   }
-  await hydrateText(queryClient, await openText(key, snapshot.sealed));
+  const queries = (
+    await Promise.all(
+      [...written.keys()].map((hash) =>
+        openEntry(key, userId, hash).catch(() => [])
+      )
+    )
+  ).flat();
+  await hydrateQueries(
+    queryClient,
+    queries,
+    Date.now() - manifest.savedAt < RESUME_WITHIN_MS
+      ? resumeRestored(queryClient, manifest.resumes ?? [])
+      : undefined
+  );
+  for (const query of queries) {
+    written.set(query.queryHash, query.state.dataUpdatedAt);
+  }
+  return written;
 };
 
-export const keepDeviceCache = (queryClient: QueryClient, userId: string) => {
+export const keepDeviceCache = (
+  queryClient: QueryClient,
+  userId: string,
+  written: Written = new Map()
+) => {
   let live = true;
   let pending: ReturnType<typeof setTimeout> | null = null;
+  let saving = Promise.resolve();
   const persist = () => {
-    if (live) {
-      save(queryClient, userId, () => live).catch(() => undefined);
-    }
+    saving = saving
+      .then(() =>
+        live ? save(queryClient, userId, written, () => live) : undefined
+      )
+      .catch(() => undefined);
   };
   const flush = () => {
     pending = null;

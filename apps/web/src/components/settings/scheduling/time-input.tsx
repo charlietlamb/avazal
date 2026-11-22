@@ -33,7 +33,7 @@ export function TimeInput({
       aria-invalid={invalid}
       aria-label={label}
       autoComplete="off"
-      className="h-7.5 w-14 shrink-0 rounded-control px-2.5 text-ink text-label tabular-nums"
+      className="h-7.5 w-16 shrink-0 rounded-control px-2 text-center text-ink text-label tabular-nums"
       inputMode="numeric"
       onBlur={(event) => {
         commit(event.target.value);

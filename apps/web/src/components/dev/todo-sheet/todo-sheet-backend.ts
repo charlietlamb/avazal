@@ -19,6 +19,8 @@ import type { TodoSheetScene } from "@/components/dev/todo-sheet/todo-sheet-scen
 import { ApiError } from "@/lib/network/api";
 import { withSavedShape } from "@/tasks/views/list-views";
 
+const TODO_SHEET_SAVED = "todo-sheet:saved";
+
 const LATENCY_MS = 120;
 const REJECTED = 422;
 const NOT_FOUND = 404;
@@ -228,6 +230,9 @@ export const todoSheetBackend = (
         if (current === undefined) {
           throw rejected("That item is gone.");
         }
+        window.dispatchEvent(
+          new CustomEvent(TODO_SHEET_SAVED, { detail: update })
+        );
         return replace({
           ...current,
           values: { ...current.values, [update.fieldId]: update.value },

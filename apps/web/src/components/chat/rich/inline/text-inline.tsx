@@ -5,7 +5,7 @@ import type { InlineProps } from "@/components/chat/rich/inline/inline-props";
 
 const PARAGRAPH_BREAK = "\n\n";
 
-const styleClass = (style: TextStyle | undefined) =>
+export const styleClass = (style: TextStyle | undefined) =>
   cn(
     style?.bold && "font-bold text-ink",
     style?.italic && "italic",

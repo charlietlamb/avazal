@@ -1,8 +1,9 @@
-import type {
-  FileHit,
-  MessageHit,
-  SearchHas,
-  SearchPage,
+import {
+  type FileHit,
+  type MessageHit,
+  SEARCH_PAGE,
+  type SearchHas,
+  type SearchPage,
 } from "@avazal/schema/chat/api/search";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
@@ -128,6 +129,8 @@ export const searchFixture = (input: SearchInput): SearchPage => {
       fieldsMatch(terms, conversation.name, conversation.purpose)
   );
   const canvases = files.filter((hit) => hit.file.mode === "canvas");
+  const hits = input.type === "dms" ? direct : ranked;
+  const limit = input.limit ?? SEARCH_PAGE;
   return {
     counts: {
       messages: ranked.length,
@@ -137,7 +140,8 @@ export const searchFixture = (input: SearchInput): SearchPage => {
       channels: channels.length,
       canvases: canvases.length,
     },
-    messages: input.type === "dms" ? direct : ranked,
+    messages: hits.slice(0, limit),
+    more: hits.length > limit,
     files: input.type === "canvases" ? canvases : files,
     people,
     channels,

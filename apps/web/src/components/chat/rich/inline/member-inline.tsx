@@ -1,6 +1,6 @@
+import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { HoverPreview } from "@avazal/ui/components/overlays/preview-card";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
-import { mentionClass } from "@avazal/ui/lib/text/mention";
+import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { profileSearch } from "@/chat/search/chat-search-patches";
@@ -20,8 +20,8 @@ export function MemberInline({
       trigger={
         <Link
           className={cn(
-            mentionClass(memberId === me ? "attention" : "mention"),
-            `cursor-pointer outline-none ${FOCUS_RING}`
+            inlineRefClass(memberId === me ? "attention" : "mention"),
+            "cursor-pointer"
           )}
           data-member-link={memberId}
           search={profileSearch(memberId)}
@@ -29,7 +29,9 @@ export function MemberInline({
         />
       }
     >
-      @<MemberName memberId={memberId} />
+      <InlineRef.Label>
+        @<MemberName memberId={memberId} />
+      </InlineRef.Label>
     </HoverPreview>
   );
 }

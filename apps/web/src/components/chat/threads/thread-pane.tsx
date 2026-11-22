@@ -6,12 +6,12 @@ import { useRef, useState } from "react";
 import { useRunReplies } from "@/agents/use-run-replies";
 import { rowKey } from "@/chat/composer/outbox/outbox";
 import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
-import type { LoadFailure } from "@/chat/data/chat-data";
 import { followsUp } from "@/chat/messages/stream-items";
 import { useTypingClearsOnMessage } from "@/chat/realtime/use-realtime";
 import { ThreadAgentStatus } from "@/components/chat/agent-status/thread-agent-status";
 import { ThreadComposer } from "@/components/chat/composer/variants/thread-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
+import type { ThreadContent } from "@/components/chat/conversation/conversation-screen";
 import { DeletedMessage } from "@/components/chat/message/deleted-message";
 import {
   THREAD_REPLY_INSET,
@@ -49,17 +49,11 @@ const threadTarget = (
 };
 
 export function ThreadPane({
+  content: { failure, importing = false, loading, page: thread, rootReady },
   conversation,
-  importing = false,
-  loading,
-  failure,
-  thread,
 }: {
+  readonly content: ThreadContent;
   readonly conversation: Conversation;
-  readonly importing?: boolean;
-  readonly loading: boolean;
-  readonly failure?: LoadFailure | null;
-  readonly thread: ThreadPage;
 }) {
   const pending = usePendingMessages(
     conversation.id,
@@ -94,9 +88,7 @@ export function ThreadPane({
     target,
     virtualizer: stream.virtualizer,
   });
-  const root = loading ? (
-    <MessageLoading />
-  ) : (
+  const root = rootReady ? (
     <>
       {thread.root.deletedAt === null ? (
         <ThreadRootMessage message={thread.root} />
@@ -105,7 +97,10 @@ export function ThreadPane({
       )}
       {replyCount === 0 ? null : <RepliesRule count={replyCount} />}
       {importing ? <RepliesImporting /> : null}
+      {loading ? <MessageLoading /> : null}
     </>
+  ) : (
+    <MessageLoading />
   );
   useAutoRead({
     conversationId: conversation.id,
@@ -116,7 +111,7 @@ export function ThreadPane({
   });
   useTypingClearsOnMessage(conversation.id, thread.root.id, thread.replies);
   const composer = (
-    <ComposerSlot className="px-5 pt-2" conversation={conversation}>
+    <ComposerSlot className="px-4 pt-2" conversation={conversation}>
       <ThreadComposer
         conversation={conversation}
         key={`${conversation.id}:${thread.root.id}`}

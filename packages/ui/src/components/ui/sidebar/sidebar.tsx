@@ -112,7 +112,7 @@ function Sidebar({
             data-slot="sidebar-container"
             data-side="left"
             className={cn(
-              "fixed inset-y-0 left-0 z-10 flex h-svh w-(--sidebar-width) transition-[left,right] duration-200 ease-linear group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
+              "fixed inset-y-0 left-0 z-10 flex h-svh w-(--sidebar-width) group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
               className
             )}
             {...props}
@@ -129,7 +129,7 @@ function Sidebar({
       </ResizablePanel>
       <ResizableHandle
         aria-label="Resize sidebar"
-        className="z-20 bg-transparent transition-colors after:w-3 hover:bg-line-strong focus-visible:bg-line-strong data-[separator=active]:bg-line-strong"
+        className="z-20 bg-transparent after:w-3"
       />
     </>
   )

@@ -20,14 +20,18 @@ import { ConversationStream } from "@/components/chat/conversation/conversation-
 import { ConversationBarTabs } from "@/components/chat/conversation-bar/conversation-bar-tabs";
 import { useChatKeymap } from "@/components/chat/shell/use-chat-keymap";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
-import { ConversationBookmarks } from "@/components/chat/tabs/conversation/conversation-bookmarks";
+import { ConversationBookmarksStrip } from "@/components/chat/tabs/conversation/conversation-bookmarks-strip";
 import { ConversationPanelView } from "@/components/chat/tabs/conversation/conversation-panel-view";
 import { ConversationTabSwitcher } from "@/components/chat/tabs/conversation/conversation-tab-switcher";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation/conversation-tabs-bar";
 import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
 import { TaskItemPane } from "@/components/tasks/pane/task-item-pane";
-import { useInPaneCard, usePaneId } from "@/panes/pane-context";
+import {
+  PaneBarPartContext,
+  useInPaneCard,
+  usePaneId,
+} from "@/panes/pane-context";
 
 export interface ConversationContent {
   readonly backfilling: boolean;
@@ -46,6 +50,7 @@ export interface ThreadContent {
   readonly importing?: boolean;
   readonly loading: boolean;
   readonly page: ThreadPage;
+  readonly rootReady: boolean;
 }
 
 const canMarkRead = (
@@ -84,23 +89,30 @@ export function ConversationScreen({
   });
   const threadPane =
     thread === null ? null : (
-      <ThreadPane
-        conversation={conversation}
-        failure={thread.failure}
-        importing={thread.importing ?? false}
-        loading={thread.loading}
-        thread={thread.page}
-      />
+      <ThreadPane content={thread} conversation={conversation} />
     );
   /* Paper MP8: a split pane opened on a thread shows the thread alone. */
   if (inPane && threadPane !== null) {
     return threadPane;
   }
+  /* Paper 05: likewise a split pane opened on a list item. */
+  if (inPane && itemPane !== null) {
+    return (
+      <TaskItemPane
+        conversation={conversation}
+        item={itemPane}
+        key={taskItemParam(itemPane)}
+      />
+    );
+  }
+  const besideThread = itemPane === null && threadPane !== null;
   return (
     <SidePane.Layout
       pane={
         itemPane === null ? (
-          threadPane
+          besideThread && (
+            <PaneBarPartContext value="aside">{threadPane}</PaneBarPartContext>
+          )
         ) : (
           <TaskItemPane
             conversation={conversation}
@@ -115,30 +127,35 @@ export function ConversationScreen({
         data-chat-dropzone=""
       >
         <WithMembers members={listed}>
-          <ConversationBarTabs
-            value={
-              inCard
-                ? {
-                    actions: setTabActions,
-                    switcher: (
-                      <ConversationTabSwitcher
-                        conversation={conversation}
-                        panel={panel}
-                      />
-                    ),
-                  }
-                : null
-            }
-          >
-            <Header
-              conversation={conversation}
-              memberCount={peopleCount ?? content.memberCount}
-              memberIds={faces}
-            />
-          </ConversationBarTabs>
+          <PaneBarPartContext value={besideThread ? "lead" : "full"}>
+            <ConversationBarTabs
+              value={
+                inCard
+                  ? {
+                      actions: setTabActions,
+                      switcher: (
+                        <ConversationTabSwitcher
+                          conversation={conversation}
+                          panel={panel}
+                        />
+                      ),
+                    }
+                  : null
+              }
+            >
+              <Header
+                conversation={conversation}
+                memberCount={peopleCount ?? content.memberCount}
+                memberIds={faces}
+              />
+            </ConversationBarTabs>
+          </PaneBarPartContext>
         </WithMembers>
         {inCard ? (
-          <ConversationBookmarks conversation={conversation} panel={panel} />
+          <ConversationBookmarksStrip
+            conversation={conversation}
+            panel={panel}
+          />
         ) : (
           <ConversationTabsBar
             conversation={conversation}

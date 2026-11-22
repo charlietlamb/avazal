@@ -62,6 +62,11 @@ export const MailEventsApiLive = HttpApiBuilder.group(
             return sseResponse(body);
           }).pipe(Effect.withSpan("MailEvents.stream"))
         )
+        .handle("heads", () =>
+          Effect.flatMap(CurrentMember, store.eventHeads).pipe(
+            Effect.withSpan("MailEvents.heads")
+          )
+        )
         .handle("list", ({ urlParams }) =>
           Effect.gen(function* () {
             const events = yield* store.eventsAfter(

@@ -9,6 +9,7 @@ import {
   DocumentSealedBlobs,
   DocumentSealedTables,
 } from "@avazal/documents/repositories/sealed-registry";
+import { LinearSealedTables } from "@avazal/linear/repositories/sealed-rows";
 import {
   MailSealedBlobs,
   MailSealedTables,
@@ -24,6 +25,7 @@ export const SealedTablesRegistry = sealedRegistry(
     ...CalendarSealedTables,
     ...AuthSealedTables,
     ...AgentsSealedTables,
+    ...LinearSealedTables,
   ],
   [...MailSealedBlobs, ...DocumentSealedBlobs]
 );

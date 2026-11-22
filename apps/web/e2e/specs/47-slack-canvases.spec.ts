@@ -4,6 +4,7 @@ import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";
 import type * as DeviceStore from "../../src/data/device-cache/store";
 import { CHAT_STATE, prepareChat } from "../chat";
+import { expectInstant, loadingIn, openTimed } from "../instant";
 import {
   disconnectSlack,
   linkSlack,
@@ -69,12 +70,43 @@ const option = (menu: Locator, label: string) =>
     name: new RegExp(`^${label.replace(ESCAPED, "\\$&")}( |$)`),
   });
 
+const editorText = (page: Page, text: string) =>
+  page.getByRole("textbox", { name: "Document editor" }).getByText(text);
+
 const tab = (page: Page, name: string) =>
   page
     .getByRole("navigation", { name: "Conversation tabs" })
     .getByRole("link", { name, exact: true });
 
-const loading = (page: Page) => page.getByLabel("Opening canvas");
+const timedTab = (page: Page, name: string, body: string, text: string) =>
+  openTimed(page, {
+    click: "nav[aria-label='Conversation tabs'] a",
+    clickText: name,
+    loading: loadingIn("main"),
+    shown: `main ${body}`,
+    shownText: text,
+  });
+
+const expectTabsInstant = async (page: Page) => {
+  const plan = () =>
+    timedTab(page, "Launch plan", "[data-document-layout=canvas]", PLAN_TEXT);
+  const canvas = await plan();
+  const list = await timedTab(
+    page,
+    "Launch tracker",
+    "[data-design=todo-body]",
+    TASK
+  );
+  await tab(page, "Messages").click();
+  const again = await plan();
+  expectInstant(
+    new Map([
+      ["canvas", canvas],
+      ["list", list],
+      ["canvas again", again],
+    ])
+  );
+};
 
 const channelUrl = (conversationId: string) =>
   `/chat?workspace=${workspaceId}&conversation=${conversationId}`;
@@ -97,13 +129,26 @@ const persisted = (page: Page, needles: readonly string[]) =>
               import(modules.device),
             ]);
             const key = await device.deviceKey();
-            const snapshot = await store.readEntry<{
-              readonly sealed: Parameters<typeof seal.openText>[1];
-            }>(`cache:${localStorage.getItem(modules.user)}`);
-            if (key === null || snapshot === undefined) {
+            const prefix = `cache:${localStorage.getItem(modules.user)}`;
+            const manifest = await store.readEntry<{
+              readonly hashes?: readonly string[];
+            }>(prefix);
+            if (key === null || manifest?.hashes === undefined) {
               return false;
             }
-            const text = await seal.openText(key, snapshot.sealed);
+            const texts = await Promise.all(
+              manifest.hashes.map(async (hash) => {
+                const at = `${prefix}:${hash}`;
+                const sealed =
+                  await store.readEntry<Parameters<typeof seal.openText>[1]>(
+                    at
+                  );
+                return sealed === undefined
+                  ? ""
+                  : seal.openText(key, sealed, at);
+              })
+            );
+            const text = texts.join("\n");
             return wanted.every((needle) => text.includes(needle));
           },
           { modules: DEVICE_CACHE, wanted: needles }
@@ -258,11 +303,21 @@ test("canvas and list tabs open without a loading state once in the channel", as
     timeout: SYNC_TIMEOUT_MS,
   });
   await ready();
-  await tab(page, "Launch plan").click();
-  await expect(page.getByText(PLAN_TEXT)).toBeVisible({ timeout: CACHED_MS });
-  await expect(loading(page)).toHaveCount(0);
-  await tab(page, "Launch tracker").click();
-  await expect(page.getByText(TASK)).toBeVisible({ timeout: CACHED_MS });
+  await expectTabsInstant(page);
+});
+
+test("canvas and list tabs in a channel not yet visited open without a loading state", async ({
+  page,
+}) => {
+  const ready = warmed(page);
+  await page.goto(channelUrl(randomId));
+  await ready();
+  await page
+    .locator(`[data-design=chat-sidebar] a[href*="${generalId}"]`)
+    .first()
+    .click();
+  await expect(tab(page, "Launch plan")).toBeVisible({ timeout: CACHED_MS });
+  await expectTabsInstant(page);
 });
 
 test("after a reload tabs, canvases and lists paint from the device cache while Slack is slow", async ({
@@ -284,11 +339,7 @@ test("after a reload tabs, canvases and lists paint from the device cache while 
   await page.reload();
   await expect(tab(page, "Messages")).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await expect(tab(page, "Launch plan")).toBeVisible({ timeout: CACHED_MS });
-  await tab(page, "Launch plan").click();
-  await expect(page.getByText(PLAN_TEXT)).toBeVisible({ timeout: CACHED_MS });
-  await expect(loading(page)).toHaveCount(0);
-  await tab(page, "Launch tracker").click();
-  await expect(page.getByText(TASK)).toBeVisible({ timeout: CACHED_MS });
+  await expectTabsInstant(page);
 });
 
 test("⌘K finds every canvas from mail once, including ones only shared in messages and connected as documents", async ({
@@ -307,7 +358,7 @@ test("⌘K finds every canvas from mail once, including ones only shared in mess
   await memo.click();
   await expect(page).toHaveURL(PANEL_URL);
   await expect(page).toHaveURL(new RegExp(`conversation=${randomId}`));
-  await expect(page.getByText(MEMO_TEXT)).toBeVisible({
+  await expect(editorText(page, MEMO_TEXT)).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
 });
@@ -324,7 +375,7 @@ test("⌘K lists a canvas once even when it is both a tab and shared", async ({
   await expect(option(menu, "Launch plan")).toContainText("Canvas in general");
   await option(menu, "Launch plan").click();
   await expect(page).toHaveURL(new RegExp(`conversation=${generalId}`));
-  await expect(page.getByText(PLAN_TEXT)).toBeVisible({
+  await expect(editorText(page, PLAN_TEXT)).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
 });

@@ -9,7 +9,7 @@ import {
 } from "@/panes/drag/drag-source";
 import { measureGrid } from "@/panes/drag/grid-geometry";
 import { landingZone } from "@/panes/drag/landing-zone";
-import { tabZoneAt } from "@/panes/drag/tab-target";
+import { overTabStrip } from "@/panes/drag/tab-target";
 import { movePaneToTab, openInNewTab } from "@/panes/open-in-new-tab";
 import {
   type Box,
@@ -27,7 +27,7 @@ import {
   type PaneRoom,
   sameShape,
 } from "@/panes/pane-layout";
-import { animatePanes, interruptPaneMotion } from "@/panes/pane-motion";
+import { animateLayout, interruptLayoutMotion } from "@/panes/pane-motion";
 import { paneRoomOf } from "@/panes/pane-room";
 import { movePane, paneLayout } from "@/panes/pane-store";
 
@@ -43,6 +43,12 @@ export interface PaneDragState {
 const DRAG_DISTANCE = 5;
 
 const dragStore = createStore<PaneDragState | null>(null);
+
+/* The label of whatever is held over the tab strip, about to become a tab. */
+export const useIncomingTab = () =>
+  useStore(dragStore, (drag) =>
+    drag?.hit?.drop.kind === "tab" ? drag.source.label : null
+  );
 
 /* The main view and a tab already in the strip have no tab of their own to become. */
 const becomesTab = (source: DragSource) =>
@@ -61,15 +67,8 @@ const landed = (
 };
 
 const track = (source: DragSource, x: number, y: number): PaneDragState => {
-  const tab = becomesTab(source) ? tabZoneAt(x, y) : null;
-  if (tab !== null) {
-    return {
-      source,
-      x,
-      y,
-      hit: { drop: { kind: "tab" }, zone: tab },
-      room: "open",
-    };
+  if (becomesTab(source) && overTabStrip(x, y)) {
+    return { source, x, y, hit: { drop: { kind: "tab" } }, room: "open" };
   }
   const geometry = measureGrid();
   const layout = paneLayout();
@@ -149,7 +148,7 @@ export function PaneDrag() {
         return;
       }
       const source = sourceAt(
-        event.target === root && interruptPaneMotion()
+        event.target === root && interruptLayoutMotion()
           ? document.elementFromPoint(event.clientX, event.clientY)
           : event.target
       );
@@ -201,7 +200,7 @@ export function PaneDrag() {
           : track(current.source, event.clientX, event.clientY);
       pending = null;
       if (final?.hit != null && final.hit.drop.kind !== "tab") {
-        animatePanes(() => {
+        animateLayout(() => {
           commit(final);
           stop();
         });
@@ -239,7 +238,7 @@ export function PaneDrag() {
       event.stopPropagation();
       const source = sourceAt(event.target, true);
       if (source?.kind === "open") {
-        animatePanes(() => openSource(source, link));
+        animateLayout(() => openSource(source, link));
       }
     };
     const key = (event: KeyboardEvent) => {

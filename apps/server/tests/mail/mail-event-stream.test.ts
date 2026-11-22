@@ -4,21 +4,49 @@ import { Chunk, Effect, Fiber, Ref, Stream, TestClock } from "effect";
 import { eventStream } from "../../src/routes/mail/events";
 
 it.effect(
-  "the event stream pings every 5 seconds, under a 10 second proxy idle timeout, and closes when the session ends",
+  "the event stream pings every 5 seconds, under a 10 second proxy idle timeout, without checking the session while idle",
   () =>
     Effect.gen(function* () {
-      const valid = yield* Ref.make(true);
+      const checks = yield* Ref.make(0);
       const output = yield* Effect.fork(
-        Stream.runCollect(eventStream(Stream.never, Ref.get(valid)))
+        Stream.runCollect(
+          eventStream(
+            Stream.never,
+            Ref.updateAndGet(checks, (n) => n + 1).pipe(Effect.as(true))
+          ).pipe(Stream.take(11))
+        )
       );
 
-      yield* TestClock.adjust("25 seconds");
-      yield* Ref.set(valid, false);
-      yield* TestClock.adjust("25 seconds");
+      yield* TestClock.adjust("50 seconds");
 
       expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
         ": connected\nretry: 3000\n\n",
         ...Array.from({ length: 10 }, () => ": ping\n\n"),
+      ]);
+      expect(yield* Ref.get(checks)).toBe(0);
+    })
+);
+
+it.effect(
+  "the event stream closes at its next hint once the session ends",
+  () =>
+    Effect.gen(function* () {
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          eventStream(
+            Stream.make({ _tag: "Resync" } as const).pipe(
+              Stream.concat(Stream.never)
+            ),
+            Effect.succeed(false)
+          )
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
+        ": connected\nretry: 3000\n\n",
+        ": ping\n\n",
       ]);
     })
 );

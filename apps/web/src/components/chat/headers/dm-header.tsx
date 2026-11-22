@@ -1,4 +1,3 @@
-import { Badge } from "@avazal/ui/components/badge/badge";
 import { externalOrg, orgsById } from "@/chat/channels/channel-admin";
 import {
   conversationTitle,
@@ -10,6 +9,7 @@ import { LivePresenceAvatar } from "@/components/chat/headers/live-presence-avat
 import { PersonNote } from "@/components/chat/headers/person-note";
 import { UntitledHeader } from "@/components/chat/headers/untitled-header";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { AppTag } from "@/components/chat/sources/app-tag";
 import { OrgBadge } from "@/components/chat/workspace/org-badge";
 
 export function DmHeader({ conversation }: ConversationHeaderProps) {
@@ -26,13 +26,14 @@ export function DmHeader({ conversation }: ConversationHeaderProps) {
       <ConversationBar.Title className="gap-2">
         <LivePresenceAvatar memberId={memberId} speaker={speaker} />
         <ConversationBar.Name>{title}</ConversationBar.Name>
-        {speaker.isApp ? <Badge variant="app">APP</Badge> : null}
+        {speaker.isApp ? <AppTag /> : null}
         {org === null ? null : <OrgBadge org={org} />}
       </ConversationBar.Title>
       <PersonNote memberId={memberId} />
       {speaker.isApp ? null : (
         <ConversationBar.Bell conversationId={conversation.id} />
       )}
+      <ConversationBar.Source />
       <ConversationBar.More />
     </ConversationBar>
   );

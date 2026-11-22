@@ -57,4 +57,27 @@ describe("DataTable variants", () => {
     expect(markup.indexOf("Alpha")).toBeLessThan(markup.indexOf("New item"));
     expect(markup).toContain("width:96px");
   });
+
+  test("each group owns a body so its sticky header leaves with its rows", () => {
+    const markup = renderToStaticMarkup(
+      <DataTable
+        body={[
+          { _tag: "Group", key: "high", header: "High", rows: ["Alpha"] },
+          { _tag: "Group", key: "low", header: "Low", rows: ["Beta"] },
+        ]}
+        columns={[{ id: "name", header: "Name", cell: (row: string) => row }]}
+        label="Rows"
+        rowKey={(row) => row}
+        variant="contained"
+      />
+    );
+    const bodies = markup.split("<tbody").slice(1);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]).toContain("High");
+    expect(bodies[0]).toContain("Alpha");
+    expect(bodies[1]).toContain("Low");
+    expect(classesOf(markup, "tr", 1)).toEqual(
+      expect.arrayContaining(["sticky", "top-8"])
+    );
+  });
 });

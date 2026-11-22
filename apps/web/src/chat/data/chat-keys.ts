@@ -14,6 +14,10 @@ const ROOT = "chat";
 const SIDEBAR = "sidebar";
 const MESSAGES = "messages";
 const ACTIVITY = "activity";
+const REPLIES = "replies";
+const CONVERSATION = "conversation";
+const EMOJI = "emoji";
+const CONVERSATION_MEMBERS = "conversation-members";
 
 const tail = (...parts: readonly unknown[]) =>
   parts.filter((part) => part !== undefined);
@@ -26,7 +30,7 @@ const within =
     [...workspace(workspaceId), name, ...tail(...parts)] as const;
 
 const messages = within(MESSAGES);
-const replies = within("replies");
+const replies = within(REPLIES);
 const activity = within(ACTIVITY);
 const later = within("later");
 const directory = within("directory");
@@ -57,7 +61,7 @@ export const chatKeys = {
     conversationId: ConversationId,
     before: ExternalId
   ) => messages(workspaceId, conversationId, { before }),
-  conversation: within("conversation"),
+  conversation: within(CONVERSATION),
   replies: (
     workspaceId: WorkspaceRef,
     conversationId?: ConversationRef,
@@ -66,7 +70,7 @@ export const chatKeys = {
   activity: (workspaceId: WorkspaceRef, tab?: ActivityTab) =>
     activity(workspaceId, tab),
   threads: within("threads"),
-  emoji: within("emoji"),
+  emoji: within(EMOJI),
   scheduled: within("scheduled"),
   drafts: within("drafts"),
   sent: within("sent"),
@@ -77,7 +81,7 @@ export const chatKeys = {
     workspaceId: WorkspaceRef,
     kind?: "affinity" | "channels" | "people" | "usergroups"
   ) => directory(workspaceId, kind),
-  conversationMembers: within("conversation-members"),
+  conversationMembers: within(CONVERSATION_MEMBERS),
   profile: within("profile"),
   search: within("search"),
   huddles: within("huddles"),
@@ -102,3 +106,36 @@ const isScope = (scope: string) => (queryKey: QueryKey) =>
   queryKey[0] === ROOT && queryKey[2] === scope;
 
 export const isSidebarKey = isScope(SIDEBAR);
+
+export const isRepliesKey = (
+  workspaceId: ChatWorkspaceId,
+  queryKey: QueryKey
+) => queryKey[1] === workspaceId && isScope(REPLIES)(queryKey);
+
+const PER_CONVERSATION = new Set<unknown>([MESSAGES, REPLIES, CONVERSATION]);
+const RESUMABLE = new Set<unknown>([
+  MESSAGES,
+  REPLIES,
+  CONVERSATION,
+  CONVERSATION_MEMBERS,
+  EMOJI,
+]);
+
+export const isResumableKey = (
+  workspaceId: ChatWorkspaceId,
+  queryKey: QueryKey
+) =>
+  queryKey[0] === ROOT &&
+  queryKey[1] === workspaceId &&
+  RESUMABLE.has(queryKey[2]);
+
+export const conversationOfKey = (
+  workspaceId: ChatWorkspaceId,
+  queryKey: QueryKey
+): ConversationId | null =>
+  queryKey[0] === ROOT &&
+  queryKey[1] === workspaceId &&
+  PER_CONVERSATION.has(queryKey[2]) &&
+  typeof queryKey[3] === "string"
+    ? (queryKey[3] as ConversationId)
+    : null;

@@ -5,7 +5,6 @@ import {
 } from "@avazal/ui/components/tables/data-table";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { ColumnsMenu } from "@/components/tasks/menus/columns-menu";
 import { RowActions } from "@/components/tasks/menus/row-actions";
 import { TableMessage } from "@/components/tasks/messages/table-message";
 import { TODO_SCROLLER } from "@/components/tasks/messages/use-message-jump";
@@ -56,35 +55,31 @@ export function TaskTable({
     !loading
   );
   const titleField = applied.fields.find((field) => field.role === "title");
-  const lanes = fit.lanes.map((lane) => lane.field);
-  const hidden = applied.hiddenFields;
   const doneOf = (task: Task) => isTaskDone(task, doneField);
   const canCreate =
     source.capabilities.create &&
     titleField !== undefined &&
     tab.preset !== "completed";
   const columns = useTaskColumns(titleField, fit, loading);
-  const groupBlocks = applied.groups.flatMap((group): DataBlock<Task>[] =>
-    applied.grouped
-      ? [
-          full(
-            `group:${group.key ?? ""}`,
-            <GroupHeader
-              count={group.tasks.length}
-              label={group.label}
-              lead={groupLead(source, view.groupBy, group.key)}
-              onToggle={() => edit(toggleCollapsed(group.key))}
-              open={!group.collapsed}
-              quiet={group.key === null}
-            />
-          ),
-          {
-            _tag: "Rows",
-            key: `rows:${group.key ?? ""}`,
+  const groupBlocks = applied.groups.map(
+    (group): DataBlock<Task> =>
+      applied.grouped
+        ? {
+            _tag: "Group",
+            key: `group:${group.key ?? ""}`,
+            header: (
+              <GroupHeader
+                count={group.tasks.length}
+                label={group.label}
+                lead={groupLead(source, view.groupBy, group.key)}
+                onToggle={() => edit(toggleCollapsed(group.key))}
+                open={!group.collapsed}
+                quiet={group.key === null}
+              />
+            ),
             rows: group.collapsed ? [] : group.tasks,
-          },
-        ]
-      : [{ _tag: "Rows", key: "rows", rows: group.tasks }]
+          }
+        : { _tag: "Rows", key: "rows", rows: group.tasks }
   );
   const newRow =
     canCreate && !applied.grouped ? [full("new", <NewTaskRow />)] : [];
@@ -130,11 +125,6 @@ export function TaskTable({
         )
       }
       actionsClassName="w-10 justify-center [&>span]:justify-center"
-      actionsHeader={
-        fit.dropped.length + hidden.length > 0 ? (
-          <ColumnsMenu dropped={fit.dropped} hidden={hidden} shown={lanes} />
-        ) : null
-      }
       actionsReveal="always"
       body={body}
       className="min-h-0 overflow-y-auto [scrollbar-width:none]"

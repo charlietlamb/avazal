@@ -50,6 +50,7 @@
     "@avazal/fixtures": "workspace:*",
     "@avazal/gmail": "workspace:*",
     "@avazal/jobs": "workspace:*",
+    "@avazal/linear": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",

@@ -687,6 +687,20 @@
       "when": 1795106568195,
       "tag": "0097_work_development_poll_attempt",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795305807143,
+      "tag": "0098_document_access_confirmations",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795346886695,
+      "tag": "0099_linear",
+      "breakpoints": true
     }
   ]
 }

@@ -60,6 +60,12 @@ const skipped = (state: ProviderSearchState, reason: string) =>
   );
 
 const DIRECT_KINDS: ReadonlySet<string> = new Set(["dm", "group", "self"]);
+const PROVIDER_PAGE = 100;
+
+const providerCount = (plan: SearchPlan) => Math.min(plan.limit, PROVIDER_PAGE);
+
+const providerHasMore = (plan: SearchPlan, answer: ProviderAnswer) =>
+  providerCount(plan) < PROVIDER_PAGE && answer.total > providerCount(plan);
 
 const keyOf = (conversationId: string, messageId: string) =>
   `${conversationId}:${messageId}`;
@@ -125,7 +131,7 @@ export const ChatSearchLive = Layer.effect(
                 after: plan.after,
                 before: plan.before,
                 has: plan.has,
-                count: plan.limit,
+                count: providerCount(plan),
               })
               .pipe(
                 Effect.map(Either.right),
@@ -258,6 +264,7 @@ export const ChatSearchLive = Layer.effect(
             ),
           },
           messages: [...scoped, ...extra],
+          more: local.more || providerHasMore(plan, fallback),
           conversations: related.conversations,
           members: related.members,
           provider: fallback.state,

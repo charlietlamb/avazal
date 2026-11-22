@@ -16,6 +16,7 @@ import { Option } from "effect";
 import { useEffect } from "react";
 import { runKeys, runQuery } from "@/agents/agents-queries";
 import { type RunDetail, withEnvelope } from "@/agents/run-detail";
+import { userPresence } from "@/lib/desktop/user-presence";
 import { connectEventStream } from "@/lib/network/event-stream";
 import { shareConnection } from "@/lib/network/shared-connection";
 
@@ -65,6 +66,7 @@ export function useRunTranscript(runId: AgentRunId, stream = true) {
         },
         onMessage: () => undefined,
         onOpen: () => undefined,
+        presence: userPresence,
         random: Math.random,
         setTimer: (run, delay) => setTimeout(run, delay),
       })

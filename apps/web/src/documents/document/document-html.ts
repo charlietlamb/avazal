@@ -9,6 +9,7 @@ import {
   maskSlackTokens,
   restoreSlackTokens,
 } from "@avazal/slack/canvas/canvas-tokens";
+import { inlineRefHtml } from "@avazal/ui/lib/text/inline-ref";
 import DOMPurify from "dompurify";
 import {
   Marked,
@@ -22,8 +23,7 @@ import { slackTokenLinkData } from "@/documents/slack/slack-token-click";
 import {
   readSlackToken,
   type SlackTokenLabels,
-  slackTokenClass,
-  slackTokenText,
+  slackTokenFace,
 } from "@/documents/slack/slack-tokens";
 
 const FENCE_LINE = /^:{3,}[ \t]*(?:\{|[A-Za-z])/m;
@@ -107,7 +107,8 @@ const tokenMarkup = (raw: string, labels: SlackTokenLabels, now: Date) => {
   const link = slackTokenLinkData(token);
   const focus =
     Object.keys(link).length === 0 ? "" : ' role="link" tabindex="0"';
-  return `<span data-slack-token="${escapeHtml(raw)}"${attributes(link)}${focus} class="${escapeHtml(slackTokenClass(token))}">${escapeHtml(slackTokenText(token, labels, now))}</span>`;
+  const { className, icon, label } = slackTokenFace(token, labels, now);
+  return `<span data-slack-token="${escapeHtml(raw)}"${attributes(link)}${focus} class="${escapeHtml(className)}">${inlineRefHtml(escapeHtml, icon, label)}</span>`;
 };
 
 const literalTokens = (html: string, tokens: readonly string[]) =>

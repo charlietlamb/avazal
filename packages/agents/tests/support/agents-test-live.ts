@@ -21,6 +21,7 @@ import { RunControl, RunControlLive } from "../../src/services/run-control";
 import { RunFeedLive } from "../../src/services/run-feed";
 import { RunImportsLive } from "../../src/services/run-imports";
 import { RunLinksLive } from "../../src/services/run-links";
+import { RunWakeLive } from "../../src/services/run-wake";
 
 export const refreshedRuns: string[] = [];
 export const askedRuns: { runId: string; text: string }[] = [];
@@ -41,9 +42,10 @@ const Support = Layer.mergeAll(
   FetchHttpClient.layer
 );
 
-const Repositories = Layer.mergeAll(RunStoreLive, HarnessKeysLive).pipe(
-  Layer.provide(Support)
-);
+const Repositories = Layer.mergeAll(
+  RunStoreLive.pipe(Layer.provideMerge(RunWakeLive)),
+  HarnessKeysLive
+).pipe(Layer.provide(Support));
 
 export const AgentsTestLive = Layer.mergeAll(
   RunCaptainsLive,

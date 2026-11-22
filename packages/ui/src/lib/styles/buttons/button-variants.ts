@@ -6,7 +6,7 @@ import {
 import { cva } from "class-variance-authority";
 
 const BUTTON =
-  "group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out focus-visible:border-ring active:scale-97 focus-visible:ring-4 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 const COMPACT = `flex shrink-0 items-center font-medium outline-none ${FOCUS_RING}`;
 
@@ -37,9 +37,9 @@ export const buttonVariants = cva("", {
       default: "h-8 gap-1.5 px-3 text-sm",
       sm: "h-7 gap-1.5 px-3.5 text-sm [&_svg:not([class*='size-'])]:size-3.5",
       lg: "h-10 gap-2 px-5 text-sm",
-      mail: "h-7 gap-2 rounded-control px-2.5 text-label leading-4 tracking-normal active:scale-97",
+      mail: "h-7 gap-2 rounded-control px-2.5 text-label leading-4 tracking-normal",
       "mail-sm":
-        "h-6.5 gap-2 rounded-sm px-2.5 text-xs leading-4 tracking-normal active:scale-97",
+        "h-6.5 gap-2 rounded-sm px-2.5 text-xs leading-4 tracking-normal",
       "compact-xs": "h-5.5 gap-1.25 rounded-item px-2 text-xs leading-4",
       "compact-sm": "h-6 rounded-sm px-2 text-xs leading-4",
       "compact-md": "h-7 justify-center rounded-control text-label leading-4",

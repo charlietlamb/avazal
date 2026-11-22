@@ -91,6 +91,12 @@ it.live(ClassifyHarness, 60_000)("mailbox isolation", (it) => {
       expect(yield* store.eventsAfter(ownerViewer, mate.accountId, 0, 10)).toBe(
         undefined
       );
+      expect(Object.keys(yield* store.eventHeads(ownerViewer))).not.toContain(
+        mate.accountId
+      );
+      expect(Object.keys(yield* store.eventHeads(mate.viewer))).toEqual([
+        mate.accountId,
+      ]);
       expect((yield* store.messageRef(ownerViewer, theirs))._tag).toBe("None");
       expect((yield* store.messageRef(mate.viewer, theirs))._tag).toBe("Some");
     })

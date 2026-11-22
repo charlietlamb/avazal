@@ -3,6 +3,7 @@ import { parseAvazal } from "./parsers/avazal";
 import { parseGmail } from "./parsers/gmail";
 import { parseGoogleCalendar } from "./parsers/google-calendar";
 import { parseGoogleDrive } from "./parsers/google-drive";
+import { parseLinear } from "./parsers/linear";
 import { parseSlack } from "./parsers/slack";
 
 const PROVIDER_PARSERS = [
@@ -10,6 +11,7 @@ const PROVIDER_PARSERS = [
   parseGoogleCalendar,
   parseSlack,
   parseGoogleDrive,
+  parseLinear,
 ];
 
 export const parseRef = (

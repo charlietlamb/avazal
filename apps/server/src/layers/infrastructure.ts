@@ -10,12 +10,14 @@ import { GmailConfigLive } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
+import { LinearConfigLive } from "@avazal/linear/linear-config";
 import { SlackConfigLive } from "@avazal/slack/config";
 import { FetchHttpClient } from "@effect/platform";
 import { Layer } from "effect";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
 import { PushVerifierLive } from "../adapters/push-verifier";
 import { DevSandboxLive } from "../dev/dev-sandbox";
+import { DueWakesLive } from "../worker/due-wakes";
 
 const DataLive = CryptoLive.pipe(
   Layer.provideMerge(DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive)))
@@ -27,13 +29,15 @@ const BaseInfrastructureLive = Layer.mergeAll(
   EmailLive.pipe(Layer.provide(EmailConfigLive)),
   AuthConfigLive,
   GmailConfigLive,
+  LinearConfigLive,
   CalendarConfigLive,
   GmailQuotaLive,
   FetchHttpClient.layer,
   JobQueueLive,
   PushVerifierLive,
   DevSandboxLive,
-  SlackConfigLive
+  SlackConfigLive,
+  DueWakesLive
 ).pipe(Layer.provideMerge(SqsClientLive));
 
 export const InfrastructureLive = OrganizationBrandLive.pipe(

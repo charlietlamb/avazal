@@ -99,11 +99,27 @@ export const scheduledQuery = () =>
     ...polled(SCHEDULED_STALE_MS),
   });
 
+export type MailScope = ReadonlySet<string> | "all";
+
+export const widenScope = (left: MailScope, right: MailScope): MailScope =>
+  left === "all" || right === "all" ? "all" : new Set([...left, ...right]);
+
+const isThreadKey = (key: readonly unknown[]) =>
+  isMailKey(key) && key[1] === THREAD_KEY[1];
+
+export const isResumableMailKey = (key: readonly unknown[]) =>
+  isThreadKey(key) || (isMailKey(key) && key[1] === INBOX_KEY[1]);
+
 export const refreshMail = (
   queryClient: QueryClient,
-  olderThan = Number.POSITIVE_INFINITY
+  olderThan = Number.POSITIVE_INFINITY,
+  threads: MailScope = "all"
 ) =>
   queryClient.invalidateQueries({
     queryKey: MAIL_KEY,
-    predicate: (query) => query.state.dataUpdatedAt < olderThan,
+    predicate: ({ queryKey, state }) =>
+      state.dataUpdatedAt < olderThan &&
+      (threads === "all" ||
+        !isThreadKey(queryKey) ||
+        threads.has(String(queryKey[2]))),
   });

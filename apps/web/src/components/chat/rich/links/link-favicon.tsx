@@ -1,4 +1,3 @@
-import { Pill } from "@avazal/ui/components/pill/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import { GlobeSimpleIcon } from "@phosphor-icons/react";
 import { type SyntheticEvent, useState } from "react";
@@ -34,7 +33,7 @@ export function LinkFavicon({ url }: { readonly url: string }) {
     readonly tone: IconTone;
   } | null>(null);
   if (src === null || failed === src) {
-    return <Pill.Icon render={<GlobeSimpleIcon weight="bold" />} />;
+    return <GlobeSimpleIcon className="text-icon" weight="bold" />;
   }
   const tone = TONES.get(src) ?? (measured?.src === src ? measured.tone : null);
   const backed = tone !== null && needsBacking(tone, scheme);
@@ -51,7 +50,7 @@ export function LinkFavicon({ url }: { readonly url: string }) {
     <span
       className={cn(
         "inline-flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-xs",
-        backed && "bg-ink p-px"
+        backed && "bg-ink *:scale-[0.857]"
       )}
     >
       <img

@@ -26,10 +26,12 @@ import { TestDocumentContentStore } from "@avazal/documents/testing/testing";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
+import { LinearFake, LinearFakeLive } from "@avazal/fakes/linear/linear-fake";
 import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
 import { GmailConfig } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
+import { linearConfigAt } from "@avazal/linear/linear-config";
 import { ReadyMessagesNoop } from "@avazal/mail/ports/ready-messages";
 import { TestAttachmentStore } from "@avazal/mail/services/attachments/test-attachment-store";
 import { OutboxConfig } from "@avazal/mail/services/outbox/outbox-config";
@@ -60,6 +62,7 @@ import { AiServicesLive } from "../../src/layers/ai";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
+import { DueWakesLive } from "../../src/worker/due-wakes";
 import { OutboxWorkerLive } from "../../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../../src/worker/worker-live";
 import { TestBilling } from "../test-billing";
@@ -97,6 +100,19 @@ const SlackConfigs = Layer.effect(
       socketMode: false,
     };
   })
+);
+
+export const TEST_LINEAR_WEBHOOK_SECRET = "test-linear-webhook-secret";
+
+const LinearConfigs = Layer.unwrapEffect(
+  Effect.map(LinearFake, (fake) =>
+    linearConfigAt({
+      origin: fake.baseUrl,
+      clientId: fake.clientId,
+      clientSecret: fake.clientSecret,
+      webhookSecret: TEST_LINEAR_WEBHOOK_SECRET,
+    })
+  )
 );
 
 const FakeConfigs = Layer.effectContext(
@@ -141,6 +157,7 @@ const FakeConfigs = Layer.effectContext(
 const Infrastructure = Layer.mergeAll(
   FakeConfigs,
   SlackConfigs,
+  LinearConfigs,
   EmailLive.pipe(
     Layer.provide(
       Layer.succeed(EmailConfig, {
@@ -164,11 +181,18 @@ const Infrastructure = Layer.mergeAll(
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
   KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
   OrganizationDeletionLive,
-  ContactProjectionLive
+  ContactProjectionLive,
+  DueWakesLive
 ).pipe(
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(
-    Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, TestBilling)
+    Layer.mergeAll(
+      TestDatabase,
+      GmailFakeLive,
+      SlackFakeLive,
+      LinearFakeLive,
+      TestBilling
+    )
   )
 );
 

@@ -10,8 +10,7 @@ export function MessageRow({
   readonly className: string;
 }) {
   const { actions, state } = useMessage();
-  const highlighted =
-    state.bar !== "hidden" || state.editing || state.threadOpen;
+  const highlighted = state.bar !== "hidden" || state.editing;
   const trackHover = (node: HTMLElement | null) => {
     if (node === null || actions === null) {
       return;
@@ -38,10 +37,13 @@ export function MessageRow({
         "group/message relative flex gap-2",
         className,
         highlighted && "bg-fill-card",
+        state.threadOpen &&
+          "bg-alpha-4 shadow-[inset_2px_0_0_var(--ink-muted)]",
         !(state.editing || state.threadOpen) &&
           "has-[[data-plan]:hover]:bg-transparent"
       )}
       data-message={state.message.id}
+      data-thread-open={state.threadOpen || undefined}
       ref={trackHover}
     >
       {children}

@@ -7,13 +7,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { useState } from "react";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { sortLabel } from "@/components/tasks/views/view-chips";
 import { describeFilter } from "@/tasks/filters/filter-choices";
+import { isComplete } from "@/tasks/filters/filter-parts";
+import { sortLabel } from "@/tasks/views/sort-label";
 
-const TRIGGER =
-  "ml-1.5 shrink-0 rounded-xs border-border border-l pl-3 font-medium text-ink-muted text-xs leading-4 outline-none hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-popup-open:text-ink-secondary";
+const TRIGGER = buttonVariants({ variant: "tab", size: "compact-sm" });
 
 const PASS_THROUGH: ReadonlySet<string> = new Set([
   "ArrowDown",
@@ -28,7 +29,7 @@ function useSuggestedName() {
   const { nameOf, source, tab, today, view } = useTasks();
   const byId = new Map(source.fields.map((field) => [field.id, field]));
   const parts = [
-    ...view.filters.flatMap((filter) => {
+    ...view.filters.filter(isComplete).flatMap((filter) => {
       const field = byId.get(filter.fieldId);
       return field === undefined
         ? []

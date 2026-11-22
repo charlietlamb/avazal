@@ -46,14 +46,14 @@ describe("pane layout", () => {
 
   test("another column needs room at every surface's minimum width", () => {
     const two = build(["a"], ["b"]);
-    /* 360 main + 3 × (280 + 2) */
-    expect(roomFor(two, 1206, false)).toBe("open");
-    expect(roomFor(two, 1205, false)).toBe("tight");
-    expect(roomFor(two, 1205, true)).toBe("open");
+    /* 360 main + 3 × (280 + 8) */
+    expect(roomFor(two, 1224, false)).toBe("open");
+    expect(roomFor(two, 1223, false)).toBe("tight");
+    expect(roomFor(two, 1223, true)).toBe("open");
     expect(roomFor(two, null, false)).toBe("open");
     expect(roomFor(build(["a"], ["b"], ["c"]), 4000, false)).toBe("full");
-    expect(fitsSideBySide(2, 924)).toBe(true);
-    expect(fitsSideBySide(2, 923)).toBe(false);
+    expect(fitsSideBySide(2, 936)).toBe(true);
+    expect(fitsSideBySide(2, 935)).toBe(false);
   });
 
   test("a column drop inserts between columns, main's included", () => {

@@ -1,6 +1,8 @@
 import { slackTokenParts } from "@avazal/slack/canvas/canvas-tokens";
-import { pillClass } from "@avazal/ui/lib/pill";
-import { mentionClass } from "@avazal/ui/lib/text/mention";
+import {
+  type InlineRefTone,
+  inlineRefClass,
+} from "@avazal/ui/lib/text/inline-ref";
 import { slackDate } from "@/chat/slack-date";
 
 const EPOCH = /^\d+$/;
@@ -85,6 +87,11 @@ const dateText = (
     : slackDate(token.format, token.at, now, fallback);
 };
 
+const channelName = (
+  token: { readonly id: string; readonly label: string | undefined },
+  labels: SlackTokenLabels
+) => labels.channel(token.id) ?? token.label ?? token.id;
+
 export const slackTokenText = (
   token: SlackToken,
   labels: SlackTokenLabels,
@@ -94,7 +101,7 @@ export const slackTokenText = (
     case "member":
       return `@${labels.member(token.id) ?? token.label ?? token.id}`;
     case "channel":
-      return `#${labels.channel(token.id) ?? token.label ?? token.id}`;
+      return `#${channelName(token, labels)}`;
     case "group":
       return token.label ?? "@group";
     case "broadcast":
@@ -106,9 +113,39 @@ export const slackTokenText = (
   }
 };
 
-export const slackTokenClass = (token: SlackToken): string => {
-  if (token.kind === "date") {
-    return pillClass({ variant: "inline" }, "pl-1.5");
+const slackTokenTone = (token: SlackToken): InlineRefTone => {
+  switch (token.kind) {
+    case "broadcast":
+      return "attention";
+    case "member":
+    case "group":
+      return "mention";
+    default:
+      return "ref";
   }
-  return mentionClass(token.kind === "broadcast" ? "attention" : "mention");
+};
+
+export interface SlackTokenFace {
+  readonly className: string;
+  readonly icon: string | null;
+  readonly label: string;
+}
+
+export const slackTokenFace = (
+  token: SlackToken,
+  labels: SlackTokenLabels,
+  now: Date
+): SlackTokenFace => {
+  if (token.kind === "channel") {
+    return {
+      className: inlineRefClass(),
+      icon: "#",
+      label: channelName(token, labels),
+    };
+  }
+  return {
+    className: inlineRefClass(slackTokenTone(token)),
+    icon: null,
+    label: slackTokenText(token, labels, now),
+  };
 };

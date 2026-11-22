@@ -5,20 +5,21 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
-  DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
+import { FieldIcon } from "@/components/tasks/cells/field-icon";
+import { FilterValues } from "@/components/tasks/menus/filter-values";
 import {
+  FilterGlyph,
   PaneDownGlyph,
   SectionCaretGlyph,
   SortUpGlyph,
   ToolGroupGlyph,
-  TuneGlyph,
 } from "@/components/tasks/table/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { filterChoices } from "@/tasks/filters/filter-choices";
+import { MENU_ICON as ICON } from "@/components/tasks/tool-class";
 import {
   addFilter,
   groupBy,
@@ -26,8 +27,6 @@ import {
   sortBy,
   toggleHidden,
 } from "@/tasks/views/view-edits";
-
-const ICON = "flex w-3.5 justify-center text-icon";
 
 export function ColumnMenu({
   className,
@@ -38,12 +37,12 @@ export function ColumnMenu({
   readonly design?: string;
   readonly field: TaskField;
 }) {
-  const { edit, nameOf, source, today, view } = useTasks();
+  const { edit, view } = useTasks();
   const sorted = view.sorts[0]?.fieldId === field.id;
   return (
     <span
       className={cn(
-        "group/head relative flex h-full w-full min-w-0 items-center gap-1 has-[[data-head-trigger]:hover]:bg-alpha-4 has-[[data-head-trigger][data-popup-open]]:bg-alpha-4",
+        "group/head relative flex h-full w-full min-w-0 items-center gap-1.5 has-[[data-head-trigger]:hover]:bg-alpha-4 has-[[data-head-trigger][data-popup-open]]:bg-alpha-4",
         className
       )}
       data-design={design}
@@ -76,22 +75,14 @@ export function ColumnMenu({
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <span className={ICON}>
-                <TuneGlyph />
+                <FilterGlyph />
               </span>
               Filter
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-              {filterChoices(field, source, today, nameOf).map((choice) => (
-                <DropdownMenuItem
-                  key={JSON.stringify(choice.op)}
-                  onClick={() =>
-                    edit(addFilter({ fieldId: field.id, op: choice.op }))
-                  }
-                >
-                  {choice.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
+            <FilterValues
+              field={field}
+              onPick={(filter) => edit(addFilter(filter))}
+            />
           </DropdownMenuSub>
           {isGroupable(field) ? (
             <DropdownMenuItem onClick={() => edit(groupBy(field.id))}>
@@ -109,6 +100,9 @@ export function ColumnMenu({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <span className="pointer-events-none flex text-icon [&_svg]:size-3">
+        <FieldIcon field={field} />
+      </span>
       <span
         className={cn(
           "pointer-events-none min-w-0 truncate group-has-[[data-head-trigger]:hover]/head:text-ink",

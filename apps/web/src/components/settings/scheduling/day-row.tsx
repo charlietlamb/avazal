@@ -14,7 +14,9 @@ import {
   updateRange,
 } from "@/settings/scheduling/scheduling-form";
 
-const LINE = "flex h-9 shrink-0 items-center gap-2 px-4";
+const LINE = "group/day flex h-9 shrink-0 items-center gap-2 px-4";
+const REVEAL =
+  "opacity-0 transition-opacity duration-150 focus-visible:opacity-100 group-hover/day:opacity-100 group-focus-within/day:opacity-100 pointer-coarse:opacity-100";
 
 function DayName({
   children,
@@ -64,7 +66,7 @@ function RangeLine({
         minutes={range.start}
         onCommit={(start) => onChange({ start, end: range.end })}
       />
-      <span aria-hidden className="text-ink-subtle text-xs leading-4">
+      <span aria-hidden className="text-ink-faint text-xs leading-4">
         –
       </span>
       <TimeInput
@@ -84,6 +86,7 @@ function RangeLine({
       {add}
       <IconButton
         aria-label={`Remove ${label}`}
+        className={REVEAL}
         look="row"
         onClick={onRemove}
         type="button"
@@ -116,6 +119,7 @@ export function DayRow({
       aria-label={
         today.length === 0 ? `Add ${label} ${noun}` : `Split ${label}`
       }
+      className={today.length === 0 ? undefined : REVEAL}
       look="row"
       onClick={() => onChange(addRange(ranges, day))}
       type="button"

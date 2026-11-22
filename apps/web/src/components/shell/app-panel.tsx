@@ -1,14 +1,12 @@
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { ResizablePanel } from "@avazal/ui/components/ui/resizable";
+import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
-import {
-  PANEL_ALONE,
-  PANEL_SURFACE,
-} from "@/components/shell/app-sidebar-style";
+import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
 import { ObjectPane } from "@/objects/object-pane";
 import { PaneHeader } from "@/panes/frame/pane-header";
 import { PaneGrid } from "@/panes/grid/pane-grid";
@@ -35,6 +33,7 @@ export function AppPanel({
   const blank = useShownBlankTab();
   const { pane } = useSearch({ strict: false });
   const barHidden = useTabBarHidden();
+  const { open, isMobile } = useSidebar();
   const split = usePaneLayout().columns.length > 0;
   const { claimed, header } = usePaneHeaderSlot(MAIN_PANE);
   const content = (
@@ -49,8 +48,8 @@ export function AppPanel({
   return (
     <ResizablePanel
       className={cn(
-        "flex min-w-0 flex-col px-1 pb-1",
-        barHidden ? "pt-1" : "desktop:pt-(--titlebar-height)"
+        "flex min-w-0 flex-col pr-2 pb-2",
+        barHidden ? "pt-2" : "desktop:pt-(--titlebar-height)"
       )}
       id={MAIN_PANEL}
       minSize={MAIN_MIN_WIDTH}
@@ -58,8 +57,9 @@ export function AppPanel({
     >
       {bar}
       <PaneGrid
+        className={open && !isMobile ? undefined : "pl-[7px]"}
         main={
-          <main className={cn(PANEL_SURFACE, "min-w-0 flex-col", PANEL_ALONE)}>
+          <main className={cn(PANEL_SURFACE, "min-w-0 flex-col")}>
             <PaneHeaderContext value={split ? header : null}>
               {split && !claimed && blank === null ? (
                 <PaneHeader id={MAIN_PANE} />

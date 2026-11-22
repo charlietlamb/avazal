@@ -55,7 +55,7 @@ function MessageValue({
   return (
     <>
       <button
-        className="group/pill flex min-w-0 rounded-item outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+        className="flex min-w-0 rounded-tile outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
         onClick={(event) => jump(first, event.metaKey || event.ctrlKey)}
         type="button"
       >

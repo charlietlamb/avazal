@@ -246,7 +246,7 @@ test.describe("todo sheet v2", () => {
     await page.keyboard.press("Enter");
     await expect(
       page.getByRole("complementary", { name: "Item details" })
-    ).toContainText("Item 4 of 8");
+    ).toContainText("4 of 8");
   });
 
   test("the pane menu renames in the pane", async ({ page }) => {

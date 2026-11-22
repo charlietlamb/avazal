@@ -192,11 +192,12 @@
   --shadow-underline: inset 0 -1.5px 0 var(--ink);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-drop);
   --shadow-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider-subtle);
+  --shadow-head-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider);
+  --shadow-lane: inset var(--line-width) 0 0 var(--divider-subtle);
+  --shadow-frame: inset 0 0 0 var(--line-width) var(--divider);
   --shadow-popup: inset 0 1px 0 0 rgb(255 255 255 / 6%), var(--shadow-popover);
   --shadow-showcase: var(--showcase-shadow);
   --shadow-sidebar-border: 0 0 0 1px var(--sidebar-border);
-  --shadow-tab:
-    inset 0 0 0 var(--line-width) var(--tab-edge), var(--panel-shadow);
   --shadow-sidebar-accent: 0 0 0 1px var(--sidebar-accent);
   --color-control-hover: color-mix(
     in oklch,
@@ -210,8 +211,7 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-panel: 12px;
-  --radius-pane: 6px;
-  --radius-pane-outer: 10px;
+  --radius-pane: 10px;
   --radius-palette: 14px;
   --radius-2xs: 2px;
   --radius-xs: 4px;
@@ -220,9 +220,11 @@
   --radius-control: 8px;
   --spacing-hairline: 0.5px;
   --container-toast: min(640px, 100% - 32px);
+  --container-reading: 760px;
   --font-weight-book: 450;
   --font-weight-strong: 560;
-  --tracking-control: 0em;
+  --tracking-control: -0.006em;
+  --tracking-title: -0.014em;
   --tracking-heading: -0.02em;
   --tracking-display-sm: -0.04em;
   --tracking-display: -0.045em;
@@ -265,8 +267,33 @@
   --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
   --default-transition-duration: 120ms;
   --default-border-width: var(--line-width);
-  --ease-emphasised: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@utility layout-end {
+  html[data-layout-motion] & {
+    view-transition-name: match-element;
+    view-transition-class: layout-part pane-leaving;
+    view-transition-group: nearest;
+  }
+
+  html[data-layout-motion="new"] & {
+    view-transition-class: layout-part;
+  }
+}
+
+@utility layout-centre {
+  html[data-layout-motion] & {
+    view-transition-name: match-element;
+    view-transition-class: layout-part layout-centre pane-leaving;
+    view-transition-group: nearest;
+  }
+
+  html[data-layout-motion="new"] & {
+    view-transition-class: layout-part layout-centre;
+  }
 }
 
 @utility event-fill {
@@ -406,6 +433,76 @@
   }
 }
 
+@utility rich-lists {
+  & :is(ul, ol) {
+    padding-left: calc(var(--spacing) * 5);
+  }
+  & ul,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) ul,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ul {
+    list-style-type: disc;
+  }
+  & :is(ul, ol) ul,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ul,
+  &
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    ul {
+    list-style-type: circle;
+  }
+  & :is(ul, ol) :is(ul, ol) ul,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ul,
+  &
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    ul {
+    list-style-type: square;
+  }
+  & ol,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) ol,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ol {
+    list-style-type: decimal;
+  }
+  & :is(ul, ol) ol,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ol,
+  &
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    ol {
+    list-style-type: lower-alpha;
+  }
+  & :is(ul, ol) :is(ul, ol) ol,
+  & :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) ol,
+  &
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    :is(ul, ol)
+    ol {
+    list-style-type: lower-roman;
+  }
+}
+
 @utility code-inline {
   padding: 0 5px 2px;
   vertical-align: 1px;
@@ -515,7 +612,7 @@
   --ink-body: #2a2a2f;
   --ink-secondary: #3f3f46;
   --ink-muted: #6b6b73;
-  --ink-faint: #8e8e96;
+  --ink-faint: #74747c;
   --ink-subtle: #ababb2;
   --ink-ghost: #d4d4d8;
   --icon: #85858d;
@@ -546,7 +643,7 @@
   --brand: #1200ff;
   --brand-text: #1200ff;
   --unread: #1200ff;
-  --new-rule: rgb(18 0 255 / 25%);
+  --new-rule: var(--brand);
   --key: rgb(15 23 42 / 5%);
   --key-edge: rgb(15 23 42 / 8%);
   --key-inset: rgb(15 23 42 / 10%);
@@ -687,14 +784,14 @@
 }
 
 .dark {
-  --ink: #f5f5f5;
-  --ink-body: #d4d4d6;
-  --ink-secondary: #c9c9cb;
-  --ink-muted: #a0a0a1;
-  --ink-faint: #797979;
+  --ink: #ececee;
+  --ink-body: #d4d4d7;
+  --ink-secondary: #b4b4b7;
+  --ink-muted: #a8a8ad;
+  --ink-faint: #8a8a8f;
   --ink-subtle: #6a6a6c;
   --ink-ghost: #3f3f46;
-  --icon: #a0a0a1;
+  --icon: #8a8a8f;
   --border-line: rgb(255 255 255 / 8%);
   --border-subtle: rgb(255 255 255 / 6%);
   --hairline: rgb(255 255 255 / 9%);
@@ -712,7 +809,7 @@
   --art-accent: #d4d4d6;
   --art-accent-line: #f5f5f5;
   --tab: rgb(255 255 255 / 4%);
-  --tab-active: rgb(255 255 255 / 9%);
+  --tab-active: rgb(255 255 255 / 7%);
   --tab-edge: rgb(255 255 255 / 12%);
   --tab-hover: rgb(255 255 255 / 7%);
   --menu: #1c1c1e;
@@ -722,7 +819,7 @@
   --brand: #1200ff;
   --brand-text: #8f89ff;
   --unread: #5b52ff;
-  --new-rule: rgb(91 82 255 / 40%);
+  --new-rule: var(--brand);
   --key: rgb(255 255 255 / 7%);
   --key-edge: rgb(255 255 255 / 6%);
   --key-inset: rgb(0 0 0 / 35%);

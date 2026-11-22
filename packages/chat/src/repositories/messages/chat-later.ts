@@ -20,8 +20,9 @@ import type {
 } from "@avazal/schema/chat/messages/saved";
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, isNull, not, sql } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Clock, Context, Effect, Layer, Option, PubSub } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
+import { ReminderChanges } from "../../services/reminder-changes";
 import { keyed } from "../db/keyed";
 import type { Db } from "../db/tx";
 import { viewerIn, viewerOf } from "../db/viewer";
@@ -134,6 +135,7 @@ export const ChatLaterLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
+    const reminderChanges = yield* ReminderChanges;
 
     const countsFor = async (
       accountId: ChatAccountId
@@ -356,6 +358,14 @@ export const ChatLaterLive = Layer.effect(
         Effect.annotateLogs({ count: items.length })
       );
 
-    return ChatLater.of({ list, save, remove, replaceSlack });
+    const announce = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      Effect.tap(effect, () => PubSub.publish(reminderChanges, undefined));
+
+    return ChatLater.of({
+      list,
+      remove: (session, key) => announce(remove(session, key)),
+      save: (session, request) => announce(save(session, request)),
+      replaceSlack: (owner, items) => announce(replaceSlack(owner, items)),
+    });
   })
 );

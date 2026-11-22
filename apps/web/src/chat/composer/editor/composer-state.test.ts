@@ -65,6 +65,10 @@ describe("composerReducer", () => {
     );
   });
 
+  test("a note can be saved empty to clear it", () => {
+    expect(canSend(initialComposer({ kind: "note" }), [])).toBe(true);
+  });
+
   test("the highlight wraps and survives a query refinement", () => {
     const state = run(initialComposer({ kind: "new" }), mention("m"), {
       type: "highlightMoved",

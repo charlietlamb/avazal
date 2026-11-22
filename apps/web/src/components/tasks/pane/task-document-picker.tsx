@@ -1,5 +1,4 @@
 import type { DocumentId } from "@avazal/schema/documents/documents";
-import { Button } from "@avazal/ui/components/buttons/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +8,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { DocumentItems } from "@/components/tasks/menus/document-items";
 import { PickerSearch } from "@/components/tasks/menus/picker-search";
+import { PaneAction } from "@/components/tasks/pane/pane-section";
 
 export function TaskDocumentPicker({
   busy,
@@ -34,7 +34,7 @@ export function TaskDocumentPicker({
       }}
       open={open}
     >
-      <DropdownMenuTrigger render={<Button size="sm" variant="quiet" />}>
+      <DropdownMenuTrigger render={<PaneAction />}>
         <PlusIcon />
         Link document
       </DropdownMenuTrigger>

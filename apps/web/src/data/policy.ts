@@ -16,4 +16,6 @@ export const polled = (staleTime: number) =>
     refetchOnWindowFocus: true,
   }) as const;
 
-export const isLongLived = (query: Query) => query.gcTime >= DAY;
+export const LONG_LIVED_MS = DAY;
+
+export const isLongLived = (query: Query) => query.gcTime >= LONG_LIVED_MS;

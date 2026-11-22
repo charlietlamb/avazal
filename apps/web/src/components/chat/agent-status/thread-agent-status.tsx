@@ -31,7 +31,7 @@ export function ThreadAgentStatus({
         </AgentStatusPill>
       ) : (
         agents.map((agent) => (
-          <AgentStatusPill fadesAfterMs={agent.fadesAfterMs} key={agent.key}>
+          <AgentStatusPill key={agent.key} ttlMs={agent.ttlMs}>
             <AgentStatusMarks agents={[agent]} size="row" />
             <AgentStatusText lines={agent.lines} />
           </AgentStatusPill>

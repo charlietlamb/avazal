@@ -8,33 +8,13 @@ import {
   HttpApiError,
   HttpServerRequest,
 } from "@effect/platform";
-import { Clock, Effect, Option, Redacted, Stream } from "effect";
+import { Clock, Effect, Option, Redacted } from "effect";
+import { GithubWake } from "../../worker/due-wakes";
 import { githubDeliveryEnqueuer } from "../../worker/github-jobs";
 import { githubDeliveryFacts, githubSignatureMatches } from "./github-delivery";
+import { readBody } from "./signed-body";
 
 const GITHUB_MAX_DELIVERY_BYTES = 25 * 1024 * 1024;
-
-const readDeliveryBody = (request: HttpServerRequest.HttpServerRequest) =>
-  Effect.gen(function* () {
-    const chunks: Uint8Array[] = [];
-    const length = yield* request.stream.pipe(
-      Stream.runFoldWhile(
-        0,
-        (length) => length <= GITHUB_MAX_DELIVERY_BYTES,
-        (length, chunk) => {
-          const next = length + chunk.byteLength;
-          if (next <= GITHUB_MAX_DELIVERY_BYTES) {
-            chunks.push(chunk);
-          }
-          return next;
-        }
-      ),
-      Effect.mapError(() => new HttpApiError.BadRequest())
-    );
-    return length <= GITHUB_MAX_DELIVERY_BYTES
-      ? Buffer.concat(chunks, length)
-      : yield* new HttpApiError.BadRequest();
-  });
 
 export const GithubWebhooksApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -43,6 +23,17 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const db = yield* Database;
       const enqueue = githubDeliveryEnqueuer(yield* JobQueue);
+      const wake = yield* GithubWake;
+      const enqueueReconcile = (delivery: {
+        readonly id: string;
+        readonly installationId: string | null;
+      }) =>
+        delivery.installationId
+          ? enqueue({
+              _tag: "ReconcileGithubDelivery",
+              deliveryId: delivery.id,
+            }).pipe(Effect.ignoreLogged)
+          : Effect.void;
       const secret = yield* optionalRedacted("GITHUB_WEBHOOK_SECRET");
       return handlers.handle("events", () =>
         Effect.gen(function* () {
@@ -50,7 +41,7 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
             return yield* new HttpApiError.ServiceUnavailable();
           }
           const request = yield* HttpServerRequest.HttpServerRequest;
-          const body = yield* readDeliveryBody(request);
+          const body = yield* readBody(request, GITHUB_MAX_DELIVERY_BYTES);
           if (
             !githubSignatureMatches(
               Redacted.value(secret.value),
@@ -74,11 +65,9 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
                 .returning({ id: githubDelivery.id }),
             catch: () => new HttpApiError.ServiceUnavailable(),
           });
-          if (inserted.length > 0 && delivery.installationId) {
-            yield* enqueue({
-              _tag: "ReconcileGithubDelivery",
-              deliveryId: delivery.id,
-            }).pipe(Effect.ignoreLogged);
+          if (inserted.length > 0) {
+            yield* wake.nudge;
+            yield* enqueueReconcile(delivery);
           }
         }).pipe(Effect.withSpan("Webhooks.githubEvents"))
       );

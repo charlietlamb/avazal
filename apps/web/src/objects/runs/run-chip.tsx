@@ -1,11 +1,11 @@
 import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
+import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { HoverPreview } from "@avazal/ui/components/overlays/preview-card";
-import { Pill } from "@avazal/ui/components/pill/pill";
+import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { AgentMark } from "@/components/agents/agent-mark";
-import { OBJECT_PILL } from "@/objects/pill-class";
 import { RunHoverCard } from "@/objects/runs/run-hover-card";
 import { RunStatusGlyph } from "@/objects/runs/run-status";
 import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
@@ -19,7 +19,7 @@ export function RunChip({ summary }: { readonly summary: SummaryOf<"Run"> }) {
       trigger={
         <Link
           className={cn(
-            OBJECT_PILL,
+            inlineRefClass(),
             summary.state === "needs_input" && "bg-alpha-8",
             isFinal(summary.state) && "text-ink-muted"
           )}
@@ -31,8 +31,10 @@ export function RunChip({ summary }: { readonly summary: SummaryOf<"Run"> }) {
         />
       }
     >
-      <AgentMark harness={summary.harness} size={16} />
-      <Pill.Label>{summary.title}</Pill.Label>
+      <InlineRef.Icon>
+        <AgentMark harness={summary.harness} size={16} />
+      </InlineRef.Icon>
+      <InlineRef.Label>{summary.title}</InlineRef.Label>
       <RunStatusGlyph state={summary.state} />
     </HoverPreview>
   );

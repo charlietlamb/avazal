@@ -1,39 +1,34 @@
-import type { SearchType } from "@avazal/schema/chat/api/search";
+import { List } from "@avazal/ui/components/list/list";
 import { Notice } from "@avazal/ui/components/notice/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
-import { typeCount } from "@/chat/search/search-filters";
+import { type MouseEvent, useRef } from "react";
 import { queryTerms } from "@/chat/search/search-highlight";
 import { searchLookups } from "@/chat/search/search-lookups";
+import type { SearchView } from "@/chat/view/chat-view";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchFilterMenus } from "@/components/chat/search/filters/search-filter-menus";
 import { SearchResults } from "@/components/chat/search/results/search-results";
 import { SearchHeader } from "@/components/chat/search/search-header";
-import { SearchTabs } from "@/components/chat/search/search-tabs";
+import { SearchStart } from "@/components/chat/search/search-start";
+import { useResultCursor } from "@/components/chat/search/use-result-cursor";
 import { useSearchScreen } from "@/components/chat/search/use-search-screen";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-export function SearchScreen({
-  query,
-  type,
-}: {
-  readonly query: string;
-  readonly type: SearchType;
-}) {
+const opensResult = (event: MouseEvent) =>
+  event.target instanceof Element &&
+  event.target.closest("[data-row-link]") !== null;
+
+export function SearchScreen({ view }: { readonly view: SearchView }) {
   const directory = useChatDirectory();
-  const search = useSearchScreen({ query, type });
-  const { page } = search;
-  const terms = queryTerms(query);
+  const search = useSearchScreen(view);
+  const results = useRef<HTMLDivElement>(null);
+  const cursor = useResultCursor(results);
+  const onFilters = (filters: SearchView["filters"]) =>
+    search.show({ filters });
   const body = () => {
     if (!search.searched) {
-      return (
-        <ListEmpty
-          description="Find messages, files, people and channels. Esc closes search."
-          title="Search your workspace"
-        />
-      );
+      return <SearchStart onSearch={search.submit} />;
     }
     if (search.failed) {
       return (
@@ -54,10 +49,14 @@ export function SearchScreen({
     return (
       <SkeletonScope loading={search.loading}>
         <SearchResults
-          lookups={searchLookups(page, directory)}
-          page={page}
-          terms={terms}
-          type={type}
+          growing={search.growing}
+          loading={search.loading}
+          lookups={searchLookups(search.page, directory)}
+          onFilters={onFilters}
+          onMore={search.more}
+          page={search.page}
+          terms={queryTerms(view.query)}
+          view={view}
         />
       </SkeletonScope>
     );
@@ -65,33 +64,28 @@ export function SearchScreen({
   return (
     <HomeScreen data-design="chat-search">
       <SearchHeader
-        note={
-          search.searched && !search.loading
-            ? plural(typeCount(page.counts, "all"), "result", "results")
-            : "Esc to close"
-        }
-        onClose={search.close}
-        onQuery={(next) => search.show({ query: next })}
-        query={query}
-      />
-      <SearchTabs
         aside={
-          <SearchFilterMenus
-            filters={search.filters}
-            onFilters={search.setFilters}
-          />
+          <SearchFilterMenus filters={view.filters} onFilters={onFilters} />
         }
-        counts={page.counts}
-        query={query}
-        type={type}
+        cursor={cursor}
+        onClose={search.close}
+        onQuery={(query) => search.show({ query })}
+        onSubmit={search.submit}
+        query={view.query}
       />
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col transition-opacity",
           search.pending && !search.loading && "opacity-70"
         )}
+        onClickCapture={(event) => {
+          if (opensResult(event)) {
+            search.remember();
+          }
+        }}
+        ref={results}
       >
-        {body()}
+        <List.Provider {...cursor.controller}>{body()}</List.Provider>
       </div>
     </HomeScreen>
   );

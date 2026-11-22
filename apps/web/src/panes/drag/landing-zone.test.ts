@@ -16,9 +16,9 @@ describe("pane landing zone", () => {
       ],
     };
     expect(landingZone(layout, "b1", grid)).toEqual({
-      x: 100 + 1128 * (2.4 / 3.4) + 4,
+      x: 100 + ((1116 * 1.4) / 3.4 + 8 + 1116 / 3.4 + 8),
       y: 40,
-      width: 1128 / 3.4,
+      width: 1116 / 3.4,
       height: 840,
     });
   });
@@ -31,7 +31,7 @@ describe("pane landing zone", () => {
       ],
     };
     expect(landingZone(layout, "a1", grid)).toMatchObject({
-      x: 100 + 850 + 2,
+      x: 100 + 844 + 8,
       width: 280,
     });
   });
@@ -42,9 +42,9 @@ describe("pane landing zone", () => {
     };
     expect(landingZone(layout, "a1", grid)).toEqual({
       x: 100,
-      y: 40 + 838 * 0.75 + 2,
+      y: 40 + 832 * 0.75 + 8,
       width: 1132,
-      height: 838 * 0.25,
+      height: 832 * 0.25,
     });
   });
 

@@ -86,6 +86,9 @@ export interface MailStoreShape {
     changes: readonly PendingChange[],
     now: Date
   ) => Effect.Effect<void>;
+  readonly eventHeads: (
+    viewer: Session
+  ) => Effect.Effect<Readonly<Record<string, number>>>;
   readonly eventsAfter: (
     viewer: Session,
     accountId: string,

@@ -9,25 +9,12 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { SearchInput } from "@/chat/api/directory-api";
-
-export const SEARCH_TYPES = [
-  "all",
-  "messages",
-  "files",
-  "people",
-  "channels",
-  "canvases",
-] as const satisfies readonly SearchType[];
-
-export const TYPE_LABEL: Readonly<Record<SearchType, string>> = {
-  all: "All",
-  messages: "Messages",
-  dms: "DMs",
-  files: "Files",
-  people: "People",
-  channels: "Channels",
-  canvases: "Canvases",
-};
+import {
+  daySpan,
+  daySpanLabel,
+  daySpanRange,
+  isDaySpan,
+} from "@/chat/search/search-dates";
 
 export const DATE_PRESETS = [
   "today",
@@ -48,18 +35,18 @@ export const DATE_LABEL: Readonly<Record<DatePreset, string>> = {
   year: "Last 12 months",
 };
 
-export const SORT_OPTIONS = [
-  "relevant",
-  "newest",
-] as const satisfies readonly SearchSort[];
+export type DateFilter = DatePreset | `${string}..${string}`;
 
-export const SORT_LABEL: Readonly<Record<SearchSort, string>> = {
-  relevant: "Best match",
-  newest: "Newest",
-};
+const PRESETS: ReadonlySet<string> = new Set(DATE_PRESETS);
+
+export const isDatePreset = (value: string): value is DatePreset =>
+  PRESETS.has(value);
+
+export const isDateFilter = (value: unknown): value is DateFilter =>
+  typeof value === "string" && (isDatePreset(value) || isDaySpan(value));
 
 export interface SearchFilters {
-  readonly date: DatePreset | null;
+  readonly date: DateFilter | null;
   readonly from: ExternalId | null;
   readonly in: ConversationId | null;
   readonly sort: SearchSort;
@@ -73,9 +60,12 @@ export const NO_FILTERS: SearchFilters = {
 };
 
 export interface DateRange {
-  readonly after: Date;
+  readonly after?: Date;
   readonly before?: Date;
 }
+
+export const dateLabel = (date: DateFilter, now: Date) =>
+  isDatePreset(date) ? DATE_LABEL[date] : daySpanLabel(daySpan(date), now);
 
 const startOfDay = (at: Date, daysBack = 0) =>
   new Date(at.getFullYear(), at.getMonth(), at.getDate() - daysBack);
@@ -83,8 +73,11 @@ const startOfDay = (at: Date, daysBack = 0) =>
 const monthsBack = (at: Date, months: number) =>
   new Date(at.getFullYear(), at.getMonth() - months, at.getDate());
 
-export const dateRange = (preset: DatePreset, now: Date): DateRange => {
-  switch (preset) {
+export const dateRange = (date: DateFilter, now: Date): DateRange => {
+  if (!isDatePreset(date)) {
+    return daySpanRange(daySpan(date));
+  }
+  switch (date) {
     case "today":
       return { after: startOfDay(now) };
     case "yesterday":
@@ -114,7 +107,8 @@ export const searchInput = ({
   readonly workspaceId: ChatWorkspaceId | null;
 }): SearchInput | null => {
   const q = query.trim();
-  if (workspaceId === null || q === "") {
+  const scoped = filters.from !== null || filters.in !== null;
+  if (workspaceId === null || (q === "" && !scoped)) {
     return null;
   }
   return {
@@ -129,4 +123,6 @@ export const searchInput = ({
 };
 
 export const typeCount = (counts: SearchCounts, type: SearchType) =>
-  counts[type === "all" ? "messages" : type];
+  type === "all"
+    ? counts.channels + counts.people + counts.files + counts.messages
+    : counts[type];

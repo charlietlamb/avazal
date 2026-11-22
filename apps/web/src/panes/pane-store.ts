@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import {
   createStore,
   type ExternalStore,
@@ -147,11 +148,16 @@ const placementOf = (layout: PaneLayout, at: PaneDrop | Element | null) =>
     ? { drop: openDrop(layout, cardAt(at)), pinned: false }
     : { drop: at, pinned: true };
 
+interface PaneFocus {
+  readonly focus?: boolean;
+}
+
 /* A drag or split drops a pane exactly there and pins it; anything else opens
    right of the card it came from. Splitting a column needs no extra width. */
 export const openPane = (
   href: string,
-  at: PaneDrop | Element | null = null
+  at: PaneDrop | Element | null = null,
+  { focus = true }: PaneFocus = {}
 ): string | null => {
   const layout = layoutStore.get();
   const room = paneRoomOf(layout);
@@ -164,7 +170,9 @@ export const openPane = (
   place(pane.id);
   layoutStore.set(insertPane(layout, pane, drop));
   zoomedStore.set(null);
-  focusPane(pane.id, true);
+  if (focus) {
+    focusPane(pane.id, true);
+  }
   return pane.id;
 };
 
@@ -318,13 +326,52 @@ watchTabMoves((from, to) => {
   });
 });
 
+const isChat = (url: URL) =>
+  url.pathname.endsWith("/chat") || url.pathname.startsWith("/chat/");
+
 /* A chat thread; mail links carry `thread` too, but those are emails. */
-const isThread = (url: URL) =>
-  (url.pathname === "/chat" || url.pathname.startsWith("/chat/")) &&
-  url.searchParams.has("thread");
+const isThread = (url: URL) => isChat(url) && url.searchParams.has("thread");
+
+const isTaskItem = (url: URL) => isChat(url) && url.searchParams.has("item");
+
+const itemOf = (href: string) => {
+  const url = new URL(href, "http://pane");
+  return isTaskItem(url) ? url.searchParams.get("item") : null;
+};
+
+/* The list item a split pane of this tab shows, as its `item` param. */
+export const useItemPane = () =>
+  useStore(
+    stateStore,
+    (state) =>
+      panesOf(layoutOf(state))
+        .map((pane) => itemOf(pane.href))
+        .find((item) => item !== null) ?? null
+  );
+
+const threadOf = (href: string) => {
+  const url = new URL(href, "http://pane");
+  return isThread(url) ? parseChatSearch(url.search).thread : null;
+};
+
+export const useThreadPaneOpen = (rootId: string | null) =>
+  useStore(
+    stateStore,
+    (state) =>
+      rootId !== null &&
+      panesOf(layoutOf(state)).some((pane) => threadOf(pane.href) === rootId)
+  );
 
 const isAgentRun = (url: URL) =>
   url.pathname === "/agents" && url.searchParams.has("run");
+
+export const isDockedPane = (href: string) => {
+  const url = new URL(href, "http://pane");
+  return isThread(url) || isTaskItem(url) || isAgentRun(url);
+};
+
+export const hasPaneGrid = () =>
+  document.querySelector("[data-pane-grid]") !== null;
 
 /* Paper MP8: one pane of a kind per tab. It opens there, moved beside the card
    it came from unless pinned, else in a new column beside that card, else in
@@ -333,9 +380,10 @@ const isAgentRun = (url: URL) =>
 const openPaneOfKind = (
   href: string,
   origin: Element | null,
-  kind: (url: URL) => boolean
+  kind: (url: URL) => boolean,
+  { focus = true }: PaneFocus = {}
 ) => {
-  if (document.querySelector("[data-pane-grid]") === null) {
+  if (!hasPaneGrid()) {
     return null;
   }
   const layout = layoutStore.get();
@@ -344,7 +392,7 @@ const openPaneOfKind = (
   const target =
     same ?? (paneRoomOf(layout) === "open" ? undefined : panes.at(-1));
   if (target === undefined) {
-    return openPane(href, origin);
+    return openPane(href, origin, { focus });
   }
   const moved = moveBeside(layout, target.id, cardAt(origin));
   if (moved !== layout) {
@@ -357,12 +405,33 @@ const openPaneOfKind = (
       .catch(() => undefined);
   }
   zoomedStore.set(null);
-  focusPane(target.id, true);
+  if (focus) {
+    focusPane(target.id, true);
+  }
   return target.id;
 };
 
-export const openThreadPane = (href: string, origin: Element | null) =>
-  openPaneOfKind(href, origin, isThread);
+export const openThreadPane = (
+  href: string,
+  origin: Element | null,
+  options?: PaneFocus
+) => openPaneOfKind(href, origin, isThread, options);
 
 export const openRunPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isAgentRun);
+
+export const openItemPane = (href: string, origin: Element | null) =>
+  openPaneOfKind(href, origin, isTaskItem);
+
+export const openObjectPane = (
+  href: string,
+  origin: Element | null,
+  param: string
+) => {
+  const { pathname } = new URL(href, "http://pane");
+  return openPaneOfKind(
+    href,
+    origin,
+    (url) => url.pathname === pathname && url.searchParams.has(param)
+  );
+};

@@ -3,6 +3,7 @@ import {
   connectEventStream,
   type EventStreamSource,
   reconnectDelay,
+  type StreamPresence,
 } from "@/lib/network/event-stream";
 
 const CONNECTING = 0;
@@ -15,11 +16,12 @@ type FakeSource = Omit<EventStreamSource, "readyState"> & {
   readyState: number;
 };
 
-const harness = () => {
+const harness = (presence?: StreamPresence) => {
   const sources: FakeSource[] = [];
   const timers: { delay: number; run: () => void; cleared: boolean }[] = [];
   const log: string[] = [];
   const close = connectEventStream({
+    presence,
     create: () => {
       const source: FakeSource = {
         readyState: CONNECTING,
@@ -138,6 +140,39 @@ describe("connectEventStream", () => {
 
     expect(timers.map((timer) => timer.cleared)).toEqual([true]);
     expect(sources.map((source) => source.closed)).toEqual([true]);
+  });
+
+  test("closes while the user is away and reopens when they return", () => {
+    let here = true;
+    let changed: () => void = () => undefined;
+    const presence = {
+      present: () => here,
+      subscribe: (listener: () => void) => {
+        changed = listener;
+        return () => undefined;
+      },
+    };
+    const { fail, fire, log, open, sources, timers, latest } =
+      harness(presence);
+    open();
+    here = false;
+    changed();
+    expect(latest().closed).toBe(true);
+
+    here = true;
+    changed();
+    open();
+    fail(CLOSED);
+    here = false;
+    changed();
+    expect(timers.at(-1)?.cleared).toBe(true);
+    fire();
+    expect(sources).toHaveLength(2);
+
+    here = true;
+    changed();
+    expect(sources).toHaveLength(3);
+    expect(log).toEqual(["open", "open"]);
   });
 
   test("a closed stream never reconnects, even if an error arrives late", () => {

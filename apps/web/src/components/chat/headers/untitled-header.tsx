@@ -16,6 +16,7 @@ export function UntitledHeader({
         <ConversationBar.Name>{title}</ConversationBar.Name>
       </ConversationBar.Title>
       <ConversationBar.Bell conversationId={conversation.id} />
+      <ConversationBar.Source />
       <ConversationBar.More />
     </ConversationBar>
   );

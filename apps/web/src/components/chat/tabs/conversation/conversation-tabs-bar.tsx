@@ -5,6 +5,7 @@ import { fitTabRow, panelKey, tabRow } from "@/chat/channels/conversation-tabs";
 import { useTabWarmup } from "@/chat/tabs/use-tab-warmup";
 import type { ConversationPanel } from "@/chat/view/chat-view";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
+import { BOOKMARK_DIVIDER } from "@/components/chat/tabs/bookmarks/bookmark-chip";
 import { ConversationAddButton } from "@/components/chat/tabs/conversation/conversation-add-button";
 import { ConversationBookmarks } from "@/components/chat/tabs/conversation/conversation-bookmarks";
 import { ConversationTab } from "@/components/chat/tabs/conversation/conversation-tab";
@@ -27,6 +28,7 @@ export function ConversationTabsBar({
 }) {
   const tabs = useConversationTabs(conversation);
   const { editable, nodes } = useConversationBookmarks(conversation);
+  const bookmarksShown = panel.kind !== "canvas" && nodes.length > 0;
   const active = panelKey(panel);
   const measured = useTabFit(
     tabs.map((tab) => `${tab.key}\u0000${tab.label}`).join("\n")
@@ -37,72 +39,81 @@ export function ConversationTabsBar({
       : fitTabRow(tabs, active, measured.fit);
   const warm = useTabWarmup(conversation.id);
   return (
-    <div className="shrink-0 shadow-[inset_0_-1px_0_var(--color-border)]">
-      <div className="@container/tab-bar relative flex items-center gap-2 overflow-hidden pr-3">
-        <Tabs
-          aria-label="Conversation tabs"
-          className={cn(
-            "min-w-0 flex-1 overflow-hidden pr-1 pl-5.5",
-            measured.fit === null && "invisible"
-          )}
-          data-pane-links=""
-          ref={measured.nav}
-          size="md"
-          variant="underline"
+    <div className="@container/tab-bar relative flex shrink-0 items-center gap-2 overflow-hidden border-border border-b pr-3">
+      <Tabs
+        aria-label="Conversation tabs"
+        className={cn(
+          "min-w-0 flex-1 overflow-hidden pr-1 pl-4",
+          measured.fit === null && "invisible"
+        )}
+        data-pane-links=""
+        ref={measured.nav}
+        size="md"
+        variant="underline"
+      >
+        {row.inline.map((tab) => (
+          <ConversationTab
+            active={tab.key === active}
+            icon={TAB_ICONS[tab.panel.kind]}
+            key={tab.key}
+            onIntent={() => warm(tab.panel)}
+            panel={tab.panel}
+          >
+            {tab.label}
+          </ConversationTab>
+        ))}
+        {row.overflow.length === 0 ? null : (
+          <MoreTabsMenu tabs={row.overflow} />
+        )}
+        <span
+          className="flex min-w-0 max-w-1/2 shrink-0 items-center gap-1 empty:hidden"
+          ref={measured.trailing}
         >
-          {row.inline.map((tab) => (
-            <ConversationTab
-              active={tab.key === active}
-              icon={TAB_ICONS[tab.panel.kind]}
-              key={tab.key}
-              onIntent={() => warm(tab.panel)}
-              panel={tab.panel}
-            >
+          {bookmarksShown ? (
+            <span aria-hidden="true" className={cn(BOOKMARK_DIVIDER, "mr-3")} />
+          ) : null}
+          <ConversationBookmarks
+            conversation={conversation}
+            editable={editable}
+            nodes={nodes}
+            shown={bookmarksShown}
+          />
+          {editable ? (
+            <ConversationAddButton to={conversation.id} />
+          ) : (
+            <AddTabButton to={conversation.id} />
+          )}
+        </span>
+      </Tabs>
+      <Tabs
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute top-0 left-0 w-max"
+        inert
+        ref={measured.ruler}
+        render={<div />}
+        size="md"
+        variant="underline"
+      >
+        {tabs.map((tab) => (
+          <Tabs.Tab
+            active={tab.key === active}
+            data-tab-key={tab.key}
+            key={tab.key}
+            render={<span />}
+          >
+            <ConversationTabFace icon={TAB_ICONS[tab.panel.kind]}>
               {tab.label}
-            </ConversationTab>
-          ))}
-          {row.overflow.length === 0 ? null : (
-            <MoreTabsMenu tabs={row.overflow} />
-          )}
-          <span className="flex shrink-0 empty:hidden" ref={measured.trailing}>
-            {nodes.length === 0 && editable ? (
-              <ConversationAddButton to={conversation.id} />
-            ) : (
-              <AddTabButton to={conversation.id} />
-            )}
-          </span>
-        </Tabs>
-        <Tabs
-          aria-hidden="true"
-          className="pointer-events-none invisible absolute top-0 left-0 w-max"
-          inert
-          ref={measured.ruler}
-          render={<div />}
-          size="md"
-          variant="underline"
-        >
-          {tabs.map((tab) => (
-            <Tabs.Tab
-              active={tab.key === active}
-              data-tab-key={tab.key}
-              key={tab.key}
-              render={<span />}
-            >
-              <ConversationTabFace icon={TAB_ICONS[tab.panel.kind]}>
-                {tab.label}
-              </ConversationTabFace>
-            </Tabs.Tab>
-          ))}
-          <Tabs.Tab active={false} data-tab-more="" render={<span />}>
-            <MoreTabsFace />
+            </ConversationTabFace>
           </Tabs.Tab>
-        </Tabs>
-        <div
-          className="flex shrink-0 items-center gap-1 [&_[data-status-label]]:sr-only @4xl/tab-bar:[&_[data-status-label]]:not-sr-only"
-          ref={onActions}
-        />
-      </div>
-      <ConversationBookmarks conversation={conversation} panel={panel} />
+        ))}
+        <Tabs.Tab active={false} data-tab-more="" render={<span />}>
+          <MoreTabsFace />
+        </Tabs.Tab>
+      </Tabs>
+      <div
+        className="flex shrink-0 items-center gap-1 [&_[data-status-label]]:sr-only @4xl/tab-bar:[&_[data-status-label]]:not-sr-only"
+        ref={onActions}
+      />
     </div>
   );
 }

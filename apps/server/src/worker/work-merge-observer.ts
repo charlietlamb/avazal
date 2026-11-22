@@ -19,6 +19,7 @@ import {
   lockCompletionItem,
 } from "../routes/work-completion-store";
 import { workItemsStore } from "../routes/work-items-store";
+import { CompletionWake } from "./due-wakes";
 import { publishGithubObservation } from "./github-reconciliation-store";
 import { workCompletionEnqueuer } from "./work-completion-jobs";
 
@@ -153,6 +154,7 @@ const applyVerifiedPull = async (
 export const makeWorkMergeObserver = Effect.gen(function* () {
   const db = yield* Database;
   const enqueue = workCompletionEnqueuer(yield* JobQueue);
+  const completionWake = yield* CompletionWake;
   const source = yield* makeWorkCompletionSource;
   const items = workItemsStore(db);
 
@@ -227,6 +229,7 @@ export const makeWorkMergeObserver = Effect.gen(function* () {
         verified
       );
       if (operation?.state === "queued") {
+        yield* completionWake.nudge;
         yield* enqueue({
           _tag: "CompleteWorkItem",
           operationId: operation.id,

@@ -1,14 +1,34 @@
 import { expect, test } from "bun:test";
-import { Duration, Effect, Either, TestClock, TestContext } from "effect";
-import { accessConfirmations } from "../src/adapters/access-confirmations";
+import {
+  Duration,
+  Effect,
+  Either,
+  Option,
+  Ref,
+  TestClock,
+  TestContext,
+} from "effect";
+import {
+  accessConfirmations,
+  type ConfirmationStore,
+} from "../src/adapters/access-confirmations";
 
 type Failure = "busy" | "denied";
 type Outcome = Failure | "ok";
 
-const checks = (outcomes: Outcome[]) =>
+const memoryStore = (
+  saved: Ref.Ref<Option.Option<Date>>
+): ConfirmationStore<string> => ({
+  confirmedAt: () => Ref.get(saved),
+  confirm: (_, at) => Ref.set(saved, Option.some(at)),
+  forget: () => Ref.set(saved, Option.none()),
+});
+
+const checks = (outcomes: Outcome[], saved?: Ref.Ref<Option.Option<Date>>) =>
   Effect.gen(function* () {
     let calls = 0;
-    const confirmed = yield* accessConfirmations<Failure>(
+    const confirmed = accessConfirmations<string, Failure>(
+      memoryStore(saved ?? (yield* Ref.make(Option.none<Date>()))),
       (error) => error === "busy",
       Duration.minutes(5)
     );
@@ -65,11 +85,35 @@ test("a busy Slack past the stale window fails", async () => {
     Effect.gen(function* () {
       const access = yield* checks(["ok", "busy"]);
       yield* access.run;
-      yield* after(61);
+      yield* after(7 * 24 * 60 + 1);
       return yield* access.run;
     })
   );
   expect(result).toEqual(Either.left("busy"));
+});
+
+test("a confirmation survives a restart and covers a busy Slack", async () => {
+  const result = await run(
+    Effect.gen(function* () {
+      const saved = yield* Ref.make(Option.none<Date>());
+      yield* (yield* checks(["ok"], saved)).run;
+      yield* after(10);
+      return yield* (yield* checks(["busy"], saved)).run;
+    })
+  );
+  expect(Either.isRight(result)).toBe(true);
+});
+
+test("a busy Slack hours after the last check keeps the canvas", async () => {
+  const result = await run(
+    Effect.gen(function* () {
+      const access = yield* checks(["ok", "busy"]);
+      yield* access.run;
+      yield* after(12 * 60);
+      return yield* access.run;
+    })
+  );
+  expect(Either.isRight(result)).toBe(true);
 });
 
 test("a denial forgets the confirmation", async () => {

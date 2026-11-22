@@ -19,6 +19,13 @@ const NEWLINE: Inline = { _tag: "Text", text: "\n" };
 const LINE_TAGS = new Set(["DIV", "P", "LI", "H1", "H2", "H3"]);
 const TRAILING_NEWLINE = /\n$/;
 const LIST_TAGS = new Set(["UL", "OL"]);
+const CONTAINER_TAGS = new Set(["DIV", "P"]);
+const BLOCK_TAGS = new Set([
+  ...LIST_TAGS,
+  ...CONTAINER_TAGS,
+  "BLOCKQUOTE",
+  "PRE",
+]);
 
 const isElement = (node: Node): node is Element =>
   node.nodeType === ELEMENT_NODE;
@@ -141,9 +148,8 @@ const readInlines = (node: Node) => {
   return mergeInlines(out);
 };
 
-const readList = (list: Element, indent: number, blocks: RichTextBlock[]) => {
+const readList = (list: Element, level: number, blocks: RichTextBlock[]) => {
   const style = list.tagName.toUpperCase() === "OL" ? "ordered" : "bullet";
-  const level = Math.max(indent, Number(list.getAttribute("data-indent")) || 0);
   let offset =
     style === "ordered"
       ? Math.max(0, (Number(list.getAttribute("start")) || 1) - 1)
@@ -158,7 +164,7 @@ const readList = (list: Element, indent: number, blocks: RichTextBlock[]) => {
         items,
         ...(offset === 0 ? {} : { offset }),
       });
-      offset += items.length;
+      offset += style === "ordered" ? items.length : 0;
     }
     items = [];
   };
@@ -203,6 +209,20 @@ const readCode = (element: Element): RichTextBlock | null => {
       };
 };
 
+const holdsBlocks = (element: Element) =>
+  [...element.children].some((child) =>
+    BLOCK_TAGS.has(child.tagName.toUpperCase())
+  );
+
+const blockChildren = (parent: Node): Node[] =>
+  [...parent.childNodes].flatMap((node) =>
+    isElement(node) &&
+    CONTAINER_TAGS.has(node.tagName.toUpperCase()) &&
+    holdsBlocks(node)
+      ? blockChildren(node)
+      : [node]
+  );
+
 export const readRichText = (root: Element): RichText => {
   const blocks: RichTextBlock[] = [];
   let lines: Inline[][] = [];
@@ -221,7 +241,7 @@ export const readRichText = (root: Element): RichText => {
     }
     lines = [];
   };
-  const children = [...root.childNodes];
+  const children = blockChildren(root);
   children.forEach((node, index) => {
     const tag = isElement(node) ? node.tagName.toUpperCase() : "";
     if (LIST_TAGS.has(tag) && isElement(node)) {

@@ -5,30 +5,20 @@ import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
 import { TaskCommentMessage } from "@/components/tasks/comments/task-comment-message";
 import { useTaskComments } from "@/components/tasks/comments/use-task-comments";
+import {
+  PANE_NOTE,
+  PaneAction,
+  PaneSection,
+} from "@/components/tasks/pane/pane-section";
 import { useTasks } from "@/components/tasks/tasks-context";
 
-const NOTE = "text-ink-muted text-xs leading-4.5";
+const UNAVAILABLE = "Comments aren’t available for this item.";
 
-function CommentsSection({
-  children,
-  count,
-}: {
-  readonly children: ReactNode;
-  readonly count: number | null;
-}) {
+function PaneBody({ children }: { readonly children: ReactNode }) {
   return (
-    <section
-      className="flex shrink-0 flex-col gap-3 px-5 pb-4"
-      data-design="todo-comments"
-    >
-      <h3 className="flex h-5 items-center gap-2">
-        <span className="font-medium text-ink-muted text-xs">Comments</span>
-        {count === null ? null : (
-          <span className="text-2xs text-ink-muted tabular-nums">{count}</span>
-        )}
-      </h3>
+    <SidePane.Body className="pb-4" data-design="todo-pane-body">
       {children}
-    </section>
+    </SidePane.Body>
   );
 }
 
@@ -65,61 +55,50 @@ function NativeComments({
   } = useTaskComments(task);
   return (
     <>
-      <SidePane.Body data-design="todo-pane-body">
+      <PaneBody>
         {children}
-        <CommentsSection count={comments?.messages.length ?? null}>
-          {unavailable && (
-            <p className={NOTE}>Comments aren’t available for this item.</p>
-          )}
-          {!unavailable && refreshFailed && (
-            <div
-              className="flex min-h-8 items-center justify-between gap-2 text-ink-muted text-xs"
-              role="status"
-            >
-              <span>Couldn’t refresh comments.</span>
-              <button
-                className="font-medium hover:text-ink"
-                onClick={retry}
-                type="button"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-          {loading && <CommentsLoading />}
-          {hasMore && (
-            <div className="flex min-h-8 items-center justify-between gap-2 text-ink-muted text-xs">
-              <span>Earlier comments</span>
-              <button
-                className="font-medium hover:text-ink disabled:opacity-50"
-                disabled={loadingMore}
-                onClick={loadMore}
-                type="button"
-              >
+        <PaneSection
+          action={
+            hasMore ? (
+              <PaneAction disabled={loadingMore} onClick={loadMore}>
                 {loadingMore ? "Loading…" : "Load older"}
-              </button>
-            </div>
-          )}
-          {loadMoreFailed && (
-            <p className={NOTE} role="status">
-              Could not load more comments.
-            </p>
-          )}
-          {comments && (
-            <WithMembers members={comments.members}>
-              {comments.messages.length === 0 ? (
-                <p className={NOTE}>No comments yet.</p>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {comments.messages.map((message) => (
+              </PaneAction>
+            ) : null
+          }
+          count={comments?.messages.length ?? null}
+          label="Comments"
+        >
+          <div className="flex flex-col gap-3" data-design="todo-comments">
+            {unavailable && <p className={PANE_NOTE}>{UNAVAILABLE}</p>}
+            {!unavailable && refreshFailed && (
+              <div
+                className="-mr-2 flex items-center justify-between gap-2"
+                role="status"
+              >
+                <span className={PANE_NOTE}>Couldn’t refresh comments.</span>
+                <PaneAction onClick={retry}>Retry</PaneAction>
+              </div>
+            )}
+            {loading && <CommentsLoading />}
+            {loadMoreFailed && (
+              <p className={PANE_NOTE} role="status">
+                Could not load more comments.
+              </p>
+            )}
+            {comments && (
+              <WithMembers members={comments.members}>
+                {comments.messages.length === 0 ? (
+                  <p className={PANE_NOTE}>No comments yet.</p>
+                ) : (
+                  comments.messages.map((message) => (
                     <TaskCommentMessage key={message.id} message={message} />
-                  ))}
-                </div>
-              )}
-            </WithMembers>
-          )}
-        </CommentsSection>
-      </SidePane.Body>
+                  ))
+                )}
+              </WithMembers>
+            )}
+          </div>
+        </PaneSection>
+      </PaneBody>
       {!unavailable && <TaskCommentComposer key={task.id} onPost={post} />}
     </>
   );
@@ -138,13 +117,13 @@ export function TaskComments({
     return <NativeComments task={task}>{children}</NativeComments>;
   }
   return (
-    <SidePane.Body data-design="todo-pane-body">
+    <PaneBody>
       {children}
       {access !== "none" && (
-        <CommentsSection count={null}>
-          <p className={NOTE}>Comments aren’t available for this item.</p>
-        </CommentsSection>
+        <PaneSection label="Comments">
+          <p className={PANE_NOTE}>{UNAVAILABLE}</p>
+        </PaneSection>
       )}
-    </SidePane.Body>
+    </PaneBody>
   );
 }

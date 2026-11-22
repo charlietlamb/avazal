@@ -27,6 +27,14 @@ Vercel builds every push to `main`. Production stays on whatever deployment was 
 - `/healthz` answers `{"ok":true}` without touching dependencies. App Runner's health check uses it.
 - `/healthz/deep` checks the database (`select 1`) and a KMS round trip: it generates a data key for scope `org:healthz` and unwraps it again, without storing anything. It reports `revision` (the image's `BUILD_REVISION`) and is cached for a minute, so it costs at most one KMS request pair a minute.
 
+## Schedules and database cost
+
+Neon suspends the compute after 5 minutes without a query, so anything that queries on a timer every 5 minutes or less keeps it billed around the clock.
+
+- `infra/server.sh` keeps these EventBridge schedules: `sweep-stale` and `chat-sweep` every 5 minutes, `renew-watches`, `extend-calendar-window` and `sweep-keys` daily. Re-running it updates the rate of an existing schedule.
+- The two 5 minute sweeps are safety nets for stuck work, so the worker skips them without touching the database unless some other query ran since the last sweep settled, or an hour passed. A skipped sweep still deletes its queue message.
+- Scheduled sends and undo windows do not depend on the sweeps: each one is a delayed queue message.
+
 ## Rollback
 
 `SKIP_BUILD=1 SKIP_MIGRATE=1 REVISION=<previous sha> bash infra/deploy-server.sh`. Images built before `/healthz/deep` existed (anything up to `7096bb8e`) fail that check, so roll back to them with `aws apprunner update-service` directly, changing only `ImageRepository.ImageIdentifier`. Migrations are not reversed: rolling back across a migration that changed columns the old code reads needs the pre-deploy backup restored too.

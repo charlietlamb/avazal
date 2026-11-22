@@ -6,20 +6,22 @@ export interface Sealed {
   readonly iv: Uint8Array<ArrayBuffer>;
 }
 
-export const sealText = async (key: CryptoKey, text: string) => {
+const encode = (text: string) => new TextEncoder().encode(text);
+
+export const sealText = async (key: CryptoKey, text: string, bound: string) => {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const data = await crypto.subtle.encrypt(
-    { name: ALGORITHM, iv },
+    { name: ALGORITHM, iv, additionalData: encode(bound) },
     key,
-    new TextEncoder().encode(text)
+    encode(text)
   );
   return { data, iv } satisfies Sealed;
 };
 
-export const openText = async (key: CryptoKey, sealed: Sealed) =>
+export const openText = async (key: CryptoKey, sealed: Sealed, bound: string) =>
   new TextDecoder().decode(
     await crypto.subtle.decrypt(
-      { name: ALGORITHM, iv: sealed.iv },
+      { name: ALGORITHM, iv: sealed.iv, additionalData: encode(bound) },
       key,
       sealed.data
     )

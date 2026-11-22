@@ -38,10 +38,13 @@ export const MailAccountStatus = Schema.Union(
 );
 export type MailAccountStatus = typeof MailAccountStatus.Type;
 
+export const MAIL_EVENT_THREADS = 100;
+
 const messageEvent = <Tag extends string>(tag: Tag) =>
   Schema.TaggedStruct(tag, {
     accountId: MailAccountId,
     messageId: MailMessageId,
+    threadId: Schema.optional(Schema.String),
   });
 
 export const ThreadActionFailed = Schema.TaggedStruct("thread.action_failed", {
@@ -75,6 +78,7 @@ export const MailEvent = Schema.Union(
   Schema.TaggedStruct("mailbox.relabeled", {
     accountId: MailAccountId,
     count: Schema.Number,
+    threadIds: Schema.optional(Schema.Array(Schema.String)),
   }),
   Schema.TaggedStruct("mailbox.status_changed", {
     accountId: MailAccountId,

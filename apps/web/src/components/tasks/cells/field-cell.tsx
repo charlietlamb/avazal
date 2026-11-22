@@ -1,3 +1,4 @@
+import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import type {
   FieldKind,
   FieldValue,
@@ -5,9 +6,14 @@ import type {
   TaskField,
 } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
+import { type MouseEvent, useState } from "react";
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { FIELD_EDITORS } from "@/components/tasks/cells/editors/field-editors";
+import {
+  type Point,
+  RichCellInput,
+} from "@/components/tasks/cells/editors/rich-cell-input";
 import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
 import { FieldView } from "@/components/tasks/cells/field-view";
 import { MessageCell } from "@/components/tasks/messages/message-cell";
@@ -37,7 +43,17 @@ export function FieldCell({
   readonly task: Task;
 }) {
   const { doneField, save, today } = useTasks();
-  const { active, commit, initial, start, value } = useCellEdit(task, field);
+  const { active, commit, commitRich, initial, start, value } = useCellEdit(
+    task,
+    field
+  );
+  const [clicked, setClicked] = useState<Point | null>(null);
+  const open = (event: MouseEvent) => {
+    setClicked(
+      event.detail > 0 ? { x: event.clientX, y: event.clientY } : null
+    );
+    start();
+  };
   const empty = blank(value, field);
   const hint = (
     <span className={look.hint}>{HINTS[field.type._tag] ?? "Add"}</span>
@@ -101,9 +117,33 @@ export function FieldCell({
       </span>
     );
   }
+  if (active && kind === "Text") {
+    const pane = look.place === "pane";
+    return (
+      <span
+        className={cn(look.lane, pane ? "items-start" : EDITING)}
+        data-design={design}
+      >
+        <RichCellInput
+          at={clicked}
+          card={pane}
+          className={cn(
+            "text-label leading-5",
+            !pane && "max-h-full overflow-hidden leading-4.5"
+          )}
+          initial={value._tag === "Text" ? value.rich : EMPTY_RICH_TEXT}
+          label={field.name}
+          onExit={commitRich}
+        />
+      </span>
+    );
+  }
   if (active && look.place === "pane") {
     return (
-      <span className={cn(look.lane, "items-start")} data-design={design}>
+      <span
+        className={cn(look.lane, EDITING, "items-start")}
+        data-design={design}
+      >
         <CellInput
           className="text-ink-body leading-5"
           initial={initial}
@@ -126,7 +166,7 @@ export function FieldCell({
       className={look.lane}
       data-cell={cell}
       data-design={design}
-      onClick={start}
+      onClick={open}
       type="button"
     >
       {view}

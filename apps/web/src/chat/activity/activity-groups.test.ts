@@ -9,7 +9,6 @@ import {
 import {
   activityGroups,
   FOLDED_BY_DEFAULT,
-  neighbourOf,
   openConversationId,
   shownRows,
   tabCount,
@@ -134,15 +133,14 @@ describe("activityGroups", () => {
     expect(tabCount("all", rows, scope)).toBeNull();
   });
 
-  test("opens the first shown row and steps through neighbours", () => {
+  test("opens the first shown row", () => {
     const open = openConversationId("unread", undefined, rows, scope);
     expect(open).toBe(ConversationId.make("chcv_ext-northwind"));
     const shown = shownRows(
       activityGroups("unread", rows, scope),
       FOLDED_BY_DEFAULT
     );
-    expect(neighbourOf(shown, open, 1)).toBe(ConversationId.make("chcv_maya"));
-    expect(neighbourOf(shown, open, -1)).toBeNull();
+    expect(shown[1]?.conversation.id).toBe(ConversationId.make("chcv_maya"));
     expect(names(shown)).not.toContain("random");
   });
 });

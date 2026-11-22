@@ -21,3 +21,11 @@ export const messageView = (
   conversationId,
   threadId: replyRoot(message),
 });
+
+export const messageAt = (
+  conversationId: ConversationId,
+  message: Threaded
+): Extract<ChatView, { kind: "conversation" }> => ({
+  ...messageView(conversationId, message),
+  messageId: message.id,
+});

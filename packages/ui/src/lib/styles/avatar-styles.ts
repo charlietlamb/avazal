@@ -49,6 +49,7 @@ export const AVATAR_PRESENCE = {
 export type AvatarPresenceStatus = keyof typeof AVATAR_PRESENCE;
 
 export const AVATAR_STACK = {
+  16: "*:size-4 *:rounded-tile *:ring-2 *:ring-panel *:not-first:-ml-0.75",
   20: "*:size-5 *:rounded-item *:ring-2 *:ring-panel *:not-first:-ml-1",
   56: "*:size-14 *:rounded-panel *:ring-3 *:ring-panel *:not-first:-ml-2.5",
 } as const;

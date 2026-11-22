@@ -4,11 +4,9 @@ import {
 } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { BellIcon } from "@phosphor-icons/react";
-import {
-  type ConversationTab,
-  isConversationTab,
-} from "@/chat/activity/activity-groups";
-import type { OpenThread } from "@/chat/activity/open-thread";
+import { isConversationTab } from "@/chat/activity/activity-groups";
+import { activityStops } from "@/chat/activity/activity-stops";
+import { listedThreads, type OpenThread } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
@@ -17,19 +15,21 @@ import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
+import { useDockedThread } from "@/components/chat/activity/use-docked-thread";
 import { CheckIcon } from "@/components/chat/chat-icons";
-import { ConversationView } from "@/components/chat/conversation/conversation-view";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { ListEmpty } from "@/components/chat/home/list-empty";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadsList } from "@/components/chat/threads/threads-list";
 import { usePaneId } from "@/panes/pane-context";
 
-const EMPTY_COPY: Record<ConversationTab, string> = {
+const EMPTY_COPY: Record<ShownActivityTab, string> = {
   unread: "Unread channels, DMs, apps and thread replies show up here.",
   mentions: "Conversations where someone mentions you show up here.",
   dms: "Direct messages with something new show up here.",
+  threads: "Followed threads show up here after their next reply.",
   all: "Your conversations show up here.",
 };
 
@@ -55,15 +55,26 @@ export function ActivityScreen({
     tab,
     threads: data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS,
   });
+  const { now } = useChatDirectory();
   const actions = useActivityKeys({
-    open: list.openId,
+    ...activityStops({
+      list,
+      now,
+      page: listedThreads(data, thread),
+      tab,
+      thread,
+    }),
     pinned: requested !== undefined,
-    rows: list.shown,
-    tab,
   });
   const inPane = usePaneId() !== null;
-  const open = rows.find((row) => row.conversation.id === list.openId) ?? null;
-  const loading = data.sidebar.loading && rows.length === 0;
+  useDockedThread(inPane ? null : thread);
+  const openId = isConversationTab(tab)
+    ? list.openId
+    : (thread?.conversationId ?? null);
+  const open = rows.find((row) => row.conversation.id === openId) ?? null;
+  const loading = isConversationTab(tab)
+    ? data.sidebar.loading && rows.length === 0
+    : data.threads.loading;
   if (inPane) {
     return (
       <HomeScreen>
@@ -82,36 +93,6 @@ export function ActivityScreen({
           <ThreadsList data={data} />
         )}
       </HomeScreen>
-    );
-  }
-  if (!isConversationTab(tab)) {
-    const conversation =
-      thread === null
-        ? null
-        : (rows.find((row) => row.conversation.id === thread.conversationId)
-            ?.conversation ??
-          data.threads.data?.conversations.find(
-            (entry) => entry.id === thread.conversationId
-          ) ??
-          null);
-    if (thread === null || conversation === null) {
-      return data.threads.loading ? null : (
-        <HomeBody>
-          <ListEmpty
-            description="Followed threads show up here after their next reply."
-            icon={<CheckIcon />}
-            title="You're all caught up"
-          />
-        </HomeBody>
-      );
-    }
-    return (
-      <ConversationView
-        conversation={conversation}
-        data={data}
-        key={`${thread.conversationId}:${thread.threadId}`}
-        threadId={thread.threadId}
-      />
     );
   }
   if (open === null) {

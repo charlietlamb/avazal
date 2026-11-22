@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 import {
+  dropInsertedStyles,
   type FormatCommand,
   formatShortcut,
   runFormat,
@@ -70,17 +71,20 @@ describe("formatShortcut", () => {
 
 describe("inline code and code languages", () => {
   test.each([
-    "indent",
-    "outdent",
-  ] as const)("dispatches native list %s", (command) => {
-    const { document, root } = editor("<ul><li>one</li></ul>");
-    const calls: string[] = [];
-    document.execCommand = (name) => {
-      calls.push(name);
-      return true;
+    ["indent", "<ul><li>one</li><ul><li>two</li></ul></ul>"],
+    ["outdent", "<ul><li>one</li></ul><div>two</div>"],
+  ] as const)("list %s moves the item without native commands", (command, html) => {
+    const { document, root } = editor("<ul><li>one</li><li>two</li></ul>");
+    const two = root.querySelectorAll("li")[1]?.firstChild ?? null;
+    if (two === null) {
+      throw new Error("no item");
+    }
+    select(document, two, 0, 0);
+    document.execCommand = () => {
+      throw new Error("native list commands are unreliable");
     };
-    runFormat(root, command, formatsAt(root, root.querySelector("li")));
-    expect(calls).toEqual([command]);
+    runFormat(root, command, formatsAt(root, two));
+    expect(root.innerHTML).toBe(html);
   });
 
   test("wraps the selection in code, and unwraps it again", () => {
@@ -100,5 +104,17 @@ describe("inline code and code languages", () => {
     runFormat(root, "code", formatsAt(root, inner));
     expect(root.textContent).toBe("run bun x now");
     expect(root.querySelector("code")).toBeNull();
+  });
+});
+
+describe("inserted HTML", () => {
+  test("drops the computed styles Chrome adds when pasting", () => {
+    const { root } = editor(
+      '<div><a href="https://a.co" style="font-size: 13px">a.co</a><span style="font-size: 13px">x</span></div><span data-token="m" style="color: red">@Maya</span>'
+    );
+    dropInsertedStyles(root);
+    expect(root.innerHTML).toBe(
+      '<div><a href="https://a.co">a.co</a>x</div><span data-token="m">@Maya</span>'
+    );
   });
 });

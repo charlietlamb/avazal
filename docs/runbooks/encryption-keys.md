@@ -44,7 +44,7 @@ Server logs carry `scope` and key ids only, never key material or content.
 - The job re-seals every sealed table of the scope: up to 200 rows per transaction, 50 batches per run, then it defers itself for a second. Rows are locked with `SKIP LOCKED`, so syncs and sends never wait for it. Each row is opened and sealed again with the new key, and its search terms and lookups are re-hashed in the same statement. Search works throughout because queries match every live key of the scope.
 - When no row is left on the old key, the job waits until 30 minutes (two cache lifetimes) after the rotation, re-seals anything other servers wrote with their cached copy of the old key, and then destroys it. It is resumable and idempotent: a rerun only finds rows still sealed with the old key, and a job for a key that is current or already destroyed finishes at once.
 - Organization keys are rotated but the old one is kept. Attachment objects in S3 are sealed with the organization key and the job does not re-seal objects.
-- The `SweepKeys` job enqueues a rotation job for every key retired more than an hour ago and not destroyed, so automatic rotations and lost jobs finish on their own. Local schedules run it hourly. In production `infra/server.sh` creates the hourly EventBridge schedule `avazal-server-sweep-keys`, which sends `{"_tag":"SweepKeys"}` to the mail queue.
+- The `SweepKeys` job enqueues a rotation job for every key retired more than an hour ago and not destroyed, so automatic rotations and lost jobs finish on their own. Local schedules run it daily. In production `infra/server.sh` creates the daily EventBridge schedule `avazal-server-sweep-keys`, which sends `{"_tag":"SweepKeys"}` to the mail queue.
 - A chat ingest payload still queued when the old chat key is destroyed is dropped with a log line, like an oversized one; the event is expected to come back through reconcile or backfill.
 
 ## Destroying a scope (crypto-shredding)
@@ -85,6 +85,6 @@ Expected about $1 a month:
 
 - One customer-managed KMS key: $1 a month.
 - `GenerateDataKey` and `Decrypt` requests: one per scope key per server process every 15 minutes at most, well inside the 20,000 free requests a month at launch scale ($0.03 per 10,000 after that).
-- SSE-S3 on the bucket, SSE-SQS on the queues and the hourly `SweepKeys` schedule: free (EventBridge Scheduler free tier).
+- SSE-S3 on the bucket, SSE-SQS on the queues and the daily `SweepKeys` schedule: free (EventBridge Scheduler free tier).
 - Optional `ROTATE_KMS=1`: each yearly rotation adds $1 a month for the first two rotations, then nothing more.
 - Not used, to keep cost down: a multi-region replica (another $1 a month per replica) and a separate SSE-KMS storage key (another $1 a month plus S3 request charges).

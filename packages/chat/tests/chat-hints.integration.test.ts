@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { DatabaseActivityLive } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
 import { DatabaseConfig } from "@avazal/db/config";
 import {
@@ -62,13 +63,21 @@ const dropListener = Effect.flatMap(Database, (db) =>
     db.execute(
       sql`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND query LIKE ${`LISTEN ${CHAT_REALTIME_CHANNEL}`}`
     )
+  ).pipe(
+    Effect.zipRight(Effect.sleep("500 millis")),
+    Effect.zipRight(Effect.promise(() => db.execute(sql`SELECT 1`)))
   )
 );
 
 const hintsThrough = (url: string) =>
   Layer.build(
     ChatHintsLive.pipe(
-      Layer.provide(Layer.succeed(DatabaseConfig, { url: Redacted.make(url) }))
+      Layer.provide(
+        Layer.merge(
+          Layer.succeed(DatabaseConfig, { url: Redacted.make(url) }),
+          DatabaseActivityLive
+        )
+      )
     )
   ).pipe(Effect.map(Context.get(ChatHints)));
 

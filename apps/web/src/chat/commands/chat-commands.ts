@@ -1,5 +1,5 @@
 import type { MenuCommand } from "@avazal/schema/desktop/desktop";
-import type { ChatView } from "@/chat/view/chat-view";
+import { type ChatView, searchView } from "@/chat/view/chat-view";
 import { keysOf } from "@/keyboard/keyboard-store";
 import { appMenuCommands, menuCommand } from "@/keyboard/menu-commands";
 import type { ShortcutId } from "@/keyboard/shortcuts";
@@ -45,7 +45,7 @@ const CHAT_COMMANDS = {
   "chat.search": {
     label: "Search",
     group: "Navigate",
-    view: { kind: "search", query: "", type: "all" },
+    view: searchView(),
   },
   "chat.newMessage": {
     keysFrom: "chat.newMessage",

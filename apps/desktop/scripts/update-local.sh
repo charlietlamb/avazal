@@ -48,6 +48,7 @@ renderer_build() {
   fi
   rm -f "$build/renderer.key"
   bun run build:renderer || return 1
+  [[ -f "$renderer/_shell.html" ]] || { echo "renderer build wrote no _shell.html" >&2; return 1; }
   printf '%s' "$renderer_key" >"$build/renderer.key"
 }
 

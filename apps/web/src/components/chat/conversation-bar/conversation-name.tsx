@@ -10,7 +10,7 @@ export function ConversationName({
   return (
     <span
       className={cn(
-        "truncate font-medium text-ink text-message tracking-control",
+        "truncate font-semibold text-ink text-title tracking-title",
         className
       )}
       data-pane-title={inPane ? "" : undefined}

@@ -1,3 +1,4 @@
+import type { SidebarThreads } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { useQuery } from "@tanstack/react-query";
@@ -10,13 +11,14 @@ import {
   CommentIcon,
   PaperPlaneIcon,
 } from "@/components/chat/chat-icons";
-import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
 import { SidebarNavRow } from "@/components/chat/sidebar/sidebar-nav-row";
 
 export function ChatSidebarNav({
+  threads,
   view,
   workspaceId,
 }: {
+  readonly threads: SidebarThreads;
   readonly view: ChatView;
   readonly workspaceId: ChatWorkspaceId;
 }) {
@@ -24,35 +26,38 @@ export function ChatSidebarNav({
   const savedBackend = useSavedBackend();
   const drafts = useQuery(draftsQuery(workspaceId, savedBackend));
   return (
-    <>
-      <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
-        <NewMessageNavRow />
+    <SidebarMenu className="gap-0 px-2">
+      <SidebarNavRow
+        active={view.kind === "drafts"}
+        count={drafts.data?.drafts.length ?? 0}
+        icon={<PaperPlaneIcon />}
+        label="Drafts & sent"
+        to={{ kind: "drafts", tab: "drafts" }}
+      />
+      <SidebarNavRow
+        active={view.kind === "later"}
+        count={0}
+        icon={<BookmarkIcon />}
+        label="Later"
+        note="Only in Avazal"
+        to={{ kind: "later", state: "in_progress" }}
+      />
+      <SidebarNavRow
+        active={view.kind === "activity" && view.tab === "threads"}
+        count={threads.unread}
+        icon={<CommentIcon />}
+        label="Threads"
+        to={{ kind: "activity", tab: "threads" }}
+      />
+      {preferences.dmsTab ? (
         <SidebarNavRow
-          active={view.kind === "drafts"}
-          count={drafts.data?.drafts.length ?? 0}
-          icon={<PaperPlaneIcon />}
-          label="Drafts & sent"
-          to={{ kind: "drafts", tab: "drafts" }}
-        />
-        <SidebarNavRow
-          active={view.kind === "later"}
+          active={view.kind === "activity" && view.tab === "dms"}
           count={0}
-          icon={<BookmarkIcon />}
-          label="Later"
-          note="Only in Avazal"
-          to={{ kind: "later", state: "in_progress" }}
+          icon={<CommentIcon />}
+          label="Direct messages"
+          to={{ kind: "activity", tab: "dms" }}
         />
-        {preferences.dmsTab ? (
-          <SidebarNavRow
-            active={view.kind === "activity" && view.tab === "dms"}
-            count={0}
-            icon={<CommentIcon />}
-            label="Direct messages"
-            to={{ kind: "activity", tab: "dms" }}
-          />
-        ) : null}
-      </SidebarMenu>
-      <div className="mx-4 h-px shrink-0 bg-border-subtle" />
-    </>
+      ) : null}
+    </SidebarMenu>
   );
 }

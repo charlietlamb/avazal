@@ -50,12 +50,24 @@ const COMPLETED_1 = /Completed\s*1/;
 const ASSIGNED = /Assigned to me/;
 const OPEN_WORK = /Open work/;
 const MESSAGE_PARAM = /message=/;
+const ITEM_PARAM = /item=/;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
 const SLACK_COMMENT_LINK_OUT = /Comments are in Slack|Open in Slack/;
 const SHEET_COMMENT = /^Sheet comment \d+$/;
 const GITHUB_CONTROL = process.env.E2E_GITHUB_CONTROL_URL;
+const ORDERING = /^Ordering, /;
+
+const openDisplay = (page: Page) =>
+  page.getByRole("button", { name: "Display", exact: true }).click();
+
+const clearSort = async (page: Page) => {
+  await openDisplay(page);
+  await page.getByRole("button", { name: ORDERING }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Manual" }).click();
+  await page.keyboard.press("Escape");
+};
 
 let workspaceId = "";
 let generalId = "";
@@ -194,6 +206,32 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("an item opens in its own split pane beside the table, steps and closes", async ({
+  page,
+}) => {
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const card = page.locator('[data-pane-card]:not([data-pane-card="main"])');
+  const pane = card.getByRole("complementary", { name: "Item details" });
+  await expect(pane).toBeVisible();
+  await expect(
+    page.locator('[data-pane-card="main"]').locator(TITLES).first()
+  ).toBeVisible();
+  await expect(page).not.toHaveURL(ITEM_PARAM);
+  const header = pane.locator('[data-design="todo-pane-header"]');
+  await expect(header).toContainText("Todo");
+  await expect(header).toContainText("in");
+  await expect(header).toContainText("2 of 2");
+  await header.getByRole("button", { name: "Previous item" }).click();
+  await expect(header).toContainText("1 of 2");
+  await expect(card).toHaveCount(1);
+  await header.getByRole("button", { name: "Close pane" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator(TITLES).first()).toBeVisible();
+});
+
 test("links a library document to a Slack todo and shows an authorized backlink", async ({
   page,
 }) => {
@@ -217,13 +255,13 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   const linked = documents.getByRole("link", { name });
   await expect(linked).toBeVisible();
   await linked.click();
-  await expect(page).toHaveURL(new RegExp(`document=${document.id}`));
+  const split = page.getByRole("region", { name: "Split pane" });
   await expect(
-    page
+    split
       .getByRole("region", { name: "Related todos" })
       .getByRole("link", { name: "Book the parity run" })
   ).toBeVisible();
-  await page.goBack();
+  await split.getByRole("button", { name: "Back" }).click();
   await expect(linked).toBeVisible();
   await documents
     .getByRole("button", { name: `Remove link to ${name}` })
@@ -335,7 +373,9 @@ test("the merge preference survives reloading a Slack todo without changing its 
   if (screenshots) {
     await expect(pane.getByText(BOOKED)).toBeVisible();
     await expect(
-      pane.getByRole("button", { name: "Complete todo now" })
+      pane
+        .locator('[data-design="todo-pane-title"]')
+        .getByRole("button", { name: "Mark done" })
     ).toBeEnabled();
     await pane.screenshot({
       path: `${screenshots}/avazal-merge-rule-waiting.png`,
@@ -356,7 +396,9 @@ test("completes a Slack todo and undoes it after read-back", async ({
   const todo = row(page, "Ship the sheet");
   await todo.locator('[data-design="todo-title"] button[data-cell]').click();
   const pane = page.getByRole("complementary", { name: "Item details" });
-  const complete = pane.getByRole("button", { name: "Complete todo now" });
+  const complete = pane
+    .locator('[data-design="todo-pane-title"]')
+    .getByRole("button", { name: "Mark done" });
   await expect(complete).toBeEnabled();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
   await slackControl("/latency", { apiMs: 350, fileMs: 0 });
@@ -626,7 +668,9 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(true);
   await undo.click();
   await expect(
-    pane.getByRole("button", { name: "Complete todo now" })
+    pane
+      .locator('[data-design="todo-pane-title"]')
+      .getByRole("button", { name: "Mark done" })
   ).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
   expect((await cellsOf(itemId))?.Col1?.checkbox).toBe(false);
   await pane.getByRole("button", { name: "Unlink" }).click();
@@ -650,9 +694,9 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   await page.unroute(commentsUrl);
   await pane.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(
-    pane.getByRole("region", { name: "Source messages" }).getByRole("button", {
-      name: "Go to message",
-    })
+    pane
+      .locator('[data-design="todo-pane-fields"]')
+      .getByRole("button", { name: "Go to message" })
   ).toContainText("# general");
   await expect(
     pane.getByText("Sheet comment 16", { exact: true })
@@ -661,8 +705,10 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
     0
   );
   await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
-  await expect(pane.getByText("Earlier comments")).toBeVisible();
-  const more = pane.getByRole("button", { name: "Load older" });
+  const more = pane
+    .getByRole("region", { name: "Comments" })
+    .getByRole("button", { name: "Load older" });
+  await expect(more).toBeVisible();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
   if (screenshots) {
     await pane.screenshot({
@@ -744,9 +790,7 @@ test("rows follow Slack position and columns follow each view", async ({
     "Ship the sheet",
     "Book the parity run",
   ]);
-  await page
-    .getByRole("button", { name: "Remove Due date, soonest first" })
-    .click();
+  await clearSort(page);
   await expect(page.locator(TITLES)).toHaveText([
     "Book the parity run",
     "Ship the sheet",
@@ -761,6 +805,43 @@ test("rows follow Slack position and columns follow each view", async ({
   ).toHaveCount(0);
   await page.getByRole("tab", { name: COMPLETED_1 }).click();
   await expect(page.locator(TITLES)).toHaveText(["Write the parity report"]);
+});
+
+test("F filters through three-part chips and ⇧D shows or hides properties", async ({
+  page,
+}) => {
+  await openList(page);
+  await page.keyboard.press("f");
+  await page.getByRole("menuitem", { name: "Due date" }).click();
+  await page.getByRole("menuitem", { name: "is empty" }).click();
+  await expect(
+    page.getByRole("group", { name: "Due date is empty" })
+  ).toBeVisible();
+  await expect(page.locator(TITLES)).toHaveText(["Book the parity run"]);
+
+  await page
+    .getByRole("button", { name: "Due date operator, is empty" })
+    .click();
+  await page.getByRole("menuitemcheckbox", { name: "is not empty" }).click();
+  await expect(page.locator(TITLES)).toHaveText(["Ship the sheet"]);
+  await page
+    .getByRole("button", { name: "Remove Due date is not empty" })
+    .click();
+  await expect(page.locator('[data-design="todo-chip"]')).toHaveCount(0);
+  await expect(page.locator(TITLES)).toHaveCount(2);
+
+  await page.keyboard.press("Shift+D");
+  const message = page.getByRole("button", { name: "Message", exact: true });
+  await expect(message).toHaveAttribute("aria-pressed", "true");
+  await message.click();
+  await expect(
+    page.locator(HEADERS).filter({ hasText: "Message" })
+  ).toHaveCount(0);
+  await message.click();
+  await expect(
+    page.locator(HEADERS).filter({ hasText: "Message" })
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
 });
 
 test("an in-place rename writes the title to Slack", async ({ page }) => {
@@ -826,6 +907,70 @@ test("New item creates the title, due date and message in one Slack write", asyn
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await page.locator('[data-design="todo-new-item"]').click();
   await expect(title).toHaveValue("");
+});
+
+const PANE_GUTTER = 32;
+const PANE_SIZES = [
+  ["wide-light", 2200, "light"],
+  ["wide-dark", 2200, "dark"],
+  ["narrow-dark", 1000, "dark"],
+] as const;
+
+test("the pane edits Context in the message edit card", async ({ page }) => {
+  const itemId = launch.itemIds[0] ?? "";
+  await openList(page, launch.id);
+  await row(page, "Plan the launch")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const field = pane
+    .locator('[data-design="todo-pane-field"]')
+    .filter({ hasText: "Context" });
+  const editor = field.getByRole("textbox", { name: "Context" });
+  await field.getByRole("button").click();
+  await expect(editor).toBeFocused();
+  await editor.pressSequentially("Dropped draft");
+  await editor.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(field).not.toContainText("Dropped draft");
+  await field.getByRole("button").click();
+  await editor.pressSequentially("Check the rollout plan");
+  await expect(field.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(field.getByText("Esc to cancel · ↵ to save")).toHaveCount(0);
+  for (const [name, width, colorScheme] of PANE_SIZES) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme });
+    const [paneBox, saveBox] = await Promise.all([
+      pane.boundingBox(),
+      field.getByRole("button", { name: "Save" }).boundingBox(),
+    ]);
+    expect(
+      (paneBox?.x ?? 0) +
+        (paneBox?.width ?? 0) -
+        ((saveBox?.x ?? 0) + (saveBox?.width ?? 0))
+    ).toBeLessThan(PANE_GUTTER);
+    await pane.screenshot({
+      path: test.info().outputPath(`pane-context-editing-${name}.png`),
+    });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  await field.getByRole("button", { name: "Save" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(field).toContainText("Check the rollout plan");
+  await expect(async () => {
+    expect(JSON.stringify((await cellsOf(itemId, launch.id))?.Col5)).toContain(
+      "Check the rollout plan"
+    );
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await pane.screenshot({
+    path: test.info().outputPath("pane-context-saved.png"),
+  });
+  await field.getByRole("button").click();
+  await editor.press("ControlOrMeta+a");
+  await editor.press("Backspace");
+  await editor.press("Enter");
+  await expect(editor).toHaveCount(0);
+  await expect(field).toContainText("Add");
 });
 
 test("Create item on a message prefills its text and link", async ({
@@ -1089,7 +1234,7 @@ test("in a browser a message Avazal never imported stays on the sheet and offers
   await expect(page.getByRole("button", { name: "Open in Slack" })).toHaveCount(
     0
   );
-  await pane.getByRole("button", { name: "Close", exact: true }).click();
+  await pane.getByRole("button", { name: "Close pane" }).click();
   await expectNoShift(page, "Go to an unimported message", async () => {
     await syntheticClick(page.locator(PILL).first());
     await expect(page.getByText("That message isn't available")).toBeVisible();
@@ -1114,9 +1259,9 @@ test("the pane shows the linked message as a card that opens it", async ({
   await expect(card).toContainText(PINNED_TEXT, { timeout: SYNC_TIMEOUT_MS });
   await expect(card).toContainText("# general");
   await card.getByRole("button", { name: "Go to message" }).click();
-  await expect(page).toHaveURL(
-    new RegExp(`message=(%22)?${message.ts.replace(".", "\\.")}`)
-  );
+  await expect(
+    page.getByRole("region", { name: "Split pane" }).getByText(PINNED_TEXT)
+  ).toBeVisible();
 });
 
 const SLOW_LIST_MS = 4000;
@@ -1573,11 +1718,12 @@ test("inside the desktop app filters and sorts save into Slack views, both ways"
   await expect(chips.first()).toBeVisible();
   const save = page.locator('[data-design="todo-view-save"]');
   if ((await save.count()) === 0) {
-    await page
-      .getByRole("button", { name: "Remove Due date, soonest first" })
-      .click();
+    await clearSort(page);
   }
-  await expect(chips).toHaveText(["Assignee is me"]);
+  await expect(chips).toHaveCount(1);
+  await expect(
+    page.getByRole("group", { name: "Assignee is me" })
+  ).toBeVisible();
   await save.click();
   await page.getByRole("menuitem", { name: "Update “Assigned to me”" }).click();
   await expect(page.getByText("View saved in Slack")).toBeVisible();
@@ -1610,9 +1756,15 @@ test("inside the desktop app filters and sorts save into Slack views, both ways"
   await expect(async () => {
     await page.reload();
     await page.getByRole("tab", { name: OPEN_WORK }).click();
-    await expect(chips).toHaveText(["Due date, latest first"], {
-      timeout: 2000,
-    });
+    await openDisplay(page);
+    await expect(
+      page.getByRole("button", { name: "Direction, latest first" })
+    ).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await expect(
+    page.getByRole("button", { name: "Ordering, Due date" })
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(chips).toHaveCount(0);
   await expect(save).toHaveCount(0);
 });

@@ -5,6 +5,7 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import { ChatFeedEvent, type StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   type ChatAccountId,
@@ -20,7 +21,6 @@ import type { Tx } from "./db/tx";
 export const CHAT_EVENTS_CHANNEL = "chat_events";
 
 const encodeNotice = Schema.encodeSync(ChatEventsNotice);
-export const EVENT_PAGE = 500;
 
 const encodeEvent = Schema.encodeSync(ChatFeedEvent);
 const decodeEvent = Schema.decodeSync(ChatFeedEvent);
@@ -103,12 +103,17 @@ const ownMembershipChange = (accountId: string) =>
     sql`${chatEvent.payload}->>'accountId' = ${accountId}`
   );
 
+export interface ChatEventBatch {
+  readonly events: readonly StoredChatEvent[];
+  readonly through: number;
+}
+
 export interface ChatEventsShape {
   readonly list: (
     session: Session,
     workspaceId: ChatWorkspaceId,
     after: number
-  ) => Effect.Effect<Option.Option<readonly StoredChatEvent[]>>;
+  ) => Effect.Effect<Option.Option<ChatEventBatch>>;
 }
 
 export class ChatEvents extends Context.Tag("@avazal/chat/ChatEvents")<
@@ -129,8 +134,12 @@ export const ChatEventsLive = Layer.effect(
       Effect.gen(function* () {
         const [account] = yield* Effect.promise(() =>
           db
-            .select({ id: chatAccount.id })
+            .select({ id: chatAccount.id, head: chatWorkspace.eventSeq })
             .from(chatAccount)
+            .innerJoin(
+              chatWorkspace,
+              eq(chatWorkspace.id, chatAccount.workspaceId)
+            )
             .where(
               and(
                 eq(chatAccount.workspaceId, workspaceId),
@@ -179,18 +188,21 @@ export const ChatEventsLive = Layer.effect(
               )
             )
             .orderBy(asc(chatEvent.seq))
-            .limit(EVENT_PAGE)
+            .limit(CHAT_EVENT_PAGE)
         );
-        return Option.some(
-          rows.map(
+        const last = rows.at(-1)?.seq ?? 0;
+        return Option.some({
+          events: rows.map(
             (row): StoredChatEvent => ({
               seq: row.seq,
               conversationId: decodeConversation(row.conversationId),
               event: decodeEvent(row.payload),
               createdAt: row.createdAt,
             })
-          )
-        );
+          ),
+          through:
+            rows.length < CHAT_EVENT_PAGE ? Math.max(last, account.head) : last,
+        });
       }).pipe(
         Effect.withSpan("ChatEvents.list"),
         Effect.annotateLogs({ workspaceId })

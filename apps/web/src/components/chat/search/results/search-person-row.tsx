@@ -21,7 +21,7 @@ export function SearchPersonRow({
 }) {
   const { now } = useChatDirectory();
   return (
-    <List.Row>
+    <List.Row value={member.externalId}>
       <List.RowLink
         aria-label={`Open ${member.name}`}
         render={<Link search={profileSearch(member.externalId)} to="." />}

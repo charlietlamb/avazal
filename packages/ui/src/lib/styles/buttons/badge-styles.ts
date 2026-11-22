@@ -6,10 +6,10 @@ const COUNT =
 const OUTLINED =
   "flex shrink-0 items-center bg-alpha-4 ring-1 ring-border ring-inset";
 
-const DOT = "block shrink-0 rounded-full bg-brand";
+const DOT = "block shrink-0 rounded-full bg-ink-muted";
 
 const BADGE_VARIANT = {
-  count: `${COUNT} rounded-full bg-brand text-primary-foreground leading-3`,
+  count: `${COUNT} rounded-full bg-ink text-background leading-3`,
   tally: `${COUNT} rounded-tile bg-selected text-ink leading-3.5`,
   app: "flex h-4 items-center rounded-tile bg-chip px-1 font-semibold text-3xs text-ink-muted leading-3 tracking-[0.04em]",
   status:

@@ -9,6 +9,7 @@ import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
+import { GithubWake } from "../worker/due-wakes";
 import { refreshWorkMergeEnqueuer } from "../worker/work-completion-jobs";
 import { answered } from "./chat/chat-errors";
 import { githubApiOrigin, githubAppConfig } from "./github-app";
@@ -40,6 +41,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
       const app = yield* githubAppConfig;
       const origin = yield* githubApiOrigin;
       const refresh = refreshWorkMergeEnqueuer(yield* JobQueue);
+      const githubWake = yield* GithubWake;
       const refreshBinding = (
         row: {
           readonly mergeEnabled: boolean;
@@ -49,15 +51,19 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
         workItemId: WorkItemId,
         linkVersion: number
       ) =>
-        row.mergeEnabled
-          ? refresh({
-              _tag: "RefreshWorkMerge",
-              organizationId: OrganizationId.make(row.organizationId),
-              workItemId,
-              ruleRevision: row.mergeRevision,
-              linkVersion,
-            }).pipe(Effect.ignoreLogged)
-          : Effect.void;
+        githubWake.nudge.pipe(
+          Effect.zipRight(
+            row.mergeEnabled
+              ? refresh({
+                  _tag: "RefreshWorkMerge",
+                  organizationId: OrganizationId.make(row.organizationId),
+                  workItemId,
+                  ruleRevision: row.mergeRevision,
+                  linkVersion,
+                }).pipe(Effect.ignoreLogged)
+              : Effect.void
+          )
+        );
 
       const authorized = (id: WorkItemId, conversationId: ConversationId) =>
         Effect.gen(function* () {

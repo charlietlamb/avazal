@@ -3,6 +3,7 @@ import {
   configuredKeysOf,
   isBrowserKey,
   isEdited,
+  type SpaceOrder,
 } from "@/keyboard/keybindings";
 import {
   listedShortcuts,
@@ -26,9 +27,10 @@ export const NO_FILTER: ShortcutFilter = {
 export const shownKeysOf = (
   id: ShortcutId,
   overrides: Keybindings,
+  spaces: SpaceOrder,
   onDesktop: boolean
 ) =>
-  configuredKeysOf(id, overrides).filter(
+  configuredKeysOf(id, overrides, spaces).filter(
     (keys) =>
       onDesktop ||
       shortcutOf(id).desktopOnly !== undefined ||
@@ -41,7 +43,8 @@ const startsWithKeys = (keys: string, pressed: string) =>
 const passesFilter = (
   id: ShortcutId,
   filter: ShortcutFilter,
-  overrides: Keybindings
+  overrides: Keybindings,
+  spaces: SpaceOrder
 ) => {
   if (filter.edited && !isEdited(id, overrides)) {
     return false;
@@ -51,7 +54,7 @@ const passesFilter = (
     if (keys === "") {
       return true;
     }
-    return configuredKeysOf(id, overrides).some((taken) =>
+    return configuredKeysOf(id, overrides, spaces).some((taken) =>
       startsWithKeys(taken, keys)
     );
   }
@@ -62,11 +65,12 @@ const passesFilter = (
 
 export const filteredSections = (
   filter: ShortcutFilter,
-  overrides: Keybindings
+  overrides: Keybindings,
+  spaces: SpaceOrder
 ) =>
   SHORTCUT_SECTIONS.map((section) => ({
     section,
     ids: listedShortcuts(section).filter((id) =>
-      passesFilter(id, filter, overrides)
+      passesFilter(id, filter, overrides, spaces)
     ),
   })).filter(({ ids }) => ids.length > 0);

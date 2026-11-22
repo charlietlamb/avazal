@@ -21,6 +21,11 @@ import { ChatWriteApi } from "../chat/api/write";
 import { NoticesApi } from "../chat/notices/notice";
 import { ContactsApi } from "../contacts/api";
 import { DocumentsApi } from "../documents/api";
+import {
+  LinearApi,
+  LinearConnectionApi,
+  LinearWebhooksApi,
+} from "../linear/linear-api";
 import { AttachmentsApi } from "../mail/api/attachments";
 import { ComposeApi } from "../mail/api/compose";
 import { DraftsApi } from "../mail/api/drafts";
@@ -79,4 +84,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(RealtimeApi.annotate(AnyMember, true))
   .add(ChatWebhooksApi.annotate(AnyMember, true))
   .add(GithubWebhooksApi.annotate(AnyMember, true))
+  .add(LinearConnectionApi.annotate(AnyMember, true))
+  .add(LinearApi.annotate(AnyMember, true))
+  .add(LinearWebhooksApi.annotate(AnyMember, true))
   .add(WebhooksApi.annotate(AnyMember, true)) {}

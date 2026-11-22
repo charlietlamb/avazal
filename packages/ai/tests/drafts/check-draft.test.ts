@@ -18,7 +18,7 @@ const sources: CheckSources = {
 };
 
 const ruleOf = (body: string, gaps: Draft["gaps"] = []) =>
-  Either.match(checkDraft(new Draft({ body, gaps }), sources), {
+  Either.match(checkDraft(Draft.make({ body, gaps }), sources), {
     onLeft: (failure) => failure.rule,
     onRight: () => "ok",
   });
@@ -130,7 +130,7 @@ describe("checkDraft", () => {
     expect(
       Either.isRight(
         checkDraft(
-          new Draft({ body: "Founder, Acme Robotics here.", gaps: [] }),
+          Draft.make({ body: "Founder, Acme Robotics here.", gaps: [] }),
           {
             ...sources,
             signature: null,
@@ -153,7 +153,7 @@ describe("checkDraft with proposed slots", () => {
     ],
   };
   const ruleWith = (body: string) =>
-    Either.match(checkDraft(new Draft({ body, gaps: [] }), offered), {
+    Either.match(checkDraft(Draft.make({ body, gaps: [] }), offered), {
       onLeft: (failure) => failure.rule,
       onRight: () => "ok",
     });
@@ -198,7 +198,7 @@ describe("checkDraft with proposed slots", () => {
       texts: ["Has the owner of the venue replied?"],
     };
     const rule = (body: string) =>
-      Either.match(checkDraft(new Draft({ body, gaps: [] }), aboutOwner), {
+      Either.match(checkDraft(Draft.make({ body, gaps: [] }), aboutOwner), {
         onLeft: (failure) => failure.rule,
         onRight: () => "ok",
       });

@@ -76,7 +76,12 @@ export function useTasksTab(
   const { paneOf, select, selected } = useTaskSelection(fileId);
 
   const source = tasks.data ?? placeholderSource(conversation, fileId);
-  const viewTab = useViewTab({ enabled, fileId, key, source });
+  const viewTab = useViewTab({
+    enabled: enabled && tasks.data !== undefined,
+    fileId,
+    key,
+    source,
+  });
   const { tab, tabs, view } = viewTab;
   const doneField = fieldWithRole(source.fields, "done");
   const save = (itemId: ExternalId, fieldId: string, value: FieldValue) =>

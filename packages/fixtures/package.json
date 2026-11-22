@@ -6,8 +6,10 @@
   "exports": {
     "./chat-board-blocks": "./src/chat-board-blocks.ts",
     "./chat-board-builders": "./src/chat-board-builders.ts",
+    "./chat-board-media": "./src/chat-board-media.ts",
     "./chat-board-surfaces": "./src/chat-board-surfaces.ts",
     "./chat-boards": "./src/chat-boards.ts",
+    "./fixture-image": "./src/fixture-image.ts",
     "./mail-scenarios": "./src/mail-scenarios.ts"
   },
   "scripts": {

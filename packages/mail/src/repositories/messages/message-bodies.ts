@@ -60,15 +60,23 @@ export const makeMessageBodies = Effect.gen(function* () {
                 const inserted = written
                   .filter((row) => row.inserted)
                   .map(({ messageId }) => toMailMessageId(messageId));
-                await tx
-                  .update(mailMessage)
-                  .set({ needsBody: false })
-                  .where(
-                    inArray(
-                      mailMessage.id,
-                      bodies.map((body) => body.messageId)
-                    )
-                  );
+                const threads = new Map(
+                  (
+                    await tx
+                      .update(mailMessage)
+                      .set({ needsBody: false })
+                      .where(
+                        inArray(
+                          mailMessage.id,
+                          bodies.map((body) => body.messageId)
+                        )
+                      )
+                      .returning({
+                        id: mailMessage.id,
+                        threadId: mailMessage.threadId,
+                      })
+                  ).map(({ id, threadId }) => [id, threadId])
+                );
                 await appendEvents(
                   tx,
                   account,
@@ -76,6 +84,7 @@ export const makeMessageBodies = Effect.gen(function* () {
                     _tag: "message.ready" as const,
                     accountId: account.accountId,
                     messageId,
+                    threadId: threads.get(messageId),
                   })),
                   now
                 );

@@ -1,7 +1,6 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { TaskPreview } from "@avazal/schema/chat/messages/message";
-import { Pill } from "@avazal/ui/components/pill/pill";
-import { pillClass } from "@avazal/ui/lib/pill";
+import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { ListChecksIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { taskPreviewTitle } from "@/chat/surfaces/task-preview";
@@ -15,13 +14,18 @@ export function TaskLinkPill({
   readonly preview: TaskPreview;
 }) {
   return (
-    <Link
-      className={pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]")}
-      title={preview.url}
-      {...useTaskPreviewLink(conversation, preview)}
+    <InlineRef
+      render={
+        <Link
+          title={preview.url}
+          {...useTaskPreviewLink(conversation, preview)}
+        />
+      }
     >
-      <Pill.Icon render={<ListChecksIcon weight="bold" />} />
-      <Pill.Label>{taskPreviewTitle(preview)}</Pill.Label>
-    </Link>
+      <InlineRef.Icon>
+        <ListChecksIcon weight="bold" />
+      </InlineRef.Icon>
+      <InlineRef.Label>{taskPreviewTitle(preview)}</InlineRef.Label>
+    </InlineRef>
   );
 }
