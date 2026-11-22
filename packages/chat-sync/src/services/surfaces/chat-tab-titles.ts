@@ -3,60 +3,20 @@ import type { Rejected } from "@avazal/chat/domain/errors";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { ChatSurfaceReads } from "@avazal/chat/repositories/surfaces/surfaces";
-import type {
-  ChatAccountId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat/ids";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { TabTitles } from "@avazal/schema/chat/surfaces";
 import type { Session } from "@avazal/schema/principal";
-import {
-  Cache,
-  Context,
-  Duration,
-  Effect,
-  Equal,
-  Hash,
-  Layer,
-  Option,
-} from "effect";
+import { Cache, Context, Duration, Effect, Layer, Option } from "effect";
 import {
   type ConversationWriter,
   WriteContext,
   type WriteNotFound,
 } from "../writes/write-context";
+import { FetchKey } from "./fetch-key";
 
 const TITLE_TTL = Duration.hours(1);
 const TITLE_CAPACITY = 5000;
 const TITLE_CONCURRENCY = 4;
-
-class TitleKey implements Equal.Equal {
-  readonly fetch: Effect.Effect<string | null, Rejected>;
-  readonly fileId: ExternalId;
-  readonly accountId: ChatAccountId;
-
-  constructor(
-    accountId: ChatAccountId,
-    fileId: ExternalId,
-    fetch: Effect.Effect<string | null, Rejected>
-  ) {
-    this.accountId = accountId;
-    this.fileId = fileId;
-    this.fetch = fetch;
-  }
-
-  [Equal.symbol](that: Equal.Equal): boolean {
-    return (
-      that instanceof TitleKey &&
-      that.accountId === this.accountId &&
-      that.fileId === this.fileId
-    );
-  }
-
-  [Hash.symbol](): number {
-    return Hash.string(`${this.accountId}:${this.fileId}`);
-  }
-}
 
 export interface ChatTabTitlesShape {
   readonly titles: (
@@ -92,7 +52,7 @@ export const ChatTabTitlesLive = Layer.effect(
     const store = yield* ChatStore;
     const cache = yield* Cache.make({
       capacity: TITLE_CAPACITY,
-      lookup: (key: TitleKey) => key.fetch,
+      lookup: (key: FetchKey<string | null, Rejected>) => key.fetch,
       timeToLive: TITLE_TTL,
     });
 
@@ -136,7 +96,7 @@ export const ChatTabTitlesLive = Layer.effect(
       const resolved = yield* Effect.forEach(
         wanted,
         (fileId) => {
-          const key = new TitleKey(
+          const key = new FetchKey(
             writer.viewer.accountId,
             fileId,
             refresh(writer, fileId)
