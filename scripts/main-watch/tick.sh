@@ -139,6 +139,10 @@ restart_app() {
   fi
   if lsappinfo info -only bundleid "$(lsappinfo front)" | grep -q "\"$bundle_id\""; then
     log "Avazal is in front; restarting it later"
+    if [[ $(cat "$state/announced" 2>/dev/null) != "$(cat "$state/built")" ]]; then
+      cp "$state/built" "$state/announced"
+      notify "Update ready ($(cut -c1-8 "$state/built")). Quit and reopen Avazal to load it."
+    fi
     return
   fi
   pkill -TERM -f "^$binary"

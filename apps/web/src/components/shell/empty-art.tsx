@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export function CalendarArt() {
   return (
     <svg
@@ -262,6 +264,99 @@ export function ChatArt() {
       {CHAT_DOTS.map((d) => (
         <path className="fill-art-line" d={d} key={d} />
       ))}
+    </svg>
+  );
+}
+
+export function BellArt() {
+  const face = useId();
+  const fill = `url(#${face})`;
+  return (
+    <svg
+      aria-hidden="true"
+      data-art="bell"
+      fill="none"
+      height="96"
+      viewBox="-66 -64.9 132 96"
+      width="132"
+    >
+      <defs>
+        <linearGradient id={face} x1="0" x2="0.35" y1="0" y2="1">
+          <stop className="[stop-color:var(--art-face)]" offset="0" />
+          <stop className="[stop-color:var(--art-left)]" offset="1" />
+        </linearGradient>
+      </defs>
+      <path
+        className="fill-art-left stroke-art-line"
+        d="M-36.7 -5.0L-36.7 0.0A36.7 21.2 0 0 0 36.7 0.0L36.7 -5.0Z"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="stroke-art-line"
+        d="M-36.7 -5.0a36.7 21.2 0 1 0 73.5 0a36.7 21.2 0 1 0 -73.5 0Z"
+        fill={fill}
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="stroke-art-soft"
+        d="M-25.7 -5.0a25.7 14.8 0 1 0 51.4 0a25.7 14.8 0 1 0 -51.4 0Z"
+        strokeLinejoin="round"
+      />
+      <path
+        className="fill-art-shadow"
+        d="M-17.1 -5.0a17.1 9.9 0 1 0 34.3 0a17.1 9.9 0 1 0 -34.3 0Z"
+      />
+      <path
+        className="fill-art-right stroke-art-line"
+        d="M-16.6 -12.4L-12.6 -18.4C-12.6 -36.4 -9.6 -48.4 2.4 -48.4C14.4 -48.4 17.4 -36.4 17.4 -18.4L21.4 -12.4Z"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="stroke-art-line"
+        d="M-19.0 -11.0L-15.0 -17.0C-15.0 -35.0 -12.0 -47.0 0.0 -47.0C12.0 -47.0 15.0 -35.0 15.0 -17.0L19.0 -11.0Z"
+        fill={fill}
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="stroke-art-line"
+        d="M-19.0 -11.0L19.0 -11.0"
+        strokeLinecap="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="stroke-art-soft"
+        d="M-11.0 -27.0C-11.0 -37.0 -7.0 -42.0 -3.0 -43.0"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        className="fill-art-cell stroke-art-line"
+        d="M-3.4 -9.0a3.4 2.2 0 1 0 6.8 0"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="fill-art-face stroke-art-line"
+        d="M-3.0 -49.5a3 3 0 1 1 6 0"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="fill-art-accent stroke-art-accent-line"
+        d="M8.5 -43.0a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z"
+        strokeLinejoin="round"
+      />
+      <path
+        className="stroke-art-face"
+        d="M12.3 -42.8L14.2 -40.9L17.9 -44.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
     </svg>
   );
 }
