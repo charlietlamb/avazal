@@ -181,11 +181,14 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
         return task;
       }),
     deleteTask: (fileId, itemId) =>
-      fileId === launchTracker.fileId
-        ? Ref.update(tasks, (current) =>
-            current.filter((task) => task.id !== itemId)
-          )
-        : missing("list"),
+      findList(fileId) === undefined
+        ? missing("list")
+        : Ref.update(tasks, (current) =>
+            new Map(current).set(
+              fileId,
+              (current.get(fileId) ?? []).filter((task) => task.id !== itemId)
+            )
+          ),
     updateTask: (fileId, itemId, change) =>
       Effect.gen(function* () {
         const list = findList(fileId);
