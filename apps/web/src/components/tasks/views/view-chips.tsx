@@ -1,21 +1,24 @@
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { FilterMenu } from "@/components/tasks/menus/filter-menu";
 import { PlusGlyph } from "@/components/tasks/table/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { TOOL } from "@/components/tasks/tool-class";
 import { FilterChip } from "@/components/tasks/views/chips/filter-chip";
-import { ViewSave } from "@/components/tasks/views/view-save";
 import { clearFilters } from "@/tasks/views/view-edits";
 
+const GHOST = cn(
+  buttonVariants({ variant: "quiet", size: "compact-sm" }),
+  "shrink-0 gap-1 px-1.5 [&_svg]:size-3"
+);
+
 export function ViewChips() {
-  const { edit, slackView, source, view } = useTasks();
+  const { edit, source, view } = useTasks();
   const byId = new Map(source.fields.map((field) => [field.id, field]));
   const filters = view.filters.flatMap((filter) => {
     const field = byId.get(filter.fieldId);
     return field === undefined ? [] : [{ field, filter }];
   });
-  const saving = slackView.writable && slackView.changed;
-  if (filters.length === 0 && !saving) {
+  if (filters.length === 0) {
     return null;
   }
   return (
@@ -26,20 +29,18 @@ export function ViewChips() {
       {filters.map(({ field, filter }) => (
         <FilterChip field={field} filter={filter} key={filter.fieldId} />
       ))}
-      <FilterMenu className={cn(TOOL, "size-6")} label="Add filter">
-        <PlusGlyph className="size-3" />
+      <FilterMenu className={GHOST}>
+        <PlusGlyph />
+        Add filter
       </FilterMenu>
       <span className="grow" />
-      {filters.length === 0 ? null : (
-        <button
-          className="shrink-0 rounded-xs px-1 font-medium text-ink-faint text-xs leading-4 outline-none hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
-          onClick={() => edit(clearFilters)}
-          type="button"
-        >
-          Clear
-        </button>
-      )}
-      <ViewSave />
+      <button
+        className={GHOST}
+        onClick={() => edit(clearFilters)}
+        type="button"
+      >
+        Clear
+      </button>
     </div>
   );
 }
