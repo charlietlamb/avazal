@@ -14,12 +14,10 @@ import { addFilter } from "@/tasks/views/view-edits";
 export function FilterMenu({
   children,
   className,
-  label,
   shortcut,
 }: {
   readonly children: ReactNode;
   readonly className: string;
-  readonly label?: string;
   readonly shortcut?: string;
 }) {
   const { edit } = useTasks();
@@ -38,7 +36,6 @@ export function FilterMenu({
     >
       <DropdownMenuTrigger
         aria-keyshortcuts={shortcut?.toUpperCase()}
-        aria-label={label}
         className={className}
         data-design="todo-filter"
         ref={ref}
