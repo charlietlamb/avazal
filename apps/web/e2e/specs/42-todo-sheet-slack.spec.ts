@@ -693,11 +693,13 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   await expect(pane.getByText("Couldn’t refresh comments.")).toBeVisible();
   await page.unroute(commentsUrl);
   await pane.getByRole("button", { name: "Retry", exact: true }).click();
+  const card = pane
+    .locator('[data-design="todo-pane-fields"]')
+    .locator('[data-design="todo-message-card"]');
+  await expect(card).toContainText("general");
   await expect(
-    pane
-      .locator('[data-design="todo-pane-fields"]')
-      .getByRole("button", { name: "Go to message" })
-  ).toContainText("general");
+    card.getByRole("button", { name: "Go to message" })
+  ).toBeVisible();
   await expect(
     pane.getByText("Sheet comment 16", { exact: true })
   ).toBeVisible();
@@ -1001,6 +1003,9 @@ test("Create item on a message prefills its text and link", async ({
     PINNED_TEXT
   );
   await expect(dialog.locator('[data-design="todo-new-link"]')).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Create item" })
+  ).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
   await page.screenshot({
     path: test.info().outputPath("new-item-from-message.png"),
   });

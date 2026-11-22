@@ -69,7 +69,7 @@ Mapping (`packages/slack/src/mapping/lists/list-view-filters.ts`): `contains` is
 
 Behaviour, the same as Slack's own Save:
 
-- Changes on a tab stay local. Once the view on screen differs from Slack's in filters, sorts, grouping or hidden fields, the toolbar shows **Save view** after the chips, in the desktop app only.
+- Changes on a tab stay local. Once the view on screen differs from Slack's in filters, sorts, grouping or hidden fields, the toolbar shows **Save view** as a quiet ghost button just left of Filter, in the desktop app only. It takes its room from the view tabs, so Filter, Display and New item never move. With nothing to save it isn't drawn.
 - Save view → **Update "<view>"** writes into that Slack view for everyone on the list; **Save as new view** creates a Slack view, named from the field or from the chips ("Assignee is me · Due date, soonest first"), and opens it; **Discard changes** drops the local edits.
 - After a save the tab's local edits are cleared, so the tab follows Slack again. Edits made in Slack show up the next time the list is read (on open, focus, or 10s after the last read).
 - Person filters offer "me", saved to Slack as `viewer`.
