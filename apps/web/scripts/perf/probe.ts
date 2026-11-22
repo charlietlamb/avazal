@@ -1,6 +1,7 @@
 export const BUSY = '[data-skeleton], [aria-busy="true"], .animate-pulse';
 
 export interface Target {
+  readonly absent?: true;
   readonly committed?: true;
   readonly selector: string;
   readonly text?: string;
@@ -127,13 +128,18 @@ export const observe = () => {
     };
     const isResult = () => {
       const now = firstShown(target);
+      if (target.absent) {
+        return now === null;
+      }
       return (
         now !== null &&
         (now !== before || (now.textContent ?? null) !== beforeText)
       );
     };
     const present = () =>
-      [...document.querySelectorAll(target.selector)].some(
+      target.absent
+        ? firstShown(target) === null
+        : [...document.querySelectorAll(target.selector)].some(
         (element) =>
           (element !== before || element.textContent !== beforeText) &&
           !element.closest("[data-skeleton]") &&
