@@ -82,8 +82,7 @@ const results: [string, Timing][] = [];
 const idOf = (index: number) => list.itemIds[index] ?? "";
 const cellOf = (index: number, column: string, card = MAIN) =>
   `${card} [data-cell="${idOf(index)}:${column}"]`;
-const rowOf = (index: number) =>
-  `${MAIN} ${ROW}:has([data-cell^="${idOf(index)}:"])`;
+const rowOf = (index: number) => `${MAIN} ${ROW}[data-row="${idOf(index)}"]`;
 
 const openList = async (page: Page) => {
   await page.goto(
@@ -579,6 +578,25 @@ test("views, filter, display, search", async ({ page }) => {
     { kind: "shown", selector: rowOf(0) },
     () => page.getByRole("button", { name: "Clear search" }).click()
   );
+});
+
+test("only rows near the viewport mount their cells", async ({ page }) => {
+  await openList(page);
+  const rows = page.locator(`${MAIN} ${ROW}`);
+  const total = await rows.count();
+  const live = await page.locator(TITLES).count();
+  expect(live).toBeGreaterThan(0);
+  expect(live).toBeLessThan(total);
+  const last = rows.last();
+  await expect(last.locator("[data-cell]")).toHaveCount(0);
+  await expect(last).not.toHaveText("");
+  await page.locator(TITLES).first().focus();
+  for (let step = 1; step < total; step += 1) {
+    await page.keyboard.press("j");
+  }
+  await expect(last.locator("button[data-cell]").first()).toBeFocused();
+  await expect(page.locator(TITLES).first()).not.toBeInViewport();
+  await expect(rows.first().locator("[data-cell]")).toHaveCount(0);
 });
 
 test("budget", () => {

@@ -152,7 +152,6 @@ export function useTasksTab(
   };
 
   const loading = tasks.data === undefined || !viewTab.settled;
-  const narrowed = view.filters.length > 0 || ui.search.trim() !== "";
   return {
     applied,
     board: {
@@ -172,7 +171,6 @@ export function useTasksTab(
     lanes,
     layout,
     loading,
-    narrowed,
     pane: paneOf(source, ordered, doneField),
     retry: () => tasks.refetch().catch(() => undefined),
     setTab: (tabId: string) => {
