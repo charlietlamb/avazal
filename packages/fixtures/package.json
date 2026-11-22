@@ -24,6 +24,8 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@dicebear/core": "catalog:",
+    "@dicebear/styles": "catalog:",
     "@types/bun": "catalog:",
     "typescript": "catalog:"
   }

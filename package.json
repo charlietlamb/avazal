@@ -12,6 +12,8 @@
     "packages/*"
   ],
   "catalog": {
+    "@dicebear/core": "10.7.0",
+    "@dicebear/styles": "10.6.0",
     "@modelcontextprotocol/sdk": "1.30.0",
     "@aws-sdk/client-kms": "3.1152.0",
     "@namespacelabs/sdk": "1.5.2",
@@ -134,6 +136,7 @@
     "demo:desktop": "bash scripts/demo/desktop.sh",
     "demo:install": "bash scripts/demo/install.sh",
     "demo:trigger": "bun scripts/demo/trigger.ts",
+    "demo:avatars": "bun packages/fixtures/scripts/avatars.ts",
     "demo:update": "bash scripts/demo/update.sh",
     "demo:record": "bun apps/web/e2e/demo-videos/cli.ts",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",

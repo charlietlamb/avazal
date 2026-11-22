@@ -20,7 +20,6 @@ import { AiQueueLive } from "@avazal/ai/services/queue/ai-queue";
 import { ProposalChecksLive } from "@avazal/ai/services/scheduling/proposal-checks";
 import { ContactBookLive } from "@avazal/contacts/services/contact-book";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
-import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
 import { ContactSearchLive } from "@avazal/contacts/services/contact-search";
 import { PeopleCleanupLive } from "@avazal/contacts/services/people-cleanup";
@@ -37,6 +36,7 @@ import { OutboxConfigLive } from "@avazal/mail/services/outbox/outbox-config";
 import { OutboxQueueLive } from "@avazal/mail/services/outbox/outbox-queue";
 import { SendAsLive } from "@avazal/mail/services/outbox/send-as";
 import { Layer } from "effect";
+import { DemoContactProjectionLive } from "../dev/demo-contacts";
 import { SchedulingLive } from "./scheduling";
 
 export const AiServicesLive = Layer.mergeAll(
@@ -83,7 +83,7 @@ const AiAdaptersLive = Layer.mergeAll(
   JevLive,
   AiQueueLive,
   ContactJobsLive,
-  ContactProjectionLive
+  DemoContactProjectionLive
 );
 
 export const AiLive = ContactReadyMessages.pipe(
