@@ -1,4 +1,5 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import { revealRow } from "@/tasks/cells/live-rows";
 
 export const cellKey = (itemId: ExternalId | string, fieldId: string) =>
   `${itemId}:${fieldId}`;
@@ -11,6 +12,7 @@ export const focusCell = (itemId: ExternalId | string, fieldId: string) => {
   const key = cellKey(itemId, fieldId);
   const cell = cellAt(key);
   if (cell === null) {
+    revealRow(String(itemId));
     requestAnimationFrame(() => cellAt(key)?.focus());
   } else {
     cell.focus();
