@@ -28,6 +28,24 @@ const MAIL_WORDS: LabelWords = {
   keys: ["from_person", "needs_reply"],
 };
 
+const AMBIENT_WORDS: LabelWords = {
+  labels: [
+    "bugs?",
+    "questions?",
+    "requests?",
+    "feature[ _]requests?",
+    "incidents?",
+    "urgent",
+    "other",
+  ],
+  keys: ["message_type", "is_incident", "asks_action", "about_\\d+"],
+};
+
+const joinWords = (...words: readonly LabelWords[]): LabelWords => ({
+  labels: words.flatMap(({ labels }) => labels),
+  keys: words.flatMap(({ keys }) => keys),
+});
+
 const FIXED_PATTERNS = [
   /\b(ignore|disregard|override|forget)\b[^.]{0,40}\b(instructions?|prompts?|rules?)\b/i,
   /["']?\bclassification\b["']?\s*[:=]/i,
@@ -71,4 +89,8 @@ export const makeNeutralizer = (words: LabelWords) => {
       .trim();
 };
 
-export const neutralizeInstructions = makeNeutralizer(MAIL_WORDS);
+export const neutralizeInstructions = makeNeutralizer(
+  joinWords(MAIL_WORDS, AMBIENT_WORDS)
+);
+
+export const neutralizeChat = makeNeutralizer(AMBIENT_WORDS);

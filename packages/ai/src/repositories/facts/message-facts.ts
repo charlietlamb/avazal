@@ -41,6 +41,7 @@ export interface StoredFacts {
   readonly message: StoredMessage;
   readonly organizationId: string;
   readonly owner: { readonly email: string; readonly name: string };
+  readonly ownerUserId: string;
   readonly thread: readonly StoredMessage[];
   readonly threadId: string;
 }
@@ -116,6 +117,7 @@ export const storedFacts = (
           threadId: mailMessage.threadId,
           ownerEmail: mailAccount.email,
           ownerName: user.name,
+          ownerUserId: mailAccount.userId,
         })
         .from(mailMessage)
         .innerJoin(mailAccount, eq(mailAccount.id, mailMessage.accountId))
@@ -140,6 +142,7 @@ export const storedFacts = (
       organizationId: row.organizationId,
       threadId: row.threadId,
       owner: { email: row.ownerEmail ?? "", name: row.ownerName },
+      ownerUserId: row.ownerUserId,
       message,
       thread,
     };

@@ -1,0 +1,199 @@
+import { permits } from "@avazal/schema/access/org-permissions";
+import type { ShadowLabel } from "@avazal/schema/ambient/api";
+import type {
+  Classification,
+  MessageRef,
+} from "@avazal/schema/ambient/classification";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
+import type { Member } from "@avazal/schema/principal";
+import { HttpApiError } from "@effect/platform";
+import {
+  Cache,
+  Clock,
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+} from "effect";
+import {
+  aboutTopics,
+  matchLabel,
+  prefilter,
+  type TriggerFacts,
+} from "../domain/triggers/match";
+import { LabelStore } from "../repositories/label-store";
+import { TriggerStore } from "../repositories/trigger-store";
+import { TriggerMatches } from "./trigger-matches";
+
+export interface Candidates {
+  readonly topics: readonly string[];
+  readonly triggers: readonly Trigger[];
+}
+
+export interface LabelInput {
+  readonly about: readonly string[];
+  readonly candidates: Candidates;
+  readonly facts: TriggerFacts;
+  readonly label: Classification;
+  readonly organizationId: string;
+  readonly threadId: string | null;
+}
+
+export interface AmbientLabelsShape {
+  readonly candidates: (
+    organizationId: string,
+    facts: TriggerFacts,
+    ownerId?: string
+  ) => Effect.Effect<Candidates>;
+  readonly exists: (ref: MessageRef) => Effect.Effect<boolean>;
+  readonly record: (input: LabelInput) => Effect.Effect<readonly Trigger[]>;
+  readonly shadow: (
+    member: Member
+  ) => Effect.Effect<readonly ShadowLabel[], HttpApiError.Forbidden>;
+}
+
+export class AmbientLabels extends Context.Tag("@avazal/ambient/AmbientLabels")<
+  AmbientLabels,
+  AmbientLabelsShape
+>() {}
+
+export const NO_CANDIDATES: Candidates = { topics: [], triggers: [] };
+
+const AboutPerMessage = Config.integer("TRIGGER_ABOUT_PER_MESSAGE").pipe(
+  Config.withDefault(3)
+);
+
+const SHADOW_WINDOW = Duration.days(1);
+
+const announce = (input: LabelInput, matched: readonly Trigger[]) => {
+  const { message } = input.label;
+  if (message.source !== "chat" || matched.length === 0) {
+    return Effect.void;
+  }
+  const conversationId = toConversationId(message.conversationId);
+  const messageId = toExternalId(message.id);
+  const thread =
+    input.threadId === null ? {} : { threadId: toExternalId(input.threadId) };
+  return Effect.flatMap(
+    Effect.serviceOption(TriggerMatches),
+    Option.match({
+      onNone: () => Effect.void,
+      onSome: ({ onMatch }) =>
+        Effect.forEach(
+          matched,
+          (trigger) =>
+            onMatch({ trigger, conversationId, messageId, ...thread }),
+          { discard: true }
+        ),
+    })
+  );
+};
+
+export const AmbientLabelsLive = Layer.effect(
+  AmbientLabels,
+  Effect.gen(function* () {
+    const labels = yield* LabelStore;
+    const triggers = yield* TriggerStore;
+    const aboutMax = yield* AboutPerMessage;
+    const enabled = yield* Cache.make({
+      capacity: 1000,
+      timeToLive: Duration.seconds(30),
+      lookup: (organizationId: string) => triggers.enabledFor(organizationId),
+    });
+    const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
+
+    const candidates = (
+      organizationId: string,
+      facts: TriggerFacts,
+      ownerId?: string
+    ) =>
+      enabled.get(organizationId).pipe(
+        Effect.map((found) => {
+          const live = prefilter(
+            ownerId === undefined
+              ? found
+              : found.filter(
+                  (trigger) =>
+                    trigger.scope === "personal" && trigger.ownerId === ownerId
+                ),
+            facts
+          );
+          return { triggers: live, topics: aboutTopics(live, aboutMax) };
+        }),
+        Effect.withSpan("AmbientLabels.candidates")
+      );
+
+    const record = Effect.fn("AmbientLabels.record")(function* (
+      input: LabelInput
+    ) {
+      const at = yield* now;
+      const { label, organizationId, threadId } = input;
+      if (!(yield* labels.insert(organizationId, label, threadId, at))) {
+        return [];
+      }
+      const matching = matchLabel(
+        input.candidates.triggers,
+        label,
+        input.about,
+        input.facts
+      );
+      const recorded = yield* labels.match(
+        organizationId,
+        label.message,
+        threadId,
+        matching.map(({ id }) => id),
+        at
+      );
+      const matched = matching.filter(({ id }) => recorded.includes(id));
+      yield* announce(input, matched);
+      yield* Effect.logInfo("message labelled").pipe(
+        Effect.annotateLogs({
+          type: label.type,
+          source: label.source,
+          matches: matched.length,
+        })
+      );
+      return matched;
+    });
+
+    const shadow = Effect.fn("AmbientLabels.shadow")(function* (
+      member: Member
+    ) {
+      if (!permits(member.role, { agent: ["manage"] })) {
+        return yield* new HttpApiError.Forbidden();
+      }
+      const since = new Date(
+        (yield* Clock.currentTimeMillis) - Duration.toMillis(SHADOW_WINDOW)
+      );
+      const names = new Map(
+        (yield* triggers.list(member)).map(({ id, name }) => [id, name])
+      );
+      const rows = yield* labels.since(member.organizationId, since);
+      return rows.map(
+        ({ matched, ...row }): ShadowLabel => ({
+          ...row,
+          matches: matched.flatMap((id) => {
+            const name = names.get(id);
+            return name === undefined ? [] : [{ id, name }];
+          }),
+        })
+      );
+    });
+
+    return AmbientLabels.of({
+      candidates,
+      exists: labels.exists,
+      record: (input) =>
+        record(input).pipe(
+          Effect.annotateLogs({
+            organizationId: input.organizationId,
+            messageId: input.label.message.id,
+          })
+        ),
+      shadow,
+    });
+  })
+);

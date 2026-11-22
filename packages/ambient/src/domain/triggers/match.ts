@@ -1,3 +1,4 @@
+import type { Classification } from "@avazal/schema/ambient/classification";
 import type {
   Trigger,
   TriggerCondition,
@@ -25,6 +26,8 @@ const holds =
 const isLive = (trigger: Trigger) =>
   trigger.enabled && trigger.paused === null && trigger.agent !== null;
 
+const keyOf = (id: string): FilterKey => ({ id, label: id });
+
 export const prefilter = (
   triggers: readonly Trigger[],
   facts: TriggerFacts
@@ -47,3 +50,28 @@ export const aboutTopics = (
       )
     )
   ).slice(0, max);
+
+export const subjectOf = (
+  label: Classification,
+  about: readonly string[],
+  facts: TriggerFacts
+): TriggerSubject => ({
+  ...facts,
+  type: [keyOf(label.type)],
+  priority: [],
+  label: [],
+  about: about.map(keyOf),
+});
+
+export const matchLabel = (
+  triggers: readonly Trigger[],
+  label: Classification,
+  about: readonly string[],
+  facts: TriggerFacts
+): readonly Trigger[] => {
+  if (label.source === "fallback") {
+    return [];
+  }
+  const subject = subjectOf(label, about, facts);
+  return triggers.filter((trigger) => matchTrigger(trigger, subject));
+};

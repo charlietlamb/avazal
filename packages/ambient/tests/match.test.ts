@@ -1,12 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { Probability } from "@avazal/schema/ai/probability";
+import {
+  AMBIENT_POLICY_VERSION,
+  type Classification,
+} from "@avazal/schema/ambient/classification";
 import type {
   Trigger,
   TriggerCondition,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { chatFacts, MAIL_FACTS } from "../src/domain/triggers/facts";
 import {
   aboutTopics,
+  matchLabel,
   matchTrigger,
   prefilter,
   type TriggerSubject,
@@ -122,5 +129,70 @@ describe("aboutTopics", () => {
       makeTrigger([about("billing "), about("outages")]),
     ];
     expect(aboutTopics(triggers, 2)).toEqual(["billing", "refunds"]);
+  });
+});
+
+describe("matchLabel", () => {
+  const label = (overrides: Partial<Classification> = {}): Classification => ({
+    message: { source: "chat", conversationId: "chcv_support", id: "1.0" },
+    type: "bug",
+    typeP: Probability.make(0.9),
+    source: "jev",
+    policyVersion: AMBIENT_POLICY_VERSION,
+    ...overrides,
+  });
+
+  const facts = chatFacts(
+    { conversationId: "chcv_support", direct: false, shared: false },
+    { memberId: "U_priya", groupIds: ["S_eng"], orgId: null }
+  );
+
+  test.each([
+    ["type", is("type", "bug"), true],
+    ["type miss", is("type", "question"), false],
+    ["channel", is("where", "chcv_support"), true],
+    ["channel miss", is("where", "chcv_random"), false],
+    ["person", is("from", "member:U_priya"), true],
+    ["team", is("from", "team:S_eng"), true],
+    ["person miss", is("from", "member:U_sam"), false],
+    ["direct messages", is("where", "@dms"), false],
+    ["answered about", about("checkout"), true],
+    ["unanswered about", about("billing"), false],
+  ] as const)("%s", (_name, condition, expected) => {
+    const trigger = makeTrigger([condition]);
+    expect(matchLabel([trigger], label(), ["checkout"], facts)).toEqual(
+      expected ? [trigger] : []
+    );
+  });
+
+  test("a disabled trigger never matches", () => {
+    const trigger = makeTrigger([is("type", "bug")], { enabled: false });
+    expect(matchLabel([trigger], label(), [], facts)).toEqual([]);
+  });
+
+  test("a fallback label matches nothing, not even a where-only trigger", () => {
+    const triggers = [
+      makeTrigger([is("where", "chcv_support")]),
+      makeTrigger([is("type", "other")]),
+    ];
+    expect(
+      matchLabel(
+        triggers,
+        label({
+          type: "other",
+          typeP: Probability.make(0),
+          source: "fallback",
+        }),
+        [],
+        facts
+      )
+    ).toEqual([]);
+  });
+
+  test("email is its own place", () => {
+    const trigger = makeTrigger([is("where", "@email")], { scope: "personal" });
+    expect(
+      matchLabel([trigger], label({ type: "question" }), [], MAIL_FACTS)
+    ).toEqual([trigger]);
   });
 });

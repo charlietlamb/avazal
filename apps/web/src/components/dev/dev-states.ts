@@ -43,3 +43,6 @@ export const AGENTS_STATES = [
   "done",
 ] as const;
 export type AgentsState = (typeof AGENTS_STATES)[number];
+
+export const AMBIENT_STATES = ["live", "sample", "empty"] as const;
+export type AmbientState = (typeof AMBIENT_STATES)[number];

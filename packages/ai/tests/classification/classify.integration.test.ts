@@ -142,6 +142,9 @@ it.live(Harness)("Classifier", (it) => {
       ]);
       const [call] = jev.calls();
       expect(Object.keys(call?.questions ?? {})).toEqual([
+        "message_type",
+        "is_incident",
+        "asks_action",
         "from_person",
         "needs_reply",
       ]);
@@ -396,7 +399,7 @@ it.live(Harness)("Classifier", (it) => {
         expect(ownResult).toBe("skipped");
         expect(yield* classificationOf(reply)).toEqual([]);
         expect(jev.calls().map((call) => Object.keys(call.questions))).toEqual([
-          ["from_person"],
+          ["message_type", "is_incident", "asks_action", "from_person"],
         ]);
         expect((yield* classificationOf(inbound))[0]?.needsReply).toBeNull();
       })
