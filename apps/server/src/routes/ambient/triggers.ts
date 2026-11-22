@@ -32,6 +32,11 @@ export const TriggersApiLive = HttpApiBuilder.group(
             triggers.toggle(member, path.triggerId, payload.enabled)
           ).pipe(Effect.withSpan("TriggersApi.toggle"))
         )
+        .handle("reconnect", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            triggers.reconnect(member, path.triggerId, payload)
+          ).pipe(Effect.withSpan("TriggersApi.reconnect"))
+        )
         .handle("remove", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
             triggers.remove(member, path.triggerId)

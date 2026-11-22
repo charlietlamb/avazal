@@ -4,6 +4,7 @@ import type {
   Trigger,
   TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { Member } from "@avazal/schema/chat/chat";
 import { useQuery } from "@tanstack/react-query";
 import { credentialsQuery } from "@/agents/agents-queries";
 import { useWorkspaceChannels } from "@/chat/channels/use-workspace-channels";
@@ -15,6 +16,8 @@ import {
   organizationSettingsQuery,
 } from "@/settings/api/settings-queries";
 import { triggerFields } from "@/triggers/trigger-fields";
+
+const NO_PEOPLE: readonly Member[] = [];
 
 export function useTriggerMeta() {
   const credentialList = useQuery(credentialsQuery());
@@ -42,12 +45,13 @@ export type TriggerMeta = ReturnType<typeof useTriggerMeta>;
 
 export function useTriggerFields(scope: TriggerScope) {
   const { channels, workspaceId } = useWorkspaceChannels();
-  const people = useQuery(
-    peopleDirectoryQuery(useDirectoryBackend(), workspaceId)
-  ).data;
-  const fields = triggerFields({ channels, people: people ?? [], scope });
+  const people =
+    useQuery(peopleDirectoryQuery(useDirectoryBackend(), workspaceId)).data ??
+    NO_PEOPLE;
+  const fields = triggerFields({ channels, people, scope });
   return {
     channels,
+    people,
     fields,
     byId: new Map(fields.map((field) => [field.id, field])),
   };

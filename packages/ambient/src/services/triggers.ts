@@ -30,6 +30,14 @@ export interface TriggersShape {
     TriggerLimit | SharedKeyRequired | AgentUnavailable | Forbidden
   >;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
+  readonly reconnect: (
+    member: Member,
+    id: TriggerId,
+    agent: AgentPick
+  ) => Effect.Effect<
+    Trigger,
+    TriggerNotFound | SharedKeyRequired | AgentUnavailable | Forbidden
+  >;
   readonly remove: (
     member: Member,
     id: TriggerId
@@ -160,6 +168,16 @@ export const TriggersLive = Layer.effect(
       );
     });
 
+    const reconnect = Effect.fn("Triggers.reconnect")(function* (
+      member: Member,
+      id: TriggerId,
+      agent: AgentPick
+    ) {
+      const existing = yield* writable(member, id);
+      yield* requireAgent(member, existing.scope, agent);
+      return yield* stored(store.repoint(member.organizationId, id, agent));
+    });
+
     const remove = Effect.fn("Triggers.remove")(function* (
       member: Member,
       id: TriggerId
@@ -176,6 +194,10 @@ export const TriggersLive = Layer.effect(
         update(member, id, draft).pipe(Effect.annotateLogs({ triggerId: id })),
       toggle: (member, id, enabled) =>
         toggle(member, id, enabled).pipe(
+          Effect.annotateLogs({ triggerId: id })
+        ),
+      reconnect: (member, id, agent) =>
+        reconnect(member, id, agent).pipe(
           Effect.annotateLogs({ triggerId: id })
         ),
       remove: (member, id) =>

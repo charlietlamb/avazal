@@ -13,7 +13,7 @@ export function EditTriggerPage({ id }: { readonly id: string }) {
   const { canEdit } = useTriggerMeta();
   const trigger = triggers.data?.find((candidate) => candidate.id === id);
   return (
-    <EditorFrame name={trigger?.name ?? "Trigger"}>
+    <EditorFrame name={trigger?.name ?? "Trigger"} triggerId={trigger?.id}>
       <SettingsQueryState noun="trigger" query={triggers}>
         {() => {
           if (trigger === undefined) {

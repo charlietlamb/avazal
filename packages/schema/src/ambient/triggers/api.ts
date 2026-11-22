@@ -5,6 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { AgentPick } from "../../agents/runs/run";
 import { Authentication } from "../../principal";
 import {
   AgentUnavailable,
@@ -46,6 +47,16 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
     HttpApiEndpoint.put("toggle", `${TRIGGERS_PATH}/:triggerId/enabled`)
       .setPath(TriggerPath)
       .setPayload(TriggerSwitch)
+      .addSuccess(Trigger)
+      .addError(TriggerNotFound)
+      .addError(SharedKeyRequired)
+      .addError(AgentUnavailable)
+      .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.put("reconnect", `${TRIGGERS_PATH}/:triggerId/agent`)
+      .setPath(TriggerPath)
+      .setPayload(AgentPick)
       .addSuccess(Trigger)
       .addError(TriggerNotFound)
       .addError(SharedKeyRequired)

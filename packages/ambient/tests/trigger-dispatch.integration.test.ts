@@ -22,12 +22,17 @@ import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import type { Member } from "@avazal/schema/principal";
+import { decodeSlackDelivery } from "@avazal/slack/provider/slack-provider";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { and, eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Option } from "effect";
+import {
+  matchTrigger,
+  type TriggerSubject,
+} from "../src/domain/triggers/match";
 import {
   TriggerStore,
   TriggerStoreLive,
@@ -192,7 +197,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           bound: false,
           state: expect.any(String),
         });
-        expect((yield* stored(target)).trigger.lastRunAt).not.toBeNull();
+        expect((yield* stored(target)).trigger.lastRunAt).toBeInstanceOf(Date);
       })
   );
 
@@ -313,6 +318,118 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
       yield* match(target, post("dsp-demoted-1"));
       expect(yield* runsOf(target)).toEqual([]);
     })
+  );
+
+  it.effect(
+    "Reconnect moves a key-broken trigger onto a valid key and clears the pause",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, trigger: target } = yield* setup("dsp-reconnect");
+        const keys = yield* HarnessKeys;
+        const triggers = yield* Triggers;
+        yield* breakKey(key);
+        yield* match(target, post("dsp-reconnect-1"));
+        expect((yield* pauseOf(target))?.reason).toBe("key_broken");
+
+        const unshared = yield* keys.connect(admin, {
+          key: "fake_secret_value_456",
+          shared: false,
+        });
+        const refused = yield* Effect.flip(
+          triggers.reconnect(admin, target.id, {
+            credentialId: unshared.id,
+            targetId: "demo",
+          })
+        );
+        expect(refused._tag).toBe("SharedKeyRequired");
+
+        const fresh = yield* keys.connect(admin, {
+          key: "fake_secret_value_789",
+          shared: true,
+        });
+        const outsider = yield* seedMember(
+          admin.organizationId,
+          "dsp-reconnect-b"
+        );
+        const forbidden = yield* Effect.flip(
+          triggers.reconnect(outsider, target.id, {
+            credentialId: fresh.id,
+            targetId: "demo",
+          })
+        );
+        expect(forbidden._tag).toBe("Forbidden");
+        expect((yield* pauseOf(target))?.reason).toBe("key_broken");
+
+        const moved = yield* triggers.reconnect(admin, target.id, {
+          credentialId: fresh.id,
+          targetId: "demo",
+        });
+        expect(moved.paused).toBeNull();
+        expect(moved.agent?.credentialId).toBe(fresh.id);
+        yield* match(moved, post("dsp-reconnect-2"));
+        expect(yield* runsOf(target)).toHaveLength(1);
+      })
+  );
+
+  it.effect(
+    "a Slack webhook message that matches an enabled trigger starts exactly one run",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-webhook");
+        const ts = `${Math.floor(Date.now() / 1000) + 1}.000100`;
+        const body = JSON.stringify({
+          type: "event_callback",
+          team_id: "T0WEBHOOK",
+          event_id: "Ev0WEBHOOK",
+          event_time: Number.parseInt(ts, 10),
+          authorizations: [],
+          event: {
+            type: "message",
+            channel: "C0SUPPORT",
+            channel_type: "channel",
+            user: "U0ALICE",
+            ts,
+            event_ts: ts,
+            text: "Checkout fails for EU cards",
+            team: "T0WEBHOOK",
+          },
+        });
+        const delivery = yield* decodeSlackDelivery(body);
+        const upsert = delivery.changes.find(
+          (change) => change._tag === "MessageUpserted"
+        );
+        if (upsert?._tag !== "MessageUpserted") {
+          return yield* Effect.die("the fixture decoded to no message");
+        }
+        const message: ChatMessage = {
+          ...messageIn(upsert.message.id, upsert.message.id),
+          ...upsert.message,
+          conversationId: SUPPORT,
+          thread: null,
+        };
+        messages.set(message.id, message);
+
+        const enabled = yield* Effect.flatMap(TriggerStore, (store) =>
+          store.enabledFor(admin.organizationId)
+        );
+        const subject: TriggerSubject = {
+          type: [{ id: "bug", label: "Bug" }],
+          priority: [],
+          label: [],
+          about: [],
+          where: [{ id: SUPPORT, label: "support" }],
+          from: [{ id: "member:U0ALICE", label: "Alice" }],
+        };
+        const matched = enabled.filter((found) => matchTrigger(found, subject));
+        expect(matched.map(({ id }) => id)).toEqual([target.id]);
+        for (const found of [...matched, ...matched]) {
+          yield* match(found, message);
+        }
+
+        const [run, ...rest] = yield* runsOf(target);
+        expect(rest).toEqual([]);
+        expect(run?.triggerId).toBe(target.id);
+      })
   );
 
   it.effect("a personal trigger runs on its owner's own key", () =>
