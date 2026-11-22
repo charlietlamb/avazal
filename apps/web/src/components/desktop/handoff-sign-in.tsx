@@ -3,9 +3,7 @@ import {
   DESKTOP_RETURN_PATH,
 } from "@avazal/schema/desktop/bridge";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useState } from "react";
-import { AuthFrame } from "@/components/auth/auth-frame";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { DesktopReturn } from "@/components/desktop/desktop-return";
 import {
@@ -14,6 +12,7 @@ import {
   openApp,
   reportErrors,
 } from "@/components/desktop/handoff-client";
+import { LandingFrame } from "@/components/landing/landing-frame";
 import { unwrap } from "@/lib/auth/auth-result";
 import { runOncePerSession } from "@/lib/run-once";
 
@@ -62,21 +61,18 @@ export function HandoffSignIn({
     return <DesktopReturn next="/" />;
   }
   return (
-    <AuthFrame
+    <LandingFrame
       body={
         redirecting
           ? "Taking you to Google to sign in."
           : "Sign in to continue in the Avazal app for Mac."
       }
-      title="Sign in to Avazal"
+      title="Sign in to Avazal."
     >
-      <div className="flex flex-col items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-3">
         {user ? (
           <button
-            className={cn(
-              buttonVariants({ variant: "brand", size: "lg" }),
-              "justify-center"
-            )}
+            className={buttonVariants({ size: "xl" })}
             onClick={reportErrors(continueAs)}
             type="button"
           >
@@ -84,13 +80,13 @@ export function HandoffSignIn({
           </button>
         ) : null}
         <GoogleSignInButton
-          className={cn(
-            buttonVariants({ variant: user ? "outline" : "brand", size: "lg" }),
-            "justify-center"
-          )}
+          className={buttonVariants({
+            variant: user ? "glass" : "default",
+            size: "xl",
+          })}
           onClick={reportErrors(signInWithGoogle)}
         />
       </div>
-    </AuthFrame>
+    </LandingFrame>
   );
 }

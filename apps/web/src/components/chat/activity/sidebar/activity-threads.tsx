@@ -1,9 +1,8 @@
 import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat/api/read";
 import { Leaving } from "@avazal/ui/components/leaving";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
+import { SidebarSection } from "@avazal/ui/components/sidebar-section/sidebar-section";
 import { useLeaving } from "@avazal/ui/hooks/use-leaving";
-import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 import type { OpenThread } from "@/chat/activity/open-thread";
 import { type ThreadRowModel, threadDays } from "@/chat/messages/thread-rows";
@@ -36,36 +35,29 @@ export function ActivityThreads({
   return (
     <nav
       aria-label="Followed threads"
-      className="flex min-w-0 flex-1 flex-col overflow-y-auto px-2 pt-2.5 pb-4 [scrollbar-gutter:stable] [&_[data-active]]:scroll-my-10"
+      className="flex min-w-0 flex-1 flex-col overflow-y-auto px-2 pb-4 [scrollbar-gutter:stable] [&_[data-active]]:scroll-my-10"
       ref={ref}
     >
-      {threadDays({ ...page, threads: threads.items }, now).map(
-        (day, index) => (
-          <Leaving
-            key={day.key}
-            leaving={day.items.every(leaving)}
-            onLeft={left(day.items)}
-          >
-            <div className={cn("flex flex-col", index > 0 && "pt-3")}>
-              <h3 className="flex h-7 items-center px-2 font-medium text-ink-faint text-xs">
-                {day.label}
-              </h3>
-              <SidebarMenu className="gap-px">
-                {day.items.map((row) => (
-                  <SidebarItem key={row.key}>
-                    <Leaving leaving={leaving(row)} onLeft={left([row])}>
-                      <ActivityThreadRow
-                        active={row.thread.threadId === open?.threadId}
-                        row={row}
-                      />
-                    </Leaving>
-                  </SidebarItem>
-                ))}
-              </SidebarMenu>
-            </div>
-          </Leaving>
-        )
-      )}
+      {threadDays({ ...page, threads: threads.items }, now).map((day) => (
+        <Leaving
+          key={day.key}
+          leaving={day.items.every(leaving)}
+          onLeft={left(day.items)}
+        >
+          <SidebarSection count={day.items.length} label={day.label}>
+            {day.items.map((row) => (
+              <SidebarItem key={row.key}>
+                <Leaving leaving={leaving(row)} onLeft={left([row])}>
+                  <ActivityThreadRow
+                    active={row.thread.threadId === open?.threadId}
+                    row={row}
+                  />
+                </Leaving>
+              </SidebarItem>
+            ))}
+          </SidebarSection>
+        </Leaving>
+      ))}
       <ListEnd onReach={more} />
     </nav>
   );

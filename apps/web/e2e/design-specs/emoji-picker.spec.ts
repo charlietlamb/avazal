@@ -33,7 +33,7 @@ for (const theme of ["light", "dark"] as const) {
       page.getByRole("textbox", { name: "Search emoji" })
     ).toHaveCount(0);
     const image = results
-      .getByRole("button", { name: ":autumn:", exact: true })
+      .getByRole("button", { name: ":brindle:", exact: true })
       .locator("img");
     await expect(image).toBeVisible();
     await expect
@@ -46,7 +46,7 @@ for (const theme of ["light", "dark"] as const) {
       .toBe(true);
     await page.screenshot({ path: info.outputPath(`custom-${theme}.png`) });
     await results
-      .getByRole("button", { name: ":autumn:", exact: true })
+      .getByRole("button", { name: ":brindle:", exact: true })
       .click();
     await expect(
       editor.locator('[data-token="Emoji"][data-value="autumn"]')

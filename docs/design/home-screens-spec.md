@@ -100,13 +100,26 @@ Source: Paper "Charlie 2", page "Avazal activity", board `87ET-1` ("E1.1 · Acti
 | Tabs | Filters over the sidebar rows. Unread: unread or mentioned (muted unread listed, not counted). Mentions: any mention. DMs: DMs and group DMs with people that have unread. Threads: the followed-threads list (section 20), counted by threads with new replies. All: every listed conversation (no count). Counts are conversation counts. |
 | Tab bar trailing | Mark all read: `MarkReadButton` (28px `toolbar` icon button, double check), tooltip "Mark all read" + `⇧E` `Kbd`; its right edge lines up with the pane's open icon. (Paper page "Activity · mark read iterations", board "A · Icon buttons + tooltip".) |
 | List | 340px (`w-85`) left column, `pt-2.5 pr-2 pb-4 pl-4`, right `border`: row icons and carets sit 24px in, on the tab bar's left edge. Groups in order Mentions & DMs (any mention, DMs and group DMs with people), Channels, Apps (DMs with bots/apps), Muted (folded by default). Rows newest first. A row leaves the list as soon as it is read (by scrolling, `E` or `⇧E`), except on All, fading and collapsing its height over 200ms ease-out (`Leaving`, opacity only under reduced motion) so the rows below slide up; thread rows and emptied day groups leave the same way; the pane stays on it (the auto-picked row is pinned as `?open`) and `J` goes to the next unread. |
-| Group header | 28px, caret 10px centred in a 14px slot (the channel icon slot), 8px gap, so labels line up with row names; label 12 / 16 medium `ink-faint`; folded groups show their row count. Click folds. |
+| Group header | `SidebarSection` heading (shared with Agents, see 19b): 28px, label 12 / 16 medium `ink-muted`, plain count `ink-faint` tabular, then a 10px caret (right when folded, down when open). Click folds. |
 | Row | 28px `SidebarItem.Button` (sidebar row geometry): leading icon/avatar, name (`font-semibold ink` when unread), count slot (mentions, else unread). Muted rows `opacity-60`. |
 | Pane header | `HeaderBar size="pane"`: glyph, name (`text-title`), note "{Org} · N new" / "Caught up" `ink-faint`, Mark read: `MarkReadButton` (check icon) with tooltip "Mark read" + `E` `Kbd`, open-in-full toolbar icon button → conversation view. |
 | Pane body | `ConversationStream` with auto-read on: scrolling to the newest message marks the conversation read (sidebar and counts update) without leaving Activity. |
 | Keys | `J` / `K` next / previous shown row; `E` mark open read and move on; `⇧E` mark all read. |
 | Empty | list `EmptyState` "You're all caught up" + per-tab copy. |
 | Data | `GET /v1/chat/sidebar` rows (unread, mentions, muted) for the list; `GET /v1/chat/threads` for the Threads filter; `GET …/messages` for the pane; read via the existing `markRead` mutation. |
+
+## 19b · Notifications sidebar (shared components)
+
+Notifications reuses the components Search and Agents shipped; it has no page-local header, tabs, group, skeleton or empty markup. Behaviour and data are unchanged from 19a.
+
+| Element | Shared component |
+|---|---|
+| Header | `SidebarHead` (`components/shell/sidebar-head.tsx`): 44px titlebar, 13px semibold title, trailing icon buttons. Also the chat and Agents sidebars. |
+| Tabs | `HomeTabs size="sm"` + `HomeTab` (the underline tabs of Drafts, Later, Directory and the pane header): text labels Unread, Mentions, DMs, Threads, All, no icons. An idle tab with something new carries a 6px `Badge variant="dot"` (screen readers hear ", N new"). 10px gap, scrolls sideways only if a wider font overflows. |
+| Groups | `SidebarSection` (`packages/ui/src/components/sidebar-section/`): heading with plain count, 28px `SidebarItem` rows, `onToggle` folds (Muted folded by default), `SidebarSection.More` for "Show N more". Thread day groups use it too. Agents' run groups (Needs you, Running, Idle, Failed) are the same component. |
+| Loading | `SidebarSection.Skeleton` over placeholder rows (`chat/activity/activity-placeholders.ts`) rendered through the real list, so rows and headings match the loaded geometry; role `status` "Loading notifications". |
+| Empty | Sidebar: `EmptyState variant="sidebar"` (title + description, as Agents' "No runs yet"); pane: list `EmptyState` "You're all caught up". Copy per tab in `chat/activity/activity-empty.ts`. |
+| Tests | `apps/web/e2e/design-specs/notifications.spec.ts` (tabs fit, counts, Muted folds, empty, skeleton = loaded rows), light and dark. |
 
 ## 20 · Threads (Activity tab)
 

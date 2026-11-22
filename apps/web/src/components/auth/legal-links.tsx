@@ -2,7 +2,10 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { FADE_LINK } from "@/lib/links/link-classes";
 
-const LINK = cn(FADE_LINK, "text-label text-muted-foreground");
+const LINK = cn(
+  FADE_LINK,
+  "text-label text-muted-foreground data-[status=active]:text-foreground"
+);
 
 export function LegalLinks({ className }: { readonly className?: string }) {
   return (

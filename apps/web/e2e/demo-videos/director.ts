@@ -7,6 +7,7 @@ import { showCaption } from "./overlay";
 export type Target = (page: Page) => Locator;
 
 const SETTLE_TIMEOUT_MS = 20_000;
+const LIVE_TIMEOUT_MS = 30_000;
 const STABLE_READS = 3;
 const READ_INTERVAL_MS = 60;
 const EDGE = 96;
@@ -100,6 +101,20 @@ export class Director {
 
   fire(event: LiveEvent) {
     return fireLive(event);
+  }
+
+  async untilChanged(target: Target, act: () => Promise<unknown>) {
+    const locator = target(this.page).first();
+    const before = await locator.textContent();
+    await act();
+    const deadline = Date.now() + LIVE_TIMEOUT_MS;
+    while ((await locator.textContent()) === before) {
+      if (Date.now() > deadline) {
+        throw new Error("the live event never showed up");
+      }
+      await sleep(READ_INTERVAL_MS);
+    }
+    await this.stable(locator, SETTLE_TIMEOUT_MS);
   }
 
   async scrollTo(target: Target) {

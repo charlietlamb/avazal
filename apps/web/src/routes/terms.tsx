@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TermsOfService } from "@/components/legal/terms-of-service";
+import { DISPLAY_FONT_PRELOAD } from "@/lib/fonts";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -7,6 +8,7 @@ export const Route = createFileRoute("/terms")({
       { title: "Terms of Service · Avazal" },
       { name: "description", content: "The terms for using Avazal." },
     ],
+    links: [DISPLAY_FONT_PRELOAD],
   }),
   component: TermsOfService,
 });

@@ -4,11 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./domain/drafts/check-draft": "./src/domain/drafts/check-draft.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
     "./repositories/ai-store": "./src/repositories/ai-store.ts",
+    "./repositories/ambient/chat-arrivals": "./src/repositories/ambient/chat-arrivals.ts",
     "./repositories/compose/compose-store": "./src/repositories/compose/compose-store.ts",
     "./repositories/drafts/draft-store": "./src/repositories/drafts/draft-store.ts",
     "./repositories/sealing/sealed-registry": "./src/repositories/sealing/sealed-registry.ts",
+    "./services/ambient/ambient-live": "./src/services/ambient/ambient-live.ts",
+    "./services/ambient/message-arrivals": "./src/services/ambient/message-arrivals.ts",
+    "./services/ambient/ambient-classifier": "./src/services/ambient/ambient-classifier.ts",
     "./services/classification/classify": "./src/services/classification/classify.ts",
     "./services/classification/classify-facts": "./src/services/classification/classify-facts.ts",
     "./services/compose/compose": "./src/services/compose/compose.ts",
@@ -42,8 +47,10 @@
     "test:live": "bun test tests/anthropic.live.test.ts tests/jev.live.test.ts --timeout 60000"
   },
   "dependencies": {
+    "@avazal/ambient": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/billing": "workspace:*",
+    "@avazal/chat": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/contacts": "workspace:*",
     "@avazal/crypto": "workspace:*",
@@ -60,6 +67,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/agents": "workspace:*",
     "@avazal/calendar": "workspace:*",
     "@avazal/fakes": "workspace:*",
     "@avazal/gmail": "workspace:*",

@@ -21,6 +21,7 @@ import {
   makeDocumentContentStore,
 } from "@avazal/documents/repositories/content-store";
 import { localstackFiles } from "@avazal/documents/testing/testing";
+import { BRANDS, charlie, external, team } from "@avazal/fixtures/story";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { it } from "@avazal/testing/effect-test";
@@ -140,6 +141,12 @@ it.live(Live)("demo seed", (it) => {
             .where(eq(chatConversation.workspaceId, context.chatWorkspaceId))
         ),
       });
+      expect(
+        [charlie, ...Object.values(team), ...Object.values(external)]
+          .map((person) => person.email)
+          .concat(Object.values(BRANDS).map((brand) => brand.domain))
+          .filter((address) => !address.endsWith(".test"))
+      ).toEqual([]);
       expect(counts.credentials).toHaveLength(1);
       expect(counts.pinned).toHaveLength(3);
       expect(

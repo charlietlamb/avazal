@@ -6,6 +6,7 @@ import { NewMessageButton } from "@/components/chat/new-message/new-message-butt
 import { NewMessageCommand } from "@/components/chat/new-message/new-message-command";
 import { WorkspaceTitle } from "@/components/chat/workspace/workspace-title";
 import { SearchIcon } from "@/components/icons/app-icons";
+import { SidebarHead } from "@/components/shell/sidebar-head";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 
 export function ChatSidebarHead({
@@ -22,7 +23,7 @@ export function ChatSidebarHead({
   readonly waiting: boolean;
 }) {
   return (
-    <div className="titlebar flex h-11 shrink-0 items-center gap-1 px-2">
+    <SidebarHead>
       <span className="flex min-w-0 flex-1">
         <WorkspaceTitle
           connection={connection}
@@ -49,6 +50,6 @@ export function ChatSidebarHead({
         </>
       )}
       <SidebarToggle />
-    </div>
+    </SidebarHead>
   );
 }

@@ -2,6 +2,7 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlusIcon } from "@phosphor-icons/react";
 import { NewRunPrompt } from "@/components/agents/new-run/new-run-prompt";
+import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { usePaneBar } from "@/panes/frame/pane-header";
 
 export function AgentsHome({
@@ -36,7 +37,7 @@ export function AgentsHome({
           <h1 className="px-7 font-semibold text-ink text-page tracking-[-0.01em]">
             What should the agent do?
           </h1>
-          <div className="rounded-xl bg-raised shadow-[inset_0_0_0_1px_var(--color-edge)]">
+          <div className={COMPOSER_CARD} data-composer-card="">
             <NewRunPrompt
               context={undefined}
               initialPrompt={prompt}

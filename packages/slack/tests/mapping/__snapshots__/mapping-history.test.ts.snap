@@ -1347,7 +1347,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
               },
               "block_id": "q6RSp",
               "text": {
-                "text": "Section with *bold*, _italic_, ~strike~, \`code\`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :autumn:",
+                "text": "Section with *bold*, _italic_, ~strike~, \`code\`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :brindle:",
                 "type": "mrkdwn",
                 "verbatim": false,
               },
@@ -1532,7 +1532,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
               "block_id": "zwefy",
               "elements": [
                 {
-                  "text": "Resolved by Sazabi · fix deployed",
+                  "text": "Resolved by Lookout · fix deployed",
                   "type": "mrkdwn",
                   "verbatim": false,
                 },
@@ -1549,7 +1549,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
         "iconEmoji": ":rotating_light:",
         "iconUrl": null,
         "memberId": null,
-        "name": "Sazabi",
+        "name": "Lookout",
       },
       "content": {
         "blocks": [
@@ -1668,10 +1668,10 @@ Sarah Kim"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
-        "iconEmoji": ":autumn:",
+        "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
-        "name": "Autumn Billing",
+        "name": "Brindle Billing",
       },
       "content": {
         "blocks": [
@@ -1779,10 +1779,10 @@ Sarah Kim"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
-        "iconEmoji": ":autumn:",
+        "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
-        "name": "Autumn Billing",
+        "name": "Brindle Billing",
       },
       "content": {
         "blocks": [
@@ -1899,10 +1899,10 @@ Sarah Kim"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
-        "iconEmoji": ":autumn:",
+        "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
-        "name": "Autumn Billing",
+        "name": "Brindle Billing",
       },
       "content": {
         "blocks": [
@@ -2028,10 +2028,10 @@ Daniel Ortiz"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
-        "iconEmoji": ":autumn:",
+        "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
-        "name": "Autumn Billing",
+        "name": "Brindle Billing",
       },
       "content": {
         "blocks": [
@@ -2152,7 +2152,7 @@ Priya Raman"
                     {
                       "text": {
                         "emoji": true,
-                        "text": "View in Autumn",
+                        "text": "View in Brindle",
                         "type": "plain_text",
                       },
                       "value": "view",
@@ -2183,7 +2183,7 @@ Priya Raman"
               "block_id": "M+cRJ",
               "elements": [
                 {
-                  "text": "Autumn · billing approvals · expires in 48h",
+                  "text": "Brindle · billing approvals · expires in 48h",
                   "type": "mrkdwn",
                   "verbatim": false,
                 },
@@ -2197,10 +2197,10 @@ Priya Raman"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
-        "iconEmoji": ":autumn:",
+        "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
-        "name": "Autumn Billing",
+        "name": "Brindle Billing",
       },
       "content": {
         "blocks": [

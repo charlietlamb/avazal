@@ -1,3 +1,10 @@
+import {
+  BRANDS,
+  CHANNELS,
+  COMPANY,
+  external,
+  MEMBERS,
+} from "@avazal/fixtures/story";
 import type {
   DemoEvent,
   DemoPreset,
@@ -6,42 +13,47 @@ import type {
 } from "@avazal/schema/dev/demo";
 
 const mail = {
-  james: { name: "James Wu", email: "james@cedarventures.com" },
-  ana: { name: "Ana Ruiz", email: "ana@northwind.vc" },
-  ben: { name: "Ben Carter", email: "ben@acme.dev" },
-  nina: { name: "Nina Alvarez", email: "nina@harbor.io" },
-  rosa: { name: "Rosa Lindqvist", email: "rosa.lindqvist@hey.com" },
-  stripe: { name: "Stripe", email: "notifications@stripe.com" },
+  ...external,
+  paylark: {
+    name: BRANDS.paylark.name,
+    email: `notifications@${BRANDS.paylark.domain}`,
+  },
 } satisfies Record<string, DemoSender>;
 
-const member = {
-  maya: "U0MAYA",
-  daniel: "U0DANIEL",
-  priya: "U0PRIYA",
-  sarah: "U0SARAH",
-  tom: "U0TOM",
-  ana: "U0ANA",
+const member = MEMBERS;
+const channel = CHANNELS;
+
+const NAMES: Readonly<Record<string, string>> = {
+  [member.maya]: "Maya",
+  [member.daniel]: "Daniel",
+  [member.priya]: "Priya",
+  [member.sarah]: "Sarah",
+  [member.tom]: "Tom",
+  [member.ana]: "Ana",
+  [channel.general]: "#general",
+  [channel.eng]: "#eng",
+  [channel.design]: "#design",
+  [channel.customers]: "#customers",
+  [channel.billing]: "#billing-approvals",
+  [channel.northwind]: "#ext-northwind",
+  [channel.dmMaya]: "DM with Maya",
+  [channel.dmSarah]: "DM with Sarah",
+  tada: "🎉",
+  eyes: "👀",
+  "+1": "👍",
+  raised_hands: "🙌",
 };
 
-const channel = {
-  general: "C0GENERAL",
-  eng: "C0ENG",
-  design: "C0DESIGN",
-  customers: "C0CUSTOMERS",
-  billing: "C0BILLING",
-  northwind: "C0NORTHWIND",
-  dmMaya: "D0MAYA",
-  dmSarah: "D0SARAH",
-};
+export const demoName = (id: string) => NAMES[id] ?? id;
 
 const email = {
   investorMetrics: {
     _tag: "Email",
     from: mail.james,
     subject: "Updated metrics before Thursday's partner meeting?",
-    text: "Hi Charlie,\n\nI'm presenting Autumn at our partner meeting on Thursday. Could you send me the latest MRR, net retention and burn numbers by Wednesday evening?\n\nA one-pager is perfect, no need for the full deck.\n\nThanks,\nJames",
+    text: `Hi Charlie,\n\nI'm presenting ${COMPANY.name} at our partner meeting on Thursday. Could you send me the latest MRR, net retention and burn numbers by Wednesday evening?\n\nA one-pager is perfect, no need for the full deck.\n\nThanks,\nJames`,
     draft:
-      "Hi James,\n\nOf course. I'll send a one-pager with MRR, net retention and burn by Wednesday at 6pm. Happy to jump on a quick call afterwards if the partners have questions.\n\nBest,\nCharlie",
+      "Hi James,\n\nOf course. A one-pager with MRR, net retention and burn is on its way before Wednesday evening. Happy to jump on a quick call afterwards if the partners have questions.\n\nBest,\nCharlie",
   },
   customerEscalation: {
     _tag: "Email",
@@ -49,7 +61,7 @@ const email = {
     subject: "URGENT: invoices failing to sync since this morning",
     text: "Charlie,\n\nNone of our invoices have synced since 8am and our finance team closes the month tomorrow. Can someone look at this today? Who should we talk to?\n\nBen Carter\nHead of platform, Acme",
     draft:
-      "Hi Ben,\n\nSorry about this, I know the timing is bad with month-end. Daniel on our engineering team is on it now and I'll send you an update within the hour. If it's easier, I can set up a call with your finance lead this afternoon.\n\nCharlie",
+      "Hi Ben,\n\nSorry about this, I know the timing is bad with month-end. Daniel on our engineering team is on it now and will post on this thread until your invoices are syncing again. If it's easier, I can set up a call with your finance lead this afternoon.\n\nCharlie",
   },
   contractQuestion: {
     _tag: "Email",
@@ -57,7 +69,7 @@ const email = {
     subject: "Pilot extension: can we add two more seats?",
     text: "Hi Charlie,\n\nThe team loves the pilot. Could we add two more seats for our ops leads before the extension starts on the 1st? Happy to sign an amendment.\n\nAna",
     draft:
-      "Hi Ana,\n\nGreat to hear. Yes, we can add two seats from the 1st. I'll send the amendment over today so you can sign before the extension starts.\n\nCharlie",
+      "Hi Ana,\n\nGreat to hear the team is enjoying it. Yes, we can add two seats for your ops leads from the 1st. The amendment is coming over today so you can sign before the extension starts.\n\nCharlie",
   },
   candidate: {
     _tag: "Email",
@@ -65,7 +77,7 @@ const email = {
     subject: "Following up on the staff engineer role",
     text: "Hi Charlie,\n\nThanks again for today's interview, I really enjoyed digging into the ledger design. I'd love to keep going with the process. Are you free for the system design round on Tuesday or Wednesday afternoon?\n\nBest,\nRosa",
     draft:
-      "Hi Rosa,\n\nThanks for following up, we enjoyed it too. Tuesday at 2pm works well for the system design round with Daniel and Tom. I'll send a calendar invite with the details shortly.\n\nBest,\nCharlie",
+      "Hi Rosa,\n\nThanks for following up, we enjoyed it too. The system design round will be with Daniel and Tom, and a calendar invite with the details is on its way.\n\nBest,\nCharlie",
   },
   partnerIntro: {
     _tag: "Email",
@@ -73,17 +85,17 @@ const email = {
     subject: "Harbor: bringing two more regions onto credits",
     text: "Hi Charlie,\n\nNow the renewal is signed, we'd like to move our Lisbon and Austin teams onto credit billing too. Would you have 20 minutes next week to walk their finance leads through it?\n\nNina Alvarez\nVP Operations, Harbor",
     draft:
-      "Hi Nina,\n\nGreat news, thank you. Happy to walk them through it. Does Tuesday or Thursday afternoon next week work for 20 minutes? Sarah will join so they have a contact for onboarding.\n\nCharlie",
+      "Hi Nina,\n\nGreat news, thank you. Happy to walk them through it. Send over a couple of afternoons next week that suit your finance leads and we'll find 20 minutes. Sarah will join so they have a contact for onboarding.\n\nCharlie",
   },
   payout: {
     _tag: "Email",
-    from: mail.stripe,
+    from: mail.paylark,
     subject: "Your payout of $18,420.00 is on the way",
     text: "A payout of $18,420.00 is on its way to your bank account ending 4410. It should arrive within two business days.",
     labels: ["CATEGORY_UPDATES"],
     headers: {
       "Auto-Submitted": "auto-generated",
-      "Feedback-ID": "payouts:stripe",
+      "Feedback-ID": "payouts:paylark",
     },
   },
 } satisfies Record<string, DemoEvent>;
@@ -209,7 +221,7 @@ export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
   },
   "email-candidate": { label: "Candidate follow-up", event: email.candidate },
   "email-intro": { label: "Harbor expansion", event: email.partnerIntro },
-  "email-payout": { label: "Stripe payout (Updates)", event: email.payout },
+  "email-payout": { label: "Paylark payout (Updates)", event: email.payout },
   "slack-general": { label: "Maya in #general", event: slack.mayaInvestorPing },
   "slack-eng": { label: "Daniel ships in #eng", event: slack.danielShipped },
   "slack-customers": {

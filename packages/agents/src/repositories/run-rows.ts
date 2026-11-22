@@ -10,6 +10,7 @@ import type {
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Option, Schema } from "effect";
 import { ThreadReply } from "../ports/run-replies";
 
@@ -39,6 +40,7 @@ export const viewOf = (row: RunRow): RunView => ({
   source: row.source,
   bound: row.bound,
   requesterId: row.requesterUserId,
+  ...(row.triggerId === null ? {} : { triggerId: row.triggerId as TriggerId }),
   lastSeq: row.lastSeq,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,

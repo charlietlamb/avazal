@@ -47,7 +47,6 @@ const jevAnswer = ({ questions, state }: JevRequest) => {
 };
 
 interface AnthropicRequest {
-  readonly messages: readonly unknown[];
   readonly tool_choice?: { readonly name?: string };
 }
 
@@ -56,11 +55,15 @@ const FALLBACK_DRAFT =
 
 const scriptedDrafts = new Map<string, string>();
 
-const anthropicDraft = ({ messages, tool_choice }: AnthropicRequest) => {
-  const prompt = JSON.stringify(messages);
-  const scripted = [...scriptedDrafts].find(([subject]) =>
-    prompt.includes(subject)
+const letters = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const anthropicDraft = (request: AnthropicRequest) => {
+  const prompt = JSON.stringify(request);
+  const searchable = letters(prompt);
+  const scripted = [...scriptedDrafts].find(([match]) =>
+    searchable.includes(letters(match))
   );
+  const { tool_choice } = request;
   return {
     id: `msg_fake_${scriptedDrafts.size}`,
     type: "message",
@@ -139,11 +142,11 @@ const READS: ControlRoutes<GmailFake, { readonly fake: GmailFakeShape }> = {
   "POST /anthropic/v1/messages": async ({ request }) =>
     anthropicDraft((await request.json()) as AnthropicRequest),
   "POST /anthropic/demo/draft": async ({ request }) => {
-    const { subject, body } = (await request.json()) as {
+    const { match, body } = (await request.json()) as {
       readonly body: string;
-      readonly subject: string;
+      readonly match: string;
     };
-    scriptedDrafts.set(subject, body);
+    scriptedDrafts.set(match, body);
     return "ok";
   },
 };

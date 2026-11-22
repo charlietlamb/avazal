@@ -3,7 +3,7 @@ import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRerun } from "@/agents/use-rerun";
-import { PROMPT_CARD } from "@/components/agents/composer/prompt-card";
+import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 
 export function RunEnded({
   onEditPrompt,
@@ -21,7 +21,7 @@ export function RunEnded({
     <div className="mx-auto w-full max-w-160 shrink-0 px-6 pb-6">
       <div
         className={cn(
-          PROMPT_CARD,
+          COMPOSER_CARD,
           "h-12 flex-row items-center gap-2 pr-2 pl-4"
         )}
         data-run-ended=""

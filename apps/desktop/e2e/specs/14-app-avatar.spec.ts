@@ -20,7 +20,7 @@ test("billing app avatars stay inside the message gutter", async ({
       row.getByRole("button", { name: "Approve refund", exact: true })
     ).toBeVisible();
     const avatar = row.locator(":scope > :first-child");
-    await expect(avatar).not.toContainText(":autumn:");
+    await expect(avatar).not.toContainText(":brindle:");
     expect(
       await avatar.evaluate((element) => {
         const rect = element.getBoundingClientRect();
@@ -59,18 +59,18 @@ test("app avatars and names open the app's profile", async ({ browser }) => {
     await window
       .locator("[data-message]", { hasText: "Refund request" })
       .first()
-      .getByRole("link", { name: "Open Autumn Billing's profile" })
+      .getByRole("link", { name: "Open Brindle Billing's profile" })
       .click();
-    await expectApp("Autumn Billing");
+    await expectApp("Brindle Billing");
     await sidebar.getByText("eng", { exact: true }).click();
     await window
       .locator("[data-message]", {
         hasText: "Resolved: server RevenueCat sync",
       })
       .first()
-      .getByRole("link", { name: "Sazabi", exact: true })
+      .getByRole("link", { name: "Lookout", exact: true })
       .click();
-    await expectApp("Sazabi");
+    await expectApp("Lookout");
   } finally {
     await desktop.app.close();
   }

@@ -11,9 +11,9 @@ test("Picker keeps missing images contained and serializes skin tones", async ({
   await expectHydrated(editor);
   await page.getByRole("button", { name: "Emoji", exact: true }).click();
   await page.getByRole("tab", { name: "Custom", exact: true }).click();
-  const tile = page.getByRole("button", { name: ":autumn:", exact: true });
+  const tile = page.getByRole("button", { name: ":brindle:", exact: true });
   await expect(
-    tile.getByRole("img", { name: ":autumn: (image unavailable)" })
+    tile.getByRole("img", { name: ":brindle: (image unavailable)" })
   ).toBeVisible();
   await expect(tile.locator("img")).toHaveCount(0);
   await page.getByRole("button", { name: "Choose skin tone" }).click();

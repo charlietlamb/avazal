@@ -25,6 +25,18 @@ export const link =
   (page) =>
     page.getByRole("link", { name });
 
+export const button =
+  (name: string | RegExp): Target =>
+  (page) =>
+    page.getByRole("button", { name });
+
+export const conversationTab =
+  (name: string): Target =>
+  (page) =>
+    page
+      .getByRole("navigation", { name: "Conversation tabs" })
+      .getByRole("link", { name, exact: true });
+
 export const text =
   (value: string | RegExp): Target =>
   (page) =>

@@ -63,9 +63,9 @@ describe("historyChanges over the captured #billing-approvals page", () => {
       author: {
         _tag: "App",
         appId: id("A0CBL4DE4FM"),
-        name: "Autumn Billing",
+        name: "Brindle Billing",
         iconUrl: null,
-        iconEmoji: ":autumn:",
+        iconEmoji: ":brindle:",
         memberId: null,
       },
       kind: "app",

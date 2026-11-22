@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { LEGAL_UPDATED, PRIVACY_EMAIL } from "@/components/legal/legal-meta";
+import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
 import { LegalPage, type LegalSection } from "@/components/legal/legal-page";
 
 const SECTIONS: readonly LegalSection[] = [
@@ -135,7 +135,6 @@ export function TermsOfService() {
       intro={<p>The rules for using Avazal, written as plainly as we can.</p>}
       sections={SECTIONS}
       title="Terms of Service"
-      updated={LEGAL_UPDATED}
     />
   );
 }

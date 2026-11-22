@@ -81,7 +81,7 @@ export function ChatSidebar({
             <ActivitySidebar
               followed={followed}
               requested={view.conversationId}
-              rows={rows ?? []}
+              rows={rows}
               tab={view.tab}
               threads={threads}
             />

@@ -173,7 +173,7 @@ Cedar Ventures led the seed. James Wu has offered to host a Series A pre-read wi
 | --- | --- | --- | --- |
 | Cedar Ventures | James Wu | Lead, existing | Board prep call |
 | Northwind | Ana Ruiz | Strategic interest | Pilot report |
-| Stripe | Lena Fischer | Partnership | Co-marketing call |
+| Paylark | Lena Fischer | Partnership | Co-marketing call |
 
 ## Story for Series A
 
@@ -216,7 +216,7 @@ Anyone your admin invites. Finance users get a read-only view with a dollar tota
         name: "Invoice layout v3 spec",
         markdown: `# Invoice layout v3
 
-Tracking PR #491 in autumn/billing-api.
+Tracking PR #491 in brindle/billing-api.
 
 ## Goals
 

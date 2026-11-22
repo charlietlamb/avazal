@@ -46,7 +46,7 @@ const clickMenuItem = (id: string) =>
 
 test("chat opens the seeded workspace clear of the traffic lights", async () => {
   const { window } = desktop;
-  await expect(chatSidebar().getByText("Autumn").first()).toBeVisible();
+  await expect(chatSidebar().getByText("Brindle").first()).toBeVisible();
   const logo = await window
     .locator("nav[aria-label=Apps] > span")
     .first()

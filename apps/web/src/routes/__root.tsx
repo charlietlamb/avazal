@@ -23,8 +23,7 @@ export const Route = createRootRouteWithContext<{
       { title: "Avazal" },
       {
         name: "description",
-        content:
-          "Agentic email for Gmail. Avazal sorts your inbox, drafts replies in your voice and sends only what you approve.",
+        content: "The agentic workspace for engineering teams.",
       },
     ],
     links: [
