@@ -1,6 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 import { useComposer } from "@/components/chat/composer/frame/composer-context";
+import { trackComposerHeight } from "@/components/chat/composer/frame/composer-height";
 
 export function ComposerCard({ className, ...props }: ComponentProps<"div">) {
   const { state } = useComposer();
@@ -12,6 +13,7 @@ export function ComposerCard({ className, ...props }: ComponentProps<"div">) {
         className
       )}
       data-focused={state.focused ? "" : undefined}
+      ref={trackComposerHeight}
       {...props}
     />
   );

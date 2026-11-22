@@ -11,7 +11,7 @@ export function IncomingTab({ label }: { readonly label: string }) {
       aria-hidden
       className={cn(
         TAB,
-        "origin-left starting:scale-96 bg-primary/10 text-ink ring-1 ring-primary ring-inset hover:bg-primary/10",
+        "origin-left starting:scale-96 bg-primary/10 text-ink ring-1 ring-primary ring-inset",
         ENTER_MOTION
       )}
       data-pane-drop-zone="tab"
