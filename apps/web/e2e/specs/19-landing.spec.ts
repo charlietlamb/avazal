@@ -9,46 +9,60 @@ import {
 import { FULL_MOTION } from "../motion";
 
 interface Frame {
-  readonly canvas: boolean;
   readonly heading: string;
-  readonly opacity: number;
-  readonly time: number;
+  readonly lit: number;
 }
 
-interface FrameWindow {
+interface ProbeWindow {
   __frames?: Frame[];
+  __litShare?: (canvas: Element | null) => number;
 }
 
-const FADE_SETTLE_MS = 4000;
-const HIDDEN = 0.01;
-const MIN_FADE_MS = 500;
-const MAX_FIRST_VISIBLE_SHARE = 0.5;
-const DITHER = "main > [aria-hidden]";
+const CANVAS = '[data-design="glow-dither"] canvas';
+const MIN_LIT = 0.5;
+
+const litShare = (canvas: Element | null) => {
+  const data =
+    canvas instanceof HTMLCanvasElement
+      ? (canvas
+          .getContext("2d")
+          ?.getImageData(0, 0, canvas.width, canvas.height).data ?? [])
+      : [];
+  let lit = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    lit += (data[i] ?? 0) + (data[i + 1] ?? 0) + (data[i + 2] ?? 0) > 0 ? 1 : 0;
+  }
+  return data.length === 0 ? 0 : lit / (data.length / 4);
+};
 
 const recordFrames = (page: Page) =>
-  page.addInitScript(() => {
-    const store = window as FrameWindow;
+  page.addInitScript((selector) => {
+    const store = window as ProbeWindow;
     store.__frames = [];
-    const start = performance.now();
     const sample = () => {
-      const dither = document.querySelector("main > [aria-hidden]");
       const heading = document.querySelector("h1");
-      if (dither && heading) {
+      if (heading) {
         const box = heading.getBoundingClientRect();
         store.__frames?.push({
-          time: performance.now() - start,
-          opacity: Number(getComputedStyle(dither).opacity),
-          canvas: (dither.querySelector("canvas")?.width ?? 0) > 0,
           heading: `${box.x},${box.y} ${box.width}x${box.height}`,
+          lit: store.__litShare?.(document.querySelector(selector)) ?? 0,
         });
       }
       requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
-  });
+  }, CANVAS);
 
 const takeFrames = (page: Page): Promise<Frame[]> =>
-  page.evaluate(() => (window as FrameWindow).__frames?.splice(0) ?? []);
+  page.evaluate(() => (window as ProbeWindow).__frames?.splice(0) ?? []);
+
+const canvasLit = (page: Page) =>
+  page.evaluate(
+    (selector) =>
+      (window as ProbeWindow).__litShare?.(document.querySelector(selector)) ??
+      0,
+    CANVAS
+  );
 
 const expectStillFirstLoad = async (page: Page) => {
   await settle(page);
@@ -62,14 +76,24 @@ const expectStillFirstLoad = async (page: Page) => {
 test.use({
   storageState: { cookies: [], origins: [] },
   ...FULL_MOTION,
-  launchOptions: {
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  },
 });
+
+test.beforeEach(({ page }) =>
+  page.addInitScript({ content: `window.__litShare = ${litShare}` })
+);
 
 test.describe("landing page", () => {
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`loads in ${colorScheme} without shifting and fades the dither in once it has drawn`, async ({
+    test(`paints the dither in ${colorScheme} before any script bundle loads`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.route("**/*.js", (route) => route.abort());
+      await page.goto("/home");
+      expect(await canvasLit(page)).toBeGreaterThan(MIN_LIT);
+    });
+
+    test(`shows the dither in ${colorScheme} from the first frame without shifting`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
@@ -77,43 +101,16 @@ test.describe("landing page", () => {
       await recordFrames(page);
       await page.goto("/home");
       await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(FADE_SETTLE_MS);
       await expectStillFirstLoad(page);
 
       const frames = await takeFrames(page);
       expect(frames.length).toBeGreaterThan(0);
       expect(new Set(frames.map((frame) => frame.heading)).size).toBe(1);
-      expect(
-        await page.evaluate(() =>
-          document.fonts.check('500 72px "Inter Variable"')
-        )
-      ).toBe(true);
-
-      expect(frames[0]?.opacity).toBeLessThan(HIDDEN);
-      expect(
-        frames.filter((frame) => frame.opacity >= HIDDEN && !frame.canvas)
-      ).toEqual([]);
-
-      const target = frames.at(-1)?.opacity ?? 0;
-      expect(target).toBeGreaterThan(HIDDEN);
-      const steps = frames
-        .slice(1)
-        .map((frame, index) => frame.opacity - (frames[index]?.opacity ?? 0));
-      expect(steps.every((step) => step >= -0.001)).toBe(true);
-
-      const visible = frames.filter((frame) => frame.opacity >= HIDDEN);
-      const settled = frames.find((frame) => frame.opacity >= target - 0.001);
-      expect(settled).toBeDefined();
-      expect(visible[0]?.opacity ?? 0).toBeLessThanOrEqual(
-        target * MAX_FIRST_VISIBLE_SHARE
-      );
-      expect(
-        (settled?.time ?? 0) - (visible[0]?.time ?? 0)
-      ).toBeGreaterThanOrEqual(MIN_FADE_MS);
+      expect(frames.filter((frame) => frame.lit <= MIN_LIT)).toEqual([]);
     });
   }
 
-  test("skips the dither with reduced motion and still does not shift", async ({
+  test("keeps a still dither with reduced motion and does not shift", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -121,6 +118,6 @@ test.describe("landing page", () => {
     await page.goto("/home");
     await page.waitForLoadState("networkidle");
     await expectStillFirstLoad(page);
-    await expect(page.locator(`${DITHER} canvas`)).toHaveCount(0);
+    expect(await canvasLit(page)).toBeGreaterThan(MIN_LIT);
   });
 });
