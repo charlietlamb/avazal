@@ -32,9 +32,7 @@ import {
 
 import {
   BILLING_APP,
-  BRANDS,
   COMPANY,
-  external,
   MEMBERS,
   PULLS,
   pullUrl,
@@ -55,6 +53,13 @@ const TEAM = [
 const LOGOS = {
   brindle: "/dev/logos/brindle.svg",
   github: "/dev/logos/github-app.svg",
+} as const;
+
+const BRANDS = {
+  northwind: { name: "Northwind", domain: "northwind.test" },
+  paylark: { name: "Paylark", domain: "paylark.test" },
+  skyhook: { name: "Skyhook", domain: "skyhook.test" },
+  trackwell: { name: "Trackwell", domain: "trackwell.test" },
 } as const;
 
 const PARTNERS = [
@@ -554,7 +559,7 @@ export const chatBoard = (now: Date): ChatBoard => {
       }),
       person(MEMBERS.ana, "Ana Ruiz", "Partner", {
         orgExternalId: id("E0NORTHWIND"),
-        email: external.ana.email,
+        email: `ana@${BRANDS.northwind.domain}`,
         timeZone: "Europe/Madrid",
       }),
       ...PARTNERS.map(({ contact: [memberId, name, title], domain, org }) =>

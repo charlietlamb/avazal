@@ -16,9 +16,9 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { HashIcon as ChannelIcon } from "@/components/chat/chat-icons";
+import { ChipPill } from "@/components/pills/chip-pill";
 import { NotAMatch } from "@/components/triggers/editor/not-a-match";
 import { MessageCell } from "@/components/triggers/message-cell";
-import { TriggerPill } from "@/components/triggers/pills/trigger-pill";
 import { ColumnHead } from "@/components/triggers/table/column-head";
 import { LANE } from "@/components/triggers/table/trigger-columns";
 import { personTime } from "@/mail/mail-time";
@@ -110,13 +110,13 @@ export function PastMatches({
               header: <ColumnHead icon={HashIcon} label="Channel" />,
               cell: (match) => (
                 <span className={LANE}>
-                  <TriggerPill
+                  <ChipPill
                     lead={
                       <ChannelIcon className="size-2.5 shrink-0 text-icon" />
                     }
                   >
                     {channelName(match.message.conversationId, channels)}
-                  </TriggerPill>
+                  </ChipPill>
                 </span>
               ),
             },

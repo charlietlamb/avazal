@@ -25,6 +25,7 @@ export function ThreadReplyMessage({
           )}
           <Message.Broadcast />
           <Message.Body tone="quiet" />
+          <Message.Ambient />
           <Message.Runs />
         </Message.Content>
         <Message.HoverBar />

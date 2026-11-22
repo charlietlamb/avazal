@@ -19,6 +19,7 @@ export function ThreadRootMessage({
           </Message.Header>
           <Message.Broadcast />
           <Message.Body />
+          <Message.Ambient />
           <Message.Runs />
         </Message.Content>
         <Message.HoverBar />

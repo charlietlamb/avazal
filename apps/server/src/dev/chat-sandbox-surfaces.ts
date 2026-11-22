@@ -5,6 +5,7 @@ import {
   launchTracker,
   pilotPlan,
 } from "@avazal/fixtures/chat-board-surfaces";
+import { customerRequests } from "@avazal/fixtures/customer-requests";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Bookmark } from "@avazal/schema/chat/surfaces";
 import { type Task, valueFits } from "@avazal/schema/tasks/tasks";
@@ -30,9 +31,17 @@ const DESIGN = "C0DESIGN";
 const missing = (what: string) =>
   Effect.fail(new Rejected({ reason: `This ${what} isn't in the sandbox` }));
 
-const refuseUnfit = (values: Task["values"]) =>
+const LISTS = [launchTracker, customerRequests];
+
+const findList = (fileId: string) =>
+  LISTS.find((list) => list.fileId === fileId);
+
+const refuseUnfit = (
+  fields: (typeof LISTS)[number]["fields"],
+  values: Task["values"]
+) =>
   Object.entries(values).some(([fieldId, value]) => {
-    const field = launchTracker.fields.find((entry) => entry.id === fieldId);
+    const field = fields.find((entry) => entry.id === fieldId);
     return (
       field === undefined || !field.editable || !valueFits(field.type, value)
     );
@@ -42,7 +51,9 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
   const bookmarks = yield* Ref.make<ReadonlyMap<string, readonly Bookmark[]>>(
     new Map([[DESIGN, DESIGN_BOOKMARKS]])
   );
-  const tasks = yield* Ref.make<readonly Task[]>(launchTracker.tasks);
+  const tasks = yield* Ref.make<ReadonlyMap<string, readonly Task[]>>(
+    new Map(LISTS.map((list) => [list.fileId, list.tasks]))
+  );
   const sequence = yield* Ref.make(0);
   const created = yield* Ref.make<ReadonlyMap<string, string>>(new Map());
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
@@ -129,23 +140,26 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
         );
         return fileId;
       }),
-    tasks: (fileId) =>
-      fileId === launchTracker.fileId
-        ? Effect.map(Ref.get(tasks), (current) => ({
-            title: launchTracker.title,
-            fields: launchTracker.fields,
-            tasks: current,
+    tasks: (fileId) => {
+      const list = findList(fileId);
+      return list === undefined
+        ? missing("list")
+        : Effect.map(Ref.get(tasks), (current) => ({
+            title: list.title,
+            fields: list.fields,
+            tasks: current.get(fileId) ?? [],
             capabilities: { create: true, comments: "link" as const },
             views: [],
             defaultView: null,
-          }))
-        : missing("list"),
+          }));
+    },
     createTask: (fileId, create) =>
       Effect.gen(function* () {
-        if (fileId !== launchTracker.fileId) {
+        const list = findList(fileId);
+        if (list === undefined) {
           return yield* missing("list");
         }
-        if (refuseUnfit(create.values)) {
+        if (refuseUnfit(list.fields, create.values)) {
           return yield* new Rejected({
             reason: "This field can't take that value",
           });
@@ -161,27 +175,33 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
           position: null,
           viewPositions: {},
         };
-        yield* Ref.update(tasks, (current) => [...current, task]);
+        yield* Ref.update(tasks, (current) =>
+          new Map(current).set(fileId, [...(current.get(fileId) ?? []), task])
+        );
         return task;
       }),
     deleteTask: (fileId, itemId) =>
-      fileId === launchTracker.fileId
-        ? Ref.update(tasks, (current) =>
-            current.filter((task) => task.id !== itemId)
-          )
-        : missing("list"),
+      findList(fileId) === undefined
+        ? missing("list")
+        : Ref.update(tasks, (current) =>
+            new Map(current).set(
+              fileId,
+              (current.get(fileId) ?? []).filter((task) => task.id !== itemId)
+            )
+          ),
     updateTask: (fileId, itemId, change) =>
       Effect.gen(function* () {
-        if (fileId !== launchTracker.fileId) {
+        const list = findList(fileId);
+        if (list === undefined) {
           return yield* missing("list");
         }
-        if (refuseUnfit({ [change.fieldId]: change.value })) {
+        if (refuseUnfit(list.fields, { [change.fieldId]: change.value })) {
           return yield* new Rejected({
             reason: "This field can't take that value",
           });
         }
         const updated = yield* Ref.modify(tasks, (current) => {
-          const next = current.map((entry) =>
+          const next = (current.get(fileId) ?? []).map((entry) =>
             entry.id === itemId
               ? {
                   ...entry,
@@ -189,7 +209,10 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
                 }
               : entry
           );
-          return [next.find((entry) => entry.id === itemId), next];
+          return [
+            next.find((entry) => entry.id === itemId),
+            new Map(current).set(fileId, next),
+          ];
         });
         return updated === undefined ? yield* missing("item") : updated;
       }),

@@ -21,7 +21,7 @@ export const TAB_MARK =
 
 export const ACTIVE_TAB_MARK = "text-ink";
 
-export const TAB_OVERFLOW = `flex h-8 min-w-12 shrink-0 items-center justify-center gap-1.25 rounded-item bg-tab px-2.5 font-medium text-ink-muted text-xs tabular-nums leading-4 outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} data-popup-open:bg-tab-hover`;
+export const TAB_OVERFLOW = `ml-auto flex h-8 min-w-12 shrink-0 items-center justify-center gap-1.25 rounded-item bg-tab px-2.5 font-medium text-ink-muted text-xs tabular-nums leading-4 outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} data-popup-open:bg-tab-hover`;
 
 export const INDICATOR_TONE = {
   count: "font-medium text-ink",
