@@ -3,7 +3,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Matches, RouterContextProvider } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
-import { PaneHeader } from "@/panes/frame/pane-header";
+import { UnclaimedPaneHeader } from "@/panes/frame/pane-header";
 import {
   PaneHeaderContext,
   PaneIdContext,
@@ -23,7 +23,7 @@ export function PaneSurface({
 }) {
   const router = paneRouterFor(id, href);
   const scope = useMemo(() => paneScope(id), [id]);
-  const { claimed, header } = usePaneHeaderSlot(id);
+  const header = usePaneHeaderSlot(id);
   useEffect(
     () =>
       router.subscribe("onResolved", () =>
@@ -41,7 +41,7 @@ export function PaneSurface({
         <PaneIdContext value={id}>
           <PaneHeaderContext value={header}>
             <RouterContextProvider router={router}>
-              {claimed ? null : <PaneHeader id={id} />}
+              <UnclaimedPaneHeader slot={header} />
               <div className="flex min-h-0 min-w-0 flex-1">
                 <Matches />
               </div>

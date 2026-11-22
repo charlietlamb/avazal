@@ -212,6 +212,28 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("an item's title and chips paint from the list without waiting on the network", async ({
+  page,
+}) => {
+  await openList(page);
+  await page.route("**/v1/work/items/**", () => undefined);
+  await page.route("**/items/*/comments**", () => undefined);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page
+    .locator('[data-pane-card]:not([data-pane-card="main"])')
+    .getByRole("complementary", { name: "Item details" });
+  await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
+    "Book the parity run",
+    { timeout: 1000 }
+  );
+  await expect(pane.locator('[data-design="todo-pane-chips"]')).toBeVisible({
+    timeout: 1000,
+  });
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("an item opens in its own split pane beside the table, steps and closes", async ({
   page,
 }) => {
