@@ -1,4 +1,9 @@
-import { useSyncExternalStore } from "react";
+import {
+  startTransition,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 type Listener = () => void;
 
@@ -61,4 +66,17 @@ export function useStore<T, S>(
     () => read(store.get()),
     () => read(store.serverValue)
   );
+}
+
+export function useStoreLater<T, S>(
+  store: ExternalStore<T>,
+  select: (value: T) => S
+) {
+  const [value, setValue] = useState(() => select(store.get()));
+  useEffect(() => {
+    const follow = () => startTransition(() => setValue(select(store.get())));
+    follow();
+    return store.subscribe(follow);
+  }, [store, select]);
+  return value;
 }
