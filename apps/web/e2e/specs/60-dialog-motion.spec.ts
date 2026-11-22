@@ -4,6 +4,8 @@ const SLOW = 0.1;
 const DESIGN = "/dev/chat?state=design&conversation=chcv_c0design";
 const MID_EXIT_MS = 750;
 const POPUP = "[data-slot=dialog-content]";
+const MEDIA = "/dev/chat?state=types&conversation=chcv_c0types";
+const MID_ENTER_MS = 1000;
 
 const slowDown = async (page: Page) => {
   const cdp = await page.context().newCDPSession(page);
@@ -20,6 +22,31 @@ const running = (popup: Locator) =>
         animation instanceof CSSTransition ? animation.transitionProperty : ""
       )
   );
+
+const durations = (element: Locator) =>
+  element.evaluate((node) =>
+    node
+      .getAnimations({ subtree: true })
+      .map((animation) => Number(animation.effect?.getTiming().duration))
+  );
+
+const openLightbox = async (
+  page: Page,
+  reducedMotion: "reduce" | "no-preference"
+) => {
+  await page.emulateMedia({ reducedMotion });
+  await page.goto(MEDIA);
+  const thumb = page
+    .getByRole("button", { name: "Open pricing-hero.png" })
+    .first();
+  await expect(thumb).toBeVisible({ timeout: 60_000 });
+  await thumb.scrollIntoViewIfNeeded();
+  await slowDown(page);
+  await thumb.click();
+  const lightbox = page.locator("[data-lightbox]");
+  await expect(lightbox).toBeAttached();
+  return lightbox;
+};
 
 const frame = async (page: Page, name: string) => {
   const path = test.info().outputPath(`${name}.png`);
@@ -69,4 +96,34 @@ test("a nested dialog dims its parent and the parent returns when it closes", as
   await expect(page.locator(POPUP)).toHaveCount(1, { timeout: 10_000 });
   await expect(parent).toHaveCSS("filter", "none", { timeout: 10_000 });
   await frame(page, "nested-close-end");
+});
+
+test("the lightbox fades in over its backdrop while the image scales from the centre, and leaves faster", async ({
+  page,
+}) => {
+  const lightbox = await openLightbox(page, "no-preference");
+  await frame(page, "lightbox-open-start");
+  const stage = lightbox.locator("[data-lightbox-stage]");
+  expect(await running(lightbox)).toContain("opacity");
+  expect(await running(stage)).toContain("scale");
+  const enter = Math.max(...(await durations(lightbox)));
+  await page.waitForTimeout(MID_ENTER_MS);
+  await frame(page, "lightbox-open-mid");
+  await expect(lightbox).toHaveCSS("opacity", "1", { timeout: 10_000 });
+  await frame(page, "lightbox-open-end");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(MID_EXIT_MS);
+  await expect(lightbox).toHaveAttribute("data-ending-style", "");
+  expect(await running(lightbox)).toContain("opacity");
+  expect(Math.max(...(await durations(lightbox)))).toBeLessThan(enter);
+  await frame(page, "lightbox-close-mid");
+  await expect(lightbox).not.toBeAttached({ timeout: 10_000 });
+  await frame(page, "lightbox-close-end");
+});
+
+test("with reduced motion the lightbox only fades", async ({ page }) => {
+  const lightbox = await openLightbox(page, "reduce");
+  await frame(page, "lightbox-reduced-start");
+  expect(await running(lightbox)).toContain("opacity");
+  expect(await running(lightbox.locator("[data-lightbox-stage]"))).toEqual([]);
 });

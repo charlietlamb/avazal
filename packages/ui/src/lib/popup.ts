@@ -28,8 +28,15 @@ const POP = `origin-(--transform-origin) transition-[opacity,scale] ${POP_STATES
 
 export const POPUP_MOTION = `${POP} duration-enter data-ending-style:duration-exit`;
 
-export const OVERLAY =
-  "fixed inset-0 isolate z-50 bg-white/70 transition-opacity duration-modal ease-out starting:opacity-0 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-modal-exit dark:bg-black/70";
+const MODAL_FADE =
+  "transition-opacity duration-modal ease-out starting:opacity-0 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-modal-exit";
+
+export const OVERLAY = `fixed inset-0 isolate z-50 bg-white/70 ${MODAL_FADE} dark:bg-black/70`;
+
+export const LIGHTBOX = `group/lightbox ${MODAL_FADE}`;
+
+export const LIGHTBOX_STAGE =
+  "transition-[scale] duration-modal ease-out motion-safe:starting:scale-97 motion-safe:group-data-starting-style/lightbox:scale-97 motion-safe:group-data-ending-style/lightbox:scale-97 group-data-ending-style/lightbox:duration-modal-exit";
 
 export const SCRIM_BACKDROP =
   "[[data-slot=dialog-overlay]:has(~&)]:bg-scrim! [[data-slot=sheet-overlay]:has(~&)]:bg-scrim!";

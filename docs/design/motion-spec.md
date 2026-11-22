@@ -61,6 +61,7 @@ The shell is made of planes. One user action moves one plane as the lead. Every 
 | Popover, menu, select, preview card | Grows from its trigger (`--transform-origin`), scale 0.97 + fade, `enter` | Reverse, `exit` | The page underneath. Popups are overlays and never push layout |
 | Tooltip | Same as a popover, `tooltip`. Instant when another tooltip was just open (`data-instant`) | `tooltip` | — |
 | Dialog | Scales from 0.97 at the centre over a fading backdrop, `modal` | `modal-exit` | — |
+| Lightbox | Fades in with its own blurred backdrop while the media scales from 0.97 at the centre, `modal` (`LIGHTBOX`, `LIGHTBOX_STAGE`). A modal is not anchored to its trigger, so it never grows from the thumbnail | `modal-exit` | The page underneath |
 | Nested dialog | Opens over its parent; the parent dims to 60% on `modal` (`data-nested-dialog-open`) | The parent returns on `modal-exit` | The parent stays mounted and in place |
 | Sheet | Slides from its side, `sheet`, `--ease-sheet` | `sheet-exit` | — |
 

@@ -44,7 +44,7 @@ export function AttachmentLightbox({
   readonly onClose: () => void;
 }) {
   return (
-    <Lightbox label={attachment.name} onClose={onClose} open>
+    <Lightbox label={attachment.name} onClose={onClose}>
       <Lightbox.Header>
         <Lightbox.Title meta={formatSize(attachment.size)}>
           {attachment.name}
