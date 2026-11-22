@@ -1,11 +1,16 @@
 import type { TaskField, TaskFilter } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuSubContent,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { ValueItems } from "@/components/tasks/menus/value-items";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { MENU_COUNT } from "@/components/tasks/tool-class";
-import { filterChoices } from "@/tasks/filters/filter-choices";
+import {
+  boundChoices,
+  hasValues,
+  valueOptions,
+} from "@/tasks/filters/filter-choices";
 
 export function FilterValues({
   field,
@@ -15,17 +20,20 @@ export function FilterValues({
   readonly onPick: (filter: TaskFilter) => void;
 }) {
   const { nameOf, source, today } = useTasks();
+  const bounds = boundChoices(field, today);
+  const values = hasValues(field) ? valueOptions(field, source, nameOf) : [];
   return (
-    <DropdownMenuSubContent className="max-h-80 min-w-44 overflow-y-auto">
-      {filterChoices(field, source, today, nameOf).map((choice) => (
+    <DropdownMenuSubContent className="max-h-80 min-w-48 overflow-y-auto">
+      <ValueItems field={field} onPick={onPick} options={values} />
+      {values.length > 0 && bounds.length > 0 ? (
+        <DropdownMenuSeparator />
+      ) : null}
+      {bounds.map((choice) => (
         <DropdownMenuItem
-          key={JSON.stringify(choice.op)}
+          key={choice.op._tag}
           onClick={() => onPick({ fieldId: field.id, op: choice.op })}
         >
           {choice.label}
-          {choice.count === undefined ? null : (
-            <span className={MENU_COUNT}>{choice.count}</span>
-          )}
         </DropdownMenuItem>
       ))}
     </DropdownMenuSubContent>
