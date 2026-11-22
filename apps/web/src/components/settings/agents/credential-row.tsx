@@ -26,7 +26,7 @@ export function CredentialRow({
       </List.Content>
       <SettingsLane kind="status">
         <Badge variant="status">
-          <Badge.Dot tone={broken ? "warning" : "ok"} />
+          <Badge.Dot tone={broken ? "error" : "ok"} />
           {credential.shared ? "Team" : "Personal"}
           {broken ? " · Needs fixing" : ""}
         </Badge>

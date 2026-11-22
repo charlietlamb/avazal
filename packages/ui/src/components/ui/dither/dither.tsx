@@ -55,14 +55,13 @@ export function Dither({
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-0 top-0 -z-10 h-[90svh]",
+        "pointer-events-none absolute inset-x-0 top-0 -z-10 h-[90svh] transition-opacity duration-backdrop ease-out",
         tint === undefined && "invert dark:invert-0",
         className
       )}
       ref={root}
       style={{
         opacity: painted ? (tint?.opacity ?? preset.opacity) : HIDDEN_BUT_PAINTED,
-        transition: "opacity 700ms ease-out",
         willChange: "opacity",
       }}
     >

@@ -66,7 +66,9 @@ export const itemFields = (fields: readonly TaskField[], loading = false) => {
     context: usable.find(
       (field) => field.role === null && field.type._tag === "Text"
     ),
-    message: usable.find((field) => field.type._tag === "Ref"),
+    message: usable.find(
+      (field) => field.type._tag === "Ref" && field.type.accepts === "message"
+    ),
     roles: pills.filter((field) => field.role !== null),
     rest: pills.filter((field) => field.role === null),
   };

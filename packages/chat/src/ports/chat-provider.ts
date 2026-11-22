@@ -15,6 +15,7 @@ import type {
   Bookmark,
   BookmarkPatch,
   BookmarkRequest,
+  SurfaceCreate,
 } from "@avazal/schema/chat/surfaces";
 import type {
   UsergroupCommand,
@@ -95,6 +96,10 @@ export interface ChatSession {
   readonly createConversation: (
     request: CreateConversationRequest
   ) => Write<ChangePage>;
+  readonly createSurface: (
+    conversationId: ExternalId,
+    request: SurfaceCreate
+  ) => Write<ExternalId>;
   readonly createTask: (fileId: ExternalId, create: TaskCreate) => Write<Task>;
   readonly edit: (
     conversationId: ExternalId,

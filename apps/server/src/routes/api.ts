@@ -11,6 +11,7 @@ import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AgentCredentialsApiLive } from "./agents/credentials";
+import { AgentDecisionsApiLive } from "./agents/decisions";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
 import { LocalRunSettingsApiLive } from "./agents/local-run-settings";
@@ -39,6 +40,7 @@ import { DocumentsApiLive } from "./documents";
 import { GithubWorkApiLive } from "./github-work";
 import { LinearApiLive } from "./linear";
 import { LinearConnectionApiLive } from "./linear-connection";
+import { LinearTasksApiLive } from "./linear-tasks";
 import { LinksApiLive } from "./links";
 import { AttachmentsApiLive } from "./mail/attachments";
 import { ComposeApiLive } from "./mail/compose";
@@ -81,6 +83,7 @@ const GroupsLive = Layer.mergeAll(
   AgentPicturesApiLive,
   AgentCredentialsApiLive,
   AgentRunsApiLive,
+  AgentDecisionsApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   WorkspaceFeaturesApiLive,
@@ -102,6 +105,7 @@ const GroupsLive = Layer.mergeAll(
   GithubWorkApiLive,
   LinearConnectionApiLive,
   LinearApiLive,
+  LinearTasksApiLive,
   ChatEventsApiLive,
   NoticesApiLive,
   ChatWriteApiLive,

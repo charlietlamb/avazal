@@ -13,6 +13,7 @@ import { RuntimeStatsLive } from "./observability/runtime-stats";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
 import { makeConsentErrorUrlOf } from "./routes/auth/consent-error-url";
+import { makeDemoRoutes } from "./routes/dev/demo";
 import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { DEV_SIGN_IN_PATH, makeDevSignIn } from "./routes/dev/sign-in";
 import { makeDeepHealth } from "./routes/health/deep";
@@ -28,7 +29,10 @@ const IDLE_TIMEOUT_SECONDS = 120;
 
 const makeDevRoutes = Effect.gen(function* () {
   const routes: DevRoutes = (yield* DevSandbox).enabled
-    ? { [DEV_SIGN_IN_PATH]: yield* makeDevSignIn }
+    ? {
+        [`POST ${DEV_SIGN_IN_PATH}`]: yield* makeDevSignIn,
+        ...(yield* makeDemoRoutes),
+      }
     : {};
   return Record.map(routes, onlyFromLoopback);
 });

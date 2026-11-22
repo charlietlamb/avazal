@@ -3,6 +3,7 @@ import { AgentKeysApi } from "../agents/agent-keys";
 import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
 import { LocalRunSettingsApi } from "../agents/local-run-settings-api";
 import { AgentCredentialsApi } from "../agents/runs/credentials-api";
+import { AgentDecisionsApi } from "../agents/runs/decisions-api";
 import { AgentRunsApi } from "../agents/runs/runs-api";
 import { BillingApi } from "../billing";
 import { CalendarApi } from "../calendar/api";
@@ -24,6 +25,7 @@ import { DocumentsApi } from "../documents/api";
 import {
   LinearApi,
   LinearConnectionApi,
+  LinearTasksApi,
   LinearWebhooksApi,
 } from "../linear/linear-api";
 import { AttachmentsApi } from "../mail/api/attachments";
@@ -61,6 +63,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentPicturesApi)
   .add(AgentCredentialsApi)
   .add(AgentRunsApi)
+  .add(AgentDecisionsApi)
   .add(BillingApi)
   .add(ChangeRequestsApi)
   .add(WorkspaceFeaturesApi)
@@ -87,5 +90,6 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(GithubWebhooksApi)
   .add(LinearConnectionApi)
   .add(LinearApi)
+  .add(LinearTasksApi)
   .add(LinearWebhooksApi)
   .add(WebhooksApi) {}

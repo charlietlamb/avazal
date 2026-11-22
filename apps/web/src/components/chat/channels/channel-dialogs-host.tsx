@@ -1,4 +1,5 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useNavigate } from "@tanstack/react-router";
 import {
   archiveCopy,
@@ -8,6 +9,7 @@ import {
   unarchiveCopy,
 } from "@/chat/channels/channel-copy";
 import {
+  type ChannelDialog,
   closeChannelDialog,
   isSectionDialog,
   useChannelDialog,
@@ -27,15 +29,17 @@ import {
 } from "@/components/chat/shell/chat-context";
 import { SidebarSectionDialogs } from "@/components/chat/sidebar/sections/sidebar-section-dialogs";
 
-function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
-  const dialog = useChannelDialog();
+function Dialogs({
+  dialog,
+  workspaceId,
+}: {
+  readonly dialog: ChannelDialog;
+  readonly workspaceId: ChatWorkspaceId;
+}) {
   const navigate = useNavigate();
   const { act, kick } = useChannelActions(workspaceId);
   const provider = useServiceLabel();
   const makePrivate = useMakePrivate();
-  if (dialog === null) {
-    return null;
-  }
   if (isSectionDialog(dialog)) {
     return <SidebarSectionDialogs dialog={dialog} />;
   }
@@ -153,5 +157,10 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
 
 export function ChannelDialogsHost() {
   const { workspaceId } = useChatDirectory();
-  return workspaceId === null ? null : <Dialogs workspaceId={workspaceId} />;
+  const dialog = useChannelDialog();
+  return workspaceId === null ? null : (
+    <DialogPresence value={dialog}>
+      {(shown) => <Dialogs dialog={shown} workspaceId={workspaceId} />}
+    </DialogPresence>
+  );
 }

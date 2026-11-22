@@ -6,7 +6,7 @@ import {
 import { cva } from "class-variance-authority";
 
 const BUTTON =
-  "group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out focus-visible:border-ring active:scale-97 focus-visible:ring-4 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow,scale] ease-out focus-visible:border-ring active:scale-97 focus-visible:ring-4 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 const COMPACT = `flex shrink-0 items-center font-medium outline-none ${FOCUS_RING}`;
 

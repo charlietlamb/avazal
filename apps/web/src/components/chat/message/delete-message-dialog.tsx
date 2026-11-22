@@ -13,7 +13,7 @@ export function DeleteMessageDialog({
   onClose,
   onDelete,
 }: {
-  readonly message: ChatMessage | null;
+  readonly message: ChatMessage;
   readonly onClose: () => void;
   readonly onDelete: (message: ChatMessage) => void | Promise<void>;
 }) {
@@ -22,9 +22,7 @@ export function DeleteMessageDialog({
   const remove = useMutation({
     meta: INLINE_ERRORS,
     mutationFn: async () => {
-      if (message !== null) {
-        await onDelete(message);
-      }
+      await onDelete(message);
     },
     onSuccess: onClose,
   });
@@ -32,14 +30,11 @@ export function DeleteMessageDialog({
     <ChatDialog
       description={`It's removed for everyone${label === null ? "" : ` in ${label}`}. This can't be undone.`}
       onClose={onClose}
-      open={message !== null}
       pending={remove.isPending}
       title="Delete message?"
       width="confirm"
     >
-      {message === null ? null : (
-        <MessageQuote className="bg-alpha-4" message={message} />
-      )}
+      <MessageQuote className="bg-alpha-4" message={message} />
       {remove.isError ? (
         <DialogFrame.Failure
           reason={failureReason(remove.error, service)}
@@ -47,7 +42,6 @@ export function DeleteMessageDialog({
         />
       ) : null}
       <DialogFooter
-        disabled={message === null}
         label="Delete"
         onCancel={onClose}
         onConfirm={() => remove.mutate()}

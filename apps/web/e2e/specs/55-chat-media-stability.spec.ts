@@ -10,6 +10,7 @@ import {
   prepareChat,
   threadPane,
 } from "../chat";
+import { REDUCED_MOTION } from "../motion";
 
 const SEED_SCRIPT = fileURLToPath(
   new URL("../../../server/scripts/seed-chat.ts", import.meta.url)
@@ -20,7 +21,11 @@ const SETTLE_MS = 2000;
 const MIN_FRAMES = 10;
 const CONVERSATION_HREF = /conversation=/;
 
-test.use({ storageState: CHAT_STATE, viewport: { width: 1440, height: 900 } });
+test.use({
+  ...REDUCED_MOTION,
+  storageState: CHAT_STATE,
+  viewport: { width: 1440, height: 900 },
+});
 
 const seedMedia = () =>
   execFileSync("bun", ["run", SEED_SCRIPT, "media"], {

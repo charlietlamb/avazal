@@ -44,10 +44,12 @@ import {
   BookmarkRequest,
   CanvasDirectory,
   CanvasDocument,
+  CreatedSurface,
   FilesPage,
   FilesQuery,
   HuddlesPage,
   MessageList,
+  SurfaceCreate,
   TabTitles,
   TabTitlesQuery,
 } from "../surfaces";
@@ -220,6 +222,17 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
     )
       .setPath(BookmarkPath)
       .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "createSurface",
+      "/v1/chat/conversations/:conversationId/surfaces"
+    )
+      .setPath(ConversationPath)
+      .setPayload(SurfaceCreate)
+      .addSuccess(CreatedSurface, { status: 201 })
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

@@ -11,6 +11,7 @@ import { PublicDocumentsApi } from "./documents";
 import { PublicInboxApi } from "./inbox";
 import { PublicDraftsApi, PublicThreadsApi } from "./mail";
 import { PublicMeApi } from "./me";
+import { PublicRunsApi } from "./runs";
 import { PublicSearchApi } from "./search";
 
 export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST /v1/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
@@ -32,6 +33,7 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicCalendarsApi)
   .add(PublicContactsApi)
   .add(PublicDocumentsApi)
+  .add(PublicRunsApi)
   .annotate(OpenApi.Title, "Avazal API")
   .annotate(OpenApi.Version, "1")
   .annotate(OpenApi.Description, PUBLIC_API_DESCRIPTION)

@@ -35,6 +35,7 @@ const connected = (connected: boolean) =>
         connect: () => Effect.die("unused"),
         disconnect: () => Effect.void,
         forget: () => Effect.void,
+        organizationsOf: () => Effect.succeed([]),
         workspace: () => Effect.succeedNone,
       })
     )

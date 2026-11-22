@@ -1,9 +1,162 @@
 {
-  "id": "53e5ea59-5b57-468e-a300-10ecfdd4ce93",
+  "id": "56994453-8997-4568-92e1-6227a2336d38",
   "prevId": "676a0a8a-12e7-4dd2-99d9-f6c548fdc6d3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.agent_asks": {
+      "name": "agent_asks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "question": {
+          "name": "question",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action_hash": {
+          "name": "action_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer": {
+          "name": "answer",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "agent_asks_status_idx": {
+          "name": "agent_asks_status_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agent_asks_run_idx": {
+          "name": "agent_asks_run_idx",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_asks_run_id_agent_runs_id_fk": {
+          "name": "agent_asks_run_id_agent_runs_id_fk",
+          "tableFrom": "agent_asks",
+          "tableTo": "agent_runs",
+          "columnsFrom": [
+            "run_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agent_asks_status_check": {
+          "name": "agent_asks_status_check",
+          "value": "\"agent_asks\".\"status\" in ('pending', 'approved', 'edited', 'dismissed', 'replied', 'expired')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.agent_credentials": {
       "name": "agent_credentials",
       "schema": "",
@@ -348,7 +501,7 @@
         },
         "agent_runs_state_check": {
           "name": "agent_runs_state_check",
-          "value": "\"agent_runs\".\"state\" in ('queued', 'working', 'needs_input', 'review', 'done', 'failed', 'cancelled')"
+          "value": "\"agent_runs\".\"state\" in ('queued', 'working', 'needs_input', 'review', 'done', 'failed', 'cancelled', 'undone')"
         }
       },
       "isRLSEnabled": false
@@ -1205,20 +1358,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "local_run_access": {
-          "name": "local_run_access",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'everyone'"
-        },
-        "local_run_members": {
-          "name": "local_run_members",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "ai_instructions": {
           "name": "ai_instructions",

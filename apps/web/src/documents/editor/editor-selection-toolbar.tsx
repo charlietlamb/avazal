@@ -1,4 +1,5 @@
 import { Toolbar } from "@avazal/ui/components/toolbar";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import {
   FLOATING_BAR,
   FLOATING_BAR_BUTTON,
@@ -163,20 +164,22 @@ export function EditorSelectionToolbar({
         </button>
         {MARKS.slice(2).map(markButton)}
       </Toolbar>
-      {link ? (
-        <EditorLinkDialog
-          onClose={() => {
-            setLink(false);
-            focus();
-          }}
-          onLink={(href) =>
-            getEditor()?.action((ctx) => {
-              ctx.get(editorViewCtx).focus();
-              ctx.get(commandsCtx).call(toggleLinkCommand.key, { href });
-            })
-          }
-        />
-      ) : null}
+      <DialogPresence value={link}>
+        {() => (
+          <EditorLinkDialog
+            onClose={() => {
+              setLink(false);
+              focus();
+            }}
+            onLink={(href) =>
+              getEditor()?.action((ctx) => {
+                ctx.get(editorViewCtx).focus();
+                ctx.get(commandsCtx).call(toggleLinkCommand.key, { href });
+              })
+            }
+          />
+        )}
+      </DialogPresence>
     </>
   );
 }

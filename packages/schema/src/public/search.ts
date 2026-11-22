@@ -9,6 +9,7 @@ export class PublicSearchApi extends HttpApiGroup.make("search")
   .add(
     rpcList("search", "query", endpointOf(RefsApi, "search"), {
       scope: "search:read",
+      risk: "read",
       summary: "Search everything",
       description: `One search across people, email threads, meetings, documents, chat conversations, lists and files, best match first, up to ${MAX_SEARCH_RESULTS} results. Each result has a _tag and id; read it in full with the matching get operation.`,
       item: ObjectSummary,

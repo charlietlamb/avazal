@@ -1,10 +1,12 @@
 import { deliveriesOf, HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import { isFinal, type RunState } from "@avazal/schema/agents/runs/events";
+import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { Delivery } from "@avazal/schema/agents/runs/harness";
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
+import { StopIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
 import { composerPlaceholder, DELIVERY_LABEL } from "@/agents/run-format";
 import { useRunActions } from "@/agents/use-run-actions";
@@ -15,20 +17,21 @@ import {
 } from "@/components/agents/composer/prompt-card";
 
 export function RunComposer({
+  onStop,
   run,
   state,
 }: {
+  readonly onStop: () => void;
   readonly run: RunView;
   readonly state: RunState;
 }) {
   const { name } = HARNESS_INFO[run.harness];
   const options = deliveriesOf(run.harness, run.credentialId);
   const actions = useRunActions(run.id);
-  const ended = isFinal(state);
   const form = useForm({
     defaultValues: { delivery: options[0] as Delivery, text: "" },
     onSubmit: ({ value }) =>
-      value.text.trim() === "" || ended
+      value.text.trim() === ""
         ? undefined
         : actions.send(value.text.trim(), value.delivery).then(
             () => form.reset(),
@@ -37,19 +40,18 @@ export function RunComposer({
   });
   return (
     <form
-      className="mx-auto w-full max-w-150 shrink-0 px-4 pb-4"
+      className="mx-auto w-full max-w-160 shrink-0 px-6 pb-6"
       onSubmit={(event) => {
         event.preventDefault();
         form.handleSubmit().catch(() => undefined);
       }}
     >
-      <div className={cn(PROMPT_CARD, ended && "opacity-60")}>
+      <div className={PROMPT_CARD}>
         <form.Field name="text">
           {(field) => (
             <textarea
               aria-label="Message the agent"
-              className={cn(PROMPT_INPUT, "max-h-40 min-h-11")}
-              disabled={ended}
+              className={cn(PROMPT_INPUT, "max-h-40 min-h-11 px-4 pt-3")}
               onChange={(event) => field.handleChange(event.target.value)}
               onKeyDown={(event) => {
                 if (
@@ -67,17 +69,21 @@ export function RunComposer({
             />
           )}
         </form.Field>
-        <div className="flex h-9 items-center justify-end px-1.5">
+        <div className="flex h-10 items-center justify-end gap-1.5 px-2">
+          <Button onClick={onStop} size="mail-sm" type="button" variant="line">
+            <StopIcon className="size-2.5" weight="fill" />
+            Stop
+          </Button>
           <form.Subscribe
-            selector={(state) => ({
-              delivery: state.values.delivery,
-              ready: state.values.text.trim() !== "" && !ended,
+            selector={(formState) => ({
+              delivery: formState.values.delivery,
+              ready: formState.values.text.trim() !== "",
             })}
           >
             {({ delivery, ready }) => (
               <span
                 className={cn(
-                  "flex h-6 shrink-0 items-center rounded-sm transition-colors duration-150",
+                  "flex h-6 shrink-0 items-center rounded-sm transition-colors",
                   ready
                     ? "bg-brand text-primary-foreground"
                     : "bg-disabled text-disabled-foreground"

@@ -40,7 +40,10 @@ export function Toaster({ ...props }: ToasterProps) {
         ),
         loading: <SpinnerIcon className={cn(ICON, SPIN)} />,
       }}
-      offset={16}
+      offset={{
+        bottom: "calc(var(--composer-height, 0px) + 16px)",
+        right: 16,
+      }}
       position="bottom-right"
       style={{ "--width": "320px" }}
       theme={toasterTheme(theme)}
@@ -55,7 +58,7 @@ export function Toaster({ ...props }: ToasterProps) {
           title: "font-medium text-label text-ink leading-4.5",
           description: "whitespace-pre-line text-xs text-ink-muted! leading-4",
           actionButton:
-            "-my-0.5 h-6 shrink-0 cursor-pointer self-center rounded-sm px-2 font-medium text-xs text-brand-text transition-colors duration-150 hover:bg-brand/8 focus-visible:outline-2 focus-visible:outline-ring",
+            "-my-0.5 h-6 shrink-0 cursor-pointer self-center rounded-sm px-2 font-medium text-xs text-brand-text transition-colors hover:bg-brand/8 focus-visible:outline-2 focus-visible:outline-ring",
         },
       }}
       {...props}

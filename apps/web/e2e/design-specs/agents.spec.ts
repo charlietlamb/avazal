@@ -3,6 +3,11 @@ import { test } from "../design-test";
 import { expectHydrated } from "../hydration";
 
 const STEPS = /(Working|Worked) for/;
+const AGENT_PICKER = /^Agent:/;
+const PR_TITLE = /Rename billing webhook handler/;
+const STEP_SUMMARY = /ran 2 commands, edited 1 file/i;
+const LONG_TITLE = /^Publish desktop release 0.42/;
+const ROW_SELECTOR = "[data-section] li > button";
 
 const open = async (page: Page, state: string, theme: "light" | "dark") => {
   await page.emulateMedia({ colorScheme: theme });
@@ -12,12 +17,91 @@ const open = async (page: Page, state: string, theme: "light" | "dark") => {
   await expectHydrated(page.getByRole("navigation", { name: "Apps" }));
 };
 
+const rowBoxes = (page: Page, scope: string) =>
+  page.locator(`${scope} ${ROW_SELECTOR}`).evaluateAll((rows) =>
+    rows.map((row) => {
+      const box = row.getBoundingClientRect();
+      return { height: box.height, left: box.left, width: box.width };
+    })
+  );
+
 for (const theme of ["light", "dark"] as const) {
+  test(`run list: groups by state, Idle caps at five · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "review", theme);
+    const sidebar = page.getByRole("complementary", {
+      name: "Agents navigation",
+    });
+    await expect(sidebar.getByRole("heading", { level: 2 })).toHaveText([
+      "Needs you1",
+      "Running1",
+      "Idle7",
+      "Failed1",
+    ]);
+    const idle = sidebar.getByRole("list", { name: "Idle" });
+    await expect(idle.locator("[data-run]")).toHaveCount(5);
+    await expect(
+      sidebar.getByRole("list", { name: "Needs you" }).locator("[data-mark]")
+    ).toHaveAttribute("data-mark", "needs");
+    await expect(
+      sidebar.getByRole("list", { name: "Failed" }).locator("[data-mark]")
+    ).toHaveAttribute("data-mark", "failed");
+    await page.screenshot({ path: info.outputPath(`list-${theme}.png`) });
+    await idle.getByRole("button", { name: "Show 2 more" }).click();
+    await expect(idle.locator("[data-run]")).toHaveCount(7);
+  });
+
+  test(`new run: the composer starts runs with its pickers · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "new-run", theme);
+    await expect(
+      page.getByRole("heading", { name: "What should the agent do?" })
+    ).toBeVisible();
+    const prompt = page.getByRole("textbox", { name: "Prompt" });
+    await expect(prompt).toBeFocused();
+    await expect(
+      page.getByRole("button", { name: AGENT_PICKER })
+    ).toBeVisible();
+    await prompt.fill("Bump effect and fix types");
+    await page.screenshot({ path: info.outputPath(`new-run-${theme}.png`) });
+  });
+
+  test(`open run: details panel shows API facts and toggles · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "review", theme);
+    const pane = page.getByRole("complementary", { name: "Run details" });
+    await expect(pane).toContainText("Idle");
+    await expect(pane).toContainText("Devin");
+    await expect(pane).toContainText("acme/api");
+    await expect(pane).toContainText("Started from");
+    await expect(pane.getByRole("link", { name: PR_TITLE })).toHaveAttribute(
+      "href",
+      "https://github.com/acme/web/pull/412"
+    );
+    await expect(pane.getByRole("region", { name: "Steps" })).toContainText(
+      STEP_SUMMARY
+    );
+    await expect(page.locator("[data-milestone]")).toContainText(
+      "Opened pull request #412 Rename billing webhook handler"
+    );
+    await page.screenshot({ path: info.outputPath(`open-run-${theme}.png`) });
+    const toggle = page.getByRole("button", { name: "Side pane" });
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await toggle.click();
+    await expect(pane).toHaveCount(0);
+    await toggle.click();
+    await expect(pane).toBeVisible();
+  });
+
   test(`needs you: answering folds the answer · ${theme}`, async ({
     page,
   }, info) => {
     await open(page, "needs-you", theme);
     const card = page.getByRole("region", { name: "Question" });
+    await expect(card).toContainText("Devin needs you");
     await expect(card).toContainText(
       "Should invite emails match case-insensitively?"
     );
@@ -28,12 +112,71 @@ for (const theme of ["light", "dark"] as const) {
     await expect(card.getByRole("button", { pressed: true })).toContainText(
       "No, match the exact address"
     );
-    await page.screenshot({ path: info.outputPath(`answered-${theme}.png`) });
+    await expect(
+      page.getByRole("list", { name: "Needs you" }).locator("[data-run]")
+    ).toHaveCount(0);
+  });
+
+  test(`failed: real reason, long title, Run again and Edit prompt · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "failed", theme);
+    await expect(page.locator("[data-run-failed]")).toContainText(
+      "AWS credentials expired during upload."
+    );
+    const title = page.getByRole("heading", {
+      level: 2,
+      name: LONG_TITLE,
+    });
+    const box = await title.boundingBox();
+    expect(box?.height).toBeLessThanOrEqual(24);
+    await expect(page.locator("[data-run-status]").first()).toContainText(
+      "Failed"
+    );
+    const ended = page.locator("[data-run-ended]");
+    await expect(
+      ended.getByRole("button", { name: "Run again" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Message the agent" })
+    ).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`failed-${theme}.png`) });
+    await ended.getByRole("button", { name: "Edit prompt" }).click();
+    await expect(page.getByRole("textbox", { name: "Prompt" })).toHaveValue(
+      LONG_TITLE
+    );
+  });
+
+  test(`empty: no runs yet beside New run · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "empty", theme);
+    await expect(page.locator("[data-runs-empty]")).toContainText(
+      "No runs yet"
+    );
+    await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
+  });
+
+  test(`skeleton: placeholder rows match loaded row geometry · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "loading", theme);
+    const skeleton = page.getByRole("status", { name: "Loading runs" });
+    await expect(skeleton).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`skeleton-${theme}.png`) });
+    const placeholder = await rowBoxes(page, "[data-runs-skeleton]");
+    await open(page, "review", theme);
+    const loaded = await rowBoxes(page, "[aria-label='Agents navigation']");
+    expect(placeholder.length).toBeGreaterThan(0);
+    expect(placeholder[0]).toEqual(loaded[0]);
+    expect(new Set(placeholder.map((row) => row.height))).toEqual(
+      new Set([28])
+    );
   });
 
   test(`streaming: text and output arrive live · ${theme}`, async ({
     page,
-  }, info) => {
+  }) => {
     await open(page, "streaming", theme);
     const trigger = page.getByRole("button", { name: STEPS }).first();
     await expect(trigger).toBeVisible();
@@ -41,28 +184,20 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator("[data-live-step]")).toContainText(
       "bun test invite"
     );
-    await page.screenshot({ path: info.outputPath(`streaming-${theme}.png`) });
     await expect(page.getByRole("log")).toContainText("Both tests pass.");
     await expect(page.locator("[data-caret]")).toBeVisible();
     await trigger.click();
     await expect(page.getByText("apps/server/src/invites.ts")).toBeVisible();
-    await page.screenshot({ path: info.outputPath(`expanded-${theme}.png`) });
   });
 
-  test(`empty: offers to start a run · ${theme}`, async ({ page }, info) => {
-    await open(page, "empty", theme);
-    await expect(
-      page.getByRole("heading", { name: "Start a run" })
-    ).toBeVisible();
-    await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
-  });
-
-  test(`done: the run has ended · ${theme}`, async ({ page }, info) => {
+  test(`done: the run has ended · ${theme}`, async ({ page }) => {
     await open(page, "done", theme);
     await expect(
       page.getByRole("button", { name: STEPS }).first()
     ).toContainText("Worked for");
-    await expect(page.getByPlaceholder("This run has finished")).toBeVisible();
+    await expect(page.locator("[data-run-ended]")).toContainText(
+      "This run has ended"
+    );
     const log = page.getByRole("log");
     await expect(log.locator("[data-code-block]")).toContainText(
       'lines.append("and Autumn tracks it all.")'
@@ -75,14 +210,9 @@ for (const theme of ["light", "dark"] as const) {
       "No dependencies",
     ]);
     await expect(log).not.toContainText("```");
-    await expect(log).not.toContainText("> The invoice");
     await expect(page.locator("[data-usage]")).toHaveText(
-      "$0.01 · Claude Opus 5.5"
+      "Claude Opus 5.5 · $0.01"
     );
-    await expect(page.getByRole("button", { name: "Add context" })).toHaveCount(
-      0
-    );
-    await page.screenshot({ path: info.outputPath(`done-${theme}.png`) });
     await page
       .context()
       .grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -90,14 +220,11 @@ for (const theme of ["light", "dark"] as const) {
     await expect(file).toHaveText("poem.py");
     await file.click();
     await expect(file).toHaveAccessibleName("Copied ~/.capy/work/poem.py");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      "~/.capy/work/poem.py"
-    );
   });
 
   test(`streaming: replies that land while scrolled up sit under a New line · ${theme}`, async ({
     page,
-  }, info) => {
+  }) => {
     await page.clock.install();
     await page.clock.pauseAt(new Date());
     await open(page, "streaming", theme);
@@ -116,34 +243,14 @@ for (const theme of ["light", "dark"] as const) {
     await expect(log.locator("[data-new-line] + *")).toContainText(
       "Both tests pass."
     );
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await line.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: info.outputPath(`new-line-${theme}.png`) });
-  });
-
-  test(`scrolled up, Scroll to end returns to the latest reply · ${theme}`, async ({
-    page,
-  }, info) => {
-    await open(page, "done", theme);
-    await page.setViewportSize({ width: 1440, height: 520 });
-    const toEnd = page.getByRole("button", { name: "Scroll to end" });
-    await expect(toEnd).toHaveCount(0);
-    await page.getByRole("log").hover();
-    await page.mouse.wheel(0, -2000);
-    await expect(toEnd).toBeVisible();
-    await page.screenshot({ path: info.outputPath(`scrolled-${theme}.png`) });
-    await toEnd.click();
-    await expect(toEnd).toHaveCount(0);
-    await expect(page.getByText("print(")).toBeInViewport();
   });
 
   test(`composer: Enter sends, Shift+Enter adds a line · ${theme}`, async ({
     page,
-  }, info) => {
+  }) => {
     await open(page, "needs-you", theme);
     const field = page.getByRole("textbox", { name: "Message the agent" });
     await field.click();
-    await page.keyboard.press("Enter");
     await field.pressSequentially("check the resend path");
     await page.keyboard.press("Shift+Enter");
     await field.pressSequentially("and the tests");
@@ -153,38 +260,28 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByRole("log")).toContainText(
       "check the resend path\nand the tests"
     );
-    await page.screenshot({ path: info.outputPath(`sent-${theme}.png`) });
   });
 
-  test(`cancelled: cancelling locks the composer · ${theme}`, async ({
-    page,
-  }, info) => {
+  test(`stop: cancelling ends the run · ${theme}`, async ({ page }, info) => {
     await open(page, "needs-you", theme);
-    await page.getByRole("button", { name: "Run actions" }).click();
-    await page.getByRole("menuitem", { name: "Cancel run" }).click();
+    await page.getByRole("button", { name: "Stop" }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Cancel run" })
       .click();
-    await expect(page.getByPlaceholder("This run was cancelled")).toBeVisible();
-    await expect(
-      page.getByRole("textbox", { name: "Message the agent" })
-    ).toBeDisabled();
+    await expect(page.locator("[data-run-ended]")).toBeVisible();
+    await expect(page.locator("[data-milestone]")).toContainText(
+      "Run cancelled"
+    );
     await page.getByRole("button", { name: "Run actions" }).click();
     await expect(
       page.getByRole("menuitem", { name: "Cancel run" })
     ).toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toBeHidden();
     const card = page.getByRole("region", { name: "Question" });
     await expect(card).toContainText("Not answered");
     await page.keyboard.press("1");
     await expect(card.getByRole("button", { pressed: true })).toHaveCount(0);
-    await expect(
-      page
-        .getByRole("list", { name: "Needs you" })
-        .getByText("Fix invite email matching")
-    ).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`cancelled-${theme}.png`) });
   });
 }

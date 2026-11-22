@@ -43,6 +43,10 @@ export const connectSlack = async (
   const { window } = desktop;
   await window.goto("app://avazal/chat");
   await window
+    .getByRole("navigation", { name: "Apps" })
+    .getByRole("link", { name: "Home" })
+    .click();
+  await window
     .locator("[data-design=chat-sidebar]")
     .locator("[data-design=workspace-menu-trigger]")
     .click();

@@ -5,6 +5,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { Divider } from "@avazal/ui/components/divider/divider";
 import { ArrowDownIcon } from "@phosphor-icons/react";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { RunOutcome } from "@/components/agents/thread/run-outcome";
 import { ThreadPart } from "@/components/agents/thread/thread-part";
 
 const AWAY_PX = 120;
@@ -43,7 +44,7 @@ export function RunThread({
         ref={log}
         role="log"
       >
-        <div className="mx-auto mb-auto flex w-full max-w-150 flex-col gap-4 px-4 py-6">
+        <div className="mx-auto mb-auto flex w-full max-w-160 flex-col gap-5 px-6 py-6">
           {transcript.parts.map((part, index) => (
             <Fragment key={`${part._tag}:${part.id}`}>
               {index === newFrom ? (
@@ -56,6 +57,7 @@ export function RunThread({
               <ThreadPart index={index} parts={transcript.parts} run={run} />
             </Fragment>
           ))}
+          <RunOutcome transcript={transcript} />
           {waiting === undefined ? null : (
             <p
               className="agent-shimmer text-xs leading-4.5"

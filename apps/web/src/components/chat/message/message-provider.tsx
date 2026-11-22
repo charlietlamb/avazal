@@ -19,7 +19,7 @@ import {
   MessageContext,
 } from "@/components/chat/message/message-context";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { useThreadPaneOpen } from "@/panes/pane-store";
+import { type ThreadMark, useThreadPaneMark } from "@/panes/pane-store";
 
 export function MessageProvider({
   children,
@@ -43,7 +43,8 @@ export function MessageProvider({
     strict: false,
     select: (search) => rootId !== null && search.thread === rootId,
   });
-  const threadOpen = useThreadPaneOpen(rootId) || threadInSearch;
+  const paneThread = useThreadPaneMark(rootId);
+  const thread: ThreadMark = threadInSearch ? "open" : paneThread;
   const actions: MessageCommands | null =
     value === null
       ? null
@@ -77,7 +78,7 @@ export function MessageProvider({
           own: isOwnMessage(message, me),
           speaker: speakerOf(message.author, members),
         },
-        state: { bar, editing, message, overlay, target, threadOpen },
+        state: { bar, editing, message, overlay, target, thread },
       }}
     >
       {children}

@@ -18,7 +18,7 @@ import {
 
 const STEP = 5;
 const GLIDE =
-  "transition-[scale,translate] duration-250 ease-linear group-data-active/scrub:transition-none motion-reduce:transition-none";
+  "transition-[scale,translate] duration-tick ease-linear group-data-active/scrub:transition-none motion-reduce:transition-none";
 const LARGE_STEP = 10;
 
 const fractionAt = (event: PointerEvent<HTMLElement>) => {
@@ -101,7 +101,7 @@ export function MediaScrub({
     >
       <span
         className={cn(
-          "relative h-0.75 w-full overflow-hidden rounded-2xs transition-[height] duration-100 contain-layout contain-paint group-focus-visible/scrub:h-1.25 group-data-active/scrub:h-1.25 motion-reduce:transition-none",
+          "relative h-0.75 w-full overflow-hidden rounded-2xs transition-[height] duration-exit contain-layout contain-paint group-focus-visible/scrub:h-1.25 group-data-active/scrub:h-1.25 motion-reduce:transition-none",
           looks.track
         )}
       >

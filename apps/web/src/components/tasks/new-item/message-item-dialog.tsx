@@ -27,21 +27,18 @@ export function MessageItemDialog({
   message,
   onClose,
 }: {
-  readonly message: ChatMessage | null;
+  readonly message: ChatMessage;
   readonly onClose: () => void;
 }) {
   const list = useItemList(message);
   const link = useQuery({
-    queryKey: ["chat", "permalink", message?.conversationId, message?.id],
-    queryFn: () =>
-      message === null
-        ? null
-        : fetchPermalink(message.conversationId, message.id),
+    queryKey: ["chat", "permalink", message.conversationId, message.id],
+    queryFn: () => fetchPermalink(message.conversationId, message.id),
     enabled: list !== null,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });
-  if (message === null || list === null || link.isPending) {
+  if (list === null || link.isPending) {
     return null;
   }
   return (

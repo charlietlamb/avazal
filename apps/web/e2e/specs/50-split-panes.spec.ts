@@ -8,6 +8,7 @@ import {
   sidebarLink,
   threadPane,
 } from "../chat";
+import { FULL_MOTION, REDUCED_MOTION } from "../motion";
 import {
   movementsAfterAppearing,
   startFrames,
@@ -20,6 +21,8 @@ const VIEWPORT = { width: 1440, height: 900 };
 const CONVERSATION_URL = /conversation=/;
 const NOTIFICATIONS_TILE = /^Notifications/;
 const DESIGN_ROW = /^design\b/;
+const FILES_PANEL = /panel=files/;
+const ANY_PANEL = /panel=/;
 
 test.use({
   storageState: CHAT_STATE,
@@ -28,8 +31,7 @@ test.use({
   ...(RECORDING
     ? {
         video: { mode: "on", size: VIEWPORT },
-        reducedMotion: "no-preference",
-        contextOptions: { reducedMotion: "no-preference" },
+        ...FULL_MOTION,
       }
     : {}),
 });
@@ -323,18 +325,85 @@ const sidebarFrames = async (page: Page) => {
   return { before, frames };
 };
 
-test("reduced motion makes every layout change instant", async ({ page }) => {
-  await openDesign(page);
-  expect(await layoutMotion(page, () => sidebarToggle(page).click())).toEqual(
-    []
+const MOVING = [
+  "transform",
+  "translate",
+  "scale",
+  "rotate",
+  "left",
+  "right",
+  "top",
+  "bottom",
+  "inset",
+  "width",
+  "height",
+];
+
+const movedProperties = async (page: Page, act: () => Promise<void>) => {
+  const seen = page.evaluate(
+    (moving) =>
+      new Promise<string[]>((resolve) => {
+        const found = new Set<string>();
+        const started = performance.now();
+        const tick = () => {
+          for (const animation of document.getAnimations()) {
+            const properties =
+              animation instanceof CSSTransition
+                ? [animation.transitionProperty]
+                : ((animation.effect as KeyframeEffect | null)
+                    ?.getKeyframes()
+                    .flatMap((keyframe) => Object.keys(keyframe)) ?? []);
+            for (const property of properties) {
+              if (moving.includes(property)) {
+                found.add(property);
+              }
+            }
+          }
+          if (performance.now() - started < 700) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          resolve([...found]);
+        };
+        requestAnimationFrame(tick);
+      }),
+    MOVING
   );
+  await act();
+  return seen;
+};
+
+test.describe("reduced motion", () => {
+  test.use(REDUCED_MOTION);
+
+  test("reduced motion makes every layout change instant", async ({ page }) => {
+    await openDesign(page);
+    expect(await layoutMotion(page, () => sidebarToggle(page).click())).toEqual(
+      []
+    );
+  });
+
+  test("a thread docks and undocks in place with nothing sliding", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    const opened = await movedProperties(page, () =>
+      message(mainCard(page), "Northwind signed page is live")
+        .getByRole("link", { name: "3 replies" })
+        .click()
+    );
+    expect(opened).toEqual([]);
+    await expect(threadPane(page)).toContainText(LOOKS_GOOD);
+    const closed = await movedProperties(page, () =>
+      threadPane(page).getByRole("button", { name: "Close pane" }).click()
+    );
+    expect(closed).toEqual([]);
+    await expect(panes(page)).toHaveCount(0);
+  });
 });
 
 test.describe("layout motion", () => {
-  test.use({
-    reducedMotion: "no-preference",
-    contextOptions: { reducedMotion: "no-preference" },
-  });
+  test.use(FULL_MOTION);
 
   test("a pointer sidebar toggle glides the sidebar and cards together, the shortcut stays instant", async ({
     page,
@@ -471,6 +540,152 @@ test.describe("layout motion", () => {
     );
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThan(24);
+  });
+
+  test("a closing thread keeps its root marked until the pane has gone, then fades it", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    await openThread(page, mainCard(page));
+    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+    const root = message(mainCard(page), "Northwind signed page is live");
+    const id = await root.getAttribute("data-message");
+    await page.evaluate((rootId) => {
+      const html = document.documentElement;
+      const frames: { mark: string; motion: boolean; shadow: string }[] = [];
+      const started = performance.now();
+      const tick = () => {
+        const row = document.querySelector(
+          `[data-pane-card="main"] article[data-message="${rootId}"]`
+        );
+        let mark = "none";
+        if (row?.hasAttribute("data-thread-open")) {
+          mark = "open";
+        } else if (row?.hasAttribute("data-thread-fading")) {
+          mark = "fading";
+        }
+        frames.push({
+          mark,
+          motion: html.hasAttribute("data-layout-motion"),
+          shadow: row === null ? "" : getComputedStyle(row).boxShadow,
+        });
+        if (performance.now() - started < 1200) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        html.dataset.markFrames = JSON.stringify(frames);
+      };
+      requestAnimationFrame(tick);
+    }, id);
+    await threadPane(page).getByRole("button", { name: "Close pane" }).click();
+    const sampled = page.locator("html[data-mark-frames]");
+    await expect(sampled).toHaveCount(1);
+    const frames = JSON.parse(
+      (await sampled.getAttribute("data-mark-frames")) ?? "[]"
+    ) as { mark: string; motion: boolean; shadow: string }[];
+    await test.info().attach("root-mark", {
+      body: JSON.stringify(frames),
+      contentType: "application/json",
+    });
+    const during = frames.filter((frame) => frame.motion);
+    const after = frames.slice(frames.findLastIndex((f) => f.motion) + 1);
+    expect(during.length).toBeGreaterThan(3);
+    for (const [index, frame] of during.entries()) {
+      expect(frame.mark, `close frame ${index}`).toBe("open");
+    }
+    expect(after.map((frame) => frame.mark)).not.toContain("open");
+    expect(after.at(-1)?.mark).toBe("fading");
+    const fadeSteps = new Set(after.map((frame) => frame.shadow));
+    expect(fadeSteps.size).toBeGreaterThan(2);
+  });
+
+  test("Send rides the composer's right edge while a thread docks", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = ((update: () => void) => {
+        document.startViewTransition = start;
+        const html = document.documentElement;
+        const card = document.querySelector<HTMLElement>(
+          '[data-pane-card="main"] [data-composer-card]'
+        );
+        const send = card?.querySelector<HTMLElement>(".layout-end");
+        const grouped =
+          card !== null &&
+          card !== undefined &&
+          getComputedStyle(card).viewTransitionName !== "none";
+        if (grouped) {
+          card.style.viewTransitionName = "composer-probe";
+        }
+        send?.style.setProperty("view-transition-name", "send-probe");
+        const transition = start(update);
+        transition.finished.finally(() => {
+          card?.style.removeProperty("view-transition-name");
+          send?.style.removeProperty("view-transition-name");
+        });
+        transition.ready.then(() => {
+          const style = (pseudo: string) => getComputedStyle(html, pseudo);
+          const x = (pseudo: string) =>
+            new DOMMatrix(style(pseudo).transform).e;
+          const width = (pseudo: string) =>
+            Number.parseFloat(style(pseudo).width);
+          const main = "::view-transition-group(pane-main)";
+          const composer = "::view-transition-group(composer-probe)";
+          const sent = "::view-transition-group(send-probe)";
+          const animations = document
+            .getAnimations()
+            .filter((animation) =>
+              (
+                animation.effect as KeyframeEffect | null
+              )?.pseudoElement?.startsWith("::view-transition")
+            );
+          const duration = Number(
+            animations
+              .find(
+                (animation) =>
+                  (animation.effect as KeyframeEffect).pseudoElement === main
+              )
+              ?.effect?.getTiming().duration ?? 0
+          );
+          const gaps: number[] = [];
+          for (let step = 0; step <= 50; step++) {
+            for (const animation of animations) {
+              animation.pause();
+              animation.currentTime = (duration * step) / 50;
+            }
+            const parent = grouped ? x(main) + x(composer) : x(main);
+            const edge = grouped
+              ? parent + width(composer)
+              : (card?.getBoundingClientRect().right ?? 0);
+            gaps.push(edge - (parent + x(sent) + width(sent)));
+          }
+          const final =
+            (card?.getBoundingClientRect().right ?? 0) -
+            (send?.getBoundingClientRect().right ?? 0);
+          html.dataset.sendFrames = JSON.stringify({ final, gaps });
+          transition.skipTransition();
+        });
+        return transition;
+      }) as typeof document.startViewTransition;
+    });
+    await message(mainCard(page), "Northwind signed page is live")
+      .getByRole("link", { name: "3 replies" })
+      .click();
+    const sampled = page.locator("html[data-send-frames]");
+    await expect(sampled).toHaveCount(1);
+    const { final, gaps } = JSON.parse(
+      (await sampled.getAttribute("data-send-frames")) ?? "{}"
+    ) as { final: number; gaps: number[] };
+    await test.info().attach("send-gaps", {
+      body: JSON.stringify({ final, gaps }),
+      contentType: "application/json",
+    });
+    expect(gaps).toHaveLength(51);
+    for (const [index, gap] of gaps.entries()) {
+      expect(Math.abs(gap - final), `frame ${index}`).toBeLessThan(2);
+    }
   });
 });
 
@@ -692,6 +907,35 @@ test("a sidebar link dropped on the tabs opens in a new focused tab", async ({
   await expect(mainCard(page)).toContainText("Message #general");
   await expect(panes(page)).toHaveCount(0);
   await pause(page, 1200);
+});
+
+test("a conversation view dropped on the tabs opens in a new tab", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const strip = page.getByRole("navigation", { name: "Open tabs" });
+  const tabs = strip.locator("[data-tab-id]");
+  const files = mainCard(page)
+    .getByRole("navigation", { name: "Conversation tabs" })
+    .getByRole("link", { name: "Files", exact: true });
+
+  await startDrag(page, await center(files), await center(strip));
+  await expect(dropZone(page)).toHaveAttribute("data-pane-drop-zone", "tab");
+  await finishDrag(page);
+
+  const design = tabs.filter({ hasText: "design", hasNotText: "Files" });
+  const designFiles = tabs.filter({ hasText: "design · Files" });
+  await expect(designFiles).toHaveCount(1);
+  await expect(design).toHaveCount(1);
+  await expect(designFiles.locator('[aria-current="page"]')).toBeVisible();
+  await expect(page).toHaveURL(FILES_PANEL);
+  await page.screenshot({ path: test.info().outputPath("view-tab.png") });
+
+  await design.locator("[data-tab-link]").click();
+  await expect(page).not.toHaveURL(ANY_PANEL);
+  await expect(mainCard(page)).toContainText("Message #design");
+  await expect(designFiles).toHaveCount(1);
+  await expect(design.locator('[aria-current="page"]')).toBeVisible();
 });
 
 test("each pane navigates on its own history", async ({ page }) => {

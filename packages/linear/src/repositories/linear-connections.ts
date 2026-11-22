@@ -47,6 +47,9 @@ export interface LinearConnectionsShape {
   ) => Effect.Effect<LinearWorkspace, LinearError | LinearAlreadyConnected>;
   readonly disconnect: (organizationId: string) => Effect.Effect<void>;
   readonly forget: (linearOrganizationId: string) => Effect.Effect<void>;
+  readonly organizationsOf: (
+    linearOrganizationId: string
+  ) => Effect.Effect<readonly string[]>;
   readonly workspace: (
     organizationId: string
   ) => Effect.Effect<Option.Option<LinearWorkspace>>;
@@ -255,6 +258,20 @@ export const LinearConnectionsLive = Layer.effect(
               eq(linearConnection.linearOrganizationId, linearOrganizationId)
             )
         ).pipe(Effect.asVoid, Effect.withSpan("LinearConnections.forget")),
+      organizationsOf: (linearOrganizationId) =>
+        Effect.promise(() =>
+          db
+            .select({ organizationId: linearConnection.organizationId })
+            .from(linearConnection)
+            .where(
+              eq(linearConnection.linearOrganizationId, linearOrganizationId)
+            )
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map(({ organizationId }) => organizationId)
+          ),
+          Effect.withSpan("LinearConnections.organizationsOf")
+        ),
     });
   })
 );

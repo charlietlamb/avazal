@@ -33,6 +33,7 @@ export const REDACTED_KEYS: ReadonlySet<string> = new Set([
   "to",
   "token",
   "topic",
+  "x-api-key",
   "x-envoy-external-address",
   "x-forwarded-for",
   "x-real-ip",

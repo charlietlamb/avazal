@@ -3,7 +3,27 @@ import { ExternalId } from "../../chat/ids";
 import { RichText } from "../../chat/messages/rich-text";
 import { LaterState } from "../../chat/messages/saved";
 import { SlackFailure } from "./slack-failure";
-import { ConversationTarget } from "./slack-target";
+import { ConversationTarget, WorkspaceTarget } from "./slack-target";
+
+export const TimeZoneSetting = Schema.Struct({
+  automatic: Schema.Boolean,
+  timeZone: Schema.String,
+});
+export type TimeZoneSetting = typeof TimeZoneSetting.Type;
+
+export class ReadTimeZone extends Schema.TaggedRequest<ReadTimeZone>()(
+  "ReadTimeZone",
+  { failure: SlackFailure, success: TimeZoneSetting, payload: WorkspaceTarget }
+) {}
+
+export class SetTimeZone extends Schema.TaggedRequest<SetTimeZone>()(
+  "SetTimeZone",
+  {
+    failure: SlackFailure,
+    success: TimeZoneSetting,
+    payload: { ...WorkspaceTarget, ...TimeZoneSetting.fields },
+  }
+) {}
 
 export class SetMuted extends Schema.TaggedRequest<SetMuted>()("SetMuted", {
   failure: SlackFailure,

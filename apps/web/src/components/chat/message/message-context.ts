@@ -8,6 +8,7 @@ import type {
   MessageOverlay,
   MessageTarget,
 } from "@/chat/messages/message-ui-store";
+import type { ThreadMark } from "@/panes/pane-store";
 
 interface MessageState {
   readonly bar: BarState;
@@ -15,7 +16,7 @@ interface MessageState {
   readonly message: ChatMessage;
   readonly overlay: MessageOverlay | null;
   readonly target: MessageTarget;
-  readonly threadOpen: boolean;
+  readonly thread: ThreadMark;
 }
 
 export interface MessageCommands {
@@ -51,3 +52,6 @@ export function useMessage(): MessageContextValue {
 
 export const useMessageTarget = (): MessageTarget | null =>
   use(MessageContext)?.state.target ?? null;
+
+export const useMessageThread = (): ThreadMark =>
+  use(MessageContext)?.state.thread ?? "closed";

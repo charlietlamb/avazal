@@ -1,9 +1,7 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
-import {
-  CommentGlyph,
-  PencilGlyph,
-} from "@/components/tasks/table/sheet-icons";
+import { CommentCount } from "@/components/tasks/cells/comment-count";
+import { PencilGlyph } from "@/components/tasks/table/sheet-icons";
 
 export function TitleTail({
   editable,
@@ -18,18 +16,10 @@ export function TitleTail({
   return (
     <span className="relative flex shrink-0 items-center justify-end">
       {count > 0 ? (
-        <span
-          className={cn(
-            "flex items-center gap-0.75 text-ink-faint",
-            editable && "group-hover/row:invisible"
-          )}
-          data-design="todo-comments"
-        >
-          <CommentGlyph />
-          <span className="text-ink-muted text-xs tabular-nums leading-4">
-            {count}
-          </span>
-        </span>
+        <CommentCount
+          className={cn(editable && "group-hover/row:invisible")}
+          count={count}
+        />
       ) : null}
       {editable ? (
         <button

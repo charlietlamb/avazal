@@ -156,7 +156,7 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
   {
     id: "ColMessage",
     name: "Message",
-    type: { _tag: "Ref" },
+    type: { _tag: "Ref", accepts: "message" },
     role: null,
     editable: false,
     system: false,

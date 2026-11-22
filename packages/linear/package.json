@@ -10,7 +10,10 @@
     "./linear-provider": "./src/linear-provider.ts",
     "./repositories/linear-connections": "./src/repositories/linear-connections.ts",
     "./repositories/linear-object-kind": "./src/repositories/linear-object-kind.ts",
-    "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts"
+    "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
+    "./tasks/linear-task-comments": "./src/tasks/linear-task-comments.ts",
+    "./tasks/linear-task-source": "./src/tasks/linear-task-source.ts",
+    "./tasks/rich-text-markdown": "./src/tasks/rich-text-markdown.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
@@ -29,6 +32,7 @@
     "@avazal/fakes": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
+    "@types/node": "catalog:",
     "typescript": "catalog:"
   }
 }

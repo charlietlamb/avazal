@@ -1,20 +1,25 @@
 import { MENU_FIELD } from "@avazal/ui/lib/popup";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { SearchGlyph } from "@/components/tasks/table/sheet-icons";
 
-const PASS_THROUGH: ReadonlySet<string> = new Set([
-  "ArrowDown",
-  "ArrowUp",
-  "Escape",
-  "Tab",
-]);
+const PASS_THROUGH: ReadonlySet<string> = new Set(["ArrowUp", "Escape", "Tab"]);
+
+const focusFirstItem = (input: HTMLElement) =>
+  input
+    .closest('[role="menu"]')
+    ?.querySelector<HTMLElement>('[role^="menuitem"]')
+    ?.focus();
 
 export function PickerSearch({
+  children,
+  inputRef,
   glyph = <SearchGlyph height={13} width={13} />,
   label,
   onChange,
   value,
 }: {
+  readonly children?: ReactNode;
+  readonly inputRef?: Ref<HTMLInputElement>;
   readonly glyph?: ReactNode;
   readonly label: string;
   readonly onChange: (value: string) => void;
@@ -28,13 +33,19 @@ export function PickerSearch({
         className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-subtle"
         onChange={(event) => onChange(event.currentTarget.value)}
         onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            focusFirstItem(event.currentTarget);
+          }
           if (!PASS_THROUGH.has(event.key)) {
             event.stopPropagation();
           }
         }}
         placeholder={label}
+        ref={inputRef}
         value={value}
       />
+      {children}
     </label>
   );
 }

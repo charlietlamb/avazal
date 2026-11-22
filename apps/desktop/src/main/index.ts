@@ -15,6 +15,7 @@ import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth/auth";
 import { type CookieJar, openCookieJar } from "./auth/cookie-jar";
 import { deviceCacheKey } from "./auth/device-cache-key";
 import { config } from "./config";
+import { type Demo, makeDemo } from "./demo/demo";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
 import { makeAgentConfigs } from "./mcp/agent-configs";
@@ -43,8 +44,9 @@ const RENDERER_POLL_MS = 250;
 const DEV_APP_NAME = "Avazal Dev";
 
 if (config.fromSource) {
-  app.setName(DEV_APP_NAME);
-  app.setPath("userData", join(app.getPath("appData"), DEV_APP_NAME));
+  const name = config.appName ?? DEV_APP_NAME;
+  app.setName(name);
+  app.setPath("userData", join(app.getPath("appData"), name));
 }
 
 if (config.userData) {
@@ -60,6 +62,8 @@ registerAppScheme();
 let window: BrowserWindow | null = null;
 let auth: Promise<DesktopAuth> | null = null;
 let wakeNotices: (() => void) | null = null;
+let demo: Demo | null = null;
+let menuCommands: readonly MenuCommand[] = [];
 const queuedLinks: string[] = [];
 
 const send = <K extends keyof DesktopEvent>(
@@ -67,8 +71,15 @@ const send = <K extends keyof DesktopEvent>(
   payload: DesktopEvent[K]
 ) => window?.webContents.send(desktopChannel(channel), payload);
 
-const setMenu = (commands: readonly MenuCommand[]) =>
-  setAppMenu(commands, (id) => send("command", id), config.fromSource);
+const setMenu = (commands: readonly MenuCommand[]) => {
+  menuCommands = commands;
+  setAppMenu(
+    commands,
+    (id) => send("command", id),
+    config.fromSource,
+    demo ? [demo.menu()] : []
+  );
+};
 
 const focusWindow = () => {
   if (window?.isMinimized()) {
@@ -95,6 +106,26 @@ const navigate = (path: string) => {
   focusWindow();
 };
 
+const reloadHome = () =>
+  new Promise<void>((done) => {
+    navigate("/");
+    window?.webContents.once("did-finish-load", () => done());
+  });
+
+const completeSignIn = (signingIn: Promise<void>) =>
+  signingIn
+    .then(() => {
+      wakeNotices?.();
+      navigate("/");
+    })
+    .catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : String(error);
+      send("signInFailed", reason);
+      if (!config.hidden) {
+        new Notification({ title: "Sign-in failed", body: reason }).show();
+      }
+    });
+
 const openDeepLink = async (url: string) => {
   if (!auth) {
     queuedLinks.push(url);
@@ -102,19 +133,9 @@ const openDeepLink = async (url: string) => {
   }
   const link = parseDeepLink(url, config.scheme);
   if (link.kind === "callback") {
-    await auth
-      .then((ready) => ready.completeSignIn(link.token))
-      .then(() => {
-        wakeNotices?.();
-        navigate("/");
-      })
-      .catch((error: unknown) => {
-        const reason = error instanceof Error ? error.message : String(error);
-        send("signInFailed", reason);
-        if (!config.hidden) {
-          new Notification({ title: "Sign-in failed", body: reason }).show();
-        }
-      });
+    await completeSignIn(
+      auth.then((ready) => ready.completeSignIn(link.token))
+    );
   } else if (link.kind === "open") {
     navigate(link.path);
   }
@@ -278,7 +299,10 @@ const start = async () => {
     sendSlackTyping: slack.typing,
     requestSlackImport: () => slack.requestStatus(),
     cancelRead,
-    signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
+    signIn: async (flow) =>
+      demo
+        ? completeSignIn(demo.signIn())
+        : (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
     setMenu,
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
@@ -290,9 +314,26 @@ const start = async () => {
   if (config.rendererDevUrl) {
     await waitForRenderer(config.rendererDevUrl);
   }
+  if (config.demo) {
+    demo = makeDemo({
+      demo: config.demo,
+      apiUrl: config.apiUrl,
+      webUrl: config.webUrl,
+      hidden: config.hidden,
+      jar,
+      reload: reloadHome,
+      changed: () => setMenu(menuCommands),
+    });
+    setMenu(menuCommands);
+    if (!(await demo.launch())) {
+      app.quit();
+      return;
+    }
+  }
   openWindow();
   mark("window");
   window?.webContents.once("did-finish-load", () => {
+    demo?.loaded();
     startUpdates((state) => send("update", state)).catch((error: unknown) =>
       console.error(`updates did not start: ${String(error)}`)
     );

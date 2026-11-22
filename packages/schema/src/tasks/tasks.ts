@@ -52,6 +52,18 @@ export type ChoiceOption = typeof ChoiceOption.Type;
 export const ChoiceVariant = Schema.Literal("select", "status", "priority");
 export type ChoiceVariant = typeof ChoiceVariant.Type;
 
+export const TaskRefKind = Schema.Literal(
+  "message",
+  "file",
+  "canvas",
+  "record",
+  "channel"
+);
+export type TaskRefKind = typeof TaskRefKind.Type;
+
+export const ContactKind = Schema.Literal("email", "phone");
+export type ContactKind = typeof ContactKind.Type;
+
 export const FieldType = Schema.Union(
   Schema.TaggedStruct("Text", {}),
   Schema.TaggedStruct("Choice", {
@@ -66,11 +78,48 @@ export const FieldType = Schema.Union(
   Schema.TaggedStruct("Rating", { max: Schema.Int }),
   Schema.TaggedStruct("Vote", {}),
   Schema.TaggedStruct("Link", {}),
-  Schema.TaggedStruct("Ref", {}),
+  Schema.TaggedStruct("Contact", { kind: ContactKind }),
+  Schema.TaggedStruct("Ref", { accepts: Schema.optional(TaskRefKind) }),
   Schema.TaggedStruct("Unknown", { label: Schema.String })
 );
 export type FieldType = typeof FieldType.Type;
 export type FieldKind = FieldType["_tag"];
+
+export const ListFieldKind = Schema.Literal(
+  "text",
+  "number",
+  "select",
+  "person",
+  "date",
+  "checkbox",
+  "rating",
+  "vote",
+  "link",
+  "email",
+  "phone",
+  "message",
+  "channel",
+  "canvas",
+  "attachment",
+  "reference",
+  "created_by",
+  "last_edited_by",
+  "created_time",
+  "last_edited_time"
+);
+export type ListFieldKind = typeof ListFieldKind.Type;
+
+const FieldName = Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(80));
+
+export const NewListField = Schema.Struct({
+  name: FieldName,
+  kind: ListFieldKind,
+  multi: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+  options: Schema.optionalWith(Schema.Array(FieldName), {
+    default: () => [],
+  }),
+});
+export type NewListField = typeof NewListField.Type;
 
 export const TaskField = Schema.Struct({
   id: Schema.String,
@@ -81,15 +130,6 @@ export const TaskField = Schema.Struct({
   system: Schema.Boolean,
 });
 export type TaskField = typeof TaskField.Type;
-
-export const TaskRefKind = Schema.Literal(
-  "message",
-  "file",
-  "canvas",
-  "record",
-  "channel"
-);
-export type TaskRefKind = typeof TaskRefKind.Type;
 
 export const TaskRef = Schema.Struct({
   kind: TaskRefKind,
@@ -108,6 +148,7 @@ export const FieldValue = Schema.Union(
   Schema.TaggedStruct("Number", { value: Schema.Number }),
   Schema.TaggedStruct("Checkbox", { checked: Schema.Boolean }),
   Schema.TaggedStruct("Link", { url: Schema.String }),
+  Schema.TaggedStruct("Contact", { value: Schema.String }),
   Schema.TaggedStruct("Refs", { refs: Schema.Array(TaskRef) }),
   Schema.TaggedStruct("Empty", {})
 );
@@ -257,6 +298,7 @@ const VALUE_FOR: Readonly<Record<FieldKind, FieldValue["_tag"]>> = {
   Rating: "Number",
   Vote: "Number",
   Link: "Link",
+  Contact: "Contact",
   Ref: "Refs",
   Unknown: "Text",
 };

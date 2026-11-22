@@ -1,19 +1,20 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
-import { Badge } from "@avazal/ui/components/badge/badge";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
-import { badgeCount } from "@/lib/badge-count";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
+import { UnreadBadge } from "@/components/chat/channels/unread-badge";
 
 export function ChannelRowCount({
   attention,
+  idle,
   row,
   syncing,
-  unread,
 }: {
   readonly attention: number;
+  readonly idle: ReactNode;
   readonly row: SidebarRow;
   readonly syncing: boolean;
-  readonly unread: boolean;
 }) {
   if (syncing) {
     return (
@@ -34,16 +35,13 @@ export function ChannelRowCount({
       </SidebarItem.Slot>
     );
   }
-  if (attention > 0) {
-    return (
-      <SidebarItem.Slot variant="count">
-        <Badge variant="count">{badgeCount(attention)}</Badge>
-      </SidebarItem.Slot>
-    );
-  }
   return (
-    <SidebarItem.Slot className="text-ink-muted" variant="count">
-      {unread ? row.unread : null}
+    <SidebarItem.Slot
+      className="grid justify-items-end *:col-start-1 *:row-start-1"
+      variant="count"
+    >
+      <span className={cn(attention > 0 && "invisible")}>{idle}</span>
+      <UnreadBadge count={attention} />
     </SidebarItem.Slot>
   );
 }

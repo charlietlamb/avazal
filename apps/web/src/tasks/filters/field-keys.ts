@@ -83,6 +83,7 @@ const KEYS: Readonly<Record<FieldKind, KeysOf>> = {
     ];
   },
   Link: (value) => (value._tag === "Link" ? urlKeys([value.url]) : []),
+  Contact: (value) => (value._tag === "Contact" ? urlKeys([value.value]) : []),
   Ref: (value) =>
     value._tag === "Refs" ? urlKeys(value.refs.map((ref) => ref.url)) : [],
 };

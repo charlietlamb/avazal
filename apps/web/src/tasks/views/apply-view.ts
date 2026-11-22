@@ -17,6 +17,11 @@ import {
 import { matchesFilter } from "@/tasks/filters/filter-match";
 import { isComplete } from "@/tasks/filters/filter-parts";
 import { bySlackPosition, bySorts, newestFirst } from "@/tasks/task-order";
+import {
+  DUE_WINDOW_LABELS,
+  DUE_WINDOWS,
+  dueWindowOf,
+} from "@/tasks/views/due-windows";
 import type { ViewTab } from "@/tasks/views/list-views";
 import { inTabSection, tabFilters, withViewer } from "@/tasks/views/tab-filter";
 
@@ -47,6 +52,7 @@ export interface ApplyInput {
   readonly source: TaskSource;
   readonly tab: ViewTab;
   readonly tabs: readonly ViewTab[];
+  readonly today: string;
   readonly view: TaskView;
 }
 
@@ -89,7 +95,7 @@ const columnOrder = (source: TaskSource, tab: ViewTab) => {
 };
 
 export function applyView(input: ApplyInput): AppliedView {
-  const { holds, me, nameOf, search, source, tab, tabs, view } = input;
+  const { holds, me, nameOf, search, source, tab, tabs, today, view } = input;
   const byId = new Map(source.fields.map((field) => [field.id, field]));
   const doneField = fieldWithRole(source.fields, "done");
   const keys = (task: Task, field: TaskField) =>
@@ -161,23 +167,40 @@ export function applyView(input: ApplyInput): AppliedView {
     collapsed: view.collapsed.includes(key ?? ""),
   });
   const groupField = view.groupBy === null ? undefined : byId.get(view.groupBy);
-  const groups =
-    groupField === undefined
+  const dueField =
+    view.groupBy === DUE_WINDOWS
+      ? fieldWithRole(source.fields, "due")
+      : undefined;
+  const byField = (field: TaskField) =>
+    bucketsOf(shown, (task) => keys(task, field)[0])
+      .toSorted(field.type._tag === "Person" ? byPresence : byKey)
+      .map((bucket) =>
+        group(
+          bucket.key?.id ?? null,
+          bucket.key?.label ?? `No ${field.name.toLowerCase()}`,
+          bucket.tasks
+        )
+      );
+  const byDueWindow = (field: TaskField) =>
+    Object.entries(DUE_WINDOW_LABELS).flatMap(([window, label]) => {
+      const tasks = shown.filter(
+        (task) => dueWindowOf(task.values[field.id], today) === window
+      );
+      return tasks.length === 0 ? [] : [group(window, label, tasks)];
+    });
+  const groups = (() => {
+    if (dueField !== undefined) {
+      return byDueWindow(dueField);
+    }
+    return groupField === undefined
       ? [group(null, source.title, shown)]
-      : bucketsOf(shown, (task) => keys(task, groupField)[0])
-          .toSorted(groupField.type._tag === "Person" ? byPresence : byKey)
-          .map((bucket) =>
-            group(
-              bucket.key?.id ?? null,
-              bucket.key?.label ?? `No ${groupField.name.toLowerCase()}`,
-              bucket.tasks
-            )
-          );
+      : byField(groupField);
+  })();
   const everything = source.tasks.length;
   return {
     counts,
     fields,
-    grouped: groupField !== undefined,
+    grouped: groupField !== undefined || dueField !== undefined,
     groups,
     hiddenFields: ordered.filter((field) => view.hidden.includes(field.id)),
     nothingOpen:

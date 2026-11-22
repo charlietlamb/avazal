@@ -1,7 +1,9 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { TaskBoard } from "@/components/tasks/board/task-board";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TaskTable } from "@/components/tasks/table/task-table";
@@ -52,7 +54,7 @@ export function TasksTab({
             >
               <TasksToolbar
                 counts={tab.applied.counts}
-                dropped={tab.fit.dropped}
+                dropped={tab.layout === "table" ? tab.fit.dropped : []}
                 loading={tab.loading || tab.error !== null}
                 onSearch={tab.setSearch}
                 onTab={tab.setTab}
@@ -64,34 +66,50 @@ export function TasksTab({
                 search={tab.search}
                 tabs={tab.tabs}
               />
-              {tab.error === null ? (
-                <TaskTable
-                  applied={tab.applied}
-                  content={tab.content}
-                  fit={tab.fit}
-                  loading={tab.loading}
-                  onClearFilters={tab.clearAll}
-                />
-              ) : (
+              {tab.error === null ? null : (
                 <TasksFailed
                   error={tab.error}
                   label={tabLabel(conversation, fileId)}
                   onRetry={tab.retry}
                 />
               )}
+              {tab.error === null && tab.layout === "board" ? (
+                <TaskBoard
+                  field={tab.board.field}
+                  fields={tab.applied.fields}
+                  lanes={tab.board.lanes}
+                  loading={tab.loading}
+                />
+              ) : null}
+              {tab.error === null && tab.layout !== "board" ? (
+                <TaskTable
+                  applied={tab.applied}
+                  content={tab.content}
+                  fit={tab.fit}
+                  lanes={tab.lanes}
+                  layout={tab.layout}
+                  loading={tab.loading}
+                  onClearFilters={tab.clearAll}
+                />
+              ) : null}
             </div>
           </SidePane.Layout>
         </div>
-        {context.adding ? (
-          <NewItemDialog
-            list={{
-              conversation,
-              fileId,
-              label: tabLabel(conversation, fileId),
-            }}
-            onClose={() => context.setAdding(false)}
-          />
-        ) : null}
+        <DialogPresence value={context.adding}>
+          {(values) => (
+            <NewItemDialog
+              list={{
+                conversation,
+                fileId,
+                label: tabLabel(conversation, fileId),
+              }}
+              onClose={() => context.setAdding(null)}
+              prefill={
+                Object.keys(values).length === 0 ? undefined : { values }
+              }
+            />
+          )}
+        </DialogPresence>
       </WithMembers>
     </TasksContext>
   );

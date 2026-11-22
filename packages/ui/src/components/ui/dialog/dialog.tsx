@@ -1,13 +1,33 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
+import { DialogPresenceContext } from "@avazal/ui/components/ui/dialog/dialog-presence-context"
 import { MODAL, OVERLAY } from "@avazal/ui/lib/popup"
 import { cn } from "@avazal/ui/lib/utils"
 import { IconButton } from "@avazal/ui/components/buttons/icon-button"
 import { XIcon } from "@phosphor-icons/react"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+function Dialog({
+  onOpenChangeComplete,
+  open,
+  ...props
+}: DialogPrimitive.Root.Props) {
+  const presence = React.use(DialogPresenceContext)
+  return (
+    <DialogPresenceContext value={null}>
+      <DialogPrimitive.Root
+        data-slot="dialog"
+        onOpenChangeComplete={(next) => {
+          onOpenChangeComplete?.(next)
+          if (!next) {
+            presence?.onExited()
+          }
+        }}
+        open={open ?? presence?.open ?? true}
+        {...props}
+      />
+    </DialogPresenceContext>
+  )
 }
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {

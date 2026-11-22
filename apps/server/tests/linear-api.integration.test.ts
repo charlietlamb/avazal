@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
 import { LinearFake } from "@avazal/fakes/linear/linear-fake";
+import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { linearIssueUrl } from "@avazal/schema/refs/parsers/linear";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
@@ -11,6 +12,8 @@ import {
 } from "./worker/worker-harness";
 
 const SLUG = "linear-owner";
+
+const priorityOf = (id: string) => ({ _tag: "Choices", ids: [id] });
 
 const webhookBody = (payload: Record<string, unknown>) =>
   JSON.stringify({ webhookTimestamp: Date.now(), ...payload });
@@ -93,6 +96,34 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
         });
         expect((yield* call("/v1/linear/issues/ENG-999")).status).toBe(404);
 
+        const edit = (body: unknown, key: string = identifier) =>
+          call(`/v1/linear/issues/${key}`, {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          });
+        const edited = yield* edit({ title: "Ship writes", priority: 2 });
+        expect(edited.body).toMatchObject({
+          title: "Ship writes",
+          priority: 2,
+        });
+        expect((yield* edit({})).status).toBe(400);
+        expect((yield* edit({ stateId: "elsewhere" })).status).toBe(400);
+        expect((yield* edit({ priority: 1 }, "ENG-999")).status).toBe(404);
+
+        const comments = `/v1/linear/issues/${identifier}/comments`;
+        const posted = yield* call(comments, {
+          method: "POST",
+          body: JSON.stringify({ body: "Picking this up" }),
+        });
+        expect(posted.body).toMatchObject({
+          body: "Picking this up",
+          author: { name: expect.any(String), via: "Avazal" },
+        });
+        expect((yield* call(comments)).body).toMatchObject({
+          comments: [{ body: "Picking this up" }],
+          nextCursor: null,
+        });
+
         const refs = yield* call("/v1/refs/resolve", {
           method: "POST",
           body: JSON.stringify({
@@ -103,9 +134,77 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
           {
             _tag: "LinearIssue",
             identifier,
-            title: "Ship the Linear foundation",
+            title: "Ship writes",
           },
         ]);
+
+        const sources = (yield* call("/v1/linear/sources")).body as {
+          title: string;
+        }[];
+        expect(sources.map(({ title }) => title)).toEqual([
+          "My issues",
+          "Engineering",
+          "Bugs",
+        ]);
+        const source = (yield* call(`/v1/linear/tasks?team=${team?.id}`))
+          .body as {
+          ref: unknown;
+          tasks: { id: string }[];
+          truncated: boolean;
+        };
+        expect(source).toMatchObject({
+          ref: { _tag: "LinearTeam", teamId: team?.id },
+          truncated: false,
+        });
+        expect(source.tasks.length).toBeGreaterThan(1);
+        expect((yield* call("/v1/linear/tasks?team=nope")).status).toBe(404);
+
+        const title = (value: string) => ({
+          _tag: "Text",
+          rich: plainRichText(value),
+        });
+        const created = yield* call("/v1/linear/tasks", {
+          method: "POST",
+          body: JSON.stringify({
+            teamId: team?.id,
+            values: { title: title("From a task"), priority: priorityOf("3") },
+          }),
+        });
+        expect(created.body).toMatchObject({
+          values: { title: title("From a task"), priority: priorityOf("3") },
+        });
+        expect(
+          (yield* call("/v1/linear/tasks", {
+            method: "POST",
+            body: JSON.stringify({ teamId: team?.id, values: {} }),
+          })).status
+        ).toBe(400);
+
+        const task = `/v1/linear/tasks/${identifier}`;
+        const retitled = yield* call(task, {
+          method: "PATCH",
+          body: JSON.stringify({ fieldId: "title", value: title("Retitled") }),
+        });
+        expect(retitled.body).toMatchObject({
+          values: { title: title("Retitled") },
+        });
+        expect(
+          (yield* call(task, {
+            method: "PATCH",
+            body: JSON.stringify({ fieldId: "identifier", value: title("X") }),
+          })).status
+        ).toBe(400);
+
+        expect(
+          (yield* call(`${task}/comments`, {
+            method: "POST",
+            body: JSON.stringify({ content: plainRichText("From the sheet") }),
+          })).body
+        ).toMatchObject({ author: { _tag: "App" } });
+        const thread = (yield* call(`${task}/comments`)).body as {
+          messages: unknown[];
+        };
+        expect(thread.messages).toHaveLength(2);
 
         const update = webhookBody({
           type: "Issue",

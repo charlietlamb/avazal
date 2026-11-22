@@ -26,7 +26,7 @@ export function StepRow({ step }: { readonly step: Step }) {
           <StepLine step={step} />
           <CaretDownIcon
             aria-hidden="true"
-            className="size-2.5 shrink-0 self-center text-ink-faint opacity-0 transition-[opacity,rotate] group-hover/disclosure:opacity-100 group-data-panel-open/disclosure:rotate-180 group-data-panel-open/disclosure:opacity-100 motion-reduce:transition-none"
+            className="size-2.5 shrink-0 self-center text-ink-faint opacity-0 transition-[opacity,rotate] duration-reveal ease-out group-hover/disclosure:opacity-100 group-data-panel-open/disclosure:rotate-180 group-data-panel-open/disclosure:opacity-100 motion-reduce:transition-none"
           />
         </DisclosureTrigger>
         <DisclosurePanel>

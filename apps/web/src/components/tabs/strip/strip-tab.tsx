@@ -4,6 +4,7 @@ import { TabSlot } from "@/components/tabs/strip/tab-slot";
 import { TabFace } from "@/components/tabs/tab-face";
 import {
   ACTIVE_TAB,
+  INACTIVE_TAB,
   INDICATOR_TONE,
   TAB,
   TAB_LINK,
@@ -32,7 +33,7 @@ export function StripTab({
     <li
       className={cn(
         TAB,
-        active && ACTIVE_TAB,
+        active ? ACTIVE_TAB : INACTIVE_TAB,
         view.indicator && INDICATOR_TONE[view.indicator.kind],
         fit && "w-auto shrink-0"
       )}

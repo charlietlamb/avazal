@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Probability } from "../ai/probability";
 import { Attachment, ReceivedAttachment } from "./content/attachment";
 import { HeldReason, OutboxId, OutboxStatus } from "./sending/outbox";
 import {
@@ -6,12 +7,6 @@ import {
   RecipientInput,
   RecipientLine,
 } from "./sending/recipient";
-
-export const Probability = Schema.Number.pipe(
-  Schema.between(0, 1),
-  Schema.brand("Probability")
-);
-export type Probability = typeof Probability.Type;
 
 export const Tab = Schema.Literal("needs_reply", "updates", "other");
 export type Tab = typeof Tab.Type;

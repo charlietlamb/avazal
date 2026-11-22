@@ -86,7 +86,7 @@ Pending: primary reads "Deleting…" / "Working…" at 60%, both disabled, Esc a
 | Element | Value |
 |---|---|
 | Status | 480px "Set a status", label "For Autumn". 36px field: 24px emoji button (`chip`, opens the emoji picker), text, ×. Empty: Suggestions as `MENU_ITEM` rows with the clear-after as `MENU_HINT` (In a meeting 1 hour, Commuting 30 minutes, Out sick Today, Vacationing Don't clear). Set: Clear after select (six options above); `left` "Clear status". |
-| Edit profile | 520px "Edit your profile": 64px photo with "Change in Slack ↗"; Full name; Display name (helper "The name people see in messages and mentions."); Title + Pronouns ("they/them") on one row; Time zone read-only with "Change in Slack ↗". Primary Save changes, disabled until changed. Errors under fields ("Add your full name"); Slack failures in `DialogFailure` ("Couldn't save your profile"). |
+| Edit profile | 520px "Edit your profile": 64px photo with "Change in Slack ↗"; Full name; Display name (helper "The name people see in messages and mentions."); Title + Pronouns ("they/them") on one row; Time zone picker (32px field: city, "Automatic ·" when Slack sets it, GMT offset and local time) opening a searchable menu: "Set automatically" with the detected zone, then every zone by offset with its local time. Saves to Slack through the desktop session's `users.prefs.set`; without the desktop app it stays read-only with "Change in Slack ↗". Primary Save changes, disabled until changed. Errors under fields ("Add your full name"); Slack failures in `DialogFailure` ("Couldn't save your profile"). |
 
 ## Share to Slack (100) · parked
 

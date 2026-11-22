@@ -26,6 +26,7 @@ import {
 } from "./chat-read-harness";
 import {
   connectSlack,
+  json,
   postAsOurApp,
   SLACK,
   uploadForm,
@@ -109,11 +110,6 @@ const messageIdOf = (conversationId: string, text: string) =>
     }
     return yield* Effect.dieMessage(`no message "${text}"`);
   });
-
-const json = (method: string, body?: unknown) => ({
-  method,
-  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-});
 
 it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
   it.effect("send posts rich text to Slack and stores the message", () =>

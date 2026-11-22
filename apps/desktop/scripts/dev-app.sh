@@ -9,25 +9,26 @@ if [ "$(uname -s)" != Darwin ]; then
 fi
 source_app="${electron_bin%/Contents/MacOS/*}"
 case "${1:-dev}" in
-  dev) name="Avazal Dev"; bundle_id="com.avazal.desktop.dev"; app_dir="$PWD/.dev-app" ;;
-  qa) name="Avazal QA"; bundle_id="com.avazal.desktop.qa"; app_dir="$PWD/.qa-app" ;;
-  *) echo "Expected dev or qa" >&2; exit 1 ;;
+  dev) name="Avazal Dev"; bundle_id="com.avazal.desktop.dev"; app_dir="$PWD/.dev-app"; icon=icon-dev.icns ;;
+  qa) name="Avazal QA"; bundle_id="com.avazal.desktop.qa"; app_dir="$PWD/.qa-app"; icon=icon-dev.icns ;;
+  demo) name="Avazal Demo"; bundle_id="com.avazal.desktop.demo"; app_dir="$PWD/.demo-app"; icon=icon-demo.icns ;;
+  *) echo "Expected dev, qa or demo" >&2; exit 1 ;;
 esac
 target_app="$app_dir/$name.app"
-stamp="$(cat "$source_app/Contents/Info.plist" icons/icon-dev.icns scripts/dev-app.sh | shasum | cut -c1-16)"
+stamp="$(cat "$source_app/Contents/Info.plist" "icons/$icon" scripts/dev-app.sh | shasum | cut -c1-16)"
 stamp_file="$app_dir/stamp"
 
 if [[ ! -f "$stamp_file" || "$(cat "$stamp_file")" != "$stamp" ]]; then
   rm -rf "$target_app"
   mkdir -p "$app_dir"
   ditto "$source_app" "$target_app"
-  cp icons/icon-dev.icns "$target_app/Contents/Resources/icon-dev.icns"
+  cp "icons/$icon" "$target_app/Contents/Resources/$icon"
   plist="$target_app/Contents/Info.plist"
   plistbuddy=/usr/libexec/PlistBuddy
   $plistbuddy -c "Set :CFBundleName $name" "$plist"
   $plistbuddy -c "Set :CFBundleDisplayName $name" "$plist"
   $plistbuddy -c "Set :CFBundleIdentifier $bundle_id" "$plist"
-  $plistbuddy -c "Set :CFBundleIconFile icon-dev.icns" "$plist"
+  $plistbuddy -c "Set :CFBundleIconFile $icon" "$plist"
   $plistbuddy -c "Set :CFBundleExecutable $name" "$plist"
   mv "$target_app/Contents/MacOS/Electron" "$target_app/Contents/MacOS/$name"
   for helper in "$target_app/Contents/Frameworks/Electron Helper"*.app; do

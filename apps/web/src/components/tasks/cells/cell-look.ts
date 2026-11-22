@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 
-export type CellPlace = "sheet" | "pane";
+export type CellPlace = "sheet" | "list" | "pane";
 
 export interface CellLook {
   readonly faint: boolean;
@@ -12,7 +12,7 @@ export interface CellLook {
 const OPEN = "data-popup-open:bg-selected";
 
 export const PANE_TILE = cn(
-  "rounded-sm outline-none transition-colors duration-100 focus-visible:inset-ring focus-visible:inset-ring-tab-edge focus-visible:bg-alpha-4 enabled:active:bg-alpha-8 enabled:not-active:not-data-popup-open:hover:bg-alpha-4",
+  "rounded-sm outline-none transition-colors focus-visible:inset-ring focus-visible:inset-ring-tab-edge focus-visible:bg-alpha-4 enabled:active:bg-alpha-8 enabled:not-active:not-data-popup-open:hover:bg-alpha-4",
   OPEN
 );
 
@@ -26,9 +26,19 @@ export const sheetLook = (faint: boolean): CellLook => ({
   place: "sheet",
 });
 
+export const listLook = (faint: boolean): CellLook => ({
+  faint,
+  hint: "hidden",
+  lane: cn(
+    "flex h-7 min-w-0 max-w-full items-center justify-end gap-1.5 rounded-sm px-1.5 text-xs outline-none hover:bg-alpha-4 focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
+    OPEN
+  ),
+  place: "list",
+});
+
 export const PANE_LOOK: CellLook = {
   faint: false,
-  hint: "text-ink-faint text-label leading-4.5 transition-colors duration-100 group-hover/lane:text-ink-muted",
+  hint: "text-ink-faint text-label leading-4.5 transition-colors group-hover/lane:text-ink-muted",
   lane: cn(
     "group/lane -ml-2 flex min-h-7 min-w-0 flex-1 items-center gap-1.5 px-2 text-left",
     PANE_TILE

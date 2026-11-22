@@ -202,7 +202,7 @@ export const ChatRealtimeLive = Layer.effect(
       (session: Session) =>
       (signal: ChatHintSignal): Effect.Effect<boolean> =>
         Match.value(signal).pipe(
-          Match.tag("Resync", () => Effect.succeed(true)),
+          Match.tag("Resync", "LinearChanged", () => Effect.succeed(true)),
           Match.tag("Typing", ({ conversationId, memberId }) =>
             traced("audience")(async () => {
               const viewer = await viewerOf(db, session, conversationId);

@@ -81,6 +81,9 @@ export const makeLinearFakeState = (now: () => number) => {
   const workspace = { id: uuid(4, 1), name: "Fake Linear", urlKey: "fake" };
   const team = { id: uuid(5, 1), key: "ENG", name: "Engineering" };
   const issues: Wire[] = [];
+  const users = new Map<string, FakeLinearUser>(
+    Object.values(FAKE_LINEAR_USERS).map((user) => [user.id, user])
+  );
   const views = [
     {
       id: uuid(6, 1),
@@ -112,8 +115,111 @@ export const makeLinearFakeState = (now: () => number) => {
       },
       team,
     };
+    if (input.assignee) {
+      users.set(input.assignee.id, input.assignee);
+    }
     issues.unshift(issue);
     return issue;
+  };
+  const comments = new Map<string, Wire[]>();
+  let commented = 0;
+
+  const changeOf = (field: string, value: unknown): [string, unknown] => {
+    switch (field) {
+      case "stateId":
+        return ["state", STATES.find(({ id }) => id === value)];
+      case "assigneeId":
+        return ["assignee", value === null ? null : users.get(String(value))];
+      case "labelIds": {
+        const ids = value as readonly string[];
+        const labels = LABELS.filter(({ id }) => ids.includes(id));
+        return [
+          "labels",
+          labels.length === ids.length ? { nodes: labels } : undefined,
+        ];
+      }
+      default:
+        return [field, value];
+    }
+  };
+
+  const issue = (key: unknown) =>
+    issues.find(({ id, identifier }) => id === key || identifier === key);
+
+  const update = (key: unknown, input: Wire) => {
+    const found = issue(key);
+    if (found === undefined) {
+      return "issue";
+    }
+    const changes: Record<string, unknown> = {};
+    for (const [field, value] of Object.entries(input)) {
+      const [target, changed] = changeOf(field, value);
+      if (changed === undefined) {
+        return field;
+      }
+      changes[target] = changed;
+    }
+    const index = issues.indexOf(found);
+    issues[index] = {
+      ...found,
+      ...changes,
+      updatedAt: new Date(now()).toISOString(),
+    };
+    return issues[index];
+  };
+
+  const create = ({
+    teamId,
+    title,
+    createAsUser: _asUser,
+    displayIconUrl: _iconUrl,
+    ...rest
+  }: Wire) => {
+    if (teamId !== team.id || typeof title !== "string" || title === "") {
+      return "teamId";
+    }
+    const created = addIssue({ title });
+    const updated = update(created.id, rest);
+    if (typeof updated === "string") {
+      issues.shift();
+    }
+    return updated;
+  };
+
+  const addComment = (
+    key: unknown,
+    body: string,
+    asUser: string | undefined,
+    iconUrl: string | undefined
+  ) => {
+    const found = issue(key);
+    if (found === undefined || body.trim() === "") {
+      return;
+    }
+    const comment = {
+      id: uuid(8, ++commented),
+      body,
+      createdAt: new Date(now()).toISOString(),
+      user:
+        asUser === undefined
+          ? {
+              id: FAKE_LINEAR_USERS.alice.id,
+              name: FAKE_LINEAR_USERS.alice.name,
+              avatarUrl: FAKE_LINEAR_USERS.alice.avatarUrl,
+            }
+          : null,
+      botActor:
+        asUser === undefined
+          ? null
+          : {
+              name: "Avazal",
+              userDisplayName: asUser,
+              avatarUrl: iconUrl ?? null,
+            },
+    };
+    const id = String(found.id);
+    comments.set(id, [...(comments.get(id) ?? []), comment]);
+    return comment;
   };
 
   addIssue({ title: "Set up the Linear sync", state: "Done", priority: 3 });
@@ -131,12 +237,26 @@ export const makeLinearFakeState = (now: () => number) => {
     workspace,
     addIssue,
     teams: () => [
-      { ...team, states: { nodes: STATES }, labels: { nodes: LABELS } },
+      {
+        ...team,
+        states: { nodes: STATES },
+        labels: { nodes: LABELS },
+        members: { nodes: [...users.values()] },
+      },
     ],
     views: () => views.map(({ filter: _filter, ...view }) => view),
     viewFilter: (id: unknown) => views.find((view) => view.id === id)?.filter,
     issues: (filter: unknown) =>
       issues.filter((issue) => matches(issue, filter)),
+    update,
+    create,
+    addComment,
+    comments: (key: unknown) => {
+      const found = issue(key);
+      return found === undefined
+        ? undefined
+        : (comments.get(String(found.id)) ?? []);
+    },
   };
 };
 

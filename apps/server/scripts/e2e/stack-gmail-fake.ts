@@ -46,6 +46,40 @@ const jevAnswer = ({ questions, state }: JevRequest) => {
   };
 };
 
+interface AnthropicRequest {
+  readonly messages: readonly unknown[];
+  readonly tool_choice?: { readonly name?: string };
+}
+
+const FALLBACK_DRAFT =
+  "Thanks for the note. I'll take a look and come back to you today.\n\nCharlie";
+
+const scriptedDrafts = new Map<string, string>();
+
+const anthropicDraft = ({ messages, tool_choice }: AnthropicRequest) => {
+  const prompt = JSON.stringify(messages);
+  const scripted = [...scriptedDrafts].find(([subject]) =>
+    prompt.includes(subject)
+  );
+  return {
+    id: `msg_fake_${scriptedDrafts.size}`,
+    type: "message",
+    role: "assistant",
+    model: "e2e-fake-claude",
+    content: [
+      {
+        type: "tool_use",
+        id: "toolu_fake",
+        name: tool_choice?.name ?? "draft",
+        input: { body: scripted?.[1] ?? FALLBACK_DRAFT, gaps: [] },
+      },
+    ],
+    stop_reason: "tool_use",
+    stop_sequence: null,
+    usage: { input_tokens: Math.ceil(prompt.length / 4), output_tokens: 60 },
+  };
+};
+
 type Control = (fake: GmailFakeShape, body: never) => Effect.Effect<void>;
 
 const CONTROLS: Readonly<Record<string, Control | undefined>> = {
@@ -102,6 +136,16 @@ const READS: ControlRoutes<GmailFake, { readonly fake: GmailFakeShape }> = {
   },
   "POST /jev/v1/systemone": async ({ request }) =>
     jevAnswer((await request.json()) as JevRequest),
+  "POST /anthropic/v1/messages": async ({ request }) =>
+    anthropicDraft((await request.json()) as AnthropicRequest),
+  "POST /anthropic/demo/draft": async ({ request }) => {
+    const { subject, body } = (await request.json()) as {
+      readonly body: string;
+      readonly subject: string;
+    };
+    scriptedDrafts.set(subject, body);
+    return "ok";
+  },
 };
 
 const controls =

@@ -1,4 +1,4 @@
-import { Probability } from "@avazal/schema/mail/ai";
+import { Probability } from "@avazal/schema/ai/probability";
 import { Schema } from "effect";
 
 type Wording = string | Readonly<Record<string, string>>;
@@ -8,13 +8,18 @@ export interface NoulSpec {
   readonly instructions: Wording;
 }
 
-interface NoulWire extends NoulSpec {
-  readonly type: "noul";
+interface ChoiceSpec<K extends string> {
+  readonly criteria: Readonly<Record<K, string>>;
+  readonly instructions: Wording;
 }
+
+type QuestionWire =
+  | (NoulSpec & { readonly type: "noul" })
+  | (ChoiceSpec<string> & { readonly type: "choice" });
 
 export interface Question<A, I> {
   readonly answer: Schema.Schema<A, I>;
-  readonly wire: NoulWire;
+  readonly wire: QuestionWire;
 }
 
 const NoulAnswer = Schema.Struct({
@@ -28,10 +33,26 @@ const noulProbability = Schema.transform(NoulAnswer, Probability, {
   encode: (noul) => ({ type: "noul" as const, noul }),
 });
 
+const choiceAnswer = <K extends string>(options: readonly [K, ...K[]]) => {
+  const Option = Schema.Literal(...options);
+  return Schema.Struct({
+    type: Schema.Literal("choice"),
+    choice: Option,
+    probabilities: Schema.Record({ key: Option, value: Probability }),
+  });
+};
+
+const optionsOf = <K extends string>(criteria: Readonly<Record<K, string>>) =>
+  Object.keys(criteria) as unknown as readonly [K, ...K[]];
+
 export const Question = {
   noul: (spec: NoulSpec): Question<Probability, typeof NoulAnswer.Encoded> => ({
     wire: { type: "noul", ...spec },
     answer: noulProbability,
+  }),
+  choice: <K extends string>(spec: ChoiceSpec<K>) => ({
+    wire: { type: "choice" as const, ...spec },
+    answer: choiceAnswer(optionsOf(spec.criteria)),
   }),
 };
 

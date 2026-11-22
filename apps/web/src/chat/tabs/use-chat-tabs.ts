@@ -1,4 +1,3 @@
-import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useLayoutEffect } from "react";
 import { usePaneId } from "@/panes/pane-context";
 import { useEnsureTab } from "@/tabs/navigation/use-ensure-tab";
@@ -14,7 +13,7 @@ export function useChatTabs({
   current,
   preview,
 }: {
-  readonly activeId: ConversationId | null;
+  readonly activeId: string | null;
   readonly current: ChatTab | null;
   readonly preview: readonly ChatTab[] | null;
 }): TabActions {

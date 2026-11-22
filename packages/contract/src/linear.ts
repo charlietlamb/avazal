@@ -11,21 +11,32 @@ export interface LinearSide {
 }
 
 type AnyOperation = LinearOperation<unknown, unknown>;
+type Variables = Record<string, unknown>;
+
+const ANY_ISSUE = { filter: {}, after: null, includeArchived: false };
 
 export const LINEAR_CALLS: readonly (readonly [
   AnyOperation,
-  Record<string, unknown>,
+  (side: LinearSide) => Promise<Variables>,
 ])[] = [
-  [LINEAR_OPERATIONS.Workspace, {}],
-  [LINEAR_OPERATIONS.Teams, {}],
-  [LINEAR_OPERATIONS.Views, {}],
+  [LINEAR_OPERATIONS.Workspace, () => Promise.resolve({})],
+  [LINEAR_OPERATIONS.Teams, () => Promise.resolve({})],
+  [LINEAR_OPERATIONS.Views, () => Promise.resolve({})],
+  [LINEAR_OPERATIONS.Issues, () => Promise.resolve(ANY_ISSUE)],
   [
-    LINEAR_OPERATIONS.Issues,
-    { filter: {}, after: null, includeArchived: false },
+    LINEAR_OPERATIONS.Comments,
+    async (side: LinearSide) => {
+      const data = (await runLinear(
+        side,
+        LINEAR_OPERATIONS.Issues as AnyOperation,
+        ANY_ISSUE
+      )) as { issues: { nodes: { id: string }[] } };
+      return { id: data.issues.nodes[0]?.id, after: null };
+    },
   ],
 ].map(([operation, variables]) => [
   operation as AnyOperation,
-  variables as Record<string, unknown>,
+  variables as (side: LinearSide) => Promise<Variables>,
 ]);
 
 export const dataSchema = (operation: AnyOperation) =>

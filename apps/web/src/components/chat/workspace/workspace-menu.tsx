@@ -13,6 +13,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
@@ -220,12 +221,14 @@ export function WorkspaceMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {connectOpen ? (
-        <SlackConnectDialog
-          onClose={() => setConnectOpen(false)}
-          workspace={workspace}
-        />
-      ) : null}
+      <DialogPresence value={connectOpen}>
+        {() => (
+          <SlackConnectDialog
+            onClose={() => setConnectOpen(false)}
+            workspace={workspace}
+          />
+        )}
+      </DialogPresence>
       <DisconnectWorkspaceDialog
         onClose={() => setConfirming(false)}
         onConfirm={() => disconnect(connection.account.id)}

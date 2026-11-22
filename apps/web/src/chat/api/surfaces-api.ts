@@ -10,10 +10,12 @@ import {
   type BookmarkRequest,
   CanvasDirectory,
   CanvasDocument,
+  CreatedSurface,
   type FileFilter,
   type FileSort,
   FilesPage,
   HuddlesPage,
+  type SurfaceCreate,
   TabTitles,
 } from "@avazal/schema/chat/surfaces";
 import { conversationPath, workspacePath } from "@/chat/api/chat-http";
@@ -93,6 +95,16 @@ export const addBookmark = async (
   requestJson(
     Bookmark,
     `${conversationPath(conversationId)}/bookmarks`,
+    jsonBody("POST", body)
+  );
+
+export const createSurface = async (
+  conversationId: ConversationId,
+  body: SurfaceCreate
+) =>
+  requestJson(
+    CreatedSurface,
+    `${conversationPath(conversationId)}/surfaces`,
     jsonBody("POST", body)
   );
 

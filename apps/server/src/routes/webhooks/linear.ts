@@ -1,3 +1,4 @@
+import { notifyRealtime } from "@avazal/chat/repositories/members/presence";
 import { Database } from "@avazal/db/client";
 import { linearDelivery } from "@avazal/db/schema";
 import { LinearConfig } from "@avazal/linear/linear-config";
@@ -22,6 +23,30 @@ export const LinearWebhooksApiLive = HttpApiBuilder.group(
       const db = yield* Database;
       const connections = yield* LinearConnections;
       const { webhookSecret: secret } = yield* LinearConfig;
+      const announce = (linearOrganizationId: string, issueId: string) =>
+        Effect.flatMap(
+          connections.organizationsOf(linearOrganizationId),
+          (organizations) =>
+            Effect.forEach(organizations, (organizationId) =>
+              Effect.promise(() =>
+                notifyRealtime(db, organizationId, {
+                  _tag: "LinearChanged",
+                  issueIds: [issueId],
+                })
+              )
+            )
+        );
+      const settle = (
+        delivery: NonNullable<ReturnType<typeof linearDeliveryFacts>>,
+        isNew: boolean
+      ) => {
+        if (isLinearRevocation(delivery)) {
+          return connections.forget(delivery.linearOrganizationId);
+        }
+        return isNew && delivery.issueId !== null
+          ? announce(delivery.linearOrganizationId, delivery.issueId)
+          : Effect.void;
+      };
       return handlers.handle("events", () =>
         Effect.gen(function* () {
           if (Option.isNone(secret)) {
@@ -43,17 +68,16 @@ export const LinearWebhooksApiLive = HttpApiBuilder.group(
           if (!delivery) {
             return yield* new HttpApiError.BadRequest();
           }
-          yield* Effect.tryPromise({
+          const stored = yield* Effect.tryPromise({
             try: () =>
               db
                 .insert(linearDelivery)
                 .values({ ...delivery, receivedAt: new Date(now) })
-                .onConflictDoNothing({ target: linearDelivery.id }),
+                .onConflictDoNothing({ target: linearDelivery.id })
+                .returning({ id: linearDelivery.id }),
             catch: () => new HttpApiError.ServiceUnavailable(),
           });
-          if (isLinearRevocation(delivery)) {
-            yield* connections.forget(delivery.linearOrganizationId);
-          }
+          yield* settle(delivery, stored.length > 0);
         }).pipe(Effect.withSpan("Webhooks.linearEvents"))
       );
     })

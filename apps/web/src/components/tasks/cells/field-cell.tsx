@@ -1,6 +1,7 @@
 import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import type {
   FieldKind,
+  FieldType,
   FieldValue,
   Task,
   TaskField,
@@ -9,6 +10,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { type MouseEvent, useState } from "react";
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
+import { ChannelEditor } from "@/components/tasks/cells/editors/channel-editor";
 import { FIELD_EDITORS } from "@/components/tasks/cells/editors/field-editors";
 import {
   type Point,
@@ -27,6 +29,11 @@ const HINTS: Partial<Record<FieldKind, string>> = {
   Date: "Set date",
   Ref: "Add link",
 };
+
+const editorOf = (type: FieldType) =>
+  type._tag === "Ref" && type.accepts === "channel"
+    ? ChannelEditor
+    : FIELD_EDITORS[type._tag];
 
 const blank = (value: FieldValue, field: TaskField) =>
   value._tag === "Empty" && field.type._tag !== "Checkbox";
@@ -74,7 +81,8 @@ export function FieldCell({
   );
   const kind = field.type._tag;
   const cell = cellKey(task.id, field.id);
-  if (kind === "Ref") {
+  const Editor = editorOf(field.type);
+  if (kind === "Ref" && Editor === undefined) {
     return (
       <MessageCell design={design} field={field} look={look} task={task} />
     );
@@ -91,7 +99,6 @@ export function FieldCell({
       </span>
     );
   }
-  const Editor = FIELD_EDITORS[kind];
   if (Editor !== undefined) {
     return (
       <Editor

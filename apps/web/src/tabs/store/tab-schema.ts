@@ -28,8 +28,10 @@ export const ChatTabGlyph = Schema.Literal(
 export type ChatTabGlyph = typeof ChatTabGlyph.Type;
 
 export const ChatTab = Schema.Struct({
-  id: ConversationId,
+  id: Schema.String,
   kind: Schema.Literal("chat"),
+  conversationId: ConversationId,
+  panel: Schema.optional(Schema.String),
   workspaceId: ChatWorkspaceId,
   title: Schema.String,
   glyph: ChatTabGlyph,

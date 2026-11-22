@@ -13,6 +13,11 @@ const MOVES: Readonly<Record<string, readonly [number, number]>> = {
   ArrowRight: [0, 1],
 };
 
+const ROW_KEYS: Readonly<Record<string, readonly [number, number]>> = {
+  j: [1, 0],
+  k: [-1, 0],
+};
+
 const cellOf = (target: EventTarget) => {
   const key = target instanceof HTMLElement ? target.dataset.cell : undefined;
   const at = key?.indexOf(":") ?? -1;
@@ -59,7 +64,10 @@ export function useSheetKeys() {
     };
   const commands: Readonly<Record<string, Command>> = {
     ...Object.fromEntries(
-      Object.entries(MOVES).map(([key, delta]) => [key, move(delta)])
+      Object.entries({ ...MOVES, ...ROW_KEYS }).map(([key, delta]) => [
+        key,
+        move(delta),
+      ])
     ),
     r: (task) =>
       title?.editable === true

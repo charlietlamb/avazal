@@ -39,7 +39,6 @@ export function FilePropertiesDialog({
     <DialogFrame
       initialFocus={() => document.getElementById("name")}
       onClose={close}
-      open
       pending={pending}
       width="form"
     >

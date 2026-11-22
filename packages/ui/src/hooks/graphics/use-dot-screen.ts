@@ -5,6 +5,7 @@ import {
   type DotScreen,
   type DotSource,
   paintDotScreen,
+  sampleDotScreen,
 } from "@avazal/ui/lib/graphics/dot-screen";
 import { type RefObject, useEffect, useEffectEvent } from "react";
 
@@ -13,7 +14,8 @@ const FRAME_MS = 33;
 export function useDotScreen(
   canvas: RefObject<HTMLCanvasElement | null>,
   key: string,
-  load: () => Promise<DotSource>
+  load: (signal: AbortSignal, playing: boolean) => Promise<DotSource>,
+  moving = false
 ) {
   const still = useReducedMotion();
   const loadSource = useEffectEvent(load);
@@ -28,10 +30,14 @@ export function useDotScreen(
     let screen: DotScreen | null = null;
     let frame = 0;
     let last = 0;
-    let live = true;
+    const controller = new AbortController();
+    const playing = moving && !still;
 
     const draw = (time: number) => {
       if (screen !== null) {
+        if (playing) {
+          sampleDotScreen(screen);
+        }
         context.putImageData(paintDotScreen(screen, time / 1000), 0, 0);
       }
     };
@@ -60,9 +66,9 @@ export function useDotScreen(
     };
 
     let observer: ResizeObserver | null = null;
-    loadSource().then(
+    loadSource(controller.signal, playing).then(
       (source) => {
-        if (!live) {
+        if (controller.signal.aborted) {
           return;
         }
         observer = observe(source);
@@ -73,9 +79,9 @@ export function useDotScreen(
       () => undefined
     );
     return () => {
-      live = false;
+      controller.abort();
       observer?.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [canvas, key, still]);
+  }, [canvas, key, moving, still]);
 }

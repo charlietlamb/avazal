@@ -255,7 +255,10 @@ export const servicesHarness = (
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
   );
 
-export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
+export const classifyingWorkerHarness = (
+  jevLayer: Layer.Layer<Jev>,
+  sandbox: DevSandboxShape = { enabled: false }
+) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
     Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(
@@ -269,7 +272,7 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
     Layer.provideMerge(MailProviderLive),
     withRunControl,
     Layer.provideMerge(Infrastructure),
-    Layer.provideMerge(Layer.succeed(DevSandbox, { enabled: false }))
+    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
   );
 
 export const ServicesHarness = servicesHarness(

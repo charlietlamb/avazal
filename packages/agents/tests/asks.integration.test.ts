@@ -1,0 +1,206 @@
+import { expect } from "bun:test";
+import { NotUndoable } from "@avazal/schema/agents/runs/decisions-api";
+import { undoState } from "@avazal/schema/agents/runs/describe";
+import type { RunEvent, UndoToken } from "@avazal/schema/agents/runs/events";
+import { foldAll } from "@avazal/schema/agents/runs/fold";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
+import type { Member } from "@avazal/schema/principal";
+import { it } from "@avazal/testing/effect-test";
+import { Effect, Layer } from "effect";
+import { RunStore } from "../src/repositories/run-store";
+import { Asks, AsksLive } from "../src/services/asks";
+import { RunEffects, RunUndo, RunUndoLive } from "../src/services/run-undo";
+import {
+  AgentsTestLive,
+  startedRun,
+  tenancy,
+} from "./support/agents-test-live";
+
+const reverted: string[] = [];
+const stuck = new Set<string>();
+
+const FakeEffects = Layer.succeed(RunEffects, {
+  revert: (_member, token) =>
+    stuck.delete(token.ref)
+      ? Effect.fail(new NotUndoable({ message: "stuck" }))
+      : Effect.sync(() => {
+          reverted.push(token.ref);
+        }),
+});
+
+const TestLive = Layer.mergeAll(AsksLive, RunUndoLive).pipe(
+  Layer.provideMerge(FakeEffects),
+  Layer.provideMerge(AgentsTestLive)
+);
+
+const send = {
+  tool: "messages_send",
+  input: { conversationId: "chcv_1", text: "Fixed" },
+};
+
+const runFor = (member: Member) =>
+  Effect.map(startedRun(member), (run) => ({
+    id: run.id,
+    organizationId: member.organizationId,
+  }));
+
+const transcriptOf = (member: Member, runId: string) =>
+  Effect.flatMap(RunStore, (store) =>
+    Effect.map(store.events(member.organizationId, runId, 0), (events) =>
+      foldAll(emptyTranscript, events)
+    )
+  );
+
+const failure = <A, E extends { readonly _tag: string }, R>(
+  effect: Effect.Effect<A, E, R>
+) => Effect.map(Effect.flip(effect), (error) => error._tag);
+
+const effectStep = (stepId: string, ref: string): readonly RunEvent[] => {
+  const undo: UndoToken = { tool: "tasks_create", ref };
+  return [
+    { _tag: "StepStarted", stepId, kind: "tool", title: "tasks_create" },
+    { _tag: "StepFinished", stepId, outcome: "ok", risk: "inApp", undo },
+  ];
+};
+
+it.live(TestLive)("asks", (it) => {
+  it.effect("an ask waits for the requester and unlocks its action once", () =>
+    Effect.gen(function* () {
+      const { alice, bob } = yield* tenancy("asks-approve");
+      const asks = yield* Asks;
+      const run = yield* runFor(alice);
+      const askId = yield* asks.create(run, {
+        question: "Post the fix to #eng?",
+        action: send,
+      });
+      const waiting = yield* transcriptOf(alice, run.id);
+      expect(waiting.state).toBe("needs_input");
+      expect((yield* asks.pending(alice)).map(({ id }) => id)).toEqual([askId]);
+      expect(yield* asks.pending(bob)).toEqual([]);
+      expect(yield* asks.unlocks(run.id, send)).toBe(false);
+      expect(
+        yield* failure(asks.decide(bob, askId, { decision: "approved" }))
+      ).toBe("NotApprover");
+      yield* asks.decide(alice, askId, { decision: "approved" });
+      expect(
+        yield* failure(asks.decide(alice, askId, { decision: "dismissed" }))
+      ).toBe("QuestionClosed");
+      const answered = yield* transcriptOf(alice, run.id);
+      expect(answered.state).toBe("working");
+      expect(answered.parts.at(-1)).toMatchObject({
+        _tag: "Question",
+        action: send,
+        answer: { decision: "approved", text: "Approved" },
+      });
+      expect(
+        yield* asks.unlocks(run.id, {
+          tool: send.tool,
+          input: { text: "Fixed", conversationId: "chcv_1" },
+        })
+      ).toBe(true);
+      expect(yield* asks.unlocks(run.id, send)).toBe(false);
+    })
+  );
+
+  it.effect("an edited approval unlocks only the edited input", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("asks-edit");
+      const asks = yield* Asks;
+      const run = yield* runFor(alice);
+      const askId = yield* asks.create(run, {
+        question: "Post this?",
+        action: send,
+      });
+      const edited = { ...send.input, text: "Fixed in 1.2" };
+      yield* asks.decide(alice, askId, { decision: "edited", input: edited });
+      expect(yield* asks.unlocks(run.id, send)).toBe(false);
+      expect(
+        yield* asks.unlocks(run.id, { tool: send.tool, input: edited })
+      ).toBe(true);
+    })
+  );
+
+  it.effect("a dismissed ask unlocks nothing", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("asks-dismiss");
+      const asks = yield* Asks;
+      const run = yield* runFor(alice);
+      const askId = yield* asks.create(run, {
+        question: "Post?",
+        action: send,
+      });
+      yield* asks.decide(alice, askId, { decision: "dismissed" });
+      expect(yield* asks.unlocks(run.id, send)).toBe(false);
+    })
+  );
+});
+
+it.live(TestLive)("undo", (it) => {
+  const finishedRun = (member: Member, steps: readonly RunEvent[]) =>
+    Effect.gen(function* () {
+      const store = yield* RunStore;
+      const run = yield* runFor(member);
+      yield* store.append(
+        run,
+        [...steps, { _tag: "StateChanged", state: "done" } as const].map(
+          (event) => ({ event, key: null })
+        )
+      );
+      return run.id as AgentRunId;
+    });
+
+  it.effect("undoing a step reverts it once and keeps the run done", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("undo-step");
+      const undo = yield* RunUndo;
+      const runId = yield* finishedRun(alice, effectStep("avazal:a", "step-a"));
+      yield* undo.step(alice, runId, "avazal:a");
+      expect(yield* failure(undo.step(alice, runId, "avazal:a"))).toBe(
+        "NotUndoable"
+      );
+      const transcript = yield* transcriptOf(alice, runId);
+      expect(transcript.state).toBe("done");
+      const steps = transcript.parts.flatMap((part) =>
+        part._tag === "Steps" ? part.steps : []
+      );
+      expect(steps.map(undoState)).toEqual(["undone"]);
+      expect(reverted.filter((ref) => ref === "step-a")).toEqual(["step-a"]);
+    })
+  );
+
+  it.effect(
+    "undoing a run reverts newest first; a failed revert keeps it done until a retry",
+    () =>
+      Effect.gen(function* () {
+        const { alice, bob } = yield* tenancy("undo-run");
+        const undo = yield* RunUndo;
+        const runId = yield* finishedRun(alice, [
+          ...effectStep("avazal:1", "run-1"),
+          ...effectStep("avazal:2", "run-2"),
+        ]);
+        expect(yield* failure(undo.run(bob, runId))).toBe("RunNotFound");
+        stuck.add("run-1");
+        expect(yield* failure(undo.run(alice, runId))).toBe("NotUndoable");
+        expect((yield* transcriptOf(alice, runId)).state).toBe("done");
+        yield* undo.run(alice, runId);
+        expect((yield* transcriptOf(alice, runId)).state).toBe("undone");
+        expect(reverted.filter((ref) => ref.startsWith("run-"))).toEqual([
+          "run-2",
+          "run-1",
+        ]);
+        expect(yield* failure(undo.run(alice, runId))).toBe("NotUndoable");
+      })
+  );
+
+  it.effect("a run still going can't be undone as a whole", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("undo-live");
+      const undo = yield* RunUndo;
+      const run = yield* runFor(alice);
+      expect(yield* failure(undo.run(alice, run.id as AgentRunId))).toBe(
+        "NotUndoable"
+      );
+    })
+  );
+});

@@ -21,7 +21,7 @@ const PLACEHOLDER_FIELDS = (title: string): readonly TaskField[] => [
     { _tag: "Choice", variant: "priority", multi: false, options: [] },
     "priority"
   ),
-  field("message", "Message", { _tag: "Ref" }, null),
+  field("message", "Message", { _tag: "Ref", accepts: "message" }, null),
   field("context", "Context", { _tag: "Text" }, null),
 ];
 

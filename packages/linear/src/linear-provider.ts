@@ -1,7 +1,12 @@
 import {
   isLinearIdentifier,
+  type LinearComment,
+  type LinearCommentPage,
+  type LinearIssue,
+  type LinearIssueCreate,
   type LinearIssueKey,
   type LinearIssuePage,
+  type LinearIssueUpdate,
   type LinearTeam,
   type LinearView,
   type LinearWorkspace,
@@ -24,6 +29,7 @@ import { LINEAR_OPERATIONS, type LinearOperation } from "./graphql/operations";
 import { LinearConfig } from "./linear-config";
 import {
   type LinearError,
+  LinearInvalid,
   LinearUnauthorized,
   LinearUnavailable,
 } from "./linear-errors";
@@ -51,12 +57,33 @@ export type IssueScope =
 
 type Reply<A> = Effect.Effect<A, LinearError>;
 
+export interface LinearActor {
+  readonly avatarUrl: string | null;
+  readonly name: string;
+}
+
 export interface LinearProviderShape {
   readonly authorizeUrl: (
     state: string,
     redirectUri: string
   ) => Option.Option<string>;
+  readonly comment: (
+    token: Token,
+    issueId: string,
+    body: string,
+    actor: LinearActor
+  ) => Reply<LinearComment>;
+  readonly comments: (
+    token: Token,
+    issueId: string,
+    cursor?: string
+  ) => Reply<LinearCommentPage>;
   readonly configured: boolean;
+  readonly create: (
+    token: Token,
+    input: LinearIssueCreate,
+    actor: LinearActor
+  ) => Reply<LinearIssue>;
   readonly exchange: (code: string, redirectUri: string) => Reply<LinearTokens>;
   readonly issues: (
     token: Token,
@@ -66,6 +93,11 @@ export interface LinearProviderShape {
   readonly refresh: (refreshToken: Token) => Reply<LinearTokens>;
   readonly revoke: (token: Token) => Effect.Effect<void>;
   readonly teams: (token: Token) => Reply<readonly LinearTeam[]>;
+  readonly update: (
+    token: Token,
+    issueId: string,
+    update: LinearIssueUpdate
+  ) => Reply<LinearIssue>;
   readonly views: (token: Token) => Reply<readonly LinearView[]>;
   readonly workspace: (token: Token) => Reply<LinearWorkspace>;
 }
@@ -86,7 +118,10 @@ const GraphqlReply = Schema.Struct({
     Schema.Array(
       Schema.Struct({
         extensions: Schema.optional(
-          Schema.Struct({ code: Schema.optional(Schema.String) })
+          Schema.Struct({
+            code: Schema.optional(Schema.String),
+            userError: Schema.optional(Schema.Boolean),
+          })
         ),
       })
     )
@@ -94,6 +129,11 @@ const GraphqlReply = Schema.Struct({
 });
 
 const unavailable = (reason: string) => new LinearUnavailable({ reason });
+
+const creditTo = ({ name, avatarUrl }: LinearActor) => ({
+  createAsUser: name,
+  ...(avatarUrl === null ? {} : { displayIconUrl: avatarUrl }),
+});
 
 const keysFilter = (keys: readonly LinearIssueKey[]) => {
   const ids = keys.filter((key) => !isLinearIdentifier(key));
@@ -145,13 +185,24 @@ export const LinearProviderLive = Layer.effect(
         send,
         Effect.flatMap(({ status, body }): Reply<A> => {
           const reply = Schema.decodeUnknownOption(GraphqlReply)(body);
-          const codes = Option.match(reply, {
+          const errors = Option.match(reply, {
             onNone: () => [],
-            onSome: ({ errors = [] }) =>
-              errors.flatMap((error) => error.extensions?.code ?? []),
+            onSome: ({ errors = [] }) => errors,
           });
+          const codes = errors.flatMap((error) => error.extensions?.code ?? []);
           if (status === 401 || codes.some((code) => AUTH_CODES.has(code))) {
             return Effect.fail(new LinearUnauthorized());
+          }
+          if (
+            errors.some(
+              ({ extensions }) =>
+                extensions?.userError === true ||
+                extensions?.code === "INPUT_ERROR"
+            )
+          ) {
+            return Effect.fail(
+              new LinearInvalid({ reason: codes[0] ?? "invalid input" })
+            );
           }
           return Schema.decodeUnknown(data)(
             Option.getOrUndefined(reply)?.data
@@ -258,6 +309,36 @@ export const LinearProviderLive = Layer.effect(
         Effect.map(
           graphql(token, LINEAR_OPERATIONS.Teams),
           ({ teams }) => teams.nodes
+        ),
+      update: (token, issueId, update) =>
+        Effect.map(
+          graphql(token, LINEAR_OPERATIONS.IssueUpdate, {
+            id: issueId,
+            input: update,
+          }),
+          ({ issueUpdate }) => issueUpdate.issue
+        ),
+      comments: (token, issueId, cursor) =>
+        Effect.map(
+          graphql(token, LINEAR_OPERATIONS.Comments, {
+            id: issueId,
+            after: cursor ?? null,
+          }),
+          ({ issue }) => issue.comments
+        ),
+      comment: (token, issueId, body, actor) =>
+        Effect.map(
+          graphql(token, LINEAR_OPERATIONS.CommentCreate, {
+            input: { issueId, body, ...creditTo(actor) },
+          }),
+          ({ commentCreate }) => commentCreate.comment
+        ),
+      create: (token, input, actor) =>
+        Effect.map(
+          graphql(token, LINEAR_OPERATIONS.IssueCreate, {
+            input: { ...input, ...creditTo(actor) },
+          }),
+          ({ issueCreate }) => issueCreate.issue
         ),
       views: (token) =>
         Effect.map(
