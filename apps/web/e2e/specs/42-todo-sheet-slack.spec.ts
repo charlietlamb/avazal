@@ -212,6 +212,65 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("PROBE open timing", async ({ page }) => {
+  await openList(page);
+  await slackControl("/latency", { apiMs: 250, fileMs: 0 });
+  await page.waitForTimeout(1500);
+  const requests: string[] = [];
+  let clickAt = 0;
+  page.on("request", (r) => {
+    if (clickAt > 0 && r.url().includes("/v1/")) {
+      requests.push(`start ${Date.now() - clickAt} ${r.method()} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`);
+    }
+  });
+  page.on("requestfinished", (r) => {
+    if (clickAt > 0 && r.url().includes("/v1/")) {
+      requests.push(`end   ${Date.now() - clickAt} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`);
+    }
+  });
+  await page.evaluate(() => {
+    const w = window as unknown as { marks: Record<string, number> };
+    w.marks = {};
+    const seen = (name: string, ok: () => boolean) => {
+      if (w.marks[name] === undefined && ok()) {
+        w.marks[name] = performance.now();
+      }
+    };
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        w.marks.click = performance.now();
+      },
+      true
+    );
+    const tick = () => {
+      seen("card", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"])') !== null);
+      seen("pane", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-design="todo-pane"]') !== null);
+      seen("skeleton", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-skeleton], [data-pane-card]:not([data-pane-card="main"]) [aria-busy="true"]') !== null);
+      seen("title", () => (document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-design="todo-pane"]')?.textContent ?? "").includes("Book the parity run"));
+      seen("vt", () => document.documentElement.dataset.layoutMotion !== undefined);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  clickAt = Date.now();
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  await expect(
+    page.locator('[data-pane-card]:not([data-pane-card="main"])').getByText("Book the parity run").first()
+  ).toBeVisible();
+  await page.waitForTimeout(2500);
+  const marks = await page.evaluate(() => {
+    const w = window as unknown as { marks: Record<string, number> };
+    const c = w.marks.click ?? 0;
+    return Object.fromEntries(Object.entries(w.marks).map(([k, v]) => [k, Math.round(v - c)]));
+  });
+  console.log("MARKS", JSON.stringify(marks));
+  console.log(requests.join("\n"));
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+});
+
 test("an item opens in its own split pane beside the table, steps and closes", async ({
   page,
 }) => {
