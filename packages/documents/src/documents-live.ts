@@ -91,6 +91,7 @@ export const DocumentsLive = Layer.effect(
       }).pipe(Effect.withSpan("Documents.saveDraft"));
     const list = (member: Member) =>
       Effect.gen(function* () {
+        const t0 = Date.now();
         const [rows, bindings, blank] = yield* Effect.all(
           [
             databaseCall(() => repo.list(member.organizationId)),
@@ -105,6 +106,7 @@ export const DocumentsLive = Layer.effect(
         const filled = bindings.filter(
           (binding) => !blank.has(binding.documentId)
         );
+        const t1 = Date.now();
         const shown = new Map(
           (yield* visibility.visible(member, filled)).map((binding) => [
             binding.documentId,
@@ -117,6 +119,8 @@ export const DocumentsLive = Layer.effect(
             },
           ])
         );
+        const t2 = Date.now();
+        require("node:fs").appendFileSync("/tmp/probe-server.log", ["PROBE list db", t1 - t0, "visible", t2 - t1, "bindings", filled.length].join(" ") + "\n");
         return yield* Effect.forEach(
           rows.filter((row) => !bound.has(row.id) || shown.has(row.id)),
           (row) =>
