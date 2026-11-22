@@ -101,6 +101,52 @@ test("arrow keys move through results and Enter opens one", async ({
   await expect(page).toHaveURL(ANCHORED_URL);
 });
 
+const firstRowLayout = (page: Page) =>
+  page
+    .locator("[data-list-row]")
+    .first()
+    .evaluate((row) => {
+      const box = (element: Element) => {
+        const rect = element.getBoundingClientRect();
+        return [rect.left, rect.top, rect.height].map(Math.round);
+      };
+      const heading = row.closest(
+        "[aria-label='Search results']"
+      )?.previousElementSibling;
+      return {
+        heading: heading ? box(heading) : null,
+        row: box(row),
+        lanes: [...row.children].map((lane) => box(lane)[0]),
+      };
+    });
+
+test("the loading skeleton has the loaded rows' layout", async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/v1/chat/search?*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const input = await openSearch(page);
+  await input.fill("Harbor renewed");
+  await input.press("Enter");
+  const skeleton = page.locator("[data-skeleton]");
+  await expect(skeleton).toHaveCount(1);
+  await expect(page.getByText("4 results")).toHaveCount(1);
+  const loading = await firstRowLayout(page);
+  await shoot(page, "loading");
+  release();
+  await expect(skeleton).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Sarah Kim: Harbor renewed" })
+  ).toHaveCount(1);
+  await shoot(page, "loaded");
+  expect(await firstRowLayout(page)).toEqual(loading);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("reaching the end of the results loads the next page", async ({
   page,
 }) => {
