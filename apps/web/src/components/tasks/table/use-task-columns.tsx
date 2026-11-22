@@ -19,7 +19,7 @@ export function useTaskColumns(
   fit: SheetLanes,
   loading: boolean
 ): DataColumn<Task>[] {
-  const { doneField, source } = useTasks();
+  const { doneField, source } = useTasks("doneField", "source");
   const doneOf = (task: Task) => isTaskDone(task, doneField);
   const indexOf = (task: Task) => source.tasks.indexOf(task);
   const titleColumn = (field: TaskField): DataColumn<Task> => ({

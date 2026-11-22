@@ -40,7 +40,7 @@ export function RichCellInput({
   readonly label: string;
   readonly onExit: (exit: CellExit, content: RichText | null) => void;
 }) {
-  const { conversation } = useTasks();
+  const { conversation } = useTasks("conversation");
   const settled = useRef(false);
   const edited = useRef<RichText | null>(null);
   const opened = useRef(at);

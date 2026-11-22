@@ -43,7 +43,11 @@ export function MessageCell({
   readonly look: CellLook;
   readonly task: Task;
 }) {
-  const { doneField, save, setEditing } = useTasks();
+  const { doneField, save, setEditing } = useTasks(
+    "doneField",
+    "save",
+    "setEditing"
+  );
   const { active, start, value } = useCellEdit(task, field);
   const allowSlackFallback = look.place !== "pane";
   const open = useOpenRef(task, allowSlackFallback);

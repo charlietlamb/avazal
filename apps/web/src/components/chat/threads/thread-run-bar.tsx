@@ -1,5 +1,6 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import {
+  elapsed,
   isLive,
   liveLine,
   STATE_LABEL,
@@ -8,8 +9,8 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { cn } from "@avazal/ui/lib/utils";
-import { useElapsed } from "@/agents/use-elapsed";
 import { useLiveTranscript } from "@/agents/use-live-transcript";
+import { useNow } from "@/agents/use-now";
 import { useThreadRun } from "@/agents/use-thread-run";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { RunCardActions } from "@/components/chat/message/run-card/run-card-actions";
@@ -28,7 +29,7 @@ function PinnedRun({
   const hidden = useRunHidden(sight, run.id);
   const transcript = useLiveTranscript(run);
   const state = transcript?.state ?? run.state;
-  const took = useElapsed(state, run.createdAt, run.updatedAt);
+  const now = useNow();
   if (!(hidden && isLive(state))) {
     return null;
   }
@@ -47,7 +48,9 @@ function PinnedRun({
       <span className="min-w-0 flex-1 truncate text-ink-muted">
         {transcript === undefined ? STATE_LABEL[state] : liveLine(transcript)}
       </span>
-      <span className="shrink-0 pr-1 text-ink-subtle">{took}</span>
+      <span className="shrink-0 pr-1 text-ink-subtle">
+        {elapsed(run.createdAt, now)}
+      </span>
       <RunCardActions label="Open" run={run} transcript={transcript} />
     </div>
   );
