@@ -11,6 +11,7 @@ import {
 import { Message } from "@/components/chat/message/message";
 import { RunStartingCard } from "@/components/chat/message/run-card/run-starting-card";
 import { OutboxStatusLine } from "@/components/chat/stream/outbox/outbox-status-line";
+import { useFadeOnConfirm } from "@/components/chat/stream/outbox/use-fade-on-confirm";
 
 const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
   "Sending",
@@ -36,6 +37,7 @@ export function OutboxMessage({
   const compact = useChatDisplay().density === "compact";
   const chat = useChatSend(conversation);
   const busy = BUSY.has(entry.status._tag);
+  const body = useFadeOnConfirm();
   return (
     <Message message={message} place={inset === "stream" ? "stream" : "thread"}>
       <article
@@ -64,6 +66,7 @@ export function OutboxMessage({
                 : "opacity-55",
               entry.files.length > 0 && "[--send-grace:var(--send-grace-files)]"
             )}
+            ref={body}
           >
             <Message.Body tone={inset === "reply" ? "quiet" : "default"} />
           </div>

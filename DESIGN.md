@@ -426,7 +426,7 @@ A fix (`apps/web/src/components/settings/sending-health/health-fix.tsx`) is a 12
 
 ### Disclosure
 
-`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. `DisclosurePanel` animates its height over `reveal` (200ms, none under reduced motion); carets rotate over `enter`. An `in_progress` task status spins (`SPIN`). Lane toggles such as "1 suppressed" use `DisclosureTrigger` with their own text (`health-item-row.tsx`).
+`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. `DisclosurePanel` animates its height over `reveal` (200ms, none under reduced motion); carets rotate with it on `reveal`. An `in_progress` task status spins (`SPIN`). Lane toggles such as "1 suppressed" use `DisclosureTrigger` with their own text (`health-item-row.tsx`).
 
 ### Progress
 
