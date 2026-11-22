@@ -10,7 +10,7 @@ import {
   TextAlignLeftIcon,
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { RunStateMark } from "@/components/agents/run-state-mark";
+import { isMarked, RunStateMark } from "@/components/agents/run-state-mark";
 import { ChipPill } from "@/components/pills/chip-pill";
 import { MessageCell } from "@/components/triggers/message-cell";
 import { ColumnHead } from "@/components/triggers/table/column-head";
@@ -84,7 +84,15 @@ export function HistoryTable({
           header: <ColumnHead icon={LinkSimpleIcon} label="Result" />,
           cell: (run) => (
             <span className={LANE}>
-              <ChipPill lead={<RunStateMark state={run.state} />}>Run</ChipPill>
+              <ChipPill
+                lead={
+                  isMarked(run.state) ? (
+                    <RunStateMark state={run.state} />
+                  ) : null
+                }
+              >
+                Run
+              </ChipPill>
             </span>
           ),
         },

@@ -2,13 +2,13 @@ import { STATE_LABEL } from "@avazal/schema/agents/runs/describe";
 import type { RunState } from "@avazal/schema/agents/runs/events";
 import { cn } from "@avazal/ui/lib/utils";
 import { useElapsed } from "@/agents/use-elapsed";
-import { RunStatusGlyph } from "@/objects/runs/run-status";
+import { RunStateMark } from "@/components/agents/run-state-mark";
 
 export function RunStatusLabel({
   className,
   from,
   settledAt,
-  size,
+  size = 10,
   state,
 }: {
   readonly className?: string;
@@ -25,7 +25,7 @@ export function RunStatusLabel({
         className
       )}
     >
-      <RunStatusGlyph size={size} state={state} />
+      <RunStateMark size={size} state={state} />
       {STATE_LABEL[state]} · {took}
     </span>
   );

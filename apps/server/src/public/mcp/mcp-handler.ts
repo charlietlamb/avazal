@@ -1,3 +1,7 @@
+import {
+  API_KEY_HEADER,
+  RUN_HEADER,
+} from "@avazal/schema/public/agent-authentication";
 import { Me } from "@avazal/schema/public/me";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Schema } from "effect";
@@ -5,7 +9,7 @@ import { makeMcpServer } from "./mcp-server";
 
 type WebHandler = (request: Request) => Promise<Response>;
 
-const FORWARDED_HEADERS = ["authorization", "x-api-key"] as const;
+const FORWARDED_HEADERS = ["authorization", API_KEY_HEADER, RUN_HEADER];
 
 const jsonRpcError = (status: number, code: number, message: string) =>
   Response.json(

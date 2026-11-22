@@ -92,7 +92,7 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     capabilities: { transport: "poll", delivery: ["steer"], steps: false },
   },
   claude: {
-    name: "Claude",
+    name: "Claude Code",
     picture: "c7a2d3e8k4m9",
     privateThreads: false,
     slackApp: {

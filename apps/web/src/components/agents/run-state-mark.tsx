@@ -1,7 +1,7 @@
 import type { RunState } from "@avazal/schema/agents/runs/events";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { cn } from "@avazal/ui/lib/utils";
-import { WarningCircleIcon } from "@phosphor-icons/react";
+import { CheckIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 
 const MARKED: ReadonlySet<RunState> = new Set([
   "needs_input",
@@ -12,13 +12,13 @@ const MARKED: ReadonlySet<RunState> = new Set([
 
 export const isMarked = (state: RunState) => MARKED.has(state);
 
-const WARNING_SIZE = { 10: "size-2.5!", 12: "size-3.5!" } as const;
-
 export function RunStateMark({
+  className,
   size = 12,
   state,
 }: {
-  readonly size?: keyof typeof WARNING_SIZE;
+  readonly className?: string;
+  readonly size?: number;
   readonly state: RunState;
 }) {
   switch (state) {
@@ -26,24 +26,44 @@ export function RunStateMark({
       return (
         <span
           aria-hidden
-          className="size-1.5 shrink-0 rounded-full bg-attention skeleton:bg-alpha-4"
+          className={cn(
+            "size-1.5 shrink-0 rounded-full bg-attention skeleton:bg-alpha-4",
+            className
+          )}
           data-mark="needs"
         />
       );
     case "queued":
     case "working":
       return (
-        <RingSpinner className="text-ink-faint" size={size} strokeWidth={1.6} />
+        <RingSpinner
+          className={cn("text-ink-faint", className)}
+          size={size}
+          strokeWidth={1.6}
+        />
       );
     case "failed":
       return (
         <WarningCircleIcon
           aria-hidden
-          className={cn(WARNING_SIZE[size], "shrink-0 text-destructive!")}
+          className={cn("shrink-0 text-destructive", className)}
           data-mark="failed"
+          size={size}
+        />
+      );
+    case "review":
+    case "done":
+      return (
+        <CheckIcon
+          aria-hidden
+          className={className}
+          size={size}
+          weight="bold"
         />
       );
     default:
-      return null;
+      return (
+        <XIcon aria-hidden className={className} size={size} weight="bold" />
+      );
   }
 }

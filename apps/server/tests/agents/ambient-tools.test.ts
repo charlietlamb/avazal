@@ -10,9 +10,12 @@ import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { EffectNotUndoable, ReceiptId } from "@avazal/schema/ambient/effects";
 import { LinkId } from "@avazal/schema/ambient/links";
 import { ConversationId } from "@avazal/schema/chat/ids";
-import { type Member, OrganizationId } from "@avazal/schema/principal";
-import { operationsAt, TRIGGER_TOOLS } from "@avazal/schema/public/catalog";
-import type { RunGrant } from "@avazal/schema/public/runs";
+import {
+  type Member,
+  OrganizationId,
+  type RunGrant,
+} from "@avazal/schema/principal";
+import { PERSON_TOOLS, TRIGGER_TOOLS } from "@avazal/schema/public/catalog";
 import { Effect, Layer } from "effect";
 import { RunEffectsLive } from "../../src/ambient/run-effects";
 import { RunGate, RunGateLive } from "../../src/public/run-gate";
@@ -29,7 +32,7 @@ const grantOf = (tools: readonly string[]): RunGrant => ({
   tools,
 });
 
-const hosted = grantOf([...operationsAt("read"), ...operationsAt("inApp")]);
+const hosted = grantOf(PERSON_TOOLS);
 const trigger = grantOf(TRIGGER_TOOLS);
 
 const message = { conversationId: CONVERSATION, messageId: "1.0001" };

@@ -1,5 +1,5 @@
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
-import { Avatar } from "@avazal/ui/components/avatar/avatar";
+import { AVATAR_TONE } from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -14,10 +14,11 @@ const MARK: Readonly<
   fake: { initial: "S" },
 };
 
-const RADIUS = {
-  16: "rounded-xs",
-  20: "rounded-sm",
-  32: "rounded-md",
+const BOX = {
+  12: "size-3 rounded-[3px] text-5xs font-bold leading-2.5",
+  16: "size-4 rounded-xs text-4xs font-medium leading-3",
+  20: "size-5 rounded-sm text-3xs font-medium leading-3",
+  32: "size-8 rounded-md text-sm font-medium leading-5",
 } as const;
 
 export function AgentMark({
@@ -27,18 +28,30 @@ export function AgentMark({
 }: {
   readonly className?: string;
   readonly harness: HarnessId;
-  readonly size?: keyof typeof RADIUS;
+  readonly size?: keyof typeof BOX;
 }) {
   const { initial, logo } = MARK[harness];
   return (
-    <Avatar
+    <span
       aria-hidden="true"
-      className={cn(RADIUS[size], "ring-1 ring-border-subtle", className)}
-      size={size}
+      className={cn(
+        "relative flex shrink-0 select-none items-center justify-center overflow-hidden ring-1 ring-border-subtle",
+        AVATAR_TONE.cobalt,
+        BOX[size],
+        className
+      )}
     >
-      {logo === undefined ? null : <Avatar.Image alt="" src={logo} />}
-      <Avatar.Fallback tone="cobalt">{initial}</Avatar.Fallback>
-    </Avatar>
+      {initial}
+      {logo === undefined ? null : (
+        <img
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+          height={size}
+          src={logo}
+          width={size}
+        />
+      )}
+    </span>
   );
 }
 

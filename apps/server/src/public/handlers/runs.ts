@@ -1,13 +1,13 @@
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Asks } from "@avazal/agents/services/asks";
+import { CurrentMember, type RunGrant } from "@avazal/schema/principal";
+import { OutsideRun } from "@avazal/schema/public/agent-authentication";
 import { PublicApi } from "@avazal/schema/public/public-api";
-import { OutsideRun, type RunGrant } from "@avazal/schema/public/runs";
 import { HttpApiBuilder } from "@effect/platform";
-import { Effect } from "effect";
-import { CurrentRun } from "../run-gate";
+import { Effect, Option } from "effect";
 
-const currentRun = Effect.serviceOption(CurrentRun).pipe(
-  Effect.flatten,
+const currentRun = CurrentMember.pipe(
+  Effect.flatMap((member) => Option.fromNullable(member.agent?.run)),
   Effect.mapError(
     () =>
       new OutsideRun({

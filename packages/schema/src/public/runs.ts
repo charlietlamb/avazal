@@ -1,50 +1,15 @@
-import { HttpApiGroup, HttpApiSchema } from "@effect/platform";
+import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import {
   AskAction,
   AskDecision,
-  OperationName,
   ReportFields,
   ToolInput,
   WebUrl,
 } from "../agents/runs/events";
-import { AgentRunId, AskId } from "../agents/runs/ids";
-import { ConversationId } from "../chat/ids";
-import { OrganizationId } from "../principal";
-import { AgentAuthentication } from "./agent-authentication";
+import { AskId } from "../agents/runs/ids";
+import { AgentAuthentication, OutsideRun } from "./agent-authentication";
 import { rpc } from "./rpc";
-
-export const RunPlace = Schema.Struct({
-  conversationId: Schema.optional(ConversationId),
-  threadId: Schema.optional(Schema.String),
-});
-export type RunPlace = typeof RunPlace.Type;
-
-export const RunGrant = Schema.Struct({
-  runId: AgentRunId,
-  organizationId: OrganizationId,
-  place: RunPlace,
-  tools: Schema.Array(OperationName),
-});
-export type RunGrant = typeof RunGrant.Type;
-
-export class OutsideRun extends Schema.TaggedError<OutsideRun>()(
-  "OutsideRun",
-  { message: Schema.String },
-  HttpApiSchema.annotations({ status: 403 })
-) {}
-
-export class ToolNotGranted extends Schema.TaggedError<ToolNotGranted>()(
-  "ToolNotGranted",
-  { tool: Schema.String, message: Schema.String },
-  HttpApiSchema.annotations({ status: 403 })
-) {}
-
-export class AskFirst extends Schema.TaggedError<AskFirst>()(
-  "AskFirst",
-  { action: AskAction, message: Schema.String },
-  HttpApiSchema.annotations({ status: 409 })
-) {}
 
 export const AskInput = Schema.Struct({
   question: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(200)),

@@ -2,7 +2,7 @@ import { AmbientEffects } from "@avazal/ambient/services/ambient-effects";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import {
   type AmbientTool,
   linksAdd,
@@ -10,23 +10,19 @@ import {
   remindersSet,
   tasksCreate,
 } from "../../ambient/ambient-tools";
-import { CurrentRun } from "../run-gate";
 
 const IDEMPOTENCY_HEADER = "idempotency-key";
 
 const originOf = (member: Member) =>
   Effect.gen(function* () {
-    const run = yield* Effect.serviceOption(CurrentRun);
     const request = yield* HttpServerRequest.HttpServerRequest;
     const key =
       request.headers[IDEMPOTENCY_HEADER] ??
       (yield* Effect.sync(() => crypto.randomUUID()));
+    const run = member.agent?.run;
     return {
       stepKey: `${member.userId}:${key}`,
-      ...Option.match(run, {
-        onNone: () => ({}),
-        onSome: ({ runId }) => ({ runId }),
-      }),
+      ...(run === undefined ? {} : { runId: run.runId }),
     };
   });
 
