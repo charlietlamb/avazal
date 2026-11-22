@@ -240,6 +240,57 @@ test("an item's title and chips paint from the list without waiting on the netwo
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
+test("RECORD open flow", async ({ browser }) => {
+  const context = await browser.newContext({
+    storageState: CHAT_STATE,
+    viewport: { width: 1440, height: 1000 },
+    reducedMotion: "no-preference",
+    recordVideo: { dir: "/tmp/verify/rec", size: { width: 1440, height: 1000 } },
+  });
+  const page = await context.newPage();
+  await openList(page);
+  await slackControl("/latency", { apiMs: 250, fileMs: 100 });
+  await page.waitForTimeout(1200);
+  const pane = page
+    .locator('[data-pane-card]:not([data-pane-card="main"])')
+    .getByRole("complementary", { name: "Item details" });
+  const title = (name: string) =>
+    row(page, name).locator('[data-design="todo-title"] button[data-cell]');
+  const paneTitle = pane.locator('[data-design="todo-pane-title"]');
+  await title("Ship the sheet").click();
+  await expect(paneTitle).toContainText("Ship the sheet");
+  await page.waitForTimeout(1500);
+  await title("Book the parity run").click();
+  await expect(paneTitle).toContainText("Book the parity run");
+  await page.waitForTimeout(1500);
+  await pane.getByRole("button", { name: "Previous item" }).click();
+  await expect(paneTitle).toContainText("Ship the sheet");
+  await page.waitForTimeout(1500);
+  await pane.getByRole("button", { name: "Close pane" }).click();
+  await expect(pane).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await title("Ship the sheet").focus();
+  await page.keyboard.press("j");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Enter");
+  await expect(paneTitle).toContainText("Book the parity run");
+  await page.waitForTimeout(1500);
+  await title("Book the parity run").focus();
+  await page.keyboard.press("k");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Enter");
+  await expect(paneTitle).toContainText("Ship the sheet");
+  await page.waitForTimeout(1500);
+  await pane.getByRole("button", { name: "Close pane" }).click();
+  await expect(pane).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await title("Book the parity run").click();
+  await expect(paneTitle).toContainText("Book the parity run");
+  await page.waitForTimeout(2000);
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+  await context.close();
+});
+
 test("an item opens in its own split pane beside the table, steps and closes", async ({
   page,
 }) => {
