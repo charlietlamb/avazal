@@ -18,7 +18,7 @@ export function SendButton({
   return (
     <span
       className={cn(
-        "layout-end flex h-6 shrink-0 items-center rounded-sm transition-colors duration-150",
+        "layout-end flex h-6 shrink-0 items-center rounded-sm transition-colors",
         ready
           ? "bg-brand text-primary-foreground"
           : "bg-disabled text-disabled-foreground"

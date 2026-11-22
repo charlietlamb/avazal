@@ -77,7 +77,7 @@ export function RunComposer({
             {({ delivery, ready }) => (
               <span
                 className={cn(
-                  "flex h-6 shrink-0 items-center rounded-sm transition-colors duration-150",
+                  "flex h-6 shrink-0 items-center rounded-sm transition-colors",
                   ready
                     ? "bg-brand text-primary-foreground"
                     : "bg-disabled text-disabled-foreground"

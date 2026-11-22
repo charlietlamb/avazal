@@ -6,7 +6,7 @@ export const MEDIA_BUTTON = `flex size-7 shrink-0 items-center justify-center ro
 export const MEDIA_GLYPH = "size-4";
 
 export const MEDIA_CHROME =
-  "transition-opacity duration-150 ease-out motion-reduce:transition-none";
+  "transition-opacity duration-enter ease-out motion-reduce:transition-none";
 
 export const MEDIA_SHOWN =
   "opacity-0 group-data-controls/player:opacity-100 group-has-[:focus-visible]/player:opacity-100";

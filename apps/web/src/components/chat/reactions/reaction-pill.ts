@@ -1,7 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 
 const REACTION_PILL =
-  "flex h-5.5 items-center gap-1 rounded-sm px-2 font-semibold text-xs ring-1 ring-inset outline-none transition-[color,background-color,box-shadow,scale] duration-150 ease-out focus-visible:ring-ring";
+  "flex h-5.5 items-center gap-1 rounded-sm px-2 font-semibold text-xs ring-1 ring-inset outline-none transition-[color,background-color,box-shadow,scale] ease-out focus-visible:ring-ring";
 
 export const reactionPill = ({
   interactive,

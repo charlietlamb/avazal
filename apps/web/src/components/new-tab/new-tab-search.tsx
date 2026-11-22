@@ -1,6 +1,7 @@
 import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
+import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { cn } from "@avazal/ui/lib/utils";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
@@ -98,7 +99,7 @@ export function NewTabSearch({
   return (
     <Command
       className={cn(
-        "relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-sheet ease-sheet motion-reduce:transition-none",
         open && "-translate-y-[min(13.5rem,25vh)]"
       )}
       data-design="new-tab-search"
@@ -139,13 +140,14 @@ export function NewTabSearch({
           open ? <Kbd>esc</Kbd> : menuKeys && <KbdChord keys={menuKeys} />
         }
         value={query}
-        wrapperClassName="h-12 rounded-2xl border-0 bg-menu/45 pr-3 pl-4 shadow-[inset_0_1px_0_rgb(255_255_255/14%),inset_0_0_0_1px_rgb(255_255_255/10%),0_16px_48px_rgb(0_0_0/35%)] backdrop-blur-xl backdrop-saturate-160 transition-[background-color] duration-200 focus-within:bg-menu/60"
+        wrapperClassName="h-12 rounded-2xl border-0 bg-menu/45 pr-3 pl-4 shadow-[inset_0_1px_0_rgb(255_255_255/14%),inset_0_0_0_1px_rgb(255_255_255/10%),0_16px_48px_rgb(0_0_0/35%)] backdrop-blur-xl backdrop-saturate-160 transition-[background-color] focus-within:bg-menu/60"
       />
       {shown ? (
         <div
           className={cn(
-            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-2xl bg-menu/85 starting:opacity-0 shadow-palette backdrop-blur-xl backdrop-saturate-160 transition-[scale,opacity] duration-200 ease-out motion-reduce:starting:scale-100",
-            !open && "pointer-events-none scale-98 opacity-0"
+            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-2xl bg-menu/85 shadow-palette backdrop-blur-xl backdrop-saturate-160",
+            ENTER_MOTION,
+            !open && "pointer-events-none scale-98 opacity-0 duration-exit"
           )}
           data-design="new-tab-search-results"
           inert={!open}

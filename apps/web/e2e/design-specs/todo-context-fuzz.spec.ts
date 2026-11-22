@@ -444,7 +444,8 @@ const open = async (run: Run, place: Place) => {
   await (place === "pane"
     ? paneField(run.page).locator("button")
     : sheetCell(run.page)
-  ).click();
+  ).focus();
+  await run.page.keyboard.press("Enter");
   await expect(editor(run)).toBeFocused();
   if (run.saved === "fixture") {
     return;

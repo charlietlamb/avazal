@@ -69,7 +69,7 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
         {title}
         <CaretRightIcon
           aria-hidden="true"
-          className="size-3 shrink-0 text-ink-subtle opacity-0 transition-[rotate,opacity] duration-150 ease-out group-hover/disclosure:opacity-100 group-data-[panel-open]/disclosure:rotate-90 group-data-[panel-open]/disclosure:opacity-100 motion-reduce:transition-none"
+          className="size-3 shrink-0 text-ink-subtle opacity-0 transition-[rotate,opacity] duration-enter ease-out group-hover/disclosure:opacity-100 group-data-[panel-open]/disclosure:rotate-90 group-data-[panel-open]/disclosure:opacity-100 motion-reduce:transition-none"
         />
       </DisclosureTrigger>
       <DisclosurePanel>

@@ -151,14 +151,14 @@ export function PaneResizer({
     >
       <span
         className={cn(
-          "absolute bg-border-subtle transition-opacity duration-150 ease-out",
+          "absolute bg-border-subtle transition-opacity duration-enter ease-out",
           look.line,
           shown
         )}
       />
       <span
         className={cn(
-          "absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-muted transition-[width,height,opacity] duration-100 ease-out group-data-active:bg-brand-text motion-reduce:transition-none",
+          "absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-muted transition-[width,height,opacity] duration-exit ease-out group-data-active:bg-brand-text motion-reduce:transition-none",
           look.nub,
           shown
         )}

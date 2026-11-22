@@ -1,10 +1,5 @@
+import { motionTiming } from "@avazal/ui/lib/motion";
 import { type RefObject, useLayoutEffect, useRef } from "react";
-
-const SLIDE: KeyframeAnimationOptions = {
-  duration: 200,
-  easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-  composite: "add",
-};
 
 /* The new-tab button slides aside for a tab being dropped in, and back if it isn't.
    Additive, so a slide caught mid-flight carries on from where the button is. */
@@ -34,7 +29,7 @@ export function useNewTabSlide(
         { transform: `translateX(${previous.left - left}px)` },
         { transform: "none" },
       ],
-      SLIDE
+      { ...motionTiming("reveal"), composite: "add" }
     );
   });
 }

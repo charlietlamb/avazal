@@ -62,7 +62,7 @@ export function OutboxMessage({
               entry.status._tag === "Sending"
                 ? "animate-send-stalled"
                 : "opacity-55",
-              entry.files.length > 0 && "[--send-grace:4s]"
+              entry.files.length > 0 && "[--send-grace:var(--send-grace-files)]"
             )}
           >
             <Message.Body tone={inset === "reply" ? "quiet" : "default"} />

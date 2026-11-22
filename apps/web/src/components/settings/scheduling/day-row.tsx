@@ -16,7 +16,7 @@ import {
 
 const LINE = "group/day flex h-9 shrink-0 items-center gap-2 px-4";
 const REVEAL =
-  "opacity-0 transition-opacity duration-150 focus-visible:opacity-100 group-hover/day:opacity-100 group-focus-within/day:opacity-100 pointer-coarse:opacity-100";
+  "opacity-0 transition-opacity duration-enter focus-visible:opacity-100 group-hover/day:opacity-100 group-focus-within/day:opacity-100 pointer-coarse:opacity-100";
 
 function DayName({
   children,

@@ -46,7 +46,7 @@ export function CanvasSkeleton() {
       aria-hidden="true"
       className={cn(
         "canvas-skeleton flex flex-col gap-1.5 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]",
-        !continuing && "transition-opacity duration-200",
+        !continuing && "transition-opacity duration-reveal",
         visible ? "opacity-100" : "opacity-0"
       )}
       data-canvas-skeleton

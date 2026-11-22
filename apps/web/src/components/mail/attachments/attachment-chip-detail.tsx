@@ -14,7 +14,7 @@ export function AttachmentChipDetail({
       return (
         <ProgressTrack
           className="mt-1.5 h-0.75 overflow-hidden rounded-full bg-selected"
-          fillClassName="rounded-full bg-brand transition-transform duration-150 ease-out motion-reduce:transition-none"
+          fillClassName="rounded-full bg-brand transition-transform duration-enter ease-out motion-reduce:transition-none"
           value={chip.state.progress}
         />
       );

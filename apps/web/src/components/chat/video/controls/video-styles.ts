@@ -5,4 +5,4 @@ export const VIDEO_ACTION =
   "flex size-7 items-center justify-center rounded-sm bg-media-scrim text-media-ink outline-none hover:bg-media-scrim/80 focus-visible:ring-2 focus-visible:ring-media-ink/70 focus-visible:ring-inset";
 
 export const VIDEO_ACTIONS =
-  "absolute top-2 right-2 z-10 flex gap-1 transition-opacity duration-150 ease-out motion-reduce:transition-none";
+  "absolute top-2 right-2 z-10 flex gap-1 transition-opacity duration-enter ease-out motion-reduce:transition-none";
