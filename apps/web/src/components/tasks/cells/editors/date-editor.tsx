@@ -5,8 +5,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { EditorProps } from "@/components/tasks/cells/editors/editor-props";
+import { TypedDateField } from "@/components/tasks/cells/editors/typed-date-field";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { dayOf, isoDayOf } from "@/tasks/cells/task-date";
 
@@ -20,7 +21,13 @@ export function DateEditor({
 }: EditorProps) {
   const { today } = useTasks();
   const [open, setOpen] = useState(false);
+  const typed = useRef<HTMLInputElement>(null);
   const selected = value._tag === "Date" ? dayOf(value.date) : undefined;
+  const commit = (next: Parameters<typeof save>[0]) => {
+    save(next);
+    setOpen(false);
+  };
+  const pick = (date: string) => commit({ _tag: "Date", date });
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger className={lane} data-cell={cell} data-design={design}>
@@ -30,19 +37,16 @@ export function DateEditor({
         align="start"
         className="p-2"
         data-design="todo-date-picker"
+        initialFocus={typed}
         sideOffset={4}
       >
+        <TypedDateField inputRef={typed} onPick={pick} today={today} />
         <Calendar
           defaultMonth={selected ?? dayOf(today)}
           mode="single"
-          onSelect={(day) => {
-            save(
-              day === undefined
-                ? EMPTY_VALUE
-                : { _tag: "Date", date: isoDayOf(day) }
-            );
-            setOpen(false);
-          }}
+          onSelect={(day) =>
+            day === undefined ? commit(EMPTY_VALUE) : pick(isoDayOf(day))
+          }
           selected={selected}
         />
       </PopoverContent>
