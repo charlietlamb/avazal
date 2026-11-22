@@ -61,6 +61,7 @@ import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
+import { AmbientLive } from "../../src/layers/ambient";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
 import { DueWakesLive } from "../../src/worker/due-wakes";
 import { OutboxWorkerLive } from "../../src/worker/outbox-worker-live";
@@ -257,6 +258,7 @@ export const servicesHarness = (
 
 export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
+    Layer.provideMerge(AmbientLive),
     Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(
       ContactReadyMessages.pipe(
