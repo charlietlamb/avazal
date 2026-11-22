@@ -12,6 +12,7 @@
     "./agents/inbox": "./src/agents/inbox.ts",
     "./agents/pick-identity": "./src/agents/pick-identity.ts",
     "./agents/runs/transcript": "./src/agents/runs/transcript.ts",
+    "./ambient/classification": "./src/ambient/classification.ts",
     "./ambient/triggers/api": "./src/ambient/triggers/api.ts",
     "./ambient/triggers/errors": "./src/ambient/triggers/errors.ts",
     "./ambient/triggers/pause-notice": "./src/ambient/triggers/pause-notice.ts",
