@@ -89,6 +89,7 @@
     "./ids/make-id": "./src/ids/make-id.ts",
     "./linear/linear": "./src/linear/linear.ts",
     "./linear/linear-api": "./src/linear/linear-api.ts",
+    "./linear/linear-tasks": "./src/linear/linear-tasks.ts",
     "./mail/ai": "./src/mail/ai.ts",
     "./mail/api/attachments": "./src/mail/api/attachments.ts",
     "./mail/api/compose": "./src/mail/api/compose.ts",

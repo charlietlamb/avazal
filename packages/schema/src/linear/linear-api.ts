@@ -5,7 +5,14 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { ChatMessage } from "../chat/messages/message";
 import { Authentication } from "../principal";
+import {
+  TaskCommentCreate,
+  TaskComments,
+  TaskCommentsQuery,
+} from "../tasks/comments";
+import { Task, TaskValueUpdate } from "../tasks/tasks";
 import {
   LinearComment,
   LinearCommentCreate,
@@ -18,6 +25,11 @@ import {
   LinearView,
   LinearWorkspace,
 } from "./linear";
+import {
+  LinearSourceSummary,
+  LinearTaskCreate,
+  LinearTaskSource,
+} from "./linear-tasks";
 
 export const LinearConnectionStatus = Schema.Struct({
   configured: Schema.Boolean,
@@ -108,6 +120,48 @@ export class LinearApi extends HttpApiGroup.make("linear")
       .setPath(IssuePath)
       .setPayload(LinearCommentCreate)
       .addSuccess(LinearComment)
+  )
+  .addError(HttpApiError.BadRequest)
+  .addError(HttpApiError.NotFound)
+  .addError(HttpApiError.Forbidden)
+  .addError(HttpApiError.ServiceUnavailable)
+  .middleware(Authentication) {}
+
+const TaskPath = Schema.Struct({ key: LinearIssueKey });
+
+export class LinearTasksApi extends HttpApiGroup.make("linearTasks")
+  .add(
+    HttpApiEndpoint.get("sources", "/v1/linear/sources").addSuccess(
+      Schema.Array(LinearSourceSummary)
+    )
+  )
+  .add(
+    HttpApiEndpoint.get("source", "/v1/linear/tasks")
+      .setUrlParams(LinearIssuesQuery.pick("team", "view"))
+      .addSuccess(LinearTaskSource)
+  )
+  .add(
+    HttpApiEndpoint.post("create", "/v1/linear/tasks")
+      .setPayload(LinearTaskCreate)
+      .addSuccess(Task)
+  )
+  .add(
+    HttpApiEndpoint.patch("update", "/v1/linear/tasks/:key")
+      .setPath(TaskPath)
+      .setPayload(TaskValueUpdate)
+      .addSuccess(Task)
+  )
+  .add(
+    HttpApiEndpoint.get("comments", "/v1/linear/tasks/:key/comments")
+      .setPath(TaskPath)
+      .setUrlParams(TaskCommentsQuery)
+      .addSuccess(TaskComments)
+  )
+  .add(
+    HttpApiEndpoint.post("comment", "/v1/linear/tasks/:key/comments")
+      .setPath(TaskPath)
+      .setPayload(TaskCommentCreate)
+      .addSuccess(ChatMessage)
   )
   .addError(HttpApiError.BadRequest)
   .addError(HttpApiError.NotFound)

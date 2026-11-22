@@ -3,6 +3,7 @@ import {
   type LinearComment,
   type LinearCommentPage,
   type LinearIssue,
+  type LinearIssueCreate,
   type LinearIssueKey,
   type LinearIssuePage,
   type LinearIssueUpdate,
@@ -78,6 +79,11 @@ export interface LinearProviderShape {
     cursor?: string
   ) => Reply<LinearCommentPage>;
   readonly configured: boolean;
+  readonly create: (
+    token: Token,
+    input: LinearIssueCreate,
+    actor: LinearActor
+  ) => Reply<LinearIssue>;
   readonly exchange: (code: string, redirectUri: string) => Reply<LinearTokens>;
   readonly issues: (
     token: Token,
@@ -123,6 +129,11 @@ const GraphqlReply = Schema.Struct({
 });
 
 const unavailable = (reason: string) => new LinearUnavailable({ reason });
+
+const creditTo = ({ name, avatarUrl }: LinearActor) => ({
+  createAsUser: name,
+  ...(avatarUrl === null ? {} : { displayIconUrl: avatarUrl }),
+});
 
 const keysFilter = (keys: readonly LinearIssueKey[]) => {
   const ids = keys.filter((key) => !isLinearIdentifier(key));
@@ -318,16 +329,16 @@ export const LinearProviderLive = Layer.effect(
       comment: (token, issueId, body, actor) =>
         Effect.map(
           graphql(token, LINEAR_OPERATIONS.CommentCreate, {
-            input: {
-              issueId,
-              body,
-              createAsUser: actor.name,
-              ...(actor.avatarUrl === null
-                ? {}
-                : { displayIconUrl: actor.avatarUrl }),
-            },
+            input: { issueId, body, ...creditTo(actor) },
           }),
           ({ commentCreate }) => commentCreate.comment
+        ),
+      create: (token, input, actor) =>
+        Effect.map(
+          graphql(token, LINEAR_OPERATIONS.IssueCreate, {
+            input: { ...input, ...creditTo(actor) },
+          }),
+          ({ issueCreate }) => issueCreate.issue
         ),
       views: (token) =>
         Effect.map(

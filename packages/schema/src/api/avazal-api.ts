@@ -23,6 +23,7 @@ import { DocumentsApi } from "../documents/api";
 import {
   LinearApi,
   LinearConnectionApi,
+  LinearTasksApi,
   LinearWebhooksApi,
 } from "../linear/linear-api";
 import { AttachmentsApi } from "../mail/api/attachments";
@@ -85,5 +86,6 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(GithubWebhooksApi)
   .add(LinearConnectionApi)
   .add(LinearApi)
+  .add(LinearTasksApi)
   .add(LinearWebhooksApi)
   .add(WebhooksApi) {}

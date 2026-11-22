@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
 import { LinearFake } from "@avazal/fakes/linear/linear-fake";
+import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { linearIssueUrl } from "@avazal/schema/refs/parsers/linear";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
@@ -11,6 +12,8 @@ import {
 } from "./worker/worker-harness";
 
 const SLUG = "linear-owner";
+
+const priorityOf = (id: string) => ({ _tag: "Choices", ids: [id] });
 
 const webhookBody = (payload: Record<string, unknown>) =>
   JSON.stringify({ webhookTimestamp: Date.now(), ...payload });
@@ -134,6 +137,74 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
             title: "Ship writes",
           },
         ]);
+
+        const sources = (yield* call("/v1/linear/sources")).body as {
+          title: string;
+        }[];
+        expect(sources.map(({ title }) => title)).toEqual([
+          "My issues",
+          "Engineering",
+          "Bugs",
+        ]);
+        const source = (yield* call(`/v1/linear/tasks?team=${team?.id}`))
+          .body as {
+          ref: unknown;
+          tasks: { id: string }[];
+          truncated: boolean;
+        };
+        expect(source).toMatchObject({
+          ref: { _tag: "LinearTeam", teamId: team?.id },
+          truncated: false,
+        });
+        expect(source.tasks.length).toBeGreaterThan(1);
+        expect((yield* call("/v1/linear/tasks?team=nope")).status).toBe(404);
+
+        const title = (value: string) => ({
+          _tag: "Text",
+          rich: plainRichText(value),
+        });
+        const created = yield* call("/v1/linear/tasks", {
+          method: "POST",
+          body: JSON.stringify({
+            teamId: team?.id,
+            values: { title: title("From a task"), priority: priorityOf("3") },
+          }),
+        });
+        expect(created.body).toMatchObject({
+          values: { title: title("From a task"), priority: priorityOf("3") },
+        });
+        expect(
+          (yield* call("/v1/linear/tasks", {
+            method: "POST",
+            body: JSON.stringify({ teamId: team?.id, values: {} }),
+          })).status
+        ).toBe(400);
+
+        const task = `/v1/linear/tasks/${identifier}`;
+        const retitled = yield* call(task, {
+          method: "PATCH",
+          body: JSON.stringify({ fieldId: "title", value: title("Retitled") }),
+        });
+        expect(retitled.body).toMatchObject({
+          values: { title: title("Retitled") },
+        });
+        expect(
+          (yield* call(task, {
+            method: "PATCH",
+            body: JSON.stringify({ fieldId: "identifier", value: title("X") }),
+          })).status
+        ).toBe(400);
+
+        expect(
+          (yield* call(`${task}/comments`, {
+            method: "POST",
+            body: JSON.stringify({ content: plainRichText("From the sheet") }),
+          })).body
+        ).toMatchObject({ author: { _tag: "App" } });
+        const thread = (yield* call(`${task}/comments`)).body as {
+          messages: unknown[];
+        };
+        expect(thread.messages).toHaveLength(2);
 
         const update = webhookBody({
           type: "Issue",
