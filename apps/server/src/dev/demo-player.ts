@@ -17,6 +17,8 @@ import {
   Option,
   Ref,
 } from "effect";
+import { makeDemoAgents } from "./demo-agents";
+import { makeDemoCalendar } from "./demo-calendar";
 import { makeDemoChat } from "./demo-chat";
 import { DemoUnavailable } from "./demo-errors";
 import { makeDemoGithub } from "./demo-github";
@@ -70,6 +72,8 @@ const describe = (event: DemoEvent) =>
       ({ channel, text }) => `Edit in ${demoName(channel)}: ${text}`
     ),
     Match.tag("Merge", ({ pull, title }) => `#${pull} merged: ${title}`),
+    Match.tag("Invite", ({ from, title }) => `${from.name} invites: ${title}`),
+    Match.tag("AgentRun", ({ title }) => `Agent run: ${title}`),
     Match.exhaustive
   );
 
@@ -101,6 +105,8 @@ export const makeDemoPlayer = Effect.gen(function* () {
   const mail = yield* makeDemoMail;
   const chat = yield* makeDemoChat;
   const github = yield* makeDemoGithub;
+  const calendar = yield* makeDemoCalendar;
+  const agents = yield* makeDemoAgents;
   const draftsUrl = yield* Config.option(Config.string("ANTHROPIC_API_URL"));
   const current = yield* Ref.make<Position>({
     defaults: 0,
@@ -138,6 +144,10 @@ export const makeDemoPlayer = Effect.gen(function* () {
       Match.tag("Typing", chat.typing),
       Match.tag("Edit", chat.edit),
       Match.tag("Merge", github.merge),
+      Match.tag("Invite", (invite) =>
+        Effect.flatMap(calendar.invite(invite), mail.deliver)
+      ),
+      Match.tag("AgentRun", agents.start),
       Match.exhaustive
     );
 
