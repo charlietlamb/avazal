@@ -146,6 +146,8 @@ The requester is notified when an item is claimed and when it's done. That's the
 
 ## How it meets priority rules
 
+> Superseded by [`ambient.md`](ambient.md) → Rules, effects and hand-offs. `Track` joins the effect list after launch as one more MCP tool.
+
 `chat-outcomes.md` turns `Track` and nudges into effects (`Track`, `FollowUp`) that a rule can apply automatically or suggest, and that agents can apply through MCP.
 
 Tracking and priority stay separate primitives, joined in two places, both additive to `chat-priority.md`:
@@ -176,6 +178,8 @@ The built-in "Customer asked" rule can suggest tracking (shown as a one-click "T
 `deriveTracking(config, reactions, avazalEvents) → Tracking | null` is a pure function and the heart of the module. It gets table tests: the claim, close, reopen and multiple-claimer orderings, a custom vocabulary, kind emoji, `every-message` intake, and a reaction from someone who can't close.
 
 ## Rollout
+
+> Superseded by [`ambient.md`](ambient.md) → Rollout, for T3 and T4 (rule actions, and Send to Linear, which becomes an outward proposal). T0 to T2 still hold.
 
 | Phase | Ships | Visible |
 |---|---|---|
