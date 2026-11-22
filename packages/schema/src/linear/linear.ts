@@ -96,3 +96,48 @@ export const LinearWorkspace = Schema.Struct({
   urlKey: Schema.String,
 });
 export type LinearWorkspace = typeof LinearWorkspace.Type;
+
+export const LinearIssueUpdate = Schema.Struct({
+  title: Schema.optional(
+    Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(255))
+  ),
+  description: Schema.optional(
+    Schema.NullOr(Schema.String.pipe(Schema.maxLength(100_000)))
+  ),
+  stateId: Schema.optional(Schema.String),
+  assigneeId: Schema.optional(Schema.NullOr(Schema.String)),
+  priority: Schema.optional(LinearPriority),
+  dueDate: Schema.optional(Schema.NullOr(IsoDay)),
+  labelIds: Schema.optional(Schema.Array(Schema.String)),
+}).pipe(
+  Schema.filter((update) => Object.keys(update).length > 0, {
+    message: () => "Change at least one field",
+  })
+);
+export type LinearIssueUpdate = typeof LinearIssueUpdate.Type;
+
+export const LinearAuthor = Schema.Struct({
+  name: Schema.String,
+  avatarUrl: Schema.NullOr(Schema.String),
+  via: Schema.NullOr(Schema.String),
+});
+export type LinearAuthor = typeof LinearAuthor.Type;
+
+export const LinearComment = Schema.Struct({
+  id: Schema.String,
+  body: Schema.String,
+  createdAt: Schema.Date,
+  author: LinearAuthor,
+});
+export type LinearComment = typeof LinearComment.Type;
+
+export const LinearCommentPage = Schema.Struct({
+  comments: Schema.Array(LinearComment),
+  nextCursor: Schema.NullOr(Schema.String),
+});
+export type LinearCommentPage = typeof LinearCommentPage.Type;
+
+export const LinearCommentCreate = Schema.Struct({
+  body: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(10_000)),
+});
+export type LinearCommentCreate = typeof LinearCommentCreate.Type;

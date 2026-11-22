@@ -7,7 +7,7 @@ Bring any Linear issue into Avazal: see it in the Todo sheet beside Slack Lists,
 ## Five rules
 
 1. **One workspace per organization.** An org admin connects one Linear workspace once, the way GitHub is connected. Nobody else signs in to Linear.
-2. **The app acts, the person is credited.** The connection uses `actor=app`, so it keeps working after the admin leaves. Every write passes `createAsUser` and `displayIconUrl` for the Avazal member, so Linear shows "Dana (via Avazal)".
+2. **The app acts, the person is credited.** The connection uses `actor=app`, so it keeps working after the admin leaves. Every comment and new issue passes `createAsUser` and `displayIconUrl` for the Avazal member, so Linear shows "Dana (via Avazal)". `issueUpdate` takes neither, so field edits show as Avazal in the issue history.
 3. **People match by email.** A member's Linear user is the one with the same email. "My issues" is `assignee.email eqIgnoreCase <member email>`. There's no per-person link table until someone's emails differ.
 4. **Linear is read live.** There's no issue mirror. Reads go to Linear's GraphQL API, and webhooks tell clients what to refetch. A mirror only arrives if the ref budget below is missed.
 5. **Slack to-dos stay first-class.** Linear is a second `TaskSource`, never a replacement. Sending a to-do to Linear leaves the to-do open in Slack, and posts the issue link to it as a comment.
@@ -68,7 +68,7 @@ Pages are 50 issues. Archived issues are excluded unless a ref names one.
 
 ## Writes
 
-Each write is one mutation, applied optimistically and reconciled by the webhook.
+Each write is one mutation, applied optimistically and reconciled by the webhook. Routes take the issue by identifier or UUID and resolve it to the UUID first. An id Linear refuses, such as another team's state or label, is `LinearInvalid` and answers 400.
 
 | Edit | Mutation |
 |---|---|
@@ -116,8 +116,9 @@ In Phase 1 a worker turns each delivery into the existing realtime hint shape: `
 | `/v1/linear/issues/:key` | GET | `LinearIssue`, by UUID or identifier | ✓ |
 | `/v1/refs/resolve`, `/v1/refs/search` | POST, GET | Linear kind added to `ObjectKinds`; search answers identifier-shaped queries | ✓ |
 | `/webhooks/linear/events` | POST | Verifies, dedupes and stores delivery facts | ✓ |
-| `/v1/linear/issues/:key` | PATCH | `issueUpdate` | Phase 2 |
-| `/v1/linear/issues/:key/comments` | GET, POST | Comment bridge, `commentCreate` | Phase 2 |
+| `/v1/linear/issues/:key` | PATCH | `LinearIssueUpdate` (title, description, `stateId`, `assigneeId`, priority, `dueDate`, `labelIds`; at least one) → `issueUpdate`, returns `LinearIssue` | ✓ |
+| `/v1/linear/issues/:key/comments?cursor=` | GET | `LinearCommentPage`; an app comment's `author` is the person, with `via: "Avazal"` | ✓ |
+| `/v1/linear/issues/:key/comments` | POST | `{ body }` → `commentCreate` as the member, returns `LinearComment` | ✓ |
 | `/v1/linear/issues` | POST | Send to Linear: `issueCreate` + `attachmentLinkURL` | Phase 3 |
 
 ## Storage

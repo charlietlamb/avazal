@@ -125,6 +125,79 @@ it.layer(LinearTestLayer)("Linear provider against the fake", (it) => {
     })
   );
 
+  it.effect("edits every field and refuses ids from elsewhere", () =>
+    Effect.gen(function* () {
+      const { fake, provider } = yield* setup;
+      const token = tokenOf(fake);
+      const [team] = yield* provider.teams(token);
+      const issue = fake.addIssue({ title: "Dark mode" });
+      const done = team?.states.find(({ type }) => type === "completed");
+      const bug = team?.labels.find(({ name }) => name === "Bug");
+      const updated = yield* provider.update(token, issue.id, {
+        title: "Dark mode everywhere",
+        description: "All settings pages",
+        stateId: done?.id ?? "",
+        assigneeId: FAKE_LINEAR_USERS.bob.id,
+        priority: 2,
+        dueDate: "2026-12-24",
+        labelIds: [bug?.id ?? ""],
+      });
+      expect(updated).toMatchObject({
+        identifier: issue.identifier,
+        title: "Dark mode everywhere",
+        description: "All settings pages",
+        state: { type: "completed" },
+        assignee: { email: FAKE_LINEAR_USERS.bob.email },
+        priority: 2,
+        dueDate: "2026-12-24",
+        labels: [{ name: "Bug" }],
+      });
+      const cleared = yield* provider.update(token, updated.id, {
+        assigneeId: null,
+        dueDate: null,
+        labelIds: [],
+      });
+      expect(cleared).toMatchObject({
+        assignee: null,
+        dueDate: null,
+        labels: [],
+      });
+      const refused = yield* Effect.flip(
+        provider.update(token, updated.id, { stateId: "elsewhere" })
+      );
+      expect(refused._tag).toBe("LinearInvalid");
+    })
+  );
+
+  it.effect("posts comments as the member via Avazal and lists them", () =>
+    Effect.gen(function* () {
+      const { fake, provider } = yield* setup;
+      const token = tokenOf(fake);
+      const { id } = fake.addIssue({ title: "Needs a reply" });
+      expect(yield* provider.comments(token, id)).toEqual({
+        comments: [],
+        nextCursor: null,
+      });
+      const posted = yield* provider.comment(token, id, "On it", {
+        name: "Dana",
+        avatarUrl: "https://avatars.test/dana.png",
+      });
+      expect(posted.author).toEqual({
+        name: "Dana",
+        avatarUrl: "https://avatars.test/dana.png",
+        via: "Avazal",
+      });
+      const { comments } = yield* provider.comments(token, id);
+      expect(comments.map(({ body, author }) => [body, author.name])).toEqual([
+        ["On it", "Dana"],
+      ]);
+      const missing = yield* Effect.flip(
+        provider.comment(token, "nope", "Hi", { name: "Dana", avatarUrl: null })
+      );
+      expect(missing._tag).toBe("LinearInvalid");
+    })
+  );
+
   it.effect("reports a revoked or unknown token as unauthorized", () =>
     Effect.gen(function* () {
       const { fake, provider } = yield* setup;
