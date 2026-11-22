@@ -3,6 +3,7 @@ import {
   usePaneScope,
 } from "@avazal/ui/lib/state/pane-scope";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { useRunNotices } from "@/agents/use-run-notices";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
@@ -29,6 +30,10 @@ import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zon
 import { useForgetHiddenAppTabs } from "@/tabs/navigation/use-forget-hidden-app-tabs";
 import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
 import { useTabNavigation } from "@/tabs/navigation/use-tab-navigation";
+
+const DemoOverlay = import.meta.env.DEV
+  ? lazy(() => import("@/components/dev/demo/demo-overlay"))
+  : null;
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: () => currentSession(),
@@ -78,6 +83,11 @@ function WindowLayout() {
       <LinkMenu />
       <PaneDrag />
       <AppCommandMenu />
+      {DemoOverlay === null ? null : (
+        <Suspense>
+          <DemoOverlay />
+        </Suspense>
+      )}
     </>
   );
 }

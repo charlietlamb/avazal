@@ -24,6 +24,7 @@ import {
   DEMO_DEFAULT_EMAILS,
   DEMO_PRESETS,
   DEMO_SCENARIOS,
+  demoName,
 } from "./demo-presets";
 
 const LOG_LIMIT = 30;
@@ -43,14 +44,30 @@ const describe = (event: DemoEvent) =>
       "Email",
       ({ from, subject }) => `Email from ${from.name}: ${subject}`
     ),
-    Match.tag("Message", ({ channel, text }) => `${channel}: ${text}`),
-    Match.tag("Reply", ({ channel, text }) => `Reply in ${channel}: ${text}`),
-    Match.tag("Reaction", ({ channel, emoji }) => `:${emoji}: in ${channel}`),
+    Match.tag(
+      "Message",
+      ({ author, channel, text }) =>
+        `${demoName(author)} in ${demoName(channel)}: ${text}`
+    ),
+    Match.tag(
+      "Reply",
+      ({ author, channel, text }) =>
+        `${demoName(author)} replied in ${demoName(channel)}: ${text}`
+    ),
+    Match.tag(
+      "Reaction",
+      ({ author, channel, emoji }) =>
+        `${demoName(author)} reacted ${demoName(emoji)} in ${demoName(channel)}`
+    ),
     Match.tag(
       "Typing",
-      ({ author, channel }) => `${author} typing in ${channel}`
+      ({ author, channel }) =>
+        `${demoName(author)} typing in ${demoName(channel)}`
     ),
-    Match.tag("Edit", ({ channel, text }) => `Edit in ${channel}: ${text}`),
+    Match.tag(
+      "Edit",
+      ({ channel, text }) => `Edit in ${demoName(channel)}: ${text}`
+    ),
     Match.exhaustive
   );
 
@@ -70,6 +87,13 @@ export const DEMO_SCENARIO_LIST: readonly DemoScenarioInfo[] = Object.entries(
   label: scenario.label,
   steps: scenario.steps.length,
 }));
+
+const draftMatch = (text: string) =>
+  text
+    .split("\n\n")
+    .reduce((longest, paragraph) =>
+      paragraph.length > longest.length ? paragraph : longest
+    );
 
 export const makeDemoPlayer = Effect.gen(function* () {
   const mail = yield* makeDemoMail;
@@ -93,7 +117,7 @@ export const makeDemoPlayer = Effect.gen(function* () {
           fetch(`${url}/demo/draft`, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ subject: email.subject, body }),
+            body: JSON.stringify({ match: draftMatch(email.text), body }),
           })
         ).pipe(
           Effect.catchAll(() => Effect.logWarning("demo draft not scripted"))
