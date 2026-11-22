@@ -189,7 +189,7 @@ Paper "avazal premium", page [Final · ambient](https://app.paper.design/file/01
 
 - **In the chat** (`18L5-9`; hover state `10AU-2`): under a message Avazal connected or filed, one dry grey pill, a link glyph and the target (`DATA-412`, "Related · Priya"), and nothing else. A message Avazal did nothing with has no pill. Undo is a × that shows inside the pill on hover. No classification chip appears in the transcript.
 - **Notifications** (`17ZS-9`; panes `Y2Y-2` bug open, `YHW-2` related open, `YR4-2` email open): a top-level view with the Email tab beside Unread, mentions and threads, and the groups Needs you, Mentions & DMs, Channels, Done for you and Apps. Rows are one line; the priority dot carries the level (destructive for urgent, unread for attention). **Done for you** lists what Avazal linked or filed ("Linked to DATA-412", "Task created in Support bugs"), each with Undo. Urgent also goes out through the existing notice pipeline (`notices.md`) with a new `urgent` reason.
-- **Settings → Ambient** (`O1Q-1`): the global switch, built-ins and rules. A rule's Then is exactly one effect, such as create a task in Support bugs, link to Linear or remind me (`NS4-1`); it can be tried on past messages before saving (`LX8-2`), and every change is kept in history and can be restored (`OBC-1`). A channel with nothing open shows what was done and offers to add a rule (`OUK-1`). No canvas.
+- **Settings → Ambient**: the global switch, built-ins and rules. No canvas.
 
 ## Effect architecture
 
