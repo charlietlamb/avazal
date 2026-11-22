@@ -32,7 +32,7 @@ export function SnippetDialog({
   readonly error: string | null;
   readonly onClose: () => void;
   readonly onShare: (snippet: Snippet) => void;
-  readonly open: boolean;
+  readonly open?: boolean;
   readonly sharing: boolean;
 }) {
   const form = useAppForm({

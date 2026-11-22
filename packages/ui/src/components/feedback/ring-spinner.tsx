@@ -1,4 +1,4 @@
-import { cn } from "@avazal/ui/lib/utils";
+import { cn, SPIN } from "@avazal/ui/lib/utils";
 
 export function RingSpinner({
   className,
@@ -12,7 +12,7 @@ export function RingSpinner({
   return (
     <svg
       aria-hidden="true"
-      className={cn("shrink-0 animate-spin stroke-current", className)}
+      className={cn("shrink-0 stroke-current", SPIN, className)}
       fill="none"
       height={size}
       viewBox="0 0 16 16"

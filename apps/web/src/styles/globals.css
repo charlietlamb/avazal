@@ -183,12 +183,12 @@
 
 @utility transition-surface {
   transition-timing-function: var(--ease-out);
-  transition-duration: 200ms;
+  transition-duration: var(--transition-duration-hover);
   transition-property:
     background-color, border-color, color, box-shadow, opacity;
 
   @media (prefers-reduced-motion: reduce) {
-    transition-duration: 1ms;
+    transition-duration: var(--transition-duration-instant);
   }
 }
 
@@ -217,10 +217,11 @@
 }
 
 @utility animate-send-stalled {
-  animation: send-stalled 200ms ease-out var(--send-grace, 1s) forwards;
+  animation: send-stalled var(--transition-duration-reveal) var(--ease-out)
+    var(--send-grace) forwards;
 
   @media (prefers-reduced-motion: reduce) {
-    animation-duration: 1ms;
+    animation-duration: var(--transition-duration-instant);
   }
 }
 
@@ -239,8 +240,8 @@
 
 @utility animate-typing-dot {
   opacity: 0.35;
-  animation: typing-dot 1.2s ease-in-out infinite;
-  animation-delay: calc(var(--dot) * 160ms);
+  animation: typing-dot var(--transition-duration-typing) ease-in-out infinite;
+  animation-delay: calc(var(--dot) * var(--typing-dot-stagger));
 
   @media (prefers-reduced-motion: reduce) {
     opacity: 0.7;
@@ -256,7 +257,7 @@
 }
 
 @utility animate-count-roll {
-  animation: count-roll 150ms var(--ease-out);
+  animation: count-roll var(--transition-duration-enter) var(--ease-out);
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -344,9 +345,33 @@
   }
 }
 
+[data-message],
 [data-linked-message] {
-  background-image: linear-gradient(var(--color-alpha-4), var(--color-alpha-4));
-  box-shadow: inset 2px 0 var(--color-ink-muted);
+  --mark:
+    inset 2px 0 var(--color-ink-muted), inset 0 0 0 100vmax var(--color-alpha-4);
+  --mark-faded: inset 2px 0 transparent, inset 0 0 0 100vmax transparent;
+}
+
+[data-message][data-thread-open] {
+  box-shadow: var(--mark);
+}
+
+[data-message][data-thread-fading] {
+  box-shadow: var(--mark-faded);
+  transition: box-shadow var(--transition-duration-hover) var(--ease-out);
+}
+
+[data-linked-message] {
+  animation: unmark var(--transition-duration-dock-open) var(--ease-out);
+}
+
+@keyframes unmark {
+  from {
+    box-shadow: var(--mark);
+  }
+  to {
+    box-shadow: var(--mark-faded);
+  }
 }
 
 /* A pane drag owns the pointer: no text selection, one cursor everywhere. */
@@ -358,7 +383,7 @@ html[data-pane-dragging] * {
 
 [data-pane-lifted] > * {
   opacity: 0.4;
-  transition: opacity 150ms var(--ease-out);
+  transition: opacity var(--transition-duration-enter) var(--ease-out);
 }
 
 @keyframes pane-enter {
@@ -442,13 +467,20 @@ html[data-layout-motion] [data-design="tab-bar"] {
   view-transition-class: shell;
 }
 
+html[data-layout-motion] [data-pane-card="main"] [data-composer-card] {
+  view-transition-name: match-element;
+  view-transition-class: composer;
+  view-transition-group: nearest;
+  clip-path: inset(var(--line-width) round var(--radius-lg));
+}
+
 html[data-layout-motion] {
-  --layout-duration: 200ms;
+  --layout-duration: var(--transition-duration-layout-open);
   --layout-ease: var(--ease-out);
 }
 
 html[data-layout-pace="leave"] {
-  --layout-duration: 150ms;
+  --layout-duration: var(--transition-duration-layout-close);
 }
 
 html[data-layout-pace$="dock"] {
@@ -456,7 +488,11 @@ html[data-layout-pace$="dock"] {
 }
 
 html[data-layout-pace="dock"] {
-  --layout-duration: 280ms;
+  --layout-duration: var(--transition-duration-dock-open);
+}
+
+html[data-layout-pace="undock"] {
+  --layout-duration: var(--transition-duration-dock-close);
 }
 
 html[data-layout-motion]::view-transition-group(*) {
@@ -467,6 +503,13 @@ html[data-layout-motion]::view-transition-group(*) {
 html[data-layout-motion]::view-transition-group(.pane) {
   overflow: clip;
   border-radius: var(--radius-pane);
+}
+
+/* biome-ignore lint/correctness/noUnknownPseudoElement: nested view-transition groups, Chromium 140+ */
+html[data-layout-motion]::view-transition-group-children(.composer),
+html[data-layout-motion]::view-transition-group(.composer) {
+  overflow: clip;
+  border-radius: var(--radius-lg);
 }
 
 /* biome-ignore lint/correctness/noUnknownPseudoElement: nested view-transition groups, Chromium 140+ */
@@ -502,6 +545,13 @@ html[data-layout-motion]::view-transition-new(.pane) {
   background: var(--color-panel);
 }
 
+html[data-layout-motion]::view-transition-new(.composer) {
+  outline: var(--line-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--line-width));
+  background: var(--color-raised);
+  border-radius: var(--radius-lg);
+}
+
 html[data-layout-motion]::view-transition-new(.pane-focused) {
   outline-color: var(--color-edge-focused);
 }
@@ -517,7 +567,8 @@ html[data-layout-motion]::view-transition-new(.pane):only-child {
 
 html[data-layout-motion]::view-transition-old(.pane):only-child {
   opacity: 1;
-  animation: pane-exit 150ms var(--ease-out) forwards;
+  animation: pane-exit var(--transition-duration-layout-close) var(--ease-out)
+    forwards;
 }
 
 html[data-layout-motion]::view-transition-new(.pane-docked):only-child {
@@ -535,16 +586,16 @@ html[data-layout-motion]::view-transition-new(.layout-part):only-child {
 
 html[data-layout-motion]::view-transition-old(.layout-part):only-child {
   opacity: 1;
-  animation: fade-out 100ms var(--ease-out) forwards;
+  animation: fade-out var(--transition-duration-exit) var(--ease-out) forwards;
 }
 
 html[data-layout-motion]::view-transition-old(pane-placed) {
   opacity: 1;
-  animation: fade-out 100ms var(--ease-out) forwards;
+  animation: fade-out var(--transition-duration-exit) var(--ease-out) forwards;
 }
 
 html[data-layout-motion]::view-transition-new(pane-placed) {
-  animation: fade-in 150ms var(--ease-out);
+  animation: fade-in var(--transition-duration-enter) var(--ease-out);
 }
 
 html[data-layout-motion]::view-transition-group(root) {

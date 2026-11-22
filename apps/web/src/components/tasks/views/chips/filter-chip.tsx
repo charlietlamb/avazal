@@ -54,13 +54,7 @@ export function FilterChip({
       </DropdownMenu>
       <ChipOperator field={field} onChange={setOp} op={op} />
       {op._tag === "Is" || op._tag === "IsNot" ? (
-        <ChipValues
-          field={field}
-          label={value}
-          onChange={setOp}
-          op={op}
-          values={op.values}
-        />
+        <ChipValues field={field} label={value} onChange={setOp} />
       ) : null}
       {op._tag === "Before" || op._tag === "After" ? (
         <ChipDate

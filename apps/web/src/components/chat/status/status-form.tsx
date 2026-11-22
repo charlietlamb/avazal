@@ -80,7 +80,6 @@ export function StatusForm({
     <ChatDialog
       description={workspaceName === null ? undefined : `For ${workspaceName}`}
       onClose={onClose}
-      open
       pending={save.isPending}
       title="Set a status"
       width="form"

@@ -38,6 +38,9 @@ describe("redactAttribute", () => {
     expect(redactAttribute("http.request.header.cookie", "canary")).toBe(
       "[redacted]"
     );
+    expect(redactAttribute("http.request.header.x-api-key", "canary")).toBe(
+      "[redacted]"
+    );
     expect(redactAttribute("url.query", "q=canary")).toBe("[redacted]");
     expect(
       redactAttribute("http.request.header.x-forwarded-for", "203.0.113.9")

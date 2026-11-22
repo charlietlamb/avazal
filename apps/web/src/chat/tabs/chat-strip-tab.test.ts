@@ -33,12 +33,43 @@ describe("chatStripTab", () => {
     expect(
       chatStripTab(conversation("channel"), WORKSPACE, "design", null)
     ).toEqual({
-      id: ConversationId.make("chcv_channel"),
+      id: "chcv_channel",
       kind: "chat",
+      conversationId: ConversationId.make("chcv_channel"),
       workspaceId: WORKSPACE,
       title: "design",
       glyph: "channel",
       image: null,
+    });
+  });
+
+  test("gives each conversation view a tab of its own", () => {
+    const todos = { kind: "list", fileId: ExternalId.make("F_todos") } as const;
+    const messages = chatStripTab(
+      conversation("channel"),
+      WORKSPACE,
+      "team",
+      null,
+      { key: "messages", label: "Messages", panel: { kind: "messages" } }
+    );
+    const list = chatStripTab(
+      conversation("channel"),
+      WORKSPACE,
+      "team",
+      null,
+      {
+        key: "list:F_todos",
+        label: "Todos",
+        panel: todos,
+      }
+    );
+    expect(messages.id).toBe("chcv_channel");
+    expect(messages.title).toBe("team");
+    expect(list).toMatchObject({
+      id: "chcv_channel:list:F_todos",
+      conversationId: "chcv_channel",
+      panel: "list:F_todos",
+      title: "team · Todos",
     });
   });
 

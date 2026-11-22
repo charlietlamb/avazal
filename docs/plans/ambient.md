@@ -1,23 +1,23 @@
 # Ambient listening
 
-Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and acting on it. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2) and [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1); a third page, "Ambient · where it lands", is in progress.
+Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and connecting it to the work it's about. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2), [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1) and [Ambient · where it lands](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-K-2). What happens when a person hands something to an agent (the run packet, `report`, `ask`, connections, runs history) is in [`ambient-backend.md`](ambient-backend.md), and ambient never starts those runs itself.
 
 ## Summary
 
-Every incoming chat and email message gets two labels, **priority** (urgent, attention, normal, quiet) and **type** (bug, question, request, feature request, other). The model answers a few narrow questions. Sender, mention and ownership come from data, and a pure function turns both into each person's priority. Urgent is rare by construction. After labelling, one of three things happens: nothing; a small **in-app effect** (create a task, send an in-app notice, set a reminder) that applies immediately and can be undone; or a **hand-off** to an agent identity, which acts through Avazal's MCP. Agents run hosted by default. Anything that leaves Avazal becomes a **proposal** that waits for a person to Approve, Edit or Dismiss.
+Ambient is Avazal's **company brain**: a quiet background layer with no name, no persona and no chat messages. Every incoming chat and email message gets two labels, **priority** (urgent, attention, normal, quiet) and **type** (bug, question, request, feature request, other). The model answers a few narrow questions. Sender, mention and ownership come from data, and a pure function turns both into each person's priority. Urgent is rare by construction. The brain then **connects** the message to what it's related to: the task, Linear issue, email or thread it's about, the first report of the same bug, the request it answers, the work a person is waiting on. Its output is mostly links. Where it writes, it writes only Avazal-owned effects (a link, a task, a reminder, a notice) that apply at once and can be undone. Explicit signals come first; the model is used only for fuzzy "is this the same thing?" checks, and a failure means no link.
 
 ## Problem and principles
 
-Avazal sees every Slack and Gmail message a person gets, and most of it doesn't need them. Products that do this well keep the model's output to one or two dimensions and derive everything else from data: Gmail Priority Inbox trains on whether a person acted on a message within a time window ([paper](https://static.googleusercontent.com/media/research.google.com/en/us/pubs/archive/36955.pdf)) and saved users about 6% of email time, 13% for heavy users ([Fast Company](https://www.fastcompany.com/1714786/googles-priority-inbox-will-save-13-your-time)). [Outlook Focused Inbox](https://support.microsoft.com/en-us/outlook/mail/focused-inbox-for-outlook) and [Copilot Prioritize](https://support.microsoft.com/en-us/outlook/copilot-outlook/prioritize-my-inbox) follow the same pattern, as do Superhuman's [custom split inbox](https://help.superhuman.com/hc/en-us/articles/46005636204941-Custom-Split-Inbox) (live preview, 14-day backfill, at most 7 splits), [Intercom Fin attributes](https://www.intercom.com/help/en/articles/12397126-fin-attribute-best-practices), [Linear Triage Intelligence](https://linear.app/docs/triage-intelligence) and [Front](https://help.front.com/en/articles/4874880), where rules run before AI. eve's [ambient listening](https://eve.dev/docs/patterns/ambient-listening) and [decide guide](https://eve.dev/docs/guides/decide) screen every event cheaply and do expensive work only on what passes.
+Avazal sees every Slack and Gmail message a person gets, and most of it doesn't need them. Products that do this well keep the model's output to one or two dimensions and derive everything else from data: Gmail Priority Inbox trains on whether a person acted on a message within a time window ([paper](https://static.googleusercontent.com/media/research.google.com/en/us/pubs/archive/36955.pdf)) and saved users about 6% of email time, 13% for heavy users ([Fast Company](https://www.fastcompany.com/1714786/googles-priority-inbox-will-save-13-your-time)). [Outlook Focused Inbox](https://support.microsoft.com/en-us/outlook/mail/focused-inbox-for-outlook) and [Copilot Prioritize](https://support.microsoft.com/en-us/outlook/copilot-outlook/prioritize-my-inbox) follow the same pattern, as do Superhuman's [custom split inbox](https://help.superhuman.com/hc/en-us/articles/46005636204941-Custom-Split-Inbox) (live preview, 14-day backfill, at most 7 splits), [Intercom Fin attributes](https://www.intercom.com/help/en/articles/12397126-fin-attribute-best-practices), [Linear Triage Intelligence](https://linear.app/docs/triage-intelligence) (which also flags likely duplicates) and [Front](https://help.front.com/en/articles/4874880), where rules run before AI. eve's [ambient listening](https://eve.dev/docs/patterns/ambient-listening) and [decide guide](https://eve.dev/docs/guides/decide) screen every event cheaply and do expensive work only on what passes.
 
 Failures come from overreach. Apple pulled its notification summaries for news after they put wrong text under publishers' names ([BBC](https://www.bbc.com/news/articles/cq5ggew08eyo)). Apple Mail categories hid mail people needed, and Microsoft replaced Outlook Clutter, which moved mail away, with Focused Inbox, which only sorts it. Detecting requests in email is hard even with careful models: about 80% precision at about 50% recall ([Cohen et al.](https://aclanthology.org/W04-3240.pdf)). Interruptions cost time and stress even when the work resumes ([Mark et al.](https://ics.uci.edu/~gmark/chi08-mark.pdf)).
 
 Principles, from [Microsoft HAX](https://www.microsoft.com/en-us/haxtoolkit/library/), [Google PAIR](https://pair.withgoogle.com/chapter/feedback-controls/) and [calm technology](https://calmtech.com/):
 
-1. **Additive and quiet.** Labels add a hint. They never take away anything people get today.
-2. **Narrow model, explained output.** The model answers yes/no questions with evidence criteria. Every visible mark names the rule or signal behind it.
-3. **Deterministic spine.** A deterministic trigger fires, a model decides, and hard limits bound what it can do ([Anthropic, building effective agents](https://www.anthropic.com/research/building-effective-agents); [12-factor agents](https://github.com/humanlayer/12-factor-agents)). There are no workflow steps. Effects are tools with permissions, so better models make better choices with the same tools ([writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)).
-4. **People approve anything that leaves Avazal.**
+1. **Additive and quiet.** Labels and links add a hint. They never take away anything people get today, and the brain never speaks in chat.
+2. **Narrow model, explained output.** The model answers yes/no questions with evidence criteria. Every visible mark and link names the rule or signal behind it.
+3. **Deterministic spine.** Data and explicit signals decide first; the model fills only the fuzzy gaps, with thresholds in code ([Anthropic, building effective agents](https://www.anthropic.com/research/building-effective-agents); [12-factor agents](https://github.com/humanlayer/12-factor-agents)). There are no workflow steps and no autonomous agent.
+4. **Nothing leaves Avazal on its own.** The brain reads other systems and writes only to Avazal.
 
 ## Taxonomy
 
@@ -42,7 +42,7 @@ Time-bound ("by Friday") is left out at launch. It's only useful once reminders 
 | Sender kind: teammate, customer or guest, app, agent | Home org from `chat_orgs`, `chat_members.org_external_id`, `is_guest`, app authors. For mail, the existing `fromPerson` and automated rules (`packages/ai/src/domain/rules.ts`) |
 | Known sender: the viewer has written to them before | Sent chat and mail |
 | Direct: a DM, a mention of me or my group, a thread I'm in, mail addressed to me | Chat mentions and members, mail headers |
-| Owner: I own a tracked item or task on this message | `chat-requests.md` tracking, tasks |
+| Owner: I own a tracked item or task on this message, or one it links to | `chat-requests.md` tracking, tasks, brain links |
 | Shared channel | `chat_conversations.shared` |
 
 ### Strict urgent rubric
@@ -55,7 +55,7 @@ Urgent needs **all** of the following:
 4. The viewer has a relation to the message: direct, owner, or in the audience of a rule that routes incidents to them (for example on-call). Being in a big channel isn't enough.
 5. Inside the urgent budget (restraint rule 3) and past the shadow gate (rule 4).
 
-When condition 1 holds but any of 2 to 5 fails, the message is attention, never normal. "A normal bug report is attention, not urgent" falls out of condition 1.
+When condition 1 holds but any of 2 to 5 fails, the message is attention, never normal. "A normal bug report is attention, not urgent" falls out of condition 1. A message the brain links as a `duplicate` of a report that already went urgent is attention for that viewer.
 
 ### Resolving priority (pure, per person)
 
@@ -85,57 +85,70 @@ A team can add a label in plain words once it needs one, never during setup: a n
 | Queue | The AI realtime lane (`packages/ai/src/services/queue/ai-queue.ts`), grouped by **conversation** rather than workspace, so one busy channel can't block everyone else's (FIFO head-of-line) | Unchanged |
 | Latency | p95 under 5s from ingest to label. Notifications never wait for it (restraint 1). A late label only upgrades | Unchanged |
 
-**Model: reuse Jev, not Haiku.** Jev (`jev-1.13.0`, `packages/ai/src/services/jev/jev.ts`) returns a probability per question, so thresholds stay in code and can move as labelled data grows. It already has retries, a timeout and a shared prompt-injection neutralizer. At $0.042 per million input tokens and about 1,200 tokens per message (`chat-priority.md`), a label costs about $0.00005, so 10,000 messages a day cost about $0.50. A generative model such as `claude-haiku-5-5` (already used for drafts in `packages/ai/src/services/drafts/draft-model.ts`) returns text, not calibrated probabilities. It costs more per call and would need its own parsing and thresholds. Haiku stays for generated text, such as suggesting a custom label's wording. Labels are counted as "classifications" in billing (`packages/schema/src/billing.ts`), the same as mail.
+**Model: reuse Jev, not Haiku.** Jev (`jev-1.13.0`, `packages/ai/src/services/jev/jev.ts`) returns a probability per question, so thresholds stay in code and can move as labelled data grows. It already has retries, a timeout and a shared prompt-injection neutralizer. At $0.042 per million input tokens and about 1,200 tokens per message (`chat-priority.md`), a label costs about $0.00005, so 10,000 messages a day cost about $0.50. Fuzzy link checks are the same price per candidate and capped per message (below). A generative model such as `claude-haiku-5-5` returns text, not calibrated probabilities, so it stays for generated text such as suggesting a custom label's wording. Labels and link checks are counted as "classifications" in billing (`packages/schema/src/billing.ts`), the same as mail.
 
-## Rules, effects and hand-offs
+## The brain: connecting related things
+
+Classification says what a message is; the brain says what it belongs to. It is the live link layer that [Brain v1](brain-v1.md) asks for ("store explicit links and dependencies in Postgres"), fed by every labelled message.
+
+### What it connects
+
+| Link kind | From → to | Example |
+|---|---|---|
+| `about` | Message → the task, Linear issue, email or thread it's about | "Any news on ENG-412?" → ENG-412 |
+| `duplicate` | A bug report → the first open report of the same thing | A second "export hangs on big CSVs" in #support → the first one |
+| `answers` | A follow-up → the request it answers | "Done, shipped in 1.4" → the ask from Tuesday |
+| `waiting_on` | A person → the work they're waiting on | Dana → ENG-412, because Dana asked about it and it's still open |
+
+### How: deterministic first
+
+Each tier runs only if the one before found nothing for that kind. Tiers 1 to 3 make no model call.
+
+1. **Explicit references.** URLs and mentions in the text go through the existing `parseRef` (`packages/schema/src/refs/parse-ref.ts`), which already turns Linear, Gmail, Slack, Google Drive and Avazal links into `ObjectRef`s. Bare issue keys (`ENG-412`) count only when the prefix is one of the workspace's known Linear team keys. Basis: `url` or `issue_key`.
+2. **Structure.** A quoted or shared message, mail `In-Reply-To` and `References` that cross threads, and a message whose task or tracked item already exists. Basis: `quote`, `reply` or `task`.
+3. **Same sender, same subject.** The same person within 14 days with the same normalised mail subject, or a chat message whose first line matches an open item's title (`title-match.ts`). Basis: `sender_subject`.
+4. **Fuzzy check.** Only for `duplicate` and `answers`, and only for messages typed bug, question or request. Candidates come from the existing message search, narrowed to the same conversation or customer org, the same type, open items, and the last 14 days, at most 5. Each candidate is one Jev `noul` "do these describe the same problem?" (or "does this answer that request?") on the two neutralised excerpts. A link needs ≥ 0.9; anything lower, an error or a timeout writes nothing. Basis: `model`, with its probability.
+
+`waiting_on` is derived, not guessed: a person whose message has an `about` link to an open item, and who isn't its owner, is waiting on it until it closes.
+
+No vector store and no graph platform: the repo has neither, links are a small Postgres table, and search plus the narrowing above bounds the candidates. If fuzzy recall proves too low in shadow, semantic search is an open question, not a launch dependency.
+
+### Guardrails
+
+- **Fail quiet.** Every error inside the brain becomes "no link". It never raises a level, never blocks a label, and never delays a notification.
+- **Never hides anything.** A `duplicate` link doesn't collapse, mute, archive or mark read either message. Both still notify exactly as today.
+- **Visibility.** A link is shown only to viewers who can read both ends, resolved through the existing `ObjectKinds.resolve` (`packages/schema/src/refs/object-kinds.ts`). Otherwise it doesn't exist for them.
+- **Undo, and it stays undone.** Unlinking sets `undone_at`; the unique row keeps the same pair from being linked again. Undo is recorded as feedback for evals.
+- **No persona, no chat.** Everything the brain writes is attributed to Avazal at most. It posts nothing in any conversation and writes nothing to Linear, Gmail or Slack.
+- **Bounded.** At most 5 fuzzy checks and 3 shown links per message. Link labels are the target's own title, never generated text.
+
+## Rules and effects
 
 ### A rule is one sentence
 
-> When ‹condition›, hand to ‹@agent› with ‹prompt›, at ‹suggest | auto›.
+> When ‹condition›, ‹effect›, at ‹suggest | auto›.
 
-The condition is a type, a priority, a custom label or a plain-words *about*, optionally narrowed by the scopes and deterministic conditions of `chat-priority.md` (channels, customers, from, mentions). The scopes, conditions, owners, audiences, open editing, history and Try sections of that plan still hold. What changes is the *then* part: a rule has no list of steps. It names one agent identity and a prompt of up to 500 characters. That identity's tools and permissions bound what happens. This is the [ambient agents](https://www.langchain.com/blog/introducing-ambient-agents) and [Linear Loops](https://linear.app/docs/loops) shape, and the direction Zapier took by folding Agents into Zaps, rather than a workflow builder.
-
-A rule can also name **one deterministic effect** with no agent ("when Bug in #support, create a task in Support bugs"). That's a shortcut for the common case, and it's the same effect an agent would call.
+The condition is a type, a priority, a custom label or a plain-words *about*, optionally narrowed by the scopes and deterministic conditions of `chat-priority.md` (channels, customers, from, mentions). The scopes, conditions, owners, audiences, open editing, history and Try sections of that plan still hold. The *then* part is **one Avazal effect** ("when Bug in #support, create a task in Support bugs"). Rules never name an agent and never start an agent run.
 
 | Mode | Behaviour |
 |---|---|
-| `suggest` (default) | A chip on the message: *Hand to @triage?* or *Create task?*. One click runs it |
-| `auto` | Runs as soon as the label lands, with a receipt and Undo |
+| `suggest` (default) | A chip on the message, such as *Create task?*. One click applies it |
+| `auto` | Applies as soon as the label lands, listed in Done for you with Undo |
 
-"Apply automatically?" is offered only after about 19 of the last 20 suggestions were accepted. Rules never edit themselves.
+"Apply automatically?" is offered only after about 19 of the last 20 suggestions were accepted. Rules never edit themselves. Links need no rule: the brain writes them for everyone, under the guardrails above.
 
 ### Launch effects
 
-Every effect is an MCP tool backed by a server service, so a rule shortcut, an agent and a person clicking in the app all go through one implementation and one audit trail. Each writes a receipt with its inverse.
+Every effect is a server service exposed as an `inApp` MCP tool, so a rule, the brain, a person clicking in the app and an agent a person started all go through one implementation and one audit trail. Each records a receipt with its inverse.
 
 | Tool | Does | Undo | Exists today as |
 |---|---|---|---|
-| `tasks.create` | A task in a list the identity's owner can edit, linked to the message | Deletes the task | Tasks are Slack List rows (`packages/schema/src/tasks/tasks.ts`, `taskSourceKey` = `slack-list:<fileId>`), dashboard API only |
+| `links.add` | A brain link between two refs | Sets `undone_at` | New (`brain_links`) |
+| `tasks.create` | A task in a list the rule's owner can edit, linked to the message | Deletes the task | Tasks are Slack List rows (`packages/schema/src/tasks/tasks.ts`, `taskSourceKey` = `slack-list:<fileId>`), dashboard API only |
 | `notices.send` | An in-app notice to a person or the rule's audience. The text is built from a template (rule name, type, message title), never written by AI | Marks it read and records the dismissal | The `agent` notice reason in `packages/schema/src/chat/notices/notice.ts`, which today is only built client-side |
-| `reminders.set` | A Later item with `remindAt` for the identity's owner or a person in the audience | Deletes the item | `chat_later` (`packages/db/src/schema/chat/later.ts`), surfaced by `notice-reminders.ts`, dashboard API `/v1/chat/later` only |
+| `reminders.set` | A Later item with `remindAt` for the rule's owner or a person in the audience | Deletes the item | `chat_later` (`packages/db/src/schema/chat/later.ts`), surfaced by `notice-reminders.ts`, dashboard API `/v1/chat/later` only |
 
-"Create an issue" in GitHub or Linear is outward and goes through a proposal. `chat-requests.md` tracking (`Track`) and follow-up timers join the effect list after launch, each as one more tool.
-
-### Proposals for outward actions
-
-Every catalog operation declares one of `read`, `inApp` or `outward` explicitly. Today `reachesPeople` is a name check, true only for `send` and `reply` (`packages/schema/src/public/catalog.ts`), and it misses `drafts.send`, `events.respond`, `documents.update` and others. Under a **run key**, an `outward` call doesn't execute. It returns `Proposal { id, expiresAt }` and stops there.
-
-A proposal stores the operation, the sealed arguments, the run, the rule and the source message. People see it as an approval card with **Approve**, **Edit** and **Dismiss**. On Approve, the Avazal server runs the operation through the normal dashboard handler as the approving person, never as the agent. Edit opens the same operation pre-filled. Dismiss is recorded against the rule. Proposals expire after 24 hours. Only the identity's owner or the rule's audience can approve.
-
-Posting into a team-only channel counts as outward at launch. See the open questions.
-
-## Runtimes and billing
-
-| Runtime | When | How |
-|---|---|---|
-| **Hosted (default)** | Team rules and personal agents that need no machine | [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/mcp-connector) on Avazal's Anthropic API key, with Avazal's MCP attached through the connector using a run key, and a [permission policy](https://platform.claude.com/docs/en/managed-agents/permission-policies) allowing only the listed tools. It slots in as the existing Claude harness adapter (`packages/agents/src/harness/claude/`) behind the run watcher. The fallback is the Agent SDK on our own servers |
-| **Local (opt-in)** | Personal agents whose owner wants their own machine and repos | The desktop app spawns the unmodified `claude -p` ([headless mode](https://code.claude.com/docs/en/headless)) with `--mcp-config` pointing at the local MCP proxy (`apps/desktop/src/main/mcp/local-mcp.ts`) and `--allowedTools` listing only Avazal tools. External packets never run locally |
-
-**Cost.** Managed Agents bill tokens plus $0.08 per session-hour, and time spent waiting for approval is free ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)). A triage run on Sonnet 5.5 is estimated at about $0.08.
-
-**Billing.** Anthropic's terms ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)) require developers to use API keys, forbid routing requests through users' Pro or Max plans, and forbid paying for or reselling Claude Code usage. So hosted Claude Code billed as credits is out. Managed Agents or the Agent SDK on our key is fine. The proposal: hosted runs on Avazal's key, billed to the workspace as credits through Autumn; bring-your-own key later; local runs cost Avazal nothing. **Confirm credits billing with Anthropic before launch.**
-
-We also considered Claude Code scheduled tasks (research preview), Codex, Cursor Cloud Agents, Devin and eve with Jev. Capy, Devin and Cursor already have harness adapters (`packages/agents/src/harness/`) and stay available as an identity's runtime. They aren't the default because the guardrails below need tool-level permission policies and a scoped MCP key on every run.
+`chat-requests.md` tracking (`Track`) and follow-up timers join the effect list after launch, each as one more tool.
 
 ## Pipeline
 
@@ -143,14 +156,10 @@ We also considered Claude Code scheduled tasks (research preview), Codex, Cursor
 Classify   chat: MessageArrivals → AI realtime job (group = conversation)
            mail: existing Classifier, same Jev call
            → ambient_labels row + message.classified event
-Match      pure: rules × labels × facts → effects and hand-offs
-           at most one hand-off per (rule, message), deduped on that pair
-Run        HandOff packet { trust: team | external, labels, prompt, message ref,
-           runKey scoped to the source conversation and listed tools for the run's lifetime }
-           → hosted harness or local claude -p, through the existing run model
-Act        Avazal MCP: inApp tools run at once with a receipt; outward tools return Proposal{id}
-Approve    card in the thread or Priority item → server performs the action as the approver
-Report     run log (agent_run_events), quiet receipt in the thread, Agents space
+Connect    BrainLinks.connect: explicit refs → structure → sender/subject → fuzzy (≤5, ≥0.9)
+           → brain_links rows + ambient.linked event; any failure → no link
+Match      pure: rules × labels × facts → effects, deduped on (rule, message, effect)
+Apply      suggest → chip; auto → AmbientEffects, receipt + ambient.receipt event, Undo
 ```
 
 Durable waits ("if not answered in 4h") store a due-time row and fire through `packages/jobs` `Defer` (`deferUntil` carries waits past SQS's delay cap, `packages/jobs/src/job-queue.ts`), with a sweep as the backstop, the same way `chat_later` reminders work. Effect's durable `Workflow`, `DurableClock` and `DurableDeferred` are unstable, and the repo is on `effect` 3.22.3. Adopt `@effect/workflow` after the move to Effect 4.
@@ -161,49 +170,31 @@ Each rule has a test that fails the build or the rollout gate.
 
 | # | Rule | Test |
 |---|---|---|
-| 1 | Classification never hides, delays or archives anything that notifies today. It's purely additive | Notice e2e: a DM notifies before its label exists, and `notice-rules.ts` output is identical with ambient on and off |
+| 1 | Classification and links never hide, delay or archive anything that notifies today. They're purely additive | Notice e2e: a DM notifies before its label exists, and `notice-rules.ts` output is identical with ambient on and off, and with a `duplicate` link present |
 | 2 | People the user has written to, and their own org, are never demoted to quiet by the model alone | `resolve` table test |
 | 3 | Urgent budget: median under 1 per person per day, at most 3 urgent per rule per person per 24h, at most 1 urgent notification per 10 minutes (the rest are bundled) | `resolve` and bundling tests, shadow metrics |
-| 4 | Urgent precision ≥ 95% on the labelled set, and ≥ 2 weeks of shadow mode, before urgent is shown. Custom labels need ≥ 90% marked correct in preview before auto-apply | Rollout gates below |
-| 5 | A model error or timeout never raises a level | Service test against `jev-memory` with failures |
-| 6 | Every mark has a reason on one hover that names the rule or signal | Schema: `Classification.reason` is required |
-| 7 | Every effect can be undone in one action, and dismissals are recorded against the rule | Receipt round-trip test per effect |
+| 4 | Urgent precision ≥ 95% on the labelled set, and ≥ 2 weeks of shadow mode, before urgent is shown. Model links need ≥ 95% precision before they're shown. Custom labels need ≥ 90% marked correct in preview before auto-apply | Rollout gates below |
+| 5 | A model error or timeout never raises a level and never writes a link | Service tests against `jev-memory` with failures |
+| 6 | Every mark and link has a reason on one hover that names the rule or signal | Schema: `Verdict.reason` and `Link.basis` are required |
+| 7 | Every effect can be undone in one action, an undone link isn't re-created, and dismissals are recorded against the rule | Receipt round-trip test per effect |
 | 8 | "Apply automatically?" appears only after about 19 of 20 accepted. Rules never edit themselves | `suggestAuto` table test |
-| 9 | No AI-written text in notifications | `notices.send` takes ids and enums, not free text |
+| 9 | No AI-written text anywhere the brain writes, and no chat messages at all | `notices.send` takes ids and enums; no ambient service depends on a send operation |
 | 10 | One global off switch, plus "Don't apply to me" per rule | e2e |
 | 11 | Learning comes only from explicit corrections, and the user is told when a correction changes behaviour | No implicit feedback is written to `ambient_feedback` |
-
-## Guardrails for agents
-
-Following Meta's [Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/), Simon Willison's [lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) and [CaMeL](https://arxiv.org/abs/2503.18813): the packet, the key and the server enforce these, not the prompt.
-
-| Guardrail | Enforced by | Test |
-|---|---|---|
-| No outward write from an agent call, only proposals | `outward` classification in the catalog plus the run-key check in the RPC layer | Every `outward` operation called with a run key returns `Proposal` |
-| Run key limited to the source conversation, the listed tools and the run's lifetime | `RunContext.mintKey` (today `run-control.ts` starts runs with `secrets: {}`, so this is new) | Calls outside the conversation get `WriteNotFound`, and calls after the run fail |
-| Identity scopes = its own ∩ its owner's | `narrowScopes` (`agent-identities.md`) | Existing tests |
-| A packet is `external` if any message is from a customer, guest, app or agent. External packets get read-only tools when run locally | `HandOffs.pack` | Table test |
-| Fail closed: missing labels, an expired key or an unknown tool means no action | Services | Service tests |
-| Agent-authored messages never trigger hand-offs | Arrivals skip app authors | Loop test |
-| At most one run per (rule, message), with daily budgets per identity (20 by default) | Unique row, budget check | Dedupe test |
-| Only the owner or the rule's audience can approve, and proposals expire | `Proposals.approve` | Service test |
-| Every tool call is audited | `agent_run_events` and receipts | Audit present for each call |
-| MCP tool annotations from other servers are untrusted ([spec](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)) | The catalog's own `read`/`inApp`/`outward` labels, never `readOnlyHint` | Lint test on the catalog |
-| No credentials in tool arguments | The run key travels in the MCP connection, never as an argument | Schema test |
+| 12 | Ambient never starts an agent run | Integration test: classifying, linking and applying rules over the labelled set creates no `agent_runs` row |
 
 ## Surfaces
 
-Paper first ("avazal premium", [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2), [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1), then "Ambient · where it lands").
+Paper "avazal premium", page [Ambient · where it lands](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-K-2). Every piece of text earns its place: context comes from structure, icons and position, or sits one hover away.
 
-- **Inline chip** under the message, at the weight of a reaction pill: `Bug · attention`. Hovering shows the reason ("Customer in #acme-shared asked about a broken export"), the rule, and *Not a bug* / *Not attention* corrections. Normal and other show no chip.
-- **Agent receipt**, a single quiet line in the thread, not a message: "@triage filed a Bug task and set a reminder for tomorrow · Undo".
-- **Approval card** in the thread and in the Priority view: "@triage wants to reply in #acme-shared", showing the exact text, with Approve, Edit and Dismiss.
-- **Notifications** for urgent only, through the existing notice pipeline (`notices.md`) with a new `urgent` reason and template text.
-- **Settings → Ambient**: the global switch, built-ins, rules and identities. No canvas.
+- **Inline mark** (`10AU-2`, I1): `Bug · attention` under the message, in the 18px row-tag style, and nothing else in the transcript. Normal priority shows no mark (`10AX-2`, I4). The reason, corrections and Undo sit on hover (`10AT-2`, I5; `10LP-2`, I6).
+- **Related**: on hover of the mark, and in the message's detail, one quiet line, *Related: ENG-412 · Export hangs on large CSVs*, using the existing object-ref chip (favicon, title). Each link shows its basis on hover and has Unlink. At most 3, newest first.
+- **Notifications** (`10ZW-2`, V1; applied to `Y2Y-2`, `YHW-2`, `YR4-2`): a top-level view with the Email tab beside Unread, mentions and threads, and the groups Needs you, Mentions & DMs, Channels, Done for you and Apps. Rows are one line; a dot carries the level (destructive for urgent, unread for attention). **Done for you** lists what the brain linked or filed ("Linked to ENG-412", "Task created in Support bugs"), each with Undo and no actor beyond Avazal. Urgent also goes out through the existing notice pipeline (`notices.md`) with a new `urgent` reason.
+- **Settings → Ambient**: the global switch, built-ins and rules. No canvas.
 
 ## Effect architecture
 
-Follows `.agents/skills/effect/SKILL.md`: `Context.Tag` services with `Layer` implementations, `Effect.fn("Service.method")` spans, `Clock` for time, Schema first with derived types, and thin handlers. It doesn't introduce `@effect/workflow`, `@effect/cluster` or `@effect/rpc` (none are dependencies today).
+Follows `.agents/skills/effect/SKILL.md`: `Context.Tag` services with `Layer` implementations, `Effect.fn("Service.method")` spans (ids only), `Clock` for time, Schema first with derived types, and thin handlers. It doesn't introduce `@effect/workflow`, `@effect/cluster` or `@effect/rpc` (none are dependencies today).
 
 ### Schema (`packages/schema/src/ambient/`)
 
@@ -225,15 +216,11 @@ export const Classification = Schema.Struct({
 
 export const Verdict = Schema.Struct({ priority: Priority, type: MessageType, reason: Reason });
 
-export const Mode = Schema.Literal("suggest", "auto");
-export const Rule = Schema.Struct({
-  id: RuleId, name: RuleName, owner: RuleOwner, audience: Audience,
-  where: Scope, when: Condition,
-  then: Schema.Union(
-    Schema.TaggedStruct("HandOff", { identityId: AgentIdentityId, prompt: Prompt }),
-    Schema.TaggedStruct("Apply", { effect: AmbientEffect }),
-  ),
-  mode: Mode, enabled: Schema.Boolean,
+export const LinkKind = Schema.Literal("about", "duplicate", "answers", "waiting_on");
+export const LinkBasis = Schema.Literal("url", "issue_key", "quote", "reply", "task", "sender_subject", "model");
+export const Link = Schema.Struct({
+  id: LinkId, from: ObjectRef, to: ObjectRef, kind: LinkKind, basis: LinkBasis,
+  confidence: Schema.optional(Probability), undoneAt: Schema.optional(Schema.DateFromSelf),
 });
 
 export const AmbientEffect = Schema.Union(
@@ -242,70 +229,76 @@ export const AmbientEffect = Schema.Union(
   Schema.TaggedStruct("Remind", { who: MemberId, at: Schema.DateFromSelf }),
 );
 
-export const HandOff = Schema.Struct({
-  id: HandOffId, ruleId: RuleId, message: MessageRef, identityId: AgentIdentityId,
-  trust: Schema.Literal("team", "external"), labels: Classification, prompt: Prompt,
-  runId: Schema.optional(AgentRunId),
-});
-
-export const Proposal = Schema.Struct({
-  id: ProposalId, runId: AgentRunId, ruleId: Schema.optional(RuleId), message: MessageRef,
-  operation: OperationName, status: Schema.Literal("pending", "approved", "edited", "dismissed", "expired"),
-  expiresAt: Schema.DateFromSelf,
+export const Rule = Schema.Struct({
+  id: RuleId, name: RuleName, owner: RuleOwner, audience: Audience,
+  where: Scope, when: Condition, then: AmbientEffect,
+  mode: Schema.Literal("suggest", "auto"), enabled: Schema.Boolean,
 });
 
 export const EffectReceipt = Schema.Struct({
-  id: ReceiptId, effect: AmbientEffect, target: ObjectRef, actor: Actor,
-  ruleId: Schema.optional(RuleId), runId: Schema.optional(AgentRunId), undoneAt: Schema.optional(Schema.DateFromSelf),
+  id: ReceiptId, effect: AmbientEffect, target: ObjectRef, ruleId: RuleId,
+  undoneAt: Schema.optional(Schema.DateFromSelf),
 });
 ```
 
-`Probability` moves to `packages/schema/src/ai` so mail and chat share it. The public operations `tasks.create`, `notices.send`, `reminders.set` and `proposals.get` are declared in `packages/schema/src/public/ambient.ts` and reach MCP and the CLI through the catalog. The dashboard `AmbientApi` (rules, verdict reads, feedback, proposals, undo) is in `packages/schema/src/ambient/api.ts`.
+`ObjectRef` and `RefKey` are the existing ones in `packages/schema/src/refs/`. `Probability` moves to `packages/schema/src/ai` so mail and chat share it. `links.add`, `tasks.create`, `notices.send` and `reminders.set` are declared in `packages/schema/src/public/ambient.ts` and reach MCP and the CLI through the catalog. The dashboard `AmbientApi` (rules, verdicts, related links, feedback, undo, unlink) is in `packages/schema/src/ambient/api.ts`.
 
-Errors are `Schema.TaggedError`: `RuleNotFound`, `ProposalNotFound`, `ProposalExpired`, `NotApprover`, `EffectNotUndoable`, `BudgetExceeded`, `OutsideRun`. Jev failures never cross the classifier, which maps them to `fallback`.
+Errors are `Schema.TaggedError`: `RuleNotFound`, `LinkNotFound`, `EffectNotUndoable`, `BudgetExceeded`. Jev failures never leave the classifier or `BrainLinks`: the classifier maps them to `fallback`, and `BrainLinks` maps them to no link.
 
 ### Services and where they live
 
 | Piece | Home | Notes |
 |---|---|---|
-| Questions (`type`, `incident`, `asksAction`), `choice` in the `Question` union | `packages/ai/src/domain/ambient/` | The neutralizer's label words get parametrised (`prompts/neutralize.ts`) |
+| Questions (`type`, `incident`, `asksAction`, `sameThing`, `answersRequest`), `choice` in the `Question` union | `packages/ai/src/domain/ambient/` | The neutralizer's label words get parametrised (`prompts/neutralize.ts`) |
 | `AmbientClassifier.classify(job)` | `packages/ai/src/services/ambient/` | Shares the attempt-then-fallback step pulled out of `Classifier` |
-| Pure `facts`, `resolve`, `urgentGate`, `budget`, `match`, `trustOf` | `packages/ambient/src/domain/` | New package. Domain code is pure and table-tested |
+| `SameThing.check(a, b, question)` → `Option<Probability>` | `packages/ai/src/services/ambient/` | One `noul` call; `none` on any failure. `jev-memory` in tests |
+| Pure `facts`, `resolve`, `urgentGate`, `budget`, `match`, and `explicitLinks`, `structuralLinks`, `candidates`, `decideLink`, `waitingOn` | `packages/ambient/src/domain/` | New package. Domain code is pure and table-tested |
 | `MessageArrivals` port | `packages/chat/src/ports/` | Implemented in `packages/ambient`, read with `Effect.serviceOption` in ingest, so chat-sync never imports AI |
-| `AmbientRules`, `AmbientEffects` (`createTask`, `notify`, `remind`, `undo`), `HandOffs` (`match`, `pack`, `start`), `Proposals` (`create`, `approve`, `edit`, `dismiss`, `expire`), `AmbientVerdicts` | `packages/ambient/src/services/` | Each is a `Context.Tag` with a `*Live` layer. `HandOffs.start` calls the existing `Runs.start` |
-| Repositories | `packages/ambient/src/repositories/` | Narrow, Drizzle |
-| Proposal gate on `outward` operations | `apps/server/src/public/` RPC layer | One check, before `delegate` |
+| `BrainLinks` (`connect`, `related`, `unlink`), `AmbientRules`, `AmbientEffects` (`createTask`, `notify`, `remind`, `undo`), `AmbientVerdicts` | `packages/ambient/src/services/` | Each is a `Context.Tag` with a `*Live` layer. `connect` returns `Effect<readonly Link[], never>` |
+| Repositories (`LinkStore`, `RuleStore`, `ReceiptStore`) | `packages/ambient/src/repositories/` | Narrow, Drizzle |
 | Handlers | `apps/server/src/routes/ambient/` | Thin |
 
-`AmbientLive = Layer.mergeAll(AmbientRulesLive, AmbientEffectsLive, HandOffsLive, ProposalsLive, AmbientVerdictsLive)` is provided in the server and the worker. The worker adds `MessageArrivalsLive` and a scoped sweep (`Layer.scopedDiscard`) that expires proposals and fires due rows.
+```ts
+export class BrainLinks extends Context.Tag("@avazal/ambient/BrainLinks")<BrainLinks, {
+  readonly connect: (message: MessageRef, labels: Classification) => Effect.Effect<readonly Link[]>;
+  readonly related: (viewer: Member, ref: ObjectRef) => Effect.Effect<readonly Link[]>;
+  readonly unlink: (member: Member, id: LinkId) => Effect.Effect<void, LinkNotFound>;
+}>() {}
+```
+
+`AmbientLive = Layer.mergeAll(BrainLinksLive, AmbientRulesLive, AmbientEffectsLive, AmbientVerdictsLive)` is provided in the server and the worker. The worker adds `MessageArrivalsLive` and a scoped sweep (`Layer.scopedDiscard`) that fires due rows and closes `waiting_on` links whose target closed.
 
 ## Storage
+
+Migration order is in `ambient-backend.md`.
 
 | Table | Key columns | Notes |
 |---|---|---|
 | `ambient_labels` | `(source, message_id)` PK, `organization_id`, `type`, `type_p`, `incident_p`, `asks_action_p`, `source`, `model`, `policy_version`, `created_at` | One table for chat and mail. No text. Replaces `chat_triage` from `chat-priority.md`. `mail_classifications` keeps its tab |
+| `brain_links` | `id`, `organization_id`, `from_key`, `to_key` (`RefKey`), `from_ref`, `to_ref` (jsonb `ObjectRef`), `kind`, `basis`, `confidence`, `policy_version`, `created_at`, `undone_at`, `undone_by`; unique `(organization_id, from_key, to_key, kind)`, indexed on `to_key` | No text. The one link table, readable by Brain v1 later |
 | `ambient_rules`, `ambient_rule_versions`, `ambient_opt_outs` | As `chat_triage_rules` in `chat-priority.md`, plus `then` and `mode` | Body sealed, channel ids indexed |
-| `ambient_hand_offs` | `id`, `rule_id`, `source`, `message_id`, `identity_id`, `trust`, `run_id`, `status`, `created_at`; unique `(rule_id, source, message_id)` | One run per pair |
-| `ambient_receipts` | `id`, `effect` jsonb, `target_ref`, `actor`, `rule_id`, `run_id`, `undone_at`, `created_at` | Undo and audit |
-| `ambient_proposals` | `id`, `run_id`, `rule_id`, `source`, `message_id`, `operation`, `args` sealed, `status`, `decided_by`, `expires_at` | |
-| `ambient_feedback` | `source`, `message_id`, `user_id`, `rule_id`, `kind` (`corrected`, `dismissed`, `accepted`, `undone`, `notified`), `value`, `at` | Budgets, "apply automatically?" and the labelled set |
+| `ambient_receipts` | `id`, `organization_id`, `rule_id`, `source`, `message_id`, `effect`, `target_key`, `created_at`, `undone_at`, `undone_by`; unique `(rule_id, source, message_id)` | Undo and Done for you; one effect per rule and message |
+| `ambient_feedback` | `source`, `message_id`, `user_id`, `rule_id`, `link_id`, `kind` (`corrected`, `dismissed`, `accepted`, `undone`, `unlinked`, `notified`), `value`, `at` | Budgets, "apply automatically?" and the labelled sets |
 | `ambient_due` | `key` PK, `kind`, `due_at`, `payload`, `fired_at` | Durable waits |
 
-Events in the chat event log: `message.classified` (mail already emits one, `packages/ai/src/repositories/classifications/classification-writes.ts`), `ambient.handoff`, `ambient.receipt` and `ambient.proposal`, so the UI updates through the existing hints. Migrations: one per phase, additive only. `ambient_labels` and `ambient_feedback` come first, then rules and hand-offs, then proposals and receipts.
+Events in the chat event log: `message.classified` (mail already emits one, `packages/ai/src/repositories/classifications/classification-writes.ts`), `ambient.linked` and `ambient.receipt`, so the UI updates through the existing hints. Migrations are additive only.
 
 ## Evals and shadow mode
 
 - **Labelled set.** 300 chat messages from our own workspace and the seed corpus, plus 200 mail messages, each labelled by two people. Disagreements are resolved and kept as hard cases.
-- **Chat ground truth.** As in Gmail's paper, a weak signal is whether someone replied, reacted or opened the thread within 4 hours. It's useful for attention recall, but urgent precision is always measured against human labels.
+- **Link set.** 200 message pairs labelled `about`, `duplicate`, `answers` or unrelated, with hard negatives: the same customer about different bugs, and the same words about different features. Deterministic tiers are fixture-tested per basis; the fuzzy tier is measured on this set.
+- **Chat ground truth.** As in Gmail's paper, a weak signal is whether someone replied, reacted or opened the thread within 4 hours. It's useful for attention recall, but urgent precision is always measured against human labels. Unlinks are the weak signal for links.
 - **Error analysis.** Pass/fail per message with a written reason, not scores ([Hamel Husain](https://hamel.dev/blog/posts/llm-judge/index.html)). An LLM judge is used to scale only after it agrees with human labels on ≥ 90% of a held-out set.
-- **Shadow mode.** Labels and verdicts are written but nothing is shown, behind an Autumn feature, with a dev page listing the day's verdicts and reasons.
+- **Shadow mode.** Labels, verdicts and links are written but nothing is shown, behind an Autumn feature, with a dev page listing the day's verdicts, links and reasons.
 
 | Gate | Before |
 |---|---|
 | Type accuracy ≥ 85% and `other` ≤ 25% | Showing type chips |
 | Attention precision ≥ 80% | Showing attention |
 | Urgent precision ≥ 95% (at least 40 positives in the set), ≥ 2 weeks of shadow, median under 1 urgent per person per day in shadow | Showing urgent and notifying |
-| Hand-offs run in suggest mode with ≥ 19/20 accepted per rule, and no outward action without a proposal in the audit | Offering auto |
+| Deterministic links ≥ 98% precision in shadow | Showing Related |
+| Model links ≥ 95% precision on the link set and in shadow, unlink rate under 5% | Showing model links |
+| Rules in suggest mode with ≥ 19/20 accepted | Offering auto |
 
 ## Rollout
 
@@ -315,16 +308,18 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 | A1 | `packages/ambient`, `ambient_labels`, chat arrivals, the mail questions, shadow mode, labelled set, dev page | Dev page |
 | A2 | Type and attention chips with reasons, corrections, the global switch | Yes |
 | A3 | Urgent with the rubric, budgets and `urgent` notices, after its gate | Yes |
-| A4 | `tasks.create`, `notices.send` and `reminders.set` as services and MCP tools with receipts and Undo; the `outward` label in the catalog; run keys | Yes |
-| A5 | Rules with suggest/auto, hosted hand-offs on Managed Agents, proposals and approval cards, credits billing | Yes |
-| A6 | Local `claude -p` opt-in for personal agents | Yes |
-| A7 | Custom labels with preview; durable "if not answered" waits; scheduled hand-offs | Yes |
+| A4 | `brain_links` with the deterministic tiers, Related on hover and in detail, Unlink | Yes |
+| A5 | `tasks.create`, `notices.send`, `reminders.set` and `links.add` as services and MCP tools with receipts; rules with suggest/auto; Done for you with Undo | Yes |
+| A6 | The fuzzy tier (`duplicate`, `answers`) and `waiting_on`, after their gate | Yes |
+| A7 | Custom labels with preview; durable "if not answered" waits | Yes |
 
 ## Open questions
 
-- **Billing.** Confirm with Anthropic that Managed Agents runs on our key, resold as workspace credits, are allowed.
-- **Chat ground truth.** Is "acted on within 4h" a good enough weak label for chat, or do we need in-product corrections first?
-- **Internal channels.** Should posting into a team-only channel be in-app (no proposal)? Launch says outward. Tasks are Slack List rows that teammates can see in Slack. They're treated as in-app because the owner listed them, so the same question applies to them.
-- **Default hosted model.** Sonnet 5.5 for hand-offs, or let the identity pick?
-- **Effect 4 timing.** When it lands, move durable waits to `@effect/workflow`.
-- **Learning scope.** Do corrections apply to the person only, or to the team's rule? The default is the person; a team rule changes only by an edit.
+| Question | Default |
+|---|---|
+| Is "acted on within 4h" a good enough weak label for chat, or do we need in-product corrections first? | Use it for attention recall only; corrections from A2 |
+| Tasks are Slack List rows teammates can see in Slack. Are they really in-app? | Yes, because the rule's owner chose the list |
+| Do corrections and unlinks apply to the person only, or to the team? | An unlink removes the link for everyone who can see it; label corrections are per person |
+| Should fuzzy recall need semantic search? | No vector store at launch. Revisit only if the link set shows recall under 50% at 95% precision |
+| Backfill links over history? | No. New messages only, like labels |
+| Effect 4 timing | When it lands, move durable waits to `@effect/workflow` |

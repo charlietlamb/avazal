@@ -16,7 +16,7 @@ export function DocumentHistory({
 }) {
   const [selected, setSelected] = useState<DocumentRevisionId | null>(null);
   return (
-    <DialogFrame onClose={onClose} open width="details">
+    <DialogFrame onClose={onClose} width="details">
       <DialogFrame.Header>
         <DialogFrame.Heading>
           <DialogFrame.Title>Version history</DialogFrame.Title>

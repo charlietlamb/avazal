@@ -1,0 +1,94 @@
+# Motion spec
+
+Every duration and curve in the app is a token in `packages/ui/src/styles/theme.css`. Components use the tokens through four primitives and never write raw milliseconds or `cubic-bezier`. `packages/ui/src/styles/motion-tokens.test.ts` fails the build on anything else. The history behind these rules is in `docs/design/motion-audit.md`. The rules themselves come from `.agents/skills/emil-design-eng`, `review-animations`, `choreograph` and `animation-performance`.
+
+## Frequency tiers
+
+How often an action happens decides whether it animates at all.
+
+| Tier | Examples | Motion |
+|---|---|---|
+| Keyboard or 100+ times a day | ⌘K palette, tab and conversation switches, keyboard pane commands, row hover and selection, toggling agent mode | None. The state changes in the same frame. |
+| Pointer feedback | Hover, press, focus, colour and ring changes | `hover` (150ms) on colour, shadow and opacity only. Presses scale to 0.97. |
+| Occasional, pointer-triggered | Menus, popovers, tooltips, the sidebar, opening and closing panes, sheets, dialogs | Short motion from the token table, always `--ease-out`, `--ease-sheet` for anything that comes from a screen edge |
+| Rare and ambient | Dither backdrop, collaborator marks lingering, shimmer, typing dots | Long tokens (`backdrop`, `linger`, `shimmer`, `typing`). These run only while nothing is waiting on them. |
+
+Nothing ever uses `ease-in`, `transition: all`, a bounce, or a stagger on high-frequency UI.
+
+## Tokens
+
+The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, `duration-exit`…). Use the same names as `var(--transition-duration-*)` in CSS.
+
+| Role | Token | Value | Curve |
+|---|---|---|---|
+| Reduced-motion stand-in | `instant` | 1ms | — |
+| Press release, popup and menu exit, fade-out of a layout part | `exit` | 100ms | `--ease-out` |
+| Tooltip in and out | `tooltip` | 125ms | `--ease-out` |
+| Hover, focus, colour (the Tailwind default) | `hover` | 150ms | `ease` |
+| Popup, menu and mounted-element entrance | `enter` | 150ms | `--ease-out` |
+| Reveals: disclosure height, image fade, skeleton swap, new-tab slide | `reveal` | 200ms | `--ease-out` |
+| Dialog in / out | `modal` / `modal-exit` | 200ms / 150ms | `--ease-out` |
+| Sheet in / out | `sheet` / `sheet-exit` | 300ms / 200ms | `--ease-sheet` |
+| Layout open: sidebar, split, thread pane in the grid | `layout-open` | 200ms | `--ease-out` |
+| Layout close: sidebar, closing a pane | `layout-close` | 150ms | `--ease-out` |
+| Docked thread pane in / out | `dock-open` / `dock-close` | 280ms / 200ms | `--ease-sheet` |
+| Media scrub glide | `tick` | 250ms | `linear` |
+| Dither backdrop fade | `backdrop` | 700ms | `--ease-out` |
+| Collaborator edit marks | `linger` | 1200ms | `--ease-out` |
+| Typing dots cycle / step | `typing` / `--typing-dot-stagger` | 1.2s / 160ms | `ease-in-out` |
+| Agent shimmer | `shimmer` | 2s | `linear` |
+| Outbox "stalled" grace | `--send-grace` / `--send-grace-files` | 1s / 4s | — |
+
+| Curve | Value | Use |
+|---|---|---|
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Everything that enters, exits or responds |
+| `--ease-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | Anything that comes from a screen edge: sheets, docked panes, the new-tab search lift |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Something already on screen moving to a new place |
+
+Close is always faster than open, so leaving never holds the user up.
+
+## Planes
+
+The shell is made of planes. One user action moves one plane as the lead. Every other plane either moves with it as part of the same view transition (`animateLayout`) or holds still.
+
+| Plane | Open | Close | Holds still |
+|---|---|---|---|
+| Sidebar | Slides in from the left edge while the main card narrows with it, `layout-open` | Slides out to the left while the main card widens, `layout-close` | The rail and the tab bar's position; the content inside the main card is cropped, never re-laid out mid-move |
+| Main card | Never enters or exits. It only changes shape with the sidebar and with splits | — | Its content. Right-edge controls (`layout-end`) and the reading column (`layout-centre`) fade out in `exit` and back in during the second half of the move, so they are never seen stretched or cropped |
+| Thread pane, docked | Slides in from the right edge, `dock-open`, `--ease-sheet` | Slides back out to the right, `dock-close` | The conversation beside it narrows in the same move |
+| Split pane | The new pane scales from 0.97 and fades in while its neighbours resize, `layout-open` | The leaving pane scales to 0.97 and fades below its neighbours, `layout-close`, while they fill the gap in the same move | The focused edge colour switches in one frame |
+| Dropped pane | The drop zone crossfades into the new card: `exit` out, `enter` in | — | Everything else in the grid |
+| Popover, menu, select, preview card | Grows from its trigger (`--transform-origin`), scale 0.97 + fade, `enter` | Reverse, `exit` | The page underneath. Popups are overlays and never push layout |
+| Tooltip | Same as a popover, `tooltip`. Instant when another tooltip was just open (`data-instant`) | `tooltip` | — |
+| Dialog | Scales from 0.97 at the centre over a fading backdrop, `modal` | `modal-exit` | — |
+| Nested dialog | Opens over its parent; the parent dims to 60% on `modal` (`data-nested-dialog-open`) | The parent returns on `modal-exit` | The parent stays mounted and in place |
+| Sheet | Slides from its side, `sheet`, `--ease-sheet` | `sheet-exit` | — |
+
+The same action always moves the same plane in the same direction, and exits leave the way they came. Only one entrance per container: if the pane animates, its content is already there.
+
+## Reduced motion and keyboard
+
+- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, popups drop their scale, `animateLayout` applies the update in one frame, and loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
+- Keyboard-initiated actions never animate, including pane commands, tab and conversation switches, the palette and agent-mode toggles. Base UI's keyboard-opened menus keep the `enter` fade but appear where they are, with no travel.
+- Motion never blocks input. Everything is clickable as soon as it is visible, and every transition retargets from its current state when it is interrupted.
+
+## Which primitive
+
+| Case | Primitive | Where |
+|---|---|---|
+| Something mounts in place (a badge, a status line, a results panel, an incoming tab) | `ENTER_MOTION`, plus a `starting:` offset such as `starting:-translate-y-1` or `starting:scale-96` when it should come from somewhere | `packages/ui/src/lib/motion.ts` |
+| A Base UI popup: menu, popover, select, preview card, dialog | `POPUP_MOTION`, or `MODAL` and `OVERLAY` for dialogs | `packages/ui/src/lib/popup.ts` |
+| A dialog opened from app state (a store flag, a URL param, a selected message) | `DialogPresence` around the dialog, so it mounts closed-to-open and stays mounted through its exit | `packages/ui/src/components/ui/dialog/dialog-presence.tsx` |
+| The layout changes: the sidebar toggles, a pane opens, closes, splits, docks or is dropped | `animateLayout(update, { leaving })` | `apps/web/src/panes/pane-motion.ts` |
+| A control inside a plane that moves with the layout | `layout-end` (right-aligned) or `layout-centre` (centred reading column) | `packages/ui/src/styles/theme.css` |
+| A WAAPI animation from JS | `motionTiming("enter" \| "exit" \| "reveal")` | `packages/ui/src/lib/motion.ts` |
+| Hover and colour feedback | Plain `transition-colors` / `transition-opacity` with no duration: the default is `hover` | — |
+
+Only animate `transform` and `opacity` (and `background-color`, `color` or `box-shadow` for feedback). Never animate `width`, `height`, `padding` or `margin` where `scale` or a fixed slot gives the same look. The exceptions are `Disclosure` and `Leaving`, which animate their own height inside a clipped container.
+
+## Adding motion
+
+1. Find the tier. If it's keyboard or high-frequency, stop.
+2. Pick the primitive from the table above. If none fits, add a role token to `theme.css` and a row to this spec in the same change.
+3. Use only tokens. If a value can't be a token, add it to `ALLOWED` in `motion-tokens.test.ts` with the reason.
+4. Check it at 10% speed (DevTools Animations panel or `Animation.setPlaybackRate`) and with reduced motion on.

@@ -24,8 +24,8 @@ test.skipIf(!realKey)(
           compare(
             `linear ${operation.name}`,
             dataSchema(operation),
-            await runLinear(real, operation, variables),
-            await runLinear(fake, operation, variables)
+            await runLinear(real, operation, await variables(real)),
+            await runLinear(fake, operation, await variables(fake))
           )
         );
       }

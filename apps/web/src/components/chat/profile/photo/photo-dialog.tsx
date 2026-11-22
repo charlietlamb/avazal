@@ -3,6 +3,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useRef, useState } from "react";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { SlackPermissionNotice } from "@/components/chat/connect/slack-permission-notice";
@@ -32,118 +33,114 @@ export function PhotoDialog({
   const locked = !allowed || unresolved || busy;
   const { image } = photo;
   return (
-    <>
-      {confirmRemove ? (
-        <ConfirmDialog
-          confirmLabel="Remove photo"
-          description="Your current photo will be removed from Slack and Avazal."
-          onClose={() => setConfirmRemove(false)}
-          onConfirm={() => submit(null)}
-          open
-          title="Remove profile photo?"
-          tone="destructive"
+    <ChatDialog
+      onClose={onClose}
+      pending={busy}
+      title="Change profile photo"
+      width="picker"
+    >
+      <div className="flex justify-center">
+        {image ? (
+          <canvas
+            aria-label="Profile photo crop preview"
+            className="size-70 rounded-lg"
+            ref={(node) => {
+              canvas.current = node;
+              if (node) {
+                drawPhoto(node, image, photo.crop);
+              }
+            }}
+          />
+        ) : (
+          <MemberPhoto
+            className="size-70 rounded-lg"
+            member={member}
+            width={280}
+          />
+        )}
+      </div>
+      <input
+        accept={PHOTO_ACCEPT}
+        aria-label="Choose profile photo"
+        className="sr-only"
+        onChange={(event) => {
+          const picked = event.target.files?.[0];
+          if (picked) {
+            event.target.value = "";
+            photo.pick(picked);
+          }
+        }}
+        ref={input}
+        type="file"
+      />
+      <div className="flex justify-center gap-2">
+        <Button
+          disabled={locked}
+          onClick={() => input.current?.click()}
+          size="mail"
+          variant="line"
+        >
+          Choose photo
+        </Button>
+        <Button
+          disabled={locked || !member.avatarUrl}
+          onClick={() => setConfirmRemove(true)}
+          size="mail"
+          variant="quiet"
+        >
+          Remove photo
+        </Button>
+      </div>
+      {image ? (
+        <PhotoCropSliders
+          crop={photo.crop}
+          disabled={busy}
+          onChange={photo.setCrop}
         />
       ) : null}
-      <ChatDialog
-        onClose={onClose}
-        open={!confirmRemove}
+      {allowed ? null : <SlackPermissionNotice purpose="update your profile" />}
+      {save.isError ? (
+        <OperationFailure
+          error={save.error}
+          onConfirmed={onClose}
+          onRejected={onRejected}
+          title={
+            unresolved
+              ? "Refresh to confirm the photo"
+              : "Could not update the photo"
+          }
+        />
+      ) : null}
+      {photo.error && !save.isError ? (
+        <DialogFrame.Failure
+          reason={photo.error}
+          title="Could not prepare the photo"
+        />
+      ) : null}
+      <DialogFooter
+        disabled={!(image && allowed) || unresolved}
+        label="Save photo"
+        onCancel={onClose}
+        onConfirm={() => {
+          if (canvas.current) {
+            submit(canvas.current).catch(() => undefined);
+          }
+        }}
         pending={busy}
-        title="Change profile photo"
-        width="picker"
-      >
-        <div className="flex justify-center">
-          {image ? (
-            <canvas
-              aria-label="Profile photo crop preview"
-              className="size-70 rounded-lg"
-              ref={(node) => {
-                canvas.current = node;
-                if (node) {
-                  drawPhoto(node, image, photo.crop);
-                }
-              }}
-            />
-          ) : (
-            <MemberPhoto
-              className="size-70 rounded-lg"
-              member={member}
-              width={280}
-            />
-          )}
-        </div>
-        <input
-          accept={PHOTO_ACCEPT}
-          aria-label="Choose profile photo"
-          className="sr-only"
-          onChange={(event) => {
-            const picked = event.target.files?.[0];
-            if (picked) {
-              event.target.value = "";
-              photo.pick(picked);
-            }
-          }}
-          ref={input}
-          type="file"
-        />
-        <div className="flex justify-center gap-2">
-          <Button
-            disabled={locked}
-            onClick={() => input.current?.click()}
-            size="mail"
-            variant="line"
-          >
-            Choose photo
-          </Button>
-          <Button
-            disabled={locked || !member.avatarUrl}
-            onClick={() => setConfirmRemove(true)}
-            size="mail"
-            variant="quiet"
-          >
-            Remove photo
-          </Button>
-        </div>
-        {image ? (
-          <PhotoCropSliders
-            crop={photo.crop}
-            disabled={busy}
-            onChange={photo.setCrop}
+        pendingLabel="Saving…"
+      />
+      <DialogPresence value={confirmRemove}>
+        {() => (
+          <ConfirmDialog
+            confirmLabel="Remove photo"
+            description="Your current photo will be removed from Slack and Avazal."
+            onClose={() => setConfirmRemove(false)}
+            onConfirm={() => submit(null)}
+            title="Remove profile photo?"
+            tone="destructive"
           />
-        ) : null}
-        {allowed ? null : (
-          <SlackPermissionNotice purpose="update your profile" />
         )}
-        {save.isError ? (
-          <OperationFailure
-            error={save.error}
-            onConfirmed={onClose}
-            onRejected={onRejected}
-            title={
-              unresolved
-                ? "Refresh to confirm the photo"
-                : "Could not update the photo"
-            }
-          />
-        ) : null}
-        {photo.error && !save.isError ? (
-          <DialogFrame.Failure
-            reason={photo.error}
-            title="Could not prepare the photo"
-          />
-        ) : null}
-        <DialogFooter
-          disabled={!(image && allowed) || unresolved}
-          label="Save photo"
-          onCancel={onClose}
-          onConfirm={() => {
-            if (canvas.current) {
-              submit(canvas.current).catch(() => undefined);
-            }
-          }}
-          pending={busy}
-          pendingLabel="Saving…"
-        />
-      </ChatDialog>
-    </>
+      </DialogPresence>
+    </ChatDialog>
   );
 }

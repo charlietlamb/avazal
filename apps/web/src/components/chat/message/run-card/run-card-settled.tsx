@@ -29,7 +29,7 @@ export function RunCardSettled({
       : latestPart(transcript, "PullRequest");
   return (
     <div
-      className="relative mt-2 flex max-w-xl flex-col rounded-md bg-fill-card text-xs ring-1 ring-border ring-inset transition-[box-shadow,background-color] duration-150 hover:bg-alpha-4 hover:ring-line-strong"
+      className="relative mt-2 flex max-w-xl flex-col rounded-md bg-fill-card text-xs ring-1 ring-border ring-inset transition-[box-shadow,background-color] hover:bg-alpha-4 hover:ring-line-strong"
       data-run-card={run.id}
       data-run-state={state}
       ref={ref}

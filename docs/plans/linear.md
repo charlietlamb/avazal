@@ -7,7 +7,7 @@ Bring any Linear issue into Avazal: see it in the Todo sheet beside Slack Lists,
 ## Five rules
 
 1. **One workspace per organization.** An org admin connects one Linear workspace once, the way GitHub is connected. Nobody else signs in to Linear.
-2. **The app acts, the person is credited.** The connection uses `actor=app`, so it keeps working after the admin leaves. Every write passes `createAsUser` and `displayIconUrl` for the Avazal member, so Linear shows "Dana (via Avazal)".
+2. **The app acts, the person is credited.** The connection uses `actor=app`, so it keeps working after the admin leaves. Every comment and new issue passes `createAsUser` and `displayIconUrl` for the Avazal member, so Linear shows "Dana (via Avazal)". `issueUpdate` takes neither, so field edits show as Avazal in the issue history.
 3. **People match by email.** A member's Linear user is the one with the same email. "My issues" is `assignee.email eqIgnoreCase <member email>`. There's no per-person link table until someone's emails differ.
 4. **Linear is read live.** There's no issue mirror. Reads go to Linear's GraphQL API, and webhooks tell clients what to refetch. A mirror only arrives if the ref budget below is missed.
 5. **Slack to-dos stay first-class.** Linear is a second `TaskSource`, never a replacement. Sending a to-do to Linear leaves the to-do open in Slack, and posts the issue link to it as a comment.
@@ -49,7 +49,7 @@ Pages are 50 issues. Archived issues are excluded unless a ref names one.
 
 ## Linear as a task source
 
-`TaskSourceRef` gains `LinearTeam { teamId }`, `LinearView { viewId }` and `LinearMine {}`. The sheet, views, filters and pane stay as they are, and the source maps onto the existing schema:
+`LinearSourceRef` is `LinearTeam { teamId }`, `LinearView { viewId }` or `LinearMine {}`. It lives beside the Slack `TaskSourceRef` rather than inside it, so the sheet adopts Linear sources without the shared union changing under it. `/v1/linear/sources` lists them, `/v1/linear/tasks?team=|view=` returns a `LinearTaskSource` (a `TaskSource` plus `truncated` after 200 issues), and `/v1/linear/tasks/:key` takes `TaskValueUpdate` edits and `TaskCommentCreate` comments. The sheet, views, filters and pane stay as they are, and the source maps onto the existing schema:
 
 | Linear | `TaskField` | Notes |
 |---|---|---|
@@ -62,13 +62,13 @@ Pages are 50 issues. Archived issues are excluded unless a ref names one.
 | Labels | `Choice` `select`, multi | Team and workspace labels |
 | Comments | `capabilities.comments: "native"` | Read through the same comment bridge, written with `commentCreate` |
 
-- Linear users become the source's `members`, using the chat `Member` shape keyed by Linear user id. When their email matches a Slack member, the client shows that person's Slack avatar so one person looks the same everywhere.
+- Team members and assignees become the source's `members`, using the chat `Member` shape keyed by Linear user id. When their email matches a Slack member, the client shows that person's Slack avatar so one person looks the same everywhere.
 - Views come from Linear's custom views, read-only. Saving a view stays Slack-only, and local `TaskView` edits work the same for both sources.
 - `capabilities.create` is true for teams. For views and "My issues", New item asks for a team.
 
 ## Writes
 
-Each write is one mutation, applied optimistically and reconciled by the webhook.
+Each write is one mutation, applied optimistically and reconciled by the webhook. Routes take the issue by identifier or UUID and resolve it to the UUID first. An id Linear refuses, such as another team's state or label, is `LinearInvalid` and answers 400.
 
 | Edit | Mutation |
 |---|---|
@@ -87,7 +87,7 @@ Descriptions and comments are Markdown both ways. Rich text from the composer go
 3. Stores the facts (`Linear-Delivery` id, Linear org, type, action, entity id and issue id) in `linear_delivery`, deduplicated on the delivery id. Titles and bodies are never stored.
 4. Answers 200 within Linear's 5-second budget. `OAuthApp revoked` deletes the connection in the same request.
 
-In Phase 1 a worker turns each delivery into the existing realtime hint shape: `linear.changed { issueIds }` to the org's members. Clients invalidate `["linear", …]` and `["ref", "lin", …]`, so there are no new channels.
+Each newly stored issue delivery sends the realtime hint `LinearChanged { issueIds }` to every org connected to that Linear workspace, and the chat event stream names it `linear`. Clients invalidate `["linear", …]` and `["ref", "lin", …]`, so there are no new channels.
 
 ## Refs and chips
 
@@ -116,8 +116,9 @@ In Phase 1 a worker turns each delivery into the existing realtime hint shape: `
 | `/v1/linear/issues/:key` | GET | `LinearIssue`, by UUID or identifier | ✓ |
 | `/v1/refs/resolve`, `/v1/refs/search` | POST, GET | Linear kind added to `ObjectKinds`; search answers identifier-shaped queries | ✓ |
 | `/webhooks/linear/events` | POST | Verifies, dedupes and stores delivery facts | ✓ |
-| `/v1/linear/issues/:key` | PATCH | `issueUpdate` | Phase 2 |
-| `/v1/linear/issues/:key/comments` | GET, POST | Comment bridge, `commentCreate` | Phase 2 |
+| `/v1/linear/issues/:key` | PATCH | `LinearIssueUpdate` (title, description, `stateId`, `assigneeId`, priority, `dueDate`, `labelIds`; at least one) → `issueUpdate`, returns `LinearIssue` | ✓ |
+| `/v1/linear/issues/:key/comments?cursor=` | GET | `LinearCommentPage`; an app comment's `author` is the person, with `via: "Avazal"` | ✓ |
+| `/v1/linear/issues/:key/comments` | POST | `{ body }` → `commentCreate` as the member, returns `LinearComment` | ✓ |
 | `/v1/linear/issues` | POST | Send to Linear: `issueCreate` + `attachmentLinkURL` | Phase 3 |
 
 ## Storage

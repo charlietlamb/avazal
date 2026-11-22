@@ -33,6 +33,7 @@ import type {
 import { createOutbox, type Outbox } from "@/chat/composer/outbox/outbox";
 
 export interface ComposerBackend {
+  readonly now: () => Date;
   readonly recordSent: (
     conversationId: ConversationId,
     body: RecordSentRequest
@@ -78,6 +79,7 @@ export interface ChatWrite {
 }
 
 const API_BACKEND: ComposerBackend = {
+  now: () => new Date(),
   recordSent: recordSentMessage,
   schedule: scheduleMessage,
   scheduled: fetchScheduled,

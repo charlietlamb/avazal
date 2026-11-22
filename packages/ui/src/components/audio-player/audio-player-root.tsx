@@ -30,7 +30,7 @@ export function AudioPlayerRoot({
       <div
         aria-label={label}
         className={cn(
-          "group/audio flex h-12 w-100 max-w-full items-center gap-2.5 rounded-md bg-alpha-4 pr-1 pl-2.5 ring-1 ring-border-subtle ring-inset transition-shadow duration-100 focus-within:ring-line-strong hover:ring-line-strong motion-reduce:transition-none",
+          "group/audio flex h-12 w-100 max-w-full items-center gap-2.5 rounded-md bg-alpha-4 pr-1 pl-2.5 ring-1 ring-border-subtle ring-inset transition-shadow focus-within:ring-line-strong hover:ring-line-strong motion-reduce:transition-none",
           className
         )}
         data-audio-player=""

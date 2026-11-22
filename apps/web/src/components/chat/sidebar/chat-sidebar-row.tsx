@@ -53,25 +53,25 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   const companies = direct
     ? rowExternalOrgs(row, members, orgsById(orgs))
     : channelExternalOrgs(row, orgsById(orgs));
-  const trailing =
-    direct && attention === 0 ? (
-      <SidebarItem.Slot
-        className="grid w-auto *:col-start-1 *:row-start-1"
-        variant="time"
-      >
-        <span aria-hidden="true" className="invisible">
-          {WIDEST_STAMP}
-        </span>
-        <span>{latestLabel}</span>
-      </SidebarItem.Slot>
-    ) : (
-      <ChannelRowCount
-        attention={attention}
-        row={row}
-        syncing={sync === "active"}
-        unread={unread}
-      />
-    );
+  const trailing = (
+    <ChannelRowCount
+      attention={attention}
+      idle={
+        direct ? (
+          <span className="grid font-normal *:col-start-1 *:row-start-1">
+            <span aria-hidden="true" className="invisible">
+              {WIDEST_STAMP}
+            </span>
+            <span className="text-right">{latestLabel}</span>
+          </span>
+        ) : (
+          <span className="text-ink-muted">{unread ? row.unread : null}</span>
+        )
+      }
+      row={row}
+      syncing={sync === "active"}
+    />
+  );
   const button = (
     <SidebarItem.Button
       active={active}

@@ -1,6 +1,7 @@
 import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -90,23 +91,27 @@ export function FilesPage({
           />
         )}
       </FilesScreen>
-      {dialog === null ? null : (
-        <FilePropertiesDialog
-          dialog={dialog}
-          nodes={nodes.data ?? []}
-          onClose={() => setDialog(null)}
-          onSaved={(node) => {
-            if (node === null) {
-              onSelect(null);
-            } else {
-              select(node);
-            }
-          }}
-        />
-      )}
-      {history && id !== null ? (
-        <DocumentHistory id={id} onClose={() => setHistory(false)} />
-      ) : null}
+      <DialogPresence value={dialog}>
+        {(shown) => (
+          <FilePropertiesDialog
+            dialog={shown}
+            nodes={nodes.data ?? []}
+            onClose={() => setDialog(null)}
+            onSaved={(node) => {
+              if (node === null) {
+                onSelect(null);
+              } else {
+                select(node);
+              }
+            }}
+          />
+        )}
+      </DialogPresence>
+      <DialogPresence value={history ? id : null}>
+        {(shown) => (
+          <DocumentHistory id={shown} onClose={() => setHistory(false)} />
+        )}
+      </DialogPresence>
     </>
   );
 }

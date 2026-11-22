@@ -19,6 +19,7 @@ import { SaveLaterButton } from "@/components/chat/later/save-later-button";
 import { addReaction } from "@/components/chat/message/hover-bar/add-reaction";
 import { MessageBarTooltip } from "@/components/chat/message/hover-bar/message-bar-tooltip";
 import { useHoverBarFit } from "@/components/chat/message/hover-bar/use-hover-bar-fit";
+import { useMutedTooltip } from "@/components/chat/message/hover-bar/use-muted-tooltip";
 import { useMessage } from "@/components/chat/message/message-context";
 import { MessageMenu } from "@/components/chat/message/message-menu";
 import { MessageMoreMenu } from "@/components/chat/message-menu/message-more-menu";
@@ -29,6 +30,7 @@ export function MessageHoverBar() {
   const { actions, meta, state } = useMessage();
   const { me } = useChatDirectory();
   const { measure, narrow } = useHoverBarFit();
+  const reactTooltip = useMutedTooltip(state.overlay === "picker");
   if (state.bar === "hidden" || actions === null) {
     return null;
   }
@@ -51,10 +53,15 @@ export function MessageHoverBar() {
           onOpenChange={(open) => actions.setOverlay("picker", open)}
           open={state.overlay === "picker"}
         >
-          <MessageBarTooltip label="Add reaction" shortcut="R">
+          <MessageBarTooltip
+            disabled={reactTooltip.muted}
+            label="Add reaction"
+            shortcut="R"
+          >
             <PopoverTrigger
               aria-label="Add reaction"
               className={MESSAGE_BAR_BUTTON}
+              {...reactTooltip.triggerProps}
             >
               <AddReactionIcon />
             </PopoverTrigger>

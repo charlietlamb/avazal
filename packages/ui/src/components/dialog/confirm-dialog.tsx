@@ -8,7 +8,7 @@ export interface ConfirmDialogProps {
   description: string;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
-  open: boolean;
+  open?: boolean;
   title: string;
   tone?: "brand" | "destructive";
 }

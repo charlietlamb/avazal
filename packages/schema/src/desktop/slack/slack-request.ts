@@ -16,14 +16,18 @@ import { ReadListComments, WriteListView } from "./slack-list-requests";
 import { SendMessage } from "./slack-message-requests";
 import {
   MarkThreadRead,
+  ReadTimeZone,
   SetDraft,
   SetFollowing,
   SetMuted,
   SetSaved,
+  SetTimeZone,
 } from "./slack-personal-requests";
 
 export const SlackRequest = Schema.Union(
   SetMuted,
+  ReadTimeZone,
+  SetTimeZone,
   SetFollowing,
   MarkThreadRead,
   SetSaved,

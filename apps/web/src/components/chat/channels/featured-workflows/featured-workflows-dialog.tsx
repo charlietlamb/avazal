@@ -1,11 +1,9 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
-import { Button } from "@avazal/ui/components/buttons/button";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
-import { useQuery } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { fetchFeaturedWorkflows } from "@/chat/api/featured-workflows-api";
-import { failureReason } from "@/chat/composer/sending/send-failure";
 import { FeaturedWorkflowsEditor } from "@/components/chat/channels/featured-workflows/featured-workflows-editor";
 import { featuredWorkflowsKey } from "@/components/chat/channels/featured-workflows/featured-workflows-key";
+import { FeaturedWorkflowsStatus } from "@/components/chat/channels/featured-workflows/featured-workflows-status";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 
 export function FeaturedWorkflowsDialog({
@@ -15,45 +13,33 @@ export function FeaturedWorkflowsDialog({
   readonly conversation: Conversation;
   readonly onClose: () => void;
 }) {
+  const key = featuredWorkflowsKey(conversation);
   const query = useQuery({
-    queryKey: featuredWorkflowsKey(conversation),
+    queryKey: key,
     queryFn: () => fetchFeaturedWorkflows(conversation.id),
   });
-  if (query.isSuccess) {
-    return (
-      <FeaturedWorkflowsEditor
-        conversation={conversation}
-        initial={query.data.workflows}
-        onClose={onClose}
-      />
-    );
-  }
+  const saving = useIsMutating({ mutationKey: key }) > 0;
   return (
     <ChatDialog
       onClose={onClose}
-      open
+      pending={saving}
       title="Featured workflows"
       width="picker"
     >
-      {query.isError ? (
-        <DialogFrame.Failure
-          reason={failureReason(query.error, "Slack")}
-          title="Could not load workflows"
+      {query.isSuccess ? (
+        <FeaturedWorkflowsEditor
+          conversation={conversation}
+          initial={query.data.workflows}
+          onClose={onClose}
         />
       ) : (
-        <p className="text-ink-subtle text-label">Loading workflows…</p>
-      )}
-      {query.isError ? (
-        <Button
-          onClick={() => {
+        <FeaturedWorkflowsStatus
+          error={query.error}
+          onRetry={() => {
             query.refetch().catch(() => undefined);
           }}
-          size="mail"
-          variant="line"
-        >
-          Try again
-        </Button>
-      ) : null}
+        />
+      )}
     </ChatDialog>
   );
 }

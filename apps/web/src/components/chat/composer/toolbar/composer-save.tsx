@@ -14,7 +14,7 @@ export function ComposerSave() {
     <button
       aria-keyshortcuts="Enter"
       className={cn(
-        `flex h-6.5 items-center rounded-control px-2.5 font-medium text-xs outline-none transition-colors duration-150 ${FOCUS_RING} disabled:cursor-default`,
+        `flex h-6.5 items-center rounded-control px-2.5 font-medium text-xs outline-none transition-colors ${FOCUS_RING} disabled:cursor-default`,
         LOOK[look]
       )}
       disabled={look !== "ready"}

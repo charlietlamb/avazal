@@ -24,7 +24,7 @@ export function PlanBlock({ block }: BlockProps<"plan">) {
         </span>
         <CaretRightIcon
           aria-hidden="true"
-          className="size-3 shrink-0 text-ink-subtle transition-[rotate,opacity] duration-150 ease-out group-data-[panel-open]/disclosure:rotate-90 motion-reduce:transition-none"
+          className="size-3 shrink-0 text-ink-subtle transition-[rotate,opacity] duration-enter ease-out group-data-[panel-open]/disclosure:rotate-90 motion-reduce:transition-none"
         />
       </DisclosureTrigger>
       <DisclosurePanel>

@@ -111,7 +111,7 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
                 >
                   <FileTextIcon className="size-4 shrink-0 text-ink-muted" />
                   <Link
-                    className="min-w-0 flex-1 truncate text-ink-body text-label transition-colors duration-100 hover:text-ink"
+                    className="min-w-0 flex-1 truncate text-ink-body text-label transition-colors hover:text-ink"
                     search={{ document: entry.node.id }}
                     to="/files"
                   >

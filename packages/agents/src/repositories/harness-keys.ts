@@ -1,7 +1,10 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentCredential } from "@avazal/db/schema";
-import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import {
+  HARNESS_INFO,
+  KEY_HARNESS_NAMES,
+} from "@avazal/schema/agents/runs/catalog";
 import type {
   ConnectCredential,
   CredentialStatus,
@@ -80,7 +83,12 @@ const decodeHarness = Schema.decodeUnknownSync(HarnessId);
 const { secret: _secret, ...listed } = getTableColumns(agentCredential);
 type Listed = Omit<typeof agentCredential.$inferSelect, "secret">;
 
-const viewOf = (row: Listed, userId: string): CredentialView => ({
+const HINT_LENGTH = 4;
+const MAX_OPEN = 20;
+
+export const keyHint = (key: string) => `••••${key.slice(-HINT_LENGTH)}`;
+
+export const viewOf = (row: Listed, userId: string): CredentialView => ({
   id: row.id as AgentCredentialId,
   harness: decodeHarness(row.harness),
   label: row.label,
@@ -88,7 +96,7 @@ const viewOf = (row: Listed, userId: string): CredentialView => ({
   hint: row.hint,
   shared: row.shared,
   mine: row.ownerUserId === userId,
-  status: row.status === "broken" ? "broken" : "ok",
+  status: row.status === "ok" ? "ok" : "broken",
   targets: Option.getOrElse(decodeTargets(row.targets), () => []),
   createdAt: row.createdAt,
 });
@@ -106,9 +114,6 @@ const visibleTo = (member: Holder) =>
       eq(agentCredential.shared, true)
     )
   );
-
-const HINT_LENGTH = 4;
-const MAX_OPEN = 20;
 
 export const HarnessKeysLive = Layer.effect(
   HarnessKeys,
@@ -129,13 +134,11 @@ export const HarnessKeysLive = Layer.effect(
       );
 
     const clientFor = (harness: HarnessId, key: string) =>
-      Option.match(harnesses.get(harness), {
-        onNone: () => Effect.die(new Error(`harness ${harness} is off`)),
-        onSome: (found) =>
-          found
-            .connect(Redacted.make(key))
-            .pipe(Effect.provideService(HttpClient.HttpClient, http)),
-      });
+      harnesses.get(harness).pipe(
+        Effect.orDieWith(() => new Error(`harness ${harness} is off`)),
+        Effect.flatMap((found) => found.connect(Redacted.make(key))),
+        Effect.provideService(HttpClient.HttpClient, http)
+      );
 
     const openRows = (
       organizationId: string,
@@ -172,16 +175,13 @@ export const HarnessKeysLive = Layer.effect(
       member: Member,
       input: ConnectCredential
     ) {
-      const harness = yield* Option.match(harnesses.recognise(input.key), {
-        onNone: () =>
-          Effect.fail(
-            new KeyNotRecognised({
-              message:
-                "That key is not a Capy, Devin or Claude key. Check you copied the whole key.",
-            })
-          ),
-        onSome: Effect.succeed,
-      });
+      const harness = yield* Effect.orElseFail(
+        harnesses.recognise(input.key),
+        () =>
+          new KeyNotRecognised({
+            message: `That key is not a ${KEY_HARNESS_NAMES} key. Check you copied the whole key.`,
+          })
+      );
       const client = yield* clientFor(harness.id, input.key);
       const probe = yield* Effect.mapError(client.probe, rejected);
       const id = yield* makeBrandedId(AgentCredentialId, "acred");
@@ -193,7 +193,7 @@ export const HarnessKeysLive = Layer.effect(
         harness: harness.id,
         label: HARNESS_INFO[harness.id].name,
         principal: probe.principal,
-        hint: `••••${input.key.slice(-HINT_LENGTH)}`,
+        hint: keyHint(input.key),
         shared: input.shared,
         status: "ok",
         targets: probe.targets,
@@ -239,12 +239,8 @@ export const HarnessKeysLive = Layer.effect(
           member.organizationId,
           and(eq(agentCredential.id, id), visibleTo(member))
         ).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.fail(notFound()),
-              onSome: Effect.succeed,
-            })
-          ),
+          Effect.flatten,
+          Effect.orElseFail(notFound),
           Effect.withSpan("HarnessKeys.usable")
         ),
       openAll: (holder, harness) =>
