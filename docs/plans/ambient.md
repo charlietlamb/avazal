@@ -1,10 +1,10 @@
 # Ambient listening
 
-Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and acting on it. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2) and [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1); a third page, "Ambient · where it lands", is in progress. How we build it, including bring-your-own key, the full MCP tool surface, run keys, storage and the PR plan, is in [`ambient-backend.md`](ambient-backend.md).
+Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and acting on it. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2) and [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1); a third page, "Ambient · where it lands", is in progress. How we build it, including connections (keys and linked subscriptions), runtimes, the MCP tools, runs history, storage and the PR plan, is in [`ambient-backend.md`](ambient-backend.md).
 
 ## Summary
 
-Every incoming chat and email message gets two labels, **priority** (urgent, attention, normal, quiet) and **type** (bug, question, request, feature request, other). The model answers a few narrow questions. Sender, mention and ownership come from data, and a pure function turns both into each person's priority. Urgent is rare by construction. After labelling, one of three things happens: nothing; a small **in-app effect** (create a task, send an in-app notice, set a reminder) that applies immediately and can be undone; or a **hand-off** to an agent identity, which acts through Avazal's MCP. Agents run hosted by default. Anything that leaves Avazal becomes a **proposal** that waits for a person to Approve, Edit or Dismiss.
+Every incoming chat and email message gets two labels, **priority** (urgent, attention, normal, quiet) and **type** (bug, question, request, feature request, other). The model answers a few narrow questions. Sender, mention and ownership come from data, and a pure function turns both into each person's priority. Urgent is rare by construction. After labelling, one of three things happens: nothing; a small **in-app effect** (create a task, send an in-app notice, set a reminder) that applies immediately and can be undone; or a **hand-off** to an agent identity, which acts through Avazal's MCP. Agents run hosted by default. The agent may be Avazal's or the user's own, with its own tools. It ends by calling `report` ("this is what I did"), and it calls `ask` when it needs a person. Outward Avazal tools need an approved `ask`. A user's own tools follow their own runtime's permissions, and Avazal shows that transcript honestly.
 
 ## Problem and principles
 
@@ -114,13 +114,11 @@ Every effect is an MCP tool backed by a server service, so a rule shortcut, an a
 | `notices.send` | An in-app notice to a person or the rule's audience. The text is built from a template (rule name, type, message title), never written by AI | Marks it read and records the dismissal | The `agent` notice reason in `packages/schema/src/chat/notices/notice.ts`, which today is only built client-side |
 | `reminders.set` | A Later item with `remindAt` for the identity's owner or a person in the audience | Deletes the item | `chat_later` (`packages/db/src/schema/chat/later.ts`), surfaced by `notice-reminders.ts`, dashboard API `/v1/chat/later` only |
 
-The full tool surface, with risk, scope, undo and idempotency per tool, is detailed in `ambient-backend.md`. "Create an issue" in GitHub or Linear is outward and goes through a proposal. `chat-requests.md` tracking (`Track`) and follow-up timers join the effect list after launch, each as one more tool.
+The run contract (`report`, `ask`, risk classes and the gate) is in `ambient-backend.md`. There are no per-provider tools: the agent files a GitHub or Linear issue with its own tools, and the issue shows up as an outcome link. `chat-requests.md` tracking (`Track`) and follow-up timers join the effect list after launch, each as one more tool.
 
-### Proposals for outward actions
+### Asking before acting
 
-Every catalog operation declares one of `read`, `inApp` or `outward` explicitly. Today `reachesPeople` is a name check, true only for `send` and `reply` (`packages/schema/src/public/catalog.ts`), and it misses `drafts.send`, `events.respond`, `documents.update` and others. Under a **run key**, an `outward` call doesn't execute. It returns `Proposal { id, expiresAt }` and stops there.
-
-A proposal stores the operation, the sealed arguments, the run, the rule and the source message. People see it as an approval card with **Approve**, **Edit** and **Dismiss**. On Approve, the Avazal server runs the operation through the normal dashboard handler as the approving person, never as the agent. Edit opens the same operation pre-filled. Dismiss is recorded against the rule. Proposals expire after 24 hours. Only the identity's owner or the rule's audience can approve.
+Every catalog operation declares one of `read`, `inApp` or `outward` explicitly. Today `reachesPeople` is a name check, true only for `send` and `reply` (`packages/schema/src/public/catalog.ts`), and it misses `drafts.send`, `events.respond`, `documents.update` and others. Inside a run, an `outward` Avazal call without an approved, matching `ask` fails with `AskFirst`. The agent calls `ask { question, detail?, link?, action? }`. People see one generic ask card with **Approve**, **Edit**, **Dismiss** or a free-text **Reply**, and the answer goes back to the agent, which carries on. Asks expire after 24 hours. Only the identity's owner or the rule's audience can answer. Avazal can't gate the tools a user's own agent brings, and those runs say so in the UI.
 
 Posting into a team-only channel counts as outward at launch. See the open questions.
 
@@ -128,14 +126,15 @@ Posting into a team-only channel counts as outward at launch. See the open quest
 
 | Runtime | When | How |
 |---|---|---|
-| **Hosted (default)** | Team rules and personal agents that need no machine | [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/mcp-connector) on Avazal's Anthropic API key, with Avazal's MCP attached through the connector using a run key, and a [permission policy](https://platform.claude.com/docs/en/managed-agents/permission-policies) allowing only the listed tools. It slots in as the existing Claude harness adapter (`packages/agents/src/harness/claude/`) behind the run watcher. The fallback is the Agent SDK on our own servers |
-| **Local (opt-in)** | Personal agents whose owner wants their own machine and repos | The desktop app spawns the unmodified `claude -p` ([headless mode](https://code.claude.com/docs/en/headless)) with `--mcp-config` pointing at the local MCP proxy (`apps/desktop/src/main/mcp/local-mcp.ts`) and `--allowedTools` listing only Avazal tools. External packets never run locally |
+| **Hosted (default)** | Team rules and personal agents that need no machine | Avazal's own bounded agent loop (`@effect/ai`) in the worker, on Avazal's Anthropic key (credits) or a customer's Anthropic or OpenAI key. The run's granted catalog tools are called in-process through the same gate `/mcp` uses |
+| **Vendor** | The identity runs on Capy, Cursor, Devin or Claude Managed Agents | Existing harness adapters, with the packet as the prompt and the Avazal MCP attached where supported |
+| **Local (opt-in)** | Personal agents whose owner has linked their own Claude or ChatGPT subscription | The desktop app spawns the user's own unmodified `claude -p` ([headless mode](https://code.claude.com/docs/en/headless)) or `codex exec`, which they signed into themselves, pointed at the local MCP proxy (`apps/desktop/src/main/mcp/local-mcp.ts`) with only Avazal tools allowed unless the owner opts in their own agent's tools. Only the owner can start one, by clicking; rules never auto-run on a subscription. External packets get read-only tools locally |
 
-**Cost.** Managed Agents bill tokens plus $0.08 per session-hour, and time spent waiting for approval is free ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)). A triage run on Sonnet 5.5 is estimated at about $0.08.
+**Cost.** Hosted runs pay tokens only ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)), and waiting for approval costs nothing because the loop has ended. A triage run on Sonnet 5.5 is estimated at a few cents.
 
-**Billing.** Anthropic's terms ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)) require developers to use API keys, forbid routing requests through users' Pro or Max plans, and forbid paying for or reselling Claude Code usage. So hosted Claude Code billed as credits is out. Managed Agents on our key is fine; the Agent SDK runs only on a customer's key. The proposal: hosted runs on Avazal's key, billed to the workspace as credits through Autumn; bring-your-own key later; local runs cost Avazal nothing. **Confirm credits billing with Anthropic before launch.** Bring-your-own key and payer rules are detailed in `ambient-backend.md`.
+**Billing.** Anthropic's terms ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)) forbid routing requests through users' Pro or Max plans and storing their Claude.ai tokens. OpenAI's Sign in with ChatGPT terms forbid storing plan tokens remotely and letting another user's activity trigger requests. So subscriptions only power the user's own local CLI. Hosted runs use API keys: Avazal's, billed as workspace credits through Autumn, or the customer's own key. Local runs cost Avazal nothing. **Confirm credits billing with Anthropic before launch.** Connections and the quoted terms are in `ambient-backend.md`.
 
-We also considered Claude Code scheduled tasks (research preview), Codex, Cursor Cloud Agents, Devin and eve with Jev. Capy, Devin and Cursor already have harness adapters (`packages/agents/src/harness/`) and stay available as an identity's runtime. They aren't the default because the guardrails below need tool-level permission policies and a scoped MCP key on every run.
+Hosted is the default because it is the only runtime where every tool is Avazal's, so the guardrails below hold by construction. On vendor agents and local agents with their own tools, only Avazal's tools are gated.
 
 ## Pipeline
 
@@ -146,11 +145,13 @@ Classify   chat: MessageArrivals → AI realtime job (group = conversation)
 Match      pure: rules × labels × facts → effects and hand-offs
            at most one hand-off per (rule, message), deduped on that pair
 Run        HandOff packet { trust: team | external, labels, prompt, message ref,
-           runKey scoped to the source conversation and listed tools for the run's lifetime }
-           → hosted harness or local claude -p, through the existing run model
-Act        Avazal MCP: inApp tools run at once with a receipt; outward tools return Proposal{id}
-Approve    card in the thread or Priority item → server performs the action as the approver
-Report     run log (agent_run_events), quiet receipt in the thread, Agents space
+           RunGrant scoped to the source conversation and listed tools for the run's lifetime }
+           → hosted agent loop, or local claude -p / codex exec, through the existing run model
+Act        any tools the agent has; Avazal inApp tools run at once with Undo;
+           Avazal outward tools need an approved ask (AskFirst otherwise)
+Ask        generic ask card → Approve / Edit / Dismiss / Reply → back to the agent
+Report     agent calls report { summary, status, outcomes } (fallback: last message);
+           run thread = message, tool, ask and report steps; quiet receipt in the thread
 ```
 
 Durable waits ("if not answered in 4h") store a due-time row and fire through `packages/jobs` `Defer` (`deferUntil` carries waits past SQS's delay cap, `packages/jobs/src/job-queue.ts`), with a sweep as the backstop, the same way `chat_later` reminders work. Effect's durable `Workflow`, `DurableClock` and `DurableDeferred` are unstable, and the repo is on `effect` 3.22.3. Adopt `@effect/workflow` after the move to Effect 4.
@@ -179,26 +180,28 @@ Following Meta's [Rule of Two](https://ai.meta.com/blog/practical-ai-agent-secur
 
 | Guardrail | Enforced by | Test |
 |---|---|---|
-| No outward write from an agent call, only proposals | `outward` classification in the catalog plus the run-key check in the RPC layer | Every `outward` operation called with a run key returns `Proposal` |
-| Run key limited to the source conversation, the listed tools and the run's lifetime | `RunContext.mintKey` (today `run-control.ts` starts runs with `secrets: {}`, so this is new) | Calls outside the conversation get `WriteNotFound`, and calls after the run fail |
+| No outward Avazal write without an approved ask | `outward` classification in the catalog plus `RunGate` in the RPC layer | Every `outward` operation under a run grant with no matching approved ask returns `AskFirst` |
+| Own-tools agents are labelled, and external packets don't reach them by default | `HandOffs.pack`, run view | Table test; UI label when a step is outside `avazal` |
+| Run grant limited to the source conversation, the listed tools and the run's lifetime | `RunGate` for both runtimes; local runs also get a run key held only by the desktop proxy | Calls outside the conversation get `OutsideRun`, and calls after the run fail |
 | Identity scopes = its own ∩ its owner's | `narrowScopes` (`agent-identities.md`) | Existing tests |
 | A packet is `external` if any message is from a customer, guest, app or agent. External packets get read-only tools when run locally | `HandOffs.pack` | Table test |
 | Fail closed: missing labels, an expired key or an unknown tool means no action | Services | Service tests |
 | Agent-authored messages never trigger hand-offs | Arrivals skip app authors | Loop test |
 | At most one run per (rule, message), with daily budgets per identity (20 by default) | Unique row, budget check | Dedupe test |
-| Only the owner or the rule's audience can approve, and proposals expire | `Proposals.approve` | Service test |
+| Only the owner or the rule's audience can answer, and asks expire | `Asks.decide` | Service test |
 | Every tool call is audited | `agent_run_events` and receipts | Audit present for each call |
 | MCP tool annotations from other servers are untrusted ([spec](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)) | The catalog's own `read`/`inApp`/`outward` labels, never `readOnlyHint` | Lint test on the catalog |
-| No credentials in tool arguments | The run key travels in the MCP connection, never as an argument | Schema test |
+| No credentials in tool arguments | Hosted keys stay in the worker's model client; the local run key stays in the desktop proxy. Neither is ever an argument | Schema test |
 
 ## Surfaces
 
 Paper "avazal premium", page [Ambient · where it lands](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-K-2). Every piece of text earns its place: context comes from structure, icons and position, or sits one hover away.
 
 - **Inline mark** (`10AU-2`, I1): `Bug · attention` under the message, in the 18px row-tag style. Normal priority shows no mark (`10AX-2`, I4). The reason, the rule, corrections and Undo sit on hover (`10AT-2`, I5; `10LP-2`, I6).
-- **Approval card** (`10AU-2`): the agent, the destination icon (for example Linear), the title, at most one body line, and Dismiss / Edit / Approve. No visibility note, repeated labels or footer: the icon says it leaves Avazal and the buttons say it needs approval. Used for shared-channel posts, external messages and issues in other tools.
-- **Agent receipt**: one line in the thread, not a message: "@triage filed a task · Undo".
-- **Notifications** (`10ZW-2`, V1; applied to `Y2Y-2`, `YHW-2`, `YR4-2`): a top-level view with the Email tab beside Unread, mentions and threads, and the groups Needs you, Mentions & DMs, Channels, Done for you and Apps. Rows are one line; a dot carries the level (destructive for urgent, unread for attention) and the destination icon marks approvals. Urgent also goes out through the existing notice pipeline (`notices.md`) with a new `urgent` reason.
+- **Ask card** (the approval card on `10AU-2`, made generic): the agent, the favicon of the ask's `link` when there is one, the question, at most one `detail` line, and Dismiss / Edit / Approve, or a reply field. It is one card for every `ask`; there is no per-provider card.
+- **Agent receipt**: one line in the thread, not a message, taken from `report.summary`: "@triage filed a task · Undo". Undo appears only for Avazal's own effects.
+- **Run thread**: message, tool, ask and report steps, with outcomes as link chips (favicon, title and host). Runs that used the agent's own tools say that Avazal can't approve or undo those actions.
+- **Notifications** (`10ZW-2`, V1; applied to `Y2Y-2`, `YHW-2`, `YR4-2`): a top-level view with the Email tab beside Unread, mentions and threads, and the groups Needs you, Mentions & DMs, Channels, Done for you and Apps. Rows are one line; a dot carries the level (destructive for urgent, unread for attention), and the link's favicon marks pending asks. Urgent also goes out through the existing notice pipeline (`notices.md`) with a new `urgent` reason.
 - **Settings → Ambient**: the global switch, built-ins, rules and identities. No canvas.
 
 ## Effect architecture
@@ -248,21 +251,15 @@ export const HandOff = Schema.Struct({
   runId: Schema.optional(AgentRunId),
 });
 
-export const Proposal = Schema.Struct({
-  id: ProposalId, runId: AgentRunId, ruleId: Schema.optional(RuleId), message: MessageRef,
-  operation: OperationName, status: Schema.Literal("pending", "approved", "edited", "dismissed", "expired"),
-  expiresAt: Schema.DateFromSelf,
-});
-
 export const EffectReceipt = Schema.Struct({
   id: ReceiptId, effect: AmbientEffect, target: ObjectRef, actor: Actor,
   ruleId: Schema.optional(RuleId), runId: Schema.optional(AgentRunId), undoneAt: Schema.optional(Schema.DateFromSelf),
 });
 ```
 
-`Probability` moves to `packages/schema/src/ai` so mail and chat share it. The public operations `tasks.create`, `notices.send`, `reminders.set` and `proposals.get` are declared in `packages/schema/src/public/ambient.ts` and reach MCP and the CLI through the catalog. The dashboard `AmbientApi` (rules, verdict reads, feedback, proposals, undo) is in `packages/schema/src/ambient/api.ts`.
+`Probability` moves to `packages/schema/src/ai` so mail and chat share it. The public operations `tasks.create`, `notices.send`, `reminders.set`, `report` and `ask` are declared in `packages/schema/src/public/ambient.ts` and reach MCP and the CLI through the catalog. The dashboard `AmbientApi` (rules, verdict reads, feedback, undo) is in `packages/schema/src/ambient/api.ts`.
 
-Errors are `Schema.TaggedError`: `RuleNotFound`, `ProposalNotFound`, `ProposalExpired`, `NotApprover`, `EffectNotUndoable`, `BudgetExceeded`, `OutsideRun`. Jev failures never cross the classifier, which maps them to `fallback`.
+Errors are `Schema.TaggedError`: `RuleNotFound`, `AskNotFound`, `AskExpired`, `NotApprover`, `EffectNotUndoable`, `BudgetExceeded`, `OutsideRun`. Jev failures never cross the classifier, which maps them to `fallback`.
 
 ### Services and where they live
 
@@ -272,12 +269,12 @@ Errors are `Schema.TaggedError`: `RuleNotFound`, `ProposalNotFound`, `ProposalEx
 | `AmbientClassifier.classify(job)` | `packages/ai/src/services/ambient/` | Shares the attempt-then-fallback step pulled out of `Classifier` |
 | Pure `facts`, `resolve`, `urgentGate`, `budget`, `match`, `trustOf` | `packages/ambient/src/domain/` | New package. Domain code is pure and table-tested |
 | `MessageArrivals` port | `packages/chat/src/ports/` | Implemented in `packages/ambient`, read with `Effect.serviceOption` in ingest, so chat-sync never imports AI |
-| `AmbientRules`, `AmbientEffects` (`createTask`, `notify`, `remind`, `undo`), `HandOffs` (`match`, `pack`, `start`), `Proposals` (`create`, `approve`, `edit`, `dismiss`, `expire`), `AmbientVerdicts` | `packages/ambient/src/services/` | Each is a `Context.Tag` with a `*Live` layer. `HandOffs.start` calls the existing `Runs.start` |
+| `AmbientRules`, `AmbientEffects` (`createTask`, `notify`, `remind`, `undo`), `HandOffs` (`match`, `pack`, `start`), `AmbientVerdicts`. `Asks` lives in `packages/agents` (see `ambient-backend.md`) | `packages/ambient/src/services/` | Each is a `Context.Tag` with a `*Live` layer. `HandOffs.start` calls the existing `Runs.start` |
 | Repositories | `packages/ambient/src/repositories/` | Narrow, Drizzle |
-| Proposal gate on `outward` operations | `apps/server/src/public/` RPC layer | One check, before `delegate` |
+| `RunGate` on `outward` operations | `apps/server/src/public/` RPC layer | One check, before `delegate` |
 | Handlers | `apps/server/src/routes/ambient/` | Thin |
 
-`AmbientLive = Layer.mergeAll(AmbientRulesLive, AmbientEffectsLive, HandOffsLive, ProposalsLive, AmbientVerdictsLive)` is provided in the server and the worker. The worker adds `MessageArrivalsLive` and a scoped sweep (`Layer.scopedDiscard`) that expires proposals and fires due rows.
+`AmbientLive = Layer.mergeAll(AmbientRulesLive, AmbientEffectsLive, HandOffsLive, AmbientVerdictsLive)` is provided in the server and the worker. The worker adds `MessageArrivalsLive` and a scoped sweep (`Layer.scopedDiscard`) that expires asks and fires due rows.
 
 ## Storage
 
@@ -288,12 +285,12 @@ Columns, indexes and migration order are detailed in `ambient-backend.md`.
 | `ambient_labels` | `(source, message_id)` PK, `organization_id`, `type`, `type_p`, `incident_p`, `asks_action_p`, `source`, `model`, `policy_version`, `created_at` | One table for chat and mail. No text. Replaces `chat_triage` from `chat-priority.md`. `mail_classifications` keeps its tab |
 | `ambient_rules`, `ambient_rule_versions`, `ambient_opt_outs` | As `chat_triage_rules` in `chat-priority.md`, plus `then` and `mode` | Body sealed, channel ids indexed |
 | `ambient_hand_offs` | `id`, `rule_id`, `source`, `message_id`, `identity_id`, `trust`, `run_id`, `status`, `created_at`; unique `(rule_id, source, message_id)` | One run per pair |
-| `ambient_receipts` | `id`, `effect` jsonb, `target_ref`, `actor`, `rule_id`, `run_id`, `undone_at`, `created_at` | Undo and audit |
-| `ambient_proposals` | `id`, `run_id`, `rule_id`, `source`, `message_id`, `operation`, `args` sealed, `status`, `decided_by`, `expires_at` | |
+| `agent_run_events` (existing) | `Reported` and `Undone` events; `undo` on `StepFinished`; new `Asked` and `Answered` fields | Receipts, undo state and audit live in the run log; no receipts table |
+| `agent_asks` | As `ambient-backend.md` | Pending asks |
 | `ambient_feedback` | `source`, `message_id`, `user_id`, `rule_id`, `kind` (`corrected`, `dismissed`, `accepted`, `undone`, `notified`), `value`, `at` | Budgets, "apply automatically?" and the labelled set |
 | `ambient_due` | `key` PK, `kind`, `due_at`, `payload`, `fired_at` | Durable waits |
 
-Events in the chat event log: `message.classified` (mail already emits one, `packages/ai/src/repositories/classifications/classification-writes.ts`), `ambient.handoff`, `ambient.receipt` and `ambient.proposal`, so the UI updates through the existing hints. Migrations: one per phase, additive only. `ambient_labels` and `ambient_feedback` come first, then rules and hand-offs, then proposals and receipts.
+Events in the chat event log: `message.classified` (mail already emits one, `packages/ai/src/repositories/classifications/classification-writes.ts`), `ambient.handoff`, `ambient.receipt` and `ambient.ask`, so the UI updates through the existing hints. Migrations: one per phase, additive only. `ambient_labels` and `ambient_feedback` come first, then rules and hand-offs. `agent_asks` ships with the run contract.
 
 ## Evals and shadow mode
 
@@ -307,7 +304,7 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 | Type accuracy ≥ 85% and `other` ≤ 25% | Showing type chips |
 | Attention precision ≥ 80% | Showing attention |
 | Urgent precision ≥ 95% (at least 40 positives in the set), ≥ 2 weeks of shadow, median under 1 urgent per person per day in shadow | Showing urgent and notifying |
-| Hand-offs run in suggest mode with ≥ 19/20 accepted per rule, and no outward action without a proposal in the audit | Offering auto |
+| Hand-offs run in suggest mode with ≥ 19/20 accepted per rule, and no outward Avazal action without an approved ask in the audit | Offering auto |
 
 ## Rollout
 
@@ -317,16 +314,16 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 | A1 | `packages/ambient`, `ambient_labels`, chat arrivals, the mail questions, shadow mode, labelled set, dev page | Dev page |
 | A2 | Type and attention chips with reasons, corrections, the global switch | Yes |
 | A3 | Urgent with the rubric, budgets and `urgent` notices, after its gate | Yes |
-| A4 | `tasks.create`, `notices.send` and `reminders.set` as services and MCP tools with receipts and Undo; the `outward` label in the catalog; run keys | Yes |
-| A5 | Rules with suggest/auto, hosted hand-offs on Managed Agents, proposals and approval cards, credits billing | Yes |
-| A6 | Local `claude -p` opt-in for personal agents | Yes |
+| A4 | `tasks.create`, `notices.send` and `reminders.set` as services and MCP tools with receipts and Undo; the `outward` label in the catalog; `RunGate` | Yes |
+| A5 | Rules with suggest/auto, hosted hand-offs on the agent loop (Avazal credits or a customer key), `report`, `ask` and the run thread | Yes |
+| A6 | Linked subscriptions: local `claude -p` and `codex exec` for personal agents, owner-started | Yes |
 | A7 | Custom labels with preview; durable "if not answered" waits; scheduled hand-offs | Yes |
 
 ## Open questions
 
-- **Billing.** Confirm with Anthropic that Managed Agents runs on our key, resold as workspace credits, are allowed.
+- **Billing.** Confirm with Anthropic that hosted runs on our API key, resold as workspace credits, are allowed.
 - **Chat ground truth.** Is "acted on within 4h" a good enough weak label for chat, or do we need in-product corrections first?
-- **Internal channels.** Should posting into a team-only channel be in-app (no proposal)? Launch says outward. Tasks are Slack List rows that teammates can see in Slack. They're treated as in-app because the owner listed them, so the same question applies to them.
+- **Internal channels.** Should posting into a team-only channel be in-app (no ask)? Launch says outward. Tasks are Slack List rows that teammates can see in Slack. They're treated as in-app because the owner listed them, so the same question applies to them.
 - **Default hosted model.** Sonnet 5.5 for hand-offs, or let the identity pick?
 - **Effect 4 timing.** When it lands, move durable waits to `@effect/workflow`.
 - **Learning scope.** Do corrections apply to the person only, or to the team's rule? The default is the person; a team rule changes only by an edit.
