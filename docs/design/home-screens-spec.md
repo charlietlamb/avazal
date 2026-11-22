@@ -187,7 +187,7 @@ Source: Paper "avazal premium", page "Search · premium · round 1" (`p-B-2`), b
 | More | Pages are 20 messages; `GET /v1/chat/search` takes `limit` (1–200) and returns `more`. Infinite scroll: a `ListEnd` sentinel 400px before the end of the list grows the limit by 20 while `more` is set; results stay on screen while the next page loads. |
 | Start | Before a search: "Recent" (last six, local, newest first, each with a forget ×) as one-line `List.Group` rows with a clock glyph; typed operators read `ink-subtle`. With no history the list `EmptyState` "Search your workspace". |
 | Results open | A message row opens the conversation anchored at that message (`message=`), or its thread for a reply. |
-| States | no results: list `EmptyState` "No results", "Nothing matched “query”.", with one action that widens the search: "Search any time" when a date is set, else "Clear filters" when From or In is set. Failed: `Notice`. Loading shows placeholder rows under `SkeletonScope`. |
+| States | no results: list `EmptyState` "No results", "Nothing matched “query”.", with one action that widens the search: "Search any time" when a date is set, else "Clear filters" when From or In is set. Failed: `Notice`. Loading renders the loaded layout under `SkeletonScope`: the "4 results" heading and four one-line message rows (avatar, name, `# channel` place, text, time) with the same lanes, so nothing moves when results arrive (`52-search.spec.ts` compares the boxes). |
 
 ## 26–29 · Directory
 
