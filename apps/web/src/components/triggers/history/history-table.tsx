@@ -11,7 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { RunStateMark } from "@/components/agents/run-state-mark";
-import { HistoryMessageCell } from "@/components/triggers/history/history-message-cell";
+import { MessageCell } from "@/components/triggers/message-cell";
 import { TriggerPill } from "@/components/triggers/pills/trigger-pill";
 import { ColumnHead } from "@/components/triggers/table/column-head";
 import { agentColumn, LANE } from "@/components/triggers/table/trigger-columns";
@@ -60,7 +60,11 @@ export function HistoryTable({
             />
           ),
           cell: (run) => (
-            <HistoryMessageCell author={authorOf(run, people)} run={run} />
+            <MessageCell
+              className="pl-9.5"
+              sender={authorOf(run, people)}
+              text={run.title}
+            />
           ),
         },
         {

@@ -6,12 +6,14 @@
   "exports": {
     "./domain/triggers/facts": "./src/domain/triggers/facts.ts",
     "./domain/triggers/match": "./src/domain/triggers/match.ts",
+    "./repositories/past-match-store": "./src/repositories/past-match-store.ts",
     "./repositories/label-store": "./src/repositories/label-store.ts",
     "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
     "./repositories/trigger-store": "./src/repositories/trigger-store.ts",
     "./services/dispatch/trigger-dispatch": "./src/services/dispatch/trigger-dispatch.ts",
     "./services/labels": "./src/services/labels.ts",
     "./services/trigger-matches": "./src/services/trigger-matches.ts",
+    "./services/past-matches": "./src/services/past-matches.ts",
     "./services/triggers": "./src/services/triggers.ts"
   },
   "scripts": {

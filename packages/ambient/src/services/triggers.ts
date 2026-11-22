@@ -1,6 +1,7 @@
 import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { RunStore } from "@avazal/agents/repositories/run-store";
 import { permits } from "@avazal/schema/access/org-permissions";
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import type { AgentPick, RunView } from "@avazal/schema/agents/runs/run";
 import {
   AgentUnavailable,
   SharedKeyRequired,
@@ -42,6 +43,7 @@ export interface TriggersShape {
     member: Member,
     id: TriggerId
   ) => Effect.Effect<void, TriggerNotFound | Forbidden>;
+  readonly runs: (member: Member) => Effect.Effect<readonly RunView[]>;
   readonly toggle: (
     member: Member,
     id: TriggerId,
@@ -87,6 +89,7 @@ export const TriggersLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* TriggerStore;
     const keys = yield* HarnessKeys;
+    const runStore = yield* RunStore;
     const limit = yield* TriggersPerOrg;
 
     const requireAgent = Effect.fn("Triggers.requireAgent")(function* (
@@ -118,14 +121,7 @@ export const TriggersLive = Layer.effect(
       );
 
     const writable = (member: Member, id: TriggerId) =>
-      stored(
-        Effect.map(
-          store.get(member.organizationId, id),
-          Option.filter(
-            (found) => found.scope === "team" || found.ownerId === member.userId
-          )
-        )
-      ).pipe(
+      stored(store.visible(member, id)).pipe(
         Effect.tap((found) => requireWrite(member, found.scope, found.ownerId))
       );
 
@@ -190,6 +186,16 @@ export const TriggersLive = Layer.effect(
       list: (member) =>
         store.list(member).pipe(Effect.withSpan("Triggers.list")),
       create,
+      runs: (member) =>
+        store.list(member).pipe(
+          Effect.flatMap((visible) =>
+            runStore.listForTriggers(
+              member.organizationId,
+              visible.map(({ id }) => id)
+            )
+          ),
+          Effect.withSpan("Triggers.runs")
+        ),
       update: (member, id, draft) =>
         update(member, id, draft).pipe(Effect.annotateLogs({ triggerId: id })),
       toggle: (member, id, enabled) =>

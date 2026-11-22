@@ -105,6 +105,10 @@ export interface RunStoreShape {
     externalId: string
   ) => Effect.Effect<readonly RunRow[]>;
   readonly list: (member: Member) => Effect.Effect<readonly RunView[]>;
+  readonly listForTriggers: (
+    organizationId: string,
+    triggerIds: readonly TriggerId[]
+  ) => Effect.Effect<readonly RunView[]>;
   readonly nextClaimable: (
     held: readonly string[]
   ) => Effect.Effect<Option.Option<Date>>;
@@ -497,6 +501,19 @@ export const RunStoreLive = Layer.effect(
             eq(agentRun.requesterUserId, member.userId)
           )
         ).pipe(Effect.map(Arr.map(viewOf)), Effect.withSpan("RunStore.list")),
+      listForTriggers: (organizationId, triggerIds) =>
+        (triggerIds.length === 0
+          ? Effect.succeed([])
+          : rows(
+              and(
+                eq(agentRun.organizationId, organizationId),
+                inArray(agentRun.triggerId, [...triggerIds])
+              )
+            )
+        ).pipe(
+          Effect.map(Arr.map(viewOf)),
+          Effect.withSpan("RunStore.listForTriggers")
+        ),
       find: (member, runId) =>
         one(
           and(
