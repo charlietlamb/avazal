@@ -11,7 +11,8 @@ source_app="${electron_bin%/Contents/MacOS/*}"
 case "${1:-dev}" in
   dev) name="Avazal Dev"; bundle_id="com.avazal.desktop.dev"; app_dir="$PWD/.dev-app" ;;
   qa) name="Avazal QA"; bundle_id="com.avazal.desktop.qa"; app_dir="$PWD/.qa-app" ;;
-  *) echo "Expected dev or qa" >&2; exit 1 ;;
+  demo) name="Avazal Demo"; bundle_id="com.avazal.desktop.demo"; app_dir="$PWD/.demo-app" ;;
+  *) echo "Expected dev, qa or demo" >&2; exit 1 ;;
 esac
 target_app="$app_dir/$name.app"
 stamp="$(cat "$source_app/Contents/Info.plist" icons/icon-dev.icns scripts/dev-app.sh | shasum | cut -c1-16)"

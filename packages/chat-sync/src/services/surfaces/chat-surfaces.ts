@@ -4,6 +4,7 @@ import type {
   ChangePage,
   FileBody,
   FileVariant,
+  TaskContent,
 } from "@avazal/chat/ports/chat-provider-types";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import {
@@ -42,15 +43,17 @@ import {
   type TaskValueUpdate,
   taskMemberIds,
 } from "@avazal/schema/tasks/tasks";
-import { Context, Effect, Layer, Option } from "effect";
+import { Cache, Context, Duration, Effect, Layer, Option } from "effect";
 import { newlyPinned, unpinned } from "../../domain/pin-changes";
 import {
+  type ConversationWriter,
   WriteContext,
   type WriteError,
   type WriteNotFound,
   type Writer,
 } from "../writes/write-context";
 import { surfaceFiles } from "./chat-surface-files";
+import { FetchKey } from "./fetch-key";
 
 type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
@@ -137,7 +140,8 @@ export interface ChatSurfacesShape {
   readonly tasks: (
     session: Session,
     conversationId: ConversationId,
-    fileId: ExternalId
+    fileId: ExternalId,
+    options?: { readonly recent?: boolean }
   ) => Surface<WithSourceWorkspace<TaskSource>>;
   readonly updateTask: (
     session: Session,
@@ -185,12 +189,45 @@ const pinsSkipped = (reason: string) =>
     Effect.as(Option.none<ChangePage>())
   );
 
+const LIST_READ_CAPACITY = 1000;
+const LIST_READ_TTL = Duration.seconds(15);
+
 export const ChatSurfacesLive = Layer.effect(
   ChatSurfaces,
   Effect.gen(function* () {
     const context = yield* WriteContext;
     const reads = yield* ChatSurfaceReads;
     const store = yield* ChatStore;
+    const listReads = yield* Cache.make({
+      capacity: LIST_READ_CAPACITY,
+      lookup: (key: FetchKey<TaskContent, WriteError>) => key.fetch,
+      timeToLive: Duration.zero,
+    });
+    const recentListReads = yield* Cache.make({
+      capacity: LIST_READ_CAPACITY,
+      lookup: (key: FetchKey<TaskContent, WriteError>) => listReads.get(key),
+      timeToLive: LIST_READ_TTL,
+    });
+    const listKey = (writer: ConversationWriter, fileId: ExternalId) =>
+      new FetchKey(
+        writer.viewer.accountId,
+        fileId,
+        writer.run((chat) => chat.tasks(fileId))
+      );
+    const readList = (
+      writer: ConversationWriter,
+      fileId: ExternalId,
+      recent: boolean
+    ) => {
+      const key = listKey(writer, fileId);
+      return recent
+        ? recentListReads
+            .get(key)
+            .pipe(Effect.tapError(() => recentListReads.invalidate(key)))
+        : listReads.get(key);
+    };
+    const forgetListRead = (writer: ConversationWriter, fileId: ExternalId) =>
+      recentListReads.invalidate(listKey(writer, fileId));
 
     const gated = (
       session: Session,
@@ -329,11 +366,16 @@ export const ChatSurfacesLive = Layer.effect(
     const tasks: ChatSurfacesShape["tasks"] = (
       session,
       conversationId,
-      fileId
+      fileId,
+      options
     ) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
-        const content = yield* writer.run((chat) => chat.tasks(fileId));
+        const content = yield* readList(
+          writer,
+          fileId,
+          options?.recent === true
+        );
         return {
           ref: { _tag: "SlackList" as const, conversationId, fileId },
           ...content,
@@ -360,6 +402,7 @@ export const ChatSurfacesLive = Layer.effect(
         const task = yield* writer.run((chat) =>
           chat.createTask(fileId, create)
         );
+        yield* forgetListRead(writer, fileId);
         return {
           ...task,
           sourceWorkspaceId: writer.viewer.workspace.externalId,
@@ -381,6 +424,7 @@ export const ChatSurfacesLive = Layer.effect(
         const task = yield* writer.run((chat) =>
           chat.updateTask(fileId, itemId, update)
         );
+        yield* forgetListRead(writer, fileId);
         return {
           ...task,
           sourceWorkspaceId: writer.viewer.workspace.externalId,
