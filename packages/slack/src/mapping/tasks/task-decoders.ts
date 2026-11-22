@@ -1,5 +1,9 @@
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
-import { EMPTY_VALUE, type FieldValue } from "@avazal/schema/tasks/tasks";
+import {
+  type ContactKind,
+  EMPTY_VALUE,
+  type FieldValue,
+} from "@avazal/schema/tasks/tasks";
 import { Option } from "effect";
 import type { SlackListField } from "../../schemas/surfaces";
 import { toIds } from "../ids";
@@ -45,7 +49,7 @@ const dayOf = (field: SlackListField): string | null => {
   if (raw !== undefined) {
     return DAY.exec(raw)?.[0] ?? null;
   }
-  const seconds = numbers(field.value)[0];
+  const seconds = numbers(field.timestamp ?? field.value)[0];
   return seconds === undefined
     ? null
     : new Date(seconds * 1000).toISOString().slice(0, 10);
@@ -60,6 +64,13 @@ export const decodeNumber = (field: SlackListField): FieldValue => {
   const value = numbers(field.number ?? field.rating ?? field.value)[0];
   return value === undefined ? EMPTY_VALUE : { _tag: "Number", value };
 };
+
+export const decodeContact =
+  (kind: ContactKind) =>
+  (field: SlackListField): FieldValue => {
+    const value = strings(field[kind] ?? field.text ?? field.value)[0];
+    return value === undefined ? EMPTY_VALUE : { _tag: "Contact", value };
+  };
 
 export const decodeCheckbox = (field: SlackListField): FieldValue => ({
   _tag: "Checkbox",

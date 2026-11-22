@@ -35,7 +35,10 @@ import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory/directory-queries";
 import { usePeople, useUsergroups } from "@/chat/directory/use-directory-data";
 import { emojiGlyph } from "@/chat/emoji/emoji";
-import { withSurfaceCommands } from "@/chat/surfaces/surface-command";
+import {
+  surfaceKinds,
+  withSurfaceCommands,
+} from "@/chat/surfaces/surface-command";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useObjectSearch } from "@/search/use-object-search";
 
@@ -159,7 +162,7 @@ export function useComposerSuggestions(
       ...slackCommandsQuery(useSlackSession()),
       enabled: autocomplete?.trigger === "/",
     }).data ?? NO_COMMANDS,
-    capabilities?.canvases === true && rootId === null
+    surfaceKinds(capabilities, rootId)
   );
   switch (autocomplete?.trigger) {
     case "@":

@@ -1,6 +1,7 @@
 import type { Task, TaskRef } from "@avazal/schema/tasks/tasks";
 import { useJumpToMessage } from "@/components/tasks/messages/use-jump-to-message";
 import { useTasks } from "@/components/tasks/tasks-context";
+import { openOutside } from "@/lib/links/open-outside";
 import { rememberTodoPlace, todoReturn } from "@/tasks/todo-places";
 
 export const TODO_SCROLLER = "todo-scroll";
@@ -31,4 +32,10 @@ export function useMessageJump(allowSlackFallback = true) {
         target: target.conversation,
       });
     });
+}
+
+export function useOpenRef(task: Task, allowSlackFallback = true) {
+  const jump = useMessageJump(allowSlackFallback);
+  return (ref: TaskRef, newTab: boolean) =>
+    ref.kind === "message" ? jump(task, ref, newTab) : openOutside(ref.url);
 }

@@ -11,6 +11,7 @@ import { chatKeys } from "@/chat/data/chat-keys";
 import { panelSearch } from "@/chat/search/chat-search-patches";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { useChatNavigate } from "@/chat/view/use-chat-navigate";
+import type { ErrorMeta } from "@/errors/error-policy";
 
 const linkPost = (url: string): RichText => ({
   blocks: [{ _tag: "Section", inlines: [{ _tag: "Link", url }] }],
@@ -22,13 +23,14 @@ const tabOf = (created: CreatedSurface): ConversationTab => ({
   fileId: created.fileId,
 });
 
-export function useCreateSurface(conversation: Conversation) {
+export function useCreateSurface(conversation: Conversation, meta?: ErrorMeta) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
   const navigate = useChatNavigate();
   const chat = useChatSend(conversation);
   const { id, workspaceId } = conversation;
   return useMutation({
+    meta,
     mutationFn: (request: SurfaceCreate) => backend.createSurface(id, request),
     onSuccess: (created) => {
       queryClient.setQueriesData<MessagePage>(
