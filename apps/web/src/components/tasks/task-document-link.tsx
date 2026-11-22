@@ -3,18 +3,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import { documentQuery } from "@/documents/api/documents-queries";
-import { openInNewTab } from "@/tabs/store/tab-store";
+import { openInNewTab } from "@/panes/open-in-new-tab";
 
 export function TaskDocumentLink({
   id,
-  name,
   onOpen,
   onFocus,
   onPointerEnter,
   ...props
 }: Omit<ComponentProps<"a">, "href" | "onClick" | "id"> & {
   readonly id: DocumentId;
-  readonly name: string;
   readonly onOpen?: () => void;
 }) {
   const client = useQueryClient();
@@ -26,8 +24,13 @@ export function TaskDocumentLink({
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
           return;
         }
+        event.preventDefault();
+        const href = event.currentTarget.getAttribute("href");
+        if (href === null) {
+          return;
+        }
         onOpen?.();
-        openInNewTab({ id, kind: "document", title: name });
+        openInNewTab(href);
       }}
       onFocus={(event) => {
         prefetch();
