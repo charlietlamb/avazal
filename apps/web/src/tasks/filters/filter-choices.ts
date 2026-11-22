@@ -21,7 +21,6 @@ export interface ValueOption {
 }
 
 export interface FilterChoice {
-  readonly count?: number;
   readonly label: string;
   readonly op: FilterOp;
 }
@@ -32,7 +31,7 @@ const VALUE_KINDS: ReadonlySet<TaskField["type"]["_tag"]> = new Set([
   "Checkbox",
 ]);
 
-const hasValues = (field: TaskField) => VALUE_KINDS.has(field.type._tag);
+export const hasValues = (field: TaskField) => VALUE_KINDS.has(field.type._tag);
 
 const EMPTINESS: readonly FilterChoice[] = [
   { label: "is empty", op: { _tag: "Empty" } },
@@ -58,21 +57,12 @@ export const valueOptions = (
   return field.type._tag === "Person" ? [ME, ...values] : values;
 };
 
-export const filterChoices = (
+export const boundChoices = (
   field: TaskField,
-  source: TaskSource,
-  today: string,
-  nameOf: NameOf
+  today: string
 ): readonly FilterChoice[] => {
-  if (hasValues(field)) {
-    const values = valueOptions(field, source, nameOf).map(
-      ({ count, id, label }): FilterChoice => ({
-        count,
-        label,
-        op: { _tag: "Is", values: [id] },
-      })
-    );
-    return field.type._tag === "Checkbox" ? values : [...values, ...EMPTINESS];
+  if (field.type._tag === "Checkbox") {
+    return [];
   }
   if (field.type._tag === "Date") {
     return [
