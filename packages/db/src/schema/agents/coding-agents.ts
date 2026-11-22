@@ -1,4 +1,8 @@
 import { RunState } from "@avazal/schema/agents/runs/events";
+import {
+  PauseReason,
+  TriggerScope,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -45,6 +49,47 @@ export const agentCredential = pgTable(
   ]
 );
 
+export const trigger = pgTable(
+  "triggers",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    ownerUserId: text("owner_user_id").notNull(),
+    scope: text("scope").notNull(),
+    name: sealed("name").notNull(),
+    when: sealed("when").notNull(),
+    prompt: sealed("prompt").notNull(),
+    credentialId: text("credential_id"),
+    targetId: text("target_id"),
+    enabled: boolean("enabled").notNull(),
+    enabledAt: instant("enabled_at"),
+    pausedReason: text("paused_reason"),
+    pausedUntil: instant("paused_until"),
+    notifiedAt: instant("notified_at"),
+    createdAt: instant("created_at").notNull(),
+    updatedAt: instant("updated_at").notNull(),
+  },
+  (table) => [
+    index("triggers_enabled_idx").on(table.organizationId, table.enabled),
+    oneOf("triggers_scope_check", table.scope, TriggerScope.literals),
+    oneOf(
+      "triggers_paused_reason_check",
+      table.pausedReason,
+      PauseReason.literals
+    ),
+    sameTenant(
+      "triggers_member_fk",
+      [table.organizationId, table.ownerUserId],
+      [member.organizationId, member.userId]
+    ),
+    foreignKey({
+      name: "triggers_credential_fk",
+      columns: [table.credentialId],
+      foreignColumns: [agentCredential.id],
+    }).onDelete("set null"),
+  ]
+);
+
 export const agentRun = pgTable(
   "agent_runs",
   {
@@ -52,6 +97,7 @@ export const agentRun = pgTable(
     organizationId: organizationId(),
     requesterUserId: text("requester_user_id").notNull(),
     credentialId: text("credential_id"),
+    triggerId: text("trigger_id"),
     harness: text("harness").notNull(),
     title: sealed("title").notNull(),
     target: jsonb("target").$type<unknown>(),
@@ -75,6 +121,11 @@ export const agentRun = pgTable(
       table.requesterUserId,
       table.updatedAt
     ),
+    index("agent_runs_trigger_idx").on(
+      table.organizationId,
+      table.triggerId,
+      table.createdAt
+    ),
     index("agent_runs_watch_idx")
       .on(table.leaseUntil)
       .where(sql`${table.watch}`),
@@ -89,6 +140,11 @@ export const agentRun = pgTable(
       name: "agent_runs_credential_fk",
       columns: [table.credentialId],
       foreignColumns: [agentCredential.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "agent_runs_trigger_fk",
+      columns: [table.triggerId],
+      foreignColumns: [trigger.id],
     }).onDelete("set null"),
   ]
 );

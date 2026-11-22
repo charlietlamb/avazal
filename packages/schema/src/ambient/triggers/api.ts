@@ -1,0 +1,61 @@
+import {
+  HttpApiEndpoint,
+  HttpApiError,
+  HttpApiGroup,
+  HttpApiSchema,
+} from "@effect/platform";
+import { Schema } from "effect";
+import { Authentication } from "../../principal";
+import {
+  AgentUnavailable,
+  SharedKeyRequired,
+  TriggerLimit,
+  TriggerNotFound,
+} from "./errors";
+import { Trigger, TriggerDraft, TriggerId, TriggerSwitch } from "./trigger";
+
+export const TRIGGERS_PATH = "/v1/triggers";
+
+const TriggerPath = Schema.Struct({ triggerId: TriggerId });
+
+export class TriggersApi extends HttpApiGroup.make("triggers")
+  .add(
+    HttpApiEndpoint.get("list", TRIGGERS_PATH).addSuccess(Schema.Array(Trigger))
+  )
+  .add(
+    HttpApiEndpoint.post("create", TRIGGERS_PATH)
+      .setPayload(TriggerDraft)
+      .addSuccess(Trigger, { status: 201 })
+      .addError(TriggerLimit)
+      .addError(SharedKeyRequired)
+      .addError(AgentUnavailable)
+      .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.put("update", `${TRIGGERS_PATH}/:triggerId`)
+      .setPath(TriggerPath)
+      .setPayload(TriggerDraft)
+      .addSuccess(Trigger)
+      .addError(TriggerNotFound)
+      .addError(SharedKeyRequired)
+      .addError(AgentUnavailable)
+      .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.put("toggle", `${TRIGGERS_PATH}/:triggerId/enabled`)
+      .setPath(TriggerPath)
+      .setPayload(TriggerSwitch)
+      .addSuccess(Trigger)
+      .addError(TriggerNotFound)
+      .addError(SharedKeyRequired)
+      .addError(AgentUnavailable)
+      .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.del("remove", `${TRIGGERS_PATH}/:triggerId`)
+      .setPath(TriggerPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(TriggerNotFound)
+      .addError(HttpApiError.Forbidden)
+  )
+  .middleware(Authentication) {}

@@ -708,6 +708,13 @@
       "when": 1795361980391,
       "tag": "0100_agent_asks",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795364615879,
+      "tag": "0101_triggers",
+      "breakpoints": true
     }
   ]
 }
