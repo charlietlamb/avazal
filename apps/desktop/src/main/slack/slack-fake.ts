@@ -82,6 +82,7 @@ export interface FakeSlackOptions {
   readonly signedOut?: boolean;
   readonly stars?: readonly string[];
   readonly teamId?: string;
+  readonly timeZone?: string;
   readonly users?: readonly Readonly<Record<string, unknown>>[];
   readonly workspace?: FakeWorkspace;
 }
@@ -101,6 +102,10 @@ const decodeBlocks = Schema.decodeUnknownSync(
 );
 const decodePrefs = Schema.decodeUnknownSync(
   Schema.parseJson(Schema.Array(Schema.Struct({ value: Schema.String })))
+);
+
+const SLACK_ZONES: ReadonlySet<string> = new Set(
+  Intl.supportedValuesOf("timeZone")
 );
 
 const asMessages = (tsList: readonly string[], user: string, thread?: string) =>
@@ -139,6 +144,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
   const outcomes = [...(options.postOutcomes ?? [])];
   const posts: Record<string, string>[] = [];
   const muted = new Set<string>();
+  const zone = { tz: options.timeZone ?? "Europe/London", automatic: true };
   const subscribed = new Set<string>();
   const saved = new Map(
     (options.saved ?? []).map((item) => [
@@ -252,6 +258,17 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         ),
       },
     });
+  };
+
+  const setPref = (params: Record<string, string>) => {
+    const value = params.value ?? "";
+    if (params.name === "set_tz_automatically") {
+      zone.automatic = value === "true";
+    }
+    if (params.name === "tz" && SLACK_ZONES.has(value)) {
+      zone.tz = value;
+    }
+    return ok({});
   };
 
   /* Like Slack, a follow on a message without replies succeeds but is dropped. */
@@ -443,10 +460,19 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
       params.id?.startsWith("View") === true
         ? ok({})
         : slackError("invalid_view"),
-    "users.prefs.get": () =>
-      options.prefs === undefined
+    "users.prefs.get": (params) => {
+      if (params.prefs === "set_tz_automatically") {
+        return ok({ prefs: { set_tz_automatically: zone.automatic } });
+      }
+      return options.prefs === undefined
         ? slackError("unknown_method")
-        : ok({ prefs: options.prefs }),
+        : ok({ prefs: options.prefs });
+    },
+    "users.prefs.set": (params) => setPref(params),
+    "users.info": (params) =>
+      params.user === memberId
+        ? ok({ user: { id: memberId, tz: zone.tz } })
+        : slackError("user_not_found"),
     "users.list": () => ok({ members: options.users ?? [] }),
     "stars.list": () =>
       ok({
@@ -527,6 +553,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     calls,
     posts,
     muted,
+    zone,
     subscribed,
     saved,
     drafts,

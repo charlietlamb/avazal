@@ -2,6 +2,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { ReadAgentMembers } from "@avazal/schema/desktop/slack/slack-channel-requests";
 import { ListCommands } from "@avazal/schema/desktop/slack/slack-command-requests";
+import { ReadTimeZone } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import type { SlackRequest } from "@avazal/schema/desktop/slack/slack-request";
 import { queryOptions, skipToken } from "@tanstack/react-query";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
@@ -76,3 +77,6 @@ export const agentMembersQuery = (session: SlackSession | null) =>
 
 export const slackCommandsQuery = (session: SlackSession | null) =>
   workspaceSlackQuery(session, ListCommands);
+
+export const timeZoneQuery = (session: SlackSession | null) =>
+  workspaceSlackQuery(session, ReadTimeZone);
