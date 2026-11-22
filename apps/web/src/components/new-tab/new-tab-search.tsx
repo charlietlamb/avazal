@@ -1,5 +1,6 @@
 import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
+import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
@@ -26,25 +27,36 @@ const HINTS: readonly CommandMenuHint[] = [
 export function NewTabSearch() {
   const input = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(false);
   const [query, setQuery] = useState("");
   const [app, setApp] = useState<CommandMenuApp>("all");
   const [menuKeys] = useFirstKeysOf(["menu.toggle"]);
-  const close = () => {
-    setOpen(false);
+  const show = () => {
+    setOpen(true);
+    setShown(true);
+  };
+  const settle = () => {
+    setShown(false);
     setQuery("");
     setApp("all");
+  };
+  const close = () => {
+    setOpen(false);
+    if (still) {
+      settle();
+    }
   };
   useInlineCommandMenu({
     open,
     toggle: () => {
       if (open) {
         close();
-        input.current?.blur();
         return;
       }
       input.current?.focus();
-      setOpen(true);
+      show();
     },
   });
   const menu = useCommandMenu({
@@ -54,7 +66,7 @@ export function NewTabSearch() {
     onClose: close,
     onQueryChange: (value) => {
       setQuery(value);
-      setOpen(true);
+      show();
     },
     query,
   });
@@ -70,10 +82,20 @@ export function NewTabSearch() {
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
+  useEffect(() => {
+    const page = root.current?.closest("section");
+    const keepFocus = (event: MouseEvent) => {
+      if (event.target === page) {
+        event.preventDefault();
+      }
+    };
+    page?.addEventListener("mousedown", keepFocus);
+    return () => page?.removeEventListener("mousedown", keepFocus);
+  }, []);
   return (
     <Command
       className={cn(
-        "relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
+        "relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         open && "-translate-y-[min(13.5rem,25vh)]"
       )}
       data-design="new-tab-search"
@@ -82,14 +104,18 @@ export function NewTabSearch() {
         if (event.key === "Escape") {
           event.preventDefault();
           close();
-          input.current?.blur();
           return;
         }
         if (!open && event.key === "ArrowDown") {
-          setOpen(true);
+          show();
           return;
         }
         menu.onKeyDown(event);
+      }}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && !open) {
+          settle();
+        }
       }}
       onValueChange={menu.setSelected}
       ref={root}
@@ -102,7 +128,7 @@ export function NewTabSearch() {
         autoFocus
         className="text-message"
         icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
-        onPointerDown={() => setOpen(true)}
+        onPointerDown={show}
         onValueChange={menu.changeQuery}
         placeholder={COMMAND_MENU_PLACEHOLDER}
         ref={input}
@@ -112,10 +138,14 @@ export function NewTabSearch() {
         value={query}
         wrapperClassName="h-12 rounded-xl border-0 bg-menu pr-3 pl-4 shadow-(--shadow-control) focus-within:shadow-[inset_0_0_0_1px_var(--color-ring-line)]"
       />
-      {open ? (
+      {shown ? (
         <div
-          className="absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-xl bg-menu starting:opacity-0 shadow-palette transition-[scale,opacity] duration-200 ease-out motion-reduce:starting:scale-100"
+          className={cn(
+            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-xl bg-menu starting:opacity-0 shadow-palette transition-[scale,opacity] duration-200 ease-out motion-reduce:starting:scale-100",
+            !open && "pointer-events-none scale-98 opacity-0"
+          )}
           data-design="new-tab-search-results"
+          inert={!open}
         >
           <CommandMenuTabs app={app} onAppChange={menu.switchApp} />
           <CommandMenuResults {...menu.results} className="max-h-90" />
