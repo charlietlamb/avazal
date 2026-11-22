@@ -146,6 +146,7 @@
     "db:migrate": "bun --cwd packages/db db:migrate",
     "db:seed": "bun --cwd apps/server db:seed",
     "db:seed:chat": "bun --cwd apps/server db:seed:chat",
+    "db:seed:demo": "bun --cwd apps/server db:seed:demo",
     "db:studio": "bun --cwd packages/db db:studio",
     "prepare": "husky"
   },

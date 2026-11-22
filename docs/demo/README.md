@@ -31,7 +31,27 @@ After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CR
 
 ## Seed data
 
-`scripts/demo/seed.sh` is the single seed entry point: today the canonical mail seed plus `seed-chat canonical`. `DEMO_SCENARIO=<name>` passes a scenario to the mail seed (`bun run demo:up` or `demo:reset --reseed`). A richer demo dataset replaces the body of `seed.sh`; nothing else changes.
+`scripts/demo/seed.sh` is the single seed entry point. It runs the `demo` mail scenario, `seed-chat canonical`, then `bun run db:seed:demo` for every other surface. `DEMO_SCENARIO=<name>` swaps the mail scenario (`canonical`, `edge`, `mixed`, …) and skips the demo surfaces; QA and e2e seeds are unchanged.
+
+## Demo story
+
+You are Charlie, CEO of **Autumn**, a five-person startup selling billing infrastructure to AI companies. The week revolves around one launch: credit-based billing. Northwind (Ana Ruiz, Olive Grant) is piloting it and wants a dashboard review on Thursday, Harbor (Nina Alvarez) is renewing, Acme (Ben Carter) is pushing for custom overage pricing, Stripe (Lena Fischer) is the payments partner, and the board meeting with James Wu at Cedar Ventures is next week. Rosa Lindqvist is interviewing for staff engineer. The team is Maya Chen (design), Daniel Ortiz (engineering), Priya Raman (product design), Sarah Kim (customer success) and Tom Becker (engineering manager). The code lives in `autumn/billing-api`: #482 proration fix, #491 invoice layout v3, #494 credit balance on the pilot dashboard.
+
+The same people, customers and PRs run through every surface:
+
+| Surface | What it shows |
+| - | - |
+| Inbox | Twelve story threads across Needs reply, Updates and Other, no QA fixtures. Six carry a ready AI draft (Northwind review, rate card questions, board meeting, Acme overage, Harbor order form, Rosa's interview), so drafting shows with no AI key. |
+| Calendar | Two calendars and a full fortnight around today: standups, 1:1s, focus blocks, the Northwind review, Harbor and Acme calls, the Stripe sync, Rosa's interview and debrief, board prep and the board meeting. |
+| Contacts | Everyone above with company, title and months of mail and meeting history. |
+| Agents | Six runs with full transcripts: credit balance (working), Harbor CSV export (needs you), proration fix and invoice v3 (in review, with PRs), stripe-node upgrade (failed on type errors) and the ledger test fix (done). A scripted agent connection (`fake_e2e_key_1234`), Scout and Ledger identities, a Zapier and a CLI credential. |
+| Work items | GitHub installation for `autumn/billing-api` with #482, #491, #494 and linked issues, attached to the agent runs. |
+| Files | Folders for the Northwind pilot, Board, Product and Hiring, each with real documents (success criteria, rate card, board memo, pricing FAQ, invoice spec, scorecard). |
+| Chat | The canonical Slack board, every channel marked imported, two messages saved for later (one with a reminder), and launch-tracker rows linked to story messages in #design with due dates around today. |
+
+Every timestamp is relative to the moment the seed ran. `demo:up` seeds once and snapshots; `demo:reset` restores that snapshot byte for byte (checksums are identical), so the data ages in real time: "2 hours ago" becomes "yesterday" the next day and today's calendar slides into the past. It stays convincing for the rest of the day it was seeded. On a later day run `bun run demo:reset --reseed` once, which reseeds against the new "now" and retakes the snapshot; plain `demo:reset` is fine between takes after that.
+
+File bodies live in the LocalStack attachments bucket, not the database. Today both `demo:reset` and `demo:reset --reseed` recreate that bucket after the database is in place, so the file list survives a reset but opening a file does not. Until reset keeps the bucket, use `bun run demo:down && bun run demo:up` before a take that opens files.
 
 ## Ports and overrides
 
