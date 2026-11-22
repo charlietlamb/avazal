@@ -5,6 +5,7 @@ import {
 } from "@avazal/ui/components/tables/data-table";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { useListColumns } from "@/components/tasks/list/use-list-columns";
 import { RowActions } from "@/components/tasks/menus/row-actions";
 import { TableMessage } from "@/components/tasks/messages/table-message";
 import { TODO_SCROLLER } from "@/components/tasks/messages/use-message-jump";
@@ -20,7 +21,10 @@ import type { TasksContent } from "@/components/tasks/use-tasks-tab";
 import { useTodoRestore } from "@/components/tasks/use-todo-restore";
 import { isTaskDone } from "@/tasks/task-done";
 import type { AppliedView } from "@/tasks/views/apply-view";
+import { groupValues } from "@/tasks/views/group-value";
+import type { ListLanes } from "@/tasks/views/list-lanes";
 import type { SheetLanes } from "@/tasks/views/sheet-lanes";
+import type { TodoLayout } from "@/tasks/views/todo-layout";
 import { toggleCollapsed } from "@/tasks/views/view-edits";
 
 const full = (
@@ -38,16 +42,21 @@ export function TaskTable({
   applied,
   content,
   fit,
+  lanes,
+  layout,
   loading,
   onClearFilters,
 }: {
   readonly applied: AppliedView;
   readonly content: TasksContent;
   readonly fit: SheetLanes;
+  readonly lanes: ListLanes;
+  readonly layout: TodoLayout;
   readonly loading: boolean;
   readonly onClearFilters: () => void;
 }) {
-  const { doneField, edit, selected, source, tab, view } = useTasks();
+  const { doneField, edit, selected, setAdding, source, tab, view } =
+    useTasks();
   const keys = useSheetKeys();
   const restore = useTodoRestore(
     source.ref.fileId,
@@ -60,7 +69,14 @@ export function TaskTable({
     source.capabilities.create &&
     titleField !== undefined &&
     tab.preset !== "completed";
-  const columns = useTaskColumns(titleField, fit, loading);
+  const tableColumns = useTaskColumns(titleField, fit, loading);
+  const listColumns = useListColumns(titleField, lanes, loading);
+  const list = layout === "list";
+  const groupField = source.fields.find((field) => field.id === view.groupBy);
+  const addIn = (key: string | null) => {
+    const values = canCreate ? groupValues(groupField, key) : null;
+    return values === null ? null : () => setAdding(values);
+  };
   const groupBlocks = applied.groups.map(
     (group): DataBlock<Task> =>
       applied.grouped
@@ -69,9 +85,11 @@ export function TaskTable({
             key: `group:${group.key ?? ""}`,
             header: (
               <GroupHeader
+                className={cn(list && "h-8.5")}
                 count={group.tasks.length}
                 label={group.label}
                 lead={groupLead(source, view.groupBy, group.key)}
+                onAdd={addIn(group.key)}
                 onToggle={() => edit(toggleCollapsed(group.key))}
                 open={!group.collapsed}
                 quiet={group.key === null}
@@ -128,7 +146,7 @@ export function TaskTable({
       actionsReveal="always"
       body={body}
       className="min-h-0 overflow-y-auto [scrollbar-width:none]"
-      columns={columns}
+      columns={list ? listColumns : tableColumns}
       frameClassName={cn("shrink", content === "table" && "min-h-0")}
       frameDesign={TODO_SCROLLER}
       headProps={{ "data-design": "todo-columns" }}
@@ -142,7 +160,7 @@ export function TaskTable({
         "data-row": task.id,
       })}
       tableRef={restore}
-      variant="contained"
+      variant={list ? "rows" : "contained"}
     />
   );
 }

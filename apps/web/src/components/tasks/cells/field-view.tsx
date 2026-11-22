@@ -78,11 +78,25 @@ const linkView = (url: string) => (
   <LinkInline inline={{ _tag: "Link", url }} key={url} />
 );
 
-const dateView: Render = (value, field, { done, faint, today }) => {
+const dateView: Render = (value, field, { done, faint, place, today }) => {
   if (value._tag !== "Date") {
     return null;
   }
   const overdue = !(done || field.system) && value.date < today;
+  if (place === "list") {
+    return (
+      <span
+        className={valueClass(
+          faint,
+          "text-xs",
+          overdue ? "text-attention" : !faint && "text-ink-muted"
+        )}
+        data-design={overdue ? "todo-overdue" : undefined}
+      >
+        {formatTaskDate(value.date, today)}
+      </span>
+    );
+  }
   return (
     <>
       {overdue ? (
@@ -109,9 +123,14 @@ const VIEWS: Readonly<Record<FieldKind, Render>> = {
   Text: textView,
   Unknown: textView,
   Number: numberView,
-  Choice: (value, field, { faint }) =>
+  Choice: (value, field, { faint, place }) =>
     value._tag === "Choices" && field.type._tag === "Choice" ? (
-      <ChoiceView done={faint} ids={value.ids} type={field.type} />
+      <ChoiceView
+        bare={place === "list"}
+        done={faint}
+        ids={value.ids}
+        type={field.type}
+      />
     ) : null,
   Person: (value, field, { faint, place }) =>
     value._tag === "People" ? (
