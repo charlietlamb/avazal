@@ -48,7 +48,9 @@ export const config = {
         args: [join(import.meta.dirname, "../../../cli/src/main.ts")],
       }
     : { command: join(process.resourcesPath, "bin", "avazal"), args: [] },
+  appName: env("AVAZAL_APP_NAME"),
   userData: env("AVAZAL_USER_DATA"),
+  testOrgSignIn: fromSource && env("AVAZAL_TEST_ORG_SIGN_IN") === "1",
   background: env("AVAZAL_BACKGROUND") === "1",
   hidden: env("AVAZAL_HIDDEN") === "1",
   mockKeychain: import.meta.env.MAIN_VITE_AVAZAL_MOCK_KEYCHAIN === "1",
