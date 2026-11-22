@@ -10,7 +10,7 @@ export function NewTaskRow({
   readonly className?: string;
   readonly values?: Task["values"];
 }) {
-  const { setAdding } = useTasks();
+  const { setAdding } = useTasks("setAdding");
   return (
     <button
       className={cn(

@@ -27,7 +27,7 @@ export function TitleText({
   readonly field: TaskField;
   readonly task: Task;
 }) {
-  const { today } = useTasks();
+  const { today } = useTasks("today");
   const value = task.values[field.id] ?? EMPTY_VALUE;
   const link = onlyLink(value);
   if (value._tag === "Empty") {

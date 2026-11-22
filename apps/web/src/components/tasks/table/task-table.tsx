@@ -55,8 +55,15 @@ export function TaskTable({
   readonly loading: boolean;
   readonly onClearFilters: () => void;
 }) {
-  const { doneField, edit, selected, setAdding, source, tab, view } =
-    useTasks();
+  const { doneField, edit, selected, setAdding, source, tab, view } = useTasks(
+    "doneField",
+    "edit",
+    "selected",
+    "setAdding",
+    "source",
+    "tab",
+    "view"
+  );
   const keys = useSheetKeys();
   const restore = useTodoRestore(
     source.ref.fileId,

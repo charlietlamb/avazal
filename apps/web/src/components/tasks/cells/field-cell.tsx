@@ -7,7 +7,7 @@ import type {
   TaskField,
 } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
-import { type MouseEvent, useState } from "react";
+import { type MouseEvent, memo, useState } from "react";
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { ChannelEditor } from "@/components/tasks/cells/editors/channel-editor";
@@ -59,7 +59,7 @@ function EmptyHint({
   );
 }
 
-export function FieldCell({
+export const FieldCell = memo(function FieldCell({
   design,
   field,
   look,
@@ -70,7 +70,7 @@ export function FieldCell({
   readonly look: CellLook;
   readonly task: Task;
 }) {
-  const { doneField, save, today } = useTasks();
+  const { doneField, save, today } = useTasks("doneField", "save", "today");
   const { active, commit, commitRich, initial, start, value } = useCellEdit(
     task,
     field
@@ -200,4 +200,4 @@ export function FieldCell({
       {view}
     </button>
   );
-}
+});
