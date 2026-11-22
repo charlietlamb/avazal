@@ -35,21 +35,26 @@ After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CR
 
 ## Demo story
 
-You are Charlie, CEO of **Brindle**, a five-person startup selling billing infrastructure to AI companies. The week revolves around one launch: credit-based billing. Northwind (Ana Ruiz, Olive Grant) is piloting it and wants a dashboard review on Thursday, Harbor (Nina Alvarez) is renewing, Acme (Ben Carter) is pushing for custom overage pricing, Paylark (Lena Fischer) is the payments partner, and the board meeting with James Wu at Cedar Ventures is next week. Rosa Lindqvist is interviewing for staff engineer. The team is Maya Chen (design), Daniel Ortiz (engineering), Priya Raman (product design), Sarah Kim (customer success) and Tom Becker (engineering manager). The code lives in `brindle/billing-api`: #482 proration fix, #491 invoice layout v3, #494 credit balance on the pilot dashboard.
+You are Charlie, CEO of **Brindle** (`brindle.test`), a startup selling billing infrastructure to AI companies. The team is Maya Chen (design lead), Daniel Ortiz (engineer), Priya Raman (product designer), Sarah Kim (customer success) and Tom Becker (engineering manager). The code lives in `brindle/billing-api`: #482 proration fix, #491 invoice layout v3, #494 credit balance, #497 SCIM provisioning, #503 EU data residency, #505 bulk export and #508 audit log API.
 
-Every brand in the story is invented and every address uses a `.test` domain, so the demo is safe to show clients. GitHub, Linear, Slack and Google appear only as the integrations Avazal connects to. People, Slack member and channel IDs, brands, the repository and pull requests come from one place, `packages/fixtures/src/story.ts`, shared by the chat board fixture, the demo seed and the trigger presets.
+Customers, investors, partners, vendors and candidates are 52 invented people at real companies on their real domains: NVIDIA (Ana Ruiz, Olive Grant, Raj Malhotra, Keiko Tanaka), Shopify (Nina Alvarez, Marcus Bell, Ingrid Solberg, Ethan Ross), Figma (Ben Carter, Chloe Martin), Apple (Helena Brooks, Victor Almeida, Nathan Cole), a16z (Julia Brandt, Rohan Iyer), Sequoia (James Wu, Amara Obi), Stripe (Lena Fischer, Dev Kapoor) and one or two people each at Microsoft, Google, Amazon, Meta, OpenAI, Anthropic, Notion, Linear, Vercel, Datadog, Snowflake, Airbnb, Uber, Spotify, Netflix, Salesforce, Adobe, Atlassian, Ramp, Brex, Cursor, Perplexity, Hugging Face, Cloudflare and GitHub. Candidates write from `gmail.com`. No name belongs to a real employee. Only Brindle and its team use `.test`.
+
+People (with title, relationship and Slack ID), companies and logos, the repository and PRs, channels and the customer request catalog come from one place, `packages/fixtures/src/story.ts`, shared by the chat board fixture, the demo seed and the trigger presets.
+
+Avatars work offline: 61 WebP portraits in `apps/web/public/demo/avatars` and logo tiles in `apps/web/public/demo/logos`, served by the web app. Sources and licences are in `apps/web/public/demo/README.md`. Contacts carry them as their photo, Slack members as their profile image.
 
 The same people, customers and PRs run through every surface:
 
 | Surface | What it shows |
 | - | - |
-| Inbox | Nineteen threads across Needs reply, Updates and Other: the story's people plus the GitHub, Linear, Paylark, Skyhook and Brightcard mail around them, and no QA fixtures. Six carry a ready AI draft (Northwind review, rate card questions, board meeting, Acme overage, Harbor order form, Rosa's interview), so drafting shows with no AI key. |
-| Calendar | Two calendars and three weeks around today: standups, lunch, 1:1s, focus blocks, the Northwind review, Harbor and Acme calls, the Paylark sync, Rosa's interview and debrief, board prep and the board meeting. Today is always a working day, even when the demo runs at a weekend. |
-| Contacts | Everyone above with their company and mail and meeting history; Ana, James and Ben are pinned. |
-| Agents | Six runs with full transcripts: credit balance (running), Harbor CSV export (needs you), proration fix and invoice v3 (idle, with PRs), paylark-node upgrade (failed on type errors) and the ledger test fix (done; the sidebar lists only open and failed runs, so it shows by link). A scripted agent connection (`fake_e2e_key_1234`), Scout and Ledger identities, a Hookline and a CLI key. |
-| Work items | GitHub installation for `brindle/billing-api` with #482, #491, #494 and linked issues, attached to the agent runs. |
-| Files | Folders for the Northwind pilot, Board, Product and Hiring, each with real documents (success criteria, rate card, board memo, pricing FAQ, invoice spec, scorecard). |
-| Chat | The canonical Slack board, every channel marked imported, two messages saved for later (one with a reminder), and launch-tracker rows linked to story messages in #design with due dates around today. |
+| Inbox | 172 threads across every tab, 91 of them conversations, from customers, investors, partners, candidates, vendors, the team and notification senders (GitHub, Stripe, Vercel, Linear, Ramp, Datadog). 32 carry a ready AI draft, so drafting shows with no AI key. |
+| Calendar | Two calendars and three weeks around today: standups, 1:1s, focus blocks, customer calls with NVIDIA, Shopify, Figma and Apple, Rosa's interview and debrief, board prep and the board meeting. Today is always a working day, even when the demo runs at a weekend. |
+| Contacts | All 52 external people and the team with photo, company, title and mail and meeting history; Ana, James and Ben are pinned. |
+| Chat | 22 conversations and about 900 messages over the last few weeks: team channels, shared external channels `#ext-nvidia`, `#ext-shopify`, `#ext-figma`, `#ext-stripe` and `#ext-vercel`, and DMs, with threads, reactions, pins and edits. |
+| Customer requests | A todo list of 15 requests (NVIDIA: SSO + SCIM, Apple: Data residency, Shopify: Bulk export and more), each linked to the email or Slack message it came from and to its PRD and PR, with owners, due dates and statuses. |
+| Agents | Six runs with full transcripts: credit balance (running), Shopify streaming export (needs you), proration fix and invoice v3 (idle, with PRs), stripe-node v18 upgrade (failed on type errors) and the ledger test fix (done; the sidebar lists only open and failed runs, so it shows by link). A scripted agent connection (`fake_e2e_key_1234`), Scout and Ledger identities, a Datadog and a CLI key. |
+| Work items | GitHub installation for `brindle/billing-api` with every story PR and linked issues, attached to the agent runs and the customer requests. |
+| Files | 24 documents in five folders: six PRDs (SSO + SCIM, data residency, bulk export, audit log, spend alerts, hybrid pricing), pricing, a request write-up per big account, the board memo, meeting notes and specs. |
 
 The trigger presets in `apps/server/src/dev/demo-presets.ts` send as the same people, from the same addresses, into the same channels, so a live email from Ben or Nina lands on their existing contact and thread history.
 
