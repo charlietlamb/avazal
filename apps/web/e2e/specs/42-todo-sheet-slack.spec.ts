@@ -57,6 +57,17 @@ const REPLY = "Thanks, I'll bring the parity report";
 const SLACK_COMMENT_LINK_OUT = /Comments are in Slack|Open in Slack/;
 const SHEET_COMMENT = /^Sheet comment \d+$/;
 const GITHUB_CONTROL = process.env.E2E_GITHUB_CONTROL_URL;
+const ORDERING = /^Ordering, /;
+
+const openDisplay = (page: Page) =>
+  page.getByRole("button", { name: "Display", exact: true }).click();
+
+const clearSort = async (page: Page) => {
+  await openDisplay(page);
+  await page.getByRole("button", { name: ORDERING }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Manual" }).click();
+  await page.keyboard.press("Escape");
+};
 
 let workspaceId = "";
 let generalId = "";
@@ -779,9 +790,7 @@ test("rows follow Slack position and columns follow each view", async ({
     "Ship the sheet",
     "Book the parity run",
   ]);
-  await page
-    .getByRole("button", { name: "Remove Due date, soonest first" })
-    .click();
+  await clearSort(page);
   await expect(page.locator(TITLES)).toHaveText([
     "Book the parity run",
     "Ship the sheet",
@@ -796,6 +805,43 @@ test("rows follow Slack position and columns follow each view", async ({
   ).toHaveCount(0);
   await page.getByRole("tab", { name: COMPLETED_1 }).click();
   await expect(page.locator(TITLES)).toHaveText(["Write the parity report"]);
+});
+
+test("F filters through three-part chips and ⇧D shows or hides properties", async ({
+  page,
+}) => {
+  await openList(page);
+  await page.keyboard.press("f");
+  await page.getByRole("menuitem", { name: "Due date" }).click();
+  await page.getByRole("menuitem", { name: "is empty" }).click();
+  await expect(
+    page.getByRole("group", { name: "Due date is empty" })
+  ).toBeVisible();
+  await expect(page.locator(TITLES)).toHaveText(["Book the parity run"]);
+
+  await page
+    .getByRole("button", { name: "Due date operator, is empty" })
+    .click();
+  await page.getByRole("menuitemcheckbox", { name: "is not empty" }).click();
+  await expect(page.locator(TITLES)).toHaveText(["Ship the sheet"]);
+  await page
+    .getByRole("button", { name: "Remove Due date is not empty" })
+    .click();
+  await expect(page.locator('[data-design="todo-chip"]')).toHaveCount(0);
+  await expect(page.locator(TITLES)).toHaveCount(2);
+
+  await page.keyboard.press("Shift+D");
+  const message = page.getByRole("button", { name: "Message", exact: true });
+  await expect(message).toHaveAttribute("aria-pressed", "true");
+  await message.click();
+  await expect(
+    page.locator(HEADERS).filter({ hasText: "Message" })
+  ).toHaveCount(0);
+  await message.click();
+  await expect(
+    page.locator(HEADERS).filter({ hasText: "Message" })
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
 });
 
 test("an in-place rename writes the title to Slack", async ({ page }) => {
@@ -890,7 +936,7 @@ test("the pane edits Context in the message edit card", async ({ page }) => {
   await field.getByRole("button").click();
   await editor.pressSequentially("Check the rollout plan");
   await expect(field.getByRole("button", { name: "Cancel" })).toBeVisible();
-  await expect(field.getByText("Esc to cancel · ↵ to save")).toBeVisible();
+  await expect(field.getByText("Esc to cancel · ↵ to save")).toHaveCount(0);
   for (const [name, width, colorScheme] of PANE_SIZES) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme });
@@ -1672,11 +1718,12 @@ test("inside the desktop app filters and sorts save into Slack views, both ways"
   await expect(chips.first()).toBeVisible();
   const save = page.locator('[data-design="todo-view-save"]');
   if ((await save.count()) === 0) {
-    await page
-      .getByRole("button", { name: "Remove Due date, soonest first" })
-      .click();
+    await clearSort(page);
   }
-  await expect(chips).toHaveText(["Assignee is me"]);
+  await expect(chips).toHaveCount(1);
+  await expect(
+    page.getByRole("group", { name: "Assignee is me" })
+  ).toBeVisible();
   await save.click();
   await page.getByRole("menuitem", { name: "Update “Assigned to me”" }).click();
   await expect(page.getByText("View saved in Slack")).toBeVisible();
@@ -1709,9 +1756,15 @@ test("inside the desktop app filters and sorts save into Slack views, both ways"
   await expect(async () => {
     await page.reload();
     await page.getByRole("tab", { name: OPEN_WORK }).click();
-    await expect(chips).toHaveText(["Due date, latest first"], {
-      timeout: 2000,
-    });
+    await openDisplay(page);
+    await expect(
+      page.getByRole("button", { name: "Direction, latest first" })
+    ).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await expect(
+    page.getByRole("button", { name: "Ordering, Due date" })
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(chips).toHaveCount(0);
   await expect(save).toHaveCount(0);
 });

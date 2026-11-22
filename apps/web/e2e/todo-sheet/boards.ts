@@ -77,7 +77,7 @@ const ACTS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
   "19-tools-column-menu": (page) =>
     page.getByRole("button", { name: "Priority field" }).click(),
   "20-tools-hidden-fields": (page) =>
-    page.getByRole("button", { name: "3 more fields" }).click(),
+    page.getByRole("button", { name: "Display", exact: true }).click(),
   "21-editing-rename": rename(OPEN_INDEX[3]),
   "22-editing-rename-a-long-title": rename(OPEN_INDEX[7]),
   "23-editing-rename-cleared": rename(OPEN_INDEX[5], ""),
