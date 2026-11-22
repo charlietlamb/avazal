@@ -1,6 +1,6 @@
 # Ambient listening
 
-Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and connecting it to the work it's about. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", page [Final · ambient](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9), the one board to look at. What happens when a person hands something to an agent (the run packet, `report`, `ask`, connections, runs history) is in [`ambient-backend.md`](ambient-backend.md), and ambient never starts those runs itself.
+Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and connecting it to the work it's about. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [Final · ambient](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9) and [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1). What happens when an agent runs (the run packet, `report`, `ask`, connections, runs history) is in [`ambient-backend.md`](ambient-backend.md). Ambient never starts a run; only a person, or a trigger a person wrote and switched on, can. The ship plan for triggers is [`triggers.md`](triggers.md).
 
 ## Summary
 
@@ -51,8 +51,8 @@ Urgent needs **all** of the following:
 
 1. `incident` ≥ 0.9. The `noul` question's true criteria accept only evidence of: production or a core service down or unreachable; customers unable to use the product right now; data lost or corrupted; or a security incident (breach, leaked credential, account takeover). Its false criteria name what usually gets over-called: a normal bug report, a single user's error, slowness, a deadline, an angry tone, "ASAP", a feature request, or something already resolved in the thread.
 2. Type is `bug` or `other`. Questions and requests are never urgent.
-3. A human author, never an app or agent. An alert bot can be made urgent only by an explicit team rule, not by the model.
-4. The viewer has a relation to the message: direct, owner, or in the audience of a rule that routes incidents to them (for example on-call). Being in a big channel isn't enough.
+3. A human author, never an app or agent. An alert bot is never urgent; a team that wants an agent on its alerts writes a trigger.
+4. The viewer has a relation to the message: direct or owner. Being in a big channel isn't enough.
 5. Inside the urgent budget (restraint rule 3) and past the shadow gate (rule 4).
 
 When condition 1 holds but any of 2 to 5 fails, the message is attention, never normal. "A normal bug report is attention, not urgent" falls out of condition 1. A message the brain links as a `duplicate` of a report that already went urgent is attention for that viewer.
@@ -66,7 +66,6 @@ attention  rubric condition 1 holds but the rest fail
            | owner
            | type = bug from a customer in a shared channel the viewer is in
 quiet      app or automated sender with no relation to the viewer
-           | a team rule says quiet, and the sender isn't known or home org (rule 2)
 normal     everything else
 ```
 
@@ -122,31 +121,40 @@ No vector store and no graph platform: the repo has neither, links are a small P
 - **No persona, no chat.** Everything the brain writes is attributed to Avazal at most. It posts nothing in any conversation and writes nothing to Linear, Gmail or Slack.
 - **Bounded.** At most 5 fuzzy checks and 3 shown links per message. Link labels are the target's own title, never generated text.
 
-## Rules and effects
+## Triggers
 
-### A rule is one sentence
+A trigger is a rule a person writes: when a classified message matches, send it to one agent with a prompt. Avazal's own classification and links never start runs. Only a trigger that a person wrote and switched on can. Triggers are the only rules: there are no suggest or auto rules that apply Avazal effects on their own. Links need no rule; the brain writes them for everyone under the guardrails above. Design: [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1). Ship plan: [`triggers.md`](triggers.md).
 
-> When ‹condition›, ‹effect›, at ‹suggest | auto›.
+> When [High Bug] in [#support] → [Claude Code] "Find the cause…"
 
-The condition is a type, a priority, a custom label or a plain-words *about*, optionally narrowed by the scopes and deterministic conditions of `chat-priority.md` (channels, customers, from, mentions). The scopes, conditions, owners, audiences, open editing, history and Try sections of that plan still hold. The *then* part is **one Avazal effect** ("when Bug in #support, create a task in Support bugs"). Rules never name an agent and never start an agent run.
+- **When:** type and/or priority, a custom label, and *about* (plain words).
+- **Where:** a channel, DMs, email, or Slack Connect.
+- **From:** a person, a team, or a customer org.
+- Conditions are AND; for OR, write a second trigger.
+- **Then:** always one connected agent (Claude Code, Codex, Cursor, Devin) with a plain-text prompt. The agent always receives the message, its thread and its links. Prompts contain no tokens or variables.
 
-| Mode | Behaviour |
-|---|---|
-| `suggest` (default) | A chip on the message, such as *Create task?*. One click applies it |
-| `auto` | Applies as soon as the label lands, listed in Done for you with Undo |
+The editor has five things: name, the When pills, the agent pill, the prompt, and Cancel/Save. The pills are the pickers; "+ condition" is muted text. Past matches from the last 14 days show under the card, each with a hover-only "Not a match".
 
-"Apply automatically?" is offered only after about 19 of the last 20 suggestions were accepted. Rules never edit themselves. Links need no rule: the brain writes them for everyone, under the guardrails above.
+Fixed behaviour, not settings:
+
+- Runs automatically while the trigger is on. There is no Suggest mode.
+- Read only, plus draft PRs and draft thread replies. Anything outward needs a person's approval inside the run.
+- At most 20 runs a day per trigger, one run per thread, new messages only, never backfill.
+- Team triggers run on the workspace API key, never a personal subscription, and need admin rights.
+- A broken key or the daily limit pauses the trigger: one quiet status on its row ("Paused · until midnight" or "Paused · key revoked" with Reconnect), and the owner is told once.
+
+Screens: the list (the Todo table: All / Team / Just you, Search, Filter, New trigger; columns Trigger, When, Agent, Owner, Last run, On; grouped Team / Just you), History (the same table over trigger runs: Message, Trigger, Agent, Result, Status, Time), the run state on the message's one ambient pill, an empty state with three templates, and the paused row.
 
 ### Launch effects
 
-Every effect is a server service exposed as an `inApp` MCP tool, so a rule, the brain, a person clicking in the app and an agent a person started all go through one implementation and one audit trail. Each records a receipt with its inverse.
+Every effect is a server service exposed as an `inApp` MCP tool, so the brain, a person clicking in the app and an agent run (started by a person or a trigger) all go through one implementation and one audit trail. Each records a receipt with its inverse.
 
 | Tool | Does | Undo | Exists today as |
 |---|---|---|---|
 | `links.add` | A brain link between two refs | Sets `undone_at` | New (`brain_links`) |
-| `tasks.create` | A task in a list the rule's owner can edit, linked to the message | Deletes the task | Tasks are Slack List rows (`packages/schema/src/tasks/tasks.ts`, `taskSourceKey` = `slack-list:<fileId>`), dashboard API only |
-| `notices.send` | An in-app notice to a person or the rule's audience. The text is built from a template (rule name, type, message title), never written by AI | Marks it read and records the dismissal | The `agent` notice reason in `packages/schema/src/chat/notices/notice.ts`, which today is only built client-side |
-| `reminders.set` | A Later item with `remindAt` for the rule's owner or a person in the audience | Deletes the item | `chat_later` (`packages/db/src/schema/chat/later.ts`), surfaced by `notice-reminders.ts`, dashboard API `/v1/chat/later` only |
+| `tasks.create` | A task in a list the caller can edit, linked to the message | Deletes the task | Tasks are Slack List rows (`packages/schema/src/tasks/tasks.ts`, `taskSourceKey` = `slack-list:<fileId>`), dashboard API only |
+| `notices.send` | An in-app notice to a person. The text is built from a template (trigger name, type, message title), never written by AI | Marks it read and records the dismissal | The `agent` notice reason in `packages/schema/src/chat/notices/notice.ts`, which today is only built client-side |
+| `reminders.set` | A Later item with `remindAt` for the caller or a person they name | Deletes the item | `chat_later` (`packages/db/src/schema/chat/later.ts`), surfaced by `notice-reminders.ts`, dashboard API `/v1/chat/later` only |
 
 `chat-requests.md` tracking (`Track`) and follow-up timers join the effect list after launch, each as one more tool.
 
@@ -158,8 +166,8 @@ Classify   chat: MessageArrivals → AI realtime job (group = conversation)
            → ambient_labels row + message.classified event
 Connect    BrainLinks.connect: explicit refs → structure → sender/subject → fuzzy (≤5, ≥0.9)
            → brain_links rows + ambient.linked event; any failure → no link
-Match      pure: rules × labels × facts → effects, deduped on (rule, message, effect)
-Apply      suggest → chip; auto → AmbientEffects, receipt + ambient.receipt event, Undo
+Match      pure: enabled triggers × labels × facts → TriggerFired jobs (triggers.md)
+Run        TriggerDispatch: guardrails, then an ordinary agent run with trigger_id
 ```
 
 Durable waits ("if not answered in 4h") store a due-time row and fire through `packages/jobs` `Defer` (`deferUntil` carries waits past SQS's delay cap, `packages/jobs/src/job-queue.ts`), with a sweep as the backstop, the same way `chat_later` reminders work. Effect's durable `Workflow`, `DurableClock` and `DurableDeferred` are unstable, and the repo is on `effect` 3.22.3. Adopt `@effect/workflow` after the move to Effect 4.
@@ -172,24 +180,25 @@ Each rule has a test that fails the build or the rollout gate.
 |---|---|---|
 | 1 | Classification and links never hide, delay or archive anything that notifies today. They're purely additive | Notice e2e: a DM notifies before its label exists, and `notice-rules.ts` output is identical with ambient on and off, and with a `duplicate` link present |
 | 2 | People the user has written to, and their own org, are never demoted to quiet by the model alone | `resolve` table test |
-| 3 | Urgent budget: median under 1 per person per day, at most 3 urgent per rule per person per 24h, at most 1 urgent notification per 10 minutes (the rest are bundled) | `resolve` and bundling tests, shadow metrics |
+| 3 | Urgent budget: median under 1 per person per day, at most 3 urgent per sender per person per 24h, at most 1 urgent notification per 10 minutes (the rest are bundled) | `resolve` and bundling tests, shadow metrics |
 | 4 | Urgent precision ≥ 95% on the labelled set, and ≥ 2 weeks of shadow mode, before urgent is shown. Model links need ≥ 95% precision before they're shown. Custom labels need ≥ 90% marked correct in preview before auto-apply | Rollout gates below |
 | 5 | A model error or timeout never raises a level and never writes a link | Service tests against `jev-memory` with failures |
 | 6 | Every mark and link has a reason on one hover that names the rule or signal | Schema: `Verdict.reason` and `Link.basis` are required |
-| 7 | Every effect can be undone in one action, an undone link isn't re-created, and dismissals are recorded against the rule | Receipt round-trip test per effect |
-| 8 | "Apply automatically?" appears only after about 19 of 20 accepted. Rules never edit themselves | `suggestAuto` table test |
+| 7 | Every effect can be undone in one action, and an undone link isn't re-created | Receipt round-trip test per effect |
+| 8 | Triggers never edit themselves, and their limits are fixed in code, not settings | `triggers.md` guardrail tests |
 | 9 | No AI-written text anywhere the brain writes, and no chat messages at all | `notices.send` takes ids and enums; no ambient service depends on a send operation |
-| 10 | One global off switch, plus "Don't apply to me" per rule | e2e |
+| 10 | One global off switch, plus an on switch per trigger | e2e |
 | 11 | Learning comes only from explicit corrections, and the user is told when a correction changes behaviour | No implicit feedback is written to `ambient_feedback` |
-| 12 | Ambient never starts an agent run | Integration test: classifying, linking and applying rules over the labelled set creates no `agent_runs` row |
+| 12 | Ambient never starts an agent run; only an enabled trigger a person wrote can | Integration test: classifying, linking and matching the labelled set with no enabled trigger creates no `agent_runs` row |
 
 ## Surfaces
 
 Paper "avazal premium", page [Final · ambient](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9), board `17ZK-9`. Every piece of text earns its place: context comes from structure, icons and position, or sits one hover away.
 
-- **In the chat** (`18L5-9`; hover state `10AU-2`): under a message Avazal connected or filed, one dry grey pill, a link glyph and the target (`DATA-412`, "Related · Priya"), and nothing else. A message Avazal did nothing with has no pill. Undo is a × that shows inside the pill on hover. No classification chip appears in the transcript.
+- **In the chat** (`18L5-9`; hover state `10AU-2`): under a message Avazal connected or filed, one dry grey pill, a link glyph and the target (`DATA-412`, "Related · Priya"), and nothing else. A message Avazal did nothing with has no pill. Undo is a × that shows inside the pill on hover. When a trigger ran on the message, the same pill shows the run: a spinner and the agent while running, the result link when done, a red alert and the agent when failed ([Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1), 4 · In chat). There is never a second pill, and no classification or suggestion chip appears in the transcript.
 - **Notifications** (`17ZS-9`; panes `Y2Y-2` bug open, `YHW-2` related open, `YR4-2` email open): a top-level view with the Email tab beside Unread, mentions and threads, and the groups Needs you, Mentions & DMs, Channels, Done for you and Apps. Rows are one line; the priority dot carries the level (destructive for urgent, unread for attention). **Done for you** lists what Avazal linked or filed ("Linked to DATA-412", "Task created in Support bugs"), each with Undo. Urgent also goes out through the existing notice pipeline (`notices.md`) with a new `urgent` reason.
-- **Settings → Ambient**: the global switch, built-ins and rules. No canvas.
+- **Settings → Ambient**: the global switch and built-ins. No canvas.
+- **Settings → Triggers**: the list, editor, history, empty and paused states in [`triggers.md`](triggers.md).
 
 ## Effect architecture
 
@@ -224,25 +233,19 @@ export const Link = Schema.Struct({
 
 export const AmbientEffect = Schema.Union(
   Schema.TaggedStruct("CreateTask", { listId: Schema.String, title: Schema.String }),
-  Schema.TaggedStruct("Notify", { audience: Audience }),
+  Schema.TaggedStruct("Notify", { who: MemberId, template: NoticeTemplate }),
   Schema.TaggedStruct("Remind", { who: MemberId, at: Schema.DateFromSelf }),
 );
 
-export const Rule = Schema.Struct({
-  id: RuleId, name: RuleName, owner: RuleOwner, audience: Audience,
-  where: Scope, when: Condition, then: AmbientEffect,
-  mode: Schema.Literal("suggest", "auto"), enabled: Schema.Boolean,
-});
-
 export const EffectReceipt = Schema.Struct({
-  id: ReceiptId, effect: AmbientEffect, target: ObjectRef, ruleId: RuleId,
+  id: ReceiptId, effect: AmbientEffect, target: ObjectRef, runId: Schema.optional(AgentRunId),
   undoneAt: Schema.optional(Schema.DateFromSelf),
 });
 ```
 
-`ObjectRef` and `RefKey` are the existing ones in `packages/schema/src/refs/`. `Probability` moves to `packages/schema/src/ai` so mail and chat share it. `links.add`, `tasks.create`, `notices.send` and `reminders.set` are declared in `packages/schema/src/public/ambient.ts` and reach MCP and the CLI through the catalog. The dashboard `AmbientApi` (rules, verdicts, related links, feedback, undo, unlink) is in `packages/schema/src/ambient/api.ts`.
+`Trigger` and its condition model are in [`triggers.md`](triggers.md). `ObjectRef` and `RefKey` are the existing ones in `packages/schema/src/refs/`. `Probability` moves to `packages/schema/src/ai` so mail and chat share it. `links.add`, `tasks.create`, `notices.send` and `reminders.set` are declared in `packages/schema/src/public/ambient.ts` and reach MCP and the CLI through the catalog. The dashboard `AmbientApi` (verdicts, related links, feedback, undo, unlink) is in `packages/schema/src/ambient/api.ts`.
 
-Errors are `Schema.TaggedError`: `RuleNotFound`, `LinkNotFound`, `EffectNotUndoable`, `BudgetExceeded`. Jev failures never leave the classifier or `BrainLinks`: the classifier maps them to `fallback`, and `BrainLinks` maps them to no link.
+Errors are `Schema.TaggedError`: `LinkNotFound`, `EffectNotUndoable`, `BudgetExceeded`. Jev failures never leave the classifier or `BrainLinks`: the classifier maps them to `fallback`, and `BrainLinks` maps them to no link.
 
 ### Services and where they live
 
@@ -251,10 +254,10 @@ Errors are `Schema.TaggedError`: `RuleNotFound`, `LinkNotFound`, `EffectNotUndoa
 | Questions (`type`, `incident`, `asksAction`, `sameThing`, `answersRequest`), `choice` in the `Question` union | `packages/ai/src/domain/ambient/` | The neutralizer's label words get parametrised (`prompts/neutralize.ts`) |
 | `AmbientClassifier.classify(job)` | `packages/ai/src/services/ambient/` | Shares the attempt-then-fallback step pulled out of `Classifier` |
 | `SameThing.check(a, b, question)` → `Option<Probability>` | `packages/ai/src/services/ambient/` | One `noul` call; `none` on any failure. `jev-memory` in tests |
-| Pure `facts`, `resolve`, `urgentGate`, `budget`, `match`, and `explicitLinks`, `structuralLinks`, `candidates`, `decideLink`, `waitingOn` | `packages/ambient/src/domain/` | New package. Domain code is pure and table-tested |
+| Pure `facts`, `resolve`, `urgentGate`, `budget`, and `explicitLinks`, `structuralLinks`, `candidates`, `decideLink`, `waitingOn` | `packages/ambient/src/domain/` | New package. Domain code is pure and table-tested |
 | `MessageArrivals` port | `packages/chat/src/ports/` | Implemented in `packages/ambient`, read with `Effect.serviceOption` in ingest, so chat-sync never imports AI |
-| `BrainLinks` (`connect`, `related`, `unlink`), `AmbientRules`, `AmbientEffects` (`createTask`, `notify`, `remind`, `undo`), `AmbientVerdicts` | `packages/ambient/src/services/` | Each is a `Context.Tag` with a `*Live` layer. `connect` returns `Effect<readonly Link[], never>` |
-| Repositories (`LinkStore`, `RuleStore`, `ReceiptStore`) | `packages/ambient/src/repositories/` | Narrow, Drizzle |
+| `BrainLinks` (`connect`, `related`, `unlink`), `Triggers` and `TriggerDispatch` ([`triggers.md`](triggers.md)), `AmbientEffects` (`createTask`, `notify`, `remind`, `undo`), `AmbientVerdicts` | `packages/ambient/src/services/` | Each is a `Context.Tag` with a `*Live` layer. `connect` returns `Effect<readonly Link[], never>` |
+| Repositories (`LinkStore`, `TriggerStore`, `ReceiptStore`) | `packages/ambient/src/repositories/` | Narrow, Drizzle |
 | Handlers | `apps/server/src/routes/ambient/` | Thin |
 
 ```ts
@@ -265,7 +268,7 @@ export class BrainLinks extends Context.Tag("@avazal/ambient/BrainLinks")<BrainL
 }>() {}
 ```
 
-`AmbientLive = Layer.mergeAll(BrainLinksLive, AmbientRulesLive, AmbientEffectsLive, AmbientVerdictsLive)` is provided in the server and the worker. The worker adds `MessageArrivalsLive` and a scoped sweep (`Layer.scopedDiscard`) that fires due rows and closes `waiting_on` links whose target closed.
+`AmbientLive = Layer.mergeAll(BrainLinksLive, TriggersLive, TriggerDispatchLive, AmbientEffectsLive, AmbientVerdictsLive)` is provided in the server and the worker. The worker adds `MessageArrivalsLive` and a scoped sweep (`Layer.scopedDiscard`) that fires due rows and closes `waiting_on` links whose target closed.
 
 ## Storage
 
@@ -275,9 +278,9 @@ Migration order is in `ambient-backend.md`.
 |---|---|---|
 | `ambient_labels` | `(source, message_id)` PK, `organization_id`, `type`, `type_p`, `incident_p`, `asks_action_p`, `source`, `model`, `policy_version`, `created_at` | One table for chat and mail. No text. Replaces `chat_triage` from `chat-priority.md`. `mail_classifications` keeps its tab |
 | `brain_links` | `id`, `organization_id`, `from_key`, `to_key` (`RefKey`), `from_ref`, `to_ref` (jsonb `ObjectRef`), `kind`, `basis`, `confidence`, `policy_version`, `created_at`, `undone_at`, `undone_by`; unique `(organization_id, from_key, to_key, kind)`, indexed on `to_key` | No text. The one link table, readable by Brain v1 later |
-| `ambient_rules`, `ambient_rule_versions`, `ambient_opt_outs` | As `chat_triage_rules` in `chat-priority.md`, plus `then` and `mode` | Body sealed, channel ids indexed |
-| `ambient_receipts` | `id`, `organization_id`, `rule_id`, `source`, `message_id`, `effect`, `target_key`, `created_at`, `undone_at`, `undone_by`; unique `(rule_id, source, message_id)` | Undo and Done for you; one effect per rule and message |
-| `ambient_feedback` | `source`, `message_id`, `user_id`, `rule_id`, `link_id`, `kind` (`corrected`, `dismissed`, `accepted`, `undone`, `unlinked`, `notified`), `value`, `at` | Budgets, "apply automatically?" and the labelled sets |
+| `triggers` | As [`triggers.md`](triggers.md) → Storage | The one rule table |
+| `ambient_receipts` | `id`, `organization_id`, `run_id`, `step_key`, `effect`, `target_key`, `created_at`, `undone_at`, `undone_by`; unique `(run_id, step_key)` | Undo and Done for you |
+| `ambient_feedback` | `source`, `message_id`, `user_id`, `trigger_id`, `link_id`, `kind` (`corrected`, `undone`, `unlinked`, `notified`, `not_a_match`), `value`, `at` | Budgets, trigger precision and the labelled sets |
 | `ambient_due` | `key` PK, `kind`, `due_at`, `payload`, `fired_at` | Durable waits |
 
 Events in the chat event log: `message.classified` (mail already emits one, `packages/ai/src/repositories/classifications/classification-writes.ts`), `ambient.linked` and `ambient.receipt`, so the UI updates through the existing hints. Migrations are additive only.
@@ -292,12 +295,12 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 
 | Gate | Before |
 |---|---|
-| Type accuracy ≥ 85% and `other` ≤ 25% | Showing type chips |
+| Type accuracy ≥ 85% and `other` ≤ 25% | Showing type labels |
 | Attention precision ≥ 80% | Showing attention |
 | Urgent precision ≥ 95% (at least 40 positives in the set), ≥ 2 weeks of shadow, median under 1 urgent per person per day in shadow | Showing urgent and notifying |
 | Deterministic links ≥ 98% precision in shadow | Showing Related |
 | Model links ≥ 95% precision on the link set and in shadow, unlink rate under 5% | Showing model links |
-| Rules in suggest mode with ≥ 19/20 accepted | Offering auto |
+| Trigger *about* conditions ≥ 90% precision on the labelled set | Offering *about* in the trigger editor |
 
 ## Rollout
 
@@ -305,10 +308,11 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 |---|---|---|
 | A0 | Shared AI core refactor: `Probability`, the neutralizer's words, attempt-then-fallback, `choice` questions | No |
 | A1 | `packages/ambient`, `ambient_labels`, chat arrivals, the mail questions, shadow mode, labelled set, dev page | Dev page |
-| A2 | Type and attention chips with reasons, corrections, the global switch | Yes |
+| A2 | Type and priority in Notifications (priority dot, reason on hover), corrections, the global switch. Nothing is added to the transcript | Yes |
 | A3 | Urgent with the rubric, budgets and `urgent` notices, after its gate | Yes |
 | A4 | `brain_links` with the deterministic tiers, Related on hover and in detail, Unlink | Yes |
-| A5 | `tasks.create`, `notices.send`, `reminders.set` and `links.add` as services and MCP tools with receipts; rules with suggest/auto; Done for you with Undo | Yes |
+| A5 | `tasks.create`, `notices.send`, `reminders.set` and `links.add` as services and MCP tools with receipts; Done for you with Undo | Yes |
+| A5T | Triggers, PRs T1 to T5 in [`triggers.md`](triggers.md) | Yes |
 | A6 | The fuzzy tier (`duplicate`, `answers`) and `waiting_on`, after their gate | Yes |
 | A7 | Custom labels with preview; durable "if not answered" waits | Yes |
 
@@ -317,7 +321,8 @@ Events in the chat event log: `message.classified` (mail already emits one, `pac
 | Question | Default |
 |---|---|
 | Is "acted on within 4h" a good enough weak label for chat, or do we need in-product corrections first? | Use it for attention recall only; corrections from A2 |
-| Tasks are Slack List rows teammates can see in Slack. Are they really in-app? | Yes, because the rule's owner chose the list |
+| Agent-free rules (file a task, set a reminder) | Not at launch; a trigger's agent can call `tasks.create`. See [`triggers.md`](triggers.md) |
+| Tasks are Slack List rows teammates can see in Slack. Are they really in-app? | Yes, because the caller chose the list |
 | Do corrections and unlinks apply to the person only, or to the team? | An unlink removes the link for everyone who can see it; label corrections are per person |
 | Should fuzzy recall need semantic search? | No vector store at launch. Revisit only if the link set shows recall under 50% at 95% precision |
 | Backfill links over history? | No. New messages only, like labels |

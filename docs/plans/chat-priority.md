@@ -14,7 +14,7 @@ Four layers, one job each:
 - **Judgements:** Jev yes/no questions, asked once per message, only when a rule needs one.
 - **Resolution:** a pure function from signals, judgements and the viewer's rules to a level and a reason.
 
-Rules never hand messages to agents; see [`ambient.md`](ambient.md) for what a rule can do. Adding a condition, a scope, a question, a template or an action is one schema member plus one function. Nothing else changes.
+Priority rules are superseded: the only rule a person writes is a trigger, which sends a matching message to an agent ([`triggers.md`](triggers.md)). Adding a condition, a scope, a question, a template or an action is one schema member plus one function. Nothing else changes.
 
 ## What eve and Jev teach
 
@@ -138,7 +138,7 @@ Two rules with identical text share one question. The question key is a hash of 
 
 ### Then: level and actions
 
-> Superseded by [`ambient.md`](ambient.md) → Taxonomy; Rules and effects: levels become priority (urgent, attention, normal, quiet) with a strict urgent rubric, and a rule's *then* is one Avazal effect.
+> Superseded by [`ambient.md`](ambient.md) → Taxonomy; Triggers: levels become priority (urgent, attention, normal, quiet) with a strict urgent rubric, and the only rule is a trigger ([`triggers.md`](triggers.md)).
 
 ```ts
 const Level = Schema.Literal("urgent", "attention", "quiet");
@@ -210,7 +210,7 @@ Templates are pre-filled rules the person adjusts, picks channels for and tries:
 
 ## Hand-offs (removed)
 
-> Rules don't hand messages to agents, and there is no triage agent. The background company brain in [`ambient.md`](ambient.md) classifies and links instead. When a person hands something to an agent, [`ambient-backend.md`](ambient-backend.md) applies.
+> There is no triage agent. The background company brain in [`ambient.md`](ambient.md) classifies and links instead. A message reaches an agent only when a person hands it over or a trigger they wrote and switched on matches it ([`triggers.md`](triggers.md)); [`ambient-backend.md`](ambient-backend.md) applies to both.
 
 ## Lifecycle
 

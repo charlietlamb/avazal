@@ -146,7 +146,7 @@ The requester is notified when an item is claimed and when it's done. That's the
 
 ## How it meets priority rules
 
-> Superseded by [`ambient.md`](ambient.md) → Rules and effects. `Track` joins the effect list after launch as one more MCP tool.
+> Superseded by [`ambient.md`](ambient.md) → Launch effects. `Track` joins the effect list after launch as one more MCP tool.
 
 `chat-outcomes.md` turns `Track` and nudges into effects (`Track`, `FollowUp`) that a rule can apply automatically or suggest, exposed as MCP tools.
 

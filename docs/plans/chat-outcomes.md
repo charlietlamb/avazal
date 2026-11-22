@@ -1,6 +1,6 @@
 # Chat outcomes: what happens after a message is classified
 
-Status: proposed, 2026-11-21. Nothing here is built. This plan sits between `chat-priority.md` (classification and rules) and `chat-requests.md` (tracking and reminders). Its effects model fed [`ambient.md`](ambient.md). Its hand-off design is removed: rules and the background brain never hand messages to agents (see [`ambient-backend.md`](ambient-backend.md) for runs a person starts).
+Status: proposed, 2026-11-21. Nothing here is built. This plan sits between `chat-priority.md` (classification and rules) and `chat-requests.md` (tracking and reminders). Its effects model fed [`ambient.md`](ambient.md). Its hand-off design is removed: the background brain never hands messages to agents. A person, or a trigger a person wrote and switched on ([`triggers.md`](triggers.md)), starts runs ([`ambient-backend.md`](ambient-backend.md)).
 
 ## The question
 
@@ -60,7 +60,7 @@ Built-in judgements ship as plain rules, which teams can turn off. Teams add the
 
 ## Effects
 
-> Superseded by [`ambient.md`](ambient.md) → Launch effects; Rules and effects.
+> Superseded by [`ambient.md`](ambient.md) → Launch effects; Triggers.
 
 The rule for whether something can be an effect: **one click a person could already do on that message in Avazal, changing only Avazal's state, and undoable.** If it needs steps, another system, generated text or judgement about what to do, it isn't automatic.
 
@@ -103,11 +103,11 @@ Dismissals feed `chat_triage_feedback`. A rule whose suggestions are always acce
 
 ## Hand-offs (removed)
 
-> Removed. Rules never hand messages to agents, and there is no triage agent or proposal flow. [`ambient.md`](ambient.md) describes the background brain that links related work instead; [`ambient-backend.md`](ambient-backend.md) covers runs a person starts.
+> Removed. There is no triage agent or proposal flow; only a trigger a person wrote ([`triggers.md`](triggers.md)) sends messages to an agent. [`ambient.md`](ambient.md) describes the background brain that links related work instead; [`ambient-backend.md`](ambient-backend.md) covers runs a person starts.
 
 ## What a team actually configures
 
-> Superseded by [`ambient.md`](ambient.md) → Rules and effects; Surfaces.
+> Superseded by [`ambient.md`](ambient.md) → Triggers; Surfaces.
 
 | Where | Knobs |
 |---|---|
@@ -119,7 +119,7 @@ That's three places, each with one job, and no canvas or graph.
 
 ## Examples
 
-> Superseded by [`ambient.md`](ambient.md) → Rules and effects.
+> Superseded by [`ambient.md`](ambient.md) → Triggers.
 
 | Team says | Becomes |
 |---|---|

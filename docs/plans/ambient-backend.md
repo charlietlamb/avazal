@@ -1,10 +1,10 @@
 # Ambient backend
 
-Status: proposed, 2026-11-22. Nothing here is built. This replaces the first version of this plan (PR #549). It covers one generic contract for when a person explicitly hands something to an agent, how the agent reports back and asks people, how we show what it did, where keys live, and the PR plan. Ambient itself (classification and the company brain's links, [`ambient.md`](ambient.md)) never starts a run; a run always begins with a person's click or mention. Product rationale, taxonomy, restraint rules and rollout gates stay in `ambient.md`.
+Status: proposed, 2026-11-22. Nothing here is built. This replaces the first version of this plan (PR #549). It covers one generic contract for when a person explicitly hands something to an agent, how the agent reports back and asks people, how we show what it did, where keys live, and the PR plan. Ambient itself (classification and the company brain's links, [`ambient.md`](ambient.md)) never starts a run. A run begins with a person's click or mention, or with a trigger a person wrote and switched on ([`triggers.md`](triggers.md)), which starts an ordinary run through the same contract. Product rationale, taxonomy, restraint rules and rollout gates stay in `ambient.md`.
 
 ## Decisions
 
-1. **One generic run contract.** When a person hands something to an agent, Avazal gives it a run packet: the message, its context, and the Avazal MCP with a run-scoped grant. The agent may use any tools it has. Avazal adds a few tools: `report` (the required last call), `ask` (a human in the loop) and the in-app tools ambient also uses (`tasks.create`, `reminders.set`, `notices.send`, `links.add`). We build no per-provider integrations and no per-provider cards.
+1. **One generic run contract.** When a person or their trigger hands something to an agent, Avazal gives it a run packet: the message, its context, and the Avazal MCP with a run-scoped grant. The agent may use any tools it has. Avazal adds a few tools: `report` (the required last call), `ask` (a human in the loop) and the in-app tools ambient also uses (`tasks.create`, `reminders.set`, `notices.send`, `links.add`). We build no per-provider integrations and no per-provider cards.
 2. **Show the thread, not a card.** Each harness's transcript is normalised into the existing run events, as four step kinds: message, tool, ask and report. An outcome with a URL renders as a link chip, using the link icon and title code we already have. Only Avazal-owned effects have Undo.
 3. **An honest trust boundary.** On agents Avazal hosts or spawns with the Avazal tools only, outward actions are guaranteed to need an approved `ask`, and the server enforces it. On a user's own agent with its own tools, Avazal can't gate those calls. It shows the transcript and says so.
 4. **Keys live in the repo's existing encrypted credentials**, widened into one `connections` model: API keys per provider, linked local subscriptions, or Avazal credits. No vault, no gateway.
@@ -217,7 +217,8 @@ So a subscription run starts only when its owner hands something to their own ag
 
 | Field | Where | New? |
 |---|---|---|
-| Trigger message and who handed it | `agent_runs.source` (sealed `RunSource`) gains `Message { message, startedBy, excerpt, sender }` | variant |
+| The message and who handed it | `agent_runs.source` (sealed `RunSource`): the existing `ChatThread` for chat and `Object` with the mail thread's `ObjectId` for mail; `requester_user_id` is who handed it. No new variant | — |
+| Trigger that started it | `agent_runs.trigger_id`, plaintext and indexed ([`triggers.md`](triggers.md)) | column |
 | Agent, where it ran, tool policy | `agent_runs.identity_id`; `runtime` (`hosted \| workspace_key \| local`: on Avazal credits, on a key the workspace connected (hosted loop or vendor harness), or on a linked Mac), `device_id` when `local`, and `own_tools` bool, all set once at run start, with `(organization_id, runtime, created_at)` indexed | columns |
 | Connection used | `agent_runs.connection_id` (renamed), plus a `connection_label` snapshot, e.g. "Anthropic ••••a1b2" or "Codex · Charlie's Mac" | rename + column |
 | The thread | `agent_run_events` (existing, sealed, append-only) with the four step kinds | events |
@@ -244,7 +245,7 @@ The designs show four statuses. Each maps to one `RunState`, so the list needs n
 
 | Need | Endpoint |
 |---|---|
-| History list | `GET /v1/agents/runs?source=message&identityId&state&runtime&deviceId&cursor` (`AgentRunsApi.list`, which today takes no parameters, gains a `RunsQuery` URL schema). The runtime filter sends `runtime=hosted`, `runtime=workspace_key`, or `runtime=local&deviceId=<this Mac>` (the desktop app knows its own device id). `RunView` gains `identity`, `runtime`, `device` (name), `ownTools`, `connection`, `trigger` (sender, excerpt, link), `report` (summary, status, outcomes), `startedAt`, `costUsd`, `durationMs`, `toolCalls`, `pendingAsks` |
+| History list | `GET /v1/agents/runs?source=message&identityId&state&runtime&deviceId&cursor` (`AgentRunsApi.list`, which today takes no parameters, gains a `RunsQuery` URL schema). The runtime filter sends `runtime=hosted`, `runtime=workspace_key`, or `runtime=local&deviceId=<this Mac>` (the desktop app knows its own device id). `RunsQuery` also takes `origin=trigger&triggerId` for trigger History. `RunView` gains `identity`, `runtime`, `device` (name), `ownTools`, `connection`, `message` (sender, excerpt, link), `triggerId`, `report` (summary, status, outcomes), `startedAt`, `costUsd`, `durationMs`, `toolCalls`, `pendingAsks` |
 | Run thread | `GET /v1/agents/runs/:runId` → `RunSnapshot`, then live through `/events` and `RunFeed.follow` (unchanged). Each tool step carries `summary` for the collapsed row and its `StepOutput` result (capped at 16 KB per step, sealed like every event) for the expanded row |
 | Undo a run | `POST /v1/agents/runs/:runId/undo` |
 | Answer an ask | `POST /v1/agents/asks/:id` with `{ decision, text?, input? }`; `GET /v1/agents/asks?status=pending` |
@@ -259,7 +260,7 @@ Paper [p-L-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-L-1):
 | Design field | Source |
 |---|---|
 | Agent | `RunView.identity` (name, avatar) |
-| Trigger message | `RunView.trigger` (sender, excerpt, link to the message) |
+| Handed-off message | `RunView.message` (sender, excerpt, link to the message) |
 | Outcome summary | `RunView.report.summary`, with `report.outcomes` as link chips |
 | Status: done, waiting on ask, undone, failed | `RunView.state`, mapped as in [Status and Undo](#status-and-undo) |
 | Runtime filter: hosted, workspace key, this Mac | `RunView.runtime` and `device`; `?runtime=&deviceId=` |
@@ -281,7 +282,7 @@ Effect `3.22.3`. Each service is a `Context.Tag` with a `*Live` layer, uses `Eff
 | Gate | `RunGate` | `apps/server/src/public/` |
 | Asks | `Asks.create`, `decide`, `expire` | `packages/agents/src/services/asks.ts` |
 | Hosted runtime | `AgentLoop.run(runId, packet, grant)` | `packages/agents/src/loop/` |
-| Start from a message | `MessageRuns.start(member, message, identity, prompt)`: only from a person's click or mention; build the packet, pick a connection, insert the run, then fork `AgentLoop`, start a vendor harness, or queue for the desktop | `packages/agents/src/services/` |
+| Start from a message | `MessageRuns.start(member, message, pick, prompt, origin)`: from a person's click or mention, or from `TriggerDispatch` with `origin` set; build the packet (with `threadQuote`, moved from `apps/web/src/agents/message-quote.ts`), pick a connection, insert the run, then fork `AgentLoop`, start a vendor harness, or queue for the desktop. Triggers PR T3 builds it with the vendor branch; PR 4 adds the hosted branch | `packages/agents/src/services/message-runs.ts` |
 | Run record and feed | `RunStore`, `RunFeed` (existing) | `packages/agents/src/` |
 
 ```ts
@@ -307,7 +308,8 @@ Migrations start after `0099`.
 | 0100 | `agent_credentials` → `agent_connections` (above). On `agent_runs`: `credential_id` → `connection_id`, plus `identity_id`, `runtime`, `device_id`, `own_tools`, `connection_label`, `cost_micros`, `ended_at`, the `(organization_id, runtime, created_at)` index, and `undone` added to `agent_runs_state_check` |
 | 0101 | `agent_asks`: `id`, `organization_id`, `run_id`, sealed `question`, sealed `action`, `action_hash`, `status` (`pending\|approved\|edited\|dismissed\|replied\|expired`), sealed `answer`, `used_at`, `decided_by`, `decided_at`, `expires_at`; indexed `(organization_id, status, expires_at)` and `run_id` |
 | 0102 | `ambient_labels`, `ambient_feedback` (`ambient.md`) |
-| 0103 | `brain_links`, `ambient_rules` (+ versions and opt-outs), `ambient_receipts`, `ambient_due` (`ambient.md`) |
+| 0103 | `brain_links`, `ambient_receipts`, `ambient_due` (`ambient.md`) |
+| 0104 | `triggers`, `agent_runs.trigger_id`, `ambient_feedback.trigger_id` ([`triggers.md`](triggers.md)) |
 
 ## Tests that hold the line
 
@@ -324,12 +326,13 @@ Migrations start after `0099`.
 | Run undo | Undo a run with two effects → both `Undone`, state `undone`; one revert fails → state stays `done`, retry finishes it |
 | Runtime filter | `runtime` and `deviceId` return only matching rows; another member's device id returns nothing |
 | Subscriptions owner-only | Another member's hand-off can't pick `Subscription` → `NotApprover` |
-| Ambient never starts runs | Classifying, linking and applying rules over the labelled set creates no `agent_runs` row (`ambient.md` R12) |
+| Ambient never starts runs | Classifying, linking and matching the labelled set with no enabled trigger creates no `agent_runs` row (`ambient.md` R12) |
+| Trigger guardrails | Caps, one run per thread, never backfill, read only + drafts, shared key + admin, pause and notify once ([`triggers.md`](triggers.md) → Guardrails as code) |
 | External packets | Default refuses an own-tools agent; local external → read tools only |
 
 ## Delivery
 
-Each PR runs the `CLAUDE.md` checks and owns only its paths. PRs 1, 2 and 3 can run in parallel; 5 and 6 can run in parallel after 4. The ambient track (3, 7, 8) never depends on the agent track (1, 4, 5, 6).
+Each PR runs the `CLAUDE.md` checks and owns only its paths. PRs 1, 2 and 3 can run in parallel; 5 and 6 can run in parallel after 4. The ambient track (3, 7, 8) never depends on the agent track (1, 4, 5, 6). Triggers (T1 to T5) join both tracks; their order and dependencies are in the ship plan below.
 
 | PR | Owns | Depends on | Acceptance |
 |---|---|---|---|
@@ -339,8 +342,20 @@ Each PR runs the `CLAUDE.md` checks and owns only its paths. PRs 1, 2 and 3 can 
 | **4 Hosted runs and history API** | `packages/agents/src/loop/**` (`AgentLoop`), `MessageRuns`, `@effect/ai-openai`, `agent_runs` columns, `run.ts`, `runs-api.ts`, the `Billing` `agent_runs` feature | 1, 2 | A person hands a Slack message to an agent: a fake-model run creates a task, an ask round trip and a `Reported`, on Avazal, Anthropic and OpenAI; the list filters by `runtime` and `deviceId` |
 | **5 Run thread UI** | `apps/web/src/agents/**`, `apps/web/src/components/agents/**` (the history list with its runtime filter and four statuses, the four step kinds with expandable tool results, outcome chips, ask card, step and run undo, own-tools label), built to Paper [p-L-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-L-1) | 4 | `/dev/chat` light and dark screenshots; no layout shift |
 | **6 Local and vendor runs** | `apps/desktop/src/main/mcp/**` (CLI status, link, claim, `SPAWN`, stop hook, resume), the `stream-json` and `codex --json` parsers, `POST /v1/agents/runs/:id/key`, run-key refinement in `packages/auth/src/agents/**`, adapter changes in `packages/agents/src/harness/**` (custom `report` and `ask` for Claude, nudges, dropping `avazal` steps) | 1, 2, 4 | VM desktop lane: link both CLIs; owner click runs; the key is absent from argv, files and env; Avazal-only flags hold; ask resumes the session |
-| **7 Brain and rules** | `packages/ambient/**` (`BrainLinks`, `AmbientRules`, `AmbientEffects`, `AmbientVerdicts`, pure domain), `SameThing` and the link questions in `packages/ai/src/{domain,services}/ambient/**`, migration 0103, the in-app tool handlers, `apps/server/src/routes/ambient/**` | 2, 3 | `ambient.md` R1, R5, R7, R9 and R12; per-basis link fixtures; the link set in shadow on the dev page |
-| **8 Ambient surfaces** | The one pill under a message with × Undo on hover, Done for you with Undo, Settings → Ambient, in `apps/web/src/**/ambient/**`, built to Paper [p-O-9](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9) | 7 | `/dev/chat` light and dark screenshots; no layout shift; no chat message is ever posted |
+| **7 Brain and effects** | `packages/ambient/**` (`BrainLinks`, `AmbientEffects`, `AmbientVerdicts`, pure domain), `SameThing` and the link questions in `packages/ai/src/{domain,services}/ambient/**`, migration 0103, the in-app tool handlers, `apps/server/src/routes/ambient/**` | 2, 3 | `ambient.md` R1, R5, R7, R9 and R12; per-basis link fixtures; the link set in shadow on the dev page |
+| **8 Ambient surfaces** | The one pill under a message with × Undo on hover (triggers PR T5 adds its run state), Done for you with Undo, Settings → Ambient, in `apps/web/src/**/ambient/**`, built to Paper [p-O-9](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9) | 7 | `/dev/chat` light and dark screenshots; no layout shift; no chat message is ever posted |
+
+## Ship plan: Triggers
+
+The full plan is [`triggers.md`](triggers.md): a trigger is a rule a person writes that sends a matching classified message to one agent with a prompt. It reuses this contract end to end: a trigger run is an ordinary `agent_runs` row with a `trigger_id`, started by `MessageRuns.start`, confined by `RunGate` to read tools plus drafts, and shown through the existing runs history and run thread.
+
+| PR | Ships | Depends on |
+|---|---|---|
+| T1 | Shared table toolbar in `packages/ui`; Todo moved onto it with no visual change | — |
+| T2 | `Filter` moved to `packages/schema/src/filters/`, trigger schema, `TriggerStore`, pure matcher, `Triggers` CRUD and past matches | 3 (labels) |
+| T3 | `TriggerDispatch`, `MessageRuns.start` (vendor branch), `agent_runs.trigger_id`, guardrails, pause and notify | T2, 2, 7 |
+| T4 | Settings → Triggers: list, editor, past matches, templates | T1, T2 |
+| T5 | History, the run state on the one ambient pill, paused rows | T3, T4, 8 |
 
 ## Open questions
 
