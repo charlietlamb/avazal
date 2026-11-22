@@ -1,5 +1,6 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { useDeferredValue } from "react";
 import { TaskComments } from "@/components/tasks/comments/task-comments";
 import { TaskCompletion } from "@/components/tasks/pane/task-completion";
 import { TaskDevelopment } from "@/components/tasks/pane/task-development";
@@ -28,6 +29,7 @@ export function TaskPane({
 }) {
   const { source } = useTasks();
   const title = source.fields.find((field) => field.role === "title");
+  const painted = useDeferredValue(true, false);
   return (
     <SidePane
       aria-label="Item details"
@@ -40,7 +42,7 @@ export function TaskPane({
         position={position}
         task={task}
       />
-      <TaskComments task={task}>
+      <TaskComments painted={painted} task={task}>
         {title === undefined ? null : (
           <TaskPaneTitle field={title} task={task} />
         )}
@@ -48,8 +50,10 @@ export function TaskPane({
           <TaskCompletion key={`completion:${task.work.id}`} work={task.work} />
         )}
         <TaskPaneFields task={task} />
-        {task.work && <TaskDevelopment key={task.id} work={task.work} />}
-        {task.work && (
+        {painted && task.work && (
+          <TaskDevelopment key={task.id} work={task.work} />
+        )}
+        {painted && task.work && (
           <TaskDocuments id={task.work.id} key={`documents:${task.work.id}`} />
         )}
       </TaskComments>
