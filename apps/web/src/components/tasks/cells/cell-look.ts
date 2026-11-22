@@ -6,6 +6,7 @@ export interface CellLook {
   readonly faint: boolean;
   readonly hint: string;
   readonly lane: string;
+  readonly named?: boolean;
   readonly place: CellPlace;
 }
 
@@ -43,6 +44,18 @@ export const PANE_LOOK: CellLook = {
     "group/lane -ml-2 flex min-h-7 min-w-0 flex-1 items-center gap-1.5 px-2 text-left",
     PANE_TILE
   ),
+  place: "pane",
+};
+
+export const PANE_CHIP_LOOK: CellLook = {
+  faint: false,
+  hint: "flex min-w-0 items-center gap-1.5 text-ink-muted",
+  lane: cn(
+    "flex h-7 min-w-0 max-w-full items-center gap-1.5 px-2 text-ink text-xs leading-4 shadow-line [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-icon",
+    PANE_TILE,
+    "rounded-control"
+  ),
+  named: true,
   place: "pane",
 };
 
