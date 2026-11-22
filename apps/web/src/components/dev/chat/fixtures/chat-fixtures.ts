@@ -281,6 +281,8 @@ const WORKSPACES_FAILURE = {
   retry: () => undefined,
 };
 
+const MUTED_EVERY = 40;
+
 const sectionsFor = (state: ChatFixtureState) =>
   state === "sections" ? IMPORTED_SECTIONS : DEFAULT_SECTIONS;
 
@@ -306,6 +308,11 @@ export const chatFixtureData = (
             conversation: { ...row.conversation, latestMessageAt: null },
           }
         : row
+    )
+    .map((row, index) =>
+      state === "unread" && index % MUTED_EVERY === MUTED_EVERY - 1
+        ? { ...row, muted: true }
+        : row
     );
   const followed =
     state === "busy"
@@ -327,7 +334,7 @@ export const chatFixtureData = (
     connection: slot(connection),
     connectable: state === "unavailable" ? [] : ["slack"],
     sidebar: slot(
-      connection === null
+      connection === null || loading
         ? null
         : {
             workspace: connection.workspace,
@@ -337,7 +344,8 @@ export const chatFixtureData = (
             members: membersFor(state),
             orgs: board.orgs,
             slackSidebar: null,
-          }
+          },
+      loading
     ),
     messages: slot(
       loading || conversationId === null

@@ -12,7 +12,8 @@ import {
   TriggerLimit,
   TriggerNotFound,
 } from "./errors";
-import { Trigger, TriggerDraft, TriggerId, TriggerSwitch } from "./trigger";
+import { Trigger, TriggerDraft, TriggerSwitch } from "./trigger";
+import { TriggerId } from "./trigger-id";
 
 export const TRIGGERS_PATH = "/v1/triggers";
 

@@ -9,7 +9,7 @@ import type {
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import { OrganizationId } from "@avazal/schema/principal";
-import { operationsAt } from "@avazal/schema/public/catalog";
+import { operationsAt, TRIGGER_TOOLS } from "@avazal/schema/public/catalog";
 import type { RunGrant } from "@avazal/schema/public/runs";
 import { Effect, Layer } from "effect";
 import {
@@ -30,12 +30,7 @@ const grantOf = (tools: readonly string[]): RunGrant => ({
 
 const hosted = grantOf([...operationsAt("read"), ...operationsAt("inApp")]);
 
-const trigger = grantOf([
-  ...operationsAt("read"),
-  "threads_draft_reply",
-  "runs_report",
-  "runs_ask",
-]);
+const trigger = grantOf(TRIGGER_TOOLS);
 
 const send = { conversationId: CONVERSATION, text: "Fixed" };
 
@@ -173,6 +168,12 @@ describe("RunGate", () => {
       await call(trigger, "messages_list", { conversationId: CONVERSATION })
     ).toBe("ok");
     expect(await call(trigger, "runs_report")).toBe("ok");
+    expect(
+      await call(trigger, "messages_draft", {
+        conversationId: CONVERSATION,
+        text: "Draft",
+      })
+    ).toBe("ok");
     expect(await call(trigger, "messages_send", send)).toBe("AskFirst");
     expect(await call(trigger, "drafts_send", { draftId: "d" })).toBe(
       "AskFirst"

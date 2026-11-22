@@ -1,0 +1,87 @@
+import { describe, expect, test } from "bun:test";
+import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
+import { triggerDraft } from "../src/services/dispatch/trigger-packet";
+
+const agent = {
+  credentialId: "acred_a" as AgentCredentialId,
+  targetId: "demo",
+};
+
+const trigger: Trigger = {
+  id: TriggerId.make("trg_a"),
+  name: "Support bugs",
+  scope: "team",
+  when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  agent,
+  prompt: "Find the cause and open a draft PR.",
+  ownerId: "u_owner",
+  enabled: true,
+  paused: null,
+  lastRunAt: null,
+};
+
+const said = (id: string, text: string, deleted = false): ChatMessage => ({
+  conversationId: ConversationId.make("chcv_support"),
+  id: ExternalId.make(id),
+  sentAt: new Date(0),
+  author: {
+    _tag: "App",
+    name: id === "root" ? "Sentry" : "Bot",
+    appId: ExternalId.make(`A_${id}`),
+    memberId: null,
+    iconUrl: null,
+    iconEmoji: null,
+  },
+  kind: "message",
+  system: null,
+  content: plainRichText(text),
+  attachments: [],
+  thread:
+    id === "root"
+      ? null
+      : ({ rootId: ExternalId.make("root") } as ChatMessage["thread"]),
+  files: [],
+  reactions: [],
+  pinned: false,
+  editedAt: null,
+  restricted: null,
+  deletedAt: deleted ? new Date(0) : null,
+});
+
+describe("triggerDraft", () => {
+  const root = said("root", "Checkout fails for EU cards");
+  const reply = said("r1", "Started after the deploy");
+  const draft = triggerDraft(
+    trigger,
+    agent,
+    { root, replies: [reply, said("r2", "gone", true)], members: [] },
+    reply
+  );
+
+  test("leads with the plain prompt, then the read-only note and the thread", () => {
+    expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
+    expect(draft.prompt).toContain("Read only");
+    expect(draft.prompt).toContain("Sentry:\nCheckout fails for EU cards");
+    expect(draft.prompt).toContain("Bot:\nStarted after the deploy");
+    expect(draft.prompt).not.toContain("gone");
+  });
+
+  test("points the run at the matched message in its thread", () => {
+    expect(draft).toMatchObject({
+      ...agent,
+      title: "Support bugs",
+      bound: false,
+      source: {
+        _tag: "ChatThread",
+        conversationId: root.conversationId,
+        threadRootId: root.id,
+        messageId: reply.id,
+      },
+    });
+  });
+});

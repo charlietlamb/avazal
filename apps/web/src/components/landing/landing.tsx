@@ -1,7 +1,7 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { AppleLogoIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { UseTestOrgButton } from "@/components/auth/test-org-button";
+import { AppleIcon } from "@/components/icons/app-icons";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { startGoogleSignIn } from "@/errors/show-error-toast";
 import { useSignInResult } from "@/lib/auth/use-sign-in-result";
@@ -22,7 +22,7 @@ export function Landing() {
           className={buttonVariants({ variant: "glass", size: "xl" })}
           to="/download"
         >
-          <AppleLogoIcon weight="fill" />
+          <AppleIcon />
           Download for macOS
         </Link>
       </div>

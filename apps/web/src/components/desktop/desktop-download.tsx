@@ -1,6 +1,6 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { AppleLogoIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { AppleIcon } from "@/components/icons/app-icons";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import {
   ARCH_LABEL,
@@ -25,7 +25,7 @@ export function DesktopDownload() {
           download
           href={installerUrl(arch)}
         >
-          <AppleLogoIcon weight="fill" />
+          <AppleIcon />
           Download for {ARCH_LABEL[arch]}
         </a>
         <a
@@ -33,7 +33,7 @@ export function DesktopDownload() {
           download
           href={installerUrl(other(arch))}
         >
-          {ARCH_LABEL[other(arch)]}
+          Download for {ARCH_LABEL[other(arch)]}
         </a>
       </div>
     </LandingFrame>

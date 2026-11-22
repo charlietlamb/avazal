@@ -1,23 +1,31 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { agentRun, trigger } from "@avazal/db/schema";
+import {
+  agentRun,
+  member as orgMember,
+  trigger,
+  user,
+} from "@avazal/db/schema";
+import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import {
   PauseReason,
   type Trigger,
   type TriggerConditions,
   type TriggerDraft,
-  TriggerId,
   TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
-import type { Member } from "@avazal/schema/principal";
+import { Member } from "@avazal/schema/principal";
 import {
   and,
   asc,
   count,
   eq,
   getTableColumns,
+  isNull,
+  lte,
   or,
   type SQL,
   sql,
@@ -28,7 +36,7 @@ import {
   Context,
   Effect,
   Layer,
-  type Option,
+  Option,
   Schema,
 } from "effect";
 import { SealedTriggers } from "./sealed-rows";
@@ -47,6 +55,13 @@ export interface TriggerStoreShape {
     draft: TriggerDraft
   ) => Effect.Effect<Trigger>;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
+  readonly load: (id: TriggerId) => Effect.Effect<Option.Option<StoredTrigger>>;
+  readonly pause: (
+    organizationId: string,
+    id: TriggerId,
+    reason: PauseReason,
+    until: Date | null
+  ) => Effect.Effect<boolean>;
   readonly remove: (
     organizationId: string,
     id: TriggerId
@@ -68,13 +83,36 @@ export class TriggerStore extends Context.Tag("@avazal/ambient/TriggerStore")<
   TriggerStoreShape
 >() {}
 
+export interface StoredTrigger {
+  readonly enabledAt: Date | null;
+  readonly owner: Option.Option<Member>;
+  readonly ownerTimeZone: string | null;
+  readonly trigger: Trigger;
+}
+
 interface TriggerRow
   extends Omit<typeof trigger.$inferSelect, "name" | "when" | "prompt"> {
   readonly lastRunAt: Date | null;
   readonly name: string;
+  readonly ownerMemberId: string | null;
+  readonly ownerRole: string | null;
+  readonly ownerTimeZone: string | null;
   readonly prompt: string;
   readonly when: TriggerConditions;
 }
+
+const decodeMember = Schema.decodeUnknownOption(Member);
+
+const ownerOf = (row: TriggerRow) =>
+  row.ownerMemberId === null || row.ownerRole === null
+    ? Option.none()
+    : decodeMember({
+        _tag: "Member",
+        userId: row.ownerUserId,
+        organizationId: row.organizationId,
+        memberId: row.ownerMemberId,
+        role: parseOrganizationRole(row.ownerRole),
+      });
 
 const decodeId = Schema.decodeUnknownSync(TriggerId);
 const decodeScope = Schema.decodeUnknownSync(TriggerScope);
@@ -84,7 +122,11 @@ const pauseOf = (row: TriggerRow, now: Date): Trigger["paused"] =>
   row.pausedReason === null ||
   (row.pausedUntil !== null && row.pausedUntil <= now)
     ? null
-    : { reason: decodeReason(row.pausedReason), until: row.pausedUntil };
+    : {
+        reason: decodeReason(row.pausedReason),
+        until: row.pausedUntil,
+        since: row.notifiedAt ?? row.updatedAt,
+      };
 
 const viewOf = (row: TriggerRow, now: Date): Trigger => ({
   id: decodeId(row.id),
@@ -116,16 +158,45 @@ export const TriggerStoreLive = Layer.effect(
     const sealed = yield* SealedTables;
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
-    const select = (organizationId: string, where: SQL | undefined) =>
+    const stored = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
-          .select({ ...getTableColumns(trigger), lastRunAt })
+          .select({
+            ...getTableColumns(trigger),
+            lastRunAt,
+            ownerMemberId: orgMember.id,
+            ownerRole: orgMember.role,
+            ownerTimeZone: user.timeZone,
+          })
           .from(trigger)
-          .where(and(eq(trigger.organizationId, organizationId), where))
+          .leftJoin(user, eq(user.id, trigger.ownerUserId))
+          .leftJoin(
+            orgMember,
+            and(
+              eq(orgMember.organizationId, trigger.organizationId),
+              eq(orgMember.userId, trigger.ownerUserId)
+            )
+          )
+          .where(where)
           .orderBy(asc(trigger.createdAt))
       ).pipe(
         Effect.flatMap((rows) => sealed.open(SealedTriggers, rows)),
-        Effect.zipWith(now, (rows, at) => rows.map((row) => viewOf(row, at)))
+        Effect.zipWith(now, (rows, at) =>
+          rows.map(
+            (row): StoredTrigger => ({
+              trigger: viewOf(row, at),
+              owner: ownerOf(row),
+              enabledAt: row.enabledAt,
+              ownerTimeZone: row.ownerTimeZone,
+            })
+          )
+        )
+      );
+
+    const select = (organizationId: string, where: SQL | undefined) =>
+      Effect.map(
+        stored(and(eq(trigger.organizationId, organizationId), where)),
+        Arr.map((row) => row.trigger)
       );
 
     const one = (organizationId: string, id: TriggerId) =>
@@ -221,9 +292,41 @@ export const TriggerStoreLive = Layer.effect(
           Effect.withSpan("TriggerStore.count")
         ),
       insert,
+      load: (id) =>
+        stored(eq(trigger.id, id)).pipe(
+          Effect.map(Arr.head),
+          Effect.withSpan("TriggerStore.load")
+        ),
+      pause: (organizationId, id, reason, until) =>
+        Effect.flatMap(now, (at) =>
+          Effect.promise(() =>
+            db
+              .update(trigger)
+              .set({
+                pausedReason: reason,
+                pausedUntil: until,
+                notifiedAt: at,
+                updatedAt: at,
+              })
+              .where(
+                and(
+                  eq(trigger.organizationId, organizationId),
+                  eq(trigger.id, id),
+                  eq(trigger.enabled, true),
+                  or(isNull(trigger.pausedReason), lte(trigger.pausedUntil, at))
+                )
+              )
+              .returning({ id: trigger.id })
+          )
+        ).pipe(
+          Effect.map(Arr.isNonEmptyReadonlyArray),
+          Effect.withSpan("TriggerStore.pause")
+        ),
       update: (organizationId, id, draft) =>
         cells(organizationId, id, draft).pipe(
-          Effect.flatMap((row) => change(organizationId, id, row)),
+          Effect.flatMap((row) =>
+            change(organizationId, id, { ...row, ...resumed })
+          ),
           Effect.withSpan("TriggerStore.update")
         ),
       setEnabled: (organizationId, id, enabled) =>
