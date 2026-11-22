@@ -76,12 +76,12 @@ Asks expire after 24 hours and resolve as `dismissed`. Only the person who start
 
 **Default for external packets:** only on agents whose tools are Avazal-only, meaning hosted or local Avazal-only. The owner can opt their own agent in per identity, after a confirm that repeats the label above. On a local run, external packets get read tools only, as before.
 
-**`RunGate.call(grant, operation, input)`** in `apps/server/src/public/run-gate.ts` is the one check, for MCP and the hosted loop alike:
+**`RunGate.call(grant, { callId, tool, input })`** in `apps/server/src/public/run-gate.ts` is the one check, for MCP and the hosted loop alike. The grant is data: `RunGrant { runId, organizationId, place: { conversationId?, threadId? }, tools: OperationName[] }` (`packages/schema/src/public/runs.ts`), built per run from `operationsAt(risk)` plus named tools, so a trigger run's grant is `[...operationsAt("read"), "threads_draft_reply", "runs_report", "runs_ask"]` with no special case in the gate. MCP sessions carry it as the `CurrentRun` service.
 
-1. The operation is not in `grant.tools` → `ToolNotGranted`.
+1. The tool is unknown, or is `read`/`inApp` and not in `grant.tools` → `ToolNotGranted`. Outward tools are never refused outright; they fall through to step 3.
 2. The arguments name another conversation or mail thread → `OutsideRun`.
-3. `risk: outward` with no approved, unused ask whose `action` matches `(tool, hash(input))` → `AskFirst` ("Call ask with action {…} and wait for approval"). An edited approval returns the edited input, and the agent calls with that.
-4. Otherwise `delegate` runs it as the identity's owner (`apps/server/src/public/delegate.ts`), with the identity's scopes narrowed to its owner's (`narrowScopes`, `agent-identities.md`). InApp handlers return an `UndoToken`.
+3. `risk: outward` with no approved, unused ask whose `action` matches `(tool, hash(input))` → `AskFirst` ("Call runs_ask with action {…} and wait for approval"). An edited approval returns the edited input, and the agent calls with that.
+4. Otherwise the `RunTools` port runs it as the identity's owner (`apps/server/src/public/delegate.ts`), with the identity's scopes narrowed to its owner's (`narrowScopes`, `agent-identities.md`). InApp handlers may return an `UndoToken`, which the gate records on `StepFinished`.
 
 Each call appends `StepStarted` and `StepFinished` with key `avazal:<callId>`. Adapters skip their own copy of the step for calls to the `avazal` server, so each call appears once, with the gate's richer record. Errors are `Schema.TaggedError` with a message naming the next step, returned as `isError` results, as the [MCP tools spec](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) asks. The gate reads our `risk`, never MCP annotations, which "clients MUST consider … untrusted".
 
@@ -303,10 +303,12 @@ export const AgentRunsLive = Layer.mergeAll(MessageRunsLive, AgentLoopLive).pipe
 
 Migrations start after `0099`.
 
+PRs ship in parallel, so each takes the next free number when it merges; the numbers below are the order they were planned in.
+
 | Migration | Change |
 |---|---|
-| 0100 | `agent_credentials` → `agent_connections` (above). On `agent_runs`: `credential_id` → `connection_id`, plus `identity_id`, `runtime`, `device_id`, `own_tools`, `connection_label`, `cost_micros`, `ended_at`, the `(organization_id, runtime, created_at)` index, and `undone` added to `agent_runs_state_check` |
-| 0101 | `agent_asks`: `id`, `organization_id`, `run_id`, sealed `question`, sealed `action`, `action_hash`, `status` (`pending\|approved\|edited\|dismissed\|replied\|expired`), sealed `answer`, `used_at`, `decided_by`, `decided_at`, `expires_at`; indexed `(organization_id, status, expires_at)` and `run_id` |
+| 0100 (shipped, PR 2) | `agent_asks`: `id`, `organization_id`, `run_id`, sealed `question`, sealed `action`, `action_hash`, `status` (`pending\|approved\|edited\|dismissed\|replied\|expired`), sealed `answer`, `used_at`, `decided_by`, `decided_at`, `expires_at`, `created_at`; indexed `(organization_id, status, expires_at)` and `run_id`. Also adds `undone` to `agent_runs_state_check` |
+| next (PR 1) | `agent_credentials` → `agent_connections` (above). On `agent_runs`: `credential_id` → `connection_id`, plus `identity_id`, `runtime`, `device_id`, `own_tools`, `connection_label`, `cost_micros`, `ended_at`, the `(organization_id, runtime, created_at)` index |
 | 0102 | `ambient_labels`, `ambient_feedback` (`ambient.md`) |
 | 0103 | `brain_links`, `ambient_receipts`, `ambient_due` (`ambient.md`) |
 | 0104 | `triggers`, `agent_runs.trigger_id`, `ambient_feedback.trigger_id` ([`triggers.md`](triggers.md)) |
@@ -337,7 +339,7 @@ Each PR runs the `CLAUDE.md` checks and owns only its paths. PRs 1, 2 and 3 can 
 | PR | Owns | Depends on | Acceptance |
 |---|---|---|---|
 | **1 Connections** | Migration 0100 (connections part), `packages/db/src/schema/agents/coding-agents.ts`, `packages/schema/src/agents/connections/**`, `packages/agents/src/connections/**` (replacing `harness-keys.ts` and its call sites), `log-redaction.ts`, `apps/server/src/routes/agents/connections*`, `apps/web/src/components/settings/agents/**` | — | Add an Anthropic or OpenAI key, see the last 4 characters, a bad key is refused; screenshots |
-| **2 Run contract** | `packages/schema/src/public/**` (`risk`, `report`, `ask`, the in-app tool declarations), `apps/server/src/public/**` (`RunGate`, handlers, MCP hints), migration 0101, `packages/agents/src/services/asks.ts`, ask and undo routes, `packages/schema/src/agents/runs/{events,fold,describe}.ts` (`Reported`, `Undone`, the `undone` state, field additions) | — | Gate tests; fold tests for the four step kinds and both undo paths |
+| **2 Run contract** (shipped) | `packages/schema/src/public/**` (`risk` on every operation, `runs_report`, `runs_ask`; `tasks.create`, `reminders.set`, `notices.send`, `links.add` and the `RunEffects` reverts behind their undo move to the ambient PR that adds their tables), `apps/server/src/public/**` (`RunGate`, handlers, MCP hints), migration 0100 (`agent_asks`), `packages/agents/src/services/asks.ts`, ask and undo routes, `packages/schema/src/agents/runs/{events,fold,describe}.ts` (`Reported`, `Undone`, the `undone` state, field additions) | — | Gate tests; fold tests for the four step kinds and both undo paths |
 | **3 Classify** | As `ambient.md` A1: `packages/ai/src/services/ambient/**`, `ai-queue.ts`, `message-arrivals.ts`, the `ingest.ts` and `classify.ts` hooks, migration 0102 (labels, feedback) | — | `ambient.md` R1 and R5; p95 under 5s |
 | **4 Hosted runs and history API** | `packages/agents/src/loop/**` (`AgentLoop`), `MessageRuns`, `@effect/ai-openai`, `agent_runs` columns, `run.ts`, `runs-api.ts`, the `Billing` `agent_runs` feature | 1, 2 | A person hands a Slack message to an agent: a fake-model run creates a task, an ask round trip and a `Reported`, on Avazal, Anthropic and OpenAI; the list filters by `runtime` and `deviceId` |
 | **5 Run thread UI** | `apps/web/src/agents/**`, `apps/web/src/components/agents/**` (the history list with its runtime filter and four statuses, the four step kinds with expandable tool results, outcome chips, ask card, step and run undo, own-tools label), built to Paper [p-L-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-L-1) | 4 | `/dev/chat` light and dark screenshots; no layout shift |

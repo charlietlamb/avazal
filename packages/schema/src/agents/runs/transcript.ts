@@ -1,10 +1,16 @@
+import type { Risk } from "../../public/rpc";
 import type {
+  AskAction,
+  AskDecision,
   MessageVia,
+  Outcome,
   PullRequestState,
   QuestionOption,
+  ReportStatus,
   RunState,
   StepKind,
   StepOutcome,
+  UndoToken,
 } from "./events";
 import type { Delivery } from "./harness";
 import type { RunImage } from "./image";
@@ -15,8 +21,11 @@ export interface Step {
   readonly kind: StepKind;
   readonly outcome: StepOutcome | "running";
   readonly output: string;
+  readonly risk: Risk | null;
   readonly summary: string | null;
   readonly title: string;
+  readonly undo: UndoToken | null;
+  readonly undoneBy: string | null;
 }
 
 export interface UserPart {
@@ -45,12 +54,30 @@ export interface StepsPart {
   readonly steps: readonly Step[];
 }
 
+export interface QuestionAnswer {
+  readonly by: string;
+  readonly decision: AskDecision | null;
+  readonly text: string;
+}
+
 export interface QuestionPart {
   readonly _tag: "Question";
-  readonly answer: { readonly text: string; readonly by: string } | null;
+  readonly action: AskAction | null;
+  readonly answer: QuestionAnswer | null;
+  readonly detail: string | null;
   readonly id: string;
+  readonly link: string | null;
   readonly options: readonly QuestionOption[];
   readonly text: string;
+}
+
+export interface ReportPart {
+  readonly _tag: "Report";
+  readonly id: "report";
+  readonly outcomes: readonly Outcome[];
+  readonly source: "agent" | "fallback";
+  readonly status: ReportStatus;
+  readonly summary: string;
 }
 
 export interface PullRequestPart {
@@ -67,7 +94,8 @@ export type TranscriptPart =
   | TextPart
   | StepsPart
   | QuestionPart
-  | PullRequestPart;
+  | PullRequestPart
+  | ReportPart;
 
 export interface RunUsage {
   readonly costUsd: number | null;

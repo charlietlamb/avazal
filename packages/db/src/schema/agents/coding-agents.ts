@@ -1,3 +1,4 @@
+import { RunState } from "@avazal/schema/agents/runs/events";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -14,16 +15,6 @@ import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 
 const HARNESSES = ["capy", "cursor", "devin", "claude", "codex", "fake"];
-
-const RUN_STATES = [
-  "queued",
-  "working",
-  "needs_input",
-  "review",
-  "done",
-  "failed",
-  "cancelled",
-];
 
 export const agentCredential = pgTable(
   "agent_credentials",
@@ -88,7 +79,7 @@ export const agentRun = pgTable(
       .on(table.leaseUntil)
       .where(sql`${table.watch}`),
     oneOf("agent_runs_harness_check", table.harness, HARNESSES),
-    oneOf("agent_runs_state_check", table.state, RUN_STATES),
+    oneOf("agent_runs_state_check", table.state, RunState.literals),
     sameTenant(
       "agent_runs_member_fk",
       [table.organizationId, table.requesterUserId],

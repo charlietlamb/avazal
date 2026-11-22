@@ -1,0 +1,194 @@
+import { describe, expect, test } from "bun:test";
+import { RunStore } from "@avazal/agents/repositories/run-store";
+import { Asks, actionHash } from "@avazal/agents/services/asks";
+import type {
+  AskAction,
+  RunEvent,
+  ToolInput,
+} from "@avazal/schema/agents/runs/events";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { ConversationId } from "@avazal/schema/chat/ids";
+import { OrganizationId } from "@avazal/schema/principal";
+import { operationsAt } from "@avazal/schema/public/catalog";
+import type { RunGrant } from "@avazal/schema/public/runs";
+import { Effect, Layer } from "effect";
+import {
+  RunGate,
+  RunGateLive,
+  RunTools,
+  ToolFailed,
+} from "../../src/public/run-gate";
+
+const CONVERSATION = ConversationId.make("chcv_run");
+
+const grantOf = (tools: readonly string[]): RunGrant => ({
+  runId: AgentRunId.make("arun_gate"),
+  organizationId: OrganizationId.make("org_gate"),
+  place: { conversationId: CONVERSATION },
+  tools,
+});
+
+const hosted = grantOf([...operationsAt("read"), ...operationsAt("inApp")]);
+
+const trigger = grantOf([
+  ...operationsAt("read"),
+  "threads_draft_reply",
+  "runs_report",
+  "runs_ask",
+]);
+
+const send = { conversationId: CONVERSATION, text: "Fixed" };
+
+const harness = (approved: readonly AskAction[] = []) => {
+  const events: RunEvent[] = [];
+  const invoked: string[] = [];
+  const unused = new Set(approved.map(actionHash));
+  const layer = RunGateLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.mock(RunStore, {
+          append: (_run, appended) =>
+            Effect.sync(() => {
+              events.push(...appended.map(({ event }) => event));
+              return [];
+            }),
+        }),
+        Layer.mock(Asks, {
+          unlocks: (_runId, action) =>
+            Effect.sync(() => unused.delete(actionHash(action))),
+        }),
+        Layer.succeed(RunTools, {
+          invoke: (_grant, operation, input) => {
+            invoked.push(operation.name);
+            return input.fail === true
+              ? Effect.fail(
+                  new ToolFailed({ tool: operation.name, message: "boom" })
+                )
+              : Effect.succeed({
+                  undo: { tool: operation.name, ref: "ref_1" },
+                });
+          },
+        })
+      )
+    )
+  );
+  const call = (grant: RunGrant, tool: string, input: ToolInput = {}) =>
+    Effect.runPromise(
+      RunGate.pipe(
+        Effect.flatMap((gate) =>
+          gate.call(grant, { callId: `c${invoked.length}`, tool, input })
+        ),
+        Effect.either,
+        Effect.map((result) =>
+          result._tag === "Left" ? result.left._tag : "ok"
+        ),
+        Effect.provide(layer)
+      )
+    );
+  return { call, events, invoked };
+};
+
+describe("RunGate", () => {
+  test("a granted read runs and is recorded once as a read step", async () => {
+    const { call, events, invoked } = harness();
+    expect(
+      await call(hosted, "messages_list", { conversationId: CONVERSATION })
+    ).toBe("ok");
+    expect(invoked).toEqual(["messages_list"]);
+    expect(events).toEqual([
+      expect.objectContaining({
+        _tag: "StepStarted",
+        stepId: "avazal:c0",
+        kind: "tool",
+        title: "messages_list",
+      }),
+      {
+        _tag: "StepFinished",
+        stepId: "avazal:c0",
+        outcome: "ok",
+        risk: "read",
+        undo: undefined,
+      },
+    ]);
+  });
+
+  test("an in-app call runs at once and its step carries the undo token", async () => {
+    const { call, events } = harness();
+    const mail = { ...trigger, place: { threadId: "mthr_run" } };
+    expect(
+      await call(mail, "threads_draft_reply", { threadId: "mthr_run" })
+    ).toBe("ok");
+    expect(events.at(-1)).toMatchObject({
+      _tag: "StepFinished",
+      risk: "inApp",
+      undo: { tool: "threads_draft_reply", ref: "ref_1" },
+    });
+  });
+
+  test("a read or in-app tool outside the grant, or an unknown one, is ToolNotGranted", async () => {
+    const { call, invoked } = harness();
+    expect(await call(grantOf(["runs_report"]), "messages_list")).toBe(
+      "ToolNotGranted"
+    );
+    expect(await call(hosted, "files_delete")).toBe("ToolNotGranted");
+    expect(invoked).toEqual([]);
+  });
+
+  test("naming another conversation or thread is OutsideRun", async () => {
+    const { call, invoked } = harness();
+    expect(
+      await call(hosted, "messages_list", { conversationId: "chcv_other" })
+    ).toBe("OutsideRun");
+    expect(await call(hosted, "threads_get", { threadId: "mthr_1" })).toBe(
+      "OutsideRun"
+    );
+    expect(invoked).toEqual([]);
+  });
+
+  test("outward with no approved ask is AskFirst and nothing runs", async () => {
+    const { call, events, invoked } = harness();
+    expect(await call(hosted, "messages_send", send)).toBe("AskFirst");
+    expect(invoked).toEqual([]);
+    expect(events).toEqual([]);
+  });
+
+  test("an approved ask unlocks its exact call once", async () => {
+    const { call, invoked } = harness([{ tool: "messages_send", input: send }]);
+    expect(
+      await call(hosted, "messages_send", { ...send, text: "Other" })
+    ).toBe("AskFirst");
+    expect(
+      await call(hosted, "messages_send", {
+        text: "Fixed",
+        conversationId: CONVERSATION,
+      })
+    ).toBe("ok");
+    expect(await call(hosted, "messages_send", send)).toBe("AskFirst");
+    expect(invoked).toEqual(["messages_send"]);
+  });
+
+  test("a trigger grant drafts freely but every outward call asks first", async () => {
+    const { call } = harness();
+    expect(
+      await call(trigger, "messages_list", { conversationId: CONVERSATION })
+    ).toBe("ok");
+    expect(await call(trigger, "runs_report")).toBe("ok");
+    expect(await call(trigger, "messages_send", send)).toBe("AskFirst");
+    expect(await call(trigger, "drafts_send", { draftId: "d" })).toBe(
+      "AskFirst"
+    );
+    expect(await call(trigger, "documents_create")).toBe("ToolNotGranted");
+  });
+
+  test("a failed call finishes its step as failed", async () => {
+    const { call, events } = harness();
+    expect(await call(hosted, "documents_create", { fail: true })).toBe(
+      "ToolFailed"
+    );
+    expect(events.at(-1)).toMatchObject({
+      _tag: "StepFinished",
+      outcome: "failed",
+      summary: "boom",
+    });
+  });
+});

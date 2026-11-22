@@ -16,6 +16,7 @@ import {
 } from "./handlers/chat";
 import { PublicInboxLive } from "./handlers/inbox";
 import { PublicDraftsLive, PublicThreadsLive } from "./handlers/mail";
+import { PublicRunsLive } from "./handlers/runs";
 import {
   PublicCalendarsLive,
   PublicContactsLive,
@@ -38,7 +39,8 @@ const GroupsLive = Layer.mergeAll(
   PublicEventsLive,
   PublicCalendarsLive,
   PublicContactsLive,
-  PublicDocumentsLive
+  PublicDocumentsLive,
+  PublicRunsLive
 );
 
 const DocsLive = Layer.mergeAll(

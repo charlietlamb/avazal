@@ -67,6 +67,16 @@ export const STATE_LABEL: Readonly<Record<RunState, string>> = {
   done: "Archived",
   failed: "Failed",
   cancelled: "Cancelled",
+  undone: "Undone",
+};
+
+type UndoState = "available" | "undone" | "none";
+
+export const undoState = (step: Step): UndoState => {
+  if (step.undo === null) {
+    return "none";
+  }
+  return step.undoneBy === null ? "available" : "undone";
 };
 
 const CODE_FENCE = "```";
@@ -153,6 +163,11 @@ export const stepText = (step: Step) =>
 
 export const transcriptSteps = (transcript: Transcript) =>
   transcript.parts.flatMap((part) => (part._tag === "Steps" ? part.steps : []));
+
+export const undoableSteps = (transcript: Transcript) =>
+  transcriptSteps(transcript)
+    .filter((step) => undoState(step) === "available")
+    .reverse();
 
 export const recentSteps = (transcript: Transcript) =>
   transcriptSteps(transcript).slice(-STEPS_SHOWN);
