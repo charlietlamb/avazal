@@ -179,6 +179,25 @@ const SCENES = {
       sorts: [{ fieldId: "Due", direction: "asc" }],
     }),
   }),
+  "49b-views-unsaved-sort": scene({
+    slackWrites: true,
+    tab: "View0MINE",
+    views: CUSTOM_VIEWS,
+    view: edited({
+      filters: [],
+      sorts: [{ fieldId: "Due", direction: "asc" }],
+    }),
+  }),
+  "49c-views-unsaved-narrow": scene({
+    slackWrites: true,
+    tab: "View0MINE",
+    views: CUSTOM_VIEWS,
+    width: NARROW,
+    view: edited({
+      filters: [{ fieldId: "Assignee", op: { _tag: "Is", values: [VIEWER] } }],
+      sorts: [{ fieldId: "Due", direction: "asc" }],
+    }),
+  }),
   "cell-values": scene({ tab: "@all", tasks: tasksOf(CELL_CASES) }),
   "list-open": scene({ layout: "list" }),
   "list-due-windows": scene({
