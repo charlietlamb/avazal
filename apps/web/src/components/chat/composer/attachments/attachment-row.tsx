@@ -1,3 +1,4 @@
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useState } from "react";
 import { previewUrl } from "@/chat/composer/attachments/attachment-preview";
 import type { ComposerAttachment as Attachment } from "@/chat/composer/editor/composer-state";
@@ -41,9 +42,14 @@ export function AttachmentRow({
         aria-hidden
         className="pointer-events-none absolute top-0 right-0 bottom-1 w-10 bg-linear-to-r from-transparent to-raised opacity-0 transition-opacity peer-data-more:opacity-100"
       />
-      {opened === undefined ? null : (
-        <AttachmentLightbox attachment={opened} onClose={() => setOpen(null)} />
-      )}
+      <DialogPresence value={opened}>
+        {(attachment) => (
+          <AttachmentLightbox
+            attachment={attachment}
+            onClose={() => setOpen(null)}
+          />
+        )}
+      </DialogPresence>
     </div>
   );
 }
