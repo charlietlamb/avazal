@@ -23,6 +23,7 @@ const run = (
   harness: "devin",
   connectionId: null,
   access: "key",
+  deviceId: null,
   title: `Message ${id}`,
   target: null,
   state: "done",
