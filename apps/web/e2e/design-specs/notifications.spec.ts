@@ -203,7 +203,10 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("status", { name: "Loading notifications" })
     ).toBeVisible();
-    await page.screenshot({ path: info.outputPath(`loading-${theme}.png`) });
+    await page.screenshot({
+      path: info.outputPath(`loading-${theme}.png`),
+      style: 'nav[aria-label="Preview states"] { display: none }',
+    });
     const placeholder = await rowBoxes(page);
     const placeholderHeadings = await headingHeights(page);
     await open(page, "state=design", theme);
