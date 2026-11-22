@@ -3,11 +3,22 @@ import { SendAs } from "@avazal/mail/services/outbox/send-as";
 import { Classification } from "@avazal/schema/mail/ai";
 import type { Transient } from "@avazal/schema/providers/errors";
 import { Clock, Context, DateTime, Effect, Either, Layer } from "effect";
+import {
+  fallbackLabel,
+  labelFrom,
+  ruleLabel,
+} from "../../domain/ambient/label";
 import { isDecided } from "../../domain/classification-source";
 import { CostWindowsConfig, windowStart } from "../../domain/cost-windows";
 import { inSpamOrTrash, isFromOwner } from "../../domain/facts/stored-facts";
 import { type ClassifyJob, laneOf } from "../../domain/jobs";
 import { AiStore, type LoadedFacts } from "../../repositories/ai-store";
+import { AmbientLabels } from "../../repositories/ambient/ambient-labels";
+import {
+  type LabelTarget,
+  labelQuestions,
+  recordLabel,
+} from "../ambient/label-hooks";
 import { DraftTrigger } from "../drafts/draft-trigger";
 import { attemptOrFallback } from "../jev/attempts";
 import { Jev, type JevError } from "../jev/jev";
@@ -47,8 +58,16 @@ export const ClassifierLive = Layer.effect(
     const drafts = yield* DraftTrigger;
     const sendAs = yield* SendAs;
     const billing = yield* Billing;
-    const services = Context.make(Jev, yield* Jev);
+    const services = Context.make(Jev, yield* Jev).pipe(
+      Context.add(AmbientLabels, yield* AmbientLabels)
+    );
+
     const windows = yield* CostWindowsConfig;
+
+    const targetOf = (job: ClassifyJob, loaded: LoadedFacts): LabelTarget => ({
+      organizationId: loaded.organizationId,
+      message: { source: "mail", id: job.messageId },
+    });
 
     const modelGate = (
       job: ClassifyJob,
@@ -101,7 +120,11 @@ export const ClassifierLive = Layer.effect(
         if (Either.isLeft(gated)) {
           return gated.left;
         }
-        const outcome = yield* classifyFacts(gated.right);
+        const target = targetOf(job, loaded);
+        const outcome = yield* classifyFacts(
+          gated.right,
+          yield* labelQuestions(target)
+        );
         const written = yield* store.writeClassification({
           accountId: job.accountId,
           organizationId: loaded.organizationId,
@@ -117,6 +140,17 @@ export const ClassifierLive = Layer.effect(
             written,
             inputTokens: outcome.usage?.input_tokens ?? 0,
           })
+        );
+        yield* recordLabel(
+          target,
+          outcome.decision === undefined
+            ? ruleLabel(target.message)
+            : labelFrom(
+                target.message,
+                outcome.decision.answers,
+                outcome.decision.model
+              ),
+          outcome.decision?.answers
         );
         yield* afterClassified(job, loaded);
         return yield* billed(loaded, written);
@@ -170,6 +204,8 @@ export const ClassifierLive = Layer.effect(
           model: null,
           now: yield* DateTime.nowAsDate,
         });
+        const target = targetOf(job, loaded);
+        yield* recordLabel(target, fallbackLabel(target.message));
         yield* Effect.logWarning("model kept failing, stored fallback").pipe(
           Effect.annotateLogs({ reason })
         );
@@ -179,6 +215,7 @@ export const ClassifierLive = Layer.effect(
     const classifyAttempt = (job: ClassifyJob, attempt: number) =>
       classify(job).pipe(
         attemptOrFallback(attempt, (reason) => fallback(job, reason)),
+        Effect.provide(services),
         Effect.withSpan("Classifier.classifyAttempt"),
         Effect.annotateLogs({ messageId: job.messageId, attempt })
       );

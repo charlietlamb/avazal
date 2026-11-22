@@ -11,6 +11,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { AiStore, AiStoreLive } from "../../src/repositories/ai-store";
+import { AmbientLabelsLive } from "../../src/repositories/ambient/ambient-labels";
 import { DraftStoreLive } from "../../src/repositories/drafts/draft-store";
 import {
   Classifier,
@@ -63,6 +64,7 @@ const Harness = ClassifierLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       AiStoreLive,
+      AmbientLabelsLive,
       DraftStoreLive,
       MailStoreLive,
       OwnerAliases,

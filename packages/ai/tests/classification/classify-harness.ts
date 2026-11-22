@@ -8,6 +8,7 @@ import type { MailAccountId } from "@avazal/schema/mail/events";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
 import { AiStoreLive } from "../../src/repositories/ai-store";
+import { AmbientLabelsLive } from "../../src/repositories/ambient/ambient-labels";
 import { ComposeStoreLive } from "../../src/repositories/compose/compose-store";
 import { DraftStoreLive } from "../../src/repositories/drafts/draft-store";
 import {
@@ -52,6 +53,7 @@ export const ClassifyHarness = Layer.mergeAll(ClassifierLive, InboxLive).pipe(
     Layer.mergeAll(
       BillingOff,
       AiStoreLive,
+      AmbientLabelsLive,
       ContactProjectionLive,
       DraftStoreLive,
       ComposeStoreLive,
