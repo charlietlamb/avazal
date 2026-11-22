@@ -1,6 +1,6 @@
 # Ambient listening
 
-Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and acting on it. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2) and [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1); a third page, "Ambient · where it lands", is in progress.
+Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and acting on it. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [p-F-2](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-F-2) and [p-H-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-H-1); a third page, "Ambient · where it lands", is in progress. How we build it, including bring-your-own key, the full MCP tool surface, run keys, storage and the PR plan, is in [`ambient-backend.md`](ambient-backend.md).
 
 ## Summary
 
@@ -114,7 +114,7 @@ Every effect is an MCP tool backed by a server service, so a rule shortcut, an a
 | `notices.send` | An in-app notice to a person or the rule's audience. The text is built from a template (rule name, type, message title), never written by AI | Marks it read and records the dismissal | The `agent` notice reason in `packages/schema/src/chat/notices/notice.ts`, which today is only built client-side |
 | `reminders.set` | A Later item with `remindAt` for the identity's owner or a person in the audience | Deletes the item | `chat_later` (`packages/db/src/schema/chat/later.ts`), surfaced by `notice-reminders.ts`, dashboard API `/v1/chat/later` only |
 
-"Create an issue" in GitHub or Linear is outward and goes through a proposal. `chat-requests.md` tracking (`Track`) and follow-up timers join the effect list after launch, each as one more tool.
+The full tool surface, with risk, scope, undo and idempotency per tool, is detailed in `ambient-backend.md`. "Create an issue" in GitHub or Linear is outward and goes through a proposal. `chat-requests.md` tracking (`Track`) and follow-up timers join the effect list after launch, each as one more tool.
 
 ### Proposals for outward actions
 
@@ -133,7 +133,7 @@ Posting into a team-only channel counts as outward at launch. See the open quest
 
 **Cost.** Managed Agents bill tokens plus $0.08 per session-hour, and time spent waiting for approval is free ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)). A triage run on Sonnet 5.5 is estimated at about $0.08.
 
-**Billing.** Anthropic's terms ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)) require developers to use API keys, forbid routing requests through users' Pro or Max plans, and forbid paying for or reselling Claude Code usage. So hosted Claude Code billed as credits is out. Managed Agents or the Agent SDK on our key is fine. The proposal: hosted runs on Avazal's key, billed to the workspace as credits through Autumn; bring-your-own key later; local runs cost Avazal nothing. **Confirm credits billing with Anthropic before launch.**
+**Billing.** Anthropic's terms ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)) require developers to use API keys, forbid routing requests through users' Pro or Max plans, and forbid paying for or reselling Claude Code usage. So hosted Claude Code billed as credits is out. Managed Agents on our key is fine; the Agent SDK runs only on a customer's key. The proposal: hosted runs on Avazal's key, billed to the workspace as credits through Autumn; bring-your-own key later; local runs cost Avazal nothing. **Confirm credits billing with Anthropic before launch.** Bring-your-own key and payer rules are detailed in `ambient-backend.md`.
 
 We also considered Claude Code scheduled tasks (research preview), Codex, Cursor Cloud Agents, Devin and eve with Jev. Capy, Devin and Cursor already have harness adapters (`packages/agents/src/harness/`) and stay available as an identity's runtime. They aren't the default because the guardrails below need tool-level permission policies and a scoped MCP key on every run.
 
@@ -280,6 +280,8 @@ Errors are `Schema.TaggedError`: `RuleNotFound`, `ProposalNotFound`, `ProposalEx
 `AmbientLive = Layer.mergeAll(AmbientRulesLive, AmbientEffectsLive, HandOffsLive, ProposalsLive, AmbientVerdictsLive)` is provided in the server and the worker. The worker adds `MessageArrivalsLive` and a scoped sweep (`Layer.scopedDiscard`) that expires proposals and fires due rows.
 
 ## Storage
+
+Columns, indexes and migration order are detailed in `ambient-backend.md`.
 
 | Table | Key columns | Notes |
 |---|---|---|
