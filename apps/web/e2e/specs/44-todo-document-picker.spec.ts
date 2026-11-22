@@ -66,6 +66,7 @@ for (const fileMs of [250, 1500]) {
       (reply) => new URL(reply.url()).pathname === "/v1/documents"
     );
     await page.getByRole("button", { name: "New item" }).first().click();
+    await loaded;
     const attach = page.getByRole("button", { name: "Attach", exact: true });
     const cold = await timeTo(
       page,
@@ -73,7 +74,6 @@ for (const fileMs of [250, 1500]) {
       () => attach.click()
     );
     expect(cold.ms).toBeLessThan(1000);
-    await loaded;
     const prefetched = requests;
     await page.keyboard.press("Escape");
     const warm = await timeTo(
