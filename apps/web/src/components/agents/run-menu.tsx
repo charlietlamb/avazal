@@ -1,5 +1,5 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import { isFinal } from "@avazal/schema/agents/runs/events";
+import { isFinal, type RunState } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
@@ -11,14 +11,21 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { DotsThreeIcon } from "@phosphor-icons/react";
 
+export const openExternal = (url: string | null) => {
+  if (url !== null) {
+    window.open(url, "_blank", "noopener");
+  }
+};
+
 export function RunMenu({
   onCancel,
   run,
+  state,
 }: {
   readonly onCancel: () => void;
   readonly run: RunView;
+  readonly state: RunState;
 }) {
-  const url = run.externalUrl;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -30,13 +37,13 @@ export function RunMenu({
       />
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuItem
-          disabled={url === null}
-          onClick={() => window.open(url ?? "", "_blank", "noopener")}
+          disabled={run.externalUrl === null}
+          onClick={() => openExternal(run.externalUrl)}
         >
           Open in {HARNESS_INFO[run.harness].name}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={isFinal(run.state)} onClick={onCancel}>
+        <DropdownMenuItem disabled={isFinal(state)} onClick={onCancel}>
           Cancel run
         </DropdownMenuItem>
       </DropdownMenuContent>

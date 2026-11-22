@@ -1,20 +1,25 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import type { RunUsage } from "@avazal/schema/agents/runs/transcript";
 import { cn } from "@avazal/ui/lib/utils";
-import { usageLabel } from "@/agents/run-format";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { RunMenu } from "@/components/agents/run-menu";
+import { RunStatus } from "@/components/agents/run-status";
+import { PaneToggleButton } from "@/components/shell/pane-toggle";
 import { usePaneBar } from "@/panes/frame/pane-header";
 
 export function RunHeader({
   onCancel,
+  onTogglePane,
+  paneOpen,
   run,
-  usage,
+  state,
 }: {
   readonly onCancel: () => void;
+  readonly onTogglePane: () => void;
+  readonly paneOpen: boolean;
   readonly run: RunView;
-  readonly usage: RunUsage;
+  readonly state: RunState;
 }) {
   const bar = usePaneBar();
   const detail = [HARNESS_INFO[run.harness].name, run.target?.label]
@@ -31,22 +36,23 @@ export function RunHeader({
       {bar.lead}
       <AgentMark harness={run.harness} />
       <h2
-        className="min-w-0 truncate font-medium text-ink text-label"
+        className="min-w-0 truncate font-semibold text-ink text-title tracking-[-0.014em]"
         data-pane-title={bar.id === null ? undefined : ""}
+        title={run.title}
       >
         {run.title}
       </h2>
-      <span className="min-w-0 shrink truncate text-ink-muted text-xs">
+      <span className="shrink-0 whitespace-nowrap text-ink-muted text-xs">
         {detail}
       </span>
-      <span className="flex-1" />
-      <span
-        className="shrink-0 text-ink-muted text-xs tabular-nums"
-        data-usage=""
-      >
-        {usageLabel(usage)}
-      </span>
-      <RunMenu onCancel={onCancel} run={run} />
+      <span className="min-w-4 flex-1" />
+      <RunStatus
+        className="mr-1.5 shrink-0 text-ink-muted text-xs"
+        run={run}
+        state={state}
+      />
+      <RunMenu onCancel={onCancel} run={run} state={state} />
+      <PaneToggleButton onToggle={onTogglePane} open={paneOpen} />
       {bar.trail}
     </header>
   );

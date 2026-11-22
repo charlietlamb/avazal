@@ -43,29 +43,19 @@ const costLabel = (usd: number) =>
 
 export const usageLabel = ({ costUsd, model }: RunUsage) =>
   [
-    costUsd === null ? null : costLabel(costUsd),
     model === null ? null : modelLabel(model),
+    costUsd === null ? null : costLabel(costUsd),
   ]
     .filter((part) => part !== null)
     .join(" · ");
 
 export const isFilePath = (text: string) => FILE_PATH.test(text);
 
-const ENDED: Partial<Record<RunState, string>> = {
-  done: "This run has finished",
-  failed: "This run failed",
-  cancelled: "This run was cancelled",
-};
-
 export const composerPlaceholder = (
   agent: string,
   state: RunState,
   delivery: readonly Delivery[]
 ) => {
-  const ended = ENDED[state];
-  if (ended !== undefined) {
-    return ended;
-  }
   if (state === "needs_input") {
     return `Reply to ${agent}`;
   }
