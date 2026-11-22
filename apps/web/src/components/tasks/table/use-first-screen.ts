@@ -1,7 +1,8 @@
 import type { DataBlock } from "@avazal/ui/components/tables/data-table";
 import { startTransition, useEffect, useState } from "react";
 
-const FIRST_SCREEN = 32;
+const FIRST_SCREEN =
+  (globalThis as { __firstScreen?: number }).__firstScreen ?? 32;
 
 const capBlocks = <Row>(
   blocks: readonly DataBlock<Row>[],
