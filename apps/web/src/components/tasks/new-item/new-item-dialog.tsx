@@ -150,7 +150,7 @@ function NewItemForm({
           />
         )}
       </div>
-      <ItemLinks draft={draft} setDraft={setDraft} />
+      <ItemLinks draft={draft} onDocumentOpen={onDismiss} setDraft={setDraft} />
       <ItemPills
         draft={draft}
         fields={fields}
