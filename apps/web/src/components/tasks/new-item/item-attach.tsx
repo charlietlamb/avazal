@@ -9,11 +9,16 @@ import {
 import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { MENU_FOOTNOTE } from "@avazal/ui/lib/popup";
 import { PlusIcon } from "@phosphor-icons/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  usePrefetchQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentItems } from "@/components/tasks/menus/document-items";
 import { MessageLinkItem } from "@/components/tasks/menus/message-link-item";
 import { SQUARE_PILL } from "@/components/tasks/new-item/item-pills";
+import { documentsQuery } from "@/documents/api/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { resolveDocumentLink } from "@/tasks/api/work-documents";
 import { slackMessageRef } from "@/tasks/links/task-message";
@@ -31,6 +36,7 @@ export function ItemAttach({
   readonly onDocument: (id: DocumentId) => void;
   readonly onMessage: (ref: TaskRef) => void;
 }) {
+  usePrefetchQuery(documentsQuery());
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
