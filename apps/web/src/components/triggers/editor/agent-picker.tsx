@@ -45,7 +45,12 @@ export function AgentPicker({
           options.map((option) => (
             <DropdownMenuItem
               key={option.id}
-              onClick={() => onChange(choiceOf(option, value?.targetId).pick)}
+              onClick={() => {
+                const { pick } = choiceOf(option, value?.targetId);
+                if ("credentialId" in pick) {
+                  onChange(pick);
+                }
+              }}
             >
               <AgentMark harness={option.harness} />
               {option.name}
