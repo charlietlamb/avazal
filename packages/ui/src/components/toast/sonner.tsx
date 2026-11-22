@@ -40,7 +40,10 @@ export function Toaster({ ...props }: ToasterProps) {
         ),
         loading: <SpinnerIcon className={cn(ICON, SPIN)} />,
       }}
-      offset={16}
+      offset={{
+        bottom: "calc(var(--composer-height, 0px) + 16px)",
+        right: 16,
+      }}
       position="bottom-right"
       style={{ "--width": "320px" }}
       theme={toasterTheme(theme)}
