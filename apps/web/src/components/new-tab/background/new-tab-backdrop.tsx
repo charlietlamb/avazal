@@ -25,7 +25,10 @@ export function NewTabBackdrop({
             moving={background.moving}
             src={background.src}
           />
-          <div className="absolute inset-0 bg-media-scrim" />
+          <div
+            className="absolute inset-0 bg-media-scrim/20"
+            data-design="new-tab-dim"
+          />
         </>
       )}
     </div>

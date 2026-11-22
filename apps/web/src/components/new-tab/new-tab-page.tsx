@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 import { useNewTabBackground } from "@/components/new-tab/background/new-tab-background";
 import { NewTabBackgroundMenu } from "@/components/new-tab/background/new-tab-background-menu";
+import { NewTabFocus } from "@/components/new-tab/background/new-tab-focus";
 import { NewTabGreeting } from "@/components/new-tab/greeting/new-tab-greeting";
 import { NewTabSearch } from "@/components/new-tab/new-tab-search";
 
@@ -25,6 +26,7 @@ export function NewTabPage({ tab }: { readonly tab: string }) {
         data-design="new-tab-content"
         data-photo={photo || undefined}
       >
+        {photo ? <NewTabFocus /> : null}
         <NewTabSearch input={search}>
           <NewTabGreeting tab={tab} />
         </NewTabSearch>
