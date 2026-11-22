@@ -121,6 +121,7 @@ const callMethod = async (deps: RouteDeps, request: Request, url: URL) => {
   const token = bearerOf(request, params);
   const holder =
     token === undefined ? undefined : state.workspace.tokens.get(token);
+  console.log(`SLACKCALL ${new Date(now).toISOString()} ${name}`);
   state.harness.requests.push({
     method: name,
     params: loggable(params),
