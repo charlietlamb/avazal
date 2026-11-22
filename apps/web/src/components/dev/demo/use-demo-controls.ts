@@ -17,6 +17,7 @@ const GROUPS: readonly { readonly kind: string; readonly label: string }[] = [
   { kind: "Reaction", label: "Reactions" },
   { kind: "Typing", label: "Typing" },
   { kind: "Edit", label: "Edits" },
+  { kind: "Merge", label: "GitHub" },
 ];
 
 const groupsOf = (presets: readonly DemoPresetInfo[]) =>

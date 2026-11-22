@@ -1,4 +1,14 @@
 import { createHmac } from "node:crypto";
+import { REPOSITORY } from "@avazal/fixtures/story";
+import {
+  DEMO_BRANCHES,
+  DEMO_INSTALLATION_ID,
+  DEMO_PRORATION_MERGED_MINUTES_AGO,
+  DEMO_REPOSITORY_ID,
+  demoHeadSha,
+  demoMergeSha,
+  demoPullId,
+} from "../../src/dev/seed/demo/github";
 
 const port = Number(process.argv[2]);
 const webhook = process.env.E2E_GITHUB_WEBHOOK_URL;
@@ -9,40 +19,96 @@ if (!(port && webhook && secret)) {
   );
 }
 
-const repo = { id: 77, name: "app", owner: { login: "acme" } };
-const installation = { id: 42 };
-const branch = "dev";
-const ref = `refs/heads/${branch}`;
-const linked = "1111111111111111111111111111111111111111";
-const head = "2222222222222222222222222222222222222222";
-const merge = "3333333333333333333333333333333333333333";
-const branchCreation = new Date().toISOString();
-let branchHead = linked;
-let createdAt: string | null = null;
-let mergedAt: string | null = null;
+const repo = {
+  id: Number(DEMO_REPOSITORY_ID),
+  name: REPOSITORY.name,
+  owner: { login: REPOSITORY.owner },
+};
+const installation = { id: Number(DEMO_INSTALLATION_ID) };
+const repoPath = `/repos/${REPOSITORY.full}`;
+const minutesAgo = (minutes: number) =>
+  new Date(Date.now() - minutes * 60_000).toISOString();
+const MONTH = 30 * 24 * 60;
+const PULL_PATH = /^\/pulls\/(\d+)$/;
+const REF_PATH = /^\/git\/(?:matching-refs|ref)\/heads\/(.+)$/;
 
-const pull = () => ({
-  id: 7007,
-  number: 7,
-  title: "Retry Slack webhooks",
-  state: mergedAt ? "closed" : "open",
-  merged: mergedAt !== null,
-  created_at: createdAt,
-  merged_at: mergedAt,
-  merge_commit_sha: mergedAt === null ? null : merge,
-  base: { ref: "main", repo },
-  head: { ref: branch, sha: head, repo },
+interface Pull {
+  branch: string;
+  readonly branchCreatedAt: string;
+  branchHead: string;
+  createdAt: string | null;
+  readonly head: string;
+  mergedAt: string | null;
+  readonly number: number;
+  readonly title: string;
+}
+
+const seeded = (
+  { number, title, branch }: (typeof DEMO_BRANCHES)[keyof typeof DEMO_BRANCHES],
+  mergedAt: string | null = null
+): Pull => ({
+  number,
+  title,
+  branch,
+  branchCreatedAt: minutesAgo(MONTH),
+  branchHead: demoHeadSha(number),
+  head: demoHeadSha(number),
+  createdAt: minutesAgo(MONTH),
+  mergedAt,
 });
 
-const delivery = async (action: string, url: string, signingSecret: string) => {
+const E2E_PULL = 7;
+const pulls = new Map<number, Pull>(
+  [
+    {
+      number: E2E_PULL,
+      title: "Retry Slack webhooks",
+      branch: "dev",
+      branchCreatedAt: new Date().toISOString(),
+      branchHead: "1".repeat(40),
+      head: "2".repeat(40),
+      createdAt: null,
+      mergedAt: null,
+    },
+    seeded(DEMO_BRANCHES.invoiceV3),
+    seeded(DEMO_BRANCHES.creditBalance),
+    seeded(
+      DEMO_BRANCHES.proration,
+      minutesAgo(DEMO_PRORATION_MERGED_MINUTES_AGO)
+    ),
+  ].map((pull) => [pull.number, pull])
+);
+
+const isOpen = (pull: Pull) => pull.createdAt !== null && !pull.mergedAt;
+const ref = (pull: Pull) => ({
+  ref: `refs/heads/${pull.branch}`,
+  object: { sha: pull.branchHead },
+});
+const byBranch = (branch: string | undefined) =>
+  [...pulls.values()].find((pull) => pull.branch === branch);
+
+const payload = (pull: Pull) => ({
+  id: Number(demoPullId(pull.number)),
+  number: pull.number,
+  title: pull.title,
+  state: pull.mergedAt ? "closed" : "open",
+  merged: pull.mergedAt !== null,
+  created_at: pull.createdAt,
+  merged_at: pull.mergedAt,
+  merge_commit_sha: pull.mergedAt === null ? null : demoMergeSha(pull.number),
+  base: { ref: "main", repo },
+  head: { ref: pull.branch, sha: pull.head, repo },
+});
+
+const delivery = async (action: string, pull: Pull) => {
   const body = JSON.stringify({
     action,
     installation,
     repository: repo,
-    pull_request: pull(),
+    pull_request: payload(pull),
   });
-  const digest = createHmac("sha256", signingSecret).update(body).digest("hex");
-  const response = await fetch(url, {
+  const digest = createHmac("sha256", secret).update(body).digest("hex");
+  const response = await fetch(webhook, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -58,6 +124,94 @@ const delivery = async (action: string, url: string, signingSecret: string) => {
   );
 };
 
+const control = (url: URL) =>
+  pulls.get(Number(url.searchParams.get("number") ?? E2E_PULL));
+
+const open = (pull: Pull | undefined) => {
+  if (pull === undefined) {
+    return new Response(null, { status: 404 });
+  }
+  pull.branchHead = pull.head;
+  pull.createdAt = new Date().toISOString();
+  pull.mergedAt = null;
+  return delivery("opened", pull);
+};
+
+const merge = (pull: Pull | undefined) => {
+  if (pull === undefined) {
+    return new Response(null, { status: 404 });
+  }
+  if (!isOpen(pull)) {
+    return new Response(null, { status: 409 });
+  }
+  pull.mergedAt = new Date().toISOString();
+  return delivery("closed", pull);
+};
+
+const repositoryRead = (url: URL) => {
+  const path = url.pathname.slice(repoPath.length);
+  const pullNumber = PULL_PATH.exec(path)?.[1];
+  if (pullNumber !== undefined) {
+    const pull = pulls.get(Number(pullNumber));
+    return pull?.createdAt
+      ? Response.json(payload(pull))
+      : new Response(null, { status: 404 });
+  }
+  const branch = REF_PATH.exec(path)?.[1];
+  if (branch !== undefined) {
+    const pull = byBranch(branch);
+    const live = pull && !pull.mergedAt ? ref(pull) : undefined;
+    if (path.startsWith("/git/ref/")) {
+      return live ? Response.json(live) : new Response(null, { status: 404 });
+    }
+    return Response.json(live ? [live] : []);
+  }
+  if (path.startsWith("/compare/")) {
+    return Response.json({ status: "ahead" });
+  }
+  switch (path) {
+    case "":
+      return Response.json(repo);
+    case "/activity": {
+      const pull = byBranch(
+        url.searchParams.get("ref")?.replace("refs/heads/", "")
+      );
+      return Response.json(
+        pull
+          ? [
+              {
+                id: pull.number,
+                ref: `refs/heads/${pull.branch}`,
+                timestamp: pull.branchCreatedAt,
+              },
+            ]
+          : []
+      );
+    }
+    case "/pulls": {
+      const head = url.searchParams.get("head");
+      return Response.json(
+        [...pulls.values()]
+          .filter(
+            (pull) =>
+              isOpen(pull) &&
+              (head === null || head === `${repo.owner.login}:${pull.branch}`)
+          )
+          .map(payload)
+      );
+    }
+    case "/branches":
+      return Response.json([
+        ...[...pulls.values()]
+          .filter((pull) => !pull.mergedAt)
+          .map(({ branch }) => ({ name: branch })),
+        { name: "main" },
+      ]);
+    default:
+      return new Response(null, { status: 404 });
+  }
+};
+
 Bun.serve({
   hostname: "127.0.0.1",
   port,
@@ -67,49 +221,20 @@ Bun.serve({
       case "GET /healthz":
         return Response.json({ ok: true });
       case "POST /control/open":
-        branchHead = head;
-        createdAt = new Date().toISOString();
-        mergedAt = null;
-        return delivery("opened", webhook, secret);
+        return open(control(url));
       case "POST /control/merge":
-        if (createdAt === null || mergedAt !== null) {
-          return new Response(null, { status: 409 });
-        }
-        mergedAt = new Date().toISOString();
-        return delivery("closed", webhook, secret);
-      case "POST /app/installations/42/access_tokens":
+        return merge(control(url));
+      case `POST /app/installations/${installation.id}/access_tokens`:
         return Response.json({ token: "fixture-installation-token" });
-      case "GET /repositories/77":
-      case "GET /repos/acme/app":
+      case `GET /repositories/${repo.id}`:
         return Response.json(repo);
-      case "GET /repos/acme/app/activity":
-        return Response.json([{ id: 1, ref, timestamp: branchCreation }]);
-      case "GET /repos/acme/app/git/ref/heads/dev":
-        return Response.json({ ref, object: { sha: branchHead } });
-      case "GET /repos/acme/app/git/matching-refs/heads/dev":
-        return Response.json(
-          mergedAt ? [] : [{ ref, object: { sha: branchHead } }]
-        );
-      case "GET /repos/acme/app/pulls": {
-        const head = url.searchParams.get("head");
-        return Response.json(
-          createdAt && !mergedAt && (head === null || head === "acme:dev")
-            ? [pull()]
-            : []
-        );
-      }
       case "GET /installation/repositories":
         return Response.json({ repositories: [repo] });
-      case "GET /repos/acme/app/branches":
-        return Response.json([{ name: branch }, { name: "main" }]);
-      case "GET /repos/acme/app/pulls/7":
-        return createdAt
-          ? Response.json(pull())
-          : new Response(null, { status: 404 });
-      case `GET /repos/acme/app/compare/${linked}...${head}`:
-        return Response.json({ status: "ahead" });
       default:
-        return new Response(null, { status: 404 });
+        return request.method === "GET" &&
+          (url.pathname === repoPath || url.pathname.startsWith(`${repoPath}/`))
+          ? repositoryRead(url)
+          : new Response(null, { status: 404 });
     }
   },
 });

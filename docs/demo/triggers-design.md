@@ -7,8 +7,8 @@ During a demo or recording, Charlie fires a realistic event (an email, a Slack m
 ```
 /dev/demo panel ─┐
 overlay (⌘⇧D) ───┼─▶ /api/dev/demo/* ─▶ DemoPlayer ─┬─▶ DemoMail ─▶ SandboxInbox ─▶ Sync job ─▶ provider pull ─▶ hydrate ─▶ classify ─▶ draft
-desktop window ──┤   (DEV_SANDBOX +                  └─▶ DemoChat ─▶ ChatIngest.receive(sandbox delivery) ─▶ realtime
-demo:trigger ────┘    loopback only)
+desktop window ──┤   (DEV_SANDBOX +                  ├─▶ DemoChat ─▶ ChatIngest.receive(sandbox delivery) ─▶ realtime
+demo:trigger ────┘    loopback only)                 └─▶ DemoGithub ─▶ GitHub fake merge ─▶ signed webhook ─▶ reconciliation ─▶ todo completion
 ```
 
 | Piece | Where |
@@ -18,6 +18,7 @@ demo:trigger ────┘    loopback only)
 | Player: fire, next, scenario, play, stop, log | `apps/server/src/dev/demo-player.ts` |
 | Mail delivery | `apps/server/src/dev/demo-mail.ts`, `packages/mail/src/services/providers/sandbox-inbox.ts` |
 | Chat delivery | `apps/server/src/dev/demo-chat.ts`, `apps/server/src/dev/chat-sandbox-delivery.ts` |
+| GitHub merge | `apps/server/src/dev/demo-github.ts`, `apps/server/scripts/e2e/stack-github-fake.ts`, `apps/server/src/dev/seed/demo/github.ts` |
 | Routes | `apps/server/src/routes/dev/demo.ts` |
 | CLI | `scripts/demo/trigger.ts` |
 | Scripted drafts | `POST /anthropic/v1/messages` and `/anthropic/demo/draft` on the Gmail fake control server |
@@ -28,6 +29,7 @@ No trigger writes a database row itself.
 
 - **Email.** The demo mailbox is the sandbox mail provider. A trigger hands the message to `SandboxInbox`, the sandbox provider's inbox, and enqueues the same `Sync` job a Gmail push enqueues. The mail worker pulls changes from the provider, applies headers, hydrates bodies, notifies readiness, and the AI pipeline classifies it (the demo stack points Jev at the Gmail fake control server, which marks questions as needs-reply). When a preset carries a draft, the trigger scripts that draft on the fake Anthropic endpoint and requests a draft for the synced thread through `DraftTrigger.request`, the service behind the app's "Draft reply" button, because automatic drafting skips senders with no prior thread.
 - **Slack.** The demo workspace is the sandbox chat provider. A trigger encodes a delivery (`MessageUpserted`, `ReactionAdded`) and calls `ChatIngest.receive` with the sandbox provider, the same entry point the Slack webhook uses. Typing goes through `notifyRealtime`, the channel Slack typing events use. Replies and edits target a message the panel fired earlier, by key or the latest one in the channel.
+- **GitHub.** `demo:up` runs the GitHub fake on port 3046, serving the seeded installation, `REPOSITORY` and `PULLS` from the story. The `github-merge` preset asks the fake to merge Invoice v3; the fake sends the signed `pull_request` `closed` webhook to `/webhooks/github/events`, and reconciliation reads the merged pull back and completes the watched "Invoice layout v3" todo through the same merge rule a real merge uses. A merged pull stays merged until `demo:reset`, which restarts the fake.
 
 ## API
 
@@ -60,7 +62,7 @@ Scenarios: Investor follow-up, Customer escalation, Busy Monday morning, Hiring,
 | - | - |
 | Calendar invite | Deferred. The sandbox mailbox has no calendar provider, so an invite would need a sandbox calendar source first. |
 | Agent run status change | Deferred. The scripted agent drives runs in e2e, but the demo stack has no agent provider wired; adding one belongs with the agents demo data. |
-| GitHub / Linear update | Infeasible today. The demo org has no GitHub or Linear connection; the fakes exist only in the e2e stack. |
+| Linear update | Infeasible today. The demo org has no Linear connection and there is no Linear fake. |
 | File in chat | Deferred. The sandbox chat provider keeps uploads in memory and cannot serve non-image bodies back (see feature map). |
 
 ## Reset
