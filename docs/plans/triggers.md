@@ -1,6 +1,6 @@
 # Triggers
 
-Status: in progress. T1 (shared toolbar) and T2 (model, storage, matcher, CRUD API) are built; the label hook, past matches and dispatch are next. This is the ship plan for **Triggers**, the one kind of rule a person writes in Avazal. Product context, the taxonomy and classification are in [`ambient.md`](ambient.md); the run contract, connections, `RunGate` and runs history are in [`ambient-backend.md`](ambient-backend.md). Design: Paper "avazal premium", page [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1) (boards 1 · List, 2 · Editor, 3 · History, 4 · In chat, 5 · Empty, 6 · Paused).
+Status: in progress. T1 (shared toolbar), T2 (model, storage, matcher, CRUD API) and T3 (dispatch and guardrails) are built; the label hook and past matches are next. This is the ship plan for **Triggers**, the one kind of rule a person writes in Avazal. Product context, the taxonomy and classification are in [`ambient.md`](ambient.md); the run contract, connections, `RunGate` and runs history are in [`ambient-backend.md`](ambient-backend.md). Design: Paper "avazal premium", page [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1) (boards 1 · List, 2 · Editor, 3 · History, 4 · In chat, 5 · Empty, 6 · Paused).
 
 ## What a trigger is
 
@@ -127,11 +127,11 @@ Runs: `RunView` gains `triggerId: Schema.NullOr(TriggerId)`. `RunDraft` (the cli
 |---|---|---|
 | `matchTrigger(trigger, subject) → boolean`, `prefilter(triggers, facts) → readonly Trigger[]`, `aboutTopics(triggers, max) → readonly string[]` | `packages/ambient/src/domain/triggers/match.ts` (built) | Pure. `TriggerSubject` is one `FilterKey[]` per `TriggerField` (`facts` is its `where` + `from` part), so every condition is `matchesFilter` over keys, AND across conditions. Only an enabled, unpaused trigger with an agent matches. The label hook builds the subject from the label, the answered *about* topics and the data facts, and builds none for a `fallback` label |
 | `threadKey(message)` | `packages/ambient/src/domain/triggers/thread-key.ts` | Chat: `conversationId:threadRootId ?? messageId`. Mail: thread id |
-| `TriggerStore` (built: `list`, `enabledFor(org)`, `get`, `count`, `insert`, `update`, `setEnabled`, `remove`; T3 adds `pause` and `markNotified`) | `packages/ambient/src/repositories/trigger-store.ts` | Drizzle, sealed `name`, `when`, `prompt` (`SealedTriggers`). `lastRunAt` is `max(agent_runs.created_at)` by `trigger_id`; `paused` reads as `null` once `paused_until` has passed. `setEnabled(true)` sets `enabled_at` and clears the pause and `notified_at` |
+| `TriggerStore` (built: `list`, `enabledFor(org)`, `get`, `count`, `insert`, `update`, `setEnabled`, `remove`, `load`, `pause`) | `packages/ambient/src/repositories/trigger-store.ts` | Drizzle, sealed `name`, `when`, `prompt` (`SealedTriggers`). `lastRunAt` is `max(agent_runs.created_at)` by `trigger_id`; `paused` reads as `null` once `paused_until` has passed. `setEnabled(true)` sets `enabled_at` and clears the pause and `notified_at` |
 | `Triggers` (built: CRUD and `toggle`; `pastMatches`, `notAMatch` come with the label hook) | `packages/ambient/src/services/triggers.ts` | Admin and key checks live here, not in handlers. The agent is checked on create, update and switching on, against `HarnessKeys.list`: missing or `broken` → `AgentUnavailable`, a team trigger on an unshared key → `SharedKeyRequired`. Someone else's personal trigger reads as `TriggerNotFound` |
-| `TriggerDispatch.fire(job)` | `packages/ambient/src/services/trigger-dispatch.ts` | The job handler: guardrails, then `MessageRuns.start` |
-| `MessageRuns.start(member, message, pick, prompt, origin)` | `packages/agents/src/services/message-runs.ts` | Builds the packet with the shared `threadQuote`, then `RunControl.start` with an internal `origin` argument that sets `trigger_id` and `triggerRunId` |
-| `TriggerFired` job | `packages/ambient/src/domain/jobs.ts`, on the AI realtime lane (`ai-queue.ts`) | `{ triggerId, message, threadKey }`, `groupId = triggerId`, `deduplicationId = dedupHash("trigger:" + triggerId + ":" + threadKey)` |
+| `TriggerMatches.onMatch({ trigger, conversationId, messageId, threadId? })` (built, T3) | Port `packages/ambient/src/services/trigger-matches.ts`; live layer `TriggerMatchesLive` in `services/dispatch/trigger-dispatch.ts` | The label hook calls it after matching (read with `Effect.serviceOption`). It runs the guardrails, then `RunControl.startForTrigger`. No job type: dispatch runs inside the classify job, and the cap is serialised in Postgres instead of by a queue group |
+| Packet (built, T3) | `services/dispatch/trigger-packet.ts` | The plain prompt, a fixed read-only note (draft PRs, draft replies, ask first), then `threadQuote` of the thread. Source `ChatThread`, `bound: false`, title = trigger name |
+| `RunControl.startForTrigger(member, draft, { runId, quota })` (built, T3) | `packages/agents/src/services/run-control.ts` | Same start path as `start`, but inserts with `RunStore.createWithin`: under a per-trigger advisory lock it returns the existing run for `runId`, fails `DailyRunLimit` when today's count reaches `quota.limit`, else inserts with `trigger_id` |
 | Handlers | `apps/server/src/routes/ambient/triggers.ts` | Thin |
 
 ```ts
@@ -145,12 +145,12 @@ export class Triggers extends Context.Tag("@avazal/ambient/Triggers")<Triggers, 
   readonly notAMatch: (member: Member, id: TriggerId, message: MessageRef) => Effect.Effect<void, TriggerNotFound>;
 }>() {}
 
-export class TriggerDispatch extends Context.Tag("@avazal/ambient/TriggerDispatch")<TriggerDispatch, {
-  readonly fire: (job: TriggerFired) => Effect.Effect<void>;
+export class TriggerMatches extends Context.Tag("@avazal/ambient/TriggerMatches")<TriggerMatches, {
+  readonly onMatch: (input: TriggerMatch) => Effect.Effect<void>;
 }>() {}
 ```
 
-`TriggersLive` and `TriggerDispatchLive` join `AmbientLive` in `ambient.md`; the worker provides `MessageRunsLive` from `packages/agents`. `packages/ambient` depends on `packages/agents` through `MessageRuns` only.
+`TriggersLive` is `AmbientLive`; `TriggerMatchesLive` sits above `RunControlLive` in `apps/server/src/layers/app.ts` (`withTriggerDispatch`). `packages/ambient` reads `HarnessKeys`, `RunControl` and `ChatReads`.
 
 ### Hook into the pipeline
 
@@ -159,23 +159,23 @@ Arrival   chat: MessageArrivals (ingest.ts, live only)   mail: Classifier
 Prefilter cached enabledFor(org) → prefilter(where, from) → candidates
 Classify  the same jev.decide call: type, incident, asksAction + aboutQuestions(candidates)
 Match     matchTrigger per candidate over label + answers (pure)
-Enqueue   TriggerFired per match (groupId = triggerId)
-Dispatch  TriggerDispatch.fire → guardrails → MessageRuns.start(origin = trigger)
+Dispatch  TriggerMatches.onMatch → guardrails → RunControl.startForTrigger
 ```
 
 The prefilter keeps classification cost flat: *about* questions are asked only for triggers whose where and from already match, and at most 3 per message (`Config`). A message with no candidate triggers costs exactly what `ambient.md` costs. When classification falls back (`source: "fallback"`), nothing matches: a model failure never starts a run.
 
-### `TriggerDispatch.fire`, in order
+### `TriggerMatches.onMatch`, in order (built)
 
-Each step that refuses ends the job with `Outcome.Done` and a log annotated with the trigger id and reason.
+Each refusal is a log `trigger match refused` with `reason` and the trigger, conversation and message ids, inside the `TriggerDispatch.fire` span.
 
-1. Load the trigger. Gone, off, or `paused.until > now` (`Clock`) → stop.
-2. `message.at < trigger.enabledAt` → stop (never backfill).
-3. The owner can't read the conversation or mail thread (existing membership and `reaches` checks) → stop.
-4. The key is missing or `broken`, or a team trigger's key isn't `shared` → `pause("key_broken")`, notify once, stop.
-5. Today's runs for this trigger (`agent_runs` by `(organization_id, trigger_id, created_at)` since the owner's local midnight, from the `timeZone` in `packages/schema/src/chat/chat.ts`) ≥ `TRIGGER_DAILY_RUNS` (20) → `pause("daily_limit", nextMidnight)`, notify once, stop.
-6. `MessageRuns.start` with the run id `triggerRunId(org, triggerId, threadKey)`. An existing id returns the existing run (one run per thread).
-7. `run-watcher.ts` `onError` already marks the key `broken`; for a run with `trigger_id` it also calls `Triggers.pause("key_broken")`.
+1. Reload the trigger (`TriggerStore.load`). Gone, off, paused or agentless → `off`/`gone`.
+2. The owner left the org → `no_owner`; a team trigger whose owner is no longer an admin → `not_admin`.
+3. Read the thread as the owner with `ChatReads.replies`. Not readable, or the message isn't in it → `unreadable`.
+4. `message.sentAt < enabled_at` → `before_enabled` (never backfill).
+5. `keyProblem` (shared with `Triggers`): missing, `broken`, or a team trigger on an unshared key → `pause("key_broken")`.
+6. `RunControl.startForTrigger` with `triggerRunId(org, triggerId, conversationId, threadRootId)` and the quota from the owner's day (`dayWindow`, `user.time_zone`, UTC fallback). An existing id returns the existing run. `DailyRunLimit` → `pause("daily_limit", nextMidnight)`; `CredentialNotFound` or an `unauthorized` start → `pause("key_broken")`.
+
+`TriggerStore.pause` only writes when the trigger is on and not already paused, and sets `notified_at` in the same update, so it returns `true` exactly once per pause. `Trigger.paused.since` is that `notified_at`. Until `notices.send` exists the owner's notice is built client-side from `paused.since`, as run notices are (`run-notices.ts`): `pauseNotices(triggers, viewerId)` (`packages/schema/src/ambient/triggers/pause-notice.ts`) gives the owner one `agent` notice per pause, id `trigger:<id>:paused:<since>`, body from `PAUSE_LABEL` ("Until midnight" / "Key revoked"), which the Last run cell also reads. T5 feeds it into the notice queue. A run that later fails `unauthorized` marks its key `broken` (`run-watcher.ts`); the trigger pauses on its next match.
 
 Reconnect opens the existing connect dialog (`apps/web/src/components/settings/agents/connect-credential-dialog.tsx`). Saving a new key for that agent repoints the owner's paused triggers and clears `key_broken`. `daily_limit` clears itself when `until` passes; no sweep is needed.
 
@@ -259,7 +259,7 @@ Each PR runs `bunx ultracite check`, `bun run typecheck`, `bun run knip` and `bu
 | **T1 Shared table toolbar** | `packages/ui/src/components/table-toolbar/**`; Todo moved onto it; `TasksSearch`, `ViewTabs`, `view-tab-button.tsx`, the Todo filter menus and `chat/home/filter-menu.tsx` deleted or moved; the filter-model move (pulled forward from T2): `packages/schema/src/filters/{filter,matches-filter}.ts`, `TaskFilter` deleted | — | Todo e2e unchanged; before/after screenshots of Todo and the chat home pixel-identical in light and dark; `knip` shows no leftovers |
 | **T2 Model and matcher** (built) | `packages/schema/src/ambient/triggers/**`, the new `packages/ambient` package (`domain/triggers/match.ts`, `repositories/{trigger-store,sealed-rows}.ts`, `services/triggers.ts`), migration 0101 (`triggers`, `agent_runs.trigger_id`), `apps/server/src/routes/ambient/triggers.ts` | — | Table tests for `matchTrigger` and `prefilter` per field and operator; Guardrails 2, 7, 8; CRUD integration tests |
 | **T2b Label hook** | The *about* topics in PR 3's one `jev.decide` call, the subject built from the label, the matcher run right after the label is written, `matches` and `misses`, `ambient_feedback.trigger_id` | `ambient-backend.md` PR 3 | Fallback labels match nothing; no second model call |
-| **T3 Dispatch** | `TriggerFired`, `TriggerDispatch`, `MessageRuns.start` (vendor branch, setting the existing `agent_runs.trigger_id`), `message-quote.ts` move, `RunView.triggerId`, `RunsQuery.origin/triggerId`, the `HARNESSES`/`RUN_STATES` dedup, `messages.draft`, `TriggerStore.pause`/`markNotified`, `run-watcher.ts` pause | T2, T2b; `ambient-backend.md` PR 2 (`RunGate`) and PR 7 (`notices.send`) | Guardrails 1, 3 to 6, 9 to 11 as integration tests; a fake-harness trigger run end to end from a Slack webhook fixture |
+| **T3 Dispatch** (built) | `TriggerMatchesLive`, `RunControl.startForTrigger` + `RunStore.createWithin` (setting the existing `agent_runs.trigger_id`), `message-quote.ts` in `@avazal/schema/agents/runs` (the web copy in `apps/web/src/agents` switches to it with T5 and is deleted), `RunView.triggerId`, `RunsQuery.origin/triggerId`, the `HARNESSES`/`RUN_STATES` dedup, `messages.draft`, `TriggerStore.pause`/`markNotified`, `run-watcher.ts` pause | T2, T2b; `ambient-backend.md` PR 2 (`RunGate`) and PR 7 (`notices.send`) | Guardrails 1, 3 to 6, 9 to 11 as integration tests; a fake-harness trigger run end to end from a Slack webhook fixture |
 | **T4 Settings → Triggers** | Route, list, editor, past matches, empty templates, `apps/web/src/{triggers,components/triggers}/**` | T1, T2 | e2e: create from a template, edit pills, save, toggle, "Not a match"; member sees Team read-only; screenshots against boards 1, 2, 5 |
 | **T5 History, in chat, paused** | History tab, the pill's `Run` state, `useMessageRuns` split, paused status and Reconnect | T3, T4; `ambient-backend.md` PR 8 (the pill) | e2e: a fake run shows running → done with its result link → failed in the pill; History filters; a revoked key shows "Paused" with "Key revoked" and Reconnect clears it; screenshots against boards 3, 4, 6 |
 

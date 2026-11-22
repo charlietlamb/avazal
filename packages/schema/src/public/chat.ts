@@ -7,6 +7,7 @@ import {
   SearchParams,
   SearchSort,
 } from "../chat/api/search";
+import { ChatSavedApi } from "../chat/api/surfaces";
 import { ChatWorkspacesApi, WorkspaceConnection } from "../chat/api/workspaces";
 import { ChatWriteApi } from "../chat/api/write";
 import { Member } from "../chat/chat";
@@ -139,6 +140,23 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
           ...MessageBody.fields,
           threadRootId: Schema.optional(ExternalId),
           broadcast: Schema.optional(Schema.Boolean),
+        })
+      )
+    )
+  )
+  .add(
+    rpcFrom("messages", "draft", endpointOf(ChatSavedApi, "saveDraft"), {
+      scope: "chat:write",
+      risk: "inApp",
+      summary: "Save a draft reply",
+      description:
+        "Saves a draft in the composer of a channel, DM or thread for a person to review and send. Nothing is posted. Set threadRootId to draft a thread reply.",
+    }).setPayload(
+      withBody(
+        Schema.Struct({
+          ...ConversationRef.fields,
+          ...MessageBody.fields,
+          threadRootId: Schema.optional(ExternalId),
         })
       )
     )

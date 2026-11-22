@@ -227,6 +227,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/agents": "workspace:*",
+        "@avazal/chat": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
