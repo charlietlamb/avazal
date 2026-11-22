@@ -14,15 +14,20 @@ export function NewTabBackdrop({
       data-design="new-tab-backdrop"
     >
       {background === null ? (
-        <GlowDither className="absolute inset-0" />
+        <>
+          <GlowDither className="absolute inset-0" />
+          <div className="absolute inset-0 bg-linear-to-b from-30% from-panel/0 via-65% via-panel/70 to-90% to-panel" />
+        </>
       ) : (
-        <ImageDither
-          className="absolute inset-0"
-          moving={background.moving}
-          src={background.src}
-        />
+        <>
+          <ImageDither
+            className="absolute inset-0"
+            moving={background.moving}
+            src={background.src}
+          />
+          <div className="absolute inset-0 bg-media-scrim" />
+        </>
       )}
-      <div className="absolute inset-0 bg-linear-to-b from-30% from-panel/0 via-65% via-panel/70 to-90% to-panel" />
     </div>
   );
 }

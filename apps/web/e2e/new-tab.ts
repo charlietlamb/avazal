@@ -47,7 +47,9 @@ export const uploadBackground = async (page: Page, path: string) => {
   await expect(
     page.locator('[data-design="new-tab-backdrop"] img')
   ).toBeVisible();
-  await expect(page.locator('[data-design="new-tab-veil"]')).toBeVisible();
+  await expect(page.locator('[data-design="new-tab-content"]')).toHaveAttribute(
+    "data-photo"
+  );
   await page.waitForTimeout(300);
 };
 

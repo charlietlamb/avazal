@@ -1,16 +1,14 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
-import { backdropLook } from "@/components/new-tab/background/backdrop-tone";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 import { useNewTabBackground } from "@/components/new-tab/background/new-tab-background";
 import { NewTabBackgroundMenu } from "@/components/new-tab/background/new-tab-background-menu";
-import { NewTabVeil } from "@/components/new-tab/background/new-tab-veil";
 import { NewTabGreeting } from "@/components/new-tab/greeting/new-tab-greeting";
 import { NewTabSearch } from "@/components/new-tab/new-tab-search";
 
 export function NewTabPage({ tab }: { readonly tab: string }) {
   const background = useNewTabBackground();
-  const look = background === null ? null : backdropLook(background.tone);
+  const photo = background !== null;
   const search = useRef<HTMLInputElement>(null);
   return (
     <section
@@ -20,16 +18,13 @@ export function NewTabPage({ tab }: { readonly tab: string }) {
     >
       <NewTabBackdrop background={background} />
       <div className="absolute top-2.5 right-2.5">
-        <NewTabBackgroundMenu
-          hasImage={background !== null}
-          returnFocus={search}
-        />
+        <NewTabBackgroundMenu hasImage={photo} returnFocus={search} />
       </div>
       <div
-        className={cn("relative w-full max-w-180", look?.scheme)}
+        className={cn("relative w-full max-w-180", photo && "dark")}
         data-design="new-tab-content"
+        data-photo={photo || undefined}
       >
-        {look === null ? null : <NewTabVeil strength={look.veil} />}
         <NewTabSearch input={search}>
           <NewTabGreeting tab={tab} />
         </NewTabSearch>

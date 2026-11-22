@@ -7,7 +7,6 @@ import {
   uploadBackground,
 } from "../new-tab";
 
-const LARGE_TEXT = 3;
 const BODY_TEXT = 4.5;
 
 for (const theme of ["light", "dark"] as const) {
@@ -19,7 +18,7 @@ for (const theme of ["light", "dark"] as const) {
     for (const name of BACKGROUNDS) {
       await uploadBackground(page, backgroundFixture(name));
       const { mean, worst } = await greetingContrast(page);
-      expect(worst, `${name} worst block`).toBeGreaterThanOrEqual(LARGE_TEXT);
+      expect(worst, `${name} worst block`).toBeGreaterThanOrEqual(BODY_TEXT);
       expect(mean, `${name} mean`).toBeGreaterThanOrEqual(BODY_TEXT);
     }
   });

@@ -1,12 +1,7 @@
-import {
-  type BackdropTone,
-  measureTone,
-} from "@/components/new-tab/background/backdrop-tone";
-import { readEntry, writeEntries, writeEntry } from "@/data/device-cache/store";
+import { deleteEntry, readEntry, writeEntry } from "@/data/device-cache/store";
 import { createStore, useStore } from "@/lib/storage/external-store";
 
 const KEY = "new-tab-background";
-const TONE = "new-tab-background-tone";
 const MAX_SIDE = 2560;
 const QUALITY = 0.9;
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -21,14 +16,13 @@ const UNSAVED = "The background could not be saved on this device.";
 export interface NewTabBackground {
   readonly moving: boolean;
   readonly src: string;
-  readonly tone: BackdropTone | null;
 }
 
 const background = createStore<NewTabBackground | null>(null);
 let loaded = false;
 let changes = 0;
 
-const show = (blob: Blob | undefined, tone: BackdropTone | null) => {
+const show = (blob: Blob | undefined) => {
   changes += 1;
   const previous = background.get();
   if (previous !== null) {
@@ -37,37 +31,16 @@ const show = (blob: Blob | undefined, tone: BackdropTone | null) => {
   background.set(
     blob === undefined
       ? null
-      : { moving: blob.type === GIF, src: URL.createObjectURL(blob), tone }
-  );
-};
-
-const remeasure = (blob: Blob) => {
-  const before = changes;
-  measureTone(blob).then(
-    (tone) => {
-      const current = background.get();
-      if (changes === before && current !== null) {
-        background.set({ ...current, tone });
-        writeEntry(TONE, tone).catch(() => undefined);
-      }
-    },
-    () => undefined
+      : { moving: blob.type === GIF, src: URL.createObjectURL(blob) }
   );
 };
 
 const load = () => {
   const before = changes;
-  Promise.all([
-    readEntry<Blob>(KEY),
-    readEntry<BackdropTone | null>(TONE),
-  ]).then(
-    ([blob, tone = null]) => {
-      if (changes !== before) {
-        return;
-      }
-      show(blob, tone);
-      if (blob !== undefined && tone === null) {
-        remeasure(blob);
+  readEntry<Blob>(KEY).then(
+    (blob) => {
+      if (changes === before) {
+        show(blob);
       }
     },
     () => undefined
@@ -101,12 +74,9 @@ const prepare = async (file: File) => {
   if (image === null) {
     return null;
   }
-  const [blob, tone] = await Promise.all([
-    file.type === GIF ? file : shrink(image).catch(() => null),
-    measureTone(image).catch(() => null),
-  ]);
+  const blob = file.type === GIF ? file : await shrink(image).catch(() => null);
   image.close();
-  return blob === null ? null : { blob, tone };
+  return blob;
 };
 
 export const useNewTabBackground = () => useStore(store);
@@ -115,25 +85,18 @@ export const uploadNewTabBackground = async (file: File) => {
   if (!TYPES.includes(file.type) || file.size > MAX_BYTES) {
     return UNSUPPORTED;
   }
-  const prepared = await prepare(file);
-  if (prepared === null) {
+  const blob = await prepare(file);
+  if (blob === null) {
     return UNREADABLE;
   }
-  const { blob, tone } = prepared;
-  show(blob, tone);
-  return writeEntries(
-    [
-      [KEY, blob],
-      [TONE, tone],
-    ],
-    []
-  ).then(
+  show(blob);
+  return writeEntry(KEY, blob).then(
     () => null,
     () => UNSAVED
   );
 };
 
 export const removeNewTabBackground = () => {
-  show(undefined, null);
-  return writeEntries([], [KEY, TONE]).catch(() => undefined);
+  show(undefined);
+  return deleteEntry(KEY).catch(() => undefined);
 };
