@@ -14,7 +14,7 @@ export function useListColumns(
   lanes: ListLanes,
   loading: boolean
 ): DataColumn<Task>[] {
-  const { doneField, source } = useTasks();
+  const { doneField, source } = useTasks("doneField", "source");
   const indexOf = (task: Task) => source.tasks.indexOf(task);
   const lane =
     (end: boolean) =>

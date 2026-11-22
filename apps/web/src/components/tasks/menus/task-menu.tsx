@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 import { TaskCheckbox } from "@/components/tasks/cells/task-checkbox";
 import { TaskMenuItem } from "@/components/tasks/menus/task-menu-item";
 import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
 import { useItemLinks } from "@/components/tasks/use-item-links";
 import { messageOf } from "@/tasks/links/task-message";
 import { isTaskDone } from "@/tasks/task-done";
@@ -34,12 +34,13 @@ export function TaskMenu({
   readonly onRename: () => void;
   readonly task: Task;
 }) {
-  const { doneField, source, toggleDone } = useTasks();
+  const { doneField, toggleDone } = useTasks("doneField", "toggleDone");
+  const fields = useTasksSelect(({ source }) => source.fields);
   const links = useItemLinks();
   const jump = useMessageJump(allowSlackFallback);
-  const message = messageOf(task, source.fields);
+  const message = messageOf(task, fields);
   const done = isTaskDone(task, doneField);
-  const title = fieldWithRole(source.fields, "title");
+  const title = fieldWithRole(fields, "title");
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger

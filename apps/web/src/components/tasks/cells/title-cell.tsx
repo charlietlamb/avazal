@@ -1,6 +1,7 @@
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { GitBranchIcon, GitPullRequestIcon } from "@phosphor-icons/react";
+import { memo } from "react";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
 import { TaskCheck } from "@/components/tasks/cells/task-check";
@@ -10,14 +11,14 @@ import { useTasks } from "@/components/tasks/tasks-context";
 import { cellKey } from "@/tasks/cells/cell-focus";
 import { isTaskDone } from "@/tasks/task-done";
 
-export function TitleCell({
+export const TitleCell = memo(function TitleCell({
   field,
   task,
 }: {
   readonly field: TaskField;
   readonly task: Task;
 }) {
-  const { doneField, open } = useTasks();
+  const { doneField, open } = useTasks("doneField", "open");
   const { active, commit, initial, start } = useCellEdit(task, field);
   const done = isTaskDone(task, doneField);
   const withCheck = doneField !== undefined;
@@ -70,4 +71,4 @@ export function TitleCell({
       )}
     </span>
   );
-}
+});

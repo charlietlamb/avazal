@@ -11,7 +11,7 @@ import { useCommentOnTask } from "@/tasks/api/task-comment-mutations";
 import { taskCommentsQuery } from "@/tasks/api/tasks-queries";
 
 export function useTaskComments(task: Task) {
-  const { source } = useTasks();
+  const { source } = useTasks("source");
   const backend = useSurfacesBackend();
   const { workspaceId } = useChatDirectory();
   const service = useServiceName();

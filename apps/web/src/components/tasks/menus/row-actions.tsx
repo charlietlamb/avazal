@@ -1,18 +1,21 @@
 import { fieldWithRole, type Task } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
+import { memo } from "react";
 import { TaskMenu } from "@/components/tasks/menus/task-menu";
 import { OpenItem } from "@/components/tasks/pane/open-item";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
 
-export function RowActions({
+export const RowActions = memo(function RowActions({
   selected,
   task,
 }: {
   readonly selected: boolean;
   readonly task: Task;
 }) {
-  const { setEditing, source } = useTasks();
-  const title = fieldWithRole(source.fields, "title");
+  const { setEditing } = useTasks("setEditing");
+  const title = useTasksSelect(({ source }) =>
+    fieldWithRole(source.fields, "title")
+  );
   return (
     <TaskMenu
       className={cn(
@@ -29,4 +32,4 @@ export function RowActions({
       <OpenItem task={task} />
     </TaskMenu>
   );
-}
+});

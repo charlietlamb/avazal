@@ -28,7 +28,11 @@ export function TaskPaneHeader({
   readonly position: TaskPanePosition;
   readonly task: Task;
 }) {
-  const { conversation, setEditing, source } = useTasks();
+  const { conversation, setEditing, source } = useTasks(
+    "conversation",
+    "setEditing",
+    "source"
+  );
   const bar = usePaneBar({ compact: true });
   return (
     <div
