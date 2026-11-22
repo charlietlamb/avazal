@@ -22,8 +22,13 @@ export const CredentialView = Schema.Struct({
 });
 export type CredentialView = typeof CredentialView.Type;
 
+export const KEY_MIN_LENGTH = 8;
+
 export const ConnectCredential = Schema.Struct({
-  key: Schema.Trim.pipe(Schema.minLength(8), Schema.maxLength(512)),
+  key: Schema.Trim.pipe(
+    Schema.minLength(KEY_MIN_LENGTH),
+    Schema.maxLength(512)
+  ),
   shared: Schema.Boolean,
 });
 export type ConnectCredential = typeof ConnectCredential.Type;
