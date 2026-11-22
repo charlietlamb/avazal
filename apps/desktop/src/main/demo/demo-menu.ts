@@ -76,7 +76,7 @@ export const demoMenu = (
       {
         id: "demo.controls",
         label: "Show Demo Controls",
-        accelerator: "CmdOrCtrl+Shift+D",
+        accelerator: "CmdOrCtrl+Shift+C",
         click: actions.showControls,
       },
       {

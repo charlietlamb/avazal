@@ -106,7 +106,7 @@ test("the Demo menu lists reset, live triggers, controls and stop", async () => 
     ["Scenario", null, true],
     ["Play Scenario", null, false],
     ["Stop Scenario", null, false],
-    ["Show Demo Controls", "CmdOrCtrl+Shift+D", true],
+    ["Show Demo Controls", "CmdOrCtrl+Shift+C", true],
     ["Open in Browser", null, true],
     ["Stop Demo and Quit", null, true],
   ]);
