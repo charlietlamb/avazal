@@ -4,6 +4,7 @@ import {
 } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { BellIcon } from "@phosphor-icons/react";
+import { ACTIVITY_EMPTY } from "@/chat/activity/activity-empty";
 import { isConversationTab } from "@/chat/activity/activity-groups";
 import { activityStops } from "@/chat/activity/activity-stops";
 import { listedThreads, type OpenThread } from "@/chat/activity/open-thread";
@@ -20,18 +21,11 @@ import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
+import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadsList } from "@/components/chat/threads/threads-list";
 import { usePaneId } from "@/panes/pane-context";
-
-const EMPTY_COPY: Record<ShownActivityTab, string> = {
-  unread: "Unread channels, DMs, apps and thread replies show up here.",
-  mentions: "Conversations where someone mentions you show up here.",
-  dms: "Direct messages with something new show up here.",
-  threads: "Followed threads show up here after their next reply.",
-  all: "Your conversations show up here.",
-};
 
 /* The tabs and list live in the sidebar (Paper "Shell · Notifications in the
    rail · list in the sidebar"); the panel shows the open conversation. A split
@@ -80,15 +74,15 @@ export function ActivityScreen({
       <HomeScreen>
         <HomeHeader
           icon={BellIcon}
-          tabs={<ActivityTabs active={tab} countOf={list.countOf} />}
+          tabs={
+            <HomeTabBar label="Notifications">
+              <ActivityTabs active={tab} countOf={list.countOf} />
+            </HomeTabBar>
+          }
           title="Notifications"
         />
         {isConversationTab(tab) ? (
-          <ActivityList
-            className="pt-2.5 pr-2 pb-4 pl-4"
-            list={list}
-            tab={tab}
-          />
+          <ActivityList className="pr-2 pb-4 pl-4" list={list} tab={tab} />
         ) : (
           <ThreadsList data={data} />
         )}
@@ -99,7 +93,7 @@ export function ActivityScreen({
     return loading ? null : (
       <HomeBody>
         <ListEmpty
-          description={EMPTY_COPY[tab]}
+          description={ACTIVITY_EMPTY[tab].description}
           icon={<CheckIcon />}
           title="You're all caught up"
         />

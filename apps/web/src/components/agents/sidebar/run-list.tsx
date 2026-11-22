@@ -1,5 +1,6 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { SidebarSection } from "@avazal/ui/components/sidebar-section/sidebar-section";
 import { PLACEHOLDER_SECTIONS } from "@/agents/run-placeholders";
 import type { RunSection as Section } from "@/agents/run-sections";
 import { RunSection } from "@/components/agents/sidebar/run-section";
@@ -27,11 +28,9 @@ function Sections({
 
 export function RunListSkeleton() {
   return (
-    <div aria-label="Loading runs" data-runs-skeleton="" role="status">
-      <SkeletonScope>
-        <Sections sections={PLACEHOLDER_SECTIONS} />
-      </SkeletonScope>
-    </div>
+    <SidebarSection.Skeleton data-runs-skeleton="" label="Loading runs">
+      <Sections sections={PLACEHOLDER_SECTIONS} />
+    </SidebarSection.Skeleton>
   );
 }
 
@@ -63,12 +62,12 @@ export function RunList({
     );
   }
   return (
-    <div className="mt-3 flex flex-col gap-1 px-2" data-runs-empty="">
-      <p className="font-medium text-ink-body text-label">No runs yet</p>
-      <p className="text-ink-faint text-xs leading-4">
+    <EmptyState data-runs-empty="" variant="sidebar">
+      <EmptyState.Title>No runs yet</EmptyState.Title>
+      <EmptyState.Description>
         Runs you start here, or from a thread with an agent, show up in this
         list.
-      </p>
-    </div>
+      </EmptyState.Description>
+    </EmptyState>
   );
 }

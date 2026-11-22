@@ -57,6 +57,14 @@ const LOOKS = {
     descriptionTag: "p",
     actions: "pt-2.5",
   },
+  sidebar: {
+    root: "mt-3 flex flex-col gap-1 px-2",
+    icon: "contents",
+    title: "font-medium text-ink-body text-label",
+    titleTag: "p",
+    description: "text-ink-faint text-xs leading-4",
+    descriptionTag: "p",
+  },
   sheet: {
     root: "flex w-80 max-w-full flex-col items-center gap-1 text-center",
     icon: "contents [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-ink-faint",

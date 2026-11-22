@@ -10,7 +10,7 @@ Owner: `apps/web/src/components/agents/sidebar/`, grouping in `apps/web/src/agen
 
 | Element | Value |
 |---|---|
-| Groups | Needs you, Running, Idle, Failed, in that order; empty groups are hidden. Heading carries a plain count. |
+| Groups | Needs you, Running, Idle, Failed, in that order; empty groups are hidden. Heading carries a plain count. Built with the shared `SidebarSection` (`packages/ui`), also used by the Notifications sidebar (`home-screens-spec.md` 19b). |
 | Row | 28px `SidebarItem` row: state mark, title (one line, truncated), relative time. |
 | State mark | Amber dot for Needs you, live mark for Running, red mark for Failed (`run-state-mark.tsx`). |
 | Idle cap | First five rows, then "Show N more". |

@@ -1,5 +1,6 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { ComposeIcon, SearchIcon } from "@/components/icons/app-icons";
+import { SidebarHead } from "@/components/shell/sidebar-head";
 
 export function AgentsSidebarHead({
   canStart,
@@ -13,10 +14,7 @@ export function AgentsSidebarHead({
   readonly onToggleFilter: () => void;
 }) {
   return (
-    <div className="titlebar flex h-11 shrink-0 items-center gap-1 px-2">
-      <h1 className="min-w-0 flex-1 truncate pl-2 font-semibold text-ink text-label">
-        Agents
-      </h1>
+    <SidebarHead title="Agents">
       <IconButton
         aria-label="Filter runs"
         aria-pressed={filtering}
@@ -35,6 +33,6 @@ export function AgentsSidebarHead({
       >
         <ComposeIcon />
       </IconButton>
-    </div>
+    </SidebarHead>
   );
 }
