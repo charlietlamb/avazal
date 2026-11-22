@@ -15,6 +15,7 @@ import {
 } from "@avazal/schema/documents/documents";
 import type { DocumentSourceRef } from "@avazal/schema/documents/sync";
 import type { Member } from "@avazal/schema/principal";
+import type { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
 import { scopeSet } from "@avazal/schema/providers/oauth-scope";
 import type { Caller } from "@avazal/slack/transport/wire";
 import { Context, Effect, Layer, Option, Schema } from "effect";
@@ -24,6 +25,16 @@ export class DocumentSourceIdentity extends Context.Tag(
 )<
   DocumentSourceIdentity,
   {
+    readonly authorize: (
+      member: Member,
+      source: DocumentSourceRef
+    ) => Effect.Effect<
+      {
+        readonly caller: Effect.Effect<Caller, AuthRevoked | Transient>;
+        readonly canWrite: boolean;
+      },
+      DocumentError
+    >;
     readonly resolve: (
       member: Member,
       source: DocumentSourceRef
@@ -95,7 +106,7 @@ export const DocumentSourceIdentityLive = Layer.effect(
         ),
         Effect.flatMap(orNotFound)
       );
-    const resolve: typeof DocumentSourceIdentity.Service.resolve = (
+    const authorize: typeof DocumentSourceIdentity.Service.authorize = (
       member,
       source
     ) =>
@@ -112,20 +123,35 @@ export const DocumentSourceIdentityLive = Layer.effect(
             ),
             Effect.flatMap(orNotFound)
           );
-        const token = yield* tokens.accessToken(viewer.accountId).pipe(
-          Effect.mapError((error) =>
-            error._tag === "AuthRevoked"
-              ? notFound()
-              : new DocumentStorageFailed({
-                  reason: "Slack connection is temporarily unavailable",
-                })
-          )
-        );
         return {
-          caller: { token, teamId: viewer.workspace.externalId },
+          caller: tokens.accessToken(viewer.accountId).pipe(
+            Effect.map((token) => ({
+              token,
+              teamId: viewer.workspace.externalId,
+            }))
+          ),
           canWrite: scopeSet(scope).has("canvases:write"),
         };
-      }).pipe(Effect.withSpan("DocumentSourceIdentity.resolve"));
+      }).pipe(Effect.withSpan("DocumentSourceIdentity.authorize"));
+    const resolve: typeof DocumentSourceIdentity.Service.resolve = (
+      member,
+      source
+    ) =>
+      authorize(member, source).pipe(
+        Effect.flatMap(({ caller, canWrite }) =>
+          caller.pipe(
+            Effect.map((resolved) => ({ caller: resolved, canWrite })),
+            Effect.mapError((error) =>
+              error._tag === "AuthRevoked"
+                ? notFound()
+                : new DocumentStorageFailed({
+                    reason: "Slack connection is temporarily unavailable",
+                  })
+            )
+          )
+        ),
+        Effect.withSpan("DocumentSourceIdentity.resolve")
+      );
     const connect: typeof DocumentSourceIdentity.Service.connect = (
       member,
       conversationId,
@@ -150,6 +176,6 @@ export const DocumentSourceIdentityLive = Layer.effect(
           conversationId,
         };
       }).pipe(Effect.withSpan("DocumentSourceIdentity.connect"));
-    return DocumentSourceIdentity.of({ resolve, connect });
+    return DocumentSourceIdentity.of({ authorize, resolve, connect });
   })
 );
