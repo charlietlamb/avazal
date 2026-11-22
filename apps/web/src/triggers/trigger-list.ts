@@ -1,3 +1,4 @@
+import { PAUSE_LABEL } from "@avazal/schema/ambient/triggers/pause-notice";
 import type {
   Trigger,
   TriggerScope,
@@ -8,6 +9,7 @@ import {
   matchesFilter,
 } from "@avazal/schema/filters/matches-filter";
 import { matchesQuery } from "@avazal/ui/lib/table-toolbar/filter-field";
+import { personTime } from "@/mail/mail-time";
 
 export type TriggerTab = "all" | TriggerScope;
 
@@ -27,6 +29,19 @@ export const TRIGGER_TABS: readonly {
 
 const SCOPES: readonly TriggerScope[] = ["team", "personal"];
 
+export const pauseOf = ({ enabled, paused }: Trigger) =>
+  enabled ? paused : null;
+
+export const lastRunLabel = (trigger: Trigger, now: Date) => {
+  const paused = pauseOf(trigger);
+  if (paused !== null) {
+    return PAUSE_LABEL[paused.reason];
+  }
+  return trigger.lastRunAt === null
+    ? "Never"
+    : personTime(trigger.lastRunAt, now);
+};
+
 export const isTriggerTab = (id: string): id is TriggerTab =>
   TRIGGER_TABS.some((tab) => tab.id === id);
 
@@ -44,24 +59,28 @@ export interface TriggerView {
   readonly tab: TriggerTab;
 }
 
-export type TriggerKeys = (
-  trigger: Trigger,
-  fieldId: string
-) => readonly FilterKey[];
+export type RowKeys<Row> = (row: Row, fieldId: string) => readonly FilterKey[];
+
+export type TriggerKeys = RowKeys<Trigger>;
+
+export const shownBy =
+  <Row>(
+    { filters, search }: Pick<TriggerView, "filters" | "search">,
+    nameOf: (row: Row) => string,
+    keysOf: RowKeys<Row>
+  ) =>
+  (row: Row) =>
+    matchesQuery(search)(nameOf(row)) &&
+    filters.every(({ fieldId, op }) => matchesFilter(op, keysOf(row, fieldId)));
 
 export const triggerGroups = (
   triggers: readonly Trigger[],
-  { filters, search, tab }: TriggerView,
+  view: TriggerView,
   keysOf: TriggerKeys
 ) => {
-  const named = matchesQuery(search);
+  const matches = shownBy(view, (trigger: Trigger) => trigger.name, keysOf);
   const shown = triggers.filter(
-    (trigger) =>
-      inTab(tab)(trigger) &&
-      named(trigger.name) &&
-      filters.every(({ fieldId, op }) =>
-        matchesFilter(op, keysOf(trigger, fieldId))
-      )
+    (trigger) => inTab(view.tab)(trigger) && matches(trigger)
   );
   return SCOPES.flatMap((scope) => {
     const rows = shown.filter((trigger) => trigger.scope === scope);

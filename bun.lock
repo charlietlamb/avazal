@@ -231,6 +231,7 @@
       "dependencies": {
         "@avazal/agents": "workspace:*",
         "@avazal/chat": "workspace:*",
+        "@avazal/chat-sync": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -239,6 +240,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/slack": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",

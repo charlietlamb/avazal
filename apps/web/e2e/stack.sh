@@ -71,18 +71,12 @@ if [ -n "$SLACK_PORT" ]; then
 fi
 
 if [ -n "$GITHUB_PORT" ]; then
-  export GITHUB_API_ORIGIN="http://127.0.0.1:$GITHUB_PORT"
-  export E2E_GITHUB_CONTROL_URL="$GITHUB_API_ORIGIN"
-  export E2E_GITHUB_WEBHOOK_URL="http://127.0.0.1:$SERVER_PORT/webhooks/github/events"
-  export GITHUB_APP_ID=99 GITHUB_APP_SLUG=e2e-app
-  export GITHUB_WEBHOOK_SECRET=e2e-github-webhook-secret
-  GITHUB_APP_PRIVATE_KEY="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>"$WORK/github-key.log")"
-  export GITHUB_APP_PRIVATE_KEY
+  stack_github_env "$WORK"
   psql "$DB_URL" -v ON_ERROR_STOP=1 -qc "INSERT INTO github_installation (id, organization_id, github_owner_id, repository_ids, bound_at) SELECT '42', id, '1', '[\"77\"]'::jsonb, now() FROM organization WHERE slug = 'avazal-test' ON CONFLICT (id) DO NOTHING;"
   psql "$DB_URL" -v ON_ERROR_STOP=1 -qc "UPDATE organization SET automatic_work_completion = true WHERE slug = 'avazal-test';"
-  offline bun run --cwd apps/server e2e:stack-github "$GITHUB_PORT" >"$WORK/github.log" 2>&1 &
+  start_github_fake "$WORK"
   PIDS+=($!)
-  wait_for "github fake" "curl -sf -m 10 $E2E_GITHUB_CONTROL_URL/healthz >/dev/null" 30
+  wait_github_fake
 fi
 
 start_server "$WORK"

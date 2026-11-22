@@ -101,6 +101,7 @@ export interface ChatSession {
     request: SurfaceCreate
   ) => Write<ExternalId>;
   readonly createTask: (fileId: ExternalId, create: TaskCreate) => Write<Task>;
+  readonly deleteTask: (fileId: ExternalId, itemId: ExternalId) => Write<void>;
   readonly edit: (
     conversationId: ExternalId,
     messageId: ExternalId,

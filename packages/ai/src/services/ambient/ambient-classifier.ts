@@ -1,4 +1,5 @@
 import { chatFacts } from "@avazal/ambient/domain/triggers/facts";
+import { type Arrival, BrainLinks } from "@avazal/ambient/services/brain-links";
 import {
   AmbientLabels,
   type Candidates,
@@ -48,6 +49,15 @@ const jevState = (arrival: ChatArrival, messageId: string) => ({
     in_thread: arrival.threadId !== messageId,
   },
 });
+
+const connect = (arrival: Arrival) =>
+  Effect.flatMap(
+    Effect.serviceOption(BrainLinks),
+    Option.match({
+      onNone: () => Effect.void,
+      onSome: (brain) => Effect.asVoid(brain.connect(arrival)),
+    })
+  );
 
 const isLive = (arrival: ChatArrival, now: number) =>
   !arrival.edited &&
@@ -130,6 +140,13 @@ export const AmbientClassifierLive = Layer.effect(
           threadId: arrival.threadId,
           facts,
           candidates,
+        });
+        yield* connect({
+          label: result.label,
+          organizationId: job.organizationId,
+          text: arrival.text,
+          threadId: arrival.threadId,
+          urls: arrival.urls,
         });
         return "labelled" as const;
       }).pipe(

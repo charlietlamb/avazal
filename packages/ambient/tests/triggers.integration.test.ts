@@ -3,7 +3,9 @@ import {
   HarnessKeys,
   HarnessKeysLive,
 } from "@avazal/agents/repositories/harness-keys";
+import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
+import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { trigger } from "@avazal/db/schema";
@@ -22,6 +24,7 @@ import { Triggers, TriggersLive } from "../src/services/triggers";
 
 const TriggersTestLive = TriggersLive.pipe(
   Layer.provideMerge(TriggerStoreLive),
+  Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
   Layer.provideMerge(HarnessKeysLive),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),

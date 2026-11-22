@@ -8,7 +8,7 @@ import {
   workDevelopment,
   workItem,
 } from "@avazal/db/schema";
-import { PULLS, pullUrl, REPOSITORY } from "@avazal/fixtures/story";
+import { pullUrl, REPOSITORY } from "@avazal/fixtures/story";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkMergeBaseline } from "@avazal/schema/tasks/work-completion";
@@ -19,9 +19,17 @@ import type {
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { type DemoContext, minutesAgo } from "./context";
+import {
+  DEMO_BRANCHES,
+  DEMO_PRORATION_MERGED_MINUTES_AGO,
+  demoHeadSha,
+  demoMergeSha,
+  demoPullId,
+  DEMO_INSTALLATION_ID as INSTALLATION_ID,
+  DEMO_REPOSITORY_ID as REPOSITORY_ID,
+} from "./github";
 
-const INSTALLATION_ID = "42";
-const REPOSITORY_ID = "77";
+const { creditBalance, invoiceV3, proration } = DEMO_BRANCHES;
 const LIST_ID = "F0LAUNCHLIST";
 const DONE_FIELD = "ColDone";
 const DAY = 60 * 24;
@@ -42,17 +50,16 @@ interface Link {
 }
 
 const pull = (
-  number: number,
-  head: string,
+  { number, branch }: { readonly number: number; readonly branch: string },
   extra: Partial<WorkPull> = {}
 ): WorkPull => ({
-  id: `${REPOSITORY_ID}${number}`,
+  id: demoPullId(number),
   number,
   url: pullUrl(number),
   base: "main",
-  head,
+  head: branch,
   headRepositoryId: REPOSITORY_ID,
-  headSha: `${number}`.padStart(40, "a"),
+  headSha: demoHeadSha(number),
   state: "open",
   mergedAt: null,
   mergeSha: null,
@@ -99,22 +106,17 @@ const baselineOf = (
 });
 
 const linksOf = (context: DemoContext): Record<string, Link | undefined> => ({
-  Rec0INVOICE: link(
-    "pull",
-    pull(PULLS.invoiceV3.number, "invoice-layout-v3"),
-    true
-  ),
-  Rec0CREDIT: link(
-    "branch",
-    pull(PULLS.creditBalance.number, "credit-balance-dashboard"),
-    false
-  ),
+  Rec0INVOICE: link("pull", pull(invoiceV3), true),
+  Rec0CREDIT: link("branch", pull(creditBalance), false),
   Rec0PRORATION: link(
     "pull",
-    pull(PULLS.proration.number, "proration-midcycle", {
+    pull(proration, {
       state: "merged",
-      mergedAt: minutesAgo(context, 26 * 60).toISOString(),
-      mergeSha: "c".repeat(40),
+      mergedAt: minutesAgo(
+        context,
+        DEMO_PRORATION_MERGED_MINUTES_AGO
+      ).toISOString(),
+      mergeSha: demoMergeSha(proration.number),
     }),
     true,
     { branchesDeleted: true }
@@ -215,12 +217,12 @@ export const seedWork = (context: DemoContext) =>
               conversationId,
               fieldId: DONE_FIELD,
               version: 1,
-              causeKey: `merge:${PULLS.proration.number}`,
+              causeKey: `merge:${proration.number}`,
               origin: "merge",
               desired: true,
               ruleRevision: 1,
               linkRevision: 1,
-              pullNumber: PULLS.proration.number,
+              pullNumber: proration.number,
               state: "verified",
               changed: true,
             });

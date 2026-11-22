@@ -74,14 +74,27 @@ describe("triggerDraft", () => {
   test("points the run at the matched message in its thread", () => {
     expect(draft).toMatchObject({
       ...agent,
-      title: "Support bugs",
+      title: "Started after the deploy",
       bound: false,
       source: {
         _tag: "ChatThread",
         conversationId: root.conversationId,
         threadRootId: root.id,
         messageId: reply.id,
+        author: reply.author,
       },
     });
+  });
+
+  test("falls back to the trigger name for a message with no text", () => {
+    const blank = said("r3", " ");
+    expect(
+      triggerDraft(
+        trigger,
+        agent,
+        { root, replies: [blank], members: [] },
+        blank
+      ).title
+    ).toBe("Support bugs");
   });
 });

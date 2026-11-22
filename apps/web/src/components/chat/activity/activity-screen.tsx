@@ -3,6 +3,7 @@ import {
   type SidebarRow,
 } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { BellIcon } from "@phosphor-icons/react";
 import { ACTIVITY_EMPTY } from "@/chat/activity/activity-empty";
 import { isConversationTab } from "@/chat/activity/activity-groups";
@@ -17,14 +18,12 @@ import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
 import { useDockedThread } from "@/components/chat/activity/use-docked-thread";
-import { CheckIcon } from "@/components/chat/chat-icons";
-import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadsList } from "@/components/chat/threads/threads-list";
+import { BellArt } from "@/components/shell/empty-art";
 import { usePaneId } from "@/panes/pane-context";
 
 /* The tabs and list live in the sidebar (Paper "Shell · Notifications in the
@@ -91,13 +90,15 @@ export function ActivityScreen({
   }
   if (open === null) {
     return loading ? null : (
-      <HomeBody>
-        <ListEmpty
-          description={ACTIVITY_EMPTY[tab].description}
-          icon={<CheckIcon />}
-          title="You're all caught up"
-        />
-      </HomeBody>
+      <EmptyState data-activity-pane-empty="" variant="art">
+        <EmptyState.Icon>
+          <BellArt />
+        </EmptyState.Icon>
+        <EmptyState.Title>You're all caught up</EmptyState.Title>
+        <EmptyState.Description>
+          {ACTIVITY_EMPTY[tab].description}
+        </EmptyState.Description>
+      </EmptyState>
     );
   }
   return (

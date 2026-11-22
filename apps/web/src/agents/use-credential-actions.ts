@@ -1,3 +1,4 @@
+import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
@@ -23,7 +24,17 @@ export function useRemoveCredential() {
   return (id: AgentCredentialId) => remove.mutateAsync(id);
 }
 
-export function useConnectForm(onConnected: () => void) {
+export interface ConnectDefaults {
+  readonly harness: HarnessId;
+  readonly shared: boolean;
+}
+
+const BLANK: ConnectDefaults = { harness: "capy", shared: false };
+
+export function useConnectForm(
+  onConnected: (key: CredentialView) => unknown,
+  defaults: ConnectDefaults = BLANK
+) {
   const refresh = useRefreshCredentials();
   const mutation = useMutation({
     mutationFn: connectCredential,
@@ -32,7 +43,7 @@ export function useConnectForm(onConnected: () => void) {
     onSuccess: onConnected,
   });
   const form = useAppForm({
-    defaultValues: { harness: "capy" as HarnessId, key: "", shared: false },
+    defaultValues: { ...defaults, key: "" },
     onSubmit: ({ value }) =>
       mutation
         .mutateAsync({ key: value.key.trim(), shared: value.shared })

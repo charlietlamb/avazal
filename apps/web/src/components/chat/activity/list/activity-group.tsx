@@ -31,6 +31,11 @@ export function ActivityGroup({
   const rows = useLeaving(group.rows, rowKey);
   return (
     <SidebarSection
+      className={
+        group.kind === "muted"
+          ? "mt-3 border-border-subtle border-t"
+          : undefined
+      }
       count={group.rows.length}
       data-group={group.kind}
       folded={folded}

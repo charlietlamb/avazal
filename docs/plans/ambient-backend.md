@@ -1,6 +1,6 @@
 # Ambient backend
 
-Status: proposed, 2026-11-22. Nothing here is built. This replaces the first version of this plan (PR #549). It covers one generic contract for when a person explicitly hands something to an agent, how the agent reports back and asks people, how we show what it did, where keys live, and the PR plan. Ambient itself (classification and the company brain's links, [`ambient.md`](ambient.md)) never starts a run. A run begins with a person's click or mention, or with a trigger a person wrote and switched on ([`triggers.md`](triggers.md)), which starts an ordinary run through the same contract. Product rationale, taxonomy, restraint rules and rollout gates stay in `ambient.md`.
+Status: in progress, 2026-11-22. Built: the run contract (PR 2), classification (PR 3), the brain and effects (PR 7) and triggers T1 to T5a; the rest is proposed. This replaces the first version of this plan (PR #549). It covers one generic contract for when a person explicitly hands something to an agent, how the agent reports back and asks people, how we show what it did, where keys live, and the PR plan. Ambient itself (classification and the company brain's links, [`ambient.md`](ambient.md)) never starts a run. A run begins with a person's click or mention, or with a trigger a person wrote and switched on ([`triggers.md`](triggers.md)), which starts an ordinary run through the same contract. Product rationale, taxonomy, restraint rules and rollout gates stay in `ambient.md`.
 
 ## Decisions
 
@@ -310,7 +310,7 @@ PRs ship in parallel, so each takes the next free number when it merges; the num
 | 0100 (shipped, PR 2) | `agent_asks`: `id`, `organization_id`, `run_id`, sealed `question`, sealed `action`, `action_hash`, `status` (`pending\|approved\|edited\|dismissed\|replied\|expired`), sealed `answer`, `used_at`, `decided_by`, `decided_at`, `expires_at`, `created_at`; indexed `(organization_id, status, expires_at)` and `run_id`. Also adds `undone` to `agent_runs_state_check` |
 | next (PR 1) | `agent_credentials` → `agent_connections` (above). On `agent_runs`: `credential_id` → `connection_id`, plus `identity_id`, `runtime`, `device_id`, `own_tools`, `connection_label`, `cost_micros`, `ended_at`, the `(organization_id, runtime, created_at)` index |
 | 0102 (shipped, PR 3) | `ambient_labels`, `ambient_feedback` (with `trigger_id`), `trigger_matches` (`ambient.md`) |
-| 0103 | `brain_links`, `ambient_receipts`, `ambient_due` (`ambient.md`) |
+| 0103 (shipped, PR 7) | `brain_links`, `ambient_receipts` (`ambient.md`). `ambient_due` waits for durable waits (A7) and takes the next free number then |
 | 0101 (shipped, triggers T2) | `triggers`, `agent_runs.trigger_id` ([`triggers.md`](triggers.md)); `ambient_feedback.trigger_id` follows `ambient_feedback` |
 
 ## Tests that hold the line
@@ -324,11 +324,11 @@ PRs ship in parallel, so each takes the next free number when it merges; the num
 | Report always present | Hosted loop forces `report`; every adapter's fixture without one yields `Reported { source: "fallback" }` |
 | Ask round trip per runtime | Hosted resume from export; local pending → resume; vendor → `Harness.send` |
 | One step per Avazal call | Adapters drop `avazal` server steps; the gate's step remains |
-| Undo only for Avazal effects | Apply → undo → state equals before; external steps have no `undo` |
+| Undo only for Avazal effects | Apply → undo → state equals before; external steps have no `undo` (`packages/ambient/tests/ambient-effects.integration.test.ts`, `apps/server/tests/agents/ambient-tools.test.ts`) |
 | Run undo | Undo a run with two effects → both `Undone`, state `undone`; one revert fails → state stays `done`, retry finishes it |
 | Runtime filter | `runtime` and `deviceId` return only matching rows; another member's device id returns nothing |
 | Subscriptions owner-only | Another member's hand-off can't pick `Subscription` → `NotApprover` |
-| Ambient never starts runs | Classifying, linking and matching the labelled set with no enabled trigger creates no `agent_runs` row (`ambient.md` R12) |
+| Ambient never starts runs | Classifying, linking and matching the labelled set with no enabled trigger creates no `agent_runs` row (`ambient.md` R12; `packages/ai/tests/ambient/brain-links.integration.test.ts`) |
 | Trigger guardrails | Caps, one run per thread, never backfill, read only + drafts, shared key + admin, pause and notify once ([`triggers.md`](triggers.md) → Guardrails as code) |
 | External packets | Default refuses an own-tools agent; local external → read tools only |
 
@@ -344,7 +344,7 @@ Each PR runs the `CLAUDE.md` checks and owns only its paths. PRs 1, 2 and 3 can 
 | **4 Hosted runs and history API** | `packages/agents/src/loop/**` (`AgentLoop`), `MessageRuns`, `@effect/ai-openai`, `agent_runs` columns, `run.ts`, `runs-api.ts`, the `Billing` `agent_runs` feature | 1, 2 | A person hands a Slack message to an agent: a fake-model run creates a task, an ask round trip and a `Reported`, on Avazal, Anthropic and OpenAI; the list filters by `runtime` and `deviceId` |
 | **5 Run thread UI** | `apps/web/src/agents/**`, `apps/web/src/components/agents/**` (the history list with its runtime filter and four statuses, the four step kinds with expandable tool results, outcome chips, ask card, step and run undo, own-tools label), built to Paper [p-L-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-L-1) | 4 | `/dev/chat` light and dark screenshots; no layout shift |
 | **6 Local and vendor runs** | `apps/desktop/src/main/mcp/**` (CLI status, link, claim, `SPAWN`, stop hook, resume), the `stream-json` and `codex --json` parsers, `POST /v1/agents/runs/:id/key`, run-key refinement in `packages/auth/src/agents/**`, adapter changes in `packages/agents/src/harness/**` (custom `report` and `ask` for Claude, nudges, dropping `avazal` steps) | 1, 2, 4 | VM desktop lane: link both CLIs; owner click runs; the key is absent from argv, files and env; Avazal-only flags hold; ask resumes the session |
-| **7 Brain and effects** | `packages/ambient/**` (`BrainLinks`, `AmbientEffects`, `AmbientVerdicts`, pure domain), `SameThing` and the link questions in `packages/ai/src/{domain,services}/ambient/**`, migration 0103, the in-app tool handlers, `apps/server/src/routes/ambient/**` | 2, 3 | `ambient.md` R1, R5, R7, R9 and R12; per-basis link fixtures; the link set in shadow on the dev page |
+| **7 Brain and effects** (built) | `packages/ambient/**` (`BrainLinks`, `AmbientEffects`, `AmbientState`, pure domain), `SameThing` and the link questions in `packages/ai/src/{domain,services}/ambient/**`, migration 0103, the in-app tool handlers, `apps/server/src/routes/ambient/**` | 2, 3 | `ambient.md` R1, R5, R7, R9 and R12; per-basis link fixtures; the link set in shadow on the dev page |
 | **8 Ambient surfaces** | The one pill under a message with × Undo on hover (triggers PR T5 adds its run state), Done for you with Undo, Settings → Ambient, in `apps/web/src/**/ambient/**`, built to Paper [p-O-9](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9) | 7 | `/dev/chat` light and dark screenshots; no layout shift; no chat message is ever posted |
 
 ## Ship plan: Triggers

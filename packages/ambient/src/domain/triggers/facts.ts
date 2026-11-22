@@ -13,6 +13,41 @@ export interface ChatAuthor {
   readonly orgId: string | null;
 }
 
+export type ChatAuthorKind = "teammate" | "external" | "guest" | "app";
+
+export interface AuthorRow {
+  readonly appExternalId: string | null;
+  readonly authorExternalId: string | null;
+  readonly homeOrg: string;
+  readonly isGuest: boolean | null;
+  readonly memberKind: string | null;
+  readonly orgExternalId: string | null;
+}
+
+const DIRECT_KINDS: readonly string[] = ["dm", "group", "self"];
+const MACHINE_KINDS: readonly string[] = ["bot", "app", "system"];
+
+export const isDirectKind = (kind: string) => DIRECT_KINDS.includes(kind);
+
+export const authorKindOf = (row: AuthorRow): ChatAuthorKind => {
+  if (
+    row.appExternalId !== null ||
+    row.authorExternalId === null ||
+    MACHINE_KINDS.includes(row.memberKind ?? "")
+  ) {
+    return "app";
+  }
+  if (row.isGuest === true) {
+    return "guest";
+  }
+  return row.orgExternalId !== null && row.orgExternalId !== row.homeOrg
+    ? "external"
+    : "teammate";
+};
+
+export const authorMemberId = (row: AuthorRow) =>
+  authorKindOf(row) === "app" ? null : row.authorExternalId;
+
 const keyOf = (id: string): FilterKey => ({ id, label: id });
 
 export const chatFacts = (

@@ -51,13 +51,35 @@ export const DemoEdit = Schema.TaggedStruct("Edit", {
   to: Schema.optional(Schema.String),
 });
 
+export const DemoMerge = Schema.TaggedStruct("Merge", {
+  pull: Schema.Number,
+  title: Schema.String,
+});
+
+export const DemoInvite = Schema.TaggedStruct("Invite", {
+  from: DemoSender,
+  title: Schema.String,
+  description: Schema.String,
+  inWorkdays: Schema.Number,
+  at: Schema.String,
+  minutes: Schema.Number,
+});
+
+export const DemoAgentRun = Schema.TaggedStruct("AgentRun", {
+  title: Schema.String,
+  prompt: Schema.String,
+});
+
 export const DemoEvent = Schema.Union(
   DemoEmail,
   DemoMessage,
   DemoReply,
   DemoReaction,
   DemoTyping,
-  DemoEdit
+  DemoEdit,
+  DemoMerge,
+  DemoInvite,
+  DemoAgentRun
 );
 export type DemoEvent = typeof DemoEvent.Type;
 export type DemoEventOf<Tag extends DemoEvent["_tag"]> = Extract<
@@ -65,11 +87,29 @@ export type DemoEventOf<Tag extends DemoEvent["_tag"]> = Extract<
   { readonly _tag: Tag }
 >;
 
-export const DemoSurface = Schema.Literal("Email", "Slack");
+export const DemoSurface = Schema.Literal(
+  "Email",
+  "Slack",
+  "GitHub",
+  "Calendar",
+  "Agents"
+);
 export type DemoSurface = typeof DemoSurface.Type;
 
+const SURFACES: Readonly<Record<DemoEvent["_tag"], DemoSurface>> = {
+  Email: "Email",
+  Message: "Slack",
+  Reply: "Slack",
+  Reaction: "Slack",
+  Typing: "Slack",
+  Edit: "Slack",
+  Merge: "GitHub",
+  Invite: "Calendar",
+  AgentRun: "Agents",
+};
+
 export const surfaceOf = (event: DemoEvent): DemoSurface =>
-  event._tag === "Email" ? "Email" : "Slack";
+  SURFACES[event._tag];
 
 export interface DemoPreset {
   readonly event: DemoEvent;

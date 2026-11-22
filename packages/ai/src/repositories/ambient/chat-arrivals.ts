@@ -1,6 +1,9 @@
-import type {
-  ChatAuthor,
-  ChatPlace,
+import {
+  authorKindOf,
+  type ChatAuthor,
+  type ChatAuthorKind,
+  type ChatPlace,
+  isDirectKind,
 } from "@avazal/ambient/domain/triggers/facts";
 import { ChatMessages } from "@avazal/chat/repositories/sealing/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
@@ -12,12 +15,10 @@ import {
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import { linkUrls, plainText } from "@avazal/schema/chat/messages/rich-text";
 import { and, arrayContains, eq } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import type { ClassifyChatJob } from "../../domain/jobs";
-
-export type ChatAuthorKind = "teammate" | "external" | "guest" | "app";
 
 export interface ChatArrival {
   readonly author: ChatAuthor;
@@ -27,6 +28,7 @@ export interface ChatArrival {
   readonly sentAt: Date;
   readonly text: string;
   readonly threadId: string;
+  readonly urls: readonly string[];
 }
 
 export interface ChatArrivalsShape {
@@ -39,34 +41,6 @@ export class ChatArrivals extends Context.Tag("@avazal/ai/ChatArrivals")<
   ChatArrivals,
   ChatArrivalsShape
 >() {}
-
-const DIRECT_KINDS: readonly string[] = ["dm", "group", "self"];
-const MACHINE_KINDS: readonly string[] = ["bot", "app", "system"];
-
-interface AuthorRow {
-  readonly appExternalId: string | null;
-  readonly authorExternalId: string | null;
-  readonly homeOrg: string;
-  readonly isGuest: boolean | null;
-  readonly memberKind: string | null;
-  readonly orgExternalId: string | null;
-}
-
-const authorKindOf = (row: AuthorRow): ChatAuthorKind => {
-  if (
-    row.appExternalId !== null ||
-    row.authorExternalId === null ||
-    MACHINE_KINDS.includes(row.memberKind ?? "")
-  ) {
-    return "app";
-  }
-  if (row.isGuest === true) {
-    return "guest";
-  }
-  return row.orgExternalId !== null && row.orgExternalId !== row.homeOrg
-    ? "external"
-    : "teammate";
-};
 
 export const ChatArrivalsLive = Layer.effect(
   ChatArrivals,
@@ -146,6 +120,7 @@ export const ChatArrivalsLive = Layer.effect(
         const memberId = authorKind === "app" ? null : found.authorExternalId;
         return Option.some<ChatArrival>({
           text: plainText(found.content).trim(),
+          urls: linkUrls(found.content),
           sentAt: found.sentAt,
           edited: found.editedAt !== null,
           threadId: found.threadRootId ?? found.externalId,
@@ -153,7 +128,7 @@ export const ChatArrivalsLive = Layer.effect(
           place: {
             conversationId: found.conversationId,
             kind: found.kind,
-            direct: DIRECT_KINDS.includes(found.kind),
+            direct: isDirectKind(found.kind),
             shared: found.shared !== "none",
           },
           author: {

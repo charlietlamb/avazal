@@ -8,6 +8,7 @@ import {
 } from "@avazal/db/schema";
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import {
   PauseReason,
   type Trigger,
@@ -66,6 +67,11 @@ export interface TriggerStoreShape {
     organizationId: string,
     id: TriggerId
   ) => Effect.Effect<void>;
+  readonly repoint: (
+    organizationId: string,
+    id: TriggerId,
+    agent: AgentPick
+  ) => Effect.Effect<Option.Option<Trigger>>;
   readonly setEnabled: (
     organizationId: string,
     id: TriggerId,
@@ -75,6 +81,10 @@ export interface TriggerStoreShape {
     organizationId: string,
     id: TriggerId,
     draft: TriggerDraft
+  ) => Effect.Effect<Option.Option<Trigger>>;
+  readonly visible: (
+    member: Member,
+    id: TriggerId
   ) => Effect.Effect<Option.Option<Trigger>>;
 }
 
@@ -147,7 +157,10 @@ const viewOf = (row: TriggerRow, now: Date): Trigger => ({
   lastRunAt: row.lastRunAt,
 });
 
-const lastRunAt = sql<Date | null>`(select max(${agentRun.createdAt}) from ${agentRun} where ${agentRun.organizationId} = ${trigger.organizationId} and ${agentRun.triggerId} = ${trigger.id})`;
+const lastRunAt =
+  sql<Date | null>`(select max(${agentRun.createdAt}) from ${agentRun} where ${agentRun.organizationId} = ${trigger.organizationId} and ${agentRun.triggerId} = ${trigger.id})`.mapWith(
+    agentRun.createdAt
+  );
 
 const resumed = { pausedReason: null, pausedUntil: null, notifiedAt: null };
 
@@ -269,12 +282,19 @@ export const TriggerStoreLive = Layer.effect(
       );
     });
 
+    const visibleTo = (member: Member) =>
+      or(eq(trigger.scope, "team"), eq(trigger.ownerUserId, member.userId));
+
     return TriggerStore.of({
       list: (member) =>
+        select(member.organizationId, visibleTo(member)).pipe(
+          Effect.withSpan("TriggerStore.list")
+        ),
+      visible: (member, id) =>
         select(
           member.organizationId,
-          or(eq(trigger.scope, "team"), eq(trigger.ownerUserId, member.userId))
-        ).pipe(Effect.withSpan("TriggerStore.list")),
+          and(eq(trigger.id, id), visibleTo(member))
+        ).pipe(Effect.map(Arr.head), Effect.withSpan("TriggerStore.visible")),
       enabledFor: (organizationId) =>
         select(organizationId, eq(trigger.enabled, true)).pipe(
           Effect.withSpan("TriggerStore.enabledFor")
@@ -328,6 +348,10 @@ export const TriggerStoreLive = Layer.effect(
             change(organizationId, id, { ...row, ...resumed })
           ),
           Effect.withSpan("TriggerStore.update")
+        ),
+      repoint: (organizationId, id, { credentialId, targetId }) =>
+        change(organizationId, id, { credentialId, targetId, ...resumed }).pipe(
+          Effect.withSpan("TriggerStore.repoint")
         ),
       setEnabled: (organizationId, id, enabled) =>
         Effect.flatMap(now, (at) =>

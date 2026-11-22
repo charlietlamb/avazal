@@ -30,6 +30,7 @@ import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zon
 import { useForgetHiddenAppTabs } from "@/tabs/navigation/use-forget-hidden-app-tabs";
 import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
 import { useTabNavigation } from "@/tabs/navigation/use-tab-navigation";
+import { usePauseNotices } from "@/triggers/use-pause-notices";
 
 const DemoOverlay = import.meta.env.DEV
   ? lazy(() => import("@/components/dev/demo/demo-overlay"))
@@ -54,6 +55,7 @@ function WindowLayout() {
   useDesktopBadge();
   useNotices(live.data?.user.id ?? null);
   useRunNotices(live.data?.user.id ?? null);
+  usePauseNotices(live.data?.user.id ?? null);
   useDesktopTabKeys();
   usePressNavigation();
   useTabNavigation();

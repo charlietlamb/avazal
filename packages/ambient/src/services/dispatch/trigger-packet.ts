@@ -1,4 +1,8 @@
-import { threadQuote } from "@avazal/schema/agents/runs/message-quote";
+import { titleFrom } from "@avazal/agents/services/run-control";
+import {
+  messageQuote,
+  threadQuote,
+} from "@avazal/schema/agents/runs/message-quote";
 import {
   type AgentPick,
   MAX_PROMPT,
@@ -40,13 +44,14 @@ export const triggerDraft = (
     .join("\n\n");
   return {
     ...agent,
-    title: trigger.name,
+    title: titleFrom(messageQuote(message)) || trigger.name,
     prompt: prompt.slice(0, MAX_PROMPT),
     source: {
       _tag: "ChatThread",
       conversationId: message.conversationId,
       threadRootId: message.thread?.rootId ?? message.id,
       messageId: message.id,
+      author: message.author,
       label: `${trigger.name} · ${nameOf(message)}'s thread`,
     },
     bound: false,

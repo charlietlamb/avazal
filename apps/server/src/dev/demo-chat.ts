@@ -4,6 +4,7 @@ import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
+  chatMessage,
   chatWorkspace,
   organization,
 } from "@avazal/db/schema";
@@ -14,7 +15,7 @@ import {
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
 import type { DemoEventOf } from "@avazal/schema/dev/demo";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { Clock, Duration, Effect, Ref, Schedule } from "effect";
 import { encodeSandboxDelivery } from "./chat-sandbox-delivery";
 import { sandboxMessage, tsOf } from "./chat-sandbox-message";
@@ -201,13 +202,61 @@ export const makeDemoChat = Effect.gen(function* () {
       );
     });
 
+  const seededRoot = (channel: string) =>
+    Effect.gen(function* () {
+      const space = yield* workspace;
+      const [row] = yield* Effect.promise(() =>
+        db
+          .select({ id: chatMessage.externalId })
+          .from(chatMessage)
+          .innerJoin(
+            chatConversation,
+            eq(chatConversation.id, chatMessage.conversationId)
+          )
+          .where(
+            and(
+              eq(chatConversation.workspaceId, space.id),
+              eq(chatConversation.externalId, channel),
+              isNull(chatMessage.deletedAt),
+              or(
+                isNull(chatMessage.threadRootId),
+                eq(chatMessage.threadRootId, chatMessage.externalId)
+              )
+            )
+          )
+          .orderBy(desc(chatMessage.sentAt))
+          .limit(1)
+      );
+      return row === undefined
+        ? yield* new DemoUnavailable({
+            reason: `No message to react to in ${channel}.`,
+          })
+        : ExternalId.make(row.id);
+    });
+
+  const reactionTarget = (event: DemoEventOf<"Reaction">) =>
+    target(event).pipe(
+      Effect.map((fired) => ({
+        channel: fired.channel,
+        messageId: fired.message.id,
+      })),
+      Effect.catchTag("DemoUnavailable", (error) =>
+        event.to === undefined
+          ? Effect.map(seededRoot(event.channel), (messageId) => ({
+              channel: event.channel,
+              messageId,
+            }))
+          : Effect.fail(error)
+      )
+    );
+
   const react = (event: DemoEventOf<"Reaction">) =>
-    Effect.flatMap(target(event), (fired) =>
+    Effect.flatMap(reactionTarget(event), ({ channel, messageId }) =>
       deliver([
         {
           _tag: "ReactionAdded",
-          conversationId: ExternalId.make(fired.channel),
-          messageId: fired.message.id,
+          conversationId: ExternalId.make(channel),
+          messageId,
           emoji: event.emoji,
           memberId: ExternalId.make(event.author),
         },

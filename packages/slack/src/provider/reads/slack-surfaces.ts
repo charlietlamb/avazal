@@ -51,6 +51,7 @@ type SurfaceMethods = Required<
     | "createSurface"
     | "editBookmark"
     | "createTask"
+    | "deleteTask"
     | "pins"
     | "removeBookmark"
     | "tasks"
@@ -249,6 +250,10 @@ export const makeSurfaces = ({
         );
         return toTask(columns, result.item);
       }),
+    deleteTask: (fileId, itemId) =>
+      Effect.asVoid(
+        call("slackLists.items.delete", { list_id: fileId, id: itemId }, Empty)
+      ),
     updateTask: (fileId, itemId, update) =>
       Effect.gen(function* () {
         const { columns } = yield* listColumns(fileId);

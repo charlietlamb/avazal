@@ -17,7 +17,7 @@ import { AgentKeysApiLive } from "./agents/keys";
 import { LocalRunSettingsApiLive } from "./agents/local-run-settings";
 import { AgentPicturesApiLive } from "./agents/pictures";
 import { AgentRunsApiLive } from "./agents/runs";
-import { AmbientApiLive } from "./ambient/labels";
+import { AmbientApiLive } from "./ambient/ambient";
 import { TriggersApiLive } from "./ambient/triggers";
 import {
   AuthenticationLive,

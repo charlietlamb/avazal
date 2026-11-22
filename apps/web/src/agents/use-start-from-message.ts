@@ -1,4 +1,8 @@
 import {
+  messageQuote,
+  withoutImages,
+} from "@avazal/schema/agents/runs/message-quote";
+import {
   type AgentPick,
   MAX_RUN_IMAGES,
   type RunView,
@@ -7,7 +11,6 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { runKeys } from "@/agents/agents-queries";
-import { messageQuote, withoutImages } from "@/agents/message-quote";
 import { recordStart } from "@/agents/run-starts";
 import { useChatImages } from "@/agents/use-chat-images";
 import { useMessageSource } from "@/agents/use-message-source";
