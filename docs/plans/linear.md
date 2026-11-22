@@ -100,7 +100,7 @@ In Phase 1 a worker turns each delivery into the existing realtime hint shape: `
 
 - **From a message**: the message menu offers Send to Linear. It opens the New item dialog with the team picker, the title from the message's first line, and a description with the quote and permalink. After `issueCreate`, `attachmentLinkURL` attaches the Slack permalink, and the issue URL is posted in the thread as the person, where it renders as a chip.
 - **From a Slack to-do**: the same dialog, prefilled from the item. The to-do stays open, and gets a comment with the issue URL. Its pane shows the chip.
-- This is the `HandOff` effect from `chat-requests.md` T4 and `chat-outcomes.md`: rules and agents propose it, and a person approves.
+- For rules and agents, creating a Linear issue is an `outward` catalog operation (`ambient.md` → Proposals for outward actions): under a run key it returns a `Proposal`, and a person approves it in this same dialog.
 
 ## Data
 
@@ -151,7 +151,7 @@ In Phase 1 a worker turns each delivery into the existing realtime hint shape: `
 0. **Foundation** (this change): plan, schemas, provider and fake, contract test, connect, webhook intake, the four reads, and the ref parser and kind.
 1. **Read in the sheet:** the task source mapping, the source picker gains Linear teams, views and My issues, chips render, and the delivery worker sends realtime hints.
 2. **Write:** `issueUpdate`, the comment bridge, and New item for Linear sources.
-3. **Send to Linear:** from messages and to-dos, and as a `HandOff` effect.
+3. **Send to Linear:** from messages and to-dos, and as an outward proposal.
 4. **Later, only once needed:** per-person Linear links when emails differ, an issue mirror, projects and cycles.
 
 ## Risks
