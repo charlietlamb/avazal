@@ -25,6 +25,7 @@ import {
 import { fileUpserted } from "../mapping/messages/files";
 import { emojiChanges } from "../mapping/rich-text/emoji";
 import { makeFiles } from "../provider/files/slack-files";
+import type { ListSchemas } from "../provider/reads/slack-list-reads";
 import { makePresence } from "../provider/reads/slack-presence";
 import { setProfilePhoto } from "../provider/reads/slack-profile-photo";
 import { threadReplies } from "../provider/reads/slack-replies";
@@ -85,6 +86,7 @@ export interface SessionDeps {
   readonly identify: (
     token: Redacted.Redacted
   ) => Effect.Effect<AuthTest, WireError>;
+  readonly listSchemas?: ListSchemas;
   readonly titles: Ref.Ref<ReadonlyMap<string, string>>;
   readonly wire: SlackWireShape;
 }
@@ -339,7 +341,12 @@ export const makeSession = (
     ...makePresence({ read, write, now }),
     ...makeSearch(read),
     ...writes,
-    ...makeSurfaces({ call: writeCall, download, listed: deps.appListed }),
+    ...makeSurfaces({
+      call: writeCall,
+      download,
+      listed: deps.appListed,
+      ...(deps.listSchemas === undefined ? {} : { schemas: deps.listSchemas }),
+    }),
     ...makeAdmin({
       conversationInfo,
       now,
@@ -402,7 +409,7 @@ export const makeSession = (
                     limit: pageLimit(
                       "conversations.replies",
                       deps.appListed,
-                      15
+                      PAGE_SIZE
                     ),
                   },
                   MessagePage

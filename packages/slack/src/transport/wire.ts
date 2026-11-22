@@ -30,6 +30,7 @@ import {
 import { SlackConfig } from "../config";
 import { Envelope } from "../schemas/responses";
 import { SLACK_AUTH_ERRORS, SLACK_TRANSIENT_ERRORS } from "./error-codes";
+import { tallied } from "./slack-tally";
 import { budgetOf, retriesSafely, type SlackMethod, verbOf } from "./tiers";
 
 export const SLACK_PROVIDER_ID = "slack";
@@ -303,6 +304,7 @@ export const SlackWireLive = Layer.effect(
           })
         )
       ).pipe(
+        tallied,
         Effect.withSpan("SlackWire.call", { attributes: { method } }),
         Effect.annotateLogs({ method, teamId: caller.teamId ?? "" })
       );
