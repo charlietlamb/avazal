@@ -40,15 +40,15 @@ test("typed operators become filter chips that survive a reload", async ({
   const input = await openSearch(page);
   await expect(page.getByRole("textbox", { name: "Search" })).toBeFocused();
   await shoot(page, "start");
-  await input.fill("Harbor from:@sarah in:#customers after:2020-01-01");
+  await input.fill("Shopify from:@sarah in:#customers after:2020-01-01");
   await input.press("Enter");
-  await expect(input).toHaveValue("Harbor");
+  await expect(input).toHaveValue("Shopify");
   await expect(page).toHaveURL(FILTERED_URL);
   const filters = page.getByRole("main");
   await expect(filters.getByText("From Sarah Kim")).toBeVisible();
   await expect(filters.getByText("In customers")).toBeVisible();
   await expect(filters.getByText("Since 2 Jan 2020")).toBeVisible();
-  await expect(filters).toContainText("Harbor renewed for two more years.");
+  await expect(filters).toContainText("Shopify renewed for two more years.");
   await shoot(page, "filtered");
 
   await page.reload();
@@ -63,14 +63,14 @@ test("a result opens at the message, and the search is remembered", async ({
   page,
 }) => {
   const input = await openSearch(page);
-  await input.fill("Harbor renewed");
+  await input.fill("Shopify renewed");
   await input.press("Enter");
-  const result = page.getByRole("link", { name: "Sarah Kim: Harbor renewed" });
+  const result = page.getByRole("link", { name: "Sarah Kim: Shopify renewed" });
   await expect(result).toHaveCount(1);
   await result.click();
   await expect(page).toHaveURL(ANCHORED_URL);
   await expect(
-    message(page, "Harbor renewed for two more years.")
+    message(page, "Shopify renewed for two more years.")
   ).toBeVisible();
 
   const again = await openSearch(page);
@@ -78,10 +78,10 @@ test("a result opens at the message, and the search is remembered", async ({
   await again.press("Enter");
   const recent = page.getByRole("list", { name: "Recent searches" });
   await expect(
-    recent.getByRole("button", { name: "Search for Harbor renewed" })
+    recent.getByRole("button", { name: "Search for Shopify renewed" })
   ).toBeVisible();
   await shoot(page, "recent");
-  await recent.getByRole("button", { name: "Forget Harbor renewed" }).click();
+  await recent.getByRole("button", { name: "Forget Shopify renewed" }).click();
   await expect(recent).toBeHidden();
 });
 
@@ -89,9 +89,9 @@ test("arrow keys move through results and Enter opens one", async ({
   page,
 }) => {
   const input = await openSearch(page);
-  await input.fill("Harbor renewed");
+  await input.fill("Shopify renewed");
   await input.press("Enter");
-  const result = page.getByRole("link", { name: "Sarah Kim: Harbor renewed" });
+  const result = page.getByRole("link", { name: "Sarah Kim: Shopify renewed" });
   await expect(result).toHaveCount(1);
   await input.press("ArrowDown");
   await expect(page.locator("[data-list-row][data-cursor]")).toHaveCount(1);
@@ -130,7 +130,7 @@ test("the loading skeleton has the loaded rows' layout", async ({ page }) => {
     await route.continue();
   });
   const input = await openSearch(page);
-  await input.fill("Harbor renewed");
+  await input.fill("Shopify renewed");
   await input.press("Enter");
   const skeleton = page.locator("[data-skeleton]");
   await expect(skeleton).toHaveCount(1);
@@ -140,7 +140,7 @@ test("the loading skeleton has the loaded rows' layout", async ({ page }) => {
   release();
   await expect(skeleton).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Sarah Kim: Harbor renewed" })
+    page.getByRole("link", { name: "Sarah Kim: Shopify renewed" })
   ).toHaveCount(1);
   await shoot(page, "loaded");
   expect(await firstRowLayout(page)).toEqual(loading);

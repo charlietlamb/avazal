@@ -46,10 +46,10 @@ it.live(Live)("chat seed", (it) => {
           "billing-approvals": [0, 0],
           customers: [2, 0],
           leadership: [0, 0],
-          "ext-northwind": [1, 0],
-          "ext-paylark": [0, 0],
-          "ext-skyhook": [0, 0],
-          "ext-trackwell": [0, 0],
+          "ext-nvidia": [1, 0],
+          "ext-stripe": [0, 0],
+          "ext-vercel": [0, 0],
+          "ext-linear": [0, 0],
           U0MAYA: [0, 0],
           U0DANIEL: [0, 0],
           U0PRIYA: [0, 0],
@@ -93,15 +93,15 @@ it.live(Live)("chat seed", (it) => {
         expect(
           page.messages.map((message) => plainText(message.content))
         ).toEqual([
-          "Export script for Harbor is up. Run it against the sandbox first:\nbun run export --tenant harbor \\\n--since 2018-01-01 --format csv",
+          "Export script for Shopify is up. Run it against the sandbox first:\nbun run export --tenant shopify \\\n--since 2018-01-01 --format csv",
           "Call notes attached",
-          "Northwind signed page is live",
+          "NVIDIA signed page is live",
           " new inbox layout — thoughts?",
           "",
         ]);
         const [, notes, signed, layout] = page.messages;
         expect(notes?.files.map((file) => file.title)).toEqual([
-          "Harbor PM — call notes.pdf",
+          "Shopify PM — call notes.pdf",
         ]);
         expect(page.readCursor?.messageId).toBe(
           notes?.id ?? ExternalId.make("x")
@@ -134,7 +134,7 @@ it.live(Live)("chat seed", (it) => {
           [
             "Looks good. I'll wire the metrics into the dashboard today.",
             "Copy on the hero needs one more pass, I'll send it over.",
-            "Thanks both. Let's walk Northwind through it on Thursday.",
+            "Thanks both. Let's walk NVIDIA through it on Thursday.",
           ]
         );
       })

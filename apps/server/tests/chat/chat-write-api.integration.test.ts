@@ -825,7 +825,7 @@ it.live(ChatSandboxHarness, 120_000)(
           ];
           const refund = yield* messageIdOf(
             billing,
-            "Refund request: Northwind Ltd, $1,200.00"
+            "Refund request: NVIDIA Corporation, $1,200.00"
           );
           const approved = yield* call(
             `/v1/chat/conversations/${billing}/messages/${refund}/actions`,

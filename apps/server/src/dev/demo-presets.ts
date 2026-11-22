@@ -1,5 +1,5 @@
 import {
-  BRANDS,
+  COMPANIES,
   CHANNELS,
   COMPANY,
   external,
@@ -14,9 +14,9 @@ import type {
 
 const mail = {
   ...external,
-  paylark: {
-    name: BRANDS.paylark.name,
-    email: `notifications@${BRANDS.paylark.domain}`,
+  stripe: {
+    name: COMPANIES.stripe.name,
+    email: `notifications@${COMPANIES.stripe.domain}`,
   },
 } satisfies Record<string, DemoSender>;
 
@@ -35,7 +35,7 @@ const NAMES: Readonly<Record<string, string>> = {
   [channel.design]: "#design",
   [channel.customers]: "#customers",
   [channel.billing]: "#billing-approvals",
-  [channel.northwind]: "#ext-northwind",
+  [channel.nvidia]: "#ext-nvidia",
   [channel.dmMaya]: "DM with Maya",
   [channel.dmSarah]: "DM with Sarah",
   tada: "🎉",
@@ -59,7 +59,7 @@ const email = {
     _tag: "Email",
     from: mail.ben,
     subject: "URGENT: invoices failing to sync since this morning",
-    text: "Charlie,\n\nNone of our invoices have synced since 8am and our finance team closes the month tomorrow. Can someone look at this today? Who should we talk to?\n\nBen Carter\nHead of platform, Acme",
+    text: `Charlie,\n\nNone of our invoices have synced since 8am and our finance team closes the month tomorrow. Can someone look at this today? Who should we talk to?\n\nBen Carter\n${external.ben.title}, Apple`,
     draft:
       "Hi Ben,\n\nSorry about this, I know the timing is bad with month-end. Daniel on our engineering team is on it now and will post on this thread until your invoices are syncing again. If it's easier, I can set up a call with your finance lead this afternoon.\n\nCharlie",
   },
@@ -82,20 +82,20 @@ const email = {
   partnerIntro: {
     _tag: "Email",
     from: mail.nina,
-    subject: "Harbor: bringing two more regions onto credits",
-    text: "Hi Charlie,\n\nNow the renewal is signed, we'd like to move our Lisbon and Austin teams onto credit billing too. Would you have 20 minutes next week to walk their finance leads through it?\n\nNina Alvarez\nVP Operations, Harbor",
+    subject: "Shopify: bringing two more regions onto credits",
+    text: `Hi Charlie,\n\nNow the renewal is signed, we'd like to move our Lisbon and Austin teams onto credit billing too. Would you have 20 minutes next week to walk their finance leads through it?\n\nNina Alvarez\n${external.nina.title}, Shopify`,
     draft:
       "Hi Nina,\n\nGreat news, thank you. Happy to walk them through it. Send over a couple of afternoons next week that suit your finance leads and we'll find 20 minutes. Sarah will join so they have a contact for onboarding.\n\nCharlie",
   },
   payout: {
     _tag: "Email",
-    from: mail.paylark,
+    from: mail.stripe,
     subject: "Your payout of $18,420.00 is on the way",
     text: "A payout of $18,420.00 is on its way to your bank account ending 4410. It should arrive within two business days.",
     labels: ["CATEGORY_UPDATES"],
     headers: {
       "Auto-Submitted": "auto-generated",
-      "Feedback-ID": "payouts:paylark",
+      "Feedback-ID": "payouts:stripe",
     },
   },
 } satisfies Record<string, DemoEvent>;
@@ -105,7 +105,7 @@ const slack = {
     _tag: "Message",
     channel: channel.general,
     author: member.maya,
-    text: "Heads up: James from Cedar just asked for updated metrics before Thursday. I can pull the retention chart if you take MRR?",
+    text: "Heads up: James from Sequoia just asked for updated metrics before Thursday. I can pull the retention chart if you take MRR?",
     key: "investor-ping",
   },
   danielShipped: {
@@ -119,7 +119,7 @@ const slack = {
     _tag: "Message",
     channel: channel.customers,
     author: member.sarah,
-    text: "Acme is escalating: invoices haven't synced since 8am and their month-end close is tomorrow. Who can take this?",
+    text: "Apple is escalating: invoices haven't synced since 8am and their month-end close is tomorrow. Who can take this?",
     key: "escalation",
   },
   designReview: {
@@ -129,12 +129,12 @@ const slack = {
     text: "New onboarding flow is up for review. Would love eyes on the empty states before Friday.",
     key: "design-review",
   },
-  northwindNote: {
+  nvidiaNote: {
     _tag: "Message",
-    channel: channel.northwind,
+    channel: channel.nvidia,
     author: member.ana,
     text: "Our ops leads start on Monday. Can we get them added to the pilot workspace?",
-    key: "northwind",
+    key: "nvidia",
   },
   mayaDm: {
     _tag: "Message",
@@ -146,7 +146,7 @@ const slack = {
     _tag: "Message",
     channel: channel.dmSarah,
     author: member.sarah,
-    text: "Ben from Acme just called me directly. Can you reply to his email? He's pretty stressed.",
+    text: "Ben from Apple just called me directly. Can you reply to his email? He's pretty stressed.",
   },
   danielReply: {
     _tag: "Reply",
@@ -212,16 +212,16 @@ export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
     event: email.investorMetrics,
   },
   "email-escalation": {
-    label: "Acme escalation",
+    label: "Apple escalation",
     event: email.customerEscalation,
   },
   "email-pilot": {
-    label: "Northwind wants more seats",
+    label: "NVIDIA wants more seats",
     event: email.contractQuestion,
   },
   "email-candidate": { label: "Candidate follow-up", event: email.candidate },
-  "email-intro": { label: "Harbor expansion", event: email.partnerIntro },
-  "email-payout": { label: "Paylark payout (Updates)", event: email.payout },
+  "email-intro": { label: "Shopify expansion", event: email.partnerIntro },
+  "email-payout": { label: "Stripe payout (Updates)", event: email.payout },
   "slack-general": { label: "Maya in #general", event: slack.mayaInvestorPing },
   "slack-eng": { label: "Daniel ships in #eng", event: slack.danielShipped },
   "slack-customers": {
@@ -229,9 +229,9 @@ export const DEMO_PRESETS: Readonly<Record<string, DemoPreset>> = {
     event: slack.sarahCustomers,
   },
   "slack-design": { label: "Priya in #design", event: slack.designReview },
-  "slack-northwind": {
-    label: "Ana in #ext-northwind",
-    event: slack.northwindNote,
+  "slack-nvidia": {
+    label: "Ana in #ext-nvidia",
+    event: slack.nvidiaNote,
   },
   "slack-dm-maya": { label: "DM from Maya", event: slack.mayaDm },
   "slack-dm-sarah": { label: "DM from Sarah", event: slack.sarahDm },
@@ -315,7 +315,7 @@ export const DEMO_SCENARIOS: Readonly<Record<string, DemoScenario>> = {
       { event: email.payout },
       { event: slack.designReview, pauseMs: 5000 },
       { event: email.contractQuestion, pauseMs: 6000 },
-      { event: slack.northwindNote, pauseMs: 6000 },
+      { event: slack.nvidiaNote, pauseMs: 6000 },
       { event: email.partnerIntro, pauseMs: 6000 },
       { event: slack.danielShipped, pauseMs: 6000 },
     ],

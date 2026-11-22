@@ -42,7 +42,7 @@ const VIEWS: readonly string[] = [
   "/chat?view=later&later=archived",
   "/chat?view=later&later=completed",
   "/chat?view=huddles",
-  "/chat?view=search&q=Northwind",
+  "/chat?view=search&q=NVIDIA",
 ];
 const NAV_ROWS = ["Drafts & sent", /^Later/] as const;
 
@@ -323,14 +323,14 @@ for (const count of [1, 2]) {
 test("first load of a channel does not shift", async ({ page }) => {
   await openChat(page);
   await expectFirstLoadStill(page, await conversationHref(page, "design"));
-  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+  await expect(message(page, "NVIDIA signed page is live")).toBeVisible();
 });
 
 test("first load of an open thread does not shift", async ({ page }) => {
   await openChat(page);
   const href = await conversationHref(page, "design");
   await page.goto(href);
-  const thread = await message(page, "Northwind signed page is live")
+  const thread = await message(page, "NVIDIA signed page is live")
     .getByRole("link", { name: "3 replies" })
     .getAttribute("href");
   await expectFirstLoadStill(page, thread ?? "");
@@ -347,7 +347,7 @@ test("first load of channel details does not shift", async ({ page }) => {
   const details = page.getByRole("dialog", { name: "design" });
   await expectFirstLoadStill(page, `${href}&details=about`, details);
   await expect(details).toContainText(
-    "Product, design reviews and the Northwind pilot"
+    "Product, design reviews and the NVIDIA pilot"
   );
 });
 
@@ -355,7 +355,7 @@ test("opening each chat view from the sidebar does not shift", async ({
   page,
 }) => {
   await openChat(page);
-  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+  await expect(message(page, "NVIDIA signed page is live")).toBeVisible();
   for (const name of NAV_ROWS) {
     await expectNoShift(
       page,
@@ -370,9 +370,9 @@ test("opening each chat view from the sidebar does not shift", async ({
     () => sidebarLink(page, "design").click(),
     OPENS_TAB
   );
-  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+  await expect(message(page, "NVIDIA signed page is live")).toBeVisible();
   await expectNoShift(page, "opening the thread", () =>
-    message(page, "Northwind signed page is live")
+    message(page, "NVIDIA signed page is live")
       .getByRole("link", { name: "3 replies" })
       .click()
   );

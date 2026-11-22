@@ -143,17 +143,17 @@ const CASES: readonly Case[] = [
   },
   {
     name: "18 external guest inside the shared channel",
-    where: "ext-northwind",
+    where: "ext-nvidia",
     query: "ana",
     first: "Ana Ruiz",
-    detail: ["Ana Ruiz", "Northwind"],
+    detail: ["Ana Ruiz", "NVIDIA"],
   },
   {
     name: "19 partner contact shows their org",
-    where: "ext-paylark",
+    where: "ext-stripe",
     query: "lena",
     first: "Lena Fischer",
-    detail: ["Lena Fischer", "Paylark"],
+    detail: ["Lena Fischer", "Stripe"],
   },
   {
     name: "20 partner contact James Park",
@@ -378,7 +378,7 @@ test("mention ranking 37 thread speakers lead in the thread composer", async ({
   page,
 }) => {
   await openConversation(page, "design");
-  const root = message(page, "Northwind signed page is live");
+  const root = message(page, "NVIDIA signed page is live");
   await root.hover();
   await root.getByRole("link", { name: "Reply to thread" }).click();
   const reply = threadPane(page).getByRole("textbox", { name: "Reply…" });

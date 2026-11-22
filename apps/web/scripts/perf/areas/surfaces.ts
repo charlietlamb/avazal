@@ -15,12 +15,12 @@ const PILOT_PLAN = /Pilot plan/;
 const TRACKER = /Q4 launch tracker/;
 const MESSAGES = /^Messages$/;
 const FILES = /^Files$/;
-const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
+const CANVAS = { selector: "h1", text: "NVIDIA pilot plan" } as const;
 const CANVAS_TITLE = "[contenteditable] h1";
 const TABLE = "table[aria-label='Q4 launch tracker']";
 const FIRST_TASK = "Credit balance on pilot dashboard";
 const FILES_NAV = "nav[aria-label=Files]";
-const PDF = "Harbor PM — call notes.pdf";
+const PDF = "Shopify PM — call notes.pdf";
 const DOCS_FOLDER = "Launch docs";
 const FIRST_DOC = "Pricing notes";
 const SECOND_DOC = "Launch brief";
@@ -38,7 +38,7 @@ const DOCUMENTS = [
     name: FIRST_DOC,
     kind: "file",
     parent: null,
-    markdown: `# ${FIRST_DOC}\n\nCredits replace seats for the Northwind pilot. One credit is one API call.\n\n| Plan | Credits | Price |\n| --- | --- | --- |\n| Starter | 10k | $49 |\n| Growth | 100k | $399 |`,
+    markdown: `# ${FIRST_DOC}\n\nCredits replace seats for the NVIDIA pilot. One credit is one API call.\n\n| Plan | Credits | Price |\n| --- | --- | --- |\n| Starter | 10k | $49 |\n| Growth | 100k | $399 |`,
   },
 ] as const;
 
@@ -230,7 +230,7 @@ export const SURFACES: readonly Interaction[] = [
     setup: openDesign,
     act: (page) =>
       page
-        .getByRole("button", { name: "Northwind docs" })
+        .getByRole("button", { name: "NVIDIA docs" })
         .click({ timeout: STEP_MS }),
     target: { selector: "[role=menu]", text: "Signed contract" },
     cleanup: closeMenu,
