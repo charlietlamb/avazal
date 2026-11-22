@@ -133,6 +133,7 @@
     "demo:status": "bash scripts/demo/demo.sh status",
     "demo:checksum": "bash scripts/demo/demo.sh checksum",
     "demo:desktop": "bash scripts/demo/desktop.sh",
+    "demo:install": "bash scripts/demo/install.sh",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",
     "bench:chat-search": "bun run db:up && bun --cwd apps/server bench:chat-search",
     "db:up": "docker compose up -d --no-recreate --wait postgres localstack",

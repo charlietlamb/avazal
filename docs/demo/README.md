@@ -2,6 +2,8 @@
 
 A persistent, offline Avazal stack for client demos and recordings. One command each brings it up, puts it back to the canonical state, and tears it down.
 
+**Start with the [Demo app](#demo-app):** run `bun run demo:install` once, then start, reset and stop the demo from **Avazal Demo**. The commands below are the terminal fallback.
+
 | Command | What it does | Typical time |
 | - | - | - |
 | `bun run demo:up` | Starts Postgres and AWS (shared or private), migrates and seeds `avazal_demo`, snapshots it, starts the Gmail and Slack fakes, server and web. Running it again while up just prints the URLs. | ~12–15 s |
@@ -44,22 +46,67 @@ After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CR
 
 The fakes' control servers (3043, 3045) are where live triggers such as a new email or Slack message are injected.
 
-## Desktop app
+## Demo app
 
-`bun run demo:desktop` opens the Electron app as **Avazal Demo**, signed in as `charlie@avazal.test` against the running demo, with no browser step. Run `bun run demo:up` first; without it the command says so and stops.
+**Avazal Demo** is the control surface for the demo. Install it once; after that, demos run from the app and never need a terminal.
 
-| Command | What it does |
+### Install once
+
+```sh
+bun run demo:install
+```
+
+It builds the desktop app from this checkout and puts **Avazal Demo.app** in `~/Applications`, with a green Avazal icon and the repository path baked in, so it shows up in Spotlight and can stay in the Dock. Running it again (after a `git pull`, say) rebuilds only what changed and replaces the app in place. If Avazal Demo is open, it is quit first.
+
+### Use the app
+
+- **Open Avazal Demo.** If the demo stack isn't running, the app starts it (`scripts/demo/demo.sh up`) and shows each step: database, demo data, server, web app, sign-in. It then signs in as `charlie@avazal.test` and opens the inbox. If the stack is already up, it just signs in.
+- **Demo ▸ Reset Demo (⌘⇧R)** runs `demo.sh reset`, clears the app's cookies, storage and cache in place, signs back in and reloads. No relaunch; about 5 seconds.
+- **Demo ▸ Reset with Fresh Dates** runs `demo.sh reset --reseed`, for when relative dates have drifted.
+- **Demo ▸ Open in Browser** opens the demo web app (`http://127.0.0.1:3040`) in your browser.
+- **Demo ▸ Stop Demo and Quit** runs `demo.sh down` and quits. Nothing is left running.
+- **Quit (⌘Q)** leaves the stack running, so the next launch opens straight away.
+
+If something is missing, the loading screen says what and how to fix it, with **Try again**: Docker Desktop not running, or no Docker and no Postgres. When Docker is running but its services are down, the app runs `bun run db:up` itself.
+
+### First run on a Mac
+
+A checklist for a fresh Mac. Each step says what success looks like.
+
+1. **Prerequisites.** Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it; wait until it shows **Engine running**. Install [Bun](https://bun.sh). Success: `docker info` prints server details without an error, and `bun --version` prints a version.
+2. **`git pull`** in the repository. Success: it fast-forwards or says `Already up to date.`
+3. **`bun install`**. Success: it ends with a line like `N packages installed` and no `error:` lines.
+4. **`bun run db:up`**. Success: `docker compose` reports the `postgres` and `localstack` containers as `Healthy` (or `Running`), and `docker ps` lists both.
+5. **`bun run demo:install`**. The first run builds the app, which takes a few minutes; later runs are quick. Success: it prints `Installed /Users/<you>/Applications/Avazal Demo.app.`, and `~/Applications` contains **Avazal Demo** with a green icon.
+6. **Open Avazal Demo** from Spotlight (⌘Space, type "Avazal Demo") or from `~/Applications`. Success: a small dark window headed **Avazal Demo**, *Getting the demo ready*, ticks off *Starting the database*, *Loading demo data*, *Starting the server*, *Starting the web app* and *Signing in* in about 15–30 seconds. It then closes, and the main window opens on the inbox as `charlie@avazal.test`. The menu bar has a **Demo** menu, and the Dock shows the green icon.
+7. **Check reset.** Send a chat message or archive an email, then choose **Demo ▸ Reset Demo** (⌘⇧R). Success: a *Resetting the demo* window shows for about 5 seconds, the main window reloads, still signed in, and the change is gone.
+8. **Check stop.** Choose **Demo ▸ Stop Demo and Quit**. Success: the app quits, and `bun run demo:status` shows every process `stopped`.
+
+If a step fails, check these logs (paths are relative to the repository):
+
+| Log | What it covers |
 | - | - |
-| `bun run demo:desktop` | Quits any running Avazal Demo, deletes its data, builds the app when the source changed (a few minutes the first time, instant after) and opens it signed in. |
-| `bun run demo:desktop quit` | Quits Avazal Demo. Run it before `demo:down`. |
+| `.e2e/demo-desktop/app.log` | The app itself, including the error behind any loading-screen failure. Rewritten at each launch. |
+| `.e2e/demo-desktop/build.log` | The desktop build that `demo:install` runs. |
+| `.e2e/demo/*.log` | The stack: `server.log`, `web.log`, `gmail.log`, `slack.log`, `seed.log`, `migrate.log`. `demo:down` deletes them. |
+| `docker compose logs postgres localstack` | Docker services from `db:up`. |
 
-Before the next take: `bun run demo:reset`, then `bun run demo:desktop`. The relaunch starts from an empty data dir, so nothing cached before the reset shows. A window left open through a reset keeps showing its cached pre-reset data until it is relaunched.
+The loading screen's error view also shows the last lines of the failing command.
+
+### How it stays separate
 
 It never touches the installed Avazal or Avazal Dev:
 
-- Its own name and data dir: `.e2e/demo/desktop/user-data` (`demo:down` deletes it). On macOS it runs from `apps/desktop/.demo-app/Avazal Demo.app`, a renamed Electron with bundle id `com.avazal.desktop.demo`, so it has its own Dock icon and single-instance lock.
-- Its own link scheme, `com.avazal.desktop.demo`, so it never claims the `com.avazal.desktop.dev` links that open Avazal Dev.
-- A mock keychain, so it adds no Keychain items.
-- It signs in by calling the demo server's `/api/dev/sign-in` itself (`AVAZAL_TEST_ORG_SIGN_IN=1`, honoured only when running from source; the route only exists with `DEV_SANDBOX` on and only answers loopback). Clicking **Sign in** after a reset signs in as the test org the same way.
+- **Its own name, bundle id and data.** The bundle id is `com.avazal.desktop.demo`, so it has its own Dock icon and single-instance lock. Its data lives in `.e2e/demo-desktop/user-data`. The installed app is a renamed Electron whose launcher runs this checkout's build (`apps/desktop/out`), so source changes reach it after the next `demo:install`.
+- **Its own link scheme,** `com.avazal.desktop.demo`, so it never claims the `com.avazal.desktop.dev` links that open Avazal Dev.
+- **A mock keychain,** so it adds no Keychain items.
+- **Test-org sign-in.** It signs in by calling the demo server's `/api/dev/sign-in` itself. Demo mode turns on only when the app runs from source with `AVAZAL_DEMO_ROOT` set, the route only exists with `DEV_SANDBOX` on, and it only answers loopback. Clicking **Sign in** after a sign-out signs in as the test org the same way.
 
-Logs are in `.e2e/demo/desktop/app.log` and `build.log`. Extra arguments are passed to Electron, for example `bun run demo:desktop --remote-debugging-port=9333` to drive or record it over CDP. `apps/desktop/e2e/specs/32-demo-sign-in.spec.ts` covers the sign-in.
+### Terminal fallback
+
+| Command | What it does |
+| - | - |
+| `bun run demo:desktop` | Builds the app when the source changed and opens Avazal Demo, which starts the stack itself. Works on Linux too. |
+| `bun run demo:desktop quit` | Quits Avazal Demo and leaves the stack running. |
+
+Extra arguments are passed to Electron. For example, `bun run demo:desktop --remote-debugging-port=9333` lets you drive or record the app over CDP. `apps/desktop/e2e/specs/32-demo-sign-in.spec.ts` covers sign-in, the Demo menu, the in-place reset and Stop Demo and Quit.

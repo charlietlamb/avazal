@@ -118,6 +118,10 @@ export const openCookieJar = async (file: string, cipher: Cipher) => {
       cookies = applySetCookies(cookies, setCookies);
       save();
     },
+    clear: () => {
+      cookies = {};
+      save();
+    },
     flushed: () => saving,
     writing: () => writes > 0,
   };
