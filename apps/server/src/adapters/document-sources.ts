@@ -156,7 +156,7 @@ const ProvidersLive = Layer.effect(
     });
   })
 );
-const AccessLive = Layer.effect(
+const AccessLive = Layer.scoped(
   DocumentSourceAccess,
   Effect.gen(function* () {
     const identity = yield* DocumentSourceIdentity;
@@ -165,25 +165,48 @@ const AccessLive = Layer.effect(
       Config.map(Duration.seconds),
       Config.withDefault(Duration.minutes(5))
     );
+    const store = yield* documentAccessStore;
     const confirmed = accessConfirmations(
-      yield* documentAccessStore,
+      store,
       busy,
-      fresh
+      fresh,
+      yield* Effect.scope
     );
     return DocumentSourceAccess.of({
-      check: (member, binding) =>
+      check: (member, binding, revalidate = false) =>
         Effect.gen(function* () {
           if (binding.organizationId !== member.organizationId) {
             return yield* new DocumentNotFound();
           }
-          const { caller, canWrite } = yield* identity.resolve(member, binding);
+          const { caller, canWrite } = yield* identity.authorize(
+            member,
+            binding
+          );
+          const key = {
+            userId: member.userId,
+            workspaceId: binding.workspaceId,
+            remoteObjectId: binding.remoteObjectId,
+          };
+          const authenticated = revalidate
+            ? caller
+            : Effect.succeed(
+                yield* caller.pipe(
+                  Effect.tapError((error) =>
+                    error._tag === "AuthRevoked"
+                      ? store.forget(key)
+                      : Effect.void
+                  ),
+                  Effect.mapError(documentError)
+                )
+              );
           yield* confirmed(
-            {
-              userId: member.userId,
-              workspaceId: binding.workspaceId,
-              remoteObjectId: binding.remoteObjectId,
-            },
-            slack.access(caller, binding.remoteObjectId)
+            key,
+            authenticated.pipe(
+              Effect.flatMap((resolved) =>
+                slack.access(resolved, binding.remoteObjectId)
+              )
+            ),
+            revalidate
           ).pipe(Effect.mapError(documentError));
           return {
             canWrite,
