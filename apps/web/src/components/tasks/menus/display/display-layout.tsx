@@ -14,7 +14,7 @@ const LAYOUTS: readonly { id: TodoLayout; label: string }[] = [
 ];
 
 export function DisplayLayout() {
-  const { source, tab } = useTasks();
+  const { source, tab } = useTasks("source", "tab");
   const fileId = source.ref.fileId;
   const layout = useTodoLayout(fileId, tab);
   return (

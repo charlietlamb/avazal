@@ -16,7 +16,7 @@ export function TaskCheck({
   readonly size?: CheckSize;
   readonly task: Task;
 }) {
-  const { doneField, toggleDone } = useTasks();
+  const { doneField, toggleDone } = useTasks("doneField", "toggleDone");
   return (
     <button
       aria-label={done ? "Mark not done" : "Mark done"}

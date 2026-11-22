@@ -19,7 +19,7 @@ export function DateEditor({
   value,
   view,
 }: EditorProps) {
-  const { today } = useTasks();
+  const { today } = useTasks("today");
   const [open, setOpen] = useState(false);
   const typed = useRef<HTMLInputElement>(null);
   const selected = value._tag === "Date" ? dayOf(value.date) : undefined;
