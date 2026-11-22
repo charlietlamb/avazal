@@ -1,10 +1,14 @@
 import type { FileSource } from "@avazal/chat/domain/changes";
-import { type FileUnreachable, Rejected } from "@avazal/chat/domain/errors";
+import {
+  type ChatWriteError,
+  type FileUnreachable,
+  Rejected,
+} from "@avazal/chat/domain/errors";
+import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type {
   ChangePage,
   FileBody,
   FileVariant,
-  TaskContent,
 } from "@avazal/chat/ports/chat-provider-types";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import {
@@ -43,7 +47,7 @@ import {
   type TaskValueUpdate,
   taskMemberIds,
 } from "@avazal/schema/tasks/tasks";
-import { Cache, Context, Duration, Effect, Layer, Option } from "effect";
+import { Context, Duration, Effect, Layer, Option } from "effect";
 import { newlyPinned, unpinned } from "../../domain/pin-changes";
 import {
   type ConversationWriter,
@@ -53,7 +57,9 @@ import {
   type Writer,
 } from "../writes/write-context";
 import { surfaceFiles } from "./chat-surface-files";
-import { FetchKey, sharedGet } from "./fetch-key";
+import { FetchKey } from "./fetch-key";
+import { makeFreshReads } from "./fresh-reads";
+import { ListReads } from "./list-reads";
 
 type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
@@ -146,8 +152,7 @@ export interface ChatSurfacesShape {
   readonly tasks: (
     session: Session,
     conversationId: ConversationId,
-    fileId: ExternalId,
-    options?: { readonly recent?: boolean }
+    fileId: ExternalId
   ) => Surface<WithSourceWorkspace<TaskSource>>;
   readonly updateTask: (
     session: Session,
@@ -195,8 +200,7 @@ const pinsSkipped = (reason: string) =>
     Effect.as(Option.none<ChangePage>())
   );
 
-const LIST_READ_CAPACITY = 1000;
-const LIST_READ_TTL = Duration.seconds(15);
+const BOOKMARK_READ_TTL = Duration.seconds(60);
 
 export const ChatSurfacesLive = Layer.effect(
   ChatSurfaces,
@@ -204,36 +208,29 @@ export const ChatSurfacesLive = Layer.effect(
     const context = yield* WriteContext;
     const reads = yield* ChatSurfaceReads;
     const store = yield* ChatStore;
-    const listReads = yield* Cache.make({
-      capacity: LIST_READ_CAPACITY,
-      lookup: (key: FetchKey<TaskContent, WriteError>) => key.fetch,
-      timeToLive: Duration.zero,
-    });
-    const recentListReads = yield* Cache.make({
-      capacity: LIST_READ_CAPACITY,
-      lookup: (key: FetchKey<TaskContent, WriteError>) => listReads.get(key),
-      timeToLive: LIST_READ_TTL,
-    });
-    const listKey = (writer: ConversationWriter, fileId: ExternalId) =>
-      new FetchKey(
-        writer.viewer.accountId,
-        fileId,
-        writer.run((chat) => chat.tasks(fileId))
+    const lists = yield* ListReads;
+    const bookmarkReads = yield* makeFreshReads<
+      readonly Bookmark[],
+      WriteError
+    >(BOOKMARK_READ_TTL);
+    const readList = (writer: ConversationWriter, fileId: ExternalId) =>
+      lists.read(
+        new FetchKey(
+          writer.viewer.accountId,
+          fileId,
+          writer.run((chat) => chat.tasks(fileId))
+        )
       );
-    const readList = (
+    const patchTasks = (
       writer: ConversationWriter,
       fileId: ExternalId,
-      recent: boolean
-    ) => {
-      const key = listKey(writer, fileId);
-      return recent
-        ? sharedGet(recentListReads, key).pipe(
-            Effect.tapError(() => recentListReads.invalidate(key))
-          )
-        : sharedGet(listReads, key);
-    };
-    const forgetListRead = (writer: ConversationWriter, fileId: ExternalId) =>
-      recentListReads.invalidate(listKey(writer, fileId));
+      update: (tasks: readonly Task[]) => readonly Task[]
+    ) =>
+      lists.patch(
+        fileId,
+        (content) => ({ ...content, tasks: update(content.tasks) }),
+        writer.viewer.memberId
+      );
 
     const gated = (
       session: Session,
@@ -275,23 +272,43 @@ export const ChatSurfacesLive = Layer.effect(
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "bookmarks");
         return {
-          bookmarks: yield* writer.run((chat) =>
-            chat.bookmarks(writer.conversationExternalId)
+          bookmarks: yield* bookmarkReads.read(
+            new FetchKey(
+              writer.viewer.accountId,
+              writer.conversationExternalId,
+              writer.run((chat) =>
+                chat.bookmarks(writer.conversationExternalId)
+              )
+            )
           ),
         };
       }).pipe(Effect.withSpan("ChatSurfaces.bookmarks"));
+
+    const changeBookmarks = <A>(
+      session: Session,
+      conversationId: ConversationId,
+      change: (
+        chat: ChatSession,
+        conversation: ExternalId
+      ) => Effect.Effect<A, ChatWriteError>
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* gated(session, conversationId, "bookmarks");
+        const changed = yield* writer.run((chat) =>
+          change(chat, writer.conversationExternalId)
+        );
+        yield* bookmarkReads.forget(writer.conversationExternalId);
+        return changed;
+      });
 
     const addBookmark: ChatSurfacesShape["addBookmark"] = (
       session,
       conversationId,
       request
     ) =>
-      Effect.gen(function* () {
-        const writer = yield* gated(session, conversationId, "bookmarks");
-        return yield* writer.run((chat) =>
-          chat.addBookmark(writer.conversationExternalId, request)
-        );
-      }).pipe(Effect.withSpan("ChatSurfaces.addBookmark"));
+      changeBookmarks(session, conversationId, (chat, conversation) =>
+        chat.addBookmark(conversation, request)
+      ).pipe(Effect.withSpan("ChatSurfaces.addBookmark"));
 
     const editBookmark: ChatSurfacesShape["editBookmark"] = (
       session,
@@ -299,24 +316,18 @@ export const ChatSurfacesLive = Layer.effect(
       bookmarkId,
       patch
     ) =>
-      Effect.gen(function* () {
-        const writer = yield* gated(session, conversationId, "bookmarks");
-        return yield* writer.run((chat) =>
-          chat.editBookmark(writer.conversationExternalId, bookmarkId, patch)
-        );
-      }).pipe(Effect.withSpan("ChatSurfaces.editBookmark"));
+      changeBookmarks(session, conversationId, (chat, conversation) =>
+        chat.editBookmark(conversation, bookmarkId, patch)
+      ).pipe(Effect.withSpan("ChatSurfaces.editBookmark"));
 
     const removeBookmark: ChatSurfacesShape["removeBookmark"] = (
       session,
       conversationId,
       bookmarkId
     ) =>
-      Effect.gen(function* () {
-        const writer = yield* gated(session, conversationId, "bookmarks");
-        yield* writer.run((chat) =>
-          chat.removeBookmark(writer.conversationExternalId, bookmarkId)
-        );
-      }).pipe(Effect.withSpan("ChatSurfaces.removeBookmark"));
+      changeBookmarks(session, conversationId, (chat, conversation) =>
+        chat.removeBookmark(conversation, bookmarkId)
+      ).pipe(Effect.withSpan("ChatSurfaces.removeBookmark"));
 
     const canvas: ChatSurfacesShape["canvas"] = (
       session,
@@ -372,16 +383,11 @@ export const ChatSurfacesLive = Layer.effect(
     const tasks: ChatSurfacesShape["tasks"] = (
       session,
       conversationId,
-      fileId,
-      options
+      fileId
     ) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
-        const content = yield* readList(
-          writer,
-          fileId,
-          options?.recent === true
-        );
+        const content = yield* readList(writer, fileId);
         return {
           ref: { _tag: "SlackList" as const, conversationId, fileId },
           ...content,
@@ -408,7 +414,7 @@ export const ChatSurfacesLive = Layer.effect(
         const task = yield* writer.run((chat) =>
           chat.createTask(fileId, create)
         );
-        yield* forgetListRead(writer, fileId);
+        yield* patchTasks(writer, fileId, (tasks) => [...tasks, task]);
         return {
           ...task,
           sourceWorkspaceId: writer.viewer.workspace.externalId,
@@ -427,7 +433,9 @@ export const ChatSurfacesLive = Layer.effect(
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
         yield* writer.run((chat) => chat.deleteTask(fileId, itemId));
-        yield* forgetListRead(writer, fileId);
+        yield* patchTasks(writer, fileId, (tasks) =>
+          tasks.filter((task) => task.id !== itemId)
+        );
       }).pipe(
         Effect.withSpan("ChatSurfaces.deleteTask"),
         Effect.annotateLogs({ conversationId, fileId })
@@ -445,7 +453,13 @@ export const ChatSurfacesLive = Layer.effect(
         const task = yield* writer.run((chat) =>
           chat.updateTask(fileId, itemId, update)
         );
-        yield* forgetListRead(writer, fileId);
+        yield* patchTasks(writer, fileId, (tasks) =>
+          tasks.map((current) =>
+            current.id === itemId
+              ? { ...task, comments: current.comments }
+              : current
+          )
+        );
         return {
           ...task,
           sourceWorkspaceId: writer.viewer.workspace.externalId,

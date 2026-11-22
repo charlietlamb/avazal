@@ -79,6 +79,7 @@ const SLACK_METHODS = {
   "slackLists.create": { tier: "tier2", retry: "never" },
   "slackLists.items.create": { tier: "tier3", retry: "never" },
   "slackLists.items.delete": { tier: "tier2", retry: "never" },
+  "slackLists.items.info": { tier: "tier2", retry: "safe" },
   "slackLists.items.list": { tier: "tier2", retry: "safe" },
   "slackLists.items.update": { tier: "tier3", retry: "never" },
   "team.info": { tier: "tier3", retry: "safe" },

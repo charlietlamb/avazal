@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { chatMessage } from "@avazal/db/schema";
+import { chatEvent, chatMessage } from "@avazal/db/schema";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   plainText,
@@ -558,6 +558,47 @@ it.layer(Live)("chat store", (it) => {
       expect(
         Option.getOrThrow(yield* feed.list(owner, workspaceId, 4))
       ).toEqual({ events: [], through: 5 });
+    })
+  );
+
+  it.effect("the feed hides other accounts' read changes", () =>
+    Effect.gen(function* () {
+      const { owner, workspaceId, apply } = yield* setUp("reads");
+      yield* apply([
+        {
+          _tag: "ReadCursorSet",
+          conversationId: CHANNEL,
+          memberId: ME,
+          messageId: x("900"),
+          at: new Date(900_000),
+          rewind: false,
+        },
+      ]);
+      const feed = yield* ChatEvents;
+      const before = Option.getOrThrow(yield* feed.list(owner, workspaceId, 0));
+      const own = before.events.find(
+        (stored) => stored.event._tag === "read.changed"
+      );
+      if (own?.event._tag !== "read.changed") {
+        return yield* Effect.die("no read change recorded");
+      }
+      const { event } = own;
+      const db = yield* Database;
+      yield* Effect.promise(() =>
+        db.insert(chatEvent).values({
+          workspaceId,
+          seq: before.through + 1,
+          organizationId: owner.organizationId,
+          conversationId: event.conversationId,
+          type: "read.changed",
+          payload: { ...event, accountId: "chac_someone_else" },
+          createdAt: new Date(),
+        })
+      );
+      const after = Option.getOrThrow(
+        yield* feed.list(owner, workspaceId, before.through)
+      );
+      expect(after.events).toEqual([]);
     })
   );
 

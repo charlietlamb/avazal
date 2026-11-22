@@ -13,7 +13,7 @@ import {
   ConversationId,
 } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, notInArray, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { ChatEventsNotice } from "../domain/realtime";
 import type { Tx } from "./db/tx";
@@ -91,9 +91,9 @@ export const appendChatEvents = async (
   );
 };
 
-const ownSidebarOrShared = (accountId: string) =>
+const ownOrShared = (accountId: string) =>
   or(
-    sql`${chatEvent.type} <> 'sidebar.changed'`,
+    notInArray(chatEvent.type, ["sidebar.changed", "read.changed"]),
     sql`${chatEvent.payload}->>'accountId' = ${accountId}`
   );
 
@@ -172,11 +172,9 @@ export const ChatEventsLive = Layer.effect(
               and(
                 eq(chatEvent.workspaceId, workspaceId),
                 gt(chatEvent.seq, after),
+                ownOrShared(account.id),
                 or(
-                  and(
-                    isNull(chatEvent.conversationId),
-                    ownSidebarOrShared(account.id)
-                  ),
+                  isNull(chatEvent.conversationId),
                   and(
                     eq(chatMembership.accountId, account.id),
                     or(
