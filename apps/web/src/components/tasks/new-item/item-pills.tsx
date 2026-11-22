@@ -42,7 +42,7 @@ function FieldPill({
   readonly onChange: (value: FieldValue) => void;
   readonly value: FieldValue | undefined;
 }) {
-  const { today } = useTasks();
+  const { today } = useTasks("today");
   const Editor = FIELD_EDITORS[field.type._tag];
   const view =
     value === undefined ? (

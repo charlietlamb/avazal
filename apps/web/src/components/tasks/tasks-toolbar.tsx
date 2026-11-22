@@ -20,7 +20,7 @@ export function TasksToolbar({
   readonly properties: readonly TaskField[];
   readonly tabs: readonly ViewTab[];
 }) {
-  const { setAdding, source, tab } = useTasks();
+  const { setAdding, source, tab } = useTasks("setAdding", "source", "tab");
   return (
     <>
       <TableToolbar.Bar>

@@ -14,7 +14,7 @@ export function PersonEditor({
   value,
   view,
 }: EditorProps) {
-  const { people } = useTasks();
+  const { people } = useTasks("people");
   return (
     <PickerMenu
       cell={cell}
