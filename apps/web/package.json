@@ -90,7 +90,6 @@
     "playwright-core": "catalog:",
     "pngjs": "7.0.0",
     "tailwindcss": "catalog:",
-    "tw-animate-css": "catalog:",
     "vite": "catalog:"
   }
 }
