@@ -18,8 +18,11 @@ let fixture: Awaited<ReturnType<typeof seedDocumentPicker>>;
 const listUrl = () =>
   `/chat?workspace=${fixture.workspaceId}&conversation=${fixture.generalId}&panel=list:${fixture.listId}`;
 
-test.use({ storageState: CHAT_STATE, viewport: { width: 1440, height: 900 } });
-test.use({ video: { mode: "on", size: { width: 1440, height: 900 } } });
+test.use({
+  storageState: CHAT_STATE,
+  viewport: { width: 1440, height: 900 },
+  video: { mode: "on", size: { width: 1440, height: 900 } },
+});
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async ({ browser }) => {
   test.skip(SLACK_CONTROL === undefined, "needs the Slack fake");
@@ -66,6 +69,7 @@ for (const fileMs of [250, 1500]) {
       (reply) => new URL(reply.url()).pathname === "/v1/documents"
     );
     await page.getByRole("button", { name: "New item" }).first().click();
+    await loaded;
     const attach = page.getByRole("button", { name: "Attach", exact: true });
     const cold = await timeTo(
       page,
@@ -73,7 +77,6 @@ for (const fileMs of [250, 1500]) {
       () => attach.click()
     );
     expect(cold.ms).toBeLessThan(1000);
-    await loaded;
     const prefetched = requests;
     await page.keyboard.press("Escape");
     const warm = await timeTo(
@@ -95,6 +98,22 @@ for (const fileMs of [250, 1500]) {
     );
   });
 }
+
+test("empty item prefetches the library before opening its picker", async ({
+  page,
+}) => {
+  await page.goto(listUrl());
+  const loaded = page.waitForResponse(
+    (reply) => new URL(reply.url()).pathname === "/v1/documents" && reply.ok()
+  );
+  await page.locator(`[data-cell="${fixture.emptyItemId}:Col0"]`).click();
+  await loaded;
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await pane
+    .getByRole("button", { name: "Link document", exact: true })
+    .click();
+  await expect(page.locator(MENU_ITEM).first()).toBeVisible();
+});
 
 test.describe("attached document app tabs", () => {
   test("create draft and pane links keep the Todo tab and draft", async ({
@@ -168,6 +187,29 @@ test.describe("attached document app tabs", () => {
     await expect(page).toHaveURL(DOCUMENT_URL);
     await expect(documentTab).toHaveCount(1);
     await expect(page.locator(`[data-tab-id="${todoId}"]`)).toBeVisible();
+    await todoTab.click();
+    await todoTab.click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Open in a new pane" }).click();
+    const split = page.locator("[data-pane-surface]").filter({
+      has: page.getByRole("button", {
+        name: "Conversation tab: Todo",
+        exact: true,
+      }),
+    });
+    await expect(split).toBeVisible();
+    await split.locator(`[data-cell="${fixture.itemId}:Col0"]`).click();
+    await page
+      .getByRole("complementary", { name: "Item details" })
+      .getByRole("link", { name: DOCUMENT_NAME, exact: true })
+      .last()
+      .click();
+    await expect(page).toHaveURL(DOCUMENT_URL);
+    await expect(documentTab).toHaveCount(1);
+    await todoTab.click();
+    await expect(split).toBeVisible();
+    await expect(
+      split.locator(`[data-cell="${fixture.itemId}:Col0"]`)
+    ).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
