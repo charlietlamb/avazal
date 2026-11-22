@@ -28,9 +28,9 @@ export const route = (
   consentErrorUrlOf: ErrorUrlOf
 ) => {
   const { pathname } = new URL(request.url);
-  const devRoute = devRoutes[pathname];
+  const devRoute = devRoutes[`${request.method} ${pathname}`];
 
-  if (devRoute && request.method === "POST") {
+  if (devRoute) {
     return devRoute(request);
   }
 

@@ -83,6 +83,7 @@
     "./desktop/desktop": "./src/desktop/desktop.ts",
     "./desktop/local-mcp": "./src/desktop/local-mcp.ts",
     "./desktop/slack/*": "./src/desktop/slack/*.ts",
+    "./dev/demo": "./src/dev/demo.ts",
     "./documents/api": "./src/documents/api.ts",
     "./documents/documents": "./src/documents/documents.ts",
     "./documents/sync": "./src/documents/sync.ts",

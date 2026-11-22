@@ -7,8 +7,8 @@ A persistent, offline Avazal stack for client demos and recordings. One command 
 | Command | What it does | Typical time |
 | - | - | - |
 | `bun run demo:up` | Starts Postgres and AWS (shared or private), migrates and seeds `avazal_demo`, snapshots it, starts the Gmail and Slack fakes, server and web. Running it again while up just prints the URLs. | ~12–15 s |
-| `bun run demo:reset` | Restores the post-seed snapshot, recreates the queues and restarts the fakes and server. Web keeps running. | ~4–5 s |
-| `bun run demo:reset --reseed` | Same, but runs the seed again first and retakes the snapshot. Use it after changing seed data or when relative dates have drifted. | ~15 s |
+| `bun run demo:reset` | Restores the post-seed snapshot, purges and recreates the queues (the attachments bucket is kept, so file bodies in the snapshot still open) and restarts the fakes and server. Web keeps running. | ~4–5 s |
+| `bun run demo:reset --reseed` | Same, but first recreates the queues and bucket, runs the seed again and retakes the snapshot. Use it after changing seed data or when relative dates have drifted. | ~15 s |
 | `bun run demo:down` | Stops every process, deletes the queues and bucket, drops both databases and private services, removes `.e2e/demo`. | ~3 s |
 | `bun run demo:status` | Lists processes, databases and the web URL. | |
 | `bun run demo:checksum` | Prints row count and content hash per table (excluding `session` and `verification`). Two checksums taken after resets are identical. | |
@@ -44,7 +44,19 @@ After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CR
 | `DEMO_DATABASE` | `avazal_demo` |
 | `DEMO_STATE_DIR` | `.e2e/demo` |
 
-The fakes' control servers (3043, 3045) are where live triggers such as a new email or Slack message are injected.
+## Triggers
+
+Fire live events into the open app during a demo: a new email that is classified and drafted, a Slack message, thread reply, DM, reaction, typing indicator or edit. Each goes through the real sync or ingest path, so it appears with no reload. Design and limits: [triggers-design.md](triggers-design.md).
+
+| Command | What it does |
+| - | - |
+| `bun run demo:trigger --list` | Lists presets and scenarios. |
+| `bun run demo:trigger <preset>` | Fires one preset, e.g. `email-investor`, `slack-customers`, `slack-react-eyes`. |
+| `bun run demo:trigger next` | Fires the next step of the active scenario, or the next default email. |
+| `bun run demo:trigger story <name>` | Picks a scenario and plays it, e.g. `investor-follow-up`. |
+| `bun run demo:trigger scenario <name>` / `play` / `stop` / `state` | Steps a scenario by hand. |
+
+Presets and scenarios live in one file, `apps/server/src/dev/demo-presets.ts`. The API is `/api/dev/demo/*` on the demo server, only with `DEV_SANDBOX` on and only from this machine.
 
 ## Demo app
 

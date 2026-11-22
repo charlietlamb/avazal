@@ -17,6 +17,7 @@ import { DisconnectMailboxLive } from "@avazal/mail/services/mailboxes/disconnec
 import { MailTokensLive } from "@avazal/mail/services/mailboxes/mail-tokens";
 import { MailboxReconnectsLive } from "@avazal/mail/services/mailboxes/mailbox-reconnects";
 import { RoutedMailProvider } from "@avazal/mail/services/providers/routed-mail-provider";
+import { SandboxInboxLive } from "@avazal/mail/services/providers/sandbox-inbox";
 import {
   makeSandboxProvider,
   SANDBOX_PROVIDER_ID,
@@ -62,7 +63,8 @@ const MailCoreLive = AccountHooksLive.pipe(
       MailStoreLive,
       MailJobsLive,
       MailboxReconnectsLive,
-      LateConnectionsLive
+      LateConnectionsLive,
+      SandboxInboxLive
     )
   )
 );
