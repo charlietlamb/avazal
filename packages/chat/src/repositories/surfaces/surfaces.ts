@@ -33,7 +33,7 @@ import { DocumentId } from "@avazal/schema/documents/documents";
 import type { ProviderLink } from "@avazal/schema/providers/link";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
-import { fileKind } from "../../domain/messages/file-kind";
+import { fileKind, modesOf } from "../../domain/messages/file-kind";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
 import type { MessageRow, OpenedConversation, OpenedMessage } from "../db/rows";
@@ -41,7 +41,12 @@ import type { Db } from "../db/tx";
 import type { ConversationViewer, Viewer } from "../db/viewer";
 import { hydrateMessages, loadMembers, membersOf } from "../hydrate/hydrate";
 import { heldBy } from "../members/membership";
-import { visibleFiles } from "../messages/visible-files";
+import { fileTextQuery } from "../messages/file-text";
+import {
+  type VisibleFileFilter,
+  visibleFileRanks,
+  visibleFiles,
+} from "../messages/visible-files";
 import {
   ChatConversations,
   ChatFiles,
@@ -95,6 +100,9 @@ export class ChatSurfaceReads extends Context.Tag(
 
 const memberOf = (viewer: Viewer) => heldBy(viewer.accountId);
 
+const ofKind = (kind: FileFilter) => (file: Parameters<typeof fileKind>[0]) =>
+  kind === "all" || fileKind(file) === kind;
+
 const byName = (left: FileEntry, right: FileEntry) =>
   left.file.name.localeCompare(right.file.name, undefined, {
     sensitivity: "base",
@@ -127,6 +135,8 @@ const SHARED_ENTRIES: Partial<Record<string, CanvasEntry["kind"]>> = {
   canvases: "canvas",
   lists: "list",
 };
+
+const SHARED_MODES = modesOf(new Set(Object.keys(SHARED_ENTRIES)));
 
 const tabEntries = (
   conversations: readonly OpenedConversation[]
@@ -294,17 +304,43 @@ export const ChatSurfaceReadsLive = Layer.effect(
         };
       });
 
+    const newestFileIds = (
+      viewer: Viewer,
+      filter: VisibleFileFilter,
+      kind: FileFilter
+    ) =>
+      Effect.map(visibleFileRanks(db, viewer, filter), (rows) =>
+        rows
+          .filter(ofKind(kind))
+          .toSorted(
+            (left, right) => right.sharedAt.getTime() - left.sharedAt.getTime()
+          )
+          .slice(0, FILES_CAP)
+          .map((row) => row.externalId)
+      );
+
     const files: ChatSurfaceReadsShape["files"] = (viewer, query) =>
       Effect.gen(function* () {
-        const found = yield* visibleFiles(db, sealed, viewer, {
+        const filter: VisibleFileFilter = {
           text: query.query ?? "",
           ...(query.conversationId === undefined
             ? {}
             : { conversationId: query.conversationId }),
-        });
+        };
+        const found = yield* visibleFiles(
+          db,
+          sealed,
+          viewer,
+          fileTextQuery(filter.text) === null && query.sort === "recent"
+            ? {
+                ...filter,
+                fileIds: yield* newestFileIds(viewer, filter, query.kind),
+              }
+            : filter
+        );
         const entries = found
           .map((entry): FileEntry => ({ ...entry, kind: fileKind(entry.file) }))
-          .filter((entry) => query.kind === "all" || entry.kind === query.kind)
+          .filter((entry) => ofKind(query.kind)(entry.file))
           .toSorted(SORTS[query.sort])
           .slice(0, FILES_CAP);
         return {
@@ -383,6 +419,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
             heldConversations(viewer),
             visibleFiles(db, sealed, viewer, {
               activeConversationsOnly: true,
+              modes: SHARED_MODES,
               text: "",
             }),
           ],
