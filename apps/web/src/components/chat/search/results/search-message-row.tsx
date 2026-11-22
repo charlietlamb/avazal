@@ -1,6 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { Badge } from "@avazal/ui/components/badge/badge";
 import { List } from "@avazal/ui/components/list/list";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
@@ -20,6 +19,7 @@ import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { HighlightedInlines } from "@/components/chat/search/results/highlighted-inlines";
 import { HighlightedText } from "@/components/chat/search/results/highlighted-text";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { AppTag } from "@/components/chat/sources/app-tag";
 
 export function SearchMessageRow({
   conversation,
@@ -46,7 +46,7 @@ export function SearchMessageRow({
       <ChatAvatar size="xs" speaker={speaker} />
       <List.Lane className={cn(NAME_LANE, "text-ink-secondary")}>
         <span className="truncate">{speaker.name}</span>
-        {speaker.isApp ? <Badge variant="app">APP</Badge> : null}
+        {speaker.isApp ? <AppTag /> : null}
       </List.Lane>
       <List.Lane className={PLACE_LANE}>
         <ActivityPlace
