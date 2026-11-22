@@ -18,6 +18,7 @@ import { panesOf } from "@/chat/view/chat-panes";
 import { chatView } from "@/chat/view/chat-view";
 import { selectConnection } from "@/chat/workspace/workspace-state";
 import { ChatPage } from "@/components/chat/shell/chat-page";
+import { deviceCacheReady } from "@/lib/auth/get-session";
 import { queryClient } from "@/query-client";
 import { forgetUnavailableWorkspaceTabs } from "@/tabs/store/tab-store";
 
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/_authed/chat")({
     if (context.session !== "signedIn") {
       return;
     }
+    await deviceCacheReady();
     if (
       deps.workspace !== undefined &&
       deps.conversation !== undefined &&

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MailPage } from "@/components/mail/shell/mail-page";
+import { deviceCacheReady } from "@/lib/auth/get-session";
 import { preloadMail } from "@/mail/data/mail-prefetch";
 import { mailView, validateMailSearch } from "@/mail/data/mail-search";
 import { queryClient } from "@/query-client";
@@ -10,8 +11,9 @@ export const Route = createFileRoute("/_authed/")({
   validateSearch: validateMailSearch,
   ssr: false,
   loaderDeps: ({ search }) => search,
-  loader: ({ cause, context, deps }) => {
+  loader: async ({ cause, context, deps }) => {
     if (context.session === "signedIn") {
+      await deviceCacheReady();
       preloadMail(queryClient, deps, { cause });
     }
   },

@@ -9,7 +9,7 @@ const LABELS = [
 
 describe("withOfferedTimes", () => {
   test("writes the exact offered labels where the model put {{times}}", () => {
-    const draft = new Draft({
+    const draft = Draft.make({
       body: "Happy to. Would one of these work?\n\n{{times}}\n\nOlive",
       gaps: [],
     });
@@ -19,7 +19,7 @@ describe("withOfferedTimes", () => {
   });
 
   test("leaves a draft without the token alone", () => {
-    const draft = new Draft({ body: "Thanks!\n\nOlive", gaps: [] });
+    const draft = Draft.make({ body: "Thanks!\n\nOlive", gaps: [] });
     expect(withOfferedTimes(draft, LABELS)).toBe(draft);
   });
 });

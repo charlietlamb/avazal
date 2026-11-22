@@ -56,7 +56,7 @@ const seedReadyDraft = (accountId: MailAccountId) =>
       requestedAt: undefined,
       status: {
         _tag: "Ready",
-        draft: new Draft({ body: "Sounds good.", gaps: [] }),
+        draft: Draft.make({ body: "Sounds good.", gaps: [] }),
       },
       threadId: message.threadId,
     });

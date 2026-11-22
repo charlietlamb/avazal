@@ -76,6 +76,18 @@ export const makeEventFeed = Effect.gen(function* () {
     });
 
   return {
+    eventHeads: (viewer) =>
+      Effect.promise(() =>
+        db
+          .select({ id: mailAccount.id, head: mailAccount.eventSeq })
+          .from(mailAccount)
+          .where(ownedBy(viewer))
+      ).pipe(
+        Effect.map((rows) =>
+          Object.fromEntries(rows.map(({ id, head }) => [id, head]))
+        ),
+        Effect.withSpan("MailStore.eventHeads")
+      ),
     eventsAfter: (viewer, accountId, after, limit) =>
       Effect.gen(function* () {
         const [owner] = yield* Effect.promise(() =>
@@ -111,5 +123,8 @@ export const makeEventFeed = Effect.gen(function* () {
       Effect.promise(() =>
         db.delete(mailEvent).where(lt(mailEvent.createdAt, createdBefore))
       ).pipe(Effect.asVoid, Effect.withSpan("MailStore.pruneEvents")),
-  } satisfies Pick<MailStoreShape, "eventsAfter" | "pruneEvents">;
+  } satisfies Pick<
+    MailStoreShape,
+    "eventHeads" | "eventsAfter" | "pruneEvents"
+  >;
 });

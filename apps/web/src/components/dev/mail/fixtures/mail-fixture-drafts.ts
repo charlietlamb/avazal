@@ -26,7 +26,7 @@ export const readyDraft = (key: string, input: DraftInput): ThreadDraft => ({
   id: draftId(key),
   status: {
     _tag: "Ready",
-    draft: new Draft({ body: input.body, gaps: input.gaps ?? [] }),
+    draft: Draft.make({ body: input.body, gaps: input.gaps ?? [] }),
   },
   editedBody: input.editedBody ?? null,
   regenerationFailedAt: null,
@@ -46,7 +46,7 @@ export const staleDraft = (
   id: draftId(key),
   status: {
     _tag: "Stale",
-    draft: new Draft({ body: input.body, gaps: input.gaps ?? [] }),
+    draft: Draft.make({ body: input.body, gaps: input.gaps ?? [] }),
     before,
   },
   editedBody: input.editedBody ?? null,

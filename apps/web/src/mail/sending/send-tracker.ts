@@ -5,7 +5,6 @@ import type {
 import { createListeners } from "@/lib/storage/external-store";
 import {
   firstPhase,
-  isSettledPhase,
   nextPhase,
   type SendEvent,
   type TrackedSend,
@@ -56,8 +55,6 @@ const makeSendTracker = (
       advance(update.outboxId, { _tag: "Updated", update }),
     undone: (id: OutboxId) => advance(id, { _tag: "Undone" }),
     sentNow: (id: OutboxId) => advance(id, { _tag: "SentNow" }),
-    watching: () =>
-      [...sends.values()].some((send) => !isSettledPhase(send.phase)),
   };
 };
 
