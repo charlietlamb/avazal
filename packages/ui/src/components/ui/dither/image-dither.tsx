@@ -1,4 +1,5 @@
 import { useDotScreen } from "@avazal/ui/hooks/graphics/use-dot-screen";
+import { coverImage } from "@avazal/ui/lib/graphics/dot-screen";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 
@@ -10,7 +11,11 @@ export function ImageDither({
   readonly src: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  useDotScreen(canvas, src);
+  useDotScreen(canvas, src, () => {
+    const image = new Image();
+    image.src = src;
+    return image.decode().then(() => coverImage(image));
+  });
   return (
     <div
       aria-hidden

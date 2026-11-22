@@ -2,7 +2,7 @@ import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import { cn } from "@avazal/ui/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 import { useCommandMenuContents } from "@/command-menu/sources/command-sources";
@@ -24,8 +24,11 @@ const HINTS: readonly CommandMenuHint[] = [
   { keys: "⌘↵", label: "New tab" },
 ];
 
-export function NewTabSearch() {
-  const input = useRef<HTMLInputElement>(null);
+export function NewTabSearch({
+  input,
+}: {
+  readonly input: RefObject<HTMLInputElement | null>;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
   const [open, setOpen] = useState(false);

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 import { useNewTabBackground } from "@/components/new-tab/background/new-tab-background";
 import { NewTabBackgroundMenu } from "@/components/new-tab/background/new-tab-background-menu";
@@ -5,18 +6,22 @@ import { NewTabSearch } from "@/components/new-tab/new-tab-search";
 
 export function NewTabPage() {
   const background = useNewTabBackground();
+  const search = useRef<HTMLInputElement>(null);
   return (
     <section
       aria-label="New tab"
       className="relative isolate flex min-h-0 flex-1 items-center justify-center px-4 pb-16"
       data-design="new-tab"
     >
-      {background === null ? null : <NewTabBackdrop src={background} />}
+      <NewTabBackdrop src={background} />
       <div className="absolute top-2.5 right-2.5">
-        <NewTabBackgroundMenu hasImage={background !== null} />
+        <NewTabBackgroundMenu
+          hasImage={background !== null}
+          returnFocus={search}
+        />
       </div>
       <div className="w-full max-w-180">
-        <NewTabSearch />
+        <NewTabSearch input={search} />
       </div>
     </section>
   );
