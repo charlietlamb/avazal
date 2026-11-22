@@ -44,6 +44,21 @@ test("a closed menu renders a plain trigger until it is approached", async ({
   await expect(more).toBeFocused();
 });
 
+test("pressing a dormant trigger opens its menu in one go", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const more = headerMore(page);
+  await expect(more).not.toHaveAttribute("id");
+  await more.dispatchEvent("pointerdown", { button: 0 });
+  await expect(
+    page.getByRole("menuitem", { name: "Channel details" })
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(more).toBeFocused();
+});
+
 test("a menu opens from the keyboard and returns focus to its trigger", async ({
   page,
 }) => {

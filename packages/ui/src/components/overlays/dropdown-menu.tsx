@@ -18,6 +18,7 @@ import {
   type Ref,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -65,7 +66,7 @@ function MenuPopup({
   );
 }
 
-type Wake = "focus" | "open" | "pointer";
+type Wake = "focus" | "open" | "pointer" | "press";
 
 const WakeMenuContext = createContext<((wake: Wake) => void) | null>(null);
 const WokenByContext = createContext<Wake | null>(null);
@@ -74,12 +75,16 @@ export function DropdownMenu(props: MenuPrimitive.Root.Props) {
   const [wake, setWake] = useState<Wake | null>(
     props.open || props.defaultOpen ? "open" : null
   );
+  const wakeUp = useCallback(
+    (next: Wake) => setWake((woken) => (woken === "press" ? woken : next)),
+    []
+  );
   if (props.open && !wake) {
     setWake("open");
   }
   if (!wake) {
     return (
-      <WakeMenuContext.Provider value={setWake}>
+      <WakeMenuContext.Provider value={wakeUp}>
         {typeof props.children === "function"
           ? props.children({ payload: undefined })
           : props.children}
@@ -106,17 +111,28 @@ export function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
 
 function LiveTrigger({ ref, ...props }: MenuPrimitive.Trigger.Props) {
   const wokenBy = useContext(WokenByContext);
-  const refocused = useRef(false);
+  const node = useRef<HTMLElement | null>(null);
   const attach = useCallback(
-    (node: HTMLElement | null) => {
-      if (node && !refocused.current && wokenBy === "focus") {
-        refocused.current = true;
-        node.focus();
-      }
-      return assignRef(ref, node);
+    (element: HTMLElement | null) => {
+      node.current = element;
+      return assignRef(ref, element);
     },
-    [ref, wokenBy]
+    [ref]
   );
+  useEffect(() => {
+    if (wokenBy === "focus" || wokenBy === "press") {
+      node.current?.focus();
+    }
+    if (wokenBy !== "press") {
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      if (node.current?.getAttribute("aria-expanded") !== "true") {
+        node.current?.click();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [wokenBy]);
   return <MenuPrimitive.Trigger ref={attach} {...props} />;
 }
 
@@ -145,7 +161,8 @@ function DormantTrigger({
           typeof className === "function" ? className(state) : className,
         disabled: nativeButton ? disabled : undefined,
         onFocus: () => wake("focus"),
-        onPointerDown: () => wake("pointer"),
+        onPointerDown: (event) =>
+          wake(event.button === 0 ? "press" : "pointer"),
         onPointerEnter: () => wake("pointer"),
         style: typeof style === "function" ? style(state) : style,
         type: nativeButton ? "button" : undefined,
