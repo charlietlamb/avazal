@@ -19,8 +19,6 @@
 05-visual.spec.ts › light › slashy-simple-html
 13-perf-budgets.spec.ts › a j/k cursor move re-renders two rows and costs little script
 13-perf-budgets.spec.ts › a warm tab switch renders from cache within the budget
-19-landing.spec.ts › landing page › loads in dark without shifting and fades the dither in once it has drawn
-19-landing.spec.ts › landing page › loads in light without shifting and fades the dither in once it has drawn
 20-chat.spec.ts › search finds a seeded message and opens it
 22-chat-fuzz.spec.ts › chat survives fuzz seed 1
 22-chat-fuzz.spec.ts › chat survives fuzz seed 2
