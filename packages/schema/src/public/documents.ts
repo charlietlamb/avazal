@@ -16,6 +16,7 @@ export class PublicDocumentsApi extends HttpApiGroup.make("documents")
   .add(
     rpcList("documents", "list", endpointOf(DocumentsApi, "list"), {
       scope: "documents:read",
+      risk: "read",
       summary: "List documents and folders",
       description:
         "Every document and folder, most recently updated first. parentId places each one in the folder tree.",
@@ -25,6 +26,7 @@ export class PublicDocumentsApi extends HttpApiGroup.make("documents")
   .add(
     rpcFrom("documents", "get", endpointOf(DocumentsApi, "read"), {
       scope: "documents:read",
+      risk: "read",
       summary: "Read a document",
       description:
         "Markdown content and the revisionId to pass when you update it.",
@@ -33,12 +35,14 @@ export class PublicDocumentsApi extends HttpApiGroup.make("documents")
   .add(
     rpcFrom("documents", "create", endpointOf(DocumentsApi, "create"), {
       scope: "documents:write",
+      risk: "inApp",
       summary: "Create a document or folder",
     }).setPayload(CreateDocument)
   )
   .add(
     rpcFrom("documents", "update", endpointOf(DocumentsApi, "save"), {
       scope: "documents:write",
+      risk: "inApp",
       summary: "Replace a document's content",
       description:
         "Pass the revisionId you read as expectedRevisionId; a stale revision is rejected so you never overwrite someone else's edit.",

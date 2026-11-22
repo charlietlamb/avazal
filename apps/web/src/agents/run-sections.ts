@@ -17,6 +17,7 @@ const SECTION_OF: Readonly<Record<RunState, RunSectionId | null>> = {
   cancelled: "idle",
   failed: "failed",
   done: null,
+  undone: null,
 };
 
 const SECTIONS: readonly { id: RunSectionId; label: string }[] = [

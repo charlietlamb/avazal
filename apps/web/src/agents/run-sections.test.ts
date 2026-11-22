@@ -57,8 +57,11 @@ test("a step reads in the present while it runs and in the past after", () => {
     id: "s1",
     kind: "run",
     output: "",
+    risk: null,
     summary: null,
     title: "ls",
+    undo: null,
+    undoneBy: null,
   } as const;
   expect(stepVerb({ ...step, outcome: "running" })).toBe("Running");
   expect(stepVerb({ ...step, outcome: "ok" })).toBe("Ran");

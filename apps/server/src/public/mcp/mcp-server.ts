@@ -39,7 +39,8 @@ const INSTRUCTIONS = [
   "Start with search_query to find anything by keyword, or threads_list, conversations_list and documents_list to browse. Ids carry a prefix such as mthr_, chcv_ or doc_.",
   "List tools return items and nextCursor. Pass nextCursor back as cursor for the next page; null means the last page.",
   "Records are also readable as resources, for example avazal://threads/{threadId} or avazal://documents/{id}.",
-  "Writes that reach other people (threads_reply, drafts_send, messages_send) send immediately; confirm with the user first.",
+  "Tools marked destructive reach people or systems outside Avazal (threads_reply, drafts_send, messages_send) and act immediately; confirm with the user first.",
+  "In a run Avazal handed to you, finish with runs_report, and call runs_ask with an action before any destructive tool.",
 ].join("\n");
 
 const instructionsFor = (identity: McpIdentity) =>
@@ -83,10 +84,10 @@ const describeTool = (tool: PublicOperation) => ({
     : { outputSchema: tool.outputSchema }),
   annotations: {
     title: tool.title,
-    readOnlyHint: tool.readOnly,
-    destructiveHint: !tool.readOnly && tool.reachesPeople,
-    idempotentHint: tool.readOnly,
-    openWorldHint: tool.reachesPeople,
+    readOnlyHint: tool.risk === "read",
+    destructiveHint: tool.risk === "outward",
+    idempotentHint: tool.risk === "read",
+    openWorldHint: tool.risk === "outward",
   },
 });
 

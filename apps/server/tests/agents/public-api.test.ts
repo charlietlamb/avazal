@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { AGENT_SCOPES } from "@avazal/schema/agents/agent-scopes";
 import {
+  operationsAt,
   PUBLIC_OPERATIONS,
   REQUIRED_SCOPES,
 } from "@avazal/schema/public/catalog";
@@ -21,7 +22,11 @@ describe("public api", () => {
         expect(AGENT_SCOPES).toContain(scope);
       }
     }
-    expect(unscoped).toEqual(["/v1/me.get"]);
+    expect(unscoped.sort()).toEqual([
+      "/v1/me.get",
+      "/v1/runs.ask",
+      "/v1/runs.report",
+    ]);
   });
 
   test("writes need a write or send scope", () => {
@@ -50,9 +55,30 @@ describe("public api", () => {
       expect(tool.name).toMatch(TOOL_NAME);
       expect(tool.description.length).toBeGreaterThan(10);
       expect(tool.inputSchema.type).toBe("object");
-      expect(tool.readOnly).toBe(
-        tool.scope === null || tool.scope.endsWith(":read")
-      );
+      if (tool.scope?.endsWith(":read")) {
+        expect(tool.risk).toBe("read");
+      }
     }
+  });
+});
+
+describe("risk", () => {
+  test("everything that sends or answers people is outward", () => {
+    expect(operationsAt("outward").toSorted()).toEqual([
+      "contacts_update",
+      "drafts_send",
+      "events_respond",
+      "messages_edit",
+      "messages_react",
+      "messages_send",
+      "threads_reply",
+      "threads_update",
+    ]);
+  });
+
+  test("report and ask are in-app", () => {
+    expect(operationsAt("inApp")).toEqual(
+      expect.arrayContaining(["runs_report", "runs_ask", "threads_draft_reply"])
+    );
   });
 });

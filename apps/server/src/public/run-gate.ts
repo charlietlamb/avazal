@@ -1,0 +1,162 @@
+import { RunStore } from "@avazal/agents/repositories/run-store";
+import { Asks } from "@avazal/agents/services/asks";
+import {
+  type StepOutcome,
+  type ToolInput,
+  UndoToken,
+} from "@avazal/schema/agents/runs/events";
+import {
+  operationNamed,
+  type PublicOperation,
+} from "@avazal/schema/public/catalog";
+import {
+  AskFirst,
+  OutsideRun,
+  type RunGrant,
+  type RunPlace,
+  ToolNotGranted,
+} from "@avazal/schema/public/runs";
+import { Context, Effect, Layer, Option, Schema } from "effect";
+
+export class CurrentRun extends Context.Tag("@avazal/server/CurrentRun")<
+  CurrentRun,
+  RunGrant
+>() {}
+
+export class ToolFailed extends Schema.TaggedError<ToolFailed>()("ToolFailed", {
+  tool: Schema.String,
+  message: Schema.String,
+}) {}
+
+export class RunTools extends Context.Tag("@avazal/server/RunTools")<
+  RunTools,
+  {
+    readonly invoke: (
+      grant: RunGrant,
+      operation: PublicOperation,
+      input: ToolInput
+    ) => Effect.Effect<unknown, ToolFailed>;
+  }
+>() {}
+
+export interface ToolCall {
+  readonly callId: string;
+  readonly input: ToolInput;
+  readonly tool: string;
+}
+
+export type GateError = ToolNotGranted | OutsideRun | AskFirst | ToolFailed;
+
+export class RunGate extends Context.Tag("@avazal/server/RunGate")<
+  RunGate,
+  {
+    readonly call: (
+      grant: RunGrant,
+      call: ToolCall
+    ) => Effect.Effect<unknown, GateError>;
+  }
+>() {}
+
+const PLACE_KEYS = ["conversationId", "threadId"] as const;
+const DETAIL_LENGTH = 120;
+
+const strays = (place: RunPlace, input: ToolInput) =>
+  PLACE_KEYS.some((key) => key in input && input[key] !== place[key]);
+
+const detailOf = (input: ToolInput) => {
+  const text = JSON.stringify(input);
+  return text.length > DETAIL_LENGTH
+    ? `${text.slice(0, DETAIL_LENGTH - 1)}…`
+    : text;
+};
+
+const decodeUndo = Schema.decodeUnknownOption(
+  Schema.Struct({ undo: UndoToken })
+);
+
+const undoOf = (operation: PublicOperation, result: unknown) =>
+  operation.risk === "inApp"
+    ? Option.getOrUndefined(Option.map(decodeUndo(result), ({ undo }) => undo))
+    : undefined;
+
+export const RunGateLive = Layer.effect(
+  RunGate,
+  Effect.gen(function* () {
+    const store = yield* RunStore;
+    const asks = yield* Asks;
+    const tools = yield* RunTools;
+
+    const call = Effect.fn("RunGate.call")(function* (
+      grant: RunGrant,
+      { callId, tool, input }: ToolCall
+    ) {
+      const granted = Option.filter(
+        operationNamed(tool),
+        (operation) =>
+          operation.risk === "outward" || grant.tools.includes(operation.name)
+      );
+      if (Option.isNone(granted)) {
+        return yield* new ToolNotGranted({
+          tool,
+          message: `${tool} isn't available in this run. Use the tools listed for it.`,
+        });
+      }
+      const operation = granted.value;
+      if (strays(grant.place, input)) {
+        return yield* new OutsideRun({
+          message:
+            "This run can only read and act in the conversation or thread it was handed.",
+        });
+      }
+      const action = { tool, input };
+      if (
+        operation.risk === "outward" &&
+        !(yield* asks.unlocks(grant.runId, action))
+      ) {
+        return yield* new AskFirst({
+          action,
+          message: `Call runs_ask with action ${JSON.stringify(action)} and wait for approval, then call ${tool} with the approved input.`,
+        });
+      }
+      const run = { id: grant.runId, organizationId: grant.organizationId };
+      const stepId = `avazal:${callId}`;
+      const finish = (
+        outcome: StepOutcome,
+        extra: { readonly summary?: string; readonly undo?: UndoToken }
+      ) =>
+        store.append(run, [
+          {
+            event: {
+              _tag: "StepFinished",
+              stepId,
+              outcome,
+              risk: operation.risk,
+              ...extra,
+            },
+            key: `${stepId}:finished`,
+          },
+        ]);
+      yield* store.append(run, [
+        {
+          event: {
+            _tag: "StepStarted",
+            stepId,
+            kind: "tool",
+            title: tool,
+            detail: detailOf(input),
+          },
+          key: `${stepId}:started`,
+        },
+      ]);
+      return yield* tools.invoke(grant, operation, input).pipe(
+        Effect.tapBoth({
+          onFailure: (error) => finish("failed", { summary: error.message }),
+          onSuccess: (result) =>
+            finish("ok", { undo: undoOf(operation, result) }),
+        })
+      );
+    });
+
+    return RunGate.of({ call });
+  })
+);
