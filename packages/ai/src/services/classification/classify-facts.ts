@@ -1,4 +1,5 @@
-import { Classification, type Probability } from "@avazal/schema/mail/ai";
+import type { Probability } from "@avazal/schema/ai/probability";
+import { Classification } from "@avazal/schema/mail/ai";
 import { Effect } from "effect";
 import type { MessageFacts } from "../../domain/facts/facts";
 import { fromPerson, needsReply } from "../../domain/questions";

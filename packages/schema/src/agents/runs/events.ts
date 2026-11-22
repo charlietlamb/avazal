@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Risk } from "../../public/rpc";
 import { Delivery } from "./harness";
 import { AgentRunId } from "./ids";
 import { RunImage } from "./image";
@@ -10,7 +11,8 @@ export const RunState = Schema.Literal(
   "review",
   "done",
   "failed",
-  "cancelled"
+  "cancelled",
+  "undone"
 );
 export type RunState = typeof RunState.Type;
 
@@ -18,11 +20,71 @@ export const FINAL_STATES = [
   "done",
   "failed",
   "cancelled",
+  "undone",
 ] as const satisfies readonly RunState[];
 
 const FINAL: ReadonlySet<RunState> = new Set(FINAL_STATES);
 
 export const isFinal = (state: RunState) => FINAL.has(state);
+
+export const nextRunState = (current: RunState, next: RunState): RunState => {
+  if (!isFinal(current)) {
+    return next;
+  }
+  return current === "done" && next === "undone" ? next : current;
+};
+
+export const OperationName = Schema.String.pipe(
+  Schema.pattern(/^[a-z]+_[a-z_]+$/)
+).annotations({
+  identifier: "OperationName",
+  description: "An Avazal tool name, e.g. messages_send.",
+});
+export type OperationName = typeof OperationName.Type;
+
+export const ToolInput = Schema.Record({
+  key: Schema.String,
+  value: Schema.Unknown,
+});
+export type ToolInput = typeof ToolInput.Type;
+
+export const WebUrl = Schema.String.pipe(Schema.pattern(/^https?:\/\//));
+
+export const AskAction = Schema.Struct({
+  tool: OperationName,
+  input: ToolInput,
+});
+export type AskAction = typeof AskAction.Type;
+
+export const AskDecision = Schema.Literal(
+  "approved",
+  "edited",
+  "dismissed",
+  "replied"
+);
+export type AskDecision = typeof AskDecision.Type;
+
+export const UndoToken = Schema.Struct({
+  tool: OperationName,
+  ref: Schema.String,
+});
+export type UndoToken = typeof UndoToken.Type;
+
+export const Outcome = Schema.Struct({
+  label: Schema.String.pipe(Schema.maxLength(80)),
+  url: Schema.optional(WebUrl),
+});
+export type Outcome = typeof Outcome.Type;
+
+export const ReportStatus = Schema.Literal("done", "needs_you", "failed");
+export type ReportStatus = typeof ReportStatus.Type;
+
+export const ReportFields = Schema.Struct({
+  summary: Schema.String.pipe(Schema.maxLength(140)),
+  status: ReportStatus,
+  outcomes: Schema.Array(Outcome).pipe(Schema.maxItems(10)),
+});
+export type ReportFields = typeof ReportFields.Type;
 
 export const StepKind = Schema.Literal(
   "read",
@@ -73,17 +135,33 @@ export const StepFinished = Schema.TaggedStruct("StepFinished", {
   outcome: StepOutcome,
   summary: Schema.optional(Schema.String),
   title: Schema.optional(Schema.String),
+  risk: Schema.optional(Risk),
+  undo: Schema.optional(UndoToken),
 });
 
 export const Asked = Schema.TaggedStruct("Asked", {
   questionId: Schema.String,
   text: Schema.String,
   options: Schema.Array(QuestionOption),
+  detail: Schema.optional(Schema.String),
+  link: Schema.optional(WebUrl),
+  action: Schema.optional(AskAction),
 });
 
 export const Answered = Schema.TaggedStruct("Answered", {
   questionId: Schema.String,
   answer: Schema.String,
+  by: Schema.String,
+  decision: Schema.optional(AskDecision),
+});
+
+export const Reported = Schema.TaggedStruct("Reported", {
+  ...ReportFields.fields,
+  source: Schema.Literal("agent", "fallback"),
+});
+
+export const Undone = Schema.TaggedStruct("Undone", {
+  stepId: Schema.String,
   by: Schema.String,
 });
 
@@ -127,7 +205,9 @@ export const RunEvent = Schema.Union(
   UserMessage,
   StateChanged,
   PullRequestOpened,
-  Usage
+  Usage,
+  Reported,
+  Undone
 );
 export type RunEvent = typeof RunEvent.Type;
 

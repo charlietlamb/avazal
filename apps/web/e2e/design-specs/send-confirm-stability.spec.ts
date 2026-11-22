@@ -1,5 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../design-test";
+import { FULL_MOTION } from "../motion";
+
+test.use(FULL_MOTION);
 
 interface Frame {
   readonly confirmed: boolean;

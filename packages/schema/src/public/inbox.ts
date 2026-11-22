@@ -8,6 +8,7 @@ export class PublicInboxApi extends HttpApiGroup.make("inbox")
   .add(
     rpc("inbox", "next", {
       scope: "chat:read",
+      risk: "read",
       summary: "Wait for prompts",
       description:
         "Messages that call this identity by @handle or by name, oldest first. Waits up to waitSeconds when none are waiting. Pass the returned cursor next time to acknowledge them, and reply with messages.send in threadRootId.",

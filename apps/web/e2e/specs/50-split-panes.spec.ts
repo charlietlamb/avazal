@@ -8,6 +8,7 @@ import {
   sidebarLink,
   threadPane,
 } from "../chat";
+import { FULL_MOTION, REDUCED_MOTION } from "../motion";
 import {
   movementsAfterAppearing,
   startFrames,
@@ -30,8 +31,7 @@ test.use({
   ...(RECORDING
     ? {
         video: { mode: "on", size: VIEWPORT },
-        reducedMotion: "no-preference",
-        contextOptions: { reducedMotion: "no-preference" },
+        ...FULL_MOTION,
       }
     : {}),
 });
@@ -325,18 +325,85 @@ const sidebarFrames = async (page: Page) => {
   return { before, frames };
 };
 
-test("reduced motion makes every layout change instant", async ({ page }) => {
-  await openDesign(page);
-  expect(await layoutMotion(page, () => sidebarToggle(page).click())).toEqual(
-    []
+const MOVING = [
+  "transform",
+  "translate",
+  "scale",
+  "rotate",
+  "left",
+  "right",
+  "top",
+  "bottom",
+  "inset",
+  "width",
+  "height",
+];
+
+const movedProperties = async (page: Page, act: () => Promise<void>) => {
+  const seen = page.evaluate(
+    (moving) =>
+      new Promise<string[]>((resolve) => {
+        const found = new Set<string>();
+        const started = performance.now();
+        const tick = () => {
+          for (const animation of document.getAnimations()) {
+            const properties =
+              animation instanceof CSSTransition
+                ? [animation.transitionProperty]
+                : ((animation.effect as KeyframeEffect | null)
+                    ?.getKeyframes()
+                    .flatMap((keyframe) => Object.keys(keyframe)) ?? []);
+            for (const property of properties) {
+              if (moving.includes(property)) {
+                found.add(property);
+              }
+            }
+          }
+          if (performance.now() - started < 700) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          resolve([...found]);
+        };
+        requestAnimationFrame(tick);
+      }),
+    MOVING
   );
+  await act();
+  return seen;
+};
+
+test.describe("reduced motion", () => {
+  test.use(REDUCED_MOTION);
+
+  test("reduced motion makes every layout change instant", async ({ page }) => {
+    await openDesign(page);
+    expect(await layoutMotion(page, () => sidebarToggle(page).click())).toEqual(
+      []
+    );
+  });
+
+  test("a thread docks and undocks in place with nothing sliding", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    const opened = await movedProperties(page, () =>
+      message(mainCard(page), "Northwind signed page is live")
+        .getByRole("link", { name: "3 replies" })
+        .click()
+    );
+    expect(opened).toEqual([]);
+    await expect(threadPane(page)).toContainText(LOOKS_GOOD);
+    const closed = await movedProperties(page, () =>
+      threadPane(page).getByRole("button", { name: "Close pane" }).click()
+    );
+    expect(closed).toEqual([]);
+    await expect(panes(page)).toHaveCount(0);
+  });
 });
 
 test.describe("layout motion", () => {
-  test.use({
-    reducedMotion: "no-preference",
-    contextOptions: { reducedMotion: "no-preference" },
-  });
+  test.use(FULL_MOTION);
 
   test("a pointer sidebar toggle glides the sidebar and cards together, the shortcut stays instant", async ({
     page,

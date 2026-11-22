@@ -45,6 +45,13 @@ export const togglePrimaryInput = (
   if (active !== null && formatsText(active)) {
     return false;
   }
+  return focusPrimaryInput(document, preferred);
+};
+
+export const focusPrimaryInput = (
+  document: Document,
+  preferred: ParentNode = document
+) => {
   const input = lastVisibleIn(preferred) ?? lastVisibleIn(document);
   if (input === undefined) {
     return false;

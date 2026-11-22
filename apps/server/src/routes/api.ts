@@ -11,6 +11,7 @@ import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AgentCredentialsApiLive } from "./agents/credentials";
+import { AgentDecisionsApiLive } from "./agents/decisions";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
 import { AgentPicturesApiLive } from "./agents/pictures";
@@ -80,6 +81,7 @@ const GroupsLive = Layer.mergeAll(
   AgentPicturesApiLive,
   AgentCredentialsApiLive,
   AgentRunsApiLive,
+  AgentDecisionsApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   WorkspaceFeaturesApiLive,

@@ -1,6 +1,6 @@
 import type { agentRun } from "@avazal/db/schema";
 import {
-  isFinal,
+  nextRunState,
   type RunEvent,
   RunState,
 } from "@avazal/schema/agents/runs/events";
@@ -50,6 +50,6 @@ export const nextState = (
 ): RunState =>
   events.reduce<RunState>(
     (state, event) =>
-      event._tag === "StateChanged" && !isFinal(state) ? event.state : state,
+      event._tag === "StateChanged" ? nextRunState(state, event.state) : state,
     current
   );

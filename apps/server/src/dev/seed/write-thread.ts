@@ -5,13 +5,13 @@ import {
   type AccountSyncState,
   MailStore,
 } from "@avazal/mail/repositories/mail-store";
+import { Probability } from "@avazal/schema/ai/probability";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import {
   Classification,
   Draft,
   DraftId,
   type DraftStatus,
-  Probability,
 } from "@avazal/schema/mail/ai";
 import { MailMessageId } from "@avazal/schema/mail/events";
 import { Duration, Effect } from "effect";

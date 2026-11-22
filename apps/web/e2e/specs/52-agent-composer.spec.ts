@@ -1,12 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openGeneral, openRun, prepareAgentChat, runCard } from "../agent-chat";
+import { openRun, prepareAgentChat, runCard } from "../agent-chat";
 import { composer, message, threadPane } from "../chat";
-import { disconnectSlack, SLACK_CONTROL } from "../slack";
+import { disconnectSlack, openGeneral, SLACK_CONTROL } from "../slack";
 
 const RUN = Date.now().toString(36);
 const RUN_TIMEOUT_MS = 60_000;
 const INSTANT_MS = 1500;
-const PEOPLE_REPLIES = 6;
+const PEOPLE_REPLIES = 12;
 const SHORT_VIEWPORT = { width: 1280, height: 520 };
 const FULL_VIEWPORT = { width: 1440, height: 1000 };
 const STARTED_IN = /^Started by .+ in /;
@@ -163,7 +163,7 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   }
 
   await page.setViewportSize(SHORT_VIEWPORT);
-  await message(pane, `note 0 ${RUN}`).hover();
+  await pane.getByRole("article").first().hover();
   await page.mouse.wheel(0, SHORT_VIEWPORT.height * 4);
   const bar = pane.locator("[data-run-bar]");
   await expect(bar).toBeVisible();

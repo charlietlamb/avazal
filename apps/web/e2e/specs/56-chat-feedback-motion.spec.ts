@@ -1,15 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { message, openChat, sidebarLink } from "../chat";
+import { FULL_MOTION } from "../motion";
 import { toasts } from "../support";
 
 const SHOTS = process.env.E2E_SHOT_DIR;
 const TOOLTIP_DELAY = 800;
 const ROCKET = /^🚀/;
 
-test.use({
-  contextOptions: { reducedMotion: "no-preference" },
-  reducedMotion: "no-preference",
-});
+test.use(FULL_MOTION);
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
