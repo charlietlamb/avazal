@@ -118,7 +118,7 @@ const sourceNotes = entries.flatMap(([key, request], index) => {
     daysAgoAt(3 + index, 9 + (index % 8)),
     by(slackId),
     plain(
-      `Hi team, we need ${request.title.toLowerCase()} for ${COMPANIES[request.customer].name}. ${request.summary} Can you tell us where this lands on your roadmap?`
+      `Hi team, a request from ${COMPANIES[request.customer].name}: ${request.title}. ${request.summary} Can you tell us where this lands on your roadmap?`
     )
   );
   return [{ key, conversationId: CHANNELS[request.channel], note }];
