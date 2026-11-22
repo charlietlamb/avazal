@@ -9,8 +9,18 @@ import {
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
-import type { ComponentProps } from "react";
+import {
+  type ComponentProps,
+  createContext,
+  type Ref,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+} from "react";
 
 const MENU_ITEM_CLASS = cn("group/dropdown-menu-item", MENU_ITEM);
 
@@ -55,9 +65,107 @@ function MenuPopup({
   );
 }
 
-export const DropdownMenu = MenuPrimitive.Root;
+type Wake = "focus" | "open" | "pointer";
 
-export const DropdownMenuTrigger = MenuPrimitive.Trigger;
+const WakeMenuContext = createContext<((wake: Wake) => void) | null>(null);
+const WokenByContext = createContext<Wake | null>(null);
+
+export function DropdownMenu(props: MenuPrimitive.Root.Props) {
+  const [wake, setWake] = useState<Wake | null>(
+    props.open || props.defaultOpen ? "open" : null
+  );
+  if (props.open && !wake) {
+    setWake("open");
+  }
+  if (!wake) {
+    return (
+      <WakeMenuContext.Provider value={setWake}>
+        {typeof props.children === "function"
+          ? props.children({ payload: undefined })
+          : props.children}
+      </WakeMenuContext.Provider>
+    );
+  }
+  return (
+    <WakeMenuContext.Provider value={null}>
+      <WokenByContext.Provider value={wake}>
+        <MenuPrimitive.Root {...props} />
+      </WokenByContext.Provider>
+    </WakeMenuContext.Provider>
+  );
+}
+
+export function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
+  const wake = useContext(WakeMenuContext);
+  return wake ? (
+    <DormantTrigger wake={wake} {...props} />
+  ) : (
+    <LiveTrigger {...props} />
+  );
+}
+
+function LiveTrigger({ ref, ...props }: MenuPrimitive.Trigger.Props) {
+  const wokenBy = useContext(WokenByContext);
+  const refocused = useRef(false);
+  const attach = useCallback(
+    (node: HTMLElement | null) => {
+      if (node && !refocused.current && wokenBy === "focus") {
+        refocused.current = true;
+        node.focus();
+      }
+      return assignRef(ref, node);
+    },
+    [ref, wokenBy]
+  );
+  return <MenuPrimitive.Trigger ref={attach} {...props} />;
+}
+
+function DormantTrigger({
+  className,
+  closeDelay: _closeDelay,
+  delay: _delay,
+  disabled = false,
+  handle: _handle,
+  nativeButton = true,
+  openOnHover: _openOnHover,
+  payload: _payload,
+  ref,
+  render,
+  style,
+  wake,
+  ...props
+}: MenuPrimitive.Trigger.Props & { readonly wake: (wake: Wake) => void }) {
+  const state = { disabled, open: false };
+  return useRender({
+    defaultTagName: "button",
+    props: mergeProps<"button">(
+      {
+        "aria-haspopup": "menu",
+        className:
+          typeof className === "function" ? className(state) : className,
+        disabled: nativeButton ? disabled : undefined,
+        onFocus: () => wake("focus"),
+        onPointerDown: () => wake("pointer"),
+        onPointerEnter: () => wake("pointer"),
+        style: typeof style === "function" ? style(state) : style,
+        type: nativeButton ? "button" : undefined,
+      },
+      props
+    ),
+    ref,
+    render,
+    state,
+  });
+}
+
+function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
+  if (typeof ref === "function") {
+    return ref(node);
+  }
+  if (ref) {
+    ref.current = node;
+  }
+}
 
 export const DropdownMenuSub = MenuPrimitive.SubmenuRoot;
 
@@ -109,6 +217,10 @@ export function DropdownMenuSubContent({
 }
 
 export function DropdownMenuContent({ className, ...props }: MenuPopupProps) {
+  const dormant = useContext(WakeMenuContext);
+  if (dormant) {
+    return null;
+  }
   return (
     <MenuPopup
       align="start"

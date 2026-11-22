@@ -355,6 +355,7 @@ test("opening each chat view from the sidebar does not shift", async ({
   page,
 }) => {
   await openChat(page);
+  await sidebarLink(page, "design").click();
   await expect(message(page, "Northwind signed page is live")).toBeVisible();
   for (const name of NAV_ROWS) {
     await expectNoShift(

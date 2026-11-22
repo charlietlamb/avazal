@@ -56,7 +56,8 @@ import type { SidebarUserInfo } from "@/components/shell/account/account-menu-it
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import type { RailUnread } from "@/components/shell/rail/rail-spaces";
-import { useStableMap } from "@/lib/use-stable-map";
+import { useStableCallbacks } from "@/lib/use-stable-callbacks";
+import { useGrowingMap, useStableMap } from "@/lib/use-stable-map";
 
 const NO_PREVIEW_TABS: readonly ConversationId[] = [];
 const NO_MEMBERS: readonly Member[] = [];
@@ -142,7 +143,7 @@ export function ChatScreen({
       )
     )
   );
-  const members = useStableMap(
+  const members = useGrowingMap(
     membersById(
       data.sidebar.data?.members ?? NO_MEMBERS,
       data.messages.data?.members ?? NO_MEMBERS,
@@ -215,10 +216,11 @@ export function ChatScreen({
   const { preferences } = useChatPreferences();
   const openedThread = openThread(view, data.threads.data);
   const { inPane } = usePaneScope();
+  const messageActions = useStableCallbacks(actions);
   return (
     <ChatDirectoryContext value={directory}>
       <ChatDisplayContext value={preferences}>
-        <MessageActionsProvider actions={actions} initial={messageUi}>
+        <MessageActionsProvider actions={messageActions} initial={messageUi}>
           <AppSidebarProvider>
             {inPane ? null : (
               <ChatSidebar

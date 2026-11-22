@@ -25,22 +25,22 @@ import {
   LeaveIcon,
   LinkIcon,
 } from "@/components/chat/chat-icons";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function SidebarChannelMenu({
   children,
   conversation,
+  linkOut,
   muted,
   unread,
 }: {
   readonly children: ReactNode;
   readonly conversation: Conversation;
+  readonly linkOut: boolean;
   readonly muted: boolean;
   readonly unread: boolean;
 }) {
   const navigate = useChatNavigate();
   const markRead = useMarkConversationRead();
-  const { capabilities } = useChatDirectory();
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
@@ -71,7 +71,7 @@ export function SidebarChannelMenu({
         ) : null}
         <DropdownMenuSeparator />
         <SidebarPlaceItems conversation={conversation} />
-        {capabilities?.linkOut ? (
+        {linkOut ? (
           <>
             <DropdownMenuSeparator />
             <MuteMenuItem conversation={conversation} muted={muted} />
