@@ -41,17 +41,19 @@ The same people, customers and PRs run through every surface:
 
 | Surface | What it shows |
 | - | - |
-| Inbox | Twelve story threads across Needs reply, Updates and Other, no QA fixtures. Six carry a ready AI draft (Northwind review, rate card questions, board meeting, Acme overage, Harbor order form, Rosa's interview), so drafting shows with no AI key. |
-| Calendar | Two calendars and a full fortnight around today: standups, 1:1s, focus blocks, the Northwind review, Harbor and Acme calls, the Stripe sync, Rosa's interview and debrief, board prep and the board meeting. |
-| Contacts | Everyone above with company, title and months of mail and meeting history. |
-| Agents | Six runs with full transcripts: credit balance (working), Harbor CSV export (needs you), proration fix and invoice v3 (in review, with PRs), stripe-node upgrade (failed on type errors) and the ledger test fix (done). A scripted agent connection (`fake_e2e_key_1234`), Scout and Ledger identities, a Zapier and a CLI credential. |
+| Inbox | Nineteen threads across Needs reply, Updates and Other: the story's people plus the GitHub, Stripe, Vercel, Linear and Ramp mail around them, and no QA fixtures. Six carry a ready AI draft (Northwind review, rate card questions, board meeting, Acme overage, Harbor order form, Rosa's interview), so drafting shows with no AI key. |
+| Calendar | Two calendars and three weeks around today: standups, lunch, 1:1s, focus blocks, the Northwind review, Harbor and Acme calls, the Stripe sync, Rosa's interview and debrief, board prep and the board meeting. Today is always a working day, even when the demo runs at a weekend. |
+| Contacts | Everyone above with their company and mail and meeting history; Ana, James and Ben are pinned. |
+| Agents | Six runs with full transcripts: credit balance (running), Harbor CSV export (needs you), proration fix and invoice v3 (idle, with PRs), stripe-node upgrade (failed on type errors) and the ledger test fix (done; the sidebar lists only open and failed runs, so it shows by link). A scripted agent connection (`fake_e2e_key_1234`), Scout and Ledger identities, a Zapier and a CLI key. |
 | Work items | GitHub installation for `autumn/billing-api` with #482, #491, #494 and linked issues, attached to the agent runs. |
 | Files | Folders for the Northwind pilot, Board, Product and Hiring, each with real documents (success criteria, rate card, board memo, pricing FAQ, invoice spec, scorecard). |
 | Chat | The canonical Slack board, every channel marked imported, two messages saved for later (one with a reminder), and launch-tracker rows linked to story messages in #design with due dates around today. |
 
+The trigger presets in `apps/server/src/dev/demo-presets.ts` send as the same people, from the same addresses, into the same channels, so a live email from Ben or Nina lands on their existing contact and thread history.
+
 Every timestamp is relative to the moment the seed ran. `demo:up` seeds once and snapshots; `demo:reset` restores that snapshot byte for byte (checksums are identical), so the data ages in real time: "2 hours ago" becomes "yesterday" the next day and today's calendar slides into the past. It stays convincing for the rest of the day it was seeded. On a later day run `bun run demo:reset --reseed` once, which reseeds against the new "now" and retakes the snapshot; plain `demo:reset` is fine between takes after that.
 
-File bodies live in the LocalStack attachments bucket, not the database. Today both `demo:reset` and `demo:reset --reseed` recreate that bucket after the database is in place, so the file list survives a reset but opening a file does not. Until reset keeps the bucket, use `bun run demo:down && bun run demo:up` before a take that opens files.
+File bodies live in the LocalStack attachments bucket, not the database. They are written once at seed time, `demo:reset` keeps the bucket, and `--reseed` recreates it before seeding, so files open after either kind of reset.
 
 ## Ports and overrides
 
