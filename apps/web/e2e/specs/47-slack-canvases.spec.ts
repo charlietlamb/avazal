@@ -31,6 +31,8 @@ const TASK = "Draft the launch email";
 const CACHED_MS = 1500;
 const SLOW_NETWORK_MS = 8000;
 const PANEL_URL = /panel=canvas%3A|panel=canvas:/;
+const CANVAS_COMMAND = /\/canvas/;
+const CREATE_BUTTON = /^Create/;
 const DEVICE_CACHE = {
   store: "/src/data/device-cache/store.ts",
   seal: "/src/data/device-cache/seal.ts",
@@ -391,4 +393,37 @@ test("⌘K finds a Slack list tab by name", async ({ page }) => {
   await option(menu, "Launch tracker").click();
   await expect(page).toHaveURL(new RegExp(`conversation=${generalId}`));
   await expect(page.getByText(TASK)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+});
+
+test("/canvas creates a canvas, opens it as a tab and posts it in the channel", async ({
+  page,
+}) => {
+  await page.goto(channelUrl(generalId));
+  const composer = page.getByRole("textbox", { name: "Message #general" });
+  await composer.click();
+  await composer.pressSequentially("/canv");
+  await expect(
+    page.getByRole("option", { name: CANVAS_COMMAND })
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await composer.pressSequentially("Launch retro");
+  const create = page.getByRole("listbox", { name: "Create" });
+  await expect(create).toContainText("Canvas “Launch retro”");
+  await expect(page.getByRole("button", { name: CREATE_BUTTON })).toBeEnabled();
+  await page.keyboard.press("Enter");
+  await expect(tab(page, "Launch retro")).toHaveAttribute(
+    "aria-current",
+    "page",
+    { timeout: SYNC_TIMEOUT_MS }
+  );
+  await expect(page).toHaveURL(PANEL_URL);
+  await tab(page, "Messages").click();
+  await expect(page.locator("[data-message]").last()).toContainText(
+    "Launch retro",
+    { timeout: SYNC_TIMEOUT_MS }
+  );
+  await page.reload();
+  await expect(tab(page, "Launch retro")).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
 });

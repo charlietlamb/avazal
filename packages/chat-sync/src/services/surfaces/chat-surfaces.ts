@@ -24,7 +24,7 @@ import type {
   BookmarkRequest,
   CanvasDirectory,
   CanvasDocument,
-  CanvasEntry,
+  CreatedSurface,
   FilesPage,
   HuddlesPage,
   MessageList,
@@ -88,7 +88,7 @@ export interface ChatSurfacesShape {
     session: Session,
     conversationId: ConversationId,
     request: SurfaceCreate
-  ) => Surface<CanvasEntry>;
+  ) => Surface<CreatedSurface>;
   readonly createTask: (
     session: Session,
     conversationId: ConversationId,
@@ -319,6 +319,7 @@ export const ChatSurfacesLive = Layer.effect(
           title: request.title,
           conversationId,
           documentId: null,
+          link: providerLink(writer, { _tag: request._tag, fileId }),
         };
       }).pipe(
         Effect.withSpan("ChatSurfaces.createSurface"),

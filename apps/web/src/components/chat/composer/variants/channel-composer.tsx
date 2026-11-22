@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { Composer } from "@/components/chat/composer/frame/composer";
+import { SurfaceCreateMenu } from "@/components/chat/composer/suggestions/surface-create-menu";
 import { ConversationComposerProvider } from "@/components/chat/composer/variants/conversation-composer-provider";
 
 export function ChannelComposer({
@@ -23,6 +24,7 @@ export function ChannelComposer({
     >
       <Composer.Frame expandDropzone>
         <Composer.Suggestions />
+        <SurfaceCreateMenu />
         <Composer.Card>
           <Composer.Scheduled />
           <Composer.Body>

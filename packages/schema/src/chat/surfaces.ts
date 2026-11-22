@@ -92,6 +92,14 @@ export const SurfaceCreate = Schema.Union(
 );
 export type SurfaceCreate = typeof SurfaceCreate.Type;
 
+export const CreatedSurface = Schema.Struct({
+  ...CanvasEntry.fields,
+  link: Schema.optionalWith(Schema.NullOr(ProviderLink), {
+    default: () => null,
+  }),
+});
+export type CreatedSurface = typeof CreatedSurface.Type;
+
 export const CanvasDirectory = Schema.Struct({
   canvases: Schema.Array(CanvasEntry),
 });
