@@ -30,7 +30,8 @@ export const tabTarget = (tab: OpenTab | null): MailTarget => {
 };
 
 const chatTabSearch = (tab: ChatTab) => ({
-  conversation: tab.id,
+  conversation: tab.conversationId,
+  panel: tab.panel,
   workspace: tab.workspaceId,
 });
 

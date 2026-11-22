@@ -70,7 +70,7 @@ export const MessageStreamRow = memo(function MessageStreamRow({
           variant="strong"
         >
           <Divider.Rule />
-          <Divider.Label>New</Divider.Label>
+          <Divider.Label className="layout-end">New</Divider.Label>
         </Divider>
       );
     case "members":

@@ -2,7 +2,13 @@ import { useState } from "react";
 
 type Roll = "up" | "down" | null;
 
-export function ReactionCount({ count }: { readonly count: number }) {
+export function RollingCount({
+  count,
+  label = String,
+}: {
+  readonly count: number;
+  readonly label?: (count: number) => string;
+}) {
   const [shown, setShown] = useState<{ count: number; roll: Roll }>({
     count,
     roll: null,
@@ -17,7 +23,7 @@ export function ReactionCount({ count }: { readonly count: number }) {
         data-roll={shown.roll ?? undefined}
         key={count}
       >
-        {count}
+        {label(count)}
       </span>
     </span>
   );

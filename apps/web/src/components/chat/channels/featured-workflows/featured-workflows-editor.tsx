@@ -5,7 +5,6 @@ import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { cn } from "@avazal/ui/lib/utils";
 import { FeaturedWorkflowRow } from "@/components/chat/channels/featured-workflows/featured-workflow-row";
 import { useFeaturedWorkflowsEditor } from "@/components/chat/channels/featured-workflows/use-featured-workflows-editor";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { SlackPermissionNotice } from "@/components/chat/connect/slack-permission-notice";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
 import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
@@ -22,13 +21,7 @@ export function FeaturedWorkflowsEditor({
   const editor = useFeaturedWorkflowsEditor({ conversation, initial, onClose });
   const { actions, allowed, save, unresolved, workflows } = editor;
   return (
-    <ChatDialog
-      onClose={onClose}
-      open
-      pending={save.isPending}
-      title="Featured workflows"
-      width="picker"
-    >
+    <>
       <p className="text-ink-subtle text-xs">
         Choose the workflows shown in #{conversation.name}, in the order people
         see them.
@@ -104,6 +97,6 @@ export function FeaturedWorkflowsEditor({
         pending={save.isPending}
         pendingLabel="Saving…"
       />
-    </ChatDialog>
+    </>
   );
 }

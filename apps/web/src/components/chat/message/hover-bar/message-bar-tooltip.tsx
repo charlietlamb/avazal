@@ -8,17 +8,19 @@ import type { ReactElement } from "react";
 
 export function MessageBarTooltip({
   children,
+  disabled,
   hint,
   label,
   shortcut,
 }: {
   readonly children: ReactElement;
+  readonly disabled?: boolean;
   readonly hint?: string;
   readonly label: string;
   readonly shortcut?: string;
 }) {
   return (
-    <Tooltip>
+    <Tooltip disabled={disabled}>
       <TooltipTrigger render={children} />
       <TooltipContent>
         {hint === undefined ? (

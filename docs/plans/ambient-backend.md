@@ -1,321 +1,349 @@
 # Ambient backend
 
-Status: proposed, 2026-11-22. Nothing here is built. This is how we build `ambient.md`: bring-your-own key, the full Avazal MCP tool surface, run keys, the Effect pipeline, storage, tests, limits and the PR plan. Product rationale, taxonomy, restraint rules and rollout gates stay in [`ambient.md`](ambient.md) and are not repeated here.
+Status: proposed, 2026-11-22. Nothing here is built. This replaces the first version of this plan (PR #549). It covers one generic contract for handing a message to any agent, how the agent reports back and asks people, how we show what it did, where keys live, and the PR plan. Product rationale, taxonomy, restraint rules and rollout gates stay in [`ambient.md`](ambient.md).
 
 ## Decisions
 
-1. **One model provider at launch: Anthropic.** A workspace may attach one Anthropic API key. No OpenAI, no AI gateway. Bedrock and Vertex come later, for enterprise.
-2. **The payer is chosen once, at run start.** With a workspace key, hosted runs bill to the customer's key. Without one, they run on Avazal's key and spend Avazal credits. A run never switches payer, and a failing key fails the run closed. Nothing falls back silently.
-3. **Jev classification always runs on Avazal's account.** It's our own model at about $0.00005 a label, it's billed as `classifications`, and one model keeps urgent precision measurable.
-4. **The Agent SDK runs only on a customer key.** Hosted runs on Avazal's key use Managed Agents, which is the API. Running Claude Code (the SDK's engine) on our key and billing credits is what Anthropic's terms forbid: "Customers may not pay for, resell, or intermediate Claude usage on their end users' behalf" ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)).
-5. **Keys reuse `agent_credentials`.** That table is already encrypted with the KMS envelope, shows only the last 4 characters, and is checked on save. BYOK adds a workspace default, admin-only control, a `retired` state, budgets and an audit trail.
-6. **Credentials never touch the model.** The provider key is a header on Avazal's own calls. The run key travels in a Managed Agents vault, or behind a local proxy path for `claude -p`. Neither one is ever a tool argument, a prompt or an environment variable inside a sandbox.
-7. **Risk is declared on every endpoint.** `rpc()` requires `risk: read | inApp | outward`. The catalog reads it, MCP annotations come from it, and `reachesPeople` and `readOnly` go away.
-8. **Outward calls under a run key return `Proposed { proposalId, expiresAt }`.** The same operation, the same schema union and the same handler then perform it as the approving person after Approve.
-9. **Twelve new tools join the 33 existing ones.** They're grouped by workflow: tasks, reminders, links, notices, classifications, proposals, runs and issues. Sending email reuses `drafts.create` then `drafts.send`.
-10. **Every write is idempotent and audited.** An optional `clientKey` is checked against a receipt or proposal row, plus a run event. Security actions go to a hash-chained `audit_events` table.
+1. **One generic run contract.** Avazal hands an agent a run packet: the message, its context, and the Avazal MCP with a run-scoped grant. The agent may use any tools it has. Avazal adds a few tools: `report` (the required last call), `ask` (a human in the loop) and three in-app tools (`tasks.create`, `reminders.set`, `notices.send`). We build no per-provider integrations and no per-provider cards.
+2. **Show the thread, not a card.** Each harness's transcript is normalised into the existing run events, as four step kinds: message, tool, ask and report. An outcome with a URL renders as a link chip, using the link icon and title code we already have. Only Avazal-owned effects have Undo.
+3. **An honest trust boundary.** On agents Avazal hosts or spawns with the Avazal tools only, outward actions are guaranteed to need an approved `ask`, and the server enforces it. On a user's own agent with its own tools, Avazal can't gate those calls. It shows the transcript and says so.
+4. **Keys live in the repo's existing encrypted credentials**, widened into one `connections` model: API keys per provider, linked local subscriptions, or Avazal credits. No vault, no gateway.
+5. **Subscriptions run only locally**, through the user's own signed-in `claude` or `codex` CLI, and only the owner starts those runs. That is what the terms allow (quoted below).
+6. **Fail closed.** If a connection fails, the run fails with the reason. We never retry on another key.
 
-## Best practice this follows
+## The run contract
 
-| Practice | Source | Here |
-|---|---|---|
-| Keep credentials out of the agent's environment; give each session its own revocable, scoped token | [Anthropic, how we contain Claude](https://www.anthropic.com/research/how-we-contain-claude); [OpenAI sandbox security](https://developers.openai.com/api/docs/guides/agents-api/environments/security) ("Keep third-party credentials outside the environment") | Provider key on our server only. A run key per run, revoked at a final state. The vault is archived at run end |
-| Remove the exfiltration channel, not just the destination | Anthropic, same post ("an allowlist is a capability grant"); [lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) | The hosted ambient agent gets only the Avazal MCP toolset: no `agent_toolset`, no bash, no web. Outward means a proposal |
-| Few approvals, each meaningful; people approve most prompts out of habit | [Claude Code auto mode](https://www.anthropic.com/research/claude-code-auto-mode) (93% of prompts accepted) | Only `outward` asks a person. In-app writes apply with Undo |
-| Approvals and boundaries work together; higher-risk actions stop for review | [Running Codex safely](https://openai.com/index/running-codex-safely/) | Run-key tool list and conversation confinement (boundary) plus proposals (approval) |
-| Agent-native telemetry: prompts, tool decisions, results, MCP usage | Running Codex safely (OpenTelemetry export) | `agent_run_events` per call, spans and metrics below |
-| Sessions inherit the dispatcher's permissions; tamper-evident audit | [Cognition, building cloud agents](https://cognition.com/blog/what-we-learned-building-cloud-agents) | Scopes = key ∩ identity ∩ owner role. `audit_events` is hash-chained |
-| Secret redaction, network policy and credential management as product | [Cursor, cloud agent lessons](https://cursor.com/blog/cloud-agent-lessons) | Redaction of key fields, Redacted in memory, write-only vault secrets |
-| Secrets write-only after save | [Devin secrets](https://cognitionai.mintlify.app/product-guides/secrets) ("A redacted value can't be shown again") | `CredentialView` has `hint` and `status` only |
-| An invalid BYOK key fails requests until replaced | [Cursor BYOK](https://cursor.com/help/models-and-usage/api-keys) | Fail closed, notify admins |
-| Envelope encryption, rotation, least privilege, audit | [OWASP secrets management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html), [OWASP logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) | Existing KMS envelope (`docs/plans/encryption.md`) |
-| Few workflow-shaped tools, namespaced, actionable errors, concise output | [Writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents) | Tool table below |
-| Annotations are untrusted; execution errors go in the result with `isError` | [MCP tools spec](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) | Gate on our `risk`, never on hints. Tagged errors become `isError` results with a next step |
-
-## 1. Bring your own key
-
-### Providers
-
-| Option | Verdict |
-|---|---|
-| Anthropic API key | **Yes, the default.** Managed Agents and the Agent SDK both take it. Validation is a free call |
-| Bedrock / Vertex | Later. Only the Agent SDK path can use them, so that's after hosted SDK runs work |
-| OpenAI | No. The hosted runtimes are Claude only. Codex stays an identity runtime with its own vendor key (`agent_credentials`, harness `codex`) |
-| AI gateway (OpenRouter, Vercel, Cloudflare) | No. Managed Agents calls `api.anthropic.com` directly, and a gateway is one more third party holding both prompts and the key |
-
-### Who pays
-
-```
-Payer = Customer { credentialId } | Avazal
-resolve(identity, org):
-  identity's owner has a personal claude key and the identity is personal → Customer(personal)
-  org has a default claude key (status ok)                                → Customer(default)
-  org has a default claude key that is broken or revoked                  → fail PayerKeyFailed
-  otherwise                                                               → Avazal (credits, Managed Agents only)
-```
-
-The result is stored on `agent_runs.payer` and `credential_id` at start and never re-resolved. Jev classification is outside this: it is always Avazal, billed through `Billing.track(org, "classifications")` as `packages/ai/src/services/classification/classify.ts` already does for mail.
-
-### Controls
-
-| Concern | Design |
-|---|---|
-| Encryption | `agent_credentials.secret` is `sealed()` with `orgScope` (`packages/agents/src/repositories/sealed-rows.ts`). `CryptoLive` wraps data keys with KMS `GenerateDataKey`, uses AES-256-GCM with AAD `table:column:rowId`, and rotates data keys (`packages/crypto/src/layers.ts`, `keys/kms-key-provider.ts`, `rotation/key-rotation.ts`). Crypto-shredding the org covers it. In memory the key is `Redacted` (`Harness.connect` in `packages/agents/src/harness/harness.ts`) |
-| Never returned | `HarnessKeys` already selects without `secret` and returns `hint` (last 4, `HINT_LENGTH`) and `status` (`packages/agents/src/repositories/harness-keys.ts`). The settings API returns `CredentialView` only |
-| Validate on save | `connect` probes before sealing, so unverified keys are never stored. The Claude probe lists `/environments` under the `managed-agents-2026-04-01` beta (`packages/agents/src/harness/claude/claude.ts`), which is free and proves Managed Agents access. Map [errors](https://platform.claude.com/docs/en/api/errors): 401 `authentication_error` → "Key not recognised", 403 `permission_error` → "This key can't use Managed Agents", 402 `billing_error` → "Add credit to this Anthropic account" |
-| Who may set it | `agent: ["manage"]`, which only admins and owners hold (`packages/schema/src/access/org-permissions.ts`). Members may add a personal key for their own personal identities |
-| Rotation | Replace: probe the new key, then in one transaction insert it as the default and mark the old one `retired`. Live runs keep their `credential_id`, and the sweep deletes a retired row once no live run references it |
-| Revocation | Remove: in-flight runs paid by it are cancelled, the row is deleted, and later runs fail `PayerKeyMissing` until an admin adds a key or chooses "Use Avazal credits" (an explicit, audited switch) |
-| Spend caps | `agent_budgets` per org (daily and monthly, in micro-dollars) and per identity (runs per day, 20 by default). Start reserves an estimate and fails `BudgetExceeded`. The watcher settles real usage and interrupts a run over its per-run cap. Settings advises a dedicated Anthropic workspace for Avazal with its own spend limit ([workspaces](https://platform.claude.com/docs/en/manage-claude/workspaces), [rate and spend limits](https://platform.claude.com/docs/en/api/rate-limits)) |
-| Redaction | `REDACTED_KEYS` covers `apiKey`, `authorization`, `secret`, `token` and `headers` but **not `x-api-key`** (`packages/crypto/src/log-redaction.ts`). Add `x-api-key`, `runKey` and `vaultId`. Spans never carry request bodies to Anthropic |
-| Mid-run failure | `HarnessError` Unauthorized or Rejected from the payer's key: the run → `failed` with detail `PayerKeyFailed`, `keys.mark(id, "broken")`, an admin notice (template, reason `agent`), and audit `key.failed`. 429 `rate_limit_error` and 529 retry on `Schedule.exponential` and then fail. Never retry on another key |
-| Audit | `audit_events`: `key.connected`, `key.rejected`, `key.rotated`, `key.revoked`, `key.failed`, `payer.changed`, `budget.changed`, `runkey.minted`, `runkey.revoked`, `proposal.approved/edited/dismissed/expired`. Readable with the existing `audit: ["read"]` permission |
-
-### How the keys reach a run without entering context
-
-| Runtime | Provider key | Avazal run key |
-|---|---|---|
-| Managed Agents (default) | `x-api-key` header on Avazal's HTTP calls to `/v1/sessions` and `/v1/vaults`, as `claude.ts` does today | Per run: `POST /v1/vaults`, then `POST /v1/vaults/{id}/credentials` with `static_bearer`, `mcp_server_url` = Avazal `/mcp`, `token` = run key. Then `POST /v1/sessions` with `vault_ids: [id]`. The agent declares the server with no token ([MCP connector](https://platform.claude.com/docs/en/managed-agents/mcp-connector)). Secrets are "write-only fields and never returned in API responses", and credentials are "re-resolved periodically … during a session", so archiving the vault at the end revokes it ([vaults](https://platform.claude.com/docs/en/managed-agents/vaults)). There's one vault per run because a vault holds one active credential per server URL |
-| Agent SDK (customer key only) | `env: { ANTHROPIC_API_KEY }` for one isolated worker process per run. Built-in tools are disabled, so nothing in the run can read the environment | `mcpServers.avazal = { type: "http", url, headers: { Authorization: "Bearer <runKey>" } }`, `allowedTools: ["mcp__avazal__<tool>", …]` ([SDK MCP](https://code.claude.com/docs/en/agent-sdk/mcp)) |
-| Local `claude -p` (opt-in) | None. Claude Code signs in through Anthropic's own flow; Avazal never sees it ([legal](https://code.claude.com/docs/en/legal-and-compliance)) | The desktop proxy holds it in memory and exposes `http://127.0.0.1:<port>/mcp/runs/<runId>/<nonce>`. The spawn passes only that URL (below) |
-
-The vault lives in the payer's Anthropic workspace, because vaults are workspace-scoped. With BYOK that's the customer's workspace, so their admins can see the vault exists but not its secret.
-
-## 2. Run keys and auth
-
-**What a run key is.** A Better Auth API key minted through `AgentCredentials.create` (`packages/auth/src/agents/agent-credentials.ts`) with `identityId` and metadata `RunGrant { runId, conversationId, threadRootId?, mailThreadId?, tools: OperationName[], trust, until }`. Better Auth expiry is day-grained (`agent-key-options.ts`), so `until` (run start + 2h) is enforced by the refinement, and the key is revoked when the run reaches a final state.
-
-**Effective permission.** `IdentityRefinementLive` already sets `scopes = narrowScopes(key, identity.permissions)` (`packages/auth/src/agents/identity-refinement.ts`), and `delegate` runs handlers as the owner, so the owner's role caps everything (`apps/server/src/public/delegate.ts`). The refinement adds `Agent.run = RunGrant` when the metadata has one, and returns `None` (401) after `until` or once the run is final.
-
-**`RunGate`** in `apps/server/src/public/run-gate.ts` is one check before every handler's `delegate`, run only when `member.agent.run` is set:
-
-1. The operation is not in `tools` → `ToolNotGranted` ("This run may call: …").
-2. A chat argument names a conversation other than `conversationId` → the existing `WriteNotFound`, for reads too. Mail is confined to `mailThreadId`. `search.query` runs only if listed, filtered to the same place.
-3. `trust: external` on a local run → only `read` operations.
-4. `risk: outward` → `Proposals.create(...)` returns `Proposed`, and the handler is not called.
-
-`/mcp` lists only the run's tools (the tool filter in `apps/server/src/public/mcp/mcp-server.ts` adds `tools ∩ scopes`), so the model never sees tools it can't call.
-
-**Hosted MCP config.** A second Managed Agents agent, `Avazal ambient` (beside `ensureAgent` in `claude.ts`), with `mcp_servers: [{ type: "url", name: "avazal", url: "<api>/mcp" }]` and `tools: [{ type: "mcp_toolset", mcp_server_name: "avazal" }]` only. `StartInput.secrets` (today `{}` in `packages/agents/src/services/run-control.ts`) is replaced by `StartInput.grant: Option<RunGrantRef>`, which the Claude harness turns into the vault. Capy and Devin keep passing it as `AVAZAL_API_KEY` (`agent-orchestration.md` AO-7).
-
-**Local MCP config.** The desktop app (`apps/desktop/src/main/mcp/local-mcp.ts`) claims its owner's queued local runs with the member session, fetches the run key from `POST /v1/agents/runs/:id/key` (cookie auth, owner only, single use), keeps it in memory, and spawns the unmodified binary:
-
-```
-claude -p "<packet>" --strict-mcp-config \
-  --mcp-config '{"mcpServers":{"avazal":{"type":"http","url":"http://127.0.0.1:<port>/mcp/runs/<runId>/<nonce>"}}}' \
-  --allowedTools mcp__avazal__<tool> … --max-turns 20 --output-format stream-json
-```
-
-These flags are in the [CLI reference](https://code.claude.com/docs/en/cli-reference). `--strict-mcp-config` drops the user's other servers for this run. The proxy maps the path to the key, and the key is never in argv, a file or the environment. `stream-json` events map to `RunEvent`s.
-
-## 3. The MCP tool surface
-
-### Risk on the catalog
-
-`rpc.ts` gains a `Risk` tag beside `RequiredScope`, and `Docs.risk` becomes required, so an endpoint can't compile without it. `outward(rpc(...))` adds `Proposed` to the success union.
+### Packet
 
 ```ts
-export const Risk = Schema.Literal("read", "inApp", "outward");
-export class RequiredRisk extends Context.Tag("@avazal/schema/RequiredRisk")<RequiredRisk, typeof Risk.Type>() {}
-export const Proposed = Schema.TaggedStruct("Proposed", { proposalId: ProposalId, expiresAt: Schema.DateTimeUtc });
+export const RunPacket = Schema.Struct({
+  runId: AgentRunId,
+  trust: Schema.Literal("team", "external"),
+  message: MessageRef, excerpt: Schema.String, context: Schema.Array(ContextMessage),
+  labels: Classification, prompt: Prompt,
+});
 ```
 
-`PublicOperation` drops `readOnly` and `reachesPeople` and gains `risk`. `describeTool` derives hints from it: `readOnlyHint = risk === "read"`, `destructiveHint = openWorldHint = risk === "outward"`, `idempotentHint = risk === "read"`. The `INSTRUCTIONS` line naming three sending tools (`mcp-server.ts`) becomes: "Tools marked outward return a proposal for a person to approve when called from a run."
+The packet becomes the first user message. It tells the agent to finish by calling `avazal.report`, and to call `avazal.ask` before acting outside its own workspace when unsure. `trust: external` means at least one message in the packet came from a customer, guest, app or agent.
 
-### Existing tools (33, verified in `packages/schema/src/public/*.ts`)
+### The Avazal tools a run gets
 
-| Risk | Operations |
-|---|---|
-| read (21) | `me.get`, `search.query`, `inbox.next`, `threads.list/get`, `drafts.list/get`, `workspaces.list`, `conversations.list/get`, `messages.list/replies/search`, `events.list/get`, `calendars.list`, `contacts.list/search/get`, `documents.list/get` |
-| inApp (4) | `threads.update` (the owner's own labels and archive; undo is the inverse update), `drafts.create`, `drafts.update` (the owner's own drafts; undo deletes or restores), `documents.create` (a new private document; undo deletes) |
-| outward (8) | `messages.send`, `messages.edit`, `messages.react`, `threads.reply`, `drafts.send`, `events.respond`, `documents.update` (may be shared), `contacts.update` (may sync to the provider; fail closed until proven local) |
-
-### New tools
-
-Scopes added to `AGENT_SCOPES` (`packages/schema/src/agents/agent-scopes.ts`): `tasks:read`, `tasks:write`, `ambient:read`, `ambient:write`, `issues:write`. Schemas live in `packages/schema/src/public/ambient.ts`, built on `packages/schema/src/ambient/`.
-
-| Tool | Input → output | Risk | Scope | Undo | Idempotency key | Audit |
-|---|---|---|---|---|---|---|
-| `notices.send` (the brief's `notify`) | `{ to: Audience, template: NoticeTemplate, message: MessageRef }` → `Receipt`. No free text (restraint 9) | inApp | `ambient:write` | Mark read and record the dismissal | `clientKey`, else `hash(run, op, args)` | receipt + run event |
-| `tasks.create` | `{ listId, title ≤120, message: MessageRef, assignee?: MemberId, due?: DateTimeUtc }` → `{ task: TaskRef, receipt }` | inApp | `tasks:write` | Delete the task | as above | receipt + run event |
-| `tasks.update` | `{ taskId, patch: { title?, status?, assignee?, due? } }` → `{ task, receipt }` | inApp | `tasks:write` | Restore the `before` patch stored on the receipt | as above | receipt + run event |
-| `reminders.set` | `{ message: MessageRef, at: DateTimeUtc, who?: MemberId }` → `{ reminderId, receipt }` (`chat_later`) | inApp | `tasks:write` | Delete the reminder | as above | receipt + run event |
-| `reminders.cancel` | `{ reminderId }` → `Receipt` | inApp | `tasks:write` | Restore it | as above | receipt + run event |
-| `links.create` | `{ from: ObjectRef, to: ObjectRef }` → `Receipt` | inApp | `tasks:write` | Delete the link | as above | receipt + run event |
-| `classifications.get` | `{ message: MessageRef }` → `{ classification, verdict }` (the verdict for the key's member) | read | `ambient:read` | — | — | run event |
-| `classifications.correct` | `{ message, type?: MessageType, priority?: Priority, reason: ReasonCode }` → `Receipt` (`source: "agent"` under a run key; never learning data, restraint 11) | inApp | `ambient:write` | Restore the previous label | as above | receipt + run event |
-| `inbox.ack` | `{ cursor }` → `{}` (`agent-identities.md`) | inApp | `chat:read` | None needed: the cursor only moves forward and nobody sees it | the cursor | run event |
-| `status.set` | `{ conversationId, threadRootId, text ≤50 \| null }` → `{}` | inApp | `chat:write` | `text: null`; cleared on reply | — | run event |
-| `runs.get` | `{ runId? }` (defaults to the calling run) → `RunContext { run, handOff, labels, prompt, tools, budgetLeft }` | read | `ambient:read` | — | — | run event |
-| `runs.list` / `runs.start` / `runs.send` | As `agent-orchestration.md`. `start` and `send` are refused under a run key at launch (no agent-to-agent hand-offs) | read / inApp | `ambient:read` / `ambient:write` | `runs.cancel` | `RunDraft` request id | run event + audit |
-| `proposals.list` / `proposals.get` | `{ status?, runId?, cursor }` → page of `ProposalView` / `{ proposalId }` → `ProposalView` | read | `ambient:read` | — | — | — |
-| `issues.create` | `{ tracker: "github" \| "linear", target: String, title ≤256, body ≤8000, labels?, message: MessageRef }` → `{ issue: { url, id } } \| Proposed` | outward | `issues:write` | Close (GitHub) or archive (Linear), offered on the receipt after approval | as above, on the proposal | proposal + receipt + audit |
-
-Email send is `drafts.create` (inApp) then `drafts.send` (outward → the card shows the draft). Posting is `messages.send`. GitHub issues use the existing work connection (`/v1/work/connections/github` in `packages/schema/src/tasks/work-api.ts`); Linear has no connection today and gets one in AB-8.
-
-Approval is never a tool. Approve, Edit and Dismiss live on the dashboard `AmbientApi` with cookie auth. On approve the server replays the stored operation through `delegate` as the approver.
-
-**Errors** are `Schema.TaggedError` with a `message` that names the next step, returned as `isError` results: `ToolNotGranted`, `OutsideRun`, `RunExpired`, `BudgetExceeded`, `ProposalNotFound`, `ProposalExpired`, `NotApprover`, `EffectNotUndoable`, `PayerKeyMissing`, `PayerKeyFailed`. Example: `OutsideRun`: "This run can act only in #acme-shared (chcv_…). It cannot read or write other conversations."
-
-## 4. Pipeline in Effect
-
-Effect `3.22.3` (root `package.json`). Services follow `.agents/skills/effect/SKILL.md`: a `Context.Tag` with a `*Live` `Layer.effect`, `Effect.fn("Service.method")` spans, `Clock` for time, and schema-derived types. Optional collaborators are read with `Effect.serviceOption`. Durable waits use `ambient_due` plus `Outcome.Defer` and `deferUntil` (`packages/jobs/src/job-queue.ts`), not `@effect/workflow`. `packages/ambient` is a new package (rules, matching, hand-offs, effects, proposals) that depends on `@avazal/schema`, `@avazal/db` and `@avazal/agents`. Chat and mail never import it; they reach it through ports.
-
-| Stage | Service · method | Errors | Package |
+| Tool | Risk | Input → output | Notes |
 |---|---|---|---|
-| Classify | `AmbientClassifier.classify(ref): Effect<Classification>` (Jev failures become `fallback`, restraint 5) | none | `packages/ai/src/services/ambient/` |
-| Match | `match(rules, verdicts, facts): readonly Plan[]` (pure) | — | `packages/ambient/src/domain/` |
-| HandOff | `HandOffs.start(plan): Effect<HandOff, BudgetExceeded \| IdentityUnavailable>`, unique per (rule, message) | as listed | `packages/ambient/src/services/` |
-| Run | `AmbientRuns.start(handOff)` → `Payers.resolve` → `RunKeys.mint` → `RunControl.start(..., grant)` | `PayerKeyMissing`, `PayerKeyFailed`, `BudgetExceeded` | `packages/agents/src/services/` (`payers.ts`, `run-keys.ts`, `budgets.ts`) |
-| Act | `AmbientEffects.apply(effect, actor): Effect<Receipt>`, `undo(receiptId)` | `EffectNotUndoable`, `ReceiptNotFound` | `packages/ambient/src/services/` |
-| Proposal | `Proposals.create(call): Effect<Proposed>`, `expire()` | — | `packages/ambient/src/services/` |
-| Approve | `Proposals.approve(member, id, edits?)`, `dismiss` | `ProposalNotFound`, `ProposalExpired`, `NotApprover`, `ProposalStale` | `packages/ambient/src/services/` |
-| Report | `RunReports`, a consumer of `RunLog` that writes the quiet receipt line, settles spend, revokes the key and archives the vault on a final state | — | `packages/agents/src/services/` |
+| `report` | inApp | `{ summary: ≤140 chars, status: "done" \| "needs_you" \| "failed", outcomes: [{ label: ≤80, url?: Url }] ≤10 }` → `{}` | Required last call. Recorded once; a second call replaces the first |
+| `ask` | inApp | `{ question: ≤200, detail?: ≤2000 markdown, link?: Url, options?: string[] ≤4, action?: { tool: OperationName, input } }` → `{ status: "answered", decision: "approved" \| "edited" \| "dismissed" \| "replied", text?, input? } \| { status: "pending", askId }` | Generic human in the loop. `action` is set when the agent wants to call an outward Avazal tool |
+| `tasks.create`, `reminders.set`, `notices.send` | inApp | As `ambient.md` | Avazal-owned, applied at once, undoable. `notices.send` takes ids and a template, never free text |
+| Reads: `messages.list`, `messages.replies`, `messages.search`, `threads.get`, `contacts.search` | read | Existing | Confined to the packet's conversation or mail thread |
+| Outward catalog tools (`messages.send`, `threads.reply`, `drafts.send`, …) | outward | Existing | Only after an approved `ask` with a matching `action` (below) |
+
+`report` and `ask` are catalog operations like any other, so MCP, the CLI and the hosted loop share them. Called outside a run, they return `OutsideRun`.
+
+**Why this shape.** Anthropic's tool guide favours "a few thoughtful tools targeting specific high-impact workflows" ([writing tools for agents](https://www.anthropic.com/research/writing-tools-for-agents)). HumanLayer made "contact a human" a tool call ([humanlayer](https://pypi.org/project/humanlayer/)). LangChain's Agent Inbox showed that one generic interrupt with accept, edit, respond and ignore covers most approvals ([agent-inbox](https://github.com/langchain-ai/agent-inbox/)). `ask`'s decisions follow that set. Vendors converge on "transcript plus a final result": Devin sessions return `messages`, `status_enum`, `pull_request` and `structured_output` ([Devin session API](https://docs.devin.ai/api-reference/v1/sessions/retrieve-details-about-an-existing-session)). Cursor agents return a `summary` and `prUrl`, with the transcript at `/v0/agents/{id}/conversation` ([Cursor API](https://cursor.com/docs/cloud-agent/api/v0)). Managed Agents stream `agent.message`, `agent.tool_use` and `agent.mcp_tool_use` events ([events](https://platform.claude.com/docs/en/managed-agents/events-and-streaming)). `codex exec --json` emits `item.completed` items of type `agent_message`, `mcp_tool_call` and `command_execution`, ending with `turn.completed` ([PR #4525](https://github.com/openai/codex/pull/4525)). None of them returns a structured "what I did" that Avazal can trust across vendors, so `report` adds one, with each vendor's final message as the fallback.
+
+**Considered.** MCP elicitation also asks people through the server, but it collects input "through the client" ([elicitation](https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation)). Ambient agents run headless or remote, with nobody at the client. Managed Agents' `user.define_outcome` adds a grader loop ([outcomes](https://platform.claude.com/docs/en/managed-agents/define-outcomes)). That is useful for quality, but it doesn't report what was done.
+
+### `report`: making sure it happens
+
+| Runtime | Enforcement |
+|---|---|
+| Hosted loop (ours) | The loop won't end without it: if the model stops without calling `report`, the next turn sets `toolChoice` to `report` |
+| Local `claude -p` | A `Stop` hook passed with `--settings` checks the local proxy for a report. If there is none, it returns `{"decision":"block","reason":"Call avazal.report"}` once ([hooks](https://code.claude.com/docs/en/hooks)). Hooks don't run in bare mode ([headless](https://code.claude.com/docs/en/headless)), so we don't use `--bare` |
+| Managed Agents (Claude harness on a customer key) | There is no stop hook ([reference](https://platform.claude.com/docs/en/managed-agents/reference)). `report` and `ask` are declared as custom tools, and on `session.status_idle` with no report we send one `user.message` nudge |
+| `codex exec`, Devin, Cursor, Capy | No hook. One follow-up nudge through `Harness.send` where the vendor accepts messages |
+
+If there is still no report, the fallback is a `Reported { source: "fallback" }` built from the harness's last agent message (or Cursor's `summary`) and any `PullRequest` URLs, with `status` taken from the run state.
+
+### `ask`: how each runtime waits
+
+The server stores every ask in `agent_asks` and appends `Asked`. A person answers in Avazal: **Approve** or **Dismiss**, **Edit** when there is an `action`, or a free-text **Reply**. The answer is appended as `Answered`. How it gets back to the agent depends on the runtime:
+
+| Runtime | Waiting |
+|---|---|
+| Hosted loop | The tool handler saves the chat with `Chat.exportJson`, marks the run `needs_input` and ends the fiber, so nothing bills while it waits. When the answer arrives, `Chat.fromExport` restores the chat, the answer becomes the tool result and the loop continues |
+| Managed Agents | `ask` is a custom tool, so the session idles with `stop_reason: requires_action`, and we reply with `user.custom_tool_result` when the person decides ([events](https://platform.claude.com/docs/en/managed-agents/events-and-streaming)) |
+| Local CLI | The MCP call long-polls the proxy for up to 5 minutes. If nobody answers, it returns `{ status: "pending" }`, which tells the agent to `report` `needs_you` and stop. The answer later resumes the same session: `claude -p --resume <session> "<answer>"` ([CLI reference](https://code.claude.com/docs/en/cli-reference)) or `codex exec resume <id> "<answer>"` ([resume](https://upd.dev/openai/codex/raw/commit/80ccec6530ae310a24c6a74bcda5174d8b4a74c9/docs/advanced.md)) |
+| Devin, Cursor, Capy | `pending` straight away. The answer is sent as a follow-up through the existing `Harness.send` (`run-control.ts`) |
+
+Asks expire after 24 hours and resolve as `dismissed`. Only the identity's owner or the rule's audience may answer.
+
+### The trust boundary
+
+| Agent | Tools | What Avazal guarantees |
+|---|---|---|
+| **Hosted** (our loop) | Avazal tools only | Every call goes through `RunGate`. Outward needs an approved ask |
+| **Local, Avazal-only** (`claude -p --strict-mcp-config --allowedTools mcp__avazal__…`, `codex exec` with `enabled_tools`) | Avazal tools only, enforced by the CLI flags we pass | Same as hosted |
+| **The user's own agent** (local CLI with their own MCPs; Devin, Cursor, Capy; their Managed Agents setup) | Whatever it has | Avazal gates only Avazal tools. Everything else follows that runtime's own permissions. Avazal records and shows what the harness reports, with a plain label: *"@agent used its own tools. Avazal can't approve or undo those actions."* |
+
+**Default for external packets:** only on agents whose tools are Avazal-only, meaning hosted or local Avazal-only. The owner can opt their own agent in per identity, after a confirm that repeats the label above. On a local run, external packets get read tools only, as before.
+
+**`RunGate.call(grant, operation, input)`** in `apps/server/src/public/run-gate.ts` is the one check, for MCP and the hosted loop alike:
+
+1. The operation is not in `grant.tools` → `ToolNotGranted`.
+2. The arguments name another conversation or mail thread → `OutsideRun`.
+3. `risk: outward` with no approved, unused ask whose `action` matches `(tool, hash(input))` → `AskFirst` ("Call ask with action {…} and wait for approval"). An edited approval returns the edited input, and the agent calls with that.
+4. Otherwise `delegate` runs it as the identity's owner (`apps/server/src/public/delegate.ts`). InApp handlers return an `UndoToken`.
+
+Each call appends `StepStarted` and `StepFinished` with key `avazal:<callId>`. Adapters skip their own copy of the step for calls to the `avazal` server, so each call appears once, with the gate's richer record. Errors are `Schema.TaggedError` with a message naming the next step, returned as `isError` results, as the [MCP tools spec](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) asks. The gate reads our `risk`, never MCP annotations, which "clients MUST consider … untrusted".
+
+**Risk on the catalog.** `rpc()` (`packages/schema/src/public/rpc.ts`) gains a required `RequiredRisk` annotation (`read | inApp | outward`). `PublicOperation` drops `readOnly` and `reachesPeople`, today a name check on `send` and `reply` that misses `drafts.send` and `events.respond`. The MCP hints in `mcp-server.ts` are derived from `risk`.
+
+## The run thread
+
+### What the adapters capture today (verified)
+
+| Harness | Source | Captured now |
+|---|---|---|
+| Claude (Managed Agents) | SSE session events | `agent.message` → text; `agent.tool_use`, `agent.mcp_tool_use`, `agent.custom_tool_use` → `StepStarted`; `agent.tool_result`, `agent.mcp_tool_result` → `StepFinished`; `session.status_*` → state (`packages/agents/src/harness/claude/claude-events.ts`) |
+| Cursor | Agent stream | `assistant` → text, `tool_call` (name, args, result) → steps, `status`, `done` (`cursor-events.ts`); `prUrl` → `PullRequest` (`cursor.ts`) |
+| Devin | Polled session and messages | `status` and `status_detail` → state, `pull_requests` → `PullRequest`, messages (`source`, `message`) → text (`devin-events.ts`). Devin's API exposes no tool steps |
+| Capy | Stream frames | Text, steps and `Usage` (`capy/*`) |
+| Codex | — | Link mirror only (`HARNESS_INFO.codex.key = null`) |
+| Local `claude -p` | `--output-format stream-json` | New: `assistant` and `user` messages with `tool_use` and `tool_result` blocks, and a final `result` with cost ([headless](https://code.claude.com/docs/en/headless)) |
+| Local `codex exec` | `--json` | New: `item.completed` → `agent_message` (text), `mcp_tool_call` and `command_execution` (steps); `turn.completed.usage` → `Usage` |
+
+The two local parsers are pure `(line) => readonly Framed[]` functions beside the existing `*-events.ts`.
+
+### Four step kinds, almost all existing events
+
+| Step | Events | Change |
+|---|---|---|
+| **message** | `TextDelta`, `TextDone`, `UserMessage` | — |
+| **tool** (name, short args, result, outcome) | `StepStarted { kind, title, detail }`, `StepOutput`, `StepFinished { outcome, summary }` | `StepFinished` gains optional `risk` and `undo: UndoToken`, set only by `RunGate` |
+| **ask** | `Asked`, `Answered` | `Asked` gains optional `detail`, `link` and `action`; `Answered` gains `decision` |
+| **report** | `Reported { summary, status, outcomes, source: "agent" \| "fallback" }` | New |
+
+Plus `Undone { stepId, by }` (new), and the existing `StateChanged`, `PullRequest` and `Usage`. `fold.ts` builds the transcript. It folds `PullRequest` URLs into the outcomes when the report omits them, and marks each tool step `undo: available | undone | none`.
+
+### Outcome chips
+
+An outcome renders as one generic chip: favicon, page title (or the agent's `label`) and host. It uses the link route we already have: `apps/server/src/routes/links.ts` serves icons through `LinkMedia`, and titles come from `PageTitles` (`packages/mail/src/services/media/`). Both go through `makePageHtml`, with its public-HTTP guard. An outcome with no URL is plain text. Undo appears only on tool steps whose `StepFinished.undo` is set, meaning Avazal's own effects. External outcomes are links and nothing more.
+
+## Connections
+
+### What exists (verified)
+
+| Concern | Where |
+|---|---|
+| `agent_credentials` table: `harness`, `label`, `principal`, `hint`, `shared`, `status` (`ok`/`broken`), sealed `secret`, `targets` | `packages/db/src/schema/agents/coding-agents.ts` |
+| Sealed per org with row AAD | `SealedCredentials`, `packages/agents/src/repositories/sealed-rows.ts` |
+| KMS `GenerateDataKey` envelope, then `aes-256-gcm` from Node `crypto`, with rotation and reseal | `packages/crypto/src/keys/kms-key-provider.ts`, `sealing/envelope.ts`, `rotation/*` |
+| Shows only the last 4 characters (`••••` + `key.slice(-4)`); lists select every column but `secret` | `packages/agents/src/repositories/harness-keys.ts` |
+| Checked on save: prefix `recognise`, then `client.probe`, before sealing | `harness-keys.ts` `connect`, `services/harnesses.ts` |
+| A failing key → marked `broken`, and the run fails | `run-watcher.ts` `onError` |
+
+This is already envelope encryption with a KMS-held key ([AWS KMS data keys](https://docs.aws.amazon.com/kms/latest/developerguide/data-keys.html)), write-only, and validated before storage. **Considered and rejected:** hosted vaults (WorkOS Vault, Nango, Composio, Arcade, Pipedream, Infisical) would duplicate it and add a third party holding keys. Gateways (Vercel AI Gateway, OpenRouter, LiteLLM, Portkey) add a third party in front of every prompt, and some fall back to their own keys by default ([Vercel BYOK](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)).
+
+### One table, one union, one map
+
+`agent_credentials` is renamed `agent_connections`. `harness` becomes `provider`, and the table gains `kind` (`key | subscription`), `device_id` and `is_default` (partial unique per org). `secret` becomes nullable, and a check makes it required exactly when `kind = 'key'`. Avazal credits are not a row; they are what a run uses when nothing is picked.
 
 ```ts
-export class MessageArrivals extends Context.Tag("@avazal/chat/MessageArrivals")<
-  MessageArrivals, { readonly arrived: (arrival: Arrival) => Effect.Effect<void> }>() {}
+export const Connection = Schema.Union(
+  Schema.TaggedStruct("ApiKey", { id: ConnectionId, provider: KeyProvider, label: Schema.String, hint: Schema.String, status: ConnectionStatus, shared: Schema.Boolean, isDefault: Schema.Boolean }),
+  Schema.TaggedStruct("Subscription", { id: ConnectionId, cli: LocalCli, account: Schema.String, deviceId: Schema.String, deviceName: Schema.String, status: ConnectionStatus }),
+  Schema.TaggedStruct("AvazalCredits", {}),
+);
 
-export class Payers extends Context.Tag("@avazal/agents/Payers")<
-  Payers, { readonly resolve: (identity: AgentIdentity) => Effect.Effect<Payer, PayerKeyMissing | PayerKeyFailed> }>() {}
+export const PROVIDERS: Readonly<Record<KeyProvider, Provider>> = {
+  anthropic: { name: "Anthropic", prefixes: ["sk-ant-"], probe: getJson("https://api.anthropic.com/v1/models", "x-api-key") },
+  openai: { name: "OpenAI", prefixes: ["sk-proj-", "sk-"], probe: getJson("https://api.openai.com/v1/models", "authorization") },
+  capy: harnessProbe("capy"), cursor: harnessProbe("cursor"), devin: harnessProbe("devin"),
+};
 
-export class RunKeys extends Context.Tag("@avazal/agents/RunKeys")<
-  RunKeys, {
-    readonly mint: (run: AgentRunId, grant: RunGrant) => Effect.Effect<RunGrantRef>
-    readonly revoke: (run: AgentRunId) => Effect.Effect<void>
-  }>() {}
-
-export const AmbientLive = Layer.mergeAll(AmbientRulesLive, AmbientEffectsLive, HandOffsLive, ProposalsLive, AmbientVerdictsLive);
+export class Connections extends Context.Tag("@avazal/agents/Connections")<Connections, {
+  readonly list: (member: Member) => Effect.Effect<readonly Connection[]>;
+  readonly connect: (member: Member, input: ConnectKey) => Effect.Effect<Connection, KeyNotRecognised | ConnectionRejected>;
+  readonly link: (member: Member, input: LinkCli) => Effect.Effect<Connection>;
+  readonly remove: (member: Member, id: ConnectionId) => Effect.Effect<void, ConnectionNotFound>;
+  readonly resolve: (owner: Holder, pick: ConnectionPick) => Effect.Effect<Resolved, ConnectionUnavailable>;
+}>() {}
 ```
 
-### Hooks into existing code
+`recognise` matches the longest prefix, so `sk-ant-` beats `sk-`. `connect` probes and then seals, so a key that fails the probe is never stored. `resolve` is the only place a secret is opened. It runs once at run start and writes `agent_runs.connection_id`, and a broken pick fails `ConnectionUnavailable` with no fallback. Replacing a key is connect then remove. Shared and default keys need `agent: ["manage"]`. `x-api-key` joins `REDACTED_KEYS` (`packages/crypto/src/log-redaction.ts`). The Claude coding harness reads the `anthropic` connection, so one key serves both.
 
-| Hook | Where | Change |
+**Never in the agent's reach.** A hosted key is a `Redacted` passed to `AnthropicClient.layer({ apiKey })` or `OpenAiClient.layer({ apiKey })` in the worker, and no tool input schema has a key-like field. A local CLI authenticates itself. The local run key lives only in the desktop proxy's memory, behind `http://127.0.0.1:<port>/mcp/runs/<runId>/<nonce>`, fetched once from `POST /v1/agents/runs/:id/key` (owner only, single use). It is never in argv, a file or the environment.
+
+## Runtimes
+
+| Runtime | Pays | How |
 |---|---|---|
-| Chat arrivals | `packages/chat-sync/src/services/ingest/ingest.ts`, after `chatStore.apply(..., { live: true })` beside `announceAppReplies` | `announceArrivals(workspace, changes)` reads `MessageArrivals` with `Effect.serviceOption`, the same shape as `AppReplies` (`packages/chat-sync/src/services/surfaces/app-replies.ts`) |
-| AI lane | `packages/ai/src/domain/jobs.ts` (`AiLane` realtime/backfill), `packages/ai/src/services/queue/ai-queue.ts` (group = `job.accountId`) | Add `ClassifyChat { workspaceId, conversationId, messageId, lane }`; replace `groupId: job.accountId` with `groupOf(job)`, which is the conversation for chat |
-| Mail | `ReadyMessages.notify` (`packages/mail/src/ports/ready-messages.ts`) → existing `Classify` job → `classify.ts` `afterClassified` | Read an optional `Classified` port after `drafts.afterClassified`. The three questions join the same Jev call (`ambient.md`) |
-| Run start | `RunControl.start` (`run-control.ts`) | `secrets: {}` becomes `grant`, and `payer` and `run_key_id` are written on insert |
-| Gate | `apps/server/src/public/run-gate.ts` before `delegate` | Steps 1 to 4 in section 2 |
-| Durable waits | `ambient_due` + `Outcome.Defer` | Sweep `Layer.scopedDiscard` in the worker |
-| Layers | `apps/server/src/layers/agents.ts`, `ai.ts` | Provide `AmbientLive`, `PayersLive` and `RunKeysLive`; the worker adds `MessageArrivalsLive` and the sweep |
+| Hosted, default | Avazal key (credits) or a customer's Anthropic or OpenAI key | `AgentLoop` in the worker on `@effect/ai`, which the repo already uses for drafts (`packages/ai/src/services/drafts/draft-model.ts`), plus `@effect/ai-openai@0.41.x` (peers `effect ^3.22`, `@effect/ai ^0.37`, matching what is installed). Bounded at 20 turns and 200 calls |
+| Vendor agents | The customer's Capy, Cursor or Devin key, or their Anthropic key for Claude | Existing harness adapters; the packet is the prompt and the Avazal MCP is attached where the vendor supports it |
+| Local subscription | The user's own Claude or ChatGPT plan | Desktop spawns the user's own `claude -p` or `codex exec`; owner-started only |
 
-## 5. Storage
+```ts
+const SPAWN: Record<LocalCli, (run: LocalRun) => readonly string[]> = {
+  "claude-code": (run) => ["claude", "-p", run.packet, "--output-format", "stream-json", "--max-turns", "20",
+    "--settings", stopHook(run), ...(run.avazalOnly ? ["--strict-mcp-config", "--allowedTools", ...run.tools.map(mcpName)] : []),
+    "--mcp-config", mcpJson(run.url)],
+  codex: (run) => ["codex", "exec", run.packet, "--json", "--skip-git-repo-check",
+    "-c", `mcp_servers.avazal.url="${run.url}"`, ...(run.avazalOnly ? ["--sandbox", "read-only", "-c", `mcp_servers.avazal.enabled_tools=${toml(run.tools)}`] : [])],
+};
+```
 
-This supersedes the storage table in `ambient.md`. The conventions match `packages/db/src/schema/agents/coding-agents.ts`: text ids with prefixes, `organizationId()`, `instant()`, `oneOf` checks, `sameTenant` foreign keys, and `sealed()` cells registered in a sealed table with `orgScope`. Migrations are additive and start after `0098`.
+The flags are documented in the [Claude CLI reference](https://code.claude.com/docs/en/cli-reference) and the [Codex command reference](https://learn.chatgpt.com/docs/developer-commands). `enabled_tools` and `url` are Codex MCP config keys ([Codex MCP](https://mcpnav.dev/learn/add-mcp-server-to-codex/)). Codex has no flag that removes its shell, so for Codex, "Avazal-only" also means `--sandbox read-only`.
 
-| Migration | Table | Columns | Indexes |
-|---|---|---|---|
-| 0099 | `ambient_labels` | `source`, `message_id` (PK pair), `organization_id`, `type`, `type_p`, `incident_p`, `asks_action_p`, `label_source` (`rule\|jev\|fallback\|agent`), `model`, `policy_version`, `created_at`, `updated_at` | (org, created_at) |
-| 0099 | `ambient_feedback` | `id`, `organization_id`, `source`, `message_id`, `user_id`, `rule_id`, `kind` (`corrected\|dismissed\|accepted\|undone\|notified`), `value` jsonb, `at` | (org, user_id, at), (rule_id, at) |
-| 0100 | `ambient_rules`, `ambient_rule_versions`, `ambient_opt_outs` | As `chat-priority.md` plus `then` jsonb and `mode`; `body` sealed | (org, enabled) |
-| 0100 | `ambient_hand_offs` | `id` `ahof_`, `organization_id`, `rule_id`, `source`, `message_id`, `identity_id`, `trust`, `run_id`, `status`, `created_at` | unique (rule_id, source, message_id) |
-| 0101 | `agent_credentials` + | `is_default` bool, `status` adds `retired` | partial unique (organization_id, harness) where `is_default` |
-| 0101 | `agent_runs` + | `payer` (`avazal\|customer`), `run_key_id`, `vault_id`, `hand_off_id` | (hand_off_id) |
-| 0101 | `agent_budgets` | `organization_id`, `subject` (`org\|identity`), `subject_id`, `daily_micros`, `monthly_micros`, `runs_per_day`, `per_run_micros`, `updated_by`, `updated_at` | PK (org, subject, subject_id) |
-| 0101 | `agent_spend` | `id`, `organization_id`, `run_id`, `identity_id`, `payer`, `model`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `session_ms`, `cost_micros`, `at` | (org, at), (run_id) |
-| 0101 | `audit_events` | `id`, `organization_id`, `actor_user_id`, `actor_kind` (`member\|agent\|system`), `action`, `target_kind`, `target_id`, `detail` jsonb (no secrets), `prev_hash`, `hash`, `at`. Append only | (org, at desc) |
-| 0102 | `ambient_proposals` | `id` `aprp_`, `organization_id`, `run_id`, `rule_id`, `source`, `message_id`, `operation`, `args` sealed, `client_key`, `status`, `decided_by`, `decided_at`, `expires_at`, `created_at` | unique (run_id, client_key); (org, status, expires_at) |
-| 0102 | `ambient_receipts` | `id` `arct_`, `organization_id`, `actor_kind`, `actor_id`, `run_id`, `rule_id`, `operation`, `target_ref`, `before` sealed, `after` sealed, `client_key`, `undone_at`, `undone_by`, `created_at` | unique (org, actor_id, client_key); (run_id) |
-| 0102 | `ambient_due` | `key` PK, `organization_id`, `kind`, `due_at`, `payload` sealed, `fired_at` | (due_at) where `fired_at is null` |
+### Subscriptions: what the terms allow
 
-Events in the chat event log: `message.classified`, `ambient.handoff`, `ambient.receipt` and `ambient.proposal`, as in `ambient.md`. Run keys need no table: they are Better Auth keys referenced by `agent_runs.run_key_id`.
+**Claude Pro and Max** (current on 2026-11-22, [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)):
 
-## 6. Guardrails as tests
+> "Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users."
+>
+> "…developers may not collect, store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must complete through Anthropic's own flow."
+>
+> "Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription…"
 
-| Rule (`ambient.md`) | Test | File |
+**ChatGPT plan (Codex).** Codex supports "Sign in with ChatGPT for subscription access" and API keys, and "Codex cloud requires signing in with ChatGPT" ([auth](https://learn.chatgpt.com/docs/auth)). For automation, "The right way to authenticate automation is with an API key" ([CI/CD](https://learn.chatgpt.com/docs/auth/ci-cd-auth)). Third-party plan use (Sign in with ChatGPT) is "available to selected commercial partners through a limited trial" ([quickstart](https://developers.openai.com/siwc/quickstart)), and its [terms](https://openai.com/policies/sign-in-with-chatgpt-terms/) (effective 2026-11-04) say:
+
+> "Any persistent storage of Authentication Tokens must be local and under the user's control, not in a remote or managed environment."
+>
+> "Requests must originate from the user's local runtime or a remote runtime only that user controls."
+>
+> "Another user's activity must not trigger requests to the authenticated user's account."
+
+| | Claude Pro/Max | ChatGPT plan |
 |---|---|---|
-| R1 additive | `noticesFor` output is identical with ambient on and off; a DM notifies before its label | `packages/chat/src/domain/notices/notice-rules.test.ts`, `apps/desktop/e2e/specs/23-notification-latency.spec.ts` |
-| R2 known senders never quiet | `resolve` table rows | `packages/ambient/tests/resolve.test.ts` |
-| R3 urgent budget | Budget and bundling table | `packages/ambient/tests/budget.test.ts` |
-| R4 shadow gate | Urgent hidden while the gate is closed | `packages/ambient/tests/urgent-gate.test.ts` |
-| R5 errors never raise | `jev-memory` failures → `fallback`, priority ≤ data-only | `packages/ai/tests/ambient/classify-fallback.test.ts` |
-| R6 reason required | Decoding a `Verdict` without `reason` fails | `packages/schema/src/ambient/verdict.test.ts` |
-| R7 undo per effect | Apply → undo → state equals before, for each inApp tool | `packages/ambient/tests/effects.integration.test.ts` |
-| R8 suggest auto | `suggestAuto` table | `packages/ambient/tests/suggest-auto.test.ts` |
-| R9 no AI text in notices | `notices.send` input has no string fields beyond ids and enums | `packages/schema/src/public/ambient.test.ts` |
-| R10 off switch | Global off writes no labels; opt-out skips the rule | `packages/ambient/tests/opt-out.integration.test.ts` |
-| R11 explicit learning only | `source: agent` corrections never land in `ambient_feedback` | `packages/ambient/tests/feedback.integration.test.ts` |
-| Outward → proposal | Every `risk: outward` operation called with a run key returns `Proposed`, and no handler runs | `apps/server/tests/agents/run-gate.test.ts` |
-| Risk declared | Every catalog entry has `risk`; the outward set matches a snapshot | `packages/schema/src/public/catalog.test.ts` |
-| Annotations untrusted | Gate reads `risk` only; changing hints changes nothing | `apps/server/tests/agents/run-gate.test.ts` |
-| Run key confinement | Another conversation → `WriteNotFound`; unlisted tool → `ToolNotGranted`; after final or `until` → 401 | `apps/server/tests/agents/run-key.integration.test.ts` |
-| Scopes = key ∩ identity ∩ owner | Existing `narrow-scopes.test.ts` plus a run-grant row | `packages/schema/src/agents/narrow-scopes.test.ts` |
-| External packets read-only locally | `trustOf` table, gate row | `packages/ambient/tests/trust.test.ts` |
-| No agent-triggered hand-offs | App or agent author → no arrival | `packages/ambient/tests/arrivals.test.ts` |
-| One run per (rule, message), daily budget | Duplicate insert absorbed; 21st run `BudgetExceeded` | `packages/ambient/tests/hand-offs.integration.test.ts` |
-| Approver and expiry | Non-owner `NotApprover`; after 24h `ProposalExpired` | `packages/ambient/tests/proposals.integration.test.ts` |
-| No credentials in arguments or context | No tool input schema has a key-like field; the vault body never reaches `RunLog`; `me.get` returns no secret | `packages/schema/src/public/catalog.test.ts`, `packages/agents/tests/claude-vault.test.ts` |
-| Key never returned | `CredentialView` has no `secret`; the API response has only the last 4 characters | `packages/agents/tests/harness-keys.integration.test.ts` |
-| No silent fallback | Customer key 401 mid-run → run failed, admin notice, no Avazal-key call recorded | `packages/agents/tests/payers.integration.test.ts` |
-| Redaction | Log with `x-api-key`, `authorization`, `runKey` → redacted | `packages/crypto/tests/log-redaction.test.ts` |
-| Audit chain | Each security action appends; tampering breaks `hash` verification | `packages/auth/tests/audit-events.integration.test.ts` |
+| Hosted on our servers with their plan | No | No |
+| Store or proxy their plan tokens | No | No |
+| Desktop spawns their own CLI that they signed into | Yes | Yes |
+| Triggered by someone else's message | We apply the ChatGPT rule to both | No |
+| Codex cloud tasks | — | Only inside OpenAI's product; our `codex` harness only mirrors links |
 
-## 7. Observability, cost and limits
+So a subscription run starts only when the owner clicks **Hand to @agent**. Auto rules and team rules can't pick a `Subscription` connection, and the schema enforces it. **Linking** happens in Settings → Agents: the desktop app runs `claude auth status` (JSON; "Exits with code 0 if logged in, 1 if not", [CLI reference](https://code.claude.com/docs/en/cli-reference)) and `codex login status` (exits 0 when logged in, [guide](https://www.simplified.guide/codex/login-status-check)). It shows each CLI it finds as a connected runtime, and **Link** records the CLI, the account label and the device. No token leaves the machine. If the CLI later reports signed out, the connection becomes `broken` and runs fail closed with "Sign in to Codex on Charlie's Mac".
 
-**Spans.** One per service method (`Ambient.classify`, `HandOffs.start`, `RunGate.check`, `Proposals.approve`, `Payers.resolve`, `RunKeys.mint`, …), annotated with `organizationId`, `runId`, `identityId`, `operation` and `risk`. Never prompts, arguments, keys or vault ids. Exporting spans needs the tracer layer `notifications.md` lists as a follow-up (`@effect/opentelemetry` is in the catalog).
+## Runs history
 
-**Metrics** (`Metric` in Effect):
+### Stored per run
 
-| Metric | Type | Labels |
+| Field | Where | New? |
 |---|---|---|
-| `ambient_label_latency_ms` | histogram | source |
-| `ambient_labels_total` | counter | source, type, label_source |
-| `ambient_urgent_per_person_day` | histogram | — |
-| `ambient_handoffs_total` | counter | mode, outcome |
-| `agent_tool_calls_total` | counter | risk, outcome (`ok\|proposed\|denied\|error`) |
-| `agent_gate_denials_total` | counter | reason |
-| `ambient_proposals_total` / `_decision_ms` | counter / histogram | decision |
-| `agent_run_cost_micros` | histogram | payer, model |
-| `byok_failures_total` | counter | status |
+| Trigger message, rule, hand-off | `agent_runs.source` (sealed `RunSource`) gains `Ambient { message, ruleId, handOffId, excerpt, sender }` | variant |
+| Agent, where it ran, tool policy | `agent_runs.identity_id`; `runtime` (`hosted \| workspace_key \| local`: on Avazal credits, on a key the workspace connected (hosted loop or vendor harness), or on a linked Mac), `device_id` when `local`, and `own_tools` bool, all set once at run start, with `(organization_id, runtime, created_at)` indexed | columns |
+| Connection used | `agent_runs.connection_id` (renamed), plus a `connection_label` snapshot, e.g. "Anthropic ••••a1b2" or "Codex · Charlie's Mac" | rename + column |
+| The thread | `agent_run_events` (existing, sealed, append-only) with the four step kinds | events |
+| Tool calls, results, undo state | `StepStarted`, `StepFinished { undo }`, `Undone` | fields + event |
+| Asks and decisions | `Asked`, `Answered`; live state in `agent_asks` | fields + table |
+| Final result | `Reported` | event |
+| Status | `agent_runs.state`, with `undone` added to `RunState` (below) | literal |
+| Time, cost, duration | `agent_runs.created_at` (existing); `Usage` gains token counts; `agent_runs.cost_micros`, `ended_at` | fields + columns |
 
-**Cost ledger.** `agent_spend` holds one row per settled usage report. Managed Agents bill tokens plus session hours ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)). The Claude adapter reads token usage from session events (AO-9 confirms the field names). Avazal-paid runs also report a `UsageFeature` `agent_runs` through `Billing.track` (`packages/billing/src/ports/billing.ts`), which joins `packages/schema/src/billing.ts`.
+### Status and Undo
 
-**Defaults.**
+The designs show four statuses. Each maps to one `RunState`, so the list needs no derived logic:
 
-| Limit | Default |
+| Design status | `RunState` | When |
+|---|---|---|
+| Done | `done` (`review` folds in) | The run ended, with a `Reported` |
+| Waiting on ask | `needs_input` | An ask is pending (`Asked` with no `Answered`) |
+| Undone | `undone` (new, final) | A person undid the run |
+| Failed | `failed` (`cancelled` shows as Failed, with the cause) | Connection, budget or harness failure |
+
+`queued` and `working` show as running. `undone` joins `FINAL_STATES` and `STATE_LABEL` (`describe.ts`). **Undo on a step** reverts one Avazal effect and appends `Undone { stepId, by }`; the run keeps its state, and in the thread that step's Undo button is replaced by "Undone by <name>". **Undo on a run** (`POST /v1/agents/runs/:runId/undo`) reverts every step with `undo: available`, newest first, as one `Effect.forEach` with each step's own `Undone`, then appends `StateChanged { state: "undone" }`. It is offered only on finished runs with at least one available undo. If any revert fails, the run keeps `done` and the failed steps stay `available`, so a retry is safe. Outcomes outside Avazal are never undone; an undone run still lists them as links, with the line *"Links outside Avazal weren't changed."*
+
+### Read API
+
+| Need | Endpoint |
 |---|---|
-| Runs per identity per day | 20 |
-| Per-run cost | $1, then interrupt |
-| Org daily, Avazal-paid | $25, raised by plan |
-| Org daily, BYOK | None until an admin sets one; Settings prompts for it |
-| Tool calls per run | 200 total, 60 per minute |
-| Concurrent hosted runs per org | 5; extra runs queue |
-| Run lifetime (`until`) | 2 hours |
-| Proposal expiry | 24 hours |
-| API key rate limit | 600 per minute (existing `agentKeyOptions.rateLimit`) |
+| History list | `GET /v1/agents/runs?source=ambient&identityId&state&runtime&deviceId&cursor` (`AgentRunsApi.list`, which today takes no parameters, gains a `RunsQuery` URL schema). The runtime filter sends `runtime=hosted`, `runtime=workspace_key`, or `runtime=local&deviceId=<this Mac>` (the desktop app knows its own device id). `RunView` gains `identity`, `runtime`, `device` (name), `ownTools`, `connection`, `trigger` (sender, excerpt, link), `report` (summary, status, outcomes), `startedAt`, `costUsd`, `durationMs`, `toolCalls`, `pendingAsks` |
+| Run thread | `GET /v1/agents/runs/:runId` → `RunSnapshot`, then live through `/events` and `RunFeed.follow` (unchanged). Each tool step carries `summary` for the collapsed row and its `StepOutput` result (capped at 16 KB per step, sealed like every event) for the expanded row |
+| Undo a run | `POST /v1/agents/runs/:runId/undo` |
+| Answer an ask | `POST /v1/agents/asks/:id` with `{ decision, text?, input? }`; `GET /v1/agents/asks?status=pending` |
+| Undo a step | `POST /v1/agents/runs/:runId/steps/:stepId/undo` |
+| Link chip | Existing `routes/links.ts` |
+| Connections | `GET/POST/DELETE /v1/agents/connections`, `POST /v1/agents/connections/link` (replaces `/v1/agents/credentials`) |
 
-## 8. Delivery
+### What the runs designs read
 
-Each PR follows `CLAUDE.md` checks and touches only the files listed. The ⟂ column marks what can run at the same time as other PRs in its wave.
+Paper [p-L-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-L-1):
 
-| PR | Owns | Depends on | Acceptance | ⟂ |
-|---|---|---|---|---|
-| **AB-1** Risk on the catalog | `packages/schema/src/public/{rpc,catalog}.ts`, every `packages/schema/src/public/*.ts` call site, `packages/schema/src/agents/agent-scopes.ts` (new scopes), `apps/server/src/public/mcp/mcp-server.ts` (annotations, instructions) | — | `catalog.test.ts` snapshot of the 21/4/8 split; `/mcp` `tools/list` hints derive from risk | Wave 1 |
-| **AB-2** Ambient schema | `packages/schema/src/ambient/**` (types, errors, `RunGrant`, `Payer`, `Proposed`, receipts); scaffolds `packages/ambient` (`package.json`, `tsconfig.json`, empty `src/index.ts`) so later PRs only add files | `ambient.md` A0 (`Probability`) | Schema tests (R6, R9) | Wave 1 |
-| **AB-3** Storage | `packages/db/src/schema/ambient/**`, `packages/db/src/schema/audit.ts`, `coding-agents.ts` additions, `packages/db/drizzle/0099–0102*`, sealed table registrations | — | Migrations apply on `TestDatabase`; `sealedRegistry` has no duplicates | Wave 1 |
-| **AB-4** Audit and spend | `packages/auth/src/audit/**`, `packages/agents/src/services/{spend,budgets}.ts`, `packages/schema/src/billing.ts` (`agent_runs`) | AB-3 | Audit chain and budget integration tests | Wave 2 |
-| **AB-5** BYOK | `packages/agents/src/repositories/harness-keys.ts`, `packages/agents/src/services/payers.ts`, `packages/schema/src/agents/runs/credentials-api.ts`, `apps/server/src/routes/agents/credentials*`, `packages/crypto/src/log-redaction.ts`, `apps/web/src/components/settings/agents/**` (workspace key row) | AB-3, AB-4 | Admin-only set; validate on save; rotate; revoke; no-fallback test; redaction test; screenshots | Wave 3 |
-| **AB-6** Run keys and gate | `packages/auth/src/agents/{run-keys,identity-refinement}.ts`, `apps/server/src/public/run-gate.ts`, public handler wiring, `mcp-server.ts` tool filter, `packages/ambient/src/services/proposals.ts` (create, expire) | AB-1, AB-2, AB-3 | Run key confinement and outward → `Proposed` tests | Wave 3 |
-| **AB-7** In-app tools | `packages/schema/src/public/ambient.ts`, `public-api.ts` (one group), `apps/server/src/public/handlers/ambient.ts`, `packages/ambient/src/services/effects.ts` + repositories | AB-1, AB-2, AB-3 | R7 undo round trip per tool; `clientKey` replay returns the same receipt | Wave 3 |
-| **AB-8** Outward tools and approval | `issues.create`, Linear connection (`packages/schema/src/tasks/`, `apps/server/src/routes/linear-work.ts` beside `github-work.ts`), `AmbientApi` approve/edit/dismiss, `apps/server/src/routes/ambient/**` | AB-6, AB-7 | Approve runs as the approver through `delegate`; edit, dismiss and expiry tests | Wave 4 |
-| **AB-9** Classify pipeline | `packages/chat/src/ports/message-arrivals.ts`, `ingest.ts` hook, `packages/ai/src/domain/jobs.ts`, `ai-queue.ts` grouping, `packages/ai/src/services/ambient/**`, the mail hook in `classify.ts` | AB-2, AB-3 | R1, R5, arrivals and latency (p95 < 5s on the stack) | Wave 2 |
-| **AB-10** Match, hand-off, hosted run | `packages/ambient/src/{domain,services}/**` (rules, match, hand-offs), `packages/agents/src/harness/claude/**` (ambient agent, per-run vault), `run-control.ts` (`grant`, payer), `RunReports`, worker layers | AB-5, AB-6, AB-7, AB-9 | A fake-harness e2e from a Slack message to a label, hand-off, task receipt and proposal; key revoked and vault archived at the end | Wave 4 |
-| **AB-11** Local `claude -p` | `apps/desktop/src/main/mcp/**` (run claim, run paths, spawn), `POST /v1/agents/runs/:id/key` | AB-6, AB-10 | VM desktop lane: the key is absent from argv and files, `--strict-mcp-config` holds, an external packet sees read tools only | Wave 5 |
+| Design field | Source |
+|---|---|
+| Agent | `RunView.identity` (name, avatar) |
+| Trigger message | `RunView.trigger` (sender, excerpt, link to the message) |
+| Outcome summary | `RunView.report.summary`, with `report.outcomes` as link chips |
+| Status: done, waiting on ask, undone, failed | `RunView.state`, mapped as in [Status and Undo](#status-and-undo) |
+| Runtime filter: hosted, workspace key, this Mac | `RunView.runtime` and `device`; `?runtime=&deviceId=` |
+| Started, cost, duration | `startedAt`, `costUsd`, `durationMs` |
+| Step: message | `TextDone` and `UserMessage` |
+| Step: tool call, expandable | `StepStarted` (name, short args), `StepFinished.summary` collapsed, `StepOutput` expanded, `undo` state |
+| Step: ask | `Asked` and `Answered` (question, detail, link, decision, answer) |
+| Step: report | `Reported` (summary, status, outcomes) |
 
-Waves: 1 = AB-1, AB-2, AB-3 · 2 = AB-4, AB-9 · 3 = AB-5, AB-6, AB-7 · 4 = AB-8, AB-10 · 5 = AB-11. AB-7 and AB-8 each add one line to `public-api.ts`; the later one rebases.
+The web app reads these through `apps/web/src/agents/agents-api.ts` and `agents-queries.ts`, and renders with `run-sections.ts` and `use-run-transcript.ts`.
 
-## 9. Open questions
+## Effect
+
+Effect `3.22.3`. Each service is a `Context.Tag` with a `*Live` layer, uses `Effect.fn("Service.method")` spans (ids only, never inputs, keys or prompts), `Clock` and Schema-derived types (`.agents/skills/effect/SKILL.md`).
+
+| Concern | Service | Package |
+|---|---|---|
+| Keys and links | `Connections` (replaces `HarnessKeys`) | `packages/agents/src/connections/` |
+| Gate | `RunGate` | `apps/server/src/public/` |
+| Asks | `Asks.create`, `decide`, `expire` | `packages/agents/src/services/asks.ts` |
+| Hosted runtime | `AgentLoop.run(runId, packet, grant)` | `packages/ambient/src/services/` |
+| Hand-offs | `HandOffs.start(plan)`: pick a connection, insert the run, then fork `AgentLoop`, start a vendor harness, or queue for the desktop | `packages/ambient/src/services/` |
+| Run record and feed | `RunStore`, `RunFeed` (existing) | `packages/agents/src/` |
+
+```ts
+export class Asks extends Context.Tag("@avazal/agents/Asks")<Asks, {
+  readonly create: (run: AgentRunId, input: AskInput) => Effect.Effect<AskId>;
+  readonly decide: (member: Member, id: AskId, answer: AskAnswer) => Effect.Effect<void, AskNotFound | AskExpired | NotApprover>;
+  readonly unlocks: (run: AgentRunId, tool: OperationName, input: unknown) => Effect.Effect<boolean>;
+}>() {}
+
+export const AmbientLive = Layer.mergeAll(HandOffsLive, AgentLoopLive).pipe(Layer.provide(Layer.mergeAll(ConnectionsLive, AsksLive)));
+```
+
+**Errors:** `KeyNotRecognised`, `ConnectionRejected`, `ConnectionUnavailable`, `ConnectionNotFound`, `ToolNotGranted`, `OutsideRun`, `AskFirst`, `AskNotFound`, `AskExpired`, `NotApprover`, `NotUndoable`, `BudgetExceeded`.
+
+**Limits** come from `Config`: 20 runs per identity per day, $1 per run, 20 turns and 200 tool calls, 5 concurrent hosted runs per org, local run keys that last 2 hours, and asks that expire after 24 hours. A customer key's monthly cap lives in their provider account.
+
+## Storage
+
+Migrations start after `0099`.
+
+| Migration | Change |
+|---|---|
+| 0100 | `agent_credentials` → `agent_connections` (above). On `agent_runs`: `credential_id` → `connection_id`, plus `identity_id`, `runtime`, `device_id`, `own_tools`, `connection_label`, `cost_micros`, `ended_at`, the `(organization_id, runtime, created_at)` index, and `undone` added to `agent_runs_state_check` |
+| 0101 | `agent_asks`: `id`, `organization_id`, `run_id`, sealed `question`, sealed `action`, `action_hash`, `status` (`pending\|approved\|edited\|dismissed\|replied\|expired`), sealed `answer`, `used_at`, `decided_by`, `decided_at`, `expires_at`; indexed `(organization_id, status, expires_at)` and `run_id` |
+| 0102 | Ambient tables from `ambient.md`: `ambient_labels`, `ambient_feedback`, `ambient_rules` (+ versions and opt-outs), and `ambient_hand_offs`, unique on `(rule_id, source, message_id)` |
+
+## Tests that hold the line
+
+| Rule | Test |
+|---|---|
+| Key never returned; only the last 4 characters; validated before storage | `packages/agents/tests/connections.integration.test.ts` |
+| No silent fallback | Customer key 401 → run `failed`, connection `broken`, no call on another key |
+| Outward needs an approved ask | Outward under a grant with no ask → `AskFirst`; with an approved matching ask → runs once; reused → `AskFirst` (`apps/server/tests/agents/run-gate.test.ts`) |
+| Confinement | Another conversation → `OutsideRun`; unlisted tool → `ToolNotGranted` |
+| Report always present | Hosted loop forces `report`; every adapter's fixture without one yields `Reported { source: "fallback" }` |
+| Ask round trip per runtime | Hosted resume from export; local pending → resume; vendor → `Harness.send` |
+| One step per Avazal call | Adapters drop `avazal` server steps; the gate's step remains |
+| Undo only for Avazal effects | Apply → undo → state equals before; external steps have no `undo` |
+| Run undo | Undo a run with two effects → both `Undone`, state `undone`; one revert fails → state stays `done`, retry finishes it |
+| Runtime filter | `runtime` and `deviceId` return only matching rows; another member's device id returns nothing |
+| Subscriptions owner-only | Auto rules can't pick `Subscription`; another member's click → `NotApprover` |
+| External packets | Default refuses an own-tools agent; local external → read tools only |
+
+## Delivery
+
+Each PR runs the `CLAUDE.md` checks and owns only its paths. PRs 1, 2 and 3 can run in parallel; 5 and 6 can run in parallel after 4.
+
+| PR | Owns | Depends on | Acceptance |
+|---|---|---|---|
+| **1 Connections** | Migration 0100 (connections part), `packages/db/src/schema/agents/coding-agents.ts`, `packages/schema/src/agents/connections/**`, `packages/agents/src/connections/**` (replacing `harness-keys.ts` and its call sites), `log-redaction.ts`, `apps/server/src/routes/agents/connections*`, `apps/web/src/components/settings/agents/**` | — | Add an Anthropic or OpenAI key, see the last 4 characters, a bad key is refused; screenshots |
+| **2 Run contract** | `packages/schema/src/public/**` (`risk`, `report`, `ask`, in-app tools), `apps/server/src/public/**` (`RunGate`, handlers, MCP hints), migration 0101, `packages/agents/src/services/asks.ts`, ask and undo routes, `packages/schema/src/agents/runs/{events,fold,describe}.ts` (`Reported`, `Undone`, the `undone` state, field additions) | — | Gate tests; fold tests for the four step kinds and both undo paths |
+| **3 Classify** | As `ambient.md` A1: `packages/ai/src/services/ambient/**`, `ai-queue.ts`, `message-arrivals.ts`, the `ingest.ts` and `classify.ts` hooks, migration 0102 (labels, feedback) | — | `ambient.md` R1 and R5; p95 under 5s |
+| **4 Hosted runs and history API** | `packages/ambient/**` (match, hand-offs, `AgentLoop`), rule tables in 0102, `@effect/ai-openai`, `agent_runs` columns, `run.ts`, `runs-api.ts`, the `Billing` `agent_runs` feature | 1, 2, 3 | A fake-model run from a Slack message to a task, an ask round trip and a `Reported`, on Avazal, Anthropic and OpenAI; the list filters by `runtime` and `deviceId` |
+| **5 Run thread UI** | `apps/web/src/agents/**`, `apps/web/src/components/agents/**` (the history list with its runtime filter and four statuses, the four step kinds with expandable tool results, outcome chips, ask card, step and run undo, own-tools label), built to Paper [p-L-1](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-L-1) | 4 | `/dev/chat` light and dark screenshots; no layout shift |
+| **6 Local and vendor runs** | `apps/desktop/src/main/mcp/**` (CLI status, link, claim, `SPAWN`, stop hook, resume), the `stream-json` and `codex --json` parsers, `POST /v1/agents/runs/:id/key`, run-key refinement in `packages/auth/src/agents/**`, adapter changes in `packages/agents/src/harness/**` (custom `report` and `ask` for Claude, nudges, dropping `avazal` steps) | 1, 2, 4 | VM desktop lane: link both CLIs; owner click runs; the key is absent from argv, files and env; Avazal-only flags hold; ask resumes the session |
+
+## Open questions
 
 | Question | Recommended default |
 |---|---|
-| Does Anthropic allow Managed Agents on our key resold as credits? | Yes for Managed Agents, as an API product under Commercial Terms. Confirm in writing before A5. The Agent SDK on our key stays off |
-| Bedrock and Vertex BYOK | After AB-10, through the Agent SDK only |
-| Personal BYOK for personal identities | Allowed; it pays only for that member's personal identities |
-| Should BYOK workspaces fall back to credits when the key fails? | Never automatically. An admin may switch explicitly, and the switch is audited |
-| Is `contacts.update` local only? | Treat it as outward until shown to never write to the provider |
-| `messages.react` from agents is outward, so it needs a card | Keep it at launch; revisit with the team-only channel question in `ambient.md` |
-| Vault per run versus per identity | Per run: one active credential per server URL, and archiving it is the revoke |
-| Run lifetime | 2 hours. Approval waits don't need the key, because the server performs approved actions |
-| Linear connection | OAuth app with workspace install, in AB-8. GitHub reuses the work connection |
-| Should agents be able to start other agents (`runs.start` under a run key)? | No at launch, which matches `agent-identities.md` "no loops" |
+| Avazal credits on our Anthropic key | Commercial API use, like drafts. Confirm resale as credits in writing before A5 |
+| Default hosted model | Sonnet 5.5 on Anthropic keys, `gpt-6.1-sol` on OpenAI keys. The identity may override |
+| Sign in with ChatGPT for hosted plan use | Not now: it is partner-only and forbids remote token storage |
+| Should the own-tools label also show on runs that stayed inside Avazal tools? | No. It shows only when the transcript has a step outside `avazal` |
+| Is `contacts.update` local only? | Treat it as outward until proven otherwise |

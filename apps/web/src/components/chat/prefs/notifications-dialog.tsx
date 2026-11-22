@@ -12,7 +12,7 @@ export function NotificationsDialog() {
   };
   return (
     <NotificationPrefsProvider>
-      <DialogFrame onClose={close} open width="form">
+      <DialogFrame onClose={close} width="form">
         <DialogFrame.Header>
           <DialogFrame.Heading>
             <DialogFrame.Title>Notifications</DialogFrame.Title>

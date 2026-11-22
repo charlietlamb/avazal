@@ -70,7 +70,6 @@ export function SlackConnectDialog({
     <ChatDialog
       description={workspace.name}
       onClose={onClose}
-      open
       pending={save.isPending || install.isPending}
       title="Slack Connect"
       width="form"

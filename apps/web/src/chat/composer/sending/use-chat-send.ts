@@ -12,7 +12,7 @@ import { messagesQuery, repliesQuery } from "@/chat/data/chat-queries";
 const SENDING = { _tag: "Sending" } as const;
 
 export function useChatSend(conversation: Conversation) {
-  const { outbox } = useChatWrite();
+  const { backend, outbox } = useChatWrite();
   const delivery = useOutboxDelivery();
   const queryClient = useQueryClient();
 
@@ -35,7 +35,7 @@ export function useChatSend(conversation: Conversation) {
               )?.replies
           )?.map((copy) => copy.id) ?? [],
         id: pendingId(crypto.randomUUID()),
-        createdAt: new Date(),
+        createdAt: backend.now(),
         status: SENDING,
         workspaceId: conversation.workspaceId,
       };

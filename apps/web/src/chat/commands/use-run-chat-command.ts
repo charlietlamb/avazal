@@ -1,4 +1,3 @@
-import type { ConversationId } from "@avazal/schema/chat/ids";
 import { useNavigate } from "@tanstack/react-router";
 import { openNewMessage } from "@/chat/channels/new-message-dialog";
 import {
@@ -18,7 +17,7 @@ export function useRunChatCommand({
   activeId,
   closeTab,
 }: {
-  readonly activeId: ConversationId | null;
+  readonly activeId: string | null;
   readonly closeTab: (id: string) => void;
 }): ChatCommandRunner {
   const navigate = useNavigate();

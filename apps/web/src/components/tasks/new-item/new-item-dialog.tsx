@@ -87,7 +87,6 @@ function NewItemForm({
       data-design="todo-new-item-dialog"
       initialFocus={title}
       onClose={onDismiss}
-      open
       pending={pending}
       width="details"
     >
