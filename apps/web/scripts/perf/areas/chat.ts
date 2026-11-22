@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import {
+  CHAT_ALL,
   CHAT_SIDEBAR,
   chatLink,
   clearComposer,
@@ -30,10 +31,19 @@ const DESIGN_MESSAGE = "Northwind signed page is live";
 const THREAD_REPLY = "Looks good. I'll wire the metrics";
 const REPLY_COUNT = /\d+ replies/;
 const HANDS = /^🙌 \d+$/;
-const LOAD = /^load-10k( \d+)?$/;
+const DELETE_SEED = "Perf delete probe";
+const BULK = /^bulk-1( \d+)?$/;
+const BULK_OTHER = /^bulk-12( \d+)?$/;
+const BULK_THREAD = /^bulk-3( \d+)?$/;
+const DANIEL = /Daniel Ortiz$/;
+const DANIEL_MESSAGE = "Pushed the export fix";
 const ACTIVITY = /^Activity/;
-const NEWEST = "Bulk message 9999 ";
-const OLDER = "Bulk message 98";
+const NEWEST = "Bulk message 1999 ";
+const OLDEST = "bulk message 0 needs a look";
+const LONG_ROOT = "Bulk message 1800 ";
+const LONG_LAST = "Bulk message 1860 ";
+const MENTION = "needs a look";
+const LONG_REPLIES = /^60 replies/;
 const LAST_MESSAGE = "[data-index]:last-child article:last-of-type";
 const THREAD_PANE = "[aria-label=Thread]";
 
@@ -41,12 +51,12 @@ const message = (page: Page, text: string) =>
   page.getByRole("article").filter({ hasText: text }).last();
 
 const openGeneral = async (page: Page) => {
-  await open(page, "/chat", CHAT_SIDEBAR);
+  await open(page, CHAT_ALL, CHAT_SIDEBAR);
   await openConversation(page, GENERAL);
 };
 
 const openDesign = async (page: Page) => {
-  await open(page, "/chat", CHAT_SIDEBAR);
+  await open(page, CHAT_ALL, CHAT_SIDEBAR);
   await openConversation(page, DESIGN);
 };
 
@@ -108,15 +118,15 @@ const forgetCachedHistory = async (page: Page) => {
   );
 };
 
-const loadSeeded = async (page: Page) => {
-  await open(page, "/chat", CHAT_SIDEBAR);
-  if ((await chatLink(page, LOAD).count()) > 0) {
+const bulkSeeded = async (page: Page) => {
+  await open(page, CHAT_ALL, CHAT_SIDEBAR);
+  if ((await chatLink(page, BULK).count()) > 0) {
     return null;
   }
   if (!process.env.DATABASE_URL) {
-    return "no DATABASE_URL to seed the 10k message conversation";
+    return "no DATABASE_URL to seed the bulk conversations";
   }
-  execFileSync("bun", ["run", SEED_SCRIPT, "load"], {
+  execFileSync("bun", ["run", SEED_SCRIPT, "bulk"], {
     cwd: ROOT,
     env: process.env,
     stdio: "pipe",
@@ -266,16 +276,124 @@ export const CHAT: readonly Interaction[] = [
     target: { selector: "article", text: DESIGN_MESSAGE },
   },
   {
-    name: "chat history jump to top",
-    seeded: loadSeeded,
+    name: "chat delete message",
+    setup: async (page) => {
+      await openGeneral(page);
+      await sendAndSettle(page, DELETE_SEED);
+      const sent = message(page, DELETE_SEED);
+      await sent.hover();
+      await sent
+        .getByRole("button", { name: "More actions" })
+        .click({ timeout: STEP_MS });
+      await page
+        .getByRole("menuitem", { name: "Delete message" })
+        .click({ timeout: STEP_MS });
+      await page
+        .getByRole("alertdialog")
+        .or(page.getByRole("dialog"))
+        .first()
+        .waitFor({ timeout: STEP_MS });
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) =>
+      page
+        .getByRole("button", { name: "Delete", exact: true })
+        .click({ timeout: STEP_MS }),
+    target: { absent: true, selector: "article", text: DELETE_SEED },
+  },
+  {
+    name: "chat close thread",
+    setup: async (page) => {
+      await openDesign(page);
+      await openThread(page);
+    },
+    act: (page) =>
+      page
+        .getByRole("button", { name: "Close thread" })
+        .click({ timeout: STEP_MS }),
+    target: { absent: true, selector: THREAD_PANE },
+  },
+  {
+    name: "chat DM switch",
+    setup: openGeneral,
+    act: (page) => chatLink(page, DANIEL).click({ timeout: STEP_MS }),
+    target: { selector: "article", text: DANIEL_MESSAGE },
+  },
+  {
+    name: "chat big channel switch (first visit)",
+    seeded: bulkSeeded,
     setup: async (page) => {
       await forgetCachedHistory(page);
-      await open(page, "/chat", CHAT_SIDEBAR);
-      await openConversation(page, LOAD);
+      await openGeneral(page);
+    },
+    act: (page) => chatLink(page, BULK_OTHER).click({ timeout: STEP_MS }),
+    target: { selector: "article", text: NEWEST },
+  },
+  {
+    name: "chat open long thread (60 replies)",
+    seeded: bulkSeeded,
+    setup: async (page) => {
+      await forgetCachedHistory(page);
+      await open(page, CHAT_ALL, CHAT_SIDEBAR);
+      await openConversation(page, BULK_THREAD);
+    },
+    act: (page) =>
+      message(page, LONG_ROOT)
+        .getByRole("link", { name: LONG_REPLIES })
+        .click({ timeout: STEP_MS }),
+    target: { selector: `${THREAD_PANE} article`, text: LONG_LAST },
+  },
+  {
+    name: "chat jump to mentioned message",
+    seeded: bulkSeeded,
+    setup: async (page) => {
+      await openGeneral(page);
+      await chatLink(page, ACTIVITY).click({ timeout: STEP_MS });
+      await page
+        .locator("main")
+        .getByText(MENTION)
+        .first()
+        .waitFor({ timeout: STEP_MS });
+      await settle(page);
+    },
+    act: (page) =>
+      page
+        .locator("main")
+        .getByText(MENTION)
+        .nth(3)
+        .click({ timeout: STEP_MS }),
+    target: { selector: "[data-linked-message] article", text: MENTION },
+  },
+  {
+    name: "composer @ → mention menu",
+    setup: async (page) => {
+      await openGeneral(page);
+      await clearComposer(page);
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) => page.keyboard.type("@"),
+    target: { selector: "#composer-suggestions [role=option]" },
+    cleanup: clearComposer,
+  },
+  {
+    name: "composer emoji menu",
+    setup: openGeneral,
+    act: (page) =>
+      page.getByRole("button", { name: "Emoji" }).click({ timeout: STEP_MS }),
+    target: { selector: "[aria-label='Emoji results'] [aria-label^=':']" },
+    cleanup: closeMenu,
+  },
+  {
+    name: "chat history jump to top",
+    seeded: bulkSeeded,
+    setup: async (page) => {
+      await forgetCachedHistory(page);
+      await open(page, CHAT_ALL, CHAT_SIDEBAR);
+      await openConversation(page, BULK);
       await message(page, NEWEST).click({ timeout: STEP_MS });
       await settle(page);
     },
     act: (page) => page.keyboard.press("Home"),
-    target: { committed: true, selector: "article", text: OLDER },
+    target: { committed: true, selector: "article", text: OLDEST },
   },
 ];
