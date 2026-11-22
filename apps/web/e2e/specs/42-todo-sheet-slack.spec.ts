@@ -57,6 +57,8 @@ const ASSIGNED = /Assigned to me/;
 const OPEN_WORK = /Open work/;
 const MESSAGE_PARAM = /message=/;
 const ITEM_PARAM = /item=/;
+const BIG_TITLE = "Backlog item";
+const BIG_PICK = `${BIG_TITLE} 4`;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
@@ -154,6 +156,7 @@ test.beforeAll(async ({ browser }) => {
   );
   await disconnectSlack(browser);
   await prepareChat(browser);
+  await slackControl("/channels", { count: 32 });
   launch = await slackControl<SeededList>("/list", {
     title: "Launch",
     user: SLACK.bob,
@@ -215,22 +218,79 @@ test.afterAll(async ({ browser }) => {
 test("an item's title and chips paint from the list without waiting on the network", async ({
   page,
 }, info) => {
-  await openList(page);
+  const big = await slackControl<SeededList>("/list", {
+    title: "Backlog",
+    user: SLACK.bob,
+    schema: TODO_SCHEMA,
+    items: Array.from({ length: 60 }, (_, index) => ({
+      fields: {
+        Col0: { text: `${BIG_TITLE} ${index + 1}` },
+        Col1: { checkbox: index % 4 === 0 },
+        Col2: { user: [index % 2 === 0 ? SLACK.alice : SLACK.bob] },
+        Col3: { date: ["2026-11-20"] },
+        Col4: { message: [{ value: permalink(message) }] },
+      },
+    })),
+  });
+  await openList(page, big.id);
   await page.route("**/v1/work/items/**", () => undefined);
   await page.route("**/items/*/comments**", () => undefined);
-  await row(page, "Book the parity run")
+  await page.evaluate(() => {
+    const frames: { at: number; card: boolean; title: boolean }[] = [];
+    const card = '[data-pane-card]:not([data-pane-card="main"])';
+    let clicked = 0;
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        clicked = performance.now();
+      },
+      { capture: true, once: true }
+    );
+    const watch = (at: number) => {
+      if (clicked > 0) {
+        frames.push({
+          at: at - clicked,
+          card: document.querySelector(card) !== null,
+          title:
+            document.querySelector(
+              `${card} [data-design="todo-pane-title"]`
+            ) !== null,
+        });
+      }
+      if (frames.length < 120) {
+        requestAnimationFrame(watch);
+      }
+    };
+    requestAnimationFrame(watch);
+    Object.assign(window, { openFrames: frames });
+  });
+  await row(page, BIG_PICK)
     .locator('[data-design="todo-title"] button[data-cell]')
     .click();
   const pane = page
     .locator('[data-pane-card]:not([data-pane-card="main"])')
     .getByRole("complementary", { name: "Item details" });
   await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
-    "Book the parity run",
+    BIG_PICK,
     { timeout: 1000 }
   );
   await expect(pane.locator('[data-design="todo-pane-chips"]')).toBeVisible({
     timeout: 1000,
   });
+  const frames = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          openFrames: { at: number; card: boolean; title: boolean }[];
+        }
+      ).openFrames
+  );
+  const painted = frames.find((frame) => frame.card);
+  expect(painted?.title, "the card's first frame holds the item").toBe(true);
+  if (process.env.E2E_WEB_MODE === "production") {
+    expect(painted?.at ?? Number.POSITIVE_INFINITY).toBeLessThan(50);
+  }
+  console.log(`item painted ${Math.round(painted?.at ?? -1)}ms after click`);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.screenshot({

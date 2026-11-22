@@ -214,6 +214,21 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     await run(fake.surfaces.addTab(channel, tab));
     return "ok";
   },
+  "POST /channels": async ({ fake, request, run }) => {
+    const { count } = (await request.json()) as { readonly count: number };
+    return run(
+      Effect.forEach(
+        Array.from({ length: count }, (_, index) => index + 1),
+        (index) =>
+          fake.addConversation({
+            id: `C0BULK${index}`,
+            kind: "public_channel",
+            name: `team-${index}`,
+            members: [DEFAULT_WORKSPACE.alice, DEFAULT_WORKSPACE.bob],
+          })
+      )
+    );
+  },
   "POST /list": async ({ fake, request, run }) => {
     const input = (await request.json()) as FakeListInput;
     return run(fake.surfaces.addList(input));
