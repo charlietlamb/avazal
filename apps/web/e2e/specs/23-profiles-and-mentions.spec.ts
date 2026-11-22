@@ -159,7 +159,7 @@ test("a system row's person opens a profile with their org", async ({
   await row.click();
   await expectProfile(page, "U0ANA", "Ana Ruiz");
   await expect(profile(page).locator("[data-profile-badges]")).toContainText(
-    "Northwind"
+    "NVIDIA"
   );
 });
 

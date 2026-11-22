@@ -101,10 +101,10 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         "billing-approvals": [0, 0],
         customers: [2, 0],
         leadership: [0, 0],
-        "ext-northwind": [1, 0],
-        "ext-paylark": [0, 0],
-        "ext-skyhook": [0, 0],
-        "ext-trackwell": [0, 0],
+        "ext-nvidia": [1, 0],
+        "ext-stripe": [0, 0],
+        "ext-vercel": [0, 0],
+        "ext-linear": [0, 0],
         U0MAYA: [0, 0],
         U0DANIEL: [0, 0],
         U0PRIYA: [0, 0],
@@ -177,9 +177,9 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       const page = yield* call(`/v1/chat/conversations/${design}/messages`);
       expect(page.status).toBe(200);
       expect(texts(page.body.messages)).toEqual([
-        "Export script for Harbor is up. Run it against the sandbox first:\nbun run export --tenant harbor \\\n--since 2018-01-01 --format csv",
+        "Export script for Shopify is up. Run it against the sandbox first:\nbun run export --tenant shopify \\\n--since 2018-01-01 --format csv",
         "Call notes attached",
-        "Northwind signed page is live",
+        "NVIDIA signed page is live",
         " new inbox layout — thoughts?",
         "",
       ]);
@@ -191,12 +191,12 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       );
       expect(thread.status).toBe(200);
       expect(plainText(thread.body.root.content)).toBe(
-        "Northwind signed page is live"
+        "NVIDIA signed page is live"
       );
       expect(texts(thread.body.replies)).toEqual([
         "Looks good. I'll wire the metrics into the dashboard today.",
         "Copy on the hero needs one more pass, I'll send it over.",
-        "Thanks both. Let's walk Northwind through it on Thursday.",
+        "Thanks both. Let's walk NVIDIA through it on Thursday.",
       ]);
       const missing = yield* call(
         `/v1/chat/conversations/${design}/messages/1.000000/replies`
@@ -558,7 +558,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         const reads = yield* ChatReads;
         const notes = yield* reads.file(owner, workspaceId, id("F0CALLNOTES"));
         expect(Option.map(notes, ({ file }) => file.title)).toEqual(
-          Option.some("Harbor PM — call notes.pdf")
+          Option.some("Shopify PM — call notes.pdf")
         );
         expect(
           Option.isNone(
