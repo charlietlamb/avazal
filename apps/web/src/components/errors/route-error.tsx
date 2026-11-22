@@ -1,6 +1,6 @@
-import { Button } from "@avazal/ui/components/buttons/button";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
-import { ErrorState } from "@/components/errors/error-state";
+import { LandingFrame } from "@/components/landing/landing-frame";
 import { toAppError } from "@/errors/app-error";
 import { errorToast } from "@/errors/error-copy";
 
@@ -11,29 +11,32 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
     await router.invalidate();
     reset();
   };
+  const detail =
+    import.meta.env.DEV && error instanceof Error
+      ? error.message
+      : shown.details && `Reference ${shown.details}`;
   return (
-    <ErrorState
-      actions={
-        <>
-          <Button onClick={retry} size="mail" variant="brand">
-            Try again
-          </Button>
-          <Button
-            onClick={() => window.location.assign("/")}
-            size="mail"
-            variant="line"
-          >
-            Go to inbox
-          </Button>
-        </>
-      }
-      description={shown.description}
-      detail={
-        import.meta.env.DEV && error instanceof Error
-          ? error.message
-          : shown.details && `Reference ${shown.details}`
-      }
-      title={shown.title}
-    />
+    <LandingFrame body={shown.description} title={shown.title}>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          className={buttonVariants({ size: "xl" })}
+          onClick={retry}
+          type="button"
+        >
+          Try again
+        </button>
+        <a
+          className={buttonVariants({ variant: "glass", size: "xl" })}
+          href="/"
+        >
+          Back to Avazal
+        </a>
+      </div>
+      {detail ? (
+        <p className="max-w-120 break-words font-mono text-ink-faint text-xs">
+          {detail}
+        </p>
+      ) : null}
+    </LandingFrame>
   );
 }

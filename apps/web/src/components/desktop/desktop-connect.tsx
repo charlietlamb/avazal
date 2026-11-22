@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { AuthFrame } from "@/components/auth/auth-frame";
 import {
   connectGoogle,
   reportErrors,
 } from "@/components/desktop/handoff-client";
+import { LandingFrame } from "@/components/landing/landing-frame";
 
 let connecting = false;
 
@@ -15,9 +15,9 @@ export function DesktopConnect() {
     }
   }, []);
   return (
-    <AuthFrame
-      body="Taking you to Google to connect Gmail and Calendar."
-      title="Connecting Google"
+    <LandingFrame
+      body="Taking you to Google to finish connecting your account."
+      title="Connecting Google."
     />
   );
 }

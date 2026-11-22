@@ -17,7 +17,6 @@
     "@avazal/schema": "workspace:*",
     "@base-ui/react": "catalog:",
     "@date-fns/tz": "catalog:",
-    "@paper-design/shaders-react": "catalog:",
     "@phosphor-icons/react": "catalog:",
     "@pierre/highlights": "catalog:",
     "@tanstack/react-form": "catalog:",

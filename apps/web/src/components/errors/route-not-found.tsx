@@ -1,22 +1,16 @@
-import { Button } from "@avazal/ui/components/buttons/button";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
-import { ErrorState } from "@/components/errors/error-state";
+import { LandingFrame } from "@/components/landing/landing-frame";
 
 export function RouteNotFound() {
   return (
-    <ErrorState
-      actions={
-        <Button
-          nativeButton={false}
-          render={<Link to="/" />}
-          size="mail"
-          variant="line"
-        >
-          Go to inbox
-        </Button>
-      }
-      description="The link may be old, or the page has moved."
-      title="This page doesn't exist"
-    />
+    <LandingFrame
+      body="The link may be old, or the page has moved."
+      title="This page doesn't exist."
+    >
+      <Link className={buttonVariants({ size: "xl" })} to="/">
+        Back to Avazal
+      </Link>
+    </LandingFrame>
   );
 }
