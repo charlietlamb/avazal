@@ -1,6 +1,7 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { useDeferredValue } from "react";
 import { conversationPanel } from "@/chat/search/chat-search-patches";
 import {
   type TaskItem,
@@ -10,6 +11,7 @@ import {
 import type { TaskPanePosition } from "@/components/tasks/pane/task-pane";
 import { usePaneId } from "@/panes/pane-context";
 import { animateLayout } from "@/panes/pane-motion";
+import { warmPaneRouter } from "@/panes/pane-routers";
 import {
   closePane,
   hasPaneGrid,
@@ -33,7 +35,7 @@ export function useTaskSelection(fileId: ExternalId) {
   const panel = conversationPanel(search);
   const docked =
     paneId !== null && !(panel.kind === "list" && panel.fileId === fileId);
-  const selected = opened ?? (docked ? null : idIn(paned));
+  const selected = useDeferredValue(opened ?? (docked ? null : idIn(paned)));
   const show = (itemId: ExternalId | null, replace: boolean) =>
     navigate({
       to: ".",
@@ -52,7 +54,12 @@ export function useTaskSelection(fileId: ExternalId) {
         search: (prev: object) => ({ ...patch(prev), panel: undefined }),
       } as Parameters<typeof router.buildLocation>[0]);
       const origin = document.activeElement;
-      animateLayout(() => openItemPane(href, origin));
+      const open = () => animateLayout(() => openItemPane(href, origin));
+      if (paned === null) {
+        warmPaneRouter(href).then(open);
+      } else {
+        open();
+      }
       return;
     }
     show(itemId, false);
