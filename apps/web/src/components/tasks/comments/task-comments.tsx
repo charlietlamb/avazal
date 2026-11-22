@@ -117,7 +117,7 @@ export function TaskComments({
   readonly painted: boolean;
   readonly task: Task;
 }) {
-  const { source } = useTasks();
+  const { source } = useTasks("source");
   const access = source.capabilities.comments;
   if (access === "native") {
     return (

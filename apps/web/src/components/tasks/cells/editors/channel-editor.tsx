@@ -12,6 +12,7 @@ export function ChannelEditor({
   cell,
   design,
   lane,
+  opened,
   save,
   value,
   view,
@@ -30,6 +31,7 @@ export function ChannelEditor({
   return (
     <PickerMenu
       cell={cell}
+      defaultOpen={opened}
       design={design}
       lane={lane}
       multi={false}
