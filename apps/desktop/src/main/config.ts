@@ -8,6 +8,8 @@ const env = (name: string) => process.env[name] || undefined;
 
 const fromSource = process.defaultApp === true;
 
+const demoRoot = fromSource ? env("AVAZAL_DEMO_ROOT") : undefined;
+
 const BUILT_IN: Record<string, string | undefined> = {
   AVAZAL_API_URL: import.meta.env.MAIN_VITE_AVAZAL_API_URL,
   AVAZAL_WEB_URL: import.meta.env.MAIN_VITE_AVAZAL_WEB_URL,
@@ -50,7 +52,15 @@ export const config = {
     : { command: join(process.resourcesPath, "bin", "avazal"), args: [] },
   appName: env("AVAZAL_APP_NAME"),
   userData: env("AVAZAL_USER_DATA"),
-  testOrgSignIn: fromSource && env("AVAZAL_TEST_ORG_SIGN_IN") === "1",
+  demo:
+    demoRoot === undefined
+      ? undefined
+      : {
+          root: demoRoot,
+          script:
+            env("AVAZAL_DEMO_SCRIPT") ?? join(demoRoot, "scripts/demo/demo.sh"),
+          stateDir: env("DEMO_STATE_DIR") ?? join(demoRoot, ".e2e/demo"),
+        },
   background: env("AVAZAL_BACKGROUND") === "1",
   hidden: env("AVAZAL_HIDDEN") === "1",
   mockKeychain: import.meta.env.MAIN_VITE_AVAZAL_MOCK_KEYCHAIN === "1",

@@ -14,8 +14,8 @@ import {
 import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth/auth";
 import { type CookieJar, openCookieJar } from "./auth/cookie-jar";
 import { deviceCacheKey } from "./auth/device-cache-key";
-import { signInAsTestOrg } from "./auth/test-org";
 import { config } from "./config";
+import { type Demo, makeDemo } from "./demo/demo";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
 import { makeAgentConfigs } from "./mcp/agent-configs";
@@ -62,6 +62,8 @@ registerAppScheme();
 let window: BrowserWindow | null = null;
 let auth: Promise<DesktopAuth> | null = null;
 let wakeNotices: (() => void) | null = null;
+let demo: Demo | null = null;
+let menuCommands: readonly MenuCommand[] = [];
 const queuedLinks: string[] = [];
 
 const send = <K extends keyof DesktopEvent>(
@@ -69,8 +71,15 @@ const send = <K extends keyof DesktopEvent>(
   payload: DesktopEvent[K]
 ) => window?.webContents.send(desktopChannel(channel), payload);
 
-const setMenu = (commands: readonly MenuCommand[]) =>
-  setAppMenu(commands, (id) => send("command", id), config.fromSource);
+const setMenu = (commands: readonly MenuCommand[]) => {
+  menuCommands = commands;
+  setAppMenu(
+    commands,
+    (id) => send("command", id),
+    config.fromSource,
+    demo ? [demo.menu()] : []
+  );
+};
 
 const focusWindow = () => {
   if (window?.isMinimized()) {
@@ -96,6 +105,12 @@ const navigate = (path: string) => {
   }
   focusWindow();
 };
+
+const reloadHome = () =>
+  new Promise<void>((done) => {
+    navigate("/");
+    window?.webContents.once("did-finish-load", () => done());
+  });
 
 const completeSignIn = (signingIn: Promise<void>) =>
   signingIn
@@ -285,10 +300,8 @@ const start = async () => {
     requestSlackImport: () => slack.requestStatus(),
     cancelRead,
     signIn: async (flow) =>
-      config.testOrgSignIn
-        ? completeSignIn(
-            jar.then((ready) => signInAsTestOrg(config.apiUrl, ready))
-          )
+      demo
+        ? completeSignIn(demo.signIn())
         : (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
     setMenu,
@@ -301,18 +314,26 @@ const start = async () => {
   if (config.rendererDevUrl) {
     await waitForRenderer(config.rendererDevUrl);
   }
-  if (config.testOrgSignIn) {
-    await jar
-      .then((ready) =>
-        ready.header() ? undefined : signInAsTestOrg(config.apiUrl, ready)
-      )
-      .catch((error: unknown) =>
-        console.error(`test org sign-in failed: ${String(error)}`)
-      );
+  if (config.demo) {
+    demo = makeDemo({
+      demo: config.demo,
+      apiUrl: config.apiUrl,
+      webUrl: config.webUrl,
+      hidden: config.hidden,
+      jar,
+      reload: reloadHome,
+      changed: () => setMenu(menuCommands),
+    });
+    setMenu(menuCommands);
+    if (!(await demo.launch())) {
+      app.quit();
+      return;
+    }
   }
   openWindow();
   mark("window");
   window?.webContents.once("did-finish-load", () => {
+    demo?.loaded();
     startUpdates((state) => send("update", state)).catch((error: unknown) =>
       console.error(`updates did not start: ${String(error)}`)
     );

@@ -46,6 +46,7 @@
         "electron-builder": "catalog:",
         "electron-updater": "catalog:",
         "electron-vite": "catalog:",
+        "sharp": "0.33.5",
         "typescript": "catalog:",
         "vite": "catalog:",
       },
