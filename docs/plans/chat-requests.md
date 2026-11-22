@@ -36,7 +36,7 @@ The pattern is consistent: **small shared vocabulary, per-channel configuration,
 |---|---|---|---|
 | "Remind me about this" | Only me | Later + `remindAt` | Exists. Add "unless someone replies" (below) |
 | "Someone asked for something, and is it handled?" | The channel | **Tracking** | This plan |
-| "This is a real piece of work" | The team, in their tracker | Linear or GitHub issue, linked back | Hand-off, later phase |
+| "This is a real piece of work" | The team, in their tracker | Linear or GitHub issue, linked back | Send to Linear, later phase |
 
 Mixing these jobs together is how chat tools become opinionated. A personal reminder should never show up on the team's board, and a team ask should never require a ticket.
 
@@ -146,9 +146,9 @@ The requester is notified when an item is claimed and when it's done. That's the
 
 ## How it meets priority rules
 
-> Superseded by [`ambient.md`](ambient.md) → Rules, effects and hand-offs. `Track` joins the effect list after launch as one more MCP tool.
+> Superseded by [`ambient.md`](ambient.md) → Rules and effects. `Track` joins the effect list after launch as one more MCP tool.
 
-`chat-outcomes.md` turns `Track` and nudges into effects (`Track`, `FollowUp`) that a rule can apply automatically or suggest, and that agents can apply through MCP.
+`chat-outcomes.md` turns `Track` and nudges into effects (`Track`, `FollowUp`) that a rule can apply automatically or suggest, exposed as MCP tools.
 
 Tracking and priority stay separate primitives, joined in two places, both additive to `chat-priority.md`:
 
@@ -164,7 +164,7 @@ The built-in "Customer asked" rule can suggest tracking (shown as a one-click "T
 - **Channel header:** an `Open · 3` filter on tracked channels, like Zulip's `-is:resolved`. Search gains `is:open`, `is:claimed`, `is:done`, `kind:bug` and `owner:me`.
 - **Priority view:** a "Yours" group for items you own, and "Waiting on others" for items you requested that are still open. Nothing new in the sidebar: Priority is already the one destination.
 - **Channel settings → Tracking:** pick a preset, then edit kinds, vocabulary, intake and nudges. A live preview shows the last 7 days of messages that would have been tracked under these settings.
-- **Hand-off (later):** "Send to Linear…" on a tracked item creates the issue, posts the link in the thread as the person, and marks the item done with the issue as its ref. Linear's own Asks integration stays fine for teams that already use it, and we read its 🎫 reaction like any other kind emoji.
+- **Send to Linear (later):** "Send to Linear…" on a tracked item creates the issue, posts the link in the thread as the person, and marks the item done with the issue as its ref. When the brain has already linked the message to an issue (`ambient.md`), the item shows that link instead. Linear's own Asks integration stays fine for teams that already use it, and we read its 🎫 reaction like any other kind emoji.
 
 ## Storage
 
@@ -179,7 +179,7 @@ The built-in "Customer asked" rule can suggest tracking (shown as a one-click "T
 
 ## Rollout
 
-> Superseded by [`ambient.md`](ambient.md) → Rollout, for T3 and T4 (rule actions, and Send to Linear, which becomes an outward proposal). T0 to T2 still hold.
+> Superseded by [`ambient.md`](ambient.md) → Rollout, for T3 and T4 (rule actions, and Send to Linear, a person's own outward action). T0 to T2 still hold.
 
 | Phase | Ships | Visible |
 |---|---|---|
