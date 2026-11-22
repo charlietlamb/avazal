@@ -6,7 +6,10 @@ import { AppBlocks } from "@/components/chat/blocks/app-blocks";
 import { BlockList } from "@/components/chat/blocks/block-list";
 import { BlocksColumn } from "@/components/chat/blocks/blocks-column";
 import { FramedBlocks } from "@/components/chat/blocks/framed-blocks";
-import { AttachmentSource } from "@/components/chat/files/attachment-source";
+import {
+  AttachmentSource,
+  CARD_SURFACE,
+} from "@/components/chat/files/attachment-source";
 import { RichTextContext } from "@/components/chat/rich/rich-text-context";
 
 const CARD_TEXT = { state: { jumbo: false, links: "text" } } as const;
@@ -32,24 +35,13 @@ export function AppCard({
       <FramedBlocks blocks={blocks} frame={frame} />
     );
   }
-  const color = frame?.color ?? null;
   return (
     <BlocksColumn>
       <RichTextContext value={CARD_TEXT}>
         <div
-          className={cn(
-            "relative flex w-140 max-w-full flex-col overflow-hidden rounded-lg bg-fill-card shadow-frame",
-            color !== null && "pl-0.75"
-          )}
+          className={cn(CARD_SURFACE, "flex-col overflow-hidden")}
           data-app-card=""
         >
-          {color === null ? null : (
-            <span
-              aria-hidden
-              className="absolute inset-y-0 left-0 w-0.75"
-              style={{ backgroundColor: color }}
-            />
-          )}
           {layout.sections.map((section, index) => (
             <div
               className={cn(
@@ -60,6 +52,7 @@ export function AppCard({
             >
               {index === 0 && frame?.source != null ? (
                 <AttachmentSource
+                  color={frame.color}
                   iconUrl={frame.iconUrl}
                   label={frame.source}
                 />
