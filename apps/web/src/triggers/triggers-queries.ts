@@ -1,3 +1,4 @@
+import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
@@ -8,6 +9,7 @@ import {
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import {
   fetchTriggers,
+  reconnectTrigger,
   removeTrigger,
   toggleTrigger,
 } from "@/triggers/triggers-api";
@@ -58,6 +60,19 @@ export function useToggleTrigger() {
     onError: cache.refresh,
   });
   return (id: TriggerId, enabled: boolean) => toggle.mutate({ enabled, id });
+}
+
+export function useReconnectTrigger(trigger: Trigger) {
+  const cache = useTriggerCache();
+  return useMutation({
+    mutationFn: (credentialId: AgentCredentialId) =>
+      reconnectTrigger(trigger.id, {
+        credentialId,
+        targetId: trigger.agent?.targetId ?? null,
+      }),
+    meta: INLINE_ERRORS,
+    onSuccess: cache.put,
+  });
 }
 
 export function useRemoveTrigger() {

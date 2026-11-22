@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { HistoryLink } from "@/components/triggers/history-link";
 import { TriggerTemplatesTable } from "@/components/triggers/table/trigger-templates-table";
 import { TriggersTable } from "@/components/triggers/table/triggers-table";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
@@ -33,7 +34,7 @@ export function TriggersSection() {
     />
   );
   return (
-    <TriggersFrame title="Triggers">
+    <TriggersFrame actions={<HistoryLink />} title="Triggers">
       <TableToolbar {...view.toolbar}>
         <div
           className="flex min-h-0 flex-1 flex-col px-6 pb-6"

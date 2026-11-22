@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { noticeAction, rememberShown } from "../../chat/notices/notice";
 import { pauseNotices } from "./pause-notice";
 import type { Trigger, TriggerPause } from "./trigger";
 import { TriggerId } from "./trigger-id";
@@ -48,6 +49,32 @@ describe("pauseNotices", () => {
     );
     expect(notice?.id).toBe("trigger:trg_a:paused:2000");
     expect(notice?.body).toBe("Until midnight");
+  });
+
+  test("the notice queue delivers each pause once across polls", () => {
+    let shown: readonly string[] = [];
+    const surface = {
+      attended: false,
+      href: "https://app.avazal.com/inbox",
+      nativeAllowed: false,
+      shown: (id: string) => shown.includes(id),
+    };
+    const poll = (paused: TriggerPause) =>
+      pauseNotices([trigger(paused)], "u_owner").flatMap((notice) => {
+        const action = noticeAction(notice, surface);
+        if (action === "skip") {
+          return [];
+        }
+        shown = rememberShown(shown, notice.id);
+        return [notice.id];
+      });
+    const first = { reason: "key_broken", until: null, since } as const;
+    expect(poll(first)).toEqual(["trigger:trg_a:paused:1000"]);
+    expect(poll(first)).toEqual([]);
+    expect(poll(first)).toEqual([]);
+    expect(poll({ ...first, since: new Date(5000) })).toEqual([
+      "trigger:trg_a:paused:5000",
+    ]);
   });
 
   test("nobody but the owner hears, and a running trigger says nothing", () => {

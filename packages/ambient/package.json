@@ -29,6 +29,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/slack": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",

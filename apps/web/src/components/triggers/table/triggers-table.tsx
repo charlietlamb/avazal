@@ -20,11 +20,11 @@ import {
 } from "@/components/triggers/table/trigger-columns";
 import { TriggerNameCell } from "@/components/triggers/table/trigger-name-cell";
 import { TriggerOnCell } from "@/components/triggers/table/trigger-on-cell";
+import { TriggerReconnect } from "@/components/triggers/table/trigger-reconnect";
 import { TriggerRowMenu } from "@/components/triggers/table/trigger-row-menu";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { firstName } from "@/mail/compose/recipients/addresses";
-import { personTime } from "@/mail/mail-time";
-import { SCOPE_LABEL } from "@/triggers/trigger-list";
+import { lastRunLabel, pauseOf, SCOPE_LABEL } from "@/triggers/trigger-list";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 
 export function TriggersTable({
@@ -77,7 +77,16 @@ export function TriggersTable({
       className="min-h-0 overflow-y-auto [scrollbar-width:none]"
       columns={[
         nameColumn((trigger) => (
-          <TriggerNameCell editable={meta.canEdit(trigger)} trigger={trigger} />
+          <TriggerNameCell
+            editable={meta.canEdit(trigger)}
+            trailing={
+              meta.canEdit(trigger) &&
+              pauseOf(trigger)?.reason === "key_broken" ? (
+                <TriggerReconnect meta={meta} trigger={trigger} />
+              ) : null
+            }
+            trigger={trigger}
+          />
         )),
         whenColumn(fields, (trigger) => trigger.when),
         agentColumn((trigger) => meta.harnessOf(trigger.agent)),
@@ -112,9 +121,7 @@ export function TriggersTable({
             <span
               className={`${LANE} text-ink-faint text-label leading-4.5 ${DIM}`}
             >
-              {trigger.lastRunAt === null
-                ? "Never"
-                : personTime(trigger.lastRunAt, now)}
+              <span className="truncate">{lastRunLabel(trigger, now)}</span>
             </span>
           ),
         },
@@ -124,10 +131,16 @@ export function TriggersTable({
           header: <ColumnHead label="On" />,
           cell: (trigger) => (
             <span className={LANE}>
-              <TriggerOnCell
-                editable={meta.canEdit(trigger)}
-                trigger={trigger}
-              />
+              {pauseOf(trigger) === null ? (
+                <TriggerOnCell
+                  editable={meta.canEdit(trigger)}
+                  trigger={trigger}
+                />
+              ) : (
+                <span className="font-medium text-ink-muted text-xs leading-4">
+                  Paused
+                </span>
+              )}
             </span>
           ),
         },
@@ -138,6 +151,7 @@ export function TriggersTable({
       rowKey={(trigger) => trigger.id}
       rowProps={(trigger) => ({
         "data-design": "trigger-row",
+        "data-paused": pauseOf(trigger)?.reason,
         "data-off": trigger.enabled ? undefined : "",
       })}
       variant="contained"
