@@ -55,6 +55,17 @@ export const addFilter =
     ],
   });
 
+export const replaceFilter =
+  (fieldId: string, filter: TaskFilter): ViewEdit =>
+  (view) => ({
+    ...view,
+    filters: view.filters
+      .filter(
+        (entry) => entry.fieldId === fieldId || entry.fieldId !== filter.fieldId
+      )
+      .map((entry) => (entry.fieldId === fieldId ? filter : entry)),
+  });
+
 export const removeFilter =
   (fieldId: string): ViewEdit =>
   (view) => ({
