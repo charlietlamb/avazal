@@ -62,7 +62,6 @@ export interface ComposerAgentActions {
   readonly close: () => void;
   readonly open: () => void;
   readonly projects: () => void;
-  readonly toggle: () => void;
 }
 
 export const useComposerAgent = (
@@ -169,7 +168,6 @@ export function useAgentPicker({
     close,
     open: () => browse("agents"),
     projects: () => browse(menu === "projects" ? "closed" : "projects"),
-    toggle,
   };
 
   const start = active && steering === undefined ? selected : undefined;

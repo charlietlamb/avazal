@@ -17,14 +17,10 @@ let idleTimer: ReturnType<typeof setTimeout> | undefined;
 let listening: AbortController | undefined;
 
 export const userPresent = (): boolean =>
-  windowVisible() &&
-  (document.hasFocus() || Date.now() - lastActiveAt < IDLE_AFTER_MS);
+  windowVisible() && Date.now() - lastActiveAt < IDLE_AFTER_MS;
 
 const armIdleTimer = () => {
   clearTimeout(idleTimer);
-  if (document.hasFocus()) {
-    return;
-  }
   idleTimer = setTimeout(
     sync,
     Math.max(IDLE_AFTER_MS - (Date.now() - lastActiveAt), 0) + 1
@@ -82,4 +78,9 @@ export const subscribeUserPresence = (listener: () => void) => {
       stop();
     }
   };
+};
+
+export const userPresence = {
+  present: userPresent,
+  subscribe: subscribeUserPresence,
 };

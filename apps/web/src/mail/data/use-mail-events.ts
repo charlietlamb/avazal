@@ -4,6 +4,7 @@ import { refreshCalendar } from "@/calendar/calendar-queries";
 import { CONTACTS_KEY } from "@/contacts/contacts-queries";
 import { CHANGE_REJECTED_TOAST } from "@/errors/error-copy";
 import { presentToast } from "@/errors/show-error-toast";
+import { userPresence } from "@/lib/desktop/user-presence";
 import { connectEventStream, reconnectDelay } from "@/lib/network/event-stream";
 import { shareConnection } from "@/lib/network/shared-connection";
 import { connectMailFeed, type FeedListener } from "@/mail/data/mail-feed";
@@ -71,6 +72,7 @@ const connectMailEvents = (queryClient: QueryClient) => {
       refresh();
       feed.hint(data).catch(retryLater);
     },
+    presence: userPresence,
     random: Math.random,
     setTimer: (run, delay) => setTimeout(run, delay),
     clearTimer: clearTimeout,

@@ -38,11 +38,26 @@ const cloud = (x: number, y: number, seed: number) => {
   return top * (1 - fy) + bottom * fy;
 };
 
-const sampleCells = (
-  image: HTMLImageElement,
-  width: number,
-  height: number
-) => {
+export type DotSource = (
+  context: OffscreenCanvasRenderingContext2D,
+  cols: number,
+  rows: number
+) => void;
+
+export const coverImage =
+  (image: HTMLImageElement): DotSource =>
+  (context, cols, rows) => {
+    const scale = Math.max(
+      cols / image.naturalWidth,
+      rows / image.naturalHeight
+    );
+    const w = image.naturalWidth * scale;
+    const h = image.naturalHeight * scale;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, (cols - w) / 2, (rows - h) / 2, w, h);
+  };
+
+const sampleCells = (source: DotSource, width: number, height: number) => {
   const cols = Math.ceil(width / CELL);
   const rows = Math.ceil(height / CELL);
   const context = new OffscreenCanvas(cols, rows).getContext("2d", {
@@ -51,27 +66,16 @@ const sampleCells = (
   if (context === null) {
     return null;
   }
-  const scale =
-    Math.max(width / image.naturalWidth, height / image.naturalHeight) / CELL;
-  const w = image.naturalWidth * scale;
-  const h = image.naturalHeight * scale;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(
-    image,
-    (width / CELL - w) / 2,
-    (height / CELL - h) / 2,
-    w,
-    h
-  );
+  source(context, cols, rows);
   return context.getImageData(0, 0, cols, rows);
 };
 
 export const createDotScreen = (
-  image: HTMLImageElement,
+  source: DotSource,
   width: number,
   height: number
 ): DotScreen | null => {
-  const cells = sampleCells(image, width, height);
+  const cells = sampleCells(source, width, height);
   if (cells === null) {
     return null;
   }

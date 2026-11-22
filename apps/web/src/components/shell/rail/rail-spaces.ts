@@ -1,3 +1,8 @@
+import {
+  appShown,
+  type FeatureSwitches,
+} from "@/workspace-features/use-workspace-features";
+
 export type RailSpace = "chat" | "calendar" | "mail" | "files" | "agents";
 
 export type RailPath = "/chat" | "/calendar" | "/" | "/files" | "/agents";
@@ -26,6 +31,14 @@ export const RAIL_TILES: readonly RailSpaceLink<RailTile>[] = [
   { id: "notifications", label: "Notifications", to: "/chat" },
   ...APPS,
 ];
+
+export const shownTiles = (features: FeatureSwitches) =>
+  RAIL_TILES.filter((tile) => appShown(features, tile.id));
+
+export const spaceShortcutOf = (tile: RailTile) => `go.${tile}` as const;
+
+export const spaceOrderOf = (features: FeatureSwitches) =>
+  shownTiles(features).map(({ id }) => spaceShortcutOf(id));
 
 export const tileAttention = (
   unread: RailUnread,

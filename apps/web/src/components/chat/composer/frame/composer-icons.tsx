@@ -73,16 +73,6 @@ export const ComposerEmojiIcon = tool(
   </>
 );
 
-export const ComposerAgentIcon = tool(
-  <>
-    <path d="M12 4c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6Z" />
-    <path
-      d="M18.5 15.5c.2 1.4.8 2 2 2.2-1.2.2-1.8.8-2 2.3-.2-1.5-.8-2.1-2-2.3 1.2-.2 1.8-.8 2-2.2Z"
-      strokeWidth="1.4"
-    />
-  </>
-);
-
 export const ComposerMoreIcon = tool(
   <g fill="currentColor" stroke="none">
     <circle cx="5" cy="12" r="1" />

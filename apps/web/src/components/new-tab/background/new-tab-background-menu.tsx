@@ -7,7 +7,7 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { notifyError } from "@avazal/ui/lib/notifications/notify";
 import { ImageIcon } from "@phosphor-icons/react";
-import { useRef } from "react";
+import { type RefObject, useRef } from "react";
 import {
   BACKGROUND_ACCEPT,
   removeNewTabBackground,
@@ -25,8 +25,10 @@ const upload = (file: File) =>
 
 export function NewTabBackgroundMenu({
   hasImage,
+  returnFocus,
 }: {
   readonly hasImage: boolean;
+  readonly returnFocus: RefObject<HTMLInputElement | null>;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -58,7 +60,11 @@ export function NewTabBackgroundMenu({
         >
           <ImageIcon weight="bold" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuContent
+          align="end"
+          className="w-48"
+          finalFocus={returnFocus}
+        >
           <DropdownMenuItem onClick={() => input.current?.click()}>
             {hasImage ? "Change background…" : "Upload background…"}
           </DropdownMenuItem>

@@ -33,6 +33,7 @@ import { canvasActivity } from "@/documents/canvas/canvas-activity";
 import {
   connectEventStream,
   type EventStreamSource,
+  type StreamPresence,
 } from "@/lib/network/event-stream";
 
 const HEAD_ONLY = Number.MAX_SAFE_INTEGER;
@@ -41,6 +42,7 @@ interface ChatEventsOptions {
   readonly create: () => EventStreamSource;
   readonly fetchProfile: (memberId: ExternalId) => Promise<MemberProfile>;
   readonly listEvents: (after: number) => Promise<ChatEventPage>;
+  readonly presence?: StreamPresence;
   readonly queryClient: QueryClient;
   readonly workspaceId: ChatWorkspaceId;
 }
@@ -49,6 +51,7 @@ export const connectChatEvents = ({
   create,
   fetchProfile,
   listEvents,
+  presence,
   queryClient,
   workspaceId,
 }: ChatEventsOptions) => {
@@ -202,6 +205,7 @@ export const connectChatEvents = ({
       }
       connected = true;
     },
+    presence,
     random: Math.random,
     setTimer: (run, delay) => setTimeout(run, delay),
     clearTimer: clearTimeout,
