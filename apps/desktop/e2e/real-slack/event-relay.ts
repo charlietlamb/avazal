@@ -5,6 +5,7 @@ const RELAYED: ReadonlySet<string> = new Set([
   "message",
   "reaction_added",
   "reaction_removed",
+  "user_change",
 ]);
 
 interface SlackNotification {

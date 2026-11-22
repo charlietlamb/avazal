@@ -1,4 +1,5 @@
 import type { Member } from "@avazal/schema/chat/chat";
+import type { TimeZoneSetting } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
@@ -10,15 +11,18 @@ import { useState } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
-import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
 import { PhotoDialog } from "@/components/chat/profile/photo/photo-dialog";
 import {
   draftOf,
   profileChanges,
 } from "@/components/chat/profile/profile-changes";
+import { TimeZonePicker } from "@/components/chat/profile/time-zone/time-zone-picker";
+import {
+  sameSetting,
+  useTimeZone,
+} from "@/components/chat/profile/time-zone/use-time-zone";
 import { useServiceLabel } from "@/components/chat/shell/chat-context";
-import { zoneCity } from "@/components/chat/status/status-time";
 import { useProfileMutation } from "@/components/chat/status/use-status-actions";
 
 const FIELDS = [
@@ -40,32 +44,43 @@ export function EditProfileDialog({
   readonly onClose: () => void;
 }) {
   const profile = useProfileMutation();
+  const timeZone = useTimeZone(member.timeZone);
+  const { current } = timeZone;
   const service = useServiceLabel() ?? "Slack";
   const [editingPhoto, setEditingPhoto] = useState(false);
   const initial = draftOf(member);
+  const zoneChange = (zone: TimeZoneSetting | null) =>
+    zone === null || current === null || sameSetting(zone, current)
+      ? null
+      : zone;
   const form = useAppForm({
-    defaultValues: initial,
+    defaultValues: { ...initial, zone: null as TimeZoneSetting | null },
     onSubmit: async ({ value }) => {
       const changes = profileChanges(initial, value);
-      if (
-        Object.keys(changes).length === 0 ||
-        value.name.trim() === "" ||
-        profile.isPending
-      ) {
+      const zone = zoneChange(value.zone);
+      const changed = Object.keys(changes).length > 0;
+      if ((!changed && zone === null) || value.name.trim() === "") {
         return;
       }
-      await profile.mutateAsync(changes);
+      await Promise.all([
+        changed ? profile.mutateAsync(changes) : null,
+        zone === null ? null : timeZone.save.mutateAsync(zone),
+      ]);
       onClose();
     },
   });
   const values = useStore(form.store, (state) => state.values);
+  const pending = profile.isPending || timeZone.save.isPending;
   const submit = () => {
-    form.handleSubmit().catch(() => undefined);
+    if (!pending) {
+      form.handleSubmit().catch(() => undefined);
+    }
   };
+  const failure = profile.error ?? timeZone.save.error;
   return (
     <ChatDialog
       onClose={onClose}
-      pending={profile.isPending}
+      pending={pending}
       title="Edit your profile"
       width="picker"
     >
@@ -144,36 +159,43 @@ export function EditProfileDialog({
             </form.Field>
           ))}
         </div>
-        {member.timeZone === null ? null : (
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <span className={FIELD_LABEL}>Time zone</span>
-              <span className="text-ink-muted text-label">
-                {zoneCity(member.timeZone)}
-              </span>
-            </div>
-            <LinkOutLabel
-              className="text-ink-muted text-xs"
-              prefix="Change in"
-              to="workspace"
-            />
+        {current === null ? null : (
+          <div className="flex flex-col gap-1.5">
+            <label className={FIELD_LABEL} htmlFor="profile-zone">
+              Time zone
+            </label>
+            <form.Field name="zone">
+              {(field) => (
+                <TimeZonePicker
+                  disabled={!timeZone.editable}
+                  id="profile-zone"
+                  onChange={field.handleChange}
+                  value={field.state.value ?? current}
+                />
+              )}
+            </form.Field>
           </div>
         )}
-        {profile.isError ? (
+        {failure === null ? null : (
           <DialogFrame.Failure
-            reason={failureReason(profile.error, service)}
-            title="Couldn't save your profile"
+            reason={failureReason(failure, service)}
+            title={
+              profile.isError
+                ? "Couldn't save your profile"
+                : "Couldn't change your time zone"
+            }
           />
-        ) : null}
+        )}
         <DialogFooter
           disabled={
             values.name.trim() === "" ||
-            Object.keys(profileChanges(initial, values)).length === 0
+            (Object.keys(profileChanges(initial, values)).length === 0 &&
+              zoneChange(values.zone) === null)
           }
           label="Save changes"
           onCancel={onClose}
           onConfirm={submit}
-          pending={profile.isPending}
+          pending={pending}
           pendingLabel="Saving…"
         />
       </form>
