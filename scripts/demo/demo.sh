@@ -92,6 +92,7 @@ load_env() {
   DB_URL="${ADMIN_URL%/*}/$DATABASE"
   stack_env
   stack_slack_env
+  export DEMO_SCRIPTED_DRAFTS=true
 }
 
 drop_databases() {

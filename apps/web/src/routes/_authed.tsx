@@ -5,6 +5,7 @@ import {
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useRunNotices } from "@/agents/use-run-notices";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
+import { DemoPanelHost } from "@/components/dev/demo/demo-panel-host";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
 import { Landing } from "@/components/landing/landing";
@@ -78,6 +79,7 @@ function WindowLayout() {
       <LinkMenu />
       <PaneDrag />
       <AppCommandMenu />
+      {import.meta.env.DEV ? <DemoPanelHost /> : null}
     </>
   );
 }

@@ -17,10 +17,7 @@ import { DisconnectMailboxLive } from "@avazal/mail/services/mailboxes/disconnec
 import { MailTokensLive } from "@avazal/mail/services/mailboxes/mail-tokens";
 import { MailboxReconnectsLive } from "@avazal/mail/services/mailboxes/mailbox-reconnects";
 import { RoutedMailProvider } from "@avazal/mail/services/providers/routed-mail-provider";
-import {
-  makeSandboxProvider,
-  SANDBOX_PROVIDER_ID,
-} from "@avazal/mail/services/providers/sandbox-provider";
+import { SANDBOX_PROVIDER_ID } from "@avazal/mail/services/providers/sandbox-provider";
 import { NotifyMailboxLive } from "@avazal/mail/services/sync/notify-mailbox";
 import { MailSyncLive } from "@avazal/mail/services/sync/sync-mailbox";
 import { MailHintsLive } from "@avazal/mail/services/threads/mail-hints";
@@ -30,6 +27,8 @@ import { Effect, Layer } from "effect";
 import { AccountHooksLive } from "../adapters/account-hooks";
 import { MailboxReleasesLive } from "../adapters/mailbox-releases";
 import { MemberAccountsLive } from "../adapters/member-accounts";
+import { DemoInboxLive } from "../dev/demo/demo-inbox";
+import { makeDemoSandboxProvider } from "../dev/demo/demo-mail-provider";
 import { DevSandbox } from "../dev/dev-sandbox";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { CalendarLive } from "./calendar";
@@ -40,7 +39,7 @@ const providers = Effect.gen(function* () {
   if (!(yield* DevSandbox).enabled) {
     return gmail;
   }
-  return { ...gmail, [SANDBOX_PROVIDER_ID]: yield* makeSandboxProvider };
+  return { ...gmail, [SANDBOX_PROVIDER_ID]: yield* makeDemoSandboxProvider };
 });
 
 const MailCoreLive = AccountHooksLive.pipe(
@@ -55,6 +54,7 @@ const MailCoreLive = AccountHooksLive.pipe(
     DisconnectMailboxLive.pipe(Layer.provide(MailboxReleasesLive))
   ),
   Layer.provideMerge(RoutedMailProvider(providers)),
+  Layer.provideMerge(DemoInboxLive),
   Layer.provideMerge(MailTokensLive),
   Layer.provideMerge(
     Layer.mergeAll(
