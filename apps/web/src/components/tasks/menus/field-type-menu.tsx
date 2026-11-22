@@ -4,10 +4,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { MENU_LABEL, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { type ReactElement, useState } from "react";
 import { fieldTypeIcon } from "@/components/tasks/cells/field-icon";
-import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import {
   LIST_FIELD_TYPES,
   type ListFieldType,

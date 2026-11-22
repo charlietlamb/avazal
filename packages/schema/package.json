@@ -86,6 +86,8 @@
     "./documents/documents": "./src/documents/documents.ts",
     "./documents/sync": "./src/documents/sync.ts",
     "./errors": "./src/errors.ts",
+    "./filters/filter": "./src/filters/filter.ts",
+    "./filters/matches-filter": "./src/filters/matches-filter.ts",
     "./http/sse": "./src/http/sse.ts",
     "./ids/make-id": "./src/ids/make-id.ts",
     "./linear/linear": "./src/linear/linear.ts",
@@ -152,6 +154,7 @@
     "./tasks/work-development": "./src/tasks/work-development.ts",
     "./tasks/work-documents": "./src/tasks/work-documents.ts",
     "./time/format-date": "./src/time/format-date.ts",
+    "./time/iso-day": "./src/time/iso-day.ts",
     "./time/zoned-time": "./src/time/zoned-time.ts",
     "./workspace-features": "./src/workspace-features.ts"
   },

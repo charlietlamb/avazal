@@ -1,7 +1,8 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
+import { useTabFit } from "@avazal/ui/hooks/use-tab-fit";
 import { cn } from "@avazal/ui/lib/utils";
-import { fitTabRow, panelKey, tabRow } from "@/chat/channels/conversation-tabs";
+import { panelKey } from "@/chat/channels/conversation-tabs";
 import { useTabWarmup } from "@/chat/tabs/use-tab-warmup";
 import type { ConversationPanel } from "@/chat/view/chat-view";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
@@ -15,7 +16,6 @@ import { useConversationTabs } from "@/components/chat/tabs/conversation/use-con
 import { MoreTabsFace } from "@/components/chat/tabs/more-tabs-face";
 import { MoreTabsMenu } from "@/components/chat/tabs/more-tabs-menu";
 import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
-import { useTabFit } from "@/components/chat/tabs/use-tab-fit";
 
 export function ConversationTabsBar({
   conversation,
@@ -31,12 +31,11 @@ export function ConversationTabsBar({
   const bookmarksShown = panel.kind !== "canvas" && nodes.length > 0;
   const active = panelKey(panel);
   const measured = useTabFit(
+    tabs,
+    active,
     tabs.map((tab) => `${tab.key}\u0000${tab.label}`).join("\n")
   );
-  const row =
-    measured.fit === null
-      ? tabRow(tabs, active)
-      : fitTabRow(tabs, active, measured.fit);
+  const { row } = measured;
   const warm = useTabWarmup(conversation.id);
   return (
     <div className="@container/tab-bar relative flex shrink-0 items-center gap-2 overflow-hidden border-border border-b pr-3">
@@ -44,7 +43,7 @@ export function ConversationTabsBar({
         aria-label="Conversation tabs"
         className={cn(
           "min-w-0 flex-1 overflow-hidden pr-1 pl-4",
-          measured.fit === null && "invisible"
+          !measured.fitted && "invisible"
         )}
         data-pane-links=""
         ref={measured.nav}

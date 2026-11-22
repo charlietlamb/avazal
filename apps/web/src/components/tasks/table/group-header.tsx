@@ -1,11 +1,11 @@
-import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
 import {
   CaretRightGlyph,
   PlusGlyph,
   SectionCaretGlyph,
-} from "@/components/tasks/table/sheet-icons";
-import { TOOL } from "@/components/tasks/tool-class";
+} from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { TOOL } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
 
 export function GroupHeader({
   className,

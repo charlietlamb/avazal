@@ -1,16 +1,9 @@
-import {
-  type Task,
-  type TaskField,
-  type TaskFilter,
-  VIEWER,
-} from "@avazal/schema/tasks/tasks";
+import type { Filter } from "@avazal/schema/filters/filter";
+import { type Task, type TaskField, VIEWER } from "@avazal/schema/tasks/tasks";
 import { type DoneHolds, sectionOf } from "@/tasks/done-holds";
 import type { ViewTab } from "@/tasks/views/list-views";
 
-export const withViewer = (
-  filter: TaskFilter,
-  me: string | null
-): TaskFilter =>
+export const withViewer = (filter: Filter, me: string | null): Filter =>
   filter.op._tag === "Is" || filter.op._tag === "IsNot"
     ? {
         ...filter,

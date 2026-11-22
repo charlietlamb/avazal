@@ -4,10 +4,10 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { DocumentItems } from "@/components/tasks/menus/document-items";
-import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { PaneAction } from "@/components/tasks/pane/pane-section";
 
 export function TaskDocumentPicker({

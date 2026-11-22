@@ -1,5 +1,5 @@
+import { CommentGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
-import { CommentGlyph } from "@/components/tasks/table/sheet-icons";
 
 export function CommentCount({
   className,

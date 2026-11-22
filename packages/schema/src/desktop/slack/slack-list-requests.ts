@@ -1,6 +1,7 @@
 import { Schema } from "effect";
+import { Filter } from "../../filters/filter";
 import { TaskCommentThread } from "../../tasks/comments";
-import { ListViewColumn, TaskFilter, TaskSort } from "../../tasks/tasks";
+import { ListViewColumn, TaskSort } from "../../tasks/tasks";
 import { SlackFailure } from "./slack-failure";
 import { WorkspaceTarget } from "./slack-target";
 
@@ -15,7 +16,7 @@ const ListViewWriteFields = {
   fileId: Schema.String,
   target: SlackListViewTarget,
   columns: Schema.Array(ListViewColumn),
-  filters: Schema.Array(TaskFilter),
+  filters: Schema.Array(Filter),
   sorts: Schema.Array(TaskSort),
   groupBy: Schema.NullOr(Schema.String),
   hidden: Schema.Array(Schema.String),

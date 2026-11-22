@@ -3,9 +3,9 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { SectionCaretGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { SELECT_PILL } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import type { ReactNode } from "react";
-import { SectionCaretGlyph } from "@/components/tasks/table/sheet-icons";
-import { SELECT_PILL } from "@/components/tasks/tool-class";
 
 export function DisplaySelect({
   children,

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { IsoDay } from "../tasks/tasks";
+import { IsoDay } from "../time/iso-day";
 
 export const LinearIdentifier = Schema.String.pipe(
   Schema.pattern(/^[A-Z][A-Z0-9]{0,9}-[1-9]\d{0,8}$/),
