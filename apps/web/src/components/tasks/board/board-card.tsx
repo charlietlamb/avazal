@@ -7,7 +7,8 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 import { CommentCount } from "@/components/tasks/cells/comment-count";
 import { FieldView } from "@/components/tasks/cells/field-view";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
+import { usePrefetchItem } from "@/tasks/api/use-prefetch-item";
 import { keysOf } from "@/tasks/filters/field-keys";
 import { isTaskDone } from "@/tasks/task-done";
 
@@ -23,7 +24,14 @@ export function BoardCard({
   readonly fields: readonly TaskField[];
   readonly task: Task;
 }) {
-  const { doneField, nameOf, open, selected, today } = useTasks();
+  const { doneField, nameOf, open, today } = useTasks(
+    "doneField",
+    "nameOf",
+    "open",
+    "today"
+  );
+  const selected = useTasksSelect((tasks) => tasks.selected === task.id);
+  const prefetch = usePrefetchItem();
   const done = isTaskDone(task, doneField);
   const context = { done, faint: done, place: "list" as const, today };
   const titleField = fields.find((field) => field.role === "title");
@@ -54,13 +62,15 @@ export function BoardCard({
       {...drag}
       className={cn(
         "flex w-full flex-col gap-2.5 rounded-lg bg-alpha-4 px-3 py-2.5 text-left shadow-card outline-none transition-colors hover:bg-alpha-8 focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
-        task.id === selected && "bg-selected hover:bg-selected",
+        selected && "bg-selected hover:bg-selected",
         dragging && "opacity-40"
       )}
       data-design="board-card"
       data-done={done ? "" : undefined}
       data-row={task.id}
       onClick={() => open(task.id)}
+      onFocus={() => prefetch(task.id)}
+      onPointerEnter={() => prefetch(task.id)}
       type="button"
     >
       <span

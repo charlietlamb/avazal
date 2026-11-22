@@ -8,7 +8,7 @@ const SECTION_KINDS: ReadonlySet<string> = new Set(["Text", "Ref", "Unknown"]);
 const isSection = (field: TaskField) => SECTION_KINDS.has(field.type._tag);
 
 export function TaskPaneFields({ task }: { readonly task: Task }) {
-  const { source } = useTasks();
+  const { source } = useTasks("source");
   const fields = source.fields.filter(
     (field) =>
       field.role !== "title" &&
