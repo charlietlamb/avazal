@@ -12,7 +12,7 @@ const PROSE = [
   "flex flex-col gap-5 text-ink-body text-message leading-6",
   "[&_a]:text-brand-text [&_a]:underline [&_a]:underline-offset-2",
   "[&_h1]:pt-2 [&_h1]:font-semibold [&_h1]:text-ink [&_h1]:text-xl",
-  "[&_h2]:font-semibold [&_h2]:text-ink [&_h2]:text-lg [&_h2]:leading-6.5 [&_h2+*]:-mt-2.5",
+  "[&_h2]:font-semibold [&_h2]:text-ink [&_h2]:text-lg [&_h2]:leading-6.5 [&_h2:not(:last-child)]:-mb-2.5",
   "[&_h3]:pt-1 [&_h3]:font-semibold [&_h3]:text-ink [&_h3]:text-label",
   "[&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-5.5 [&_li]:marker:text-ink-faint",
   "[&_ol]:flex [&_ol]:list-decimal [&_ol]:flex-col [&_ol]:gap-1.5 [&_ol]:pl-5",
