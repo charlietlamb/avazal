@@ -5,6 +5,7 @@ import {
   composer,
   message,
   openChat,
+  openNotifications,
   prepareChat,
   sidebarLink,
   threadPane,
@@ -266,46 +267,42 @@ test("the emoji picker heading hides emoji scrolling under it", async ({
     .poll(() =>
       results.evaluate((element) => {
         const box = element.getBoundingClientRect();
-        const overlay = element.querySelector<HTMLElement>(
+        const overlay = element.parentElement?.querySelector<HTMLElement>(
           ":scope > [aria-hidden]"
         );
-        const band = overlay?.firstElementChild;
-        if (!(overlay && band)) {
-          return { covered: false, opaque: false };
+        if (!overlay) {
+          return { covered: false, frosted: false };
         }
         overlay.style.pointerEvents = "auto";
         const covered = [1, 14, 27].every((dy) =>
           [8, box.width / 2, box.width - 24].every((dx) =>
-            band.contains(
+            overlay.contains(
               document.elementFromPoint(box.left + dx, box.top + dy)
             )
           )
         );
         overlay.style.pointerEvents = "";
-        let surface = element.parentElement;
-        while (
-          surface &&
-          getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)"
-        ) {
-          surface = surface.parentElement;
-        }
+        const style = getComputedStyle(overlay);
         return {
           covered,
-          opaque:
-            surface !== null &&
-            getComputedStyle(band).backgroundColor ===
-              getComputedStyle(surface).backgroundColor,
+          frosted:
+            style.backdropFilter.includes("blur") &&
+            style.backgroundColor !== "rgba(0, 0, 0, 0)",
         };
       })
     )
-    .toEqual({ covered: true, opaque: true });
+    .toEqual({ covered: true, frosted: true });
 });
 
-test("each Activity tab lists its rows", async ({ page }) => {
-  await openChat(page);
-  const main = page.getByRole("main");
-  const tabs = main.getByRole("navigation", { name: "Notifications" });
-  const list = main.getByRole("navigation", {
+test("each Activity tab lists its rows", async ({ browser, page }) => {
+  await prepareChat(browser);
+  await openNotifications(page);
+  const sidebar = chatSidebar(page);
+  const tabs = sidebar.getByRole("navigation", {
+    name: "Notifications",
+    exact: true,
+  });
+  const list = sidebar.getByRole("navigation", {
     name: "Notifications conversations",
   });
   const listed = (name: string) => list.getByRole("link", { name });
@@ -317,7 +314,9 @@ test("each Activity tab lists its rows", async ({ page }) => {
   await tabs.getByRole("link", { name: "Threads" }).click();
   await expect(page).toHaveURL(THREADS_TAB_URL);
   await expect(list).toBeHidden();
-  await expect(main).toContainText("billing-approvals");
+  await expect(
+    sidebar.getByRole("navigation", { name: "Followed threads" })
+  ).toContainText("Rollout started.");
 });
 
 test("search finds a seeded message and opens it", async ({ page }) => {

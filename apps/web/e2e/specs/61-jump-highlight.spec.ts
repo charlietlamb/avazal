@@ -1,7 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import { FULL_MOTION } from "../motion";
 
 const MEDIA = "/dev/chat?state=types&conversation=chcv_c0types";
 const LINKED = "[data-linked-message]";
+
+test.use(FULL_MOTION);
 
 const scrollStream = (page: Page, to: "top" | "bottom") =>
   page

@@ -17,6 +17,7 @@ const SEED_SCRIPT = fileURLToPath(
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 
 const SIGN_IN_TIMEOUT_MS = 180_000;
+const NOTIFICATIONS = /^Notifications/;
 
 export const CHAT_STATE = authStatePath("chat-state.json");
 
@@ -61,9 +62,23 @@ export const openChat = async (page: Page, path?: string) => {
   }
 };
 
+export const openNotifications = async (page: Page, tab?: string) => {
+  await openChat(page);
+  await page
+    .getByRole("navigation", { name: "Apps" })
+    .getByRole("link", { name: NOTIFICATIONS })
+    .click();
+  if (tab !== undefined) {
+    await page
+      .getByRole("navigation", { name: "Notifications" })
+      .getByRole("link", { name: new RegExp(`^${tab}`) })
+      .click();
+  }
+};
+
 export const sidebarLink = (page: Page, name: string) =>
   chatSidebar(page).getByRole("link", {
-    name: new RegExp(`^${name}( \\d+)?$`),
+    name: new RegExp(`^${name}( \\d+)?( (Command|Control) J)?$`),
   });
 
 export const conversationHref = async (page: Page, name: string) => {

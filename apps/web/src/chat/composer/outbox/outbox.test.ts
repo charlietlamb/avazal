@@ -147,6 +147,15 @@ describe("outbox", () => {
     ]);
   });
 
+  test("a text send still sending hides once its synced copy arrives", () => {
+    const sending = entry("shipping today");
+    const copy = {
+      ...pendingMessage(sending, me),
+      id: ExternalId.make("1729500000.000500"),
+    };
+    expect(unlanded([sending], [copy], me)).toEqual([]);
+  });
+
   test("a file send still sending hides once its synced copy arrives", () => {
     const file = {
       fileId: ExternalId.make("F0SHOT"),
