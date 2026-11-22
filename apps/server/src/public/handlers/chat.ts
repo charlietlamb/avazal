@@ -152,6 +152,21 @@ export const PublicMessagesLive = HttpApiBuilder.group(
             })
           )
       )
+      .handle(
+        "draft",
+        ({ payload: { conversationId, threadRootId, ...body } }) =>
+          delegate((api) =>
+            api.chatSaved.saveDraft({
+              payload: {
+                conversationId,
+                threadRootId: threadRootId ?? null,
+                content: contentOf(body),
+                files: [],
+                source: "avazal",
+              },
+            })
+          )
+      )
       .handle("edit", ({ payload: { conversationId, messageId, ...body } }) =>
         delegate((api) =>
           api.chatWrite.edit({

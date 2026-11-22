@@ -1,4 +1,5 @@
 import { RunState } from "@avazal/schema/agents/runs/events";
+import { HarnessId } from "@avazal/schema/agents/runs/harness";
 import {
   PauseReason,
   TriggerScope,
@@ -17,8 +18,6 @@ import {
 import { member } from "../auth/members";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
-
-const HARNESSES = ["capy", "cursor", "devin", "claude", "codex", "fake"];
 
 export const agentCredential = pgTable(
   "agent_credentials",
@@ -39,7 +38,7 @@ export const agentCredential = pgTable(
   },
   (table) => [
     index("agent_credentials_org_idx").on(table.organizationId),
-    oneOf("agent_credentials_harness_check", table.harness, HARNESSES),
+    oneOf("agent_credentials_harness_check", table.harness, HarnessId.literals),
     oneOf("agent_credentials_status_check", table.status, ["ok", "broken"]),
     sameTenant(
       "agent_credentials_member_fk",
@@ -129,7 +128,7 @@ export const agentRun = pgTable(
     index("agent_runs_watch_idx")
       .on(table.leaseUntil)
       .where(sql`${table.watch}`),
-    oneOf("agent_runs_harness_check", table.harness, HARNESSES),
+    oneOf("agent_runs_harness_check", table.harness, HarnessId.literals),
     oneOf("agent_runs_state_check", table.state, RunState.literals),
     sameTenant(
       "agent_runs_member_fk",
