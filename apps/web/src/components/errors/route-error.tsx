@@ -29,7 +29,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
           className={buttonVariants({ variant: "glass", size: "xl" })}
           href="/"
         >
-          Back to Avazal
+          Back to home
         </a>
       </div>
       {detail ? (

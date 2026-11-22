@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { LEGAL_UPDATED, PRIVACY_EMAIL } from "@/components/legal/legal-meta";
+import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
 import { LegalPage, type LegalSection } from "@/components/legal/legal-page";
 
 const GOOGLE_USER_DATA_POLICY =
@@ -22,26 +22,26 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <ul>
         <li>
-          Account information: your name, email address and profile picture from
-          Google when you sign in with Google.
+          <strong>Account information.</strong> Your name, email address and
+          profile picture from Google when you sign in with Google.
         </li>
         <li>
-          Organization information: the organization you create or join, its
-          members and their roles.
+          <strong>Organization information.</strong> The organization you create
+          or join, its members and their roles.
         </li>
         <li>
-          Gmail data, only if you choose to connect a Gmail account: message
-          headers, message bodies, labels, threads and drafts, as described in
-          the next section.
+          <strong>Gmail data</strong>, only if you choose to connect a Gmail
+          account: message headers, message bodies, labels, threads and drafts,
+          as described in the next section.
         </li>
         <li>
-          Google Calendar data, only if you choose to connect it, as described
-          below.
+          <strong>Google Calendar data</strong>, only if you choose to connect
+          it, as described below.
         </li>
         <li>
-          Usage and technical information: log data such as IP address, browser
-          type, pages visited and error reports, used to operate and secure the
-          service.
+          <strong>Usage and technical information.</strong> Log data such as IP
+          address, browser type, pages visited and error reports, used to
+          operate and secure the service.
         </li>
       </ul>
     ),
@@ -226,7 +226,6 @@ export function PrivacyPolicy() {
       }
       sections={SECTIONS}
       title="Privacy Policy"
-      updated={LEGAL_UPDATED}
     />
   );
 }
