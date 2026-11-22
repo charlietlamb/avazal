@@ -157,7 +157,7 @@ const seedIdentities = (context: DemoContext, principal: Member) =>
         name: "Ledger",
         handle: "ledger",
         instructions:
-          "Answer billing questions in Slack. Look up invoices, credits and renewals for customers like Northwind and Harbor, and never change anything.",
+          "Answer billing questions in Slack. Look up invoices, credits and renewals for customers like NVIDIA and Shopify, and never change anything.",
         permissions: [
           "chat:read",
           "chat:write",
@@ -185,7 +185,7 @@ const insertKeys = (context: DemoContext, ledgerId: string | undefined) =>
     const db = yield* Database;
     const keys = [
       {
-        name: "Hookline: invoice alerts",
+        name: "Svix: invoice alerts",
         scopes: ["chat:read", "chat:write"] as const,
         createdMinutesAgo: 60 * 24 * 21,
         usedMinutesAgo: 95,

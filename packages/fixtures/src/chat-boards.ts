@@ -1,3 +1,4 @@
+import type { MemberFields } from "@avazal/schema/chat/chat";
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { APP_BLOCKS } from "./chat-board-blocks";
@@ -26,19 +27,22 @@ import {
   designHuddle,
   engHuddle,
   LAUNCH_TRACKER_FILE,
-  northwindHuddle,
+  nvidiaHuddle,
   PILOT_PLAN_FILE,
 } from "./chat-board-surfaces";
 
 import {
   BILLING_APP,
-  BRANDS,
+  COMPANIES,
   COMPANY,
+  charlie,
   external,
   MEMBERS,
   PULLS,
   pullUrl,
   REPOSITORY,
+  type StoryPerson,
+  team,
 } from "./story";
 
 export const BOARD_ME = id(MEMBERS.charlie);
@@ -61,30 +65,41 @@ const PARTNERS = [
   {
     org: "E0STRIPE",
     channel: "C0STRIPE",
-    ...BRANDS.paylark,
-    contact: ["U0LENA", "Lena Fischer", "Partner manager"],
+    ...COMPANIES.stripe,
+    contact: [MEMBERS.lena, external.lena],
     line: "Billing migration plan is in the doc, have a look when you can.",
     minutesAgo: 90,
   },
   {
     org: "E0VERCEL",
     channel: "C0VERCEL",
-    ...BRANDS.skyhook,
-    contact: ["U0JAMES", "James Park", "Solutions engineer"],
+    ...COMPANIES.vercel,
+    contact: [MEMBERS.parker, external.parker],
     line: "Edge config is rolled out to your preview projects.",
     minutesAgo: 240,
   },
   {
     org: "E0LINEAR",
     channel: "C0LINEAR",
-    ...BRANDS.trackwell,
-    contact: ["U0NOOR", "Noor Khalil", "Customer success"],
+    ...COMPANIES.linear,
+    contact: [MEMBERS.noor, external.noor],
     line: "Sync for the triage view ships next week.",
     minutesAgo: 60 * 26,
   },
 ] as const;
 
 const partnerSlug = (name: string) => name.toLowerCase();
+
+const storyMember = (
+  memberId: string,
+  story: StoryPerson,
+  extra: Partial<MemberFields> = {}
+) =>
+  person(memberId, story.name, story.title, {
+    email: story.email,
+    avatarUrl: story.avatar,
+    ...extra,
+  });
 
 export const BILLING = app("A0AUTUMNBILL", BILLING_APP, {
   iconEmoji: `:${COMPANY.slug}:`,
@@ -100,8 +115,8 @@ const SAZABI = app("A0SAZABI", "Lookout", {
 
 export const CALL_NOTES_FILE: ChatFile = {
   id: id("F0CALLNOTES"),
-  name: "harbor-pm-call-notes.pdf",
-  title: "Harbor PM — call notes.pdf",
+  name: "shopify-pm-call-notes.pdf",
+  title: "Shopify PM — call notes.pdf",
   mimeType: "application/pdf",
   fileType: "pdf",
   mode: "hosted",
@@ -154,11 +169,11 @@ const releaseChecklist: RichText = {
       indent: 0,
       items: [
         [t("Run the export against the sandbox")],
-        [t("Check the proration fix on Harbor")],
+        [t("Check the proration fix on Shopify")],
       ],
     },
     { _tag: "Quote", inlines: [t("Ship nothing on Friday afternoon")] },
-    { _tag: "Code", inlines: [t("bun run export --tenant harbor")] },
+    { _tag: "Code", inlines: [t("bun run export --tenant shopify")] },
   ],
 };
 
@@ -173,7 +188,7 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
             _tag: "Section",
             inlines: [
               t(
-                "Export script for Harbor is up. Run it against the sandbox first:"
+                "Export script for Shopify is up. Run it against the sandbox first:"
               ),
             ],
           },
@@ -181,7 +196,7 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
             _tag: "Code",
             inlines: [
               t(
-                "bun run export --tenant harbor \\\n--since 2018-01-01 --format csv"
+                "bun run export --tenant shopify \\\n--since 2018-01-01 --format csv"
               ),
             ],
           },
@@ -197,32 +212,27 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
         }
       ),
       ...withReplies(
-        say(
-          signedAt,
-          by(MEMBERS.maya),
-          plain("Northwind signed page is live"),
-          {
-            attachments: [
-              {
-                _tag: "Unfurl",
-                url: `${COMPANY.docs}/northwind-pilot`,
-                title: "Northwind pilot — success criteria",
-                text: "Owners, dates and the three metrics we agreed on the kickoff call.",
-                imageUrl: null,
-                imageSize: null,
-                service: `${COMPANY.name} Docs`,
-                serviceIconUrl: null,
-              },
-            ],
-            reactions: [
-              {
-                emoji: "eyes",
-                memberIds: [id(MEMBERS.daniel), id(MEMBERS.priya)],
-              },
-              { emoji: "white_check_mark", memberIds: [id(MEMBERS.charlie)] },
-            ],
-          }
-        ),
+        say(signedAt, by(MEMBERS.maya), plain("NVIDIA signed page is live"), {
+          attachments: [
+            {
+              _tag: "Unfurl",
+              url: `${COMPANY.docs}/nvidia-pilot`,
+              title: "NVIDIA pilot — success criteria",
+              text: "Owners, dates and the three metrics we agreed on the kickoff call.",
+              imageUrl: null,
+              imageSize: null,
+              service: `${COMPANY.name} Docs`,
+              serviceIconUrl: null,
+            },
+          ],
+          reactions: [
+            {
+              emoji: "eyes",
+              memberIds: [id(MEMBERS.daniel), id(MEMBERS.priya)],
+            },
+            { emoji: "white_check_mark", memberIds: [id(MEMBERS.charlie)] },
+          ],
+        }),
         [
           say(
             clock.minutesAgo(60),
@@ -241,7 +251,7 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
           say(
             clock.minutesAgo(12),
             by(MEMBERS.charlie),
-            plain("Thanks both. Let's walk Northwind through it on Thursday."),
+            plain("Thanks both. Let's walk NVIDIA through it on Thursday."),
             { rootAt: signedAt }
           ),
         ]
@@ -336,7 +346,7 @@ const engMessages = (clock: ReturnType<typeof clockOf>) => {
 
 const supportDraftText = paragraph(
   t("Support agent drafted a reply to "),
-  link("mailto:sarah@harbor.io", "sarah@harbor.io")
+  link("mailto:nina.alvarez@shopify.com", "nina.alvarez@shopify.com")
 );
 
 const billingMessages = (clock: ReturnType<typeof clockOf>) => {
@@ -412,20 +422,20 @@ export const chatBoard = (now: Date): ChatBoard => {
     say(
       clock.daysAgo(2, 30),
       by(MEMBERS.charlie),
-      plain("Northwind kickoff is booked for the 4th.")
+      plain("NVIDIA kickoff is booked for the 4th.")
     ),
     say(
       clock.minutesAgo(48),
       by(MEMBERS.sarah),
-      plain("Harbor renewed for two more years.")
+      plain("Shopify renewed for two more years.")
     ),
     say(
       clock.minutesAgo(20),
       by(MEMBERS.sarah),
-      plain("Acme wants a call about overage pricing. Anyone free Thursday?")
+      plain("Apple wants a call about overage pricing. Anyone free Thursday?")
     ),
   ];
-  const northwind = [
+  const nvidia = [
     say(
       clock.daysAgo(1, 120),
       by(MEMBERS.charlie),
@@ -477,7 +487,7 @@ export const chatBoard = (now: Date): ChatBoard => {
     say(
       clock.daysAgo(4, 60),
       by(MEMBERS.maya),
-      plain("Lunch Thursday after the Northwind call?")
+      plain("Lunch Thursday after the NVIDIA call?")
     ),
     say(clock.daysAgo(4, 55), by(MEMBERS.daniel), plain("In")),
   ];
@@ -486,7 +496,7 @@ export const chatBoard = (now: Date): ChatBoard => {
       externalId: id("T0AUTUMN"),
       name: COMPANY.name,
       domain: COMPANY.slug,
-      iconUrl: null,
+      iconUrl: COMPANY.logo,
       ownAppId: id("A0AUTUMNBILL"),
       plan: "paid",
     },
@@ -519,49 +529,47 @@ export const chatBoard = (now: Date): ChatBoard => {
         externalId: id("E0AUTUMN"),
         name: COMPANY.name,
         domain: COMPANY.domain,
-        iconUrl: null,
+        iconUrl: COMPANY.logo,
         isHome: true,
       },
       {
-        externalId: id("E0NORTHWIND"),
-        name: "Northwind",
-        domain: BRANDS.northwind.domain,
-        iconUrl: null,
+        externalId: id("E0NVIDIA"),
+        name: COMPANIES.nvidia.name,
+        domain: COMPANIES.nvidia.domain,
+        iconUrl: COMPANIES.nvidia.logo,
         isHome: false,
       },
       ...PARTNERS.map((partner) => ({
         externalId: id(partner.org),
         name: partner.name,
         domain: partner.domain,
-        iconUrl: null,
+        iconUrl: partner.logo,
         isHome: false,
       })),
     ],
     members: [
-      person(MEMBERS.charlie, "Charlie Lamb", "Founder", { admin: true }),
-      person(MEMBERS.maya, "Maya Chen", "Design lead", {
+      storyMember(MEMBERS.charlie, charlie, {
+        title: "Founder",
+        email: `charlie@${COMPANY.domain}`,
+        admin: true,
+      }),
+      storyMember(MEMBERS.maya, team.maya, {
         status: { emoji: ":palm_tree:", text: "Back Monday", expiresAt: null },
       }),
-      person(MEMBERS.daniel, "Daniel Ortiz", "Engineer", {
+      storyMember(MEMBERS.daniel, team.daniel, {
         timeZone: "America/New_York",
       }),
-      person(MEMBERS.priya, "Priya Raman", "Product designer"),
-      person(MEMBERS.sarah, "Sarah Kim", "Customer success", {
+      storyMember(MEMBERS.priya, team.priya),
+      storyMember(MEMBERS.sarah, team.sarah, {
         timeZone: "America/Los_Angeles",
       }),
-      person(MEMBERS.tom, "Tom Becker", "Engineering manager", {
-        timeZone: "Europe/Berlin",
+      storyMember(MEMBERS.tom, team.tom, { timeZone: "Europe/Berlin" }),
+      storyMember(MEMBERS.ana, external.ana, {
+        orgExternalId: id("E0NVIDIA"),
+        timeZone: "America/Los_Angeles",
       }),
-      person(MEMBERS.ana, "Ana Ruiz", "Partner", {
-        orgExternalId: id("E0NORTHWIND"),
-        email: external.ana.email,
-        timeZone: "Europe/Madrid",
-      }),
-      ...PARTNERS.map(({ contact: [memberId, name, title], domain, org }) =>
-        person(memberId, name, title, {
-          orgExternalId: id(org),
-          email: `${name.split(" ")[0]?.toLowerCase()}@${domain}`,
-        })
+      ...PARTNERS.map(({ contact: [memberId, story], org }) =>
+        storyMember(memberId, story, { orgExternalId: id(org) })
       ),
       {
         ...appMember("U0AUTUMNBILL", BILLING_APP),
@@ -593,7 +601,7 @@ export const chatBoard = (now: Date): ChatBoard => {
           externalId: id("C0DESIGN"),
           kind: "channel",
           name: "design",
-          purpose: "Product, design reviews and the Northwind pilot",
+          purpose: "Product, design reviews and the NVIDIA pilot",
           topic: "Reviews, crits and anything with pixels in it",
           tabs: [
             { kind: "canvas", label: "Pilot plan", fileId: PILOT_PLAN_FILE.id },
@@ -679,16 +687,16 @@ export const chatBoard = (now: Date): ChatBoard => {
       ),
       conversation(
         {
-          externalId: id("C0NORTHWIND"),
+          externalId: id("C0NVIDIA"),
           kind: "channel",
-          name: "ext-northwind",
+          name: "ext-nvidia",
           shared: "external",
-          purpose: `${COMPANY.name} and Northwind`,
+          purpose: `${COMPANY.name} and NVIDIA`,
         },
         {
           memberIds: [MEMBERS.charlie, MEMBERS.maya, MEMBERS.ana].map(id),
-          lastReadId: readThrough(northwind, clock.daysAgo(1)),
-          messages: [...northwind, ...northwindHuddle(clock)],
+          lastReadId: readThrough(nvidia, clock.daysAgo(1)),
+          messages: [...nvidia, ...nvidiaHuddle(clock)],
         }
       ),
       ...PARTNERS.map((partner) => {
@@ -757,7 +765,7 @@ export const chatBoard = (now: Date): ChatBoard => {
         say(
           clock.daysAgo(6, 30),
           by(MEMBERS.sarah),
-          plain("Harbor wants the export by Friday. Is that realistic?")
+          plain("Shopify wants the export by Friday. Is that realistic?")
         ),
       ]),
       dm(MEMBERS.ana, [
@@ -773,7 +781,7 @@ export const chatBoard = (now: Date): ChatBoard => {
           say(
             clock.daysAgo(2, 10),
             by(MEMBERS.charlie),
-            plain("Send Northwind the pilot metrics")
+            plain("Send NVIDIA the pilot metrics")
           ),
         ],
         "self"
