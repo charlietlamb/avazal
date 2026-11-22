@@ -70,7 +70,6 @@ export const toggleValue = (op: FilterOp, value: string): FilterOp =>
     ? { _tag: "IsNot", values: toggle(op.values, value) }
     : { _tag: "Is", values: toggle(valuesOf(op), value) };
 
-/* A chip still being filled in narrows nothing and isn't saved to Slack. */
 export const isComplete = ({ op }: TaskFilter) =>
   !(
     ((op._tag === "Is" || op._tag === "IsNot") && op.values.length === 0) ||
