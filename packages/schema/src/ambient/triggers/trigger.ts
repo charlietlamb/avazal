@@ -1,11 +1,7 @@
 import { Schema } from "effect";
 import { AgentPick } from "../../agents/runs/run";
 import { Filter } from "../../filters/filter";
-
-export const TriggerId = Schema.TemplateLiteral("trg_", Schema.String)
-  .pipe(Schema.brand("TriggerId"))
-  .annotations({ identifier: "TriggerId" });
-export type TriggerId = typeof TriggerId.Type;
+import { TriggerId } from "./trigger-id";
 
 export const TriggerScope = Schema.Literal("team", "personal");
 export type TriggerScope = typeof TriggerScope.Type;
@@ -46,6 +42,7 @@ export type PauseReason = typeof PauseReason.Type;
 export const TriggerPause = Schema.Struct({
   reason: PauseReason,
   until: Schema.NullOr(Schema.Date),
+  since: Schema.Date,
 });
 export type TriggerPause = typeof TriggerPause.Type;
 

@@ -1,7 +1,5 @@
-import type {
-  Trigger,
-  TriggerId,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   queryOptions,
   useMutation,

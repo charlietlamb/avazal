@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type {
-  Trigger,
-  TriggerId,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { tabCounts, triggerGroups } from "@/triggers/trigger-list";
 
 const trigger = (

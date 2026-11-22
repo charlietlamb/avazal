@@ -2,8 +2,8 @@ import { TRIGGERS_PATH } from "@avazal/schema/ambient/triggers/api";
 import {
   Trigger,
   type TriggerDraft,
-  type TriggerId,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 

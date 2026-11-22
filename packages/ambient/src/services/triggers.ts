@@ -10,12 +10,13 @@ import {
 import type {
   Trigger,
   TriggerDraft,
-  TriggerId,
   TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Config, Context, Effect, Layer, Option } from "effect";
+import { keyProblem } from "../domain/triggers/key-problem";
 import { TriggerStore } from "../repositories/trigger-store";
 
 type Forbidden = HttpApiError.Forbidden;
@@ -85,19 +86,18 @@ export const TriggersLive = Layer.effect(
       scope: TriggerScope,
       agent: AgentPick | null
     ) {
-      const key = (yield* keys.list(member)).find(
-        ({ id }) => id === agent?.credentialId
-      );
-      if (key === undefined || key.status !== "ok") {
-        return yield* new AgentUnavailable({
-          message: "That agent isn't connected. Reconnect it and try again.",
-        });
+      const problem = keyProblem(yield* keys.list(member), scope, agent);
+      if (Option.isNone(problem)) {
+        return;
       }
-      if (scope === "team" && !key.shared) {
-        return yield* new SharedKeyRequired({
-          message: "A team trigger needs a workspace key shared with the team.",
-        });
-      }
+      return yield* problem.value === "unavailable"
+        ? new AgentUnavailable({
+            message: "That agent isn't connected. Reconnect it and try again.",
+          })
+        : new SharedKeyRequired({
+            message:
+              "A team trigger needs a workspace key shared with the team.",
+          });
     });
 
     const stored = (found: Effect.Effect<Option.Option<Trigger>>) =>

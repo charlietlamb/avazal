@@ -1,4 +1,4 @@
-import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { Input } from "@avazal/ui/components/inputs/input";
 import { Textarea } from "@avazal/ui/components/inputs/textarea";
