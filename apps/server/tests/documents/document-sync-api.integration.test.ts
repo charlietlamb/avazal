@@ -3,7 +3,14 @@ import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-changes";
 import { Database } from "@avazal/db/client";
-import { account, chatAccount, chatMembership } from "@avazal/db/schema";
+import {
+  account,
+  chatAccount,
+  chatMembership,
+  chatRateBudget,
+  documentAccessConfirmation,
+  documentBinding,
+} from "@avazal/db/schema";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { DocumentNodes } from "@avazal/schema/documents/api";
 import { Document } from "@avazal/schema/documents/documents";
@@ -412,6 +419,72 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
         ],
       ]);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a rate-limited Slack keeps listing a canvas confirmed earlier",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-busy");
+        const listedIds = Effect.gen(function* () {
+          const listed = yield* f.call("/v1/documents");
+          expect(listed.status).toBe(200);
+          const { nodes } = yield* Schema.decodeUnknown(DocumentNodes)(
+            listed.body
+          );
+          return nodes.map((node) => node.id);
+        });
+        expect(yield* listedIds).toEqual([f.document.node.id]);
+        const db = yield* Database;
+        const [binding] = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(documentBinding)
+            .where(eq(documentBinding.documentId, f.document.node.id))
+        );
+        const confirmations = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(documentAccessConfirmation)
+            .where(
+              eq(
+                documentAccessConfirmation.remoteObjectId,
+                binding?.remoteObjectId ?? ""
+              )
+            )
+        );
+        expect(confirmations).toHaveLength(1);
+        const exhausted = {
+          provider: "slack",
+          workspaceExternalId: binding?.remoteWorkspaceId ?? "",
+          bucket: "tier4:files.info",
+          nextAt: new Date(Date.now() + 60 * 60_000),
+        };
+        yield* Effect.promise(() =>
+          db
+            .insert(chatRateBudget)
+            .values(exhausted)
+            .onConflictDoUpdate({
+              target: [
+                chatRateBudget.provider,
+                chatRateBudget.workspaceExternalId,
+                chatRateBudget.bucket,
+              ],
+              set: { nextAt: exhausted.nextAt },
+            })
+        );
+        const listedWhileBusy = yield* listedIds.pipe(
+          Effect.ensuring(
+            Effect.promise(() =>
+              db
+                .update(chatRateBudget)
+                .set({ nextAt: new Date() })
+                .where(eq(chatRateBudget.bucket, exhausted.bucket))
+            )
+          )
+        );
+        expect(listedWhileBusy).toEqual([f.document.node.id]);
+      }).pipe(Effect.scoped)
   );
 
   it.effect(

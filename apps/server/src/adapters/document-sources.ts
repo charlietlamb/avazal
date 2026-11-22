@@ -22,6 +22,7 @@ import {
 import type { WireError } from "@avazal/slack/transport/wire";
 import { Config, Duration, Effect, Layer, Schema } from "effect";
 import { accessConfirmations } from "./access-confirmations";
+import { documentAccessStore } from "./document-access-store";
 import {
   DocumentSourceIdentity,
   DocumentSourceIdentityLive,
@@ -164,7 +165,11 @@ const AccessLive = Layer.effect(
       Config.map(Duration.seconds),
       Config.withDefault(Duration.minutes(5))
     );
-    const confirmed = yield* accessConfirmations(busy, fresh);
+    const confirmed = accessConfirmations(
+      yield* documentAccessStore,
+      busy,
+      fresh
+    );
     return DocumentSourceAccess.of({
       check: (member, binding) =>
         Effect.gen(function* () {
@@ -173,7 +178,11 @@ const AccessLive = Layer.effect(
           }
           const { caller, canWrite } = yield* identity.resolve(member, binding);
           yield* confirmed(
-            `${member.userId}:${binding.workspaceId}:${binding.remoteObjectId}`,
+            {
+              userId: member.userId,
+              workspaceId: binding.workspaceId,
+              remoteObjectId: binding.remoteObjectId,
+            },
             slack.access(caller, binding.remoteObjectId)
           ).pipe(Effect.mapError(documentError));
           return {

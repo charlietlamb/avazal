@@ -259,3 +259,18 @@ export const documentSyncOperation = pgTable(
     index("document_operations_due_idx").on(t.state, t.retryAt),
   ]
 );
+
+export const documentAccessConfirmation = pgTable(
+  "document_access_confirmations",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => chatWorkspace.id, { onDelete: "cascade" }),
+    remoteObjectId: text("remote_object_id").notNull(),
+    confirmedAt: instant("confirmed_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.workspaceId, t.remoteObjectId] })]
+);
