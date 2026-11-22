@@ -51,8 +51,10 @@ export const aboutTopics = (
     )
   ).slice(0, max);
 
+type LabelFacts = Pick<Classification, "type" | "source">;
+
 export const subjectOf = (
-  label: Classification,
+  label: LabelFacts,
   about: readonly string[],
   facts: TriggerFacts
 ): TriggerSubject => ({
@@ -63,15 +65,22 @@ export const subjectOf = (
   about: about.map(keyOf),
 });
 
+export const matchesWhen = (
+  when: readonly TriggerCondition[],
+  label: LabelFacts,
+  about: readonly string[],
+  facts: TriggerFacts
+) =>
+  label.source !== "fallback" &&
+  when.every(holds(subjectOf(label, about, facts)));
+
 export const matchLabel = (
   triggers: readonly Trigger[],
   label: Classification,
   about: readonly string[],
   facts: TriggerFacts
-): readonly Trigger[] => {
-  if (label.source === "fallback") {
-    return [];
-  }
-  const subject = subjectOf(label, about, facts);
-  return triggers.filter((trigger) => matchTrigger(trigger, subject));
-};
+): readonly Trigger[] =>
+  triggers.filter(
+    (trigger) =>
+      isLive(trigger) && matchesWhen(trigger.when, label, about, facts)
+  );

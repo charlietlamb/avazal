@@ -58,29 +58,17 @@ export const historyFor = (triggerId: string | undefined): HistoryView =>
         tab: "all",
       };
 
-export interface RunAuthor {
+export interface Sender {
   readonly id: string;
   readonly image: string | null;
   readonly name: string;
 }
 
-export const authorOf = (
-  { source }: RunView,
+export const senderOf = (
+  memberId: string | null,
   people: readonly Member[]
-): RunAuthor | null => {
-  if (source._tag !== "ChatThread" || source.author === undefined) {
-    return null;
-  }
-  const { author } = source;
-  if (author._tag === "App") {
-    return { id: author.appId, image: author.iconUrl, name: author.name };
-  }
-  if (author._tag !== "Member") {
-    return null;
-  }
-  const person = people.find(
-    ({ externalId }) => externalId === author.memberId
-  );
+): Sender | null => {
+  const person = people.find(({ externalId }) => externalId === memberId);
   return person === undefined
     ? null
     : {
@@ -88,4 +76,18 @@ export const authorOf = (
         image: person.avatarUrl,
         name: person.displayName || person.name,
       };
+};
+
+export const authorOf = (
+  { source }: RunView,
+  people: readonly Member[]
+): Sender | null => {
+  if (source._tag !== "ChatThread" || source.author === undefined) {
+    return null;
+  }
+  const { author } = source;
+  if (author._tag === "App") {
+    return { id: author.appId, image: author.iconUrl, name: author.name };
+  }
+  return author._tag === "Member" ? senderOf(author.memberId, people) : null;
 };

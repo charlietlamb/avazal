@@ -1,3 +1,4 @@
+import { PastMatches } from "@avazal/ambient/services/past-matches";
 import { Triggers } from "@avazal/ambient/services/triggers";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
@@ -10,6 +11,7 @@ export const TriggersApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const triggers = yield* Triggers;
+      const pastMatches = yield* PastMatches;
 
       return handlers
         .handle("list", () =>
@@ -41,6 +43,21 @@ export const TriggersApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, (member) =>
             triggers.remove(member, path.triggerId)
           ).pipe(Effect.withSpan("TriggersApi.remove"))
+        )
+        .handle("matches", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            pastMatches.list(member, payload)
+          ).pipe(Effect.withSpan("TriggersApi.matches"))
+        )
+        .handle("miss", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            pastMatches.miss(member, path.triggerId, payload.message)
+          ).pipe(Effect.withSpan("TriggersApi.miss"))
+        )
+        .handle("runs", () =>
+          Effect.flatMap(CurrentMember, triggers.runs).pipe(
+            Effect.withSpan("TriggersApi.runs")
+          )
         );
     })
 );

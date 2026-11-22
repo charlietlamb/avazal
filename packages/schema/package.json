@@ -16,6 +16,7 @@
     "./ambient/classification": "./src/ambient/classification.ts",
     "./ambient/triggers/api": "./src/ambient/triggers/api.ts",
     "./ambient/triggers/errors": "./src/ambient/triggers/errors.ts",
+    "./ambient/triggers/past-match": "./src/ambient/triggers/past-match.ts",
     "./ambient/triggers/pause-notice": "./src/ambient/triggers/pause-notice.ts",
     "./ambient/triggers/trigger": "./src/ambient/triggers/trigger.ts",
     "./ambient/triggers/trigger-id": "./src/ambient/triggers/trigger-id.ts",
