@@ -42,12 +42,12 @@ export function RunHeader({
       >
         {run.title}
       </h2>
-      <span className="shrink-0 whitespace-nowrap text-ink-muted text-xs">
+      <span className="min-w-0 shrink-[100] truncate text-ink-muted text-xs">
         {detail}
       </span>
       <span className="min-w-4 flex-1" />
       <RunStatus
-        className="mr-1.5 shrink-0 text-ink-muted text-xs"
+        className="mr-1.5 shrink-[100] text-ink-muted text-xs"
         run={run}
         state={state}
       />

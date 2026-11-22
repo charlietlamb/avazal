@@ -6,6 +6,7 @@ import {
   shiftReport,
   takeShifts,
 } from "../layout-shift";
+import { FULL_MOTION } from "../motion";
 
 interface Frame {
   readonly canvas: boolean;
@@ -60,8 +61,7 @@ const expectStillFirstLoad = async (page: Page) => {
 
 test.use({
   storageState: { cookies: [], origins: [] },
-  reducedMotion: "no-preference",
-  contextOptions: { reducedMotion: "no-preference" },
+  ...FULL_MOTION,
   launchOptions: {
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   },

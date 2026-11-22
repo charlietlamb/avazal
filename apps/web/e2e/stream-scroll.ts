@@ -40,7 +40,7 @@ const twoFrames = (page: Page) =>
       )
   );
 
-const settled = (scroller: Locator) =>
+export const settled = (scroller: Locator) =>
   expect(scroller.locator("[data-outbox]")).toHaveCount(0, {
     timeout: CONFIRM_MS,
   });
