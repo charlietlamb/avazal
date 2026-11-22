@@ -109,7 +109,7 @@ export const connectChatEvents = ({
   };
 
   const start = () => {
-    const resumed = takeResume(scope);
+    const resumed = takeResume<number>(scope);
     if (resumed === undefined) {
       return baseline();
     }

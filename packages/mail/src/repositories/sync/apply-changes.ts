@@ -2,6 +2,7 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { gmailSyncRow, googleSyncState, mailMessage } from "@avazal/db/schema";
 import {
+  MAIL_EVENT_THREADS,
   type MailAccountId,
   type MailEvent,
   toMailMessageId,
@@ -25,7 +26,7 @@ const batchEvents = (
   accountId: MailAccountId,
   synced: SyncedEvents,
   upserted: readonly UpsertedMessage[],
-  deleted: readonly { readonly id: string }[]
+  deleted: readonly { readonly id: string; readonly threadId: string }[]
 ): readonly MailEvent[] => {
   if (synced === "none") {
     return [];
@@ -36,13 +37,17 @@ const batchEvents = (
       : [{ _tag: "mailbox.imported", accountId, count: upserted.length }];
   }
   const relabeled = upserted.filter(({ change }) => change === "labels");
+  const relabeledThreads = [
+    ...new Set(relabeled.map(({ threadId }) => threadId)),
+  ];
   return [
     ...upserted
       .filter(({ change }) => change === "content")
-      .map(({ id }) => ({
+      .map(({ id, threadId }) => ({
         _tag: "message.synced" as const,
         accountId,
         messageId: id,
+        threadId,
       })),
     ...(relabeled.length === 0
       ? []
@@ -51,12 +56,16 @@ const batchEvents = (
             _tag: "mailbox.relabeled" as const,
             accountId,
             count: relabeled.length,
+            ...(relabeledThreads.length <= MAIL_EVENT_THREADS
+              ? { threadIds: relabeledThreads }
+              : {}),
           },
         ]),
-    ...deleted.map(({ id }) => ({
+    ...deleted.map(({ id, threadId }) => ({
       _tag: "message.deleted" as const,
       accountId,
       messageId: toMailMessageId(id),
+      threadId,
     })),
   ];
 };

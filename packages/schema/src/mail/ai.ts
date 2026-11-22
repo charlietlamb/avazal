@@ -86,17 +86,17 @@ const gapsMatchTokens = (draft: {
   );
 };
 
-export class Draft extends Schema.Class<Draft>("Draft")(
-  Schema.Struct({
-    body: Schema.String.pipe(Schema.nonEmptyString()),
-    gaps: Schema.Array(Gap),
-  }).pipe(
-    Schema.filter(gapsMatchTokens, {
-      message: () =>
-        "every {{gap:N}} token in body needs exactly one gap with id N, and every gap needs a token",
-    })
-  )
-) {}
+export const Draft = Schema.Struct({
+  body: Schema.String.pipe(Schema.nonEmptyString()),
+  gaps: Schema.Array(Gap),
+}).pipe(
+  Schema.filter(gapsMatchTokens, {
+    identifier: "Draft",
+    message: () =>
+      "every {{gap:N}} token in body needs exactly one gap with id N, and every gap needs a token",
+  })
+);
+export type Draft = typeof Draft.Type;
 
 export const DraftBefore = Schema.Struct({
   messageId: Schema.String,

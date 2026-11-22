@@ -116,7 +116,7 @@ const draftStatus = (draft: SeedDraft): DraftStatus => {
     return { _tag: "Failed", reason: draft.reason };
   }
   const gaps = draft._tag === "Ready" ? (draft.gaps ?? []) : [];
-  return { _tag: "Ready", draft: new Draft({ body: draft.body, gaps }) };
+  return { _tag: "Ready", draft: Draft.make({ body: draft.body, gaps }) };
 };
 
 const writeDraft = (

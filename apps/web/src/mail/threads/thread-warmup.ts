@@ -1,6 +1,7 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { THREAD_DETAILS_LIMIT } from "@avazal/schema/mail/api/inbox";
 import type { QueryClient } from "@tanstack/react-query";
+import { seedQuery } from "@/data/seed-query";
 import { hasStatus } from "@/lib/network/api";
 import { fetchThreadDetails } from "@/mail/api/mail-api";
 import { threadQuery } from "@/mail/data/mail-queries";
@@ -23,7 +24,7 @@ const imagesIn = (detail: ThreadDetail) =>
     .slice(0, IMAGES_PER_THREAD);
 
 const warmImages = (detail: ThreadDetail) => {
-  if (typeof Image === "undefined") {
+  if (typeof Image === "undefined" || detail.thread.unread) {
     return;
   }
   for (const source of imagesIn(detail)) {
@@ -73,9 +74,9 @@ export const warmThreads = async (
       ? fetchThreadDetails(missing)
       : fetchOneByOne(queryClient, missing));
     for (const detail of details) {
-      const { queryKey } = threadQuery(detail.thread.id);
-      if (queryClient.getQueryData(queryKey) === undefined) {
-        queryClient.setQueryData(queryKey, detail);
+      const query = threadQuery(detail.thread.id);
+      if (queryClient.getQueryData(query.queryKey) === undefined) {
+        seedQuery(queryClient, query, detail);
       }
       warmImages(detail);
     }
