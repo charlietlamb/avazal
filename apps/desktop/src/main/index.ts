@@ -14,6 +14,7 @@ import {
 import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth/auth";
 import { type CookieJar, openCookieJar } from "./auth/cookie-jar";
 import { deviceCacheKey } from "./auth/device-cache-key";
+import { signInAsTestOrg } from "./auth/test-org";
 import { config } from "./config";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
@@ -43,8 +44,9 @@ const RENDERER_POLL_MS = 250;
 const DEV_APP_NAME = "Avazal Dev";
 
 if (config.fromSource) {
-  app.setName(DEV_APP_NAME);
-  app.setPath("userData", join(app.getPath("appData"), DEV_APP_NAME));
+  const name = config.appName ?? DEV_APP_NAME;
+  app.setName(name);
+  app.setPath("userData", join(app.getPath("appData"), name));
 }
 
 if (config.userData) {
@@ -95,6 +97,20 @@ const navigate = (path: string) => {
   focusWindow();
 };
 
+const completeSignIn = (signingIn: Promise<void>) =>
+  signingIn
+    .then(() => {
+      wakeNotices?.();
+      navigate("/");
+    })
+    .catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : String(error);
+      send("signInFailed", reason);
+      if (!config.hidden) {
+        new Notification({ title: "Sign-in failed", body: reason }).show();
+      }
+    });
+
 const openDeepLink = async (url: string) => {
   if (!auth) {
     queuedLinks.push(url);
@@ -102,19 +118,9 @@ const openDeepLink = async (url: string) => {
   }
   const link = parseDeepLink(url, config.scheme);
   if (link.kind === "callback") {
-    await auth
-      .then((ready) => ready.completeSignIn(link.token))
-      .then(() => {
-        wakeNotices?.();
-        navigate("/");
-      })
-      .catch((error: unknown) => {
-        const reason = error instanceof Error ? error.message : String(error);
-        send("signInFailed", reason);
-        if (!config.hidden) {
-          new Notification({ title: "Sign-in failed", body: reason }).show();
-        }
-      });
+    await completeSignIn(
+      auth.then((ready) => ready.completeSignIn(link.token))
+    );
   } else if (link.kind === "open") {
     navigate(link.path);
   }
@@ -278,7 +284,12 @@ const start = async () => {
     sendSlackTyping: slack.typing,
     requestSlackImport: () => slack.requestStatus(),
     cancelRead,
-    signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
+    signIn: async (flow) =>
+      config.testOrgSignIn
+        ? completeSignIn(
+            jar.then((ready) => signInAsTestOrg(config.apiUrl, ready))
+          )
+        : (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
     setMenu,
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
@@ -289,6 +300,15 @@ const start = async () => {
   });
   if (config.rendererDevUrl) {
     await waitForRenderer(config.rendererDevUrl);
+  }
+  if (config.testOrgSignIn) {
+    await jar
+      .then((ready) =>
+        ready.header() ? undefined : signInAsTestOrg(config.apiUrl, ready)
+      )
+      .catch((error: unknown) =>
+        console.error(`test org sign-in failed: ${String(error)}`)
+      );
   }
   openWindow();
   mark("window");

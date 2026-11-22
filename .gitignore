@@ -29,6 +29,7 @@ apps/desktop/.dev-app
 .infisical.yaml
 
 apps/desktop/.qa-app/
+apps/desktop/.demo-app/
 
 # Local audit recordings and captured evidence
 design-plans/
