@@ -17,11 +17,13 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ProviderMark } from "@/components/chat/sources/provider-mark";
 import { browserTimeZone } from "@/lib/browser-time-zone";
+import { isPlainClick } from "@/lib/input/plain-click";
 import { objectKind, providerNoun } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";
 import { refQuery } from "@/objects/ref-queries";
 import { RunChip } from "@/objects/runs/run-chip";
 import { chatSearchOf } from "@/objects/use-open-object-link";
+import { useOpenObjectPane } from "@/objects/use-open-object-pane";
 
 function RefBody({
   detail,
@@ -46,6 +48,7 @@ function RefBody({
 }
 
 function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
+  const openPane = useOpenObjectPane();
   if (summary._tag === "Run") {
     return <RunChip summary={summary} />;
   }
@@ -97,6 +100,14 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
           <Link
             className={inlineRefClass()}
             data-object={summary._tag}
+            onClick={(event) => {
+              if (
+                isPlainClick(event) &&
+                openPane(summary.id, event.currentTarget)
+              ) {
+                event.preventDefault();
+              }
+            }}
             search={withPane(summary.id)}
             to="."
           />
@@ -105,7 +116,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
         {body}
       </TooltipTrigger>
       <TooltipContent align="start" side="bottom">
-        Open in side pane
+        Open in new pane
         <Kbd>↵</Kbd>
       </TooltipContent>
     </Tooltip>
