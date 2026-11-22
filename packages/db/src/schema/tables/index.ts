@@ -20,6 +20,7 @@ export * from "../contacts/people-profiles";
 export * from "../crypto/data-keys";
 export * from "../documents/documents";
 export * from "../github-work";
+export * from "../linear";
 export * from "../mail/accounts";
 export * from "../mail/classifications";
 export * from "../mail/drafts";

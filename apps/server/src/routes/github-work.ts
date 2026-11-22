@@ -2,13 +2,11 @@ import { AuthConfig } from "@avazal/auth/config";
 import { Connections } from "@avazal/auth/connections/connections";
 import { GITHUB_CONNECT_PROVIDER_ID } from "@avazal/auth/connections/github-provider";
 import { Database } from "@avazal/db/client";
-import { permits } from "@avazal/schema/access/org-permissions";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import {
   HttpApiBuilder,
   HttpApiError,
-  HttpServerResponse,
 } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
 import {
@@ -16,23 +14,12 @@ import {
   githubAppConfig,
   verifyGithubInstallation,
 } from "./github-app";
+import { connectionActor, noStoreRedirect, now } from "./connection-actor";
 import { githubCandidates } from "./github-candidates";
 import { githubInstallStore } from "./github-install-store";
 import { workDevelopmentStore } from "./work-development-store";
 
 const INSTALL_INTENT_TTL = 20 * 60 * 1000;
-const actor = Effect.gen(function* () {
-  const { agent, sessionId, organizationId, userId, role } =
-    yield* CurrentMember;
-  if (agent || !sessionId || !permits(role, { connection: ["connect"] })) {
-    return yield* new HttpApiError.Forbidden();
-  }
-  return { sessionId, organizationId, userId };
-});
-const now = Effect.map(
-  Clock.currentTimeMillis,
-  (milliseconds) => new Date(milliseconds)
-);
 
 export const GithubWorkApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -63,7 +50,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
       return handlers
         .handle("status", () =>
           Effect.gen(function* () {
-            const { organizationId } = yield* actor;
+            const { organizationId } = yield* connectionActor;
             return {
               configured,
               installations: yield* store.count(organizationId),
@@ -85,7 +72,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
         )
         .handle("begin", () =>
           Effect.gen(function* () {
-            const who = yield* actor;
+            const who = yield* connectionActor;
             yield* getApp;
             const accounts = yield* store.link(who.userId);
             if (accounts.length > 1) {
@@ -107,7 +94,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
         )
         .handle("install", ({ urlParams: { state } }) =>
           Effect.gen(function* () {
-            const who = yield* actor;
+            const who = yield* connectionActor;
             const config = yield* getApp;
             const accountId = yield* onlyLinkedAccount(who.userId);
             if (!(yield* store.prepare(who, state, yield* now, accountId))) {
@@ -117,13 +104,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
               `https://github.com/apps/${config.slug}/installations/new`
             );
             install.searchParams.set("state", state);
-            return HttpServerResponse.redirect(install.toString(), {
-              status: 302,
-              headers: {
-                "cache-control": "no-store",
-                "referrer-policy": "no-referrer",
-              },
-            });
+            return noStoreRedirect(install.toString());
           }).pipe(Effect.withSpan("GitHubWork.install"))
         )
         .handle("setup", ({ urlParams: { state, installation_id } }) => {
@@ -134,20 +115,14 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
           confirm.searchParams.set("state", state);
           confirm.searchParams.set("installation_id", installation_id);
           return Effect.succeed(
-            HttpServerResponse.redirect(confirm.href, {
-              status: 302,
-              headers: {
-                "cache-control": "no-store",
-                "referrer-policy": "no-referrer",
-              },
-            })
+            noStoreRedirect(confirm.href)
           );
         })
         .handle(
           "confirm",
           ({ urlParams: { state, installation_id: installationId } }) =>
             Effect.gen(function* () {
-              const who = yield* actor;
+              const who = yield* connectionActor;
               const config = yield* getApp;
               const accountId = yield* onlyLinkedAccount(who.userId);
               if (!(yield* store.ready(who, state, yield* now, accountId))) {
@@ -180,16 +155,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
               if (result === "conflict") {
                 return yield* new HttpApiError.Conflict();
               }
-              return HttpServerResponse.redirect(
-                new URL("/settings/organization", authConfig.url).href,
-                {
-                  status: 302,
-                  headers: {
-                    "cache-control": "no-store",
-                    "referrer-policy": "no-referrer",
-                  },
-                }
-              );
+              return noStoreRedirect(new URL("/settings/organization", authConfig.url).href);
             }).pipe(Effect.withSpan("GitHubWork.setup"))
         );
     })

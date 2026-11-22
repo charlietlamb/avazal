@@ -1,5 +1,9 @@
 import { createSign } from "node:crypto";
-import { optionalRedacted, optionalString } from "@avazal/config";
+import {
+  optionalRedacted,
+  optionalString,
+  providerOrigin,
+} from "@avazal/config";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Config, Effect, Option, Redacted, Schema } from "effect";
 
@@ -51,22 +55,9 @@ const appToken = ({ id, key }: IdAndKey, now: number) => {
   return `${claims}.${signature}`;
 };
 
-export const githubApiOrigin = Config.string("GITHUB_API_ORIGIN").pipe(
-  Config.withDefault("https://api.github.com"),
-  Config.validate({
-    message: "GitHub API origin must be api.github.com or loopback.",
-    validation: (value) => {
-      if (!URL.canParse(value)) {
-        return false;
-      }
-      const url = new URL(value);
-      return (
-        value === url.origin &&
-        (value === "https://api.github.com" ||
-          (url.protocol === "http:" && url.hostname === "127.0.0.1"))
-      );
-    },
-  })
+export const githubApiOrigin = providerOrigin(
+  "GITHUB_API_ORIGIN",
+  "https://api.github.com"
 );
 
 export const githubRequest = <A, I>(

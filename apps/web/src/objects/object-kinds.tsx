@@ -9,6 +9,7 @@ import { weekdayClock, weekStamp } from "@avazal/ui/lib/time/time-label";
 import {
   CalendarBlankIcon,
   ChatCircleIcon,
+  CheckCircleIcon,
   EnvelopeSimpleIcon,
   FileTextIcon,
   HashIcon,
@@ -103,6 +104,12 @@ const OBJECT_KINDS: { readonly [T in Tag]: ObjectKind<T> } = {
     label: ({ title }) => title,
     detail: () => null,
   },
+  LinearIssue: {
+    noun: "Issue",
+    icon: () => CheckCircleIcon,
+    label: ({ identifier, title }) => `${identifier} ${title}`,
+    detail: ({ state }) => state.name,
+  },
 };
 
 export const objectKind = <T extends Tag>(summary: SummaryOf<T>) =>
@@ -116,6 +123,7 @@ const PROVIDER_NOUNS: { readonly [T in ObjectRef["_tag"]]: string } = {
   ChatList: "Slack list",
   ChatMember: "Slack profile",
   RemoteFile: "Google Drive file",
+  LinearIssue: "Linear issue",
   Avazal: "Avazal link",
 };
 

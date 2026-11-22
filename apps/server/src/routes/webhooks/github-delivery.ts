@@ -1,7 +1,6 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { Either, Schema } from "effect";
+import { hmacSha256Matches } from "./signed-body";
 
-const Signature = /^sha256=[0-9a-f]{64}$/;
 const Event = /^[a-z][a-z_]{0,63}$/;
 const id = Schema.Positive.pipe(Schema.int());
 const GithubId = Schema.Struct({ id });
@@ -37,15 +36,9 @@ export const githubSignatureMatches = (
   secret: string,
   body: Uint8Array,
   signature: string | undefined
-) => {
-  if (!(signature && Signature.test(signature))) {
-    return false;
-  }
-  return timingSafeEqual(
-    Buffer.from(signature.slice(7), "hex"),
-    createHmac("sha256", secret).update(body).digest()
-  );
-};
+) =>
+  signature?.startsWith("sha256=") === true &&
+  hmacSha256Matches(secret, body, signature.slice(7));
 
 export const githubDeliveryFacts = (
   headers: Readonly<Record<string, string>>,
