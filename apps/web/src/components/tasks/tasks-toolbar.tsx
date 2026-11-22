@@ -59,7 +59,7 @@ export function TasksToolbar({
             aria-keyshortcuts="N"
             className="ml-1 gap-2 pr-1.5 pl-2.5"
             data-design="todo-new-item"
-            onClick={() => setAdding(true)}
+            onClick={() => setAdding({})}
             ref={newRef}
             size="mail"
             variant="brand"

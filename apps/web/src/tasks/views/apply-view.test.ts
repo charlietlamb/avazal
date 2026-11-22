@@ -11,7 +11,12 @@ import {
 } from "@avazal/schema/tasks/tasks";
 import type { DoneHolds } from "@/tasks/done-holds";
 import { type ApplyInput, applyView } from "@/tasks/views/apply-view";
-import { effectiveView, viewTabsOf } from "@/tasks/views/list-views";
+import { DUE_WINDOWS } from "@/tasks/views/due-windows";
+import {
+  effectiveView,
+  slackShapeOf,
+  viewTabsOf,
+} from "@/tasks/views/list-views";
 
 const field = (
   id: string,
@@ -124,6 +129,7 @@ const run = (
     source,
     tab,
     tabs,
+    today: "2026-11-04",
     view: effectiveView(tab, undefined),
     ...patch,
   });
@@ -260,5 +266,22 @@ describe("applyView", () => {
       ],
     };
     expect(ids(run("@all", { source }))).toEqual(["c", "b", "a"]);
+  });
+
+  test("due windows group by today's date and stay out of the Slack view", () => {
+    const view = sorted({ groupBy: DUE_WINDOWS });
+    const applied = run("@open", { ...view, today: "2026-11-03" });
+    expect(
+      applied.groups.map((group) => [group.label, group.tasks.map((t) => t.id)])
+    ).toEqual([
+      ["This week", ["r470"]],
+      ["Later", ["r471", "r472", "r473"]],
+    ]);
+    expect(applied.grouped).toBe(true);
+    expect(run("@open", view).groups.map((group) => group.key)).toEqual([
+      "overdue",
+      "later",
+    ]);
+    expect(slackShapeOf(view.view).groupBy).toBeNull();
   });
 });
