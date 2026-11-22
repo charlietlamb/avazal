@@ -24,6 +24,7 @@ export const PLACEHOLDER_SECTIONS = groupRuns(
       harness: "fake",
       connectionId: null,
       access: "key",
+      deviceId: null,
       title,
       target: null,
       state,
