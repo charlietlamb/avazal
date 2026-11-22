@@ -26,7 +26,7 @@ import { type ChatView, messageAnchor } from "@/chat/view/chat-view";
 import { selectConnection } from "@/chat/workspace/workspace-state";
 import { isNotFound } from "@/lib/network/api";
 
-const NO_WORKSPACES = [] as const;
+const NONE = [] as const;
 const CONNECT_POLL_MS = 1000;
 
 export function useChatData(
@@ -52,7 +52,7 @@ export function useChatData(
     }
   }, [selectedGone, navigate]);
   const providers = useQuery(chatProvidersQuery);
-  const connections = workspaces.data ?? NO_WORKSPACES;
+  const connections = workspaces.data ?? NONE;
   const connection = selectConnection(connections, selected);
   const workspaceId = connection?.workspace.id ?? null;
   const sidebar = useQuery(sidebarQuery(workspaceId));
@@ -96,7 +96,7 @@ export function useChatData(
     connection: slot(connection, workspaces.isPending),
     connectable: providers.isPending
       ? null
-      : (providers.data?.connectable ?? []),
+      : (providers.data?.connectable ?? NONE),
     sidebar: slot(sidebar.data, sidebar.isPending),
     messages: slot(
       messages.isPlaceholderData ? null : messages.data,
@@ -119,7 +119,7 @@ export function useChatData(
       threads.data?.hasMore && !threads.isFetching
         ? () => setThreadLimit(threads.data.threads.length + THREADS_PAGE)
         : null,
-    emoji: emoji.data ?? [],
+    emoji: emoji.data ?? NONE,
     workspaces: connections,
     workspacesFailure:
       workspaces.error === null
