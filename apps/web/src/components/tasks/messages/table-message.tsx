@@ -7,13 +7,15 @@ export function TableMessage({
   title,
 }: {
   readonly action?: ReactNode;
-  readonly description: string;
+  readonly description?: string;
   readonly title: string;
 }) {
   return (
     <EmptyState className="w-full" data-design="todo-empty" variant="table">
       <EmptyState.Title>{title}</EmptyState.Title>
-      <EmptyState.Description>{description}</EmptyState.Description>
+      {description === undefined ? null : (
+        <EmptyState.Description>{description}</EmptyState.Description>
+      )}
       {action === undefined ? null : (
         <EmptyState.Actions>{action}</EmptyState.Actions>
       )}

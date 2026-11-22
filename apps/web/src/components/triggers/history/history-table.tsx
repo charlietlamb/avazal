@@ -12,6 +12,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { isMarked, RunStateMark } from "@/components/agents/run-state-mark";
 import { ChipPill } from "@/components/pills/chip-pill";
+import { TableMessage } from "@/components/tasks/messages/table-message";
 import { MessageCell } from "@/components/triggers/message-cell";
 import { ColumnHead } from "@/components/triggers/table/column-head";
 import { agentColumn, LANE } from "@/components/triggers/table/trigger-columns";
@@ -39,11 +40,7 @@ export function HistoryTable({
               {
                 _tag: "Full",
                 key: "empty",
-                content: (
-                  <span className="flex h-9 items-center pl-9.5 text-ink-muted text-label">
-                    No trigger runs yet.
-                  </span>
-                ),
+                content: <TableMessage title="No trigger runs yet" />,
               },
             ]
           : [{ _tag: "Rows", key: "runs", rows }]
