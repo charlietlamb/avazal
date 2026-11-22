@@ -59,6 +59,7 @@ export function useDotScreen(
         element.style.width = `${screen.pixels.width * CELL}px`;
         element.style.height = `${screen.pixels.height * CELL}px`;
         draw(performance.now());
+        element.dataset.painted = "";
       };
       const observer = new ResizeObserver(resize);
       observer.observe(parent);
