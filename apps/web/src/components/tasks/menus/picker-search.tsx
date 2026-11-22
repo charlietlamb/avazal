@@ -10,11 +10,15 @@ const PASS_THROUGH: ReadonlySet<string> = new Set([
 ]);
 
 export function PickerSearch({
+  autoFocus,
+  children,
   glyph = <SearchGlyph height={13} width={13} />,
   label,
   onChange,
   value,
 }: {
+  readonly autoFocus?: boolean;
+  readonly children?: ReactNode;
   readonly glyph?: ReactNode;
   readonly label: string;
   readonly onChange: (value: string) => void;
@@ -25,6 +29,7 @@ export function PickerSearch({
       {glyph}
       <input
         aria-label={label}
+        autoFocus={autoFocus}
         className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-subtle"
         onChange={(event) => onChange(event.currentTarget.value)}
         onKeyDown={(event) => {
@@ -35,6 +40,7 @@ export function PickerSearch({
         placeholder={label}
         value={value}
       />
+      {children}
     </label>
   );
 }
