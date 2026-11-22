@@ -60,7 +60,7 @@ export function FileImage({
           "size-full",
           fit === "cover" ? "object-cover" : "object-contain",
           blurred
-            ? "relative transition-opacity duration-200 ease-out motion-reduce:transition-none"
+            ? "relative transition-opacity duration-reveal ease-out motion-reduce:transition-none"
             : null,
           blurred && load.phase === "loading" ? "opacity-0" : null,
           className

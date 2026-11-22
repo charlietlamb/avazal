@@ -39,7 +39,7 @@ export function TooltipContent({
         <TooltipPrimitive.Popup
           className={cn(
             "flex min-h-7 w-fit max-w-xs items-center gap-2 rounded-md bg-raised px-2.5 py-1.25 font-medium text-ink text-xs leading-4 shadow-tooltip has-[kbd:last-child]:pr-1.25",
-            "origin-(--transform-origin) transition-[opacity,scale] duration-125 ease-out data-ending-style:scale-97 data-starting-style:scale-97 data-ending-style:opacity-0 data-starting-style:opacity-0 data-instant:duration-0 motion-reduce:transition-opacity",
+            "origin-(--transform-origin) transition-[opacity,scale] duration-tooltip ease-out data-ending-style:scale-97 data-starting-style:scale-97 data-ending-style:opacity-0 data-starting-style:opacity-0 data-instant:duration-0 motion-reduce:transition-opacity",
             className
           )}
           {...props}

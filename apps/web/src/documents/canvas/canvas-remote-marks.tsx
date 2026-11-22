@@ -125,7 +125,7 @@ export function CanvasRemoteMarks({
           className={cn(
             "absolute rounded-sm bg-alpha-4",
             editor === undefined &&
-              "transition-opacity duration-1200 ease-out motion-reduce:hidden",
+              "transition-opacity duration-linger ease-out motion-reduce:hidden",
             editor === undefined && settled && "opacity-0"
           )}
           key={`${landing?.at}:${box.top}`}

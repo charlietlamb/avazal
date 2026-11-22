@@ -114,7 +114,7 @@ export function MessageCard({
       <span className="flex h-5 items-center text-ink-muted text-xs">
         <button
           aria-label="Go to message"
-          className="flex min-w-0 items-center gap-1 rounded-sm outline-none transition-colors duration-100 hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+          className="flex min-w-0 items-center gap-1 rounded-sm outline-none transition-colors hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
           onClick={(event: MouseEvent) =>
             onOpen(event.metaKey || event.ctrlKey)
           }
