@@ -4,10 +4,10 @@ const SLACK_MS = Number(process.env.PERF_SLACK_MS ?? 800);
 const DOCUMENT_ID = "doc_perf_pilot_plan";
 
 const MARKDOWN = [
-  "# Northwind pilot plan",
-  "A six-week pilot moving Northwind from seat-based invoices to credit-based usage billing, with a dashboard their finance team can reconcile against.",
+  "# NVIDIA pilot plan",
+  "A six-week pilot moving NVIDIA from seat-based invoices to credit-based usage billing, with a dashboard their finance team can reconcile against.",
   "## Launch checklist",
-  "- [x] Agree credit rate card with Northwind finance",
+  "- [x] Agree credit rate card with NVIDIA finance",
   "- [x] Ship invoice layout v3 to staging",
   "- [ ] Pilot dashboard shows credits with a dollar total",
   "- [ ] First credit-based invoice in the November run",
@@ -23,7 +23,7 @@ const document = {
   node: {
     id: DOCUMENT_ID,
     parentId: null,
-    name: "Northwind pilot plan",
+    name: "NVIDIA pilot plan",
     kind: "file",
     revisionId: "drev_perf_pilot_plan",
     version: 1,
