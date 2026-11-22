@@ -183,6 +183,7 @@ it.layer(LinearTestLayer)("Linear provider against the fake", (it) => {
         avatarUrl: "https://avatars.test/dana.png",
       });
       expect(posted.author).toEqual({
+        userId: null,
         name: "Dana",
         avatarUrl: "https://avatars.test/dana.png",
         via: "Avazal",

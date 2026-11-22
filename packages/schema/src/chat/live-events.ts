@@ -44,6 +44,11 @@ export const ChatAgentStatusFrame = Schema.Struct({
 });
 export type ChatAgentStatusFrame = typeof ChatAgentStatusFrame.Type;
 
+export const ChatLinearFrame = Schema.Struct({
+  issueIds: Schema.Array(Schema.String),
+});
+export type ChatLinearFrame = typeof ChatLinearFrame.Type;
+
 export const ChatCanvasFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   fileId: Schema.String,

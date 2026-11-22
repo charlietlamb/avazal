@@ -168,6 +168,24 @@ export const makeLinearFakeState = (now: () => number) => {
     return issues[index];
   };
 
+  const create = ({
+    teamId,
+    title,
+    createAsUser: _asUser,
+    displayIconUrl: _iconUrl,
+    ...rest
+  }: Wire) => {
+    if (teamId !== team.id || typeof title !== "string" || title === "") {
+      return "teamId";
+    }
+    const created = addIssue({ title });
+    const updated = update(created.id, rest);
+    if (typeof updated === "string") {
+      issues.shift();
+    }
+    return updated;
+  };
+
   const addComment = (
     key: unknown,
     body: string,
@@ -182,7 +200,14 @@ export const makeLinearFakeState = (now: () => number) => {
       id: uuid(8, ++commented),
       body,
       createdAt: new Date(now()).toISOString(),
-      user: asUser === undefined ? FAKE_LINEAR_USERS.alice : null,
+      user:
+        asUser === undefined
+          ? {
+              id: FAKE_LINEAR_USERS.alice.id,
+              name: FAKE_LINEAR_USERS.alice.name,
+              avatarUrl: FAKE_LINEAR_USERS.alice.avatarUrl,
+            }
+          : null,
       botActor:
         asUser === undefined
           ? null
@@ -219,6 +244,7 @@ export const makeLinearFakeState = (now: () => number) => {
     issues: (filter: unknown) =>
       issues.filter((issue) => matches(issue, filter)),
     update,
+    create,
     addComment,
     comments: (key: unknown) => {
       const found = issue(key);

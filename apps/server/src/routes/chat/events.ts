@@ -11,6 +11,7 @@ import {
   ChatAgentStatusFrame,
   ChatCanvasFrame,
   ChatChangedFrame,
+  ChatLinearFrame,
   ChatPresenceFrame,
   ChatTypingFrame,
 } from "@avazal/schema/chat/live-events";
@@ -57,6 +58,7 @@ const liveKey = Match.typeTags<LiveSignal>()({
     `AgentStatus:${conversationId}:${threadRootId}:${memberId}`,
   CanvasActivity: ({ fileId, memberId }) =>
     `CanvasActivity:${fileId}:${memberId ?? ""}`,
+  LinearChanged: ({ issueIds }) => `LinearChanged:${issueIds.join(",")}`,
 });
 
 const frame =
@@ -69,6 +71,7 @@ const presenceFrame = frame(ChatPresenceFrame);
 const typingFrame = frame(ChatTypingFrame);
 const agentStatusFrame = frame(ChatAgentStatusFrame);
 const canvasFrame = frame(ChatCanvasFrame);
+const linearFrame = frame(ChatLinearFrame);
 
 const named = (event: string, data: string) => `event: ${event}\ndata: ${data}`;
 
@@ -96,6 +99,7 @@ const line = Match.typeTags<LiveSignal>()({
       "canvas",
       canvasFrame({ workspaceId, fileId, memberId: memberId ?? null })
     ),
+  LinearChanged: ({ issueIds }) => named("linear", linearFrame({ issueIds })),
 });
 
 export const chatEventStream = (

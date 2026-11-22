@@ -1,3 +1,4 @@
+import { notifyRealtime } from "@avazal/chat/repositories/members/presence";
 import { Database } from "@avazal/db/client";
 import { linearDelivery } from "@avazal/db/schema";
 import { LinearConfig } from "@avazal/linear/linear-config";
@@ -43,16 +44,30 @@ export const LinearWebhooksApiLive = HttpApiBuilder.group(
           if (!delivery) {
             return yield* new HttpApiError.BadRequest();
           }
-          yield* Effect.tryPromise({
+          const stored = yield* Effect.tryPromise({
             try: () =>
               db
                 .insert(linearDelivery)
                 .values({ ...delivery, receivedAt: new Date(now) })
-                .onConflictDoNothing({ target: linearDelivery.id }),
+                .onConflictDoNothing({ target: linearDelivery.id })
+                .returning({ id: linearDelivery.id }),
             catch: () => new HttpApiError.ServiceUnavailable(),
           });
           if (isLinearRevocation(delivery)) {
             yield* connections.forget(delivery.linearOrganizationId);
+          } else if (stored.length > 0 && delivery.issueId !== null) {
+            const issueIds = [delivery.issueId];
+            const organizations = yield* connections.organizationsOf(
+              delivery.linearOrganizationId
+            );
+            yield* Effect.forEach(organizations, (organizationId) =>
+              Effect.promise(() =>
+                notifyRealtime(db, organizationId, {
+                  _tag: "LinearChanged",
+                  issueIds,
+                })
+              )
+            );
           }
         }).pipe(Effect.withSpan("Webhooks.linearEvents"))
       );
