@@ -1,3 +1,13 @@
+import {
+  BRANDS,
+  COMPANY,
+  charlie,
+  external,
+  PULLS,
+  pullUrl,
+  REPOSITORY,
+  team,
+} from "@avazal/fixtures/story";
 import type { Duration } from "effect";
 import {
   type Person,
@@ -5,7 +15,6 @@ import {
   type SeedCases,
   type SeedThread,
 } from "../seed-case";
-import { charlie, external, PULLS, pullUrl, REPOSITORY, team } from "./story";
 
 const NOTIFICATION = { "auto-submitted": "auto-generated" };
 const NEWSLETTER = {
@@ -176,7 +185,7 @@ const NEEDS_REPLY: readonly SeedThread[] = [
         to: [charlie],
         cc: [team.daniel],
         ago: "26 hours",
-        text: "Hi Charlie, the migration plan for moving Autumn's invoicing onto Stripe Billing meters is in the doc. Could you or Daniel review the cutover section by Friday?",
+        text: `Hi Charlie, the migration plan for moving ${COMPANY.name}'s invoicing onto Paylark usage meters is in the doc. Could you or Daniel review the cutover section by Friday?`,
       },
     ],
   },
@@ -250,7 +259,7 @@ const UPDATES: readonly SeedThread[] = [
     "26 hours"
   ),
   update(
-    person("Stripe", "notifications@stripe.com"),
+    person(BRANDS.paylark.name, `notifications@${BRANDS.paylark.domain}`),
     "Your payout is on the way",
     "A payout of $42,180.00 is on the way to your bank account ending in 4410. It covers 118 charges.",
     "4 hours",
@@ -263,8 +272,8 @@ const UPDATES: readonly SeedThread[] = [
     "1 day"
   ),
   update(
-    person("Vercel", "notifications@vercel.com"),
-    "Production deployment ready: autumn-dashboard",
+    person(BRANDS.skyhook.name, `deploys@${BRANDS.skyhook.domain}`),
+    `Production deployment ready: ${COMPANY.slug}-dashboard`,
     "Production deployment of main is ready.",
     "3 hours"
   ),
@@ -276,13 +285,13 @@ const UPDATES: readonly SeedThread[] = [
     true
   ),
   update(
-    person("Ramp", "receipts@ramp.com"),
-    "Receipt: AWS",
-    "Your card ending in 2291 was charged $3,912.44 by Amazon Web Services.",
+    person(BRANDS.brightcard.name, `receipts@${BRANDS.brightcard.domain}`),
+    "Receipt: Nimbus Cloud",
+    "Your card ending in 2291 was charged $3,912.44 by Nimbus Cloud.",
     "2 days"
   ),
   update(
-    person("Lenny's Newsletter", "lenny@substack.com"),
+    person("The Pricing Letter", "editor@pricingletter.test"),
     "How the best AI companies price usage",
     "This week: credits, commitments and overage, with lessons from 30 AI startups.",
     "3 days",

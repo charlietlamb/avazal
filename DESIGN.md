@@ -101,6 +101,7 @@ Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution
 |---|---|
 | `shadow-panel` | The main panel. |
 | `shadow-card` | Thread bars. |
+| `shadow-composer`, `shadow-composer-focus` | Every message composer card (`COMPOSER_CARD`: channel, DM, thread, Agents New run and run reply). Dark: a 0.5px inset ring at 12% `foreground`, a 1px top highlight and a 0.5px black outer edge; light: a 1px inset `edge` ring. Focus brightens the ring (`edge` dark, `edge-focused` light) and adds a 3px halo at 4% `foreground`. No drop. Paper "avazal premium", "Composer · premium · round 1", C6. |
 | `shadow-menu` | Shortcuts sheet, preview toolbars. |
 | `shadow-dropdown` | Every menu (`MENU_SURFACE`). Aliases `--shadow-popover`, as do `shadow-menu` and `shadow-floating`. |
 | `shadow-palette` | The command menu: a 1px `line-strong` ring, a top highlight, a 1px outer edge and a 0 24px 60px -16px drop (Tile finish). |

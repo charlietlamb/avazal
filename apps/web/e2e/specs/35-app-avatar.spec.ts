@@ -10,7 +10,7 @@ for (const theme of ["light", "dark"]) {
         theme
       );
       if (broken) {
-        await page.route("**/dev/logos/autumn.svg", (route) => route.abort());
+        await page.route("**/dev/logos/brindle.svg", (route) => route.abort());
       }
       await page.goto("/dev/chat?conversation=chcv_c0billing");
       const row = page
@@ -21,11 +21,11 @@ for (const theme of ["light", "dark"]) {
       ).toBeVisible();
       const avatar = row.locator(":scope > :first-child");
       if (broken) {
-        await expect(avatar).toHaveText("A");
+        await expect(avatar).toHaveText("B");
       } else {
         await expect(avatar.locator("img")).toBeVisible();
       }
-      await expect(avatar).not.toContainText(":autumn:");
+      await expect(avatar).not.toContainText(":brindle:");
       for (const width of [1440, 960]) {
         await page.setViewportSize({ width, height: 1000 });
         const geometry = await avatar.evaluate((element) => {

@@ -1,10 +1,6 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
-import { useQuery } from "@tanstack/react-query";
-import { workspacesQuery } from "@/chat/data/chat-queries";
-import { allConversationsQuery } from "@/settings/slack-import/slack-import-queries";
-
-const CHANNEL_KINDS = new Set(["channel", "private"]);
+import { useWorkspaceChannels } from "@/chat/channels/use-workspace-channels";
 
 const toggled = (
   ids: readonly ConversationId[],
@@ -19,18 +15,11 @@ export function ChannelChecklist({
   readonly onChange: (ids: readonly ConversationId[]) => void;
   readonly value: readonly ConversationId[];
 }) {
-  const workspaces = useQuery(workspacesQuery);
-  const workspaceId = workspaces.data?.[0]?.workspace.id ?? null;
-  const sidebar = useQuery(allConversationsQuery(workspaceId));
-  const channels = (sidebar.data?.rows ?? [])
-    .map((row) => row.conversation)
-    .filter((conversation) => CHANNEL_KINDS.has(conversation.kind));
+  const { channels, loading } = useWorkspaceChannels();
   if (channels.length === 0) {
     return (
       <p className="px-3 pb-2.5 text-ink-muted text-xs">
-        {sidebar.isPending && workspaceId !== null
-          ? "Loading channels…"
-          : "Connect Slack to pick channels."}
+        {loading ? "Loading channels…" : "Connect Slack to pick channels."}
       </p>
     );
   }

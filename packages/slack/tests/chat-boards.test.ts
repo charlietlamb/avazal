@@ -125,9 +125,9 @@ test("the board lists the Paper sidebar in order with its unread shape", () => {
     "customers",
     "leadership",
     "ext-northwind",
-    "ext-stripe",
-    "ext-vercel",
-    "ext-linear",
+    "ext-paylark",
+    "ext-skyhook",
+    "ext-trackwell",
     "U0MAYA",
     "U0DANIEL",
     "U0PRIYA",
@@ -180,7 +180,7 @@ test("app messages carry the Block Kit captured from the sandbox verbatim", () =
         )
       ),
     ].sort()
-  ).toEqual(["Autumn Billing", "GitHub", "Sazabi"]);
+  ).toEqual(["Brindle Billing", "GitHub", "Lookout"]);
   for (const entry of Object.values(APP_BLOCKS)) {
     const captured = byTs.get(entry.ts);
     expect(captured?.username).toBe(entry.username);

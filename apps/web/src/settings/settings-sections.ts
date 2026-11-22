@@ -94,6 +94,13 @@ const SETTINGS_GROUPS = [
         to: "/settings/coding-agents",
       },
       {
+        id: "triggers",
+        label: "Triggers",
+        command: "Send matching messages to an agent",
+        to: "/settings/triggers",
+        wide: true,
+      },
+      {
         id: "agents",
         label: "Identities",
         command: "Manage agent identities and personas",
