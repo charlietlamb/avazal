@@ -45,6 +45,8 @@ const ATTACH_SEARCH = "Search documents or paste a link";
 const FRIDAY = /^Friday/u;
 const NEXT_FRIDAY = /^Next Friday/u;
 const TOMORROW = /^Tomorrow/u;
+const OVERDUE_1 = /Overdue\s*1/u;
+const LATER_1 = /Later\s*1/u;
 const WORK_DOCUMENTS_API = /\/v1\/work\/items\/[^/]+\/documents/u;
 const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
@@ -859,6 +861,42 @@ test("F filters through three-part chips and ⇧D shows or hides properties", as
     page.locator(HEADERS).filter({ hasText: "Message" })
   ).toHaveCount(1);
   await page.keyboard.press("Escape");
+});
+
+test("Display switches to the List layout and groups by due window", async ({
+  page,
+}, info) => {
+  await openList(page);
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await page.getByRole("button", { name: "Grouping, No grouping" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Due window" }).click();
+  const menu = page.locator('[data-design="todo-display-menu"]');
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden({ timeout: 500 });
+  }).toPass();
+  await expect(page.locator(HEADERS).first()).toBeHidden();
+  const groups = page.locator('[data-design="todo-group"]');
+  await expect(groups).toHaveText([OVERDUE_1, LATER_1]);
+  await expect(page.locator('[data-design="todo-group-add"]')).toHaveCount(0);
+  await expect(page.locator(TITLES)).toHaveText([
+    "Ship the sheet",
+    "Book the parity run",
+  ]);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({
+      path: info.outputPath(`list-due-window-${colorScheme}.png`),
+    });
+  }
+  await page.reload();
+  await expect(page.locator(TITLES)).toHaveCount(2);
+  await expect(page.locator(HEADERS).first()).toBeHidden();
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(HEADERS).first()).toBeVisible();
 });
 
 test("an in-place rename writes the title to Slack", async ({ page }) => {
