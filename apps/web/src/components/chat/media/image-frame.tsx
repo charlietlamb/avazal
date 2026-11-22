@@ -27,6 +27,7 @@ export function ImageFrame({
         "shrink-0 bg-raised has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring/30",
         className
       )}
+      data-media-tile={file.id}
       style={style}
     >
       <FileImage
