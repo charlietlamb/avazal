@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { pullUrl, REPOSITORY } from "@avazal/fixtures/story";
 import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
@@ -57,6 +58,8 @@ const ASSIGNED = /Assigned to me/;
 const OPEN_WORK = /Open work/;
 const MESSAGE_PARAM = /message=/;
 const ITEM_PARAM = /item=/;
+const BIG_TITLE = "Backlog item";
+const BIG_PICK = `${BIG_TITLE} 7`;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
@@ -154,6 +157,7 @@ test.beforeAll(async ({ browser }) => {
   );
   await disconnectSlack(browser);
   await prepareChat(browser);
+  await slackControl("/channels", { count: 32 });
   launch = await slackControl<SeededList>("/list", {
     title: "Launch",
     user: SLACK.bob,
@@ -215,22 +219,79 @@ test.afterAll(async ({ browser }) => {
 test("an item's title and chips paint from the list without waiting on the network", async ({
   page,
 }, info) => {
-  await openList(page);
+  const big = await slackControl<SeededList>("/list", {
+    title: "Backlog",
+    user: SLACK.bob,
+    schema: TODO_SCHEMA,
+    items: Array.from({ length: 60 }, (_, index) => ({
+      fields: {
+        Col0: { text: `${BIG_TITLE} ${index + 1}` },
+        Col1: { checkbox: index % 4 === 0 },
+        Col2: { user: [index % 2 === 0 ? SLACK.alice : SLACK.bob] },
+        Col3: { date: ["2026-11-20"] },
+        Col4: { message: [{ value: permalink(message) }] },
+      },
+    })),
+  });
+  await openList(page, big.id);
   await page.route("**/v1/work/items/**", () => undefined);
   await page.route("**/items/*/comments**", () => undefined);
-  await row(page, "Book the parity run")
+  await page.evaluate(() => {
+    const frames: { at: number; card: boolean; title: boolean }[] = [];
+    const card = '[data-pane-card]:not([data-pane-card="main"])';
+    let clicked = 0;
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        clicked = performance.now();
+      },
+      { capture: true, once: true }
+    );
+    const watch = () => {
+      if (clicked > 0) {
+        frames.push({
+          at: performance.now() - clicked,
+          card: document.querySelector(card) !== null,
+          title:
+            document.querySelector(
+              `${card} [data-design="todo-pane-title"]`
+            ) !== null,
+        });
+      }
+      if (frames.length < 120) {
+        requestAnimationFrame(watch);
+      }
+    };
+    requestAnimationFrame(watch);
+    Object.assign(window, { openFrames: frames });
+  });
+  await row(page, BIG_PICK)
     .locator('[data-design="todo-title"] button[data-cell]')
     .click();
   const pane = page
     .locator('[data-pane-card]:not([data-pane-card="main"])')
     .getByRole("complementary", { name: "Item details" });
   await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
-    "Book the parity run",
+    BIG_PICK,
     { timeout: 1000 }
   );
   await expect(pane.locator('[data-design="todo-pane-chips"]')).toBeVisible({
     timeout: 1000,
   });
+  const frames = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          openFrames: { at: number; card: boolean; title: boolean }[];
+        }
+      ).openFrames
+  );
+  const painted = frames.find((frame) => frame.card);
+  console.log(`item painted ${Math.round(painted?.at ?? -1)}ms after click`);
+  expect(painted?.title, "the card's first frame holds the item").toBe(true);
+  if (process.env.E2E_WEB_MODE === "production") {
+    expect(painted?.at ?? Number.POSITIVE_INFINITY).toBeLessThan(50);
+  }
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.screenshot({
@@ -238,6 +299,149 @@ test("an item's title and chips paint from the list without waiting on the netwo
     });
   }
   await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("PROFILE open", async ({ page }) => {
+  const big = await slackControl<SeededList>("/list", {
+    title: "Backlog",
+    user: SLACK.bob,
+    schema: TODO_SCHEMA,
+    items: Array.from({ length: 60 }, (_, index) => ({
+      fields: { Col0: { text: `${BIG_TITLE} ${index + 1}` } },
+    })),
+  });
+  await openList(page, big.id);
+  if (process.env.PROBE_CSS) {
+    await page.addStyleTag({ content: process.env.PROBE_CSS });
+  }
+  await page.waitForTimeout(1500);
+  const cdp = await page.context().newCDPSession(page);
+  const result: string[] = [];
+  for (const [index, pick] of [7, 12, 23].entries()) {
+    await page.evaluate(() => {
+      const marks: Record<string, number> = {};
+      const card = '[data-pane-card]:not([data-pane-card="main"])';
+      const had = document.querySelector(card) !== null;
+      const t0 = { v: 0 };
+      document.addEventListener(
+        "pointerdown",
+        () => {
+          t0.v = performance.now();
+          marks.down = 0;
+        },
+        { capture: true, once: true }
+      );
+      document.addEventListener(
+        "click",
+        () => {
+          marks.click = performance.now() - t0.v;
+        },
+        { capture: true, once: true }
+      );
+      const firstRow = document.querySelector('[data-design="todo-row"]');
+      marks.mainMut = 0;
+      marks.paneMut = 0;
+      const mainSeen: string[] = [];
+      const tally = new MutationObserver((records) => {
+        for (const record of records) {
+          const target =
+            record.target instanceof Element
+              ? record.target
+              : record.target.parentElement;
+          const host = target?.closest("[data-pane-card]");
+          if (host?.getAttribute("data-pane-card") === "main") {
+            marks.mainMut += 1;
+            if (mainSeen.length < 25) {
+              mainSeen.push(
+                `${record.type}:${record.attributeName ?? ""}:${target?.tagName}.${target?.getAttribute("data-design") ?? target?.getAttribute("data-slot") ?? ""}+${record.addedNodes.length}-${record.removedNodes.length}`
+              );
+            }
+          } else {
+            marks.paneMut += 1;
+          }
+        }
+      });
+      document.addEventListener(
+        "pointerdown",
+        () => {
+          tally.observe(document.body, {
+            attributes: true,
+            childList: true,
+            subtree: true,
+            characterData: true,
+          });
+          setTimeout(() => {
+            tally.disconnect();
+            marks.rowKept = Number(
+              document.querySelector('[data-design="todo-row"]') === firstRow
+            );
+          }, 300);
+        },
+        { capture: true, once: true }
+      );
+      Object.assign(window, { mainSeen });
+      const observer = new MutationObserver(() => {
+        if (
+          marks.title === undefined &&
+          document.querySelector(`${card} [data-design="todo-pane-title"]`)
+        ) {
+          marks.title = performance.now() - t0.v;
+          requestAnimationFrame(() => {
+            marks.frame = performance.now() - t0.v;
+            setTimeout(() => {
+              marks.afterPaint = performance.now() - t0.v;
+            }, 0);
+          });
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+      Object.assign(window, { marks, had });
+    });
+    if (index === 0) {
+      await page
+        .context()
+        .browser()
+        ?.startTracing(page, {
+          path: "/tmp/open-trace.json",
+          categories: [
+            "devtools.timeline",
+            "disabled-by-default-devtools.timeline",
+            "blink.user_timing",
+          ],
+        });
+      await cdp.send("Profiler.enable");
+      await cdp.send("Profiler.setSamplingInterval", { interval: 100 });
+      await cdp.send("Profiler.start");
+    }
+    await row(page, `${BIG_TITLE} ${pick}`)
+      .locator('[data-design="todo-title"] button[data-cell]')
+      .click({ trial: false });
+    await page.waitForTimeout(800);
+    if (index === 0) {
+      await page.context().browser()?.stopTracing();
+      const { profile } = await cdp.send("Profiler.stop");
+      writeFileSync(
+        `/tmp/open-${process.env.E2E_WEB_MODE ?? "dev"}.cpuprofile`,
+        JSON.stringify(profile)
+      );
+    }
+    result.push(
+      JSON.stringify(
+        await page.evaluate(() => {
+          const probe = window as unknown as {
+            marks: object;
+            mainSeen: string[];
+          };
+          return { ...probe.marks, seen: probe.mainSeen };
+        })
+      )
+    );
+  }
+  console.log(`PHASES ${result.join(" | ")}`);
 });
 
 test("an item opens in its own split pane beside the table, steps and closes", async ({
