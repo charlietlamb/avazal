@@ -4,7 +4,10 @@ import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop
 
 export function LandingShell({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="relative isolate flex min-h-svh flex-col bg-panel text-foreground">
+    <main
+      className="relative isolate flex min-h-svh flex-col bg-panel text-foreground"
+      data-landing
+    >
       <div className="absolute inset-x-0 top-0 h-svh">
         <NewTabBackdrop background={null} />
       </div>

@@ -299,6 +299,10 @@
   body:has([data-dashboard]) {
     @apply bg-sidebar;
   }
+  html:has([data-landing]),
+  body:has([data-landing]) {
+    @apply bg-panel;
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;

@@ -33,7 +33,10 @@ export function LegalPage({
     [sections]
   );
   return (
-    <div className="relative isolate flex min-h-svh flex-col bg-panel text-foreground">
+    <div
+      className="relative isolate flex min-h-svh flex-col bg-panel text-foreground"
+      data-landing
+    >
       <div className="absolute inset-x-0 top-0 h-130 opacity-35 dark:opacity-22">
         <NewTabBackdrop background={null} />
       </div>
