@@ -13,8 +13,6 @@ export const REPO_ROOT = fileURLToPath(
 export const demoUrls = {
   web: local(port("DEMO_WEB_PORT", 3040)),
   server: local(port("DEMO_SERVER_PORT", 3041)),
-  gmailControl: local(port("DEMO_GMAIL_CONTROL_PORT", 3043)),
-  slackControl: local(port("DEMO_SLACK_CONTROL_PORT", 3045)),
 };
 
 const answers = async (url: string) => {

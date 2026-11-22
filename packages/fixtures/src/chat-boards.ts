@@ -30,17 +30,18 @@ import {
   PILOT_PLAN_FILE,
 } from "./chat-board-surfaces";
 
-export const BOARD_ME = id("U0CHARLIE");
+import {
+  BILLING_APP,
+  BRANDS,
+  COMPANY,
+  external,
+  MEMBERS,
+  PULLS,
+  pullUrl,
+  REPOSITORY,
+} from "./story";
 
-const MEMBERS = {
-  charlie: "U0CHARLIE",
-  maya: "U0MAYA",
-  daniel: "U0DANIEL",
-  priya: "U0PRIYA",
-  sarah: "U0SARAH",
-  tom: "U0TOM",
-  ana: "U0ANA",
-} as const;
+export const BOARD_ME = id(MEMBERS.charlie);
 
 const TEAM = [
   MEMBERS.charlie,
@@ -52,32 +53,31 @@ const TEAM = [
 ].map(id);
 
 const LOGOS = {
-  autumn: "/dev/logos/autumn.svg",
+  brindle: "/dev/logos/brindle.svg",
   github: "/dev/logos/github-app.svg",
-  sazabi: "/dev/logos/sazabi.png",
 } as const;
 
 const PARTNERS = [
   {
     org: "E0STRIPE",
-    name: "Stripe",
-    domain: "stripe.com",
+    channel: "C0STRIPE",
+    ...BRANDS.paylark,
     contact: ["U0LENA", "Lena Fischer", "Partner manager"],
     line: "Billing migration plan is in the doc, have a look when you can.",
     minutesAgo: 90,
   },
   {
     org: "E0VERCEL",
-    name: "Vercel",
-    domain: "vercel.com",
+    channel: "C0VERCEL",
+    ...BRANDS.skyhook,
     contact: ["U0JAMES", "James Park", "Solutions engineer"],
     line: "Edge config is rolled out to your preview projects.",
     minutesAgo: 240,
   },
   {
     org: "E0LINEAR",
-    name: "Linear",
-    domain: "linear.app",
+    channel: "C0LINEAR",
+    ...BRANDS.trackwell,
     contact: ["U0NOOR", "Noor Khalil", "Customer success"],
     line: "Sync for the triage view ships next week.",
     minutesAgo: 60 * 26,
@@ -86,17 +86,16 @@ const PARTNERS = [
 
 const partnerSlug = (name: string) => name.toLowerCase();
 
-export const AUTUMN_BILLING = app("A0AUTUMNBILL", "Autumn Billing", {
-  iconEmoji: ":autumn:",
+export const BILLING = app("A0AUTUMNBILL", BILLING_APP, {
+  iconEmoji: `:${COMPANY.slug}:`,
   memberId: id("U0AUTUMNBILL"),
 });
 export const GITHUB = app("A0GITHUB", "GitHub", {
   iconUrl: LOGOS.github,
   memberId: id("U0GITHUB"),
 });
-const SAZABI = app("A0SAZABI", "Sazabi", {
+const SAZABI = app("A0SAZABI", "Lookout", {
   iconEmoji: ":rotating_light:",
-  iconUrl: LOGOS.sazabi,
 });
 
 export const CALL_NOTES_FILE: ChatFile = {
@@ -142,9 +141,9 @@ const releaseChecklist: RichText = {
         t("for v2.14 ", { italic: true }),
         t("Friday ", { strike: true }),
         t("billing-api ", { code: true }),
-        { _tag: "Link", url: "https://useautumn.com", text: "runbook" },
+        { _tag: "Link", url: `${COMPANY.docs}/runbook`, text: "runbook" },
         t(" "),
-        { _tag: "Emoji", name: "autumn" },
+        { _tag: "Emoji", name: COMPANY.slug },
         t(" "),
         { _tag: "Broadcast", range: "here" },
       ],
@@ -206,12 +205,12 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
             attachments: [
               {
                 _tag: "Unfurl",
-                url: "https://www.notion.so/autumn/northwind-pilot",
+                url: `${COMPANY.docs}/northwind-pilot`,
                 title: "Northwind pilot — success criteria",
                 text: "Owners, dates and the three metrics we agreed on the kickoff call.",
                 imageUrl: null,
                 imageSize: null,
-                service: "Notion",
+                service: `${COMPANY.name} Docs`,
                 serviceIconUrl: null,
               },
             ],
@@ -271,7 +270,7 @@ const engMessages = (clock: ReturnType<typeof clockOf>) => {
             {
               _tag: "Card",
               title: "#482 Proration fix for mid-cycle upgrades",
-              titleUrl: "https://github.com/autumn/billing-api/pull/482",
+              titleUrl: pullUrl(PULLS.proration.number),
               pretext: null,
               text: plain(
                 "Fixes double charges when a plan changes mid-cycle. Closes BILL-412."
@@ -281,7 +280,7 @@ const engMessages = (clock: ReturnType<typeof clockOf>) => {
               fields: [
                 {
                   title: "Repository",
-                  value: "autumn/billing-api",
+                  value: REPOSITORY.full,
                   short: true,
                 },
                 { title: "Reviewers", value: "Tom Becker", short: true },
@@ -312,13 +311,13 @@ const engMessages = (clock: ReturnType<typeof clockOf>) => {
         attachments: [
           {
             _tag: "Unfurl",
-            url: "https://useautumn.com",
-            title: "Autumn — Billing Infrastructure for AI Startups",
+            url: COMPANY.site,
+            title: `${COMPANY.name}: Billing infrastructure for AI startups`,
             text: "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
-            imageUrl: "https://useautumn.com/images/og-image.png",
-            imageSize: { width: 1200, height: 630 },
-            service: "Autumn",
-            serviceIconUrl: "https://useautumn.com/apple-touch-icon.png",
+            imageUrl: null,
+            imageSize: null,
+            service: COMPANY.name,
+            serviceIconUrl: LOGOS.brindle,
           },
         ],
       }),
@@ -356,7 +355,7 @@ const billingMessages = (clock: ReturnType<typeof clockOf>) => {
     },
     { entry: APP_BLOCKS.supportDraft, content: supportDraftText },
   ].map(({ entry, content }, index) =>
-    say(clock.minutesAgo(200 - index * 6), AUTUMN_BILLING, content, {
+    say(clock.minutesAgo(200 - index * 6), BILLING, content, {
       attachments: blocks(entry),
     })
   );
@@ -366,7 +365,7 @@ const billingMessages = (clock: ReturnType<typeof clockOf>) => {
     messages: [
       ...approvals,
       ...withReplies(
-        say(deployAt, AUTUMN_BILLING, plain(APP_BLOCKS.deployApproval.text), {
+        say(deployAt, BILLING, plain(APP_BLOCKS.deployApproval.text), {
           attachments: blocks(APP_BLOCKS.deployApproval),
         }),
         [
@@ -376,12 +375,9 @@ const billingMessages = (clock: ReturnType<typeof clockOf>) => {
             plain("Approved. Rolling out now."),
             { rootAt: deployAt }
           ),
-          say(
-            clock.minutesAgo(135),
-            AUTUMN_BILLING,
-            plain("Rollout started."),
-            { rootAt: deployAt }
-          ),
+          say(clock.minutesAgo(135), BILLING, plain("Rollout started."), {
+            rootAt: deployAt,
+          }),
         ]
       ),
     ],
@@ -488,8 +484,8 @@ export const chatBoard = (now: Date): ChatBoard => {
   return {
     workspace: {
       externalId: id("T0AUTUMN"),
-      name: "Autumn",
-      domain: "autumn",
+      name: COMPANY.name,
+      domain: COMPANY.slug,
       iconUrl: null,
       ownAppId: id("A0AUTUMNBILL"),
       plan: "paid",
@@ -521,15 +517,15 @@ export const chatBoard = (now: Date): ChatBoard => {
     orgs: [
       {
         externalId: id("E0AUTUMN"),
-        name: "Autumn",
-        domain: "useautumn.com",
+        name: COMPANY.name,
+        domain: COMPANY.domain,
         iconUrl: null,
         isHome: true,
       },
       {
         externalId: id("E0NORTHWIND"),
         name: "Northwind",
-        domain: "northwind.vc",
+        domain: BRANDS.northwind.domain,
         iconUrl: null,
         isHome: false,
       },
@@ -537,7 +533,7 @@ export const chatBoard = (now: Date): ChatBoard => {
         externalId: id(partner.org),
         name: partner.name,
         domain: partner.domain,
-        iconUrl: `/dev/logos/${partnerSlug(partner.name)}.png`,
+        iconUrl: null,
         isHome: false,
       })),
     ],
@@ -558,7 +554,7 @@ export const chatBoard = (now: Date): ChatBoard => {
       }),
       person(MEMBERS.ana, "Ana Ruiz", "Partner", {
         orgExternalId: id("E0NORTHWIND"),
-        email: "ana@northwind.vc",
+        email: external.ana.email,
         timeZone: "Europe/Madrid",
       }),
       ...PARTNERS.map(({ contact: [memberId, name, title], domain, org }) =>
@@ -568,16 +564,16 @@ export const chatBoard = (now: Date): ChatBoard => {
         })
       ),
       {
-        ...appMember("U0AUTUMNBILL", "Autumn Billing"),
-        avatarUrl: LOGOS.autumn,
+        ...appMember("U0AUTUMNBILL", BILLING_APP),
+        avatarUrl: LOGOS.brindle,
       },
       { ...appMember("U0GITHUB", "GitHub"), avatarUrl: LOGOS.github },
       { ...appMember("USLACKBOT", "Slackbot"), kind: "system" },
     ],
     emoji: [
       {
-        name: "autumn",
-        url: LOGOS.autumn,
+        name: COMPANY.slug,
+        url: LOGOS.brindle,
         aliasFor: null,
       },
       { name: "shipit", url: null, aliasFor: "squirrel" },
@@ -641,8 +637,7 @@ export const chatBoard = (now: Date): ChatBoard => {
           externalId: id("C0BILLING"),
           kind: "channel",
           name: "billing-approvals",
-          purpose:
-            "Refunds, plan changes and limit overrides from Autumn Billing",
+          purpose: `Refunds, plan changes and limit overrides from ${BILLING_APP}`,
         },
         {
           memberIds: [
@@ -688,7 +683,7 @@ export const chatBoard = (now: Date): ChatBoard => {
           kind: "channel",
           name: "ext-northwind",
           shared: "external",
-          purpose: "Autumn and Northwind",
+          purpose: `${COMPANY.name} and Northwind`,
         },
         {
           memberIds: [MEMBERS.charlie, MEMBERS.maya, MEMBERS.ana].map(id),
@@ -706,11 +701,11 @@ export const chatBoard = (now: Date): ChatBoard => {
         ];
         return conversation(
           {
-            externalId: id(`C0${partnerSlug(partner.name).toUpperCase()}`),
+            externalId: id(partner.channel),
             kind: "channel",
             name: `ext-${partnerSlug(partner.name)}`,
             shared: "external",
-            purpose: `Autumn and ${partner.name}`,
+            purpose: `${COMPANY.name} and ${partner.name}`,
           },
           {
             memberIds: [MEMBERS.charlie, partner.contact[0]].map(id),

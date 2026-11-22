@@ -131,3 +131,11 @@ export const operationsAt = (risk: Risk): readonly string[] =>
   PUBLIC_OPERATIONS.filter((operation) => operation.risk === risk).map(
     (operation) => operation.name
   );
+
+export const TRIGGER_TOOLS: readonly string[] = [
+  ...operationsAt("read"),
+  "messages_draft",
+  "threads_draft_reply",
+  "runs_report",
+  "runs_ask",
+];

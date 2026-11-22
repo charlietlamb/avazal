@@ -67,7 +67,7 @@ export function GlowDither({ className }: { readonly className?: string }) {
       data-design="glow-dither"
     >
       <canvas
-        className="absolute top-0 left-0 [image-rendering:pixelated]"
+        className="absolute top-0 left-0 opacity-0 transition-opacity duration-backdrop ease-out [image-rendering:pixelated] data-painted:opacity-100 motion-reduce:transition-none"
         ref={canvas}
       />
     </div>

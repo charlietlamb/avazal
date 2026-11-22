@@ -18,11 +18,7 @@ import {
   launchTracker,
   PILOT_PLAN_FILE,
 } from "@avazal/fixtures/chat-board-surfaces";
-import {
-  AUTUMN_BILLING,
-  CALL_NOTES_FILE,
-  GITHUB,
-} from "@avazal/fixtures/chat-boards";
+import { BILLING, CALL_NOTES_FILE, GITHUB } from "@avazal/fixtures/chat-boards";
 import type {
   Attachment,
   ChatFile,
@@ -565,24 +561,24 @@ export const messageTypesConversation = (
       plain("is heads down on the onboarding flow until 3"),
       { kind: "me" }
     ),
-    appSay(at(75), AUTUMN_BILLING, "Weekly revenue", payloads.layout),
+    appSay(at(75), BILLING, "Weekly revenue", payloads.layout),
     appSay(at(74), LINEAR, "Your issues", payloads.accessories),
     appSay(at(73), by("U0SARAH"), "Heads up", payloads.mixed, {
       kind: "message",
     }),
-    appSay(at(72), AUTUMN_BILLING, "MRR chart", payloads.image),
-    appSay(at(71), AUTUMN_BILLING, "Top accounts", payloads.table),
+    appSay(at(72), BILLING, "MRR chart", payloads.image),
+    appSay(at(71), BILLING, "Top accounts", payloads.table),
     appSay(at(70), LINEAR, "Cycle 42 summary", payloads.markdown),
     appSay(at(69), LOOM, "Walkthrough", payloads.video),
     appSay(at(68), DRIVE, "October close checklist", payloads.file),
     appSay(at(67), ZOOM, "Refund policy sync", payloads.call),
-    appSay(at(66), AUTUMN_BILLING, "Task card", payloads.unknown),
-    appSay(at(60), AUTUMN_BILLING, "Refund request", payloads.buttons),
+    appSay(at(66), BILLING, "Task card", payloads.unknown),
+    appSay(at(60), BILLING, "Refund request", payloads.buttons),
     appSay(at(59), LINEAR, "New issue", payloads.selects),
-    appSay(at(58), AUTUMN_BILLING, "Month-end checklist", payloads.choices),
+    appSay(at(58), BILLING, "Month-end checklist", payloads.choices),
     appSay(at(57), WORKFLOWS, "Expense request", payloads.inputs),
-    appSay(at(56), AUTUMN_BILLING, "Deploy approval", payloads.pending),
-    appSay(at(55), AUTUMN_BILLING, "Overage on Acme Corp", payloads.failing),
+    appSay(at(56), BILLING, "Deploy approval", payloads.pending),
+    appSay(at(55), BILLING, "Overage on Acme Corp", payloads.failing),
     appSay(
       at(54),
       app("A0SENTRY", "Sentry", { iconUrl: logo("sentry.svg") }),

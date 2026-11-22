@@ -1,5 +1,5 @@
 {
-  "id": "bbd07f6f-500b-46c0-a89c-50ee9da7d847",
+  "id": "2eb03cae-adf6-49ce-842a-51112ededc00",
   "prevId": "843447ec-92fd-4091-bf80-8d87dd14cad2",
   "version": "7",
   "dialect": "postgresql",
@@ -833,6 +833,419 @@
       },
       "isRLSEnabled": false
     },
+    "public.ambient_feedback": {
+      "name": "ambient_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_source": {
+          "name": "message_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trigger_id": {
+          "name": "trigger_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link_id": {
+          "name": "link_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ambient_feedback_kind_idx": {
+          "name": "ambient_feedback_kind_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ambient_feedback_trigger_idx": {
+          "name": "ambient_feedback_trigger_idx",
+          "columns": [
+            {
+              "expression": "trigger_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ambient_feedback_organization_fk": {
+          "name": "ambient_feedback_organization_fk",
+          "tableFrom": "ambient_feedback",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ambient_feedback_trigger_fk": {
+          "name": "ambient_feedback_trigger_fk",
+          "tableFrom": "ambient_feedback",
+          "tableTo": "triggers",
+          "columnsFrom": [
+            "trigger_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ambient_feedback_message_source_check": {
+          "name": "ambient_feedback_message_source_check",
+          "value": "\"ambient_feedback\".\"message_source\" in ('chat', 'mail')"
+        },
+        "ambient_feedback_kind_check": {
+          "name": "ambient_feedback_kind_check",
+          "value": "\"ambient_feedback\".\"kind\" in ('corrected', 'undone', 'unlinked', 'notified', 'not_a_match')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ambient_labels": {
+      "name": "ambient_labels",
+      "schema": "",
+      "columns": {
+        "message_source": {
+          "name": "message_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "thread_id": {
+          "name": "thread_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type_p": {
+          "name": "type_p",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "incident_p": {
+          "name": "incident_p",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asks_action_p": {
+          "name": "asks_action_p",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "policy_version": {
+          "name": "policy_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ambient_labels_created_idx": {
+          "name": "ambient_labels_created_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ambient_labels_organization_fk": {
+          "name": "ambient_labels_organization_fk",
+          "tableFrom": "ambient_labels",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ambient_labels_message_source_conversation_id_message_id_pk": {
+          "name": "ambient_labels_message_source_conversation_id_message_id_pk",
+          "columns": [
+            "message_source",
+            "conversation_id",
+            "message_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ambient_labels_message_source_check": {
+          "name": "ambient_labels_message_source_check",
+          "value": "\"ambient_labels\".\"message_source\" in ('chat', 'mail')"
+        },
+        "ambient_labels_type_check": {
+          "name": "ambient_labels_type_check",
+          "value": "\"ambient_labels\".\"type\" in ('bug', 'question', 'request', 'feature_request', 'other')"
+        },
+        "ambient_labels_source_check": {
+          "name": "ambient_labels_source_check",
+          "value": "\"ambient_labels\".\"source\" in ('rule', 'jev', 'fallback')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.trigger_matches": {
+      "name": "trigger_matches",
+      "schema": "",
+      "columns": {
+        "trigger_id": {
+          "name": "trigger_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_source": {
+          "name": "message_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "thread_id": {
+          "name": "thread_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "trigger_matches_created_idx": {
+          "name": "trigger_matches_created_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "trigger_matches_trigger_fk": {
+          "name": "trigger_matches_trigger_fk",
+          "tableFrom": "trigger_matches",
+          "tableTo": "triggers",
+          "columnsFrom": [
+            "trigger_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "trigger_matches_trigger_id_message_source_conversation_id_message_id_pk": {
+          "name": "trigger_matches_trigger_id_message_source_conversation_id_message_id_pk",
+          "columns": [
+            "trigger_id",
+            "message_source",
+            "conversation_id",
+            "message_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "trigger_matches_message_source_check": {
+          "name": "trigger_matches_message_source_check",
+          "value": "\"trigger_matches\".\"message_source\" in ('chat', 'mail')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.account": {
       "name": "account",
       "schema": "",
@@ -1573,20 +1986,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "local_run_access": {
-          "name": "local_run_access",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'everyone'"
-        },
-        "local_run_members": {
-          "name": "local_run_members",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "ai_instructions": {
           "name": "ai_instructions",

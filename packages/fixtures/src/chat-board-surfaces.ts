@@ -10,6 +10,7 @@ import {
   say,
   withReplies,
 } from "./chat-board-builders";
+import { COMPANY } from "./story";
 
 type Clock = ReturnType<typeof clockOf>;
 
@@ -333,7 +334,7 @@ export const DESIGN_BOOKMARKS: readonly Bookmark[] = [
     id: id("Bk0PILOTBRIEF"),
     kind: "link",
     title: "Pilot brief",
-    url: "https://www.notion.so/autumn/northwind-pilot",
+    url: `${COMPANY.docs}/northwind-pilot`,
     emoji: null,
     iconUrl: null,
     parentId: null,

@@ -13,7 +13,7 @@ import {
 } from "./demo-window";
 
 const SIZE = { width: 380, height: 640, minWidth: 320, minHeight: 360 };
-const PANEL_PATH = "/dev/demo";
+const PANEL_PATH = "/dev/demo?embedded=true";
 const PANEL_PARTITION = "persist:avazal-demo-controls";
 const NOT_FOUND_TEXT = "This page doesn't exist";
 const PANEL_SETTLE_MS = 1500;

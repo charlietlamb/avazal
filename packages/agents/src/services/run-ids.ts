@@ -13,6 +13,20 @@ export const hashedRunId = (...parts: readonly string[]) =>
       .slice(0, RUN_ID_LENGTH)}`
   );
 
+export const triggerRunId = (
+  organizationId: string,
+  triggerId: string,
+  conversationId: string,
+  threadRootId: string
+) =>
+  hashedRunId(
+    organizationId,
+    "trigger",
+    triggerId,
+    conversationId,
+    threadRootId
+  );
+
 export const messageRunId = (
   organizationId: string,
   conversationId: string,

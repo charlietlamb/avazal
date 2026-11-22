@@ -4,28 +4,28 @@ import type {
   ThreadsPage,
 } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { SidebarSection } from "@avazal/ui/components/sidebar-section/sidebar-section";
 import { ChecksIcon } from "@phosphor-icons/react";
+import { ACTIVITY_EMPTY } from "@/chat/activity/activity-empty";
+import { PLACEHOLDER_ACTIVITY_LIST } from "@/chat/activity/activity-placeholders";
 import { activityStops } from "@/chat/activity/activity-stops";
 import type { OpenThread } from "@/chat/activity/open-thread";
 import { useActivityList } from "@/chat/activity/use-activity-list";
 import { useReadStops } from "@/chat/activity/use-read-stops";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
+import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { MarkReadButton } from "@/components/chat/activity/mark-read-button";
-import { ActivitySidebarTabs } from "@/components/chat/activity/sidebar/activity-sidebar-tabs";
 import { ActivityThreads } from "@/components/chat/activity/sidebar/activity-threads";
+import { HomeTabs } from "@/components/chat/home/home-tabs";
 import { NewMessageButton } from "@/components/chat/new-message/new-message-button";
 import { NewMessageCommand } from "@/components/chat/new-message/new-message-command";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { SidebarHead } from "@/components/shell/sidebar-head";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 
-const EMPTY: Record<ShownActivityTab, string> = {
-  unread: "Nothing unread",
-  mentions: "No mentions",
-  dms: "No unread DMs",
-  threads: "No unread threads",
-  all: "No conversations yet",
-};
+const LIST = "px-2 pb-4";
 
 export interface FollowedThreads {
   readonly more: (() => void) | null;
@@ -42,23 +42,57 @@ export function ActivitySidebar({
 }: {
   readonly followed: FollowedThreads;
   readonly requested: ConversationId | undefined;
-  readonly rows: readonly SidebarRow[];
+  readonly rows: readonly SidebarRow[] | null;
   readonly tab: ShownActivityTab;
   readonly threads: SidebarThreads;
 }) {
-  const list = useActivityList({ requested, rows, tab, threads });
+  const list = useActivityList({ requested, rows: rows ?? [], tab, threads });
   const read = useReadStops();
   const { now } = useChatDirectory();
+  const thread = tab === "threads";
+  const loading = thread ? followed.page === null : rows === null;
   const empty =
-    tab === "threads"
-      ? followed.page?.threads.length === 0
-      : list.groups.length === 0;
+    !loading &&
+    (thread ? followed.page?.threads.length === 0 : list.groups.length === 0);
+  const body = () => {
+    if (loading) {
+      return (
+        <SidebarSection.Skeleton
+          data-activity-skeleton=""
+          label="Loading notifications"
+        >
+          <ActivityList
+            className={LIST}
+            list={PLACEHOLDER_ACTIVITY_LIST}
+            tab={tab}
+          />
+        </SidebarSection.Skeleton>
+      );
+    }
+    if (empty) {
+      return (
+        <EmptyState className="mx-2" data-activity-empty="" variant="sidebar">
+          <EmptyState.Title>{ACTIVITY_EMPTY[tab].title}</EmptyState.Title>
+          <EmptyState.Description>
+            {ACTIVITY_EMPTY[tab].description}
+          </EmptyState.Description>
+        </EmptyState>
+      );
+    }
+    if (thread && followed.page !== null) {
+      return (
+        <ActivityThreads
+          more={followed.more}
+          open={followed.open}
+          page={followed.page}
+        />
+      );
+    }
+    return <ActivityList className={LIST} list={list} tab={tab} />;
+  };
   return (
     <>
-      <div className="titlebar flex h-11 shrink-0 items-center gap-0.5 px-2">
-        <h2 className="flex-1 truncate px-2 font-semibold text-ink text-label leading-5">
-          Notifications
-        </h2>
+      <SidebarHead title="Notifications">
         <MarkReadButton
           icon={ChecksIcon}
           label="Mark all read"
@@ -78,23 +112,15 @@ export function ActivitySidebar({
         <NewMessageButton />
         <NewMessageCommand />
         <SidebarToggle />
-      </div>
-      <ActivitySidebarTabs active={tab} countOf={list.countOf} />
-      {empty ? (
-        <p className="px-4 py-2.5 text-ink-faint text-xs leading-5">
-          {EMPTY[tab]}
-        </p>
-      ) : null}
-      {!empty && tab === "threads" && followed.page !== null ? (
-        <ActivityThreads
-          more={followed.more}
-          open={followed.open}
-          page={followed.page}
-        />
-      ) : null}
-      {empty || tab === "threads" ? null : (
-        <ActivityList className="px-2 pt-2.5 pb-4" list={list} tab={tab} />
-      )}
+      </SidebarHead>
+      <HomeTabs
+        className="no-scrollbar mx-2 flex-none shrink-0 gap-2.5 overflow-x-auto pl-2 shadow-rule [&>a]:shrink-0"
+        label="Notifications"
+        size="sm"
+      >
+        <ActivityTabs active={tab} countOf={list.countOf} />
+      </HomeTabs>
+      {body()}
     </>
   );
 }

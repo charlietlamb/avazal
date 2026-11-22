@@ -8,6 +8,7 @@ import {
   workDevelopment,
   workItem,
 } from "@avazal/db/schema";
+import { PULLS, pullUrl, REPOSITORY } from "@avazal/fixtures/story";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkMergeBaseline } from "@avazal/schema/tasks/work-completion";
@@ -18,7 +19,6 @@ import type {
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { type DemoContext, minutesAgo } from "./context";
-import { PULLS, pullUrl, REPOSITORY } from "./story";
 
 const INSTALLATION_ID = "42";
 const REPOSITORY_ID = "77";

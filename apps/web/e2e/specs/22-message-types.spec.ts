@@ -212,7 +212,7 @@ test("a running action dims its buttons and a failed one says so", async ({
   const overage = await reveal(page, "Overage on Acme Corp");
   await overage.getByRole("button", { name: "Raise limit" }).click();
   await expect(overage).toContainText(
-    "Autumn Billing didn't respond. Try again."
+    "Brindle Billing didn't respond. Try again."
   );
 });
 

@@ -12,6 +12,7 @@ import {
   mailAccount,
   schedulingPreferences,
 } from "@avazal/db/schema";
+import { COMPANY, charlie } from "@avazal/fixtures/story";
 import {
   MailAccounts,
   MailAccountsLive,
@@ -31,7 +32,6 @@ import {
   TIME_ZONE,
 } from "./calendar-events";
 import type { DemoContext } from "./context";
-import { COMPANY, charlie } from "./story";
 
 const CALENDAR_ENTRIES = [
   {

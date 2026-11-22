@@ -1,4 +1,5 @@
 import type { CalendarEvent } from "@avazal/calendar/domain/calendar-event";
+import { charlie, external, team } from "@avazal/fixtures/story";
 import type { Attendee } from "@avazal/schema/calendar/calendar";
 import {
   addDays,
@@ -9,11 +10,10 @@ import {
   zonedInstant,
 } from "@avazal/schema/time/zoned-time";
 import type { Person } from "../seed-case";
-import { charlie, external, team } from "./story";
 
 export const TIME_ZONE = "Europe/London";
 export const PRIMARY_CALENDAR = charlie.email;
-export const TEAM_CALENDAR = "autumn-team@group.calendar.google.com";
+export const TEAM_CALENDAR = "brindle-team@group.calendar.google.com";
 
 type Response = Attendee["responseStatus"];
 
@@ -130,7 +130,7 @@ const STANDUP: Meeting = {
   minutes: 15,
   calendar: TEAM_CALENDAR,
   recurring: "demo-standup",
-  link: "https://meet.google.com/aut-umnd-sup",
+  link: "https://meet.google.com/brn-dles-tup",
   guests: [
     [team.tom],
     [team.daniel],
@@ -156,7 +156,7 @@ const RETRO: Meeting = {
   minutes: 45,
   calendar: TEAM_CALENDAR,
   recurring: "demo-retro",
-  link: "https://meet.google.com/aut-umnd-ret",
+  link: "https://meet.google.com/brn-dler-etr",
   guests: [[team.tom], [team.daniel], [team.maya], [team.priya], [team.sarah]],
 };
 
@@ -216,11 +216,11 @@ const BY_WORKDAY: Readonly<Record<number, readonly Meeting[]>> = {
   ],
   [-1]: [
     {
-      key: "stripe-sync",
-      title: "Stripe partner sync",
+      key: "paylark-sync",
+      title: "Paylark partner sync",
       start: "14:00",
       minutes: 30,
-      link: "https://meet.google.com/str-ipes-ync",
+      link: "https://meet.google.com/pay-lark-snc",
       guests: [[external.lena]],
       description: "Connect payouts roadmap and referral program.",
     },

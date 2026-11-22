@@ -17,6 +17,7 @@
     "./services/run-captains": "./src/services/run-captains.ts",
     "./services/run-control": "./src/services/run-control.ts",
     "./services/run-feed": "./src/services/run-feed.ts",
+    "./services/run-ids": "./src/services/run-ids.ts",
     "./services/run-imports": "./src/services/run-imports.ts",
     "./services/run-links": "./src/services/run-links.ts",
     "./services/run-undo": "./src/services/run-undo.ts",

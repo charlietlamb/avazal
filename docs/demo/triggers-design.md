@@ -48,6 +48,8 @@ Unknown names return 409 with a readable `error`; malformed bodies return 400. S
 
 ## Presets and scenarios
 
+A scripted draft still goes through the app's draft checker, so it must read like a real model draft: no numbers, links or times that are not in the email, no "I'll get back to you", no "Tuesday works". The fake model matches it on the email's longest paragraph, since the subject is not part of the draft prompt. `apps/server/tests/dev-demo-presets.test.ts` checks every scripted draft passes.
+
 Retargeting to the demo dataset (`apps/server/src/dev/seed/demo/story.ts`) is a one-file edit of `demo-presets.ts`: the `mail`, `member` and `channel` maps at the top. Senders already match the demo story (James Wu, Ana Ruiz, Ben Carter, Nina Alvarez, Rosa Lindqvist). Slack members and channels use the canonical chat seed ids until that dataset lands.
 
 Scenarios: Investor follow-up, Customer escalation, Busy Monday morning, Hiring, Ship it.

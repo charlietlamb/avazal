@@ -26,6 +26,7 @@ export const recordStoryboard = async (
     resetDemo();
   }
   const page = await openSession(browser, options);
+  await storyboard.prepare?.(page);
   const director = new Director(page, storyboard.name);
   await director.quiet();
   const frames = join(options.out, ".frames", storyboard.name);

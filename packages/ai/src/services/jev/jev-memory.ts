@@ -73,8 +73,11 @@ const wireAnswer = (wire: unknown, given: MemoryAnswer | undefined) =>
   Option.match(decodeWire(wire), {
     onNone: () => noulAnswer(given),
     onSome: (question) =>
-      question.type === "choice" && typeof given !== "number"
-        ? choiceAnswer(Object.keys(question.criteria), given)
+      question.type === "choice"
+        ? choiceAnswer(
+            Object.keys(question.criteria),
+            typeof given === "number" ? undefined : given
+          )
         : noulAnswer(given),
   });
 

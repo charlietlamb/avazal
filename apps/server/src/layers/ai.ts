@@ -1,6 +1,7 @@
 import { AiStoreLive } from "@avazal/ai/repositories/ai-store";
 import { ComposeStoreLive } from "@avazal/ai/repositories/compose/compose-store";
 import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
+import { AmbientAiLive } from "@avazal/ai/services/ambient/ambient-live";
 import { ClassifierLive } from "@avazal/ai/services/classification/classify";
 import { ComposeLive } from "@avazal/ai/services/compose/compose";
 import { ForwardComposeLive } from "@avazal/ai/services/compose/forward-compose";
@@ -57,6 +58,7 @@ export const AiServicesLive = Layer.mergeAll(
   ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
 ).pipe(
   Layer.provideMerge(ClassifierLive),
+  Layer.provideMerge(AmbientAiLive),
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(OutboxLive),
   Layer.provideMerge(OutboxSourcesLive),

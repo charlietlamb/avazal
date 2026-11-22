@@ -50,7 +50,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(list).toBeHidden();
     await editor.press("ControlOrMeta+A");
     await editor.pressSequentially(":aut");
-    const custom = list.getByRole("option").filter({ hasText: ":autumn:" });
+    const custom = list.getByRole("option").filter({ hasText: ":brindle:" });
     await expect(custom).toBeVisible();
     expect(await custom.locator("img").getAttribute("src")).toBeTruthy();
     expect(
