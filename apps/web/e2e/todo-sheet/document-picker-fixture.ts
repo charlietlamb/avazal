@@ -45,7 +45,10 @@ export const seedDocumentPicker = async (browser: Browser) => {
       { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
       { id: "Col1", name: "Done", type: "todo_completed" },
     ],
-    items: [{ fields: { Col0: { text: "First" } } }],
+    items: [
+      { fields: { Col0: { text: "First" } } },
+      { fields: { Col0: { text: "Empty" } } },
+    ],
   });
   for (let index = 0; index < CANVASES; index += 1) {
     const { id } = await slackControl<{ readonly id: string }>("/canvas", {
@@ -91,6 +94,7 @@ export const seedDocumentPicker = async (browser: Browser) => {
     generalId,
     listId: list.id,
     itemId: list.itemIds[0],
+    emptyItemId: list.itemIds[1],
     documentId,
   };
 };

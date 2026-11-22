@@ -55,10 +55,7 @@ export function ItemLinks({
   readonly draft: ItemDraft;
   readonly setDraft: Dispatch<SetStateAction<ItemDraft>>;
 }) {
-  const library = useQuery({
-    ...documentsQuery(),
-    enabled: draft.documents.length > 0,
-  });
+  const library = useQuery(documentsQuery());
   const { documents, message } = draft;
   if (documents.length === 0 && message === null) {
     return null;
@@ -92,7 +89,6 @@ export function ItemLinks({
             <TaskDocumentLink
               className="flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
               id={id}
-              name={name}
               onOpen={onDocumentOpen}
             >
               <FileChip.Icon render={<FileTextIcon className="text-icon" />} />
