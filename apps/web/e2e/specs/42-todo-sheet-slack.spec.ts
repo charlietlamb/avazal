@@ -212,6 +212,305 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("PROBE open timing", async ({ page }) => {
+  await page.addInitScript(() => {
+    interface Fiber {
+      alternate: Fiber | null;
+      child: Fiber | null;
+      sibling: Fiber | null;
+      type: unknown;
+      memoizedProps: unknown;
+      memoizedState: unknown;
+      selfBaseDuration?: number;
+      stateNode: unknown;
+    }
+    const w = window as unknown as {
+      renders: Record<string, [number, number]> | null;
+      __REACT_DEVTOOLS_GLOBAL_HOOK__: unknown;
+    };
+    w.renders = null;
+    const nameOf = (type: unknown): string | null => {
+      if (typeof type === "function") {
+        const f = type as { displayName?: string; name?: string };
+        return f.displayName ?? f.name ?? null;
+      }
+      if (type !== null && typeof type === "object") {
+        const o = type as { render?: unknown; type?: unknown; displayName?: string };
+        return o.displayName ?? nameOf(o.render ?? o.type);
+      }
+      return null;
+    };
+    const roots = ((window as unknown as { roots: Record<string, number> }).roots = {});
+    let owner = "";
+    const walk = (fiber: Fiber | null, parentRendered = false, path = "", own = "") => {
+      let node = fiber;
+      while (node !== null) {
+        const name = nameOf(node.type);
+        const alt = node.alternate;
+        const rendered =
+          alt === null || ((node as unknown as { flags: number }).flags & 1) === 1;
+        if (name !== null && rendered && w.renders !== null) {
+          const where = path.includes("PaneSurface") ? "IN" : "OUT";
+          const kind = alt === null ? "mount" : "update";
+          const c = (window as unknown as { commit: Record<string, number> }).commit;
+          c[`${where}-${kind}`] = (c[`${where}-${kind}`] ?? 0) + 1;
+          if (where === "IN" && kind === "mount") {
+            const m = (window as unknown as { mounts: Record<string, number> }).mounts;
+            m[name] = (m[name] ?? 0) + 1;
+          }
+          if (parentRendered && own !== "") { roots[`  sub of ${own}`] = (roots[`  sub of ${own}`] ?? 0) + 1; }
+          if (parentRendered && (own.includes("AppPanel") || own.includes("ChatPage"))) { const kk = `  ${own.includes("AppPanel") ? "AP" : "CP"} ${path.split(">").slice(-2).join(">")}>${name}`; roots[kk] = (roots[kk] ?? 0) + 1; }
+          if (/^(AppPanel|ChatSidebar|ChatPage|ChatScreen|PaneSurface|Matches|TasksTab|TaskTable|DataTable|TasksToolbar|TaskPane|TaskItemPane|AppCommandMenu|ChatTabBar|AppRail|PaneGrid|WindowLayout|ConversationScreen|SidePaneLayout|NativeComments)$/.test(name)) { const t = Math.round(performance.now() - ((window as unknown as { marks?: { click?: number } }).marks?.click ?? 0)); const kk = `   T ${name}${path.includes("PaneSurface") ? "(pane)" : ""}`; (roots as Record<string, unknown>)[kk] = `${(roots as Record<string, unknown>)[kk] ?? ""} ${alt === null ? "m" : "u"}@${t}`; }
+          const entry = w.renders[name] ?? [0, 0];
+          entry[0] += 1;
+          entry[1] += node.selfBaseDuration ?? 0;
+          w.renders[name] = entry;
+          if (!parentRendered) {
+            interface Hook { memoizedState: unknown; next: Hook | null }
+            interface Dep { context: { displayName?: string; _currentValue?: unknown }; memoizedValue: unknown; next: Dep | null }
+            const why = (): string => {
+              if (alt === null) return "mount";
+              if (alt.memoizedProps !== node.memoizedProps) return "props";
+              const a = (alt as unknown as { dependencies: { firstContext: Dep | null } | null }).dependencies?.firstContext ?? null;
+              const b = (node as unknown as { dependencies: { firstContext: Dep | null } | null }).dependencies?.firstContext ?? null;
+              let x = a;
+              let y = b;
+              while (x !== null && y !== null) {
+                if (!Object.is(x.memoizedValue, y.memoizedValue)) {
+                  const v = y.memoizedValue as Record<string, unknown> | null;
+                  return `ctx:${y.context.displayName ?? "?"}{${v !== null && typeof v === "object" ? Object.keys(v).slice(0, 6).join(",") : String(v)}}`;
+                }
+                x = x.next;
+                y = y.next;
+              }
+              let h = alt.memoizedState as Hook | null;
+              let k = node.memoizedState as Hook | null;
+              let i = 0;
+              while (h !== null && k !== null && typeof h === "object" && "next" in h) {
+                if (!Object.is(h.memoizedState, k.memoizedState) && !(typeof k.memoizedState === "object" && k.memoizedState !== null && "create" in k.memoizedState)) {
+                  const s = k.memoizedState;
+                  return `hook#${i}:${typeof s === "object" && s !== null ? Object.keys(s).slice(0, 5).join(",") : String(s).slice(0, 40)}`;
+                }
+                h = h.next;
+                k = k.next;
+                i += 1;
+              }
+              return "?";
+            };
+            const at = Math.round(performance.now() - ((window as unknown as { marks?: { click?: number } }).marks?.click ?? 0));
+            const key = `${at < 120 ? "early" : "late"} ${path.split(">").slice(-3).join(">")}>${name} [${why()}]`;
+            roots[key] = (roots[key] ?? 0) + 1;
+            owner = key;
+          }
+        }
+        const nextPath = name === null ? path : `${path}>${name}`;
+        if (alt === null || node.child !== alt.child) {
+          walk(node.child, parentRendered || (name !== null && rendered), nextPath, parentRendered ? own : (name !== null && rendered ? owner : own));
+        }
+        node = node.sibling;
+      }
+    };
+    w.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+      renderers: new Map(),
+      supportsFiber: true,
+      inject: () => 1,
+      onCommitFiberRoot: (_id: number, root: { current: Fiber }) => {
+        if (w.renders !== null) {
+          const x = window as unknown as {
+            commit: Record<string, number>;
+            commits: string[];
+            mounts: Record<string, number>;
+            marks?: { click?: number };
+          };
+          x.mounts ??= {};
+          x.commits ??= [];
+          x.commit = {};
+          const t0 = performance.now();
+          walk(root.current.child);
+          x.commits.push(
+            `@${Math.round(t0 - (x.marks?.click ?? t0))} ${JSON.stringify(x.commit)}`
+          );
+        }
+      },
+      onCommitFiberUnmount: () => undefined,
+      onPostCommitFiberRoot: () => undefined,
+      checkDCE: () => undefined,
+    };
+  });
+  const big = await slackControl<SeededList>("/list", {
+    title: "Big",
+    user: SLACK.bob,
+    schema: TODO_SCHEMA,
+    items: Array.from({ length: Number(process.env.PROBE_ROWS ?? 80) }, (_, i) => ({
+      fields: {
+        Col0: { text: i === 3 ? "Book the parity run" : `Probe item ${i + 1}` },
+        Col1: { checkbox: i % 3 === 0 },
+        Col2: { user: [i % 2 === 0 ? SLACK.alice : SLACK.bob] },
+        Col3: { date: ["2026-11-20"] },
+        Col4: { message: [{ value: permalink(message) }] },
+      },
+      comments: [{ user: SLACK.bob, text: `c${i}` }],
+    })),
+  });
+  await openList(page, big.id);
+  await slackControl("/latency", { apiMs: 250, fileMs: 0 });
+  await page.waitForTimeout(1500);
+  const requests: string[] = [];
+  let clickAt = 0;
+  page.on("request", (r) => {
+    if (clickAt > 0 && r.url().includes("/v1/")) {
+      requests.push(`start ${Date.now() - clickAt} ${r.method()} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`);
+    }
+  });
+  page.on("requestfinished", (r) => {
+    if (clickAt > 0 && r.url().includes("/v1/")) {
+      requests.push(`end   ${Date.now() - clickAt} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`);
+    }
+  });
+  await page.emulateMedia({
+    reducedMotion: process.env.PROBE_MOTION ? "no-preference" : "reduce",
+  });
+  await page.evaluate(() => {
+    const w = window as unknown as { marks: Record<string, number> };
+    w.marks = {};
+    let last = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        if (w.marks.click !== undefined) {
+          w.marks[`long@${Math.round(e.startTime - w.marks.click)}`] = e.startTime + e.duration;
+        }
+      }
+    }).observe({ type: "longtask", buffered: false });
+    const gap = () => {
+      const now = performance.now();
+      if (w.marks.click !== undefined && last > 0 && now - last > 50) {
+        w.marks[`gap@${Math.round(last - w.marks.click)}`] = now;
+      }
+      last = now;
+      requestAnimationFrame(gap);
+    };
+    requestAnimationFrame(gap);
+    const seen = (name: string, ok: () => boolean) => {
+      if (w.marks[name] === undefined && ok()) {
+        w.marks[name] = performance.now();
+      }
+    };
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        w.marks.click = performance.now();
+      },
+      true
+    );
+    const tick = () => {
+      seen("card", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"])') !== null);
+      seen("pane", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-design="todo-pane"]') !== null);
+      seen("skeleton", () => document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-skeleton], [data-pane-card]:not([data-pane-card="main"]) [aria-busy="true"]') !== null);
+      seen("title", () => (document.querySelector('[data-pane-card]:not([data-pane-card="main"]) [data-design="todo-pane"]')?.textContent ?? "").includes("Book the parity run"));
+      seen("vt", () => document.documentElement.dataset.layoutMotion !== undefined);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.evaluate(() => {
+    const w = window as unknown as { kept: Record<string, Element | null> };
+    w.kept = {
+      row: document.querySelector('[data-design="todo-row"]'),
+      main: document.querySelector('[data-pane-card="main"] main'),
+      sidebar: document.querySelector('[data-slot="sidebar-container"]'),
+      grid: document.querySelector("[data-pane-grid]"),
+    };
+  });
+  await page.evaluate(() => {
+    (window as unknown as { renders: object }).renders = {};
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Profiler.enable");
+  await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
+  await cdp.send("Profiler.start");
+  clickAt = Date.now();
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  await page.waitForTimeout(600);
+  const { profile } = await cdp.send("Profiler.stop");
+  const renders = await page.evaluate(() => {
+    const w = window as unknown as { renders: Record<string, [number, number]> };
+    const all = Object.entries(w.renders);
+    w.renders = null as unknown as Record<string, [number, number]>;
+    return {
+      fibers: all.reduce((sum, [, [n]]) => sum + n, 0),
+      top: all
+        .sort((a, b) => b[1][0] - a[1][0])
+        .slice(0, 70)
+        .map(([k, [n, ms]]) => `${n}x ${ms.toFixed(1)}ms ${k}`),
+    };
+  });
+  console.log("RENDERS", renders.fibers, "\n" + renders.top.slice(0, 10).join("\n"));
+  console.log(
+    "ROOTS\n" +
+      (await page.evaluate(() =>
+        Object.entries((window as unknown as { roots: Record<string, number> }).roots)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 60)
+          .map(([k, n]) => `${n}x ${k}`)
+          .join("\n")
+      ))
+  );
+  console.log(
+    "COMMITS\n" +
+      (await page.evaluate(() => {
+        const x = window as unknown as { commits: string[]; mounts: Record<string, number> };
+        return `${x.commits.join("\n")}\nMOUNTS ${Object.values(x.mounts).reduce((a, b) => a + b, 0)}\n${Object.entries(
+          x.mounts
+        )
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 50)
+          .map(([k, n]) => `${n}x ${k}`)
+          .join("\n")}`;
+      }))
+  );
+  console.log(
+    "PANE_DOM",
+    await page.evaluate(() => {
+      const card = document.querySelector('[data-pane-card]:not([data-pane-card="main"])');
+      const main = document.querySelector('[data-pane-card="main"]');
+      return {
+        pane: card?.querySelectorAll("*").length,
+        main: main?.querySelectorAll("*").length,
+        all: document.querySelectorAll("*").length,
+        paneSidebar: card?.querySelectorAll('[data-slot="sidebar-container"]').length,
+        paneDialogs: card?.querySelectorAll("[role=dialog]").length,
+      };
+    })
+  );
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync("/tmp/open.cpuprofile", JSON.stringify(profile));
+  await expect(
+    page.locator('[data-pane-card]:not([data-pane-card="main"])').getByText("Book the parity run").first()
+  ).toBeVisible();
+  await page.waitForTimeout(2500);
+  const marks = await page.evaluate(() => {
+    const w = window as unknown as { marks: Record<string, number> };
+    const c = w.marks.click ?? 0;
+    return Object.fromEntries(Object.entries(w.marks).map(([k, v]) => [k, Math.round(v - c)]));
+  });
+  console.log("MARKS", JSON.stringify(marks));
+  console.log(
+    "KEPT",
+    JSON.stringify(
+      await page.evaluate(() => {
+        const w = window as unknown as { kept: Record<string, Element | null> };
+        return Object.fromEntries(
+          Object.entries(w.kept).map(([k, v]) => [k, v === null ? "missing" : v.isConnected])
+        );
+      })
+    )
+  );
+  console.log(requests.join("\n"));
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+});
+
 test("an item opens in its own split pane beside the table, steps and closes", async ({
   page,
 }) => {

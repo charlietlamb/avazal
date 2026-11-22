@@ -99,6 +99,21 @@ export const paneLayout = () => layoutStore.get();
 export const focusedPane = () => focusedStore.get();
 
 export const usePaneLayout = () => useStore(stateStore, layoutOf);
+export const usePaneSplit = () =>
+  useStore(stateStore, (state) => layoutOf(state).columns.length > 0);
+const HREF_GAP = "\n";
+const NO_HREFS: readonly string[] = [];
+export const usePaneHrefs = () => {
+  const joined = useStore(stateStore, (state) =>
+    panesOf(layoutOf(state))
+      .map((pane) => pane.href)
+      .join(HREF_GAP)
+  );
+  return useMemo(
+    () => (joined === "" ? NO_HREFS : joined.split(HREF_GAP)),
+    [joined]
+  );
+};
 export const useFocusedPane = () => useStore(focusedStore);
 export const useZoomedPane = () => useStore(zoomedStore);
 export const usePaneTabs = () => useStore(tabsStore);
