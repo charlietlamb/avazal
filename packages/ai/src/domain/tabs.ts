@@ -1,4 +1,5 @@
-import type { Probability, Tab } from "@avazal/schema/mail/ai";
+import type { Probability } from "@avazal/schema/ai/probability";
+import type { Tab } from "@avazal/schema/mail/ai";
 
 export const NEEDS_REPLY_THRESHOLD = 0.65;
 export const AUTOMATED_AT_MOST = 0.3;
