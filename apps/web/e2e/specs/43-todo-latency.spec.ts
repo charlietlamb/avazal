@@ -537,6 +537,22 @@ test("views, filter, display, search", async ({ page }) => {
     { kind: "shown", selector: '[data-design="board-lane"]' },
     () => page.getByRole("button", { name: "Board", exact: true }).click()
   );
+  await page.keyboard.press("Escape");
+  const high = '[data-design="board-lane"][aria-label="Doing"]';
+  await page
+    .locator('[data-design="board-card"]')
+    .filter({ hasText: titleOf(1) })
+    .hover();
+  await page.mouse.down();
+  const box = await page.locator(high).boundingBox();
+  await page.mouse.move((box?.x ?? 0) + 40, (box?.y ?? 0) + 40, { steps: 8 });
+  await measure(
+    page,
+    "drag card to another lane (board)",
+    { kind: "text", selector: high, text: titleOf(1) },
+    () => page.mouse.up()
+  );
+  await page.getByRole("button", { name: "Display", exact: true }).click();
   await measure(
     page,
     "switch back to Table layout",
