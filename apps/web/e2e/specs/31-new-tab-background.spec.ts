@@ -5,6 +5,13 @@ const PIXEL = Buffer.from(
   "base64"
 );
 
+const RED_BLUE_GIF = Buffer.from(
+  "R0lGODlhCAAIAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQADwAAACwAAAAACAAIAAAIDwABCBxIsKDBgwgTKkwYEAAh+QQBDwABACwAAAAACAAIAIEAAP8AAAAAAAAAAAAIDwABCBxIsKDBgwgTKkwYEAA7",
+  "base64"
+);
+
+const BLOB_URL = /^blob:/;
+
 const GLOW = '[data-design="glow-dither"]';
 
 const openNewTab = async (page: Page) => {
@@ -84,4 +91,48 @@ test("new tab background uploads, survives a reload and can be removed", async (
   await page.getByRole("menuitem", { name: "Remove background" }).click();
   await expect(backdrop.locator("img")).toHaveCount(0);
   await expect(backdrop.locator(GLOW)).toBeVisible();
+});
+
+test("an animated GIF background keeps playing through the dither", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openNewTab(page);
+  await page.getByLabel("Upload background").setInputFiles({
+    name: "bg.gif",
+    mimeType: "image/gif",
+    buffer: RED_BLUE_GIF,
+  });
+  const canvas = page.locator('[data-design="new-tab-backdrop"] canvas');
+  await expect(canvas).toBeVisible();
+  const seen = new Set<string>();
+  await expect
+    .poll(
+      async () => {
+        seen.add(
+          await canvas.evaluate((element: HTMLCanvasElement) => {
+            const { data } = element
+              .getContext("2d")
+              ?.getImageData(0, 0, element.width, element.height) ?? {
+              data: [],
+            };
+            let red = 0;
+            let blue = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              red += data[i] ?? 0;
+              blue += data[i + 2] ?? 0;
+            }
+            return red > blue ? "red" : "blue";
+          })
+        );
+        return seen.size;
+      },
+      { intervals: [50], timeout: 5000 }
+    )
+    .toBe(2);
+
+  await openNewTab(page);
+  await expect(
+    page.locator('[data-design="new-tab-backdrop"] img')
+  ).toHaveAttribute("src", BLOB_URL);
 });
