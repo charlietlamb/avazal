@@ -7,7 +7,12 @@ import { BackGlyph, ForwardGlyph } from "@/components/tabs/tab-icons";
 import { useTabView } from "@/components/tabs/tab-view";
 import { PaneMenu } from "@/panes/frame/pane-menu";
 import { PaneSwitcher } from "@/panes/frame/pane-switcher";
-import { PaneBarPartContext, usePaneHeaderClaim } from "@/panes/pane-context";
+import {
+  PaneBarPartContext,
+  type PaneHeaderSlot,
+  useHeaderClaimed,
+  usePaneHeaderClaim,
+} from "@/panes/pane-context";
 import { animateLayout } from "@/panes/pane-motion";
 import { closePane, usePaneTabs } from "@/panes/pane-store";
 import { useSoloPane } from "@/panes/use-solo-pane";
@@ -108,7 +113,15 @@ export function usePaneBar({
 }
 
 /* Paper MP1: 40px header for surfaces that don't draw their own. */
-export function PaneHeader({ id }: { readonly id: string }) {
+export function UnclaimedPaneHeader({
+  slot,
+}: {
+  readonly slot: PaneHeaderSlot;
+}) {
+  return useHeaderClaimed(slot) ? null : <PaneHeader id={slot.id} />;
+}
+
+function PaneHeader({ id }: { readonly id: string }) {
   const tab = usePaneTabs().get(id);
   const viewOf = useTabView();
   const view = tab === undefined ? null : viewOf(tab);
