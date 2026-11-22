@@ -11,7 +11,6 @@ import { installLatencyProbe, timeTo } from "../todo-sheet/latency";
 
 const MENU_ITEM = '[role="menu"] [role="menuitem"]';
 const DIALOG = '[data-design="todo-new-item-dialog"]';
-const LIST_TAB = "[data-tab-id] [data-tab-link]";
 const DOCUMENT_URL = /\/files\?document=/;
 const DOCUMENT_NAME = "Local doc 0";
 let fixture: Awaited<ReturnType<typeof seedDocumentPicker>>;
@@ -151,7 +150,7 @@ test.describe("attached document app tabs", () => {
       await page.keyboard.press("Escape");
     }
     const todoTab = page
-      .locator(`${LIST_TAB}[href*="conversation=${fixture.generalId}"]`)
+      .locator(`[data-tab-id] [data-tab-link][href*="panel=list%3A${fixture.listId}"]`)
       .first();
     await expect(todoTab).toBeVisible();
     const todoId = await todoTab.locator("..").getAttribute("data-tab-id");
