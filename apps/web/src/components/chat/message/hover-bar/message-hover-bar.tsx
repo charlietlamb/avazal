@@ -13,6 +13,7 @@ import {
 import { ChatLink } from "@/components/chat/chat-link";
 import {
   EmojiPicker,
+  pickerIntent,
   PICKER_SURFACE,
 } from "@/components/chat/emoji/emoji-picker";
 import { SaveLaterButton } from "@/components/chat/later/save-later-button";
@@ -47,6 +48,7 @@ export function MessageHoverBar() {
       className={cn(MESSAGE_BAR, "absolute -top-3.5 right-4 z-10")}
       data-hover-bar
       ref={measure}
+      {...pickerIntent}
     >
       {writable ? (
         <Popover
