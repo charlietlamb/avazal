@@ -14,10 +14,12 @@ export function DemoPanel({
   autoFocus = false,
   children,
   className,
+  heading = true,
 }: {
   readonly autoFocus?: boolean;
   readonly children?: ReactNode;
   readonly className?: string;
+  readonly heading?: boolean;
 }) {
   const controls = useDemoControls();
   const root = useRef<HTMLElement | null>(null);
@@ -35,10 +37,12 @@ export function DemoPanel({
         }}
         tabIndex={-1}
       >
-        <header className="flex items-center justify-between gap-2">
-          <h2 className="font-medium text-ink text-label">Demo controls</h2>
-          {children}
-        </header>
+        {heading ? (
+          <header className="flex items-center justify-between gap-2">
+            <h2 className="font-medium text-ink text-label">Demo controls</h2>
+            {children}
+          </header>
+        ) : null}
         {controls.unavailable ? (
           <p className="text-ink-muted text-xs">{UNAVAILABLE}</p>
         ) : (
