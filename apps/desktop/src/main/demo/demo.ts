@@ -1,6 +1,7 @@
-import { app, session, shell } from "electron";
+import { app, ipcMain, session, shell } from "electron";
 import type { CookieJar } from "../auth/cookie-jar";
 import { signInAsTestOrg } from "../auth/test-org";
+import { makeControlsWindow } from "./controls-window";
 import { demoMenu } from "./demo-menu";
 import {
   type DemoConfig,
@@ -8,56 +9,18 @@ import {
   stackHealthy,
   startStack,
 } from "./demo-stack";
-import { DemoFailure, type DemoProblem, stepsAt } from "./demo-state";
-import { DEMO_ICON, makeLoadingWindow } from "./loading-window";
+import {
+  DEMO_ACTION_CHANNEL,
+  type DemoStatus,
+  isDemoAction,
+  stepsAt,
+} from "./demo-state";
+import { problemOf, RESEED, RESET, START, STOP, type Task } from "./demo-tasks";
+import { readTriggers, sendTrigger, type Triggers } from "./demo-triggers";
+import { DEMO_ICON } from "./demo-window";
+import { makeLoadingWindow } from "./loading-window";
 
-interface Task {
-  readonly dismiss: string;
-  readonly failed: string;
-  readonly steps: readonly string[];
-  readonly title: string;
-}
-
-const START: Task = {
-  title: "Getting the demo ready",
-  steps: [
-    "Starting the database",
-    "Loading demo data",
-    "Starting the server",
-    "Starting the web app",
-    "Signing in",
-  ],
-  failed: "The demo didn't start",
-  dismiss: "Quit",
-};
-
-const RESET: Task = {
-  title: "Resetting the demo",
-  steps: ["Restoring demo data", "Signing in"],
-  failed: "The demo didn't reset",
-  dismiss: "Close",
-};
-
-const RESEED: Task = {
-  ...RESET,
-  steps: ["Reseeding demo data with fresh dates", "Signing in"],
-};
-
-const STOP: Task = {
-  title: "Stopping the demo",
-  steps: ["Stopping every demo process"],
-  failed: "The demo didn't stop",
-  dismiss: "Close",
-};
-
-const problemOf = (error: unknown, task: Task): DemoProblem =>
-  error instanceof DemoFailure
-    ? error.problem
-    : {
-        title: task.failed,
-        fix: "Try again. Logs are in .e2e/demo and .e2e/demo-desktop in the repository.",
-        detail: error instanceof Error ? error.message : String(error),
-      };
+const WATCH_MS = 4000;
 
 export const makeDemo = ({
   demo,
@@ -77,9 +40,23 @@ export const makeDemo = ({
   readonly changed: () => void;
 }) => {
   const loading = makeLoadingWindow(hidden);
+  const controls = makeControlsWindow({ webUrl, hidden });
   let busy = false;
+  let status: DemoStatus = "starting";
+  let triggers: Triggers | null = null;
 
   app.dock?.setIcon(DEMO_ICON);
+
+  const publish = () => {
+    controls.update({ status, busy });
+    changed();
+  };
+
+  const settle = (next: DemoStatus, nextBusy: boolean) => {
+    status = next;
+    busy = nextBusy;
+    publish();
+  };
 
   const signIn = async () => signInAsTestOrg(apiUrl, await jar);
 
@@ -121,41 +98,65 @@ export const makeDemo = ({
     }
   };
 
-  const exclusive = async (work: () => Promise<unknown>) => {
+  const healthStatus = async (): Promise<DemoStatus> =>
+    (await stackHealthy(apiUrl)) ? "running" : "down";
+
+  const watch = async () => {
     if (busy) {
       return;
     }
-    busy = true;
-    changed();
+    const [health, next] = await Promise.all([
+      healthStatus(),
+      readTriggers(apiUrl),
+    ]);
+    if (
+      !busy &&
+      (health !== status || JSON.stringify(next) !== JSON.stringify(triggers))
+    ) {
+      status = health;
+      triggers = next;
+      publish();
+    }
+  };
+
+  const exclusive = async (during: DemoStatus, work: () => Promise<void>) => {
+    if (busy) {
+      return;
+    }
+    settle(during, true);
     try {
       await work();
     } finally {
-      busy = false;
-      changed();
+      settle(await healthStatus(), false);
+      await watch();
     }
   };
 
   const launch = async () => {
-    if (await stackHealthy(apiUrl)) {
-      const ready = await freshSession().then(
-        () => true,
-        () => false
-      );
-      if (ready) {
-        return true;
-      }
+    settle("starting", true);
+    const ready =
+      ((await stackHealthy(apiUrl)) &&
+        (await freshSession().then(
+          () => true,
+          () => false
+        ))) ||
+      (await run(START, async (step) => {
+        if (!(await stackHealthy(apiUrl))) {
+          await startStack(demo, step);
+        }
+        step(START.steps.length - 1);
+        await freshSession();
+      }));
+    settle(ready ? "running" : "down", false);
+    if (ready) {
+      setInterval(watch, WATCH_MS);
+      await watch();
     }
-    return run(START, async (step) => {
-      if (!(await stackHealthy(apiUrl))) {
-        await startStack(demo, step);
-      }
-      step(START.steps.length - 1);
-      await freshSession();
-    });
+    return ready;
   };
 
   const reset = (reseed: boolean) =>
-    exclusive(async () => {
+    exclusive("resetting", async () => {
       const task = reseed ? RESEED : RESET;
       const done = await run(task, async (step) => {
         await runScript(demo.root, "bash", [
@@ -173,7 +174,7 @@ export const makeDemo = ({
     });
 
   const stopAndQuit = () =>
-    exclusive(async () => {
+    exclusive("stopping", async () => {
       const stopped = await run(STOP, () =>
         runScript(demo.root, "bash", [demo.script, "down"]).then(
           () => undefined
@@ -184,12 +185,32 @@ export const makeDemo = ({
       }
     });
 
+  ipcMain.on(DEMO_ACTION_CHANNEL, (event, action: unknown) => {
+    if (!isDemoAction(action)) {
+      return;
+    }
+    if (loading.owns(event.sender)) {
+      loading.answer(action);
+    } else if (controls.owns(event.sender) && action === "reset") {
+      reset(false);
+    } else if (controls.owns(event.sender) && action === "reseed") {
+      reset(true);
+    }
+  });
+
   const menu = () =>
     demoMenu(
       {
         reset: (reseed) => {
           reset(reseed);
         },
+        trigger: (route) => {
+          sendTrigger(apiUrl, route).then(watch);
+        },
+        useScenario: (name) => {
+          sendTrigger(apiUrl, "scenario", { name }).then(watch);
+        },
+        showControls: controls.show,
         openInBrowser: () => {
           shell.openExternal(webUrl);
         },
@@ -197,7 +218,8 @@ export const makeDemo = ({
           stopAndQuit();
         },
       },
-      busy
+      busy,
+      triggers
     );
 
   return { launch, signIn, menu, loaded: loading.close };
