@@ -28,7 +28,7 @@ export function Landing() {
               Request access
             </button>
             <Link
-              className={buttonVariants({ variant: "outline", size: "xl" })}
+              className={buttonVariants({ variant: "glass", size: "xl" })}
               to="/download"
             >
               <AppleLogoIcon weight="fill" />
