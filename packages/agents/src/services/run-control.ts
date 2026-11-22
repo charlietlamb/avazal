@@ -33,7 +33,12 @@ import {
   stateOf,
   viewOf,
 } from "../repositories/run-rows";
-import { RunStore } from "../repositories/run-store";
+import {
+  type DailyRunLimit,
+  type NewRun,
+  type RunQuota,
+  RunStore,
+} from "../repositories/run-store";
 import { messageRunId } from "./run-ids";
 
 export interface RunSnapshotData {
@@ -67,6 +72,19 @@ export interface RunControlShape {
     member: Member,
     draft: RunDraft
   ) => Effect.Effect<RunView, CredentialNotFound | AgentRejected>;
+  readonly startForTrigger: (
+    member: Member,
+    draft: RunDraft,
+    origin: RunOrigin
+  ) => Effect.Effect<
+    RunView,
+    CredentialNotFound | AgentRejected | DailyRunLimit
+  >;
+}
+
+export interface RunOrigin {
+  readonly quota: RunQuota;
+  readonly runId: AgentRunId;
 }
 
 export class RunControl extends Context.Tag("@avazal/agents/RunControl")<
@@ -172,96 +190,117 @@ export const RunControlLive = Layer.effect(
         store.wake(row.id)
       );
 
+    const launch = <E>(
+      member: Member,
+      draft: RunDraft,
+      id: AgentRunId,
+      insert: (run: NewRun) => Effect.Effect<Option.Option<RunRow>, E>
+    ) =>
+      Effect.gen(function* () {
+        const { view, client } = yield* keys.usable(member, draft.credentialId);
+        const requester = yield* requesterOf(db, member);
+        const title = draft.title?.trim() || titleFrom(draft.prompt);
+        const target =
+          view.targets.find((candidate) => candidate.id === draft.targetId) ??
+          null;
+        const created = yield* insert({
+          id,
+          organizationId: member.organizationId,
+          requesterUserId: member.userId,
+          credentialId: view.id,
+          harness: view.harness,
+          title,
+          target,
+          state: "queued",
+          externalId: null,
+          externalUrl: null,
+          source: draft.source,
+          bound: draft.bound,
+          cursor: null,
+        });
+        if (Option.isNone(created)) {
+          return yield* store.find(member, id).pipe(
+            Effect.flatMap(
+              Option.match({
+                onNone: () => Effect.die(new Error("run id collided")),
+                onSome: (existing) => Effect.succeed(viewOf(existing)),
+              })
+            )
+          );
+        }
+        const row = created.value;
+        yield* store.append(row, [
+          {
+            event: {
+              _tag: "UserMessage",
+              messageId: yield* makeId("arev"),
+              text: draft.prompt,
+              images: draft.images,
+              by: requester.name,
+              via: "avazal",
+            },
+            key: "prompt",
+          },
+        ]);
+        const external = yield* client
+          .start({
+            requestId: id,
+            prompt: draft.prompt,
+            images: draft.images ?? [],
+            title,
+            targetId: draft.targetId,
+            captainId: draft.captainId ?? null,
+            requester,
+            secrets: {},
+          })
+          .pipe(
+            Effect.tapError((error) =>
+              Effect.zipRight(
+                store.append(row, [
+                  {
+                    event: {
+                      _tag: "StateChanged",
+                      state: "failed",
+                      detail: error.message,
+                    },
+                    key: "start-failed",
+                  },
+                ]),
+                store.stop(id)
+              )
+            ),
+            Effect.mapError(rejected)
+          );
+        yield* store.attach(id, external);
+        yield* store.wake(id);
+        if (view.status === "broken") {
+          yield* keys.mark(view.id, "ok");
+        }
+        return viewOf({
+          ...row,
+          externalId: external.id,
+          externalUrl: external.url,
+        });
+      });
+
     const start = Effect.fn("RunControl.start")(function* (
       member: Member,
       draft: RunDraft
     ) {
-      const { view, client } = yield* keys.usable(member, draft.credentialId);
-      const requester = yield* requesterOf(db, member);
-      const id = yield* runIdFor(member.organizationId, view.id, draft.source);
-      const title = draft.title?.trim() || titleFrom(draft.prompt);
-      const target =
-        view.targets.find((candidate) => candidate.id === draft.targetId) ??
-        null;
-      const created = yield* store.create({
-        id,
-        organizationId: member.organizationId,
-        requesterUserId: member.userId,
-        credentialId: view.id,
-        harness: view.harness,
-        title,
-        target,
-        state: "queued",
-        externalId: null,
-        externalUrl: null,
-        source: draft.source,
-        bound: draft.bound,
-        cursor: null,
-      });
-      if (Option.isNone(created)) {
-        return yield* store.find(member, id).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.die(new Error("run id collided")),
-              onSome: (existing) => Effect.succeed(viewOf(existing)),
-            })
-          )
-        );
-      }
-      const row = created.value;
-      yield* store.append(row, [
-        {
-          event: {
-            _tag: "UserMessage",
-            messageId: yield* makeId("arev"),
-            text: draft.prompt,
-            images: draft.images,
-            by: requester.name,
-            via: "avazal",
-          },
-          key: "prompt",
-        },
-      ]);
-      const external = yield* client
-        .start({
-          requestId: id,
-          prompt: draft.prompt,
-          images: draft.images ?? [],
-          title,
-          targetId: draft.targetId,
-          captainId: draft.captainId ?? null,
-          requester,
-          secrets: {},
-        })
-        .pipe(
-          Effect.tapError((error) =>
-            Effect.zipRight(
-              store.append(row, [
-                {
-                  event: {
-                    _tag: "StateChanged",
-                    state: "failed",
-                    detail: error.message,
-                  },
-                  key: "start-failed",
-                },
-              ]),
-              store.stop(id)
-            )
-          ),
-          Effect.mapError(rejected)
-        );
-      yield* store.attach(id, external);
-      yield* store.wake(id);
-      if (view.status === "broken") {
-        yield* keys.mark(view.id, "ok");
-      }
-      return viewOf({
-        ...row,
-        externalId: external.id,
-        externalUrl: external.url,
-      });
+      const id = yield* runIdFor(
+        member.organizationId,
+        draft.credentialId,
+        draft.source
+      );
+      return yield* launch(member, draft, id, store.create);
     });
+
+    const startForTrigger = Effect.fn("RunControl.startForTrigger")(
+      (member: Member, draft: RunDraft, origin: RunOrigin) =>
+        launch(member, draft, origin.runId, (run) =>
+          store.createWithin(run, origin.quota)
+        )
+    );
 
     const send = Effect.fn("RunControl.send")(function* (
       member: Member,
@@ -348,6 +387,7 @@ export const RunControlLive = Layer.effect(
 
     return RunControl.of({
       start,
+      startForTrigger,
       snapshot: (member, runId) =>
         Effect.gen(function* () {
           const row = yield* owned(member, runId);

@@ -1,7 +1,7 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { AppleLogoIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { UseTestOrgButton } from "@/components/auth/test-org-button";
+import { AppleIcon } from "@/components/icons/app-icons";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingMark } from "@/components/landing/landing-mark";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
@@ -28,10 +28,10 @@ export function Landing() {
               Request access
             </button>
             <Link
-              className={buttonVariants({ variant: "outline", size: "xl" })}
+              className={buttonVariants({ variant: "glass", size: "xl" })}
               to="/download"
             >
-              <AppleLogoIcon weight="fill" />
+              <AppleIcon />
               Download for macOS
             </Link>
           </div>

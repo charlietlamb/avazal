@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./domain/triggers/match": "./src/domain/triggers/match.ts",
+    "./services/dispatch/trigger-dispatch": "./src/services/dispatch/trigger-dispatch.ts",
+    "./services/trigger-matches": "./src/services/trigger-matches.ts",
     "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
     "./repositories/trigger-store": "./src/repositories/trigger-store.ts",
     "./services/triggers": "./src/services/triggers.ts"
@@ -15,6 +17,7 @@
   },
   "dependencies": {
     "@avazal/agents": "workspace:*",
+    "@avazal/chat": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",
@@ -25,6 +28,7 @@
   "devDependencies": {
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
+    "@types/node": "catalog:",
     "typescript": "catalog:"
   }
 }

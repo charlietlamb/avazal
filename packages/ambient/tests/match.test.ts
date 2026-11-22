@@ -3,8 +3,8 @@ import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type {
   Trigger,
   TriggerCondition,
-  TriggerId,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   aboutTopics,
   matchTrigger,
@@ -94,7 +94,7 @@ describe("matchTrigger", () => {
     const when = [is("type", "bug")] as const;
     for (const overrides of [
       { enabled: false },
-      { paused: { reason: "daily_limit", until: null } },
+      { paused: { reason: "daily_limit", until: null, since: new Date(0) } },
       { agent: null },
     ] satisfies Partial<Trigger>[]) {
       expect(matchTrigger(makeTrigger(when, overrides), subject())).toBe(false);

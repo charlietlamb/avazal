@@ -3,12 +3,14 @@ import { rail } from "../targets";
 import { reviewDraft, sendDraft } from "./ai-draft";
 import { jumpAnywhere } from "./command-menu";
 import { sortedTabs } from "./inbox-triage";
+import { mailArrives } from "./live-email";
 import { openChannel, threadAndReact } from "./slack-chat";
 
 export const hero: Storyboard = {
   name: "hero",
   title: "Avazal in 90 seconds",
-  summary: "The best moments: triage, AI drafts, Slack and the command menu",
+  summary:
+    "The best moments: triage, live mail with its draft, Slack and the command menu",
   steps: [
     caption(
       "Avazal",
@@ -16,6 +18,7 @@ export const hero: Storyboard = {
     ),
     hold(2200),
     ...sortedTabs,
+    ...mailArrives,
     ...reviewDraft,
     ...sendDraft,
     ...openChannel,

@@ -1,8 +1,15 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { Switch } from "@avazal/ui/components/inputs/switch";
 import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { type Dispatch, type SetStateAction, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ItemAttach } from "@/components/tasks/new-item/item-attach";
 import { ItemLinks } from "@/components/tasks/new-item/item-links";
@@ -10,6 +17,7 @@ import { ItemPills } from "@/components/tasks/new-item/item-pills";
 import { ListCrumb } from "@/components/tasks/new-item/list-crumb";
 import { useCreateItem } from "@/components/tasks/new-item/use-create-item";
 import { TasksContext, useTasks } from "@/components/tasks/tasks-context";
+import { showTodoToast } from "@/components/tasks/todo-toast";
 import { useTasksTab } from "@/components/tasks/use-tasks-tab";
 import {
   draftValues,
@@ -21,7 +29,7 @@ import {
 } from "@/tasks/new-item/item-draft";
 
 const TEXT =
-  "field-sizing-content w-full min-w-0 resize-none bg-transparent outline-none placeholder:text-ink-subtle disabled:text-ink-faint [overflow-wrap:anywhere]";
+  "field-sizing-content w-full min-w-0 resize-none bg-transparent outline-none placeholder:text-ink-subtle disabled:text-ink-faint read-only:text-ink-faint [overflow-wrap:anywhere]";
 
 const failureOf = (
   loadFailed: boolean,
@@ -68,10 +76,20 @@ function NewItemForm({
   const fields = itemFields(source.fields, loading);
   const readOnly = !(loading || source.capabilities.create);
   const values = loading || readOnly ? null : draftValues(draft, source.fields);
+  const [more, setMore] = useState(false);
+  const moreLabel = useId();
   const pending = create.isPending;
+  const again = () => {
+    showTodoToast({ id: "todo:created", title: `Created “${draft.title}”` });
+    setDraft((current) => ({ ...EMPTY_DRAFT, values: current.values }));
+    title.current?.focus();
+  };
   const submit = (andOpen: boolean) => {
     if (values !== null && !pending) {
-      create.mutate({ andOpen, draft, values }, { onSuccess: onCreated });
+      create.mutate(
+        { andOpen, draft, values },
+        { onSuccess: more && !andOpen ? again : onCreated }
+      );
     }
   };
   useShortcut("alt+enter", {
@@ -102,7 +120,6 @@ function NewItemForm({
         <textarea
           aria-label="Item title"
           className={`${TEXT} font-semibold text-ink text-lead leading-6`}
-          disabled={pending}
           onChange={(event) => edit({ title: event.currentTarget.value })}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.metaKey) {
@@ -115,6 +132,7 @@ function NewItemForm({
             }
           }}
           placeholder="Item title"
+          readOnly={pending}
           ref={title}
           rows={1}
           value={draft.title}
@@ -150,18 +168,30 @@ function NewItemForm({
         pending={pending}
         pendingLabel="Creating…"
       >
-        <ItemAttach
-          disabled={loading || pending}
-          documents={draft.documents}
-          messages={fields.message !== undefined}
-          onDocument={(id) =>
-            setDraft((current) => ({
-              ...current,
-              documents: [...current.documents, id],
-            }))
-          }
-          onMessage={(message) => edit({ message })}
-        />
+        <span className="flex items-center gap-2">
+          <ItemAttach
+            disabled={loading || pending}
+            documents={draft.documents}
+            messages={fields.message !== undefined}
+            onDocument={(id) =>
+              setDraft((current) => ({
+                ...current,
+                documents: [...current.documents, id],
+              }))
+            }
+            onMessage={(message) => edit({ message })}
+          />
+          <span className="ml-auto flex shrink-0 items-center gap-2 pr-1 text-ink-muted text-label">
+            <Switch
+              aria-labelledby={moreLabel}
+              checked={more}
+              data-design="todo-create-more"
+              onCheckedChange={setMore}
+              size="sm"
+            />
+            <span id={moreLabel}>Create more</span>
+          </span>
+        </span>
       </DialogFooter>
     </DialogFrame>
   );

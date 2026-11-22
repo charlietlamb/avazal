@@ -53,7 +53,7 @@ import {
   type Writer,
 } from "../writes/write-context";
 import { surfaceFiles } from "./chat-surface-files";
-import { FetchKey } from "./fetch-key";
+import { FetchKey, sharedGet } from "./fetch-key";
 
 type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
@@ -221,10 +221,10 @@ export const ChatSurfacesLive = Layer.effect(
     ) => {
       const key = listKey(writer, fileId);
       return recent
-        ? recentListReads
-            .get(key)
-            .pipe(Effect.tapError(() => recentListReads.invalidate(key)))
-        : listReads.get(key);
+        ? sharedGet(recentListReads, key).pipe(
+            Effect.tapError(() => recentListReads.invalidate(key))
+          )
+        : sharedGet(listReads, key);
     };
     const forgetListRead = (writer: ConversationWriter, fileId: ExternalId) =>
       recentListReads.invalidate(listKey(writer, fileId));

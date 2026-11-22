@@ -97,6 +97,8 @@ It builds the desktop app from this checkout and puts **Avazal Demo.app** in `~/
 - **Open Avazal Demo.** If the demo stack isn't running, the app starts it (`scripts/demo/demo.sh up`) and shows each step: database, demo data, server, web app, sign-in. It then signs in as `charlie@avazal.test` and opens the inbox. If the stack is already up, it just signs in.
 - **Demo ▸ Reset Demo (⌘⇧R)** runs `demo.sh reset`, clears the app's cookies, storage and cache in place, signs back in and reloads. No relaunch; about 5 seconds.
 - **Demo ▸ Reset with Fresh Dates** runs `demo.sh reset --reseed`, for when relative dates have drifted.
+- **Demo ▸ Next Message (⌘⇧N)** fires the next step of the selected scenario, or the next default email. **Demo ▸ Scenario** picks a scenario; **Play Scenario** and **Stop Scenario** run it on a timer. These use the [trigger API](#triggers) and are greyed out while it isn't reachable.
+- **Demo ▸ Show Demo Controls (⌘⇧C; ⌘⇧D is kept for the in-page trigger overlay)** opens a small always-on-top window with the stack status (Starting, Running, Error) and Reset buttons. Drag it to a second screen: it is a separate window and is excluded from screen capture, so it never shows up in a recording of the main window. Below the buttons it shows the web trigger panel (`/dev/demo`) once that page exists; until then it says live triggers are coming and points to the Demo menu.
 - **Demo ▸ Open in Browser** opens the demo web app (`http://127.0.0.1:3040`) in your browser.
 - **Demo ▸ Stop Demo and Quit** runs `demo.sh down` and quits. Nothing is left running.
 - **Quit (⌘Q)** leaves the stack running, so the next launch opens straight away.
@@ -114,7 +116,8 @@ A checklist for a fresh Mac. Each step says what success looks like.
 5. **`bun run demo:install`**. The first run builds the app, which takes a few minutes; later runs are quick. Success: it prints `Installed /Users/<you>/Applications/Avazal Demo.app.`, and `~/Applications` contains **Avazal Demo** with a green icon.
 6. **Open Avazal Demo** from Spotlight (⌘Space, type "Avazal Demo") or from `~/Applications`. Success: a small dark window headed **Avazal Demo**, *Getting the demo ready*, ticks off *Starting the database*, *Loading demo data*, *Starting the server*, *Starting the web app* and *Signing in* in about 15–30 seconds. It then closes, and the main window opens on the inbox as `charlie@avazal.test`. The menu bar has a **Demo** menu, and the Dock shows the green icon.
 7. **Check reset.** Send a chat message or archive an email, then choose **Demo ▸ Reset Demo** (⌘⇧R). Success: a *Resetting the demo* window shows for about 5 seconds, the main window reloads, still signed in, and the change is gone.
-8. **Check stop.** Choose **Demo ▸ Stop Demo and Quit**. Success: the app quits, and `bun run demo:status` shows every process `stopped`.
+8. **Check the controls.** Press ⌘⇧C. Success: a small *Demo controls* window opens on top, with a green **Running** dot and **Reset demo**. Press ⌘⇧N in the main window; a new email arrives in the inbox within a few seconds.
+9. **Check stop.** Choose **Demo ▸ Stop Demo and Quit**. Success: the app quits, and `bun run demo:status` shows every process `stopped`.
 
 If a step fails, check these logs (paths are relative to the repository):
 
@@ -143,4 +146,4 @@ It never touches the installed Avazal or Avazal Dev:
 | `bun run demo:desktop` | Builds the app when the source changed and opens Avazal Demo, which starts the stack itself. Works on Linux too. |
 | `bun run demo:desktop quit` | Quits Avazal Demo and leaves the stack running. |
 
-Extra arguments are passed to Electron. For example, `bun run demo:desktop --remote-debugging-port=9333` lets you drive or record the app over CDP. `apps/desktop/e2e/specs/32-demo-sign-in.spec.ts` covers sign-in, the Demo menu, the in-place reset and Stop Demo and Quit.
+Extra arguments are passed to Electron. For example, `bun run demo:desktop --remote-debugging-port=9333` lets you drive or record the app over CDP. `apps/desktop/e2e/specs/32-demo-sign-in.spec.ts` covers sign-in, the Demo menu and its live triggers, the controls window, the in-place reset and Stop Demo and Quit.
