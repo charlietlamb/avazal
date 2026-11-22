@@ -108,6 +108,7 @@
         "@avazal/schema": "workspace:*",
         "@avazal/slack": "workspace:*",
         "@avazal/ui": "workspace:*",
+        "@base-ui/react": "catalog:",
         "@better-auth/electron": "catalog:",
         "@codemirror/commands": "6.11.1",
         "@codemirror/lang-markdown": "6.5.2",

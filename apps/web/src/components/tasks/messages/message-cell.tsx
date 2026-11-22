@@ -137,7 +137,6 @@ export function MessageCell({
         data-design={design}
       >
         <MessageCard
-          fallback={pill}
           onOpen={(newTab) => jump(task, first, newTab)}
           refValue={first}
         />
