@@ -86,6 +86,9 @@ export const SlackListField = Schema.Struct({
   attachment: Schema.optional(Schema.Array(Schema.Unknown)),
   channel: Schema.optional(Schema.Array(Schema.Unknown)),
   canvas: Schema.optional(Schema.Array(Schema.Unknown)),
+  email: Schema.optional(Schema.Array(Schema.String)),
+  phone: Schema.optional(Schema.Array(Schema.String)),
+  timestamp: Schema.optional(Schema.Array(Schema.Unknown)),
 });
 export type SlackListField = typeof SlackListField.Type;
 

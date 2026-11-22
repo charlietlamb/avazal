@@ -40,7 +40,7 @@ const FIELDS: readonly TaskField[] = [
   field("context", { _tag: "Text" }),
   field("due", { _tag: "Date" }, "due"),
   field("assignee", { _tag: "Person", multi: true }, "assignee"),
-  field("message", { _tag: "Ref" }),
+  field("message", { _tag: "Ref", accepts: "message" }),
   field("notes", { _tag: "Text" }),
   field("files", { _tag: "Ref" }, null, false),
   field("estimate", { _tag: "Number" }),

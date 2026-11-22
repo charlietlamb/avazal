@@ -44,6 +44,7 @@ export interface FakeListItem {
 }
 
 export interface FakeList {
+  readonly access: Map<string, string>;
   readonly creator: string;
   readonly id: string;
   readonly items: Map<string, FakeListItem>;
@@ -158,6 +159,7 @@ export const createList = (
     schema: input.schema,
     items: seedListItems(workspace, now, id, input),
     viewEdits: new Map(),
+    access: new Map(),
   };
   workspace.surfaces.lists.set(id, list);
   return list;
@@ -176,6 +178,9 @@ export interface FakeSurfaceOperations {
   readonly bookmarks: (
     channel: string
   ) => Effect.Effect<readonly FakeBookmark[]>;
+  readonly listAccess: (
+    listId: string
+  ) => Effect.Effect<ReadonlyMap<string, string> | undefined>;
   readonly listItem: (
     listId: string,
     itemId: string
@@ -216,6 +221,8 @@ export const makeSurfaceOperations = (
       }),
     bookmarks: (channel) =>
       Effect.sync(() => [...bookmarksIn(workspace, channel)]),
+    listAccess: (listId) =>
+      Effect.sync(() => surfaces.lists.get(listId)?.access),
     listItem: (listId, itemId) =>
       Effect.sync(() => surfaces.lists.get(listId)?.items.get(itemId)),
     setListsAllowed: (allowed) =>

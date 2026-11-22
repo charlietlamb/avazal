@@ -11,7 +11,7 @@ it.live(ChatApiHarness, 120_000)("chat surface create api", (it) => {
     () =>
       Effect.gen(function* () {
         const fake = yield* SlackFake;
-        const { call, conversationId, workspaceId } =
+        const { call, channel, conversationId, workspaceId } =
           yield* connectWithChannel("surf-create");
         const path = `/v1/chat/conversations/${conversationId}/surfaces`;
         const canvas = yield* call(
@@ -96,8 +96,8 @@ it.live(ChatApiHarness, 120_000)("chat surface create api", (it) => {
           "rating:Rating",
           "vote:Vote",
           "link:Link",
-          "email:Text",
-          "phone:Text",
+          "email:Contact",
+          "phone:Contact",
           "message:Ref",
           "channel:Ref",
           "canvas:Ref",
@@ -112,6 +112,49 @@ it.live(ChatApiHarness, 120_000)("chat surface create api", (it) => {
           { id: "opt1", label: "Todo", color: "blue", group: null },
           { id: "opt2", label: "Done", color: "green", group: null },
         ]);
+        expect(
+          Object.fromEntries(
+            (yield* fake.surfaces.listAccess(list.body.fileId)) ?? []
+          )
+        ).toEqual({ [channel]: "write" });
+
+        const fieldId = (name: string) =>
+          read.body.fields.find(
+            (field: { name: string }) => field.name === name
+          ).id;
+        const ref = (kind: string, url: string) => ({
+          _tag: "Refs",
+          refs: [{ kind, url, label: null }],
+        });
+        const values = {
+          email: { _tag: "Contact", value: "ana@example.com" },
+          phone: { _tag: "Contact", value: "+1 555 0100" },
+          rating: { _tag: "Number", value: 4 },
+          link: { _tag: "Link", url: "https://example.com/brief" },
+          channel: ref("channel", `https://app.slack.com/archives/${channel}`),
+          attachment: ref("file", "https://app.slack.com/files/_/F0BRIEF"),
+          reference: ref("file", "https://app.slack.com/files/_/F0SPEC"),
+        };
+        const created = yield* call(
+          `/v1/chat/conversations/${conversationId}/lists/${list.body.fileId}/items`,
+          json("POST", {
+            values: Object.fromEntries(
+              Object.entries(values).map(([name, value]) => [
+                fieldId(name),
+                value,
+              ])
+            ),
+          })
+        );
+        expect(created.status).toBe(200);
+        expect(
+          Object.fromEntries(
+            Object.keys(values).map((name) => [
+              name,
+              created.body.values[fieldId(name)],
+            ])
+          )
+        ).toEqual(values);
 
         yield* fake.surfaces.setListsAllowed(false);
         const refused = yield* call(

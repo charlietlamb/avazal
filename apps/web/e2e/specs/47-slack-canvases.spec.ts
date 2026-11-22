@@ -33,6 +33,7 @@ const SLOW_NETWORK_MS = 8000;
 const PANEL_URL = /panel=canvas%3A|panel=canvas:/;
 const CANVAS_COMMAND = /\/canvas/;
 const CREATE_BUTTON = /^Create/;
+const CREATE_LIST = /^Create list/;
 const DEVICE_CACHE = {
   store: "/src/data/device-cache/store.ts",
   seal: "/src/data/device-cache/seal.ts",
@@ -426,4 +427,42 @@ test("/canvas creates a canvas, opens it as a tab and posts it in the channel", 
   await expect(tab(page, "Launch retro")).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
+});
+
+test("/list picks fields from every Slack type, then opens the list as a tab", async ({
+  page,
+}) => {
+  await page.goto(channelUrl(generalId));
+  const composer = page.getByRole("textbox", { name: "Message #general" });
+  await composer.click();
+  await composer.pressSequentially("/list Launch board");
+  const create = page.getByRole("listbox", { name: "Create" });
+  await expect(create).toContainText("List “Launch board”");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "New list" });
+  await expect(
+    dialog.getByRole("textbox", { name: "Name", exact: true })
+  ).toHaveValue("Launch board");
+  await dialog.getByRole("button", { name: "Add field" }).click();
+  const types = page.getByRole("menu");
+  await expect(types.getByRole("menuitem")).toHaveCount(23);
+  await types.getByRole("textbox", { name: "Search field types" }).fill("ema");
+  await types.getByRole("menuitem", { name: "Email" }).click();
+  await dialog.getByRole("button", { name: "Remove Due date" }).click();
+  await expect(dialog).toContainText("4 fields, including Name");
+  await dialog.getByRole("button", { name: CREATE_LIST }).click();
+  await expect(dialog).toBeHidden({ timeout: SYNC_TIMEOUT_MS });
+  await expect(tab(page, "Launch board")).toHaveAttribute(
+    "aria-current",
+    "page",
+    { timeout: SYNC_TIMEOUT_MS }
+  );
+  for (const name of ["Status", "Assignee", "Email"]) {
+    await expect(page.getByRole("columnheader", { name })).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+  }
+  await expect(
+    page.getByRole("columnheader", { name: "Due date" })
+  ).toHaveCount(0);
 });

@@ -1,22 +1,25 @@
 import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import type {
   ChoiceOption,
+  ContactKind,
   FieldRole,
   FieldType,
   FieldValue,
+  TaskRefKind,
 } from "@avazal/schema/tasks/tasks";
 import type { SlackListColumn, SlackListField } from "../../schemas/surfaces";
 import { toRichTextBlock } from "../rich-text/to-rich-text-block";
 import {
   decodeCheckbox,
   decodeChoices,
+  decodeContact,
   decodeDate,
   decodeLink,
   decodeNumber,
   decodePeople,
   decodeText,
 } from "./task-decoders";
-import { decodeRefs } from "./task-refs";
+import { decodeRefs, refIds } from "./task-refs";
 
 interface Codec {
   readonly decode: (
@@ -158,14 +161,50 @@ const LINK: Codec = {
     value._tag === "Link" ? [{ original_url: value.url }] : [],
 };
 
-const REFS: Codec = {
+const CONTACT = (kind: ContactKind): Codec => ({
   ...base,
-  type: fixed({ _tag: "Ref" }),
+  type: fixed({ _tag: "Contact", kind }),
+  decode: decodeContact(kind),
+  editable: true,
+  key: kind,
+  encode: (value) => (value._tag === "Contact" ? [value.value] : []),
+});
+
+const refs = (accepts?: TaskRefKind): Codec => ({
+  ...base,
+  type: fixed(
+    accepts === undefined ? { _tag: "Ref" } : { _tag: "Ref", accepts }
+  ),
   decode: decodeRefs,
+});
+
+const writableRefs = (
+  accepts: TaskRefKind,
+  key: string,
+  encode: (ids: readonly string[]) => unknown
+): Codec => ({
+  ...refs(accepts),
+  editable: true,
+  key,
+  encode: (value) => encode(refIds(value, accepts)),
+});
+
+const REFERENCE: Codec = {
+  ...writableRefs("file", "reference", (ids) =>
+    ids.map((fileId) => ({ file: { file_id: fileId } }))
+  ),
+  type: fixed({ _tag: "Ref" }),
+};
+
+const TIMESTAMP: Codec = {
+  ...DATE,
+  key: "timestamp",
+  encode: (value) =>
+    value._tag === "Date" ? [Date.parse(value.date) / 1000] : [],
 };
 
 const MESSAGE: Codec = {
-  ...REFS,
+  ...refs("message"),
   editable: true,
   key: "message",
   encode: (value) =>
@@ -189,8 +228,8 @@ const role = (codec: Codec, value: FieldRole): Codec => ({
 const SLACK_FIELDS: Readonly<Record<string, Codec>> = {
   text: TEXT,
   rich_text: TEXT,
-  email: TEXT,
-  phone: TEXT,
+  email: CONTACT("email"),
+  phone: CONTACT("phone"),
   select: SELECT,
   user: PEOPLE,
   todo_assignee: role(PEOPLE, "assignee"),
@@ -200,6 +239,7 @@ const SLACK_FIELDS: Readonly<Record<string, Codec>> = {
   todo_due_date: role(DATE, "due"),
   created_time: system(DATE),
   last_edited_time: system(DATE),
+  timestamp: TIMESTAMP,
   number: NUMBER,
   rating: {
     ...NUMBER,
@@ -214,10 +254,10 @@ const SLACK_FIELDS: Readonly<Record<string, Codec>> = {
   todo_completed: role(CHECKBOX, "done"),
   link: LINK,
   message: MESSAGE,
-  reference: REFS,
-  attachment: REFS,
-  channel: REFS,
-  canvas: REFS,
+  reference: REFERENCE,
+  attachment: writableRefs("file", "attachment", (ids) => ids),
+  channel: writableRefs("channel", "channel", (ids) => ids),
+  canvas: refs("canvas"),
 };
 
 const UNKNOWN = (column: SlackListColumn): Codec => ({

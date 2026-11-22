@@ -205,9 +205,12 @@ export function useConversationComposerSetup({
       scheduling: scheduled.pending,
       shareFailed: share.error !== null,
       sharing: share.isPending,
+      list: surface.list,
       surface: surface.request,
+      surfaceKinds: surface.kinds,
     },
     actions: {
+      chooseSurface: surface.choose,
       cancelScheduled: (item) => {
         scheduled.cancel(item).catch(IGNORE);
       },
