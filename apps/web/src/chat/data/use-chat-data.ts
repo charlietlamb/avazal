@@ -1,5 +1,6 @@
 import { THREADS_PAGE } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -28,14 +29,18 @@ import { isNotFound } from "@/lib/network/api";
 
 const NO_WORKSPACES = [] as const;
 const CONNECT_POLL_MS = 1000;
+const IN_PANE = { refetchOnMount: false } as const;
+const WINDOW = {} as const;
 
 export function useChatData(
   view: ChatView,
   selected: ChatWorkspaceId | undefined
 ): ChatData {
   const linking = useConnectPending();
+  const mounted = usePaneScope().inPane ? IN_PANE : WINDOW;
   const workspaces = useQuery({
     ...workspacesQuery,
+    ...mounted,
     refetchInterval:
       linking === null ? workspacesQuery.refetchInterval : CONNECT_POLL_MS,
   });
@@ -51,13 +56,16 @@ export function useChatData(
       );
     }
   }, [selectedGone, navigate]);
-  const providers = useQuery(chatProvidersQuery);
+  const providers = useQuery({ ...chatProvidersQuery, ...mounted });
   const connections = workspaces.data ?? NO_WORKSPACES;
   const connection = selectConnection(connections, selected);
   const workspaceId = connection?.workspace.id ?? null;
-  const sidebar = useQuery(sidebarQuery(workspaceId));
+  const sidebar = useQuery({ ...sidebarQuery(workspaceId), ...mounted });
   const [threadLimit, setThreadLimit] = useState(THREADS_PAGE);
-  const threads = useQuery(threadsQuery(workspaceId, threadLimit));
+  const threads = useQuery({
+    ...threadsQuery(workspaceId, threadLimit),
+    ...mounted,
+  });
   const opened = openThread(view, threads.data);
   const conversationId =
     opened?.conversationId ?? viewConversationId(view, sidebar.data);
@@ -82,7 +90,7 @@ export function useChatData(
     thread.data,
     thread.refetch
   );
-  const emoji = useQuery(emojiQuery(workspaceId));
+  const emoji = useQuery({ ...emojiQuery(workspaceId), ...mounted });
   const messagesFailure = useSettledFailure(
     messages,
     `${workspaceId}:${conversationId}:${messageId ?? ""}`
