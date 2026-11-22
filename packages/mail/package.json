@@ -54,6 +54,7 @@
     "./services/outbox/send-as": "./src/services/outbox/send-as.ts",
     "./services/outbox/test-outbox-queue": "./src/services/outbox/test-outbox-queue.ts",
     "./services/providers/routed-mail-provider": "./src/services/providers/routed-mail-provider.ts",
+    "./services/providers/sandbox-inbox": "./src/services/providers/sandbox-inbox.ts",
     "./services/providers/sandbox-provider": "./src/services/providers/sandbox-provider.ts",
     "./services/sync/notify-mailbox": "./src/services/sync/notify-mailbox.ts",
     "./services/sync/sync-mailbox": "./src/services/sync/sync-mailbox.ts",

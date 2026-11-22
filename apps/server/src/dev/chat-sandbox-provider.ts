@@ -8,6 +8,7 @@ import { importedHistory } from "@avazal/slack/mapping/history/imported-history"
 import { resolveAppAction } from "@avazal/slack/mapping/messages/app-actions";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { Clock, Effect, Option, Ref } from "effect";
+import { decodeSandboxDelivery } from "./chat-sandbox-delivery";
 import {
   type SandboxState,
   sandboxMessage,
@@ -41,7 +42,11 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
     tokenless: true,
     connectionOf: () => Option.none(),
     verify: () => Effect.fail(new InvalidSignature()),
-    decode: () => Effect.fail(new InvalidSignature()),
+    decode: (request) =>
+      decodeSandboxDelivery(request.rawBody).pipe(
+        Effect.map((delivery) => ({ ...delivery, followUps: [] })),
+        Effect.mapError(() => new InvalidSignature())
+      ),
     describeWorkspace: () =>
       Effect.fail(new Transient({ reason: "the sandbox has no workspace" })),
     revoke: () => Effect.void,
