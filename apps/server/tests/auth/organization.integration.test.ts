@@ -207,7 +207,13 @@ it.live(ApiHarness, 60_000)("organizations", (it) => {
   it.effect("refetches the logo from the workspace's company domain", () =>
     Effect.gen(function* () {
       const owner = yield* signedUp(`owner@${BRANDED_DOMAIN}`);
-      const [home] = yield* memberships(`owner@${BRANDED_DOMAIN}`);
+      const [home] = yield* memberships(`owner@${BRANDED_DOMAIN}`).pipe(
+        Effect.delay("10 millis"),
+        Effect.repeat({
+          until: ([workspace]) => workspace?.name === TEST_BRAND.title,
+        }),
+        Effect.timeout("5 seconds")
+      );
       yield* Effect.flatMap(Database, (db) =>
         Effect.promise(() =>
           db
