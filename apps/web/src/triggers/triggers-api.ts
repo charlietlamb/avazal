@@ -1,5 +1,14 @@
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
-import { TRIGGERS_PATH } from "@avazal/schema/ambient/triggers/api";
+import { type AgentPick, RunView } from "@avazal/schema/agents/runs/run";
+import type { MessageRef } from "@avazal/schema/ambient/classification";
+import {
+  PAST_MATCHES_PATH,
+  TRIGGER_RUNS_PATH,
+  TRIGGERS_PATH,
+} from "@avazal/schema/ambient/triggers/api";
+import {
+  PastMatch,
+  type PastMatchesQuery,
+} from "@avazal/schema/ambient/triggers/past-match";
 import {
   Trigger,
   type TriggerDraft,
@@ -33,3 +42,19 @@ export const reconnectTrigger = (id: TriggerId, agent: AgentPick) =>
 export const removeTrigger = async (id: TriggerId) => {
   await request(triggerPath(id), { method: "DELETE" });
 };
+
+export const fetchPastMatches = (
+  query: PastMatchesQuery,
+  signal?: AbortSignal
+) =>
+  requestJson(Schema.Array(PastMatch), PAST_MATCHES_PATH, {
+    ...jsonBody("POST", query),
+    signal,
+  });
+
+export const markNotAMatch = async (id: TriggerId, message: MessageRef) => {
+  await request(`${triggerPath(id)}/misses`, jsonBody("POST", { message }));
+};
+
+export const fetchTriggerRuns = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(RunView), TRIGGER_RUNS_PATH, { signal });

@@ -101,6 +101,8 @@ bun run demo:install
 
 It builds the desktop app from this checkout and puts **Avazal Demo.app** in `~/Applications`, with a green Avazal icon and the repository path baked in, so it shows up in Spotlight and can stay in the Dock. Running it again (after a `git pull`, say) rebuilds only what changed and replaces the app in place. If Avazal Demo is open, it is quit first.
 
+To pull main and rebuild in one step, run `bun run demo:update` (`/update-local` runs it too). It fast-forwards this checkout to `origin/main`, keeping uncommitted edits, runs `demo:install`, then restarts the demo stack and Avazal Demo in the background if they were running. It changes nothing when Avazal Demo is the app in front, when the checkout isn't on `main`, when local `main` has unpushed commits, or when uncommitted edits touch files the new commits change; it says why instead.
+
 ### Use the app
 
 - **Open Avazal Demo.** If the demo stack isn't running, the app starts it (`scripts/demo/demo.sh up`) and shows each step: database, demo data, server, web app, sign-in. It then signs in as `charlie@avazal.test` and opens the inbox. If the stack is already up, it just signs in.

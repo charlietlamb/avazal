@@ -1,14 +1,23 @@
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { MessageRef } from "@avazal/schema/ambient/classification";
+import type {
+  PastMatch,
+  PastMatchesQuery,
+} from "@avazal/schema/ambient/triggers/past-match";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
+  keepPreviousData,
   queryOptions,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import {
+  fetchPastMatches,
+  fetchTriggerRuns,
   fetchTriggers,
+  markNotAMatch,
   reconnectTrigger,
   removeTrigger,
   toggleTrigger,
@@ -22,6 +31,40 @@ export const triggersQuery = () =>
     queryFn: ({ signal }) => fetchTriggers(signal),
     meta: INLINE_ERRORS,
   });
+
+export const triggerRunsQuery = () =>
+  queryOptions({
+    queryKey: ["trigger-runs"],
+    queryFn: ({ signal }) => fetchTriggerRuns(signal),
+    meta: INLINE_ERRORS,
+  });
+
+export const pastMatchesQuery = (query: PastMatchesQuery) =>
+  queryOptions({
+    queryKey: ["trigger-matches", query],
+    queryFn: ({ signal }) => fetchPastMatches(query, signal),
+    placeholderData: keepPreviousData,
+    meta: INLINE_ERRORS,
+  });
+
+const sameMessage = (a: MessageRef, b: MessageRef) =>
+  a.source === b.source &&
+  a.conversationId === b.conversationId &&
+  a.id === b.id;
+
+export function useNotAMatch(triggerId: TriggerId, query: PastMatchesQuery) {
+  const queryClient = useQueryClient();
+  const { queryKey } = pastMatchesQuery(query);
+  const miss = useMutation({
+    mutationFn: (message: MessageRef) => markNotAMatch(triggerId, message),
+    onMutate: (message) =>
+      queryClient.setQueryData<readonly PastMatch[]>(queryKey, (list) =>
+        list?.filter((match) => !sameMessage(match.message, message))
+      ),
+    onError: () => queryClient.invalidateQueries({ queryKey }),
+  });
+  return miss.mutate;
+}
 
 type Triggers = readonly Trigger[];
 

@@ -1,10 +1,8 @@
-import { Database } from "@avazal/db/client";
-import { member } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { MailAccountId } from "@avazal/schema/mail/events";
-import { Member, type Session } from "@avazal/schema/principal";
-import { and, eq } from "drizzle-orm";
-import { Clock, Effect, Schema } from "effect";
+import type { Session } from "@avazal/schema/principal";
+import { Clock, Effect } from "effect";
+import { memberOf } from "../../demo-owner";
 
 export interface DemoContext {
   readonly chatWorkspaceId: ChatWorkspaceId;
@@ -36,25 +34,4 @@ const frozenClock = (at: Date): Clock.Clock => {
 
 export const asOf = (at: Date) => Effect.withClock(frozenClock(at));
 
-export const ownerMember = (context: DemoContext) =>
-  Effect.gen(function* () {
-    const db = yield* Database;
-    const [owner] = yield* Effect.promise(() =>
-      db
-        .select({ id: member.id, role: member.role })
-        .from(member)
-        .where(
-          and(
-            eq(member.organizationId, context.owner.organizationId),
-            eq(member.userId, context.owner.userId)
-          )
-        )
-    );
-    return Schema.decodeUnknownSync(Member)({
-      _tag: "Member",
-      userId: context.owner.userId,
-      organizationId: context.owner.organizationId,
-      memberId: owner?.id,
-      role: owner?.role,
-    });
-  });
+export const ownerMember = (context: DemoContext) => memberOf(context.owner);

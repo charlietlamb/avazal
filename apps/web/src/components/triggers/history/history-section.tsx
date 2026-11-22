@@ -1,13 +1,12 @@
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { runsQuery } from "@/agents/agents-queries";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { HistoryTable } from "@/components/triggers/history/history-table";
 import { TriggersCrumbs } from "@/components/triggers/triggers-crumbs";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { HISTORY_TABS, triggerRuns } from "@/triggers/trigger-history";
-import { triggersQuery } from "@/triggers/triggers-queries";
+import { triggerRunsQuery, triggersQuery } from "@/triggers/triggers-queries";
 import { useHistoryView } from "@/triggers/use-history-view";
 import { useTriggerFields } from "@/triggers/use-trigger-meta";
 
@@ -16,7 +15,7 @@ export function HistorySection({
 }: {
   readonly triggerId: string | undefined;
 }) {
-  const runs = useQuery({ ...runsQuery(), select: triggerRuns });
+  const runs = useQuery({ ...triggerRunsQuery(), select: triggerRuns });
   const triggers = useQuery(triggersQuery()).data;
   const { people } = useTriggerFields("personal");
   const [now] = useState(() => new Date());

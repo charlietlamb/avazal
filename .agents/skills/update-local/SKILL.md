@@ -26,6 +26,14 @@ One pass, skipping whatever is already current:
 
 Charlie's standing OK covers every deploy, data-loss migrations included once backed up.
 
+Then update **Avazal Demo**, which runs from the main checkout rather than the watcher's:
+
+```bash
+bun run demo:update
+```
+
+It fast-forwards `~/Documents/avazal/core` to `origin/main` (uncommitted edits kept), rebuilds and reinstalls Avazal Demo, and restarts the demo stack and the app in the background if they were running. It skips, and says why, when Avazal Demo is in front, the checkout isn't on `main`, local `main` has unpushed commits, or uncommitted edits touch files the new commits change. The watcher never runs it, so a live demo is only restarted when Charlie asks for an update.
+
 ## When something fails
 
 A failed build or deploy posts a macOS notification and is not retried until main moves. Read the reason with `bun main:watch logs 120`, fix it, then `bun main:watch retry`. Report rows backed up for any data-loss migration.
@@ -58,4 +66,4 @@ If it does and main carries those changes, `bun main:watch run` first. Branch-on
 
 ## Report
 
-The commit Avazal runs, the commits pulled, the production revision, any migrations applied (with backup path and rows lost for data-loss ones) and whether Avazal restarted or is waiting.
+The commit Avazal runs, the commits pulled, the production revision, any migrations applied (with backup path and rows lost for data-loss ones) whether Avazal restarted or is waiting, and what `demo:update` did with Avazal Demo.

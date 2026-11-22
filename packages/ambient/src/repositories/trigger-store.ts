@@ -82,6 +82,10 @@ export interface TriggerStoreShape {
     id: TriggerId,
     draft: TriggerDraft
   ) => Effect.Effect<Option.Option<Trigger>>;
+  readonly visible: (
+    member: Member,
+    id: TriggerId
+  ) => Effect.Effect<Option.Option<Trigger>>;
 }
 
 export class TriggerStore extends Context.Tag("@avazal/ambient/TriggerStore")<
@@ -278,12 +282,19 @@ export const TriggerStoreLive = Layer.effect(
       );
     });
 
+    const visibleTo = (member: Member) =>
+      or(eq(trigger.scope, "team"), eq(trigger.ownerUserId, member.userId));
+
     return TriggerStore.of({
       list: (member) =>
+        select(member.organizationId, visibleTo(member)).pipe(
+          Effect.withSpan("TriggerStore.list")
+        ),
+      visible: (member, id) =>
         select(
           member.organizationId,
-          or(eq(trigger.scope, "team"), eq(trigger.ownerUserId, member.userId))
-        ).pipe(Effect.withSpan("TriggerStore.list")),
+          and(eq(trigger.id, id), visibleTo(member))
+        ).pipe(Effect.map(Arr.head), Effect.withSpan("TriggerStore.visible")),
       enabledFor: (organizationId) =>
         select(organizationId, eq(trigger.enabled, true)).pipe(
           Effect.withSpan("TriggerStore.enabledFor")
