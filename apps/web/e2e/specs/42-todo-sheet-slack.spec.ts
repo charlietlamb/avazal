@@ -697,7 +697,7 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
     pane
       .locator('[data-design="todo-pane-fields"]')
       .getByRole("button", { name: "Go to message" })
-  ).toContainText("# general");
+  ).toContainText("general");
   await expect(
     pane.getByText("Sheet comment 16", { exact: true })
   ).toBeVisible();
@@ -1258,7 +1258,7 @@ test("in a browser a message Avazal never imported stays on the sheet and offers
 
 test("the pane shows the linked message as a card that opens it", async ({
   page,
-}) => {
+}, info) => {
   await openList(page);
   await row(page, "Ship the sheet")
     .locator('[data-design="todo-title"] button[data-cell]')
@@ -1266,7 +1266,13 @@ test("the pane shows the linked message as a card that opens it", async ({
   const pane = page.getByRole("complementary", { name: "Item details" });
   const card = pane.locator('[data-design="todo-message-card"]');
   await expect(card).toContainText(PINNED_TEXT, { timeout: SYNC_TIMEOUT_MS });
-  await expect(card).toContainText("# general");
+  await expect(card).toContainText("general");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await pane.screenshot({
+      path: info.outputPath(`todo-pane-${colorScheme}.png`),
+    });
+  }
   await card.getByRole("button", { name: "Go to message" }).click();
   await expect(
     page.getByRole("region", { name: "Split pane" }).getByText(PINNED_TEXT)

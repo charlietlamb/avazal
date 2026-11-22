@@ -309,7 +309,7 @@ test.describe("todo sheet v2", () => {
     const pane = page.getByRole("complementary", { name: "Item details" });
     const card = pane.locator('[data-design="todo-message-card"]');
     await expect(card).toContainText("Tanvir");
-    await expect(card).toContainText("# team");
+    await expect(card).toContainText("team");
     await expect(card).toContainText("Their next reset date looks a month out");
     await expect(
       card.getByRole("button", { name: "Go to message" })

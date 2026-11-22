@@ -4,7 +4,6 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import {
   sharedFileIds,
   sharedMessageContent,
-  sharedMessagePlace,
   sharedMessageTime,
 } from "./shared-message-content";
 
@@ -109,23 +108,6 @@ test("a descriptive link label remains part of the message", () => {
   };
   expect(sharedMessageContent({ content, attachments: [share] })).toEqual(
     content
-  );
-});
-
-test("a share says where it came from the way Slack does", () => {
-  expect(sharedMessagePlace(undefined)).toBe("From a private conversation");
-  expect(sharedMessagePlace({ kind: "dm", name: null })).toBe("Direct message");
-  expect(sharedMessagePlace({ kind: "group", name: "mpdm" })).toBe(
-    "Direct message"
-  );
-  expect(sharedMessagePlace({ kind: "private", name: "launch" })).toBe(
-    "Posted in #launch"
-  );
-  expect(sharedMessagePlace({ kind: "channel", name: "social" })).toBe(
-    "Posted in #social"
-  );
-  expect(sharedMessagePlace({ kind: "channel", name: "incidents" }, true)).toBe(
-    "From a thread in #incidents"
   );
 });
 

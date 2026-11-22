@@ -1,4 +1,3 @@
-import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type {
   Inline,
@@ -118,21 +117,3 @@ export const sharedFileIds = (
 
 export const sharedMessageTime = (at: Date, now: Date) =>
   sameDayIn(at, now) ? clock12(at) : `${dayLabel(at, now)} at ${clock12(at)}`;
-
-export const sharedMessagePlace = (
-  conversation: Pick<Conversation, "kind" | "name"> | undefined,
-  inThread = false
-) => {
-  if (conversation === undefined) {
-    return "From a private conversation";
-  }
-  if (conversation.kind === "channel" || conversation.kind === "private") {
-    if (!conversation.name) {
-      return null;
-    }
-    return inThread
-      ? `From a thread in #${conversation.name}`
-      : `Posted in #${conversation.name}`;
-  }
-  return "Direct message";
-};
