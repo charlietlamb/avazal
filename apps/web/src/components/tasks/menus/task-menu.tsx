@@ -21,16 +21,21 @@ import { useItemLinks } from "@/components/tasks/use-item-links";
 import { messageOf } from "@/tasks/links/task-message";
 import { isTaskDone } from "@/tasks/task-done";
 
+export const TASK_MENU_TRIGGER =
+  "flex items-center justify-center rounded-item text-ink-muted outline-none hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-popup-open:bg-selected data-popup-open:text-ink";
+
 export function TaskMenu({
   allowSlackFallback = true,
   children,
   className,
+  defaultOpen = false,
   onRename,
   task,
 }: {
   readonly allowSlackFallback?: boolean;
   readonly children?: ReactNode;
   readonly className?: string;
+  readonly defaultOpen?: boolean;
   readonly onRename: () => void;
   readonly task: Task;
 }) {
@@ -42,13 +47,10 @@ export function TaskMenu({
   const done = isTaskDone(task, doneField);
   const title = fieldWithRole(fields, "title");
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu defaultOpen={defaultOpen} modal={false}>
       <DropdownMenuTrigger
         aria-label="Item actions"
-        className={cn(
-          "flex items-center justify-center rounded-item text-ink-muted outline-none hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-popup-open:bg-selected data-popup-open:text-ink",
-          className
-        )}
+        className={cn(TASK_MENU_TRIGGER, className)}
         data-design="todo-actions"
       >
         <MoreGlyph />
