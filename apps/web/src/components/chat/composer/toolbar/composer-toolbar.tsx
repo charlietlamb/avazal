@@ -7,7 +7,7 @@ export function ComposerToolbar({
 }: ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex h-7 shrink-0 items-center gap-0.5 pl-2", className)}
+      className={cn("flex h-7 shrink-0 items-center gap-0.5 pl-0.5", className)}
       {...props}
     />
   );

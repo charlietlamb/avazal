@@ -27,7 +27,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | `EditComposerProvider` | `edit-composer-provider.tsx` | `initial`, `messageId`, `onSave` (a promise), `onDone`. Local state; `saving` while the PATCH runs, done on success. | 86 |
 | `ForwardComposerProvider` | `forward-composer-provider.tsx` | `message`, `onForward`, `onClose`. The note is a `note` mode composer; the target is TanStack Form; `ForwardContext` exposes `target`, `submitting`, `pick`, `submit`, `close` to parts outside the frame. | forward dialog |
 | Variants | `channel-composer.tsx`, `thread-composer.tsx`, `edit-composer.tsx`, `chat/forward/forward-body.tsx` | `ChannelComposer`, `ThreadComposer` (adds `Composer.AlsoSend` in the card), `EditComposer` (edit card and footer), the forward dialog's note. | stream, thread pane, message edit, forward |
-| Frame and card | `Composer.Frame`, `Composer.Card`, `Composer.Body`, `Composer.EditCard` | Frame: the `section`, the drop target (`ComposerDropOverlay`) and hidden file input when `capabilities.attach`. Card: `raised`, `rounded-lg`, `border` ring, `edge` when focused. Body: 10 / 6 / 6 padding, 4px gap. EditCard: `alpha-4`, edge ring. | 77, 84, 86 |
+| Frame and card | `Composer.Frame`, `Composer.Card`, `Composer.Body`, `Composer.EditCard` | Frame: the `section`, the drop target (`ComposerDropOverlay`) and hidden file input when `capabilities.attach`. Card: `COMPOSER_CARD` (`composer-card-class.ts`), the C6 outlined card below, shared with Agents New run and the run reply. Body: 12 / 8 / 8 padding, 6px gap. EditCard: `alpha-4`, edge ring. | 77, 84, 86 |
 | `Composer.Header`, `Composer.HeaderAction`, `Composer.Scheduled` | `composer-header*.tsx`, `composer-scheduled.tsx` | 36px strip inside the top of the card, `border-subtle` rule; Scheduled renders it only when something is scheduled. | 83 |
 | `Composer.Input` | `composer-input.tsx` | 14 / 20 native-system `ink-body` editor, `ink` caret, placeholder (or "Add a message, if you like" with files), 40vh max; forwarding uses the same typography. | all |
 | `Composer.Attachments` | `composer-attachments.tsx`, `composer-file.tsx` | Wrapping row of `ComposerFile` on the shared `FileChip` (`packages/ui`): remove ×, percent and bar while uploading, "Upload failed · Retry". | 81 |
@@ -44,7 +44,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 
 | Element | Value |
 |---|---|
-| Card | `raised` fill, `rounded-lg`, 1px `border` inset ring; focused `edge` ring. Padding 10 / 6 / 6, 4px gap. No shadow. |
+| Card | C6 Outlined (below): `raised` fill, 12px `rounded-panel`, `shadow-composer`; focused `shadow-composer-focus`. Padding 12 / 8 / 8, 6px gap; toolbar 2px from the left. No drop shadow. |
 | Editor | 15 / 22 `ink`, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
 | Placeholder | Message #channel · Message Maya Chen · Message Jonas Weber (Northwind) · Message Maya, Daniel, Priya · Jot something down (self) · Reply… (thread). |
 | Tokens | As in the stream: Slack mentions (`mention` on `mention-surface` for others, `attention` on `attention-surface` when it includes you) for people and groups; `InlineRef` for channels and link tokens. Inline code `alpha-8` mono. |
@@ -173,3 +173,18 @@ Paper "avazal premium" → "Agent composer · premium · round 1" (A1–A5). Age
 - Send becomes "Start ↵" on the same `SendButton` used by Send (brand when ready, `disabled` otherwise); New run uses the same picks and button.
 - The hint line under the composer (⇥ agent mode, ⇧⇥ agent) is gone; the composer height does not change between modes.
 - Replying to a running agent keeps the "Reply to Capy" header strip, with no key hint.
+
+## C6 · Outlined (shipped, 22 November 2026)
+
+Paper "avazal premium" → "Composer · premium · round 1": C6 dark (`RVC-3`), light (`S5A-3`), caption (`S56-3`), docked in #design (`1E72-3`, `1EGW-3`) and states (`1EZ8-3`). This is the one composer card: channels, DMs, the thread reply pane, Agents New run and the run reply all use `COMPOSER_CARD` (`components/chat/composer/frame/composer-card-class.ts`).
+
+| Element | Value |
+|---|---|
+| Card | `raised` fill, 12px corners (`rounded-panel`), flush with the conversation column: no inset beyond the column's own padding, no float, no drop shadow. |
+| Outline | `shadow-composer`. Dark: 0.5px inset ring at 12% `foreground`, a 1px inset top highlight (white 5%) and a 0.5px black (60%) outer edge. Light: a solid 1px inset `edge` ring. |
+| Focus | `shadow-composer-focus`: the ring brightens (`edge` in dark, `edge-focused` in light) and a 3px halo at 4% `foreground` appears. The chat card follows `state.focused`; Agents cards use `focus-within`. Only `box-shadow` transitions, so nothing moves. |
+| Body | 12 top, 8 sides and bottom, 6px gap; editor 14 / 20 with an 8px inset (text 16px from the card edge); toolbar 28px, 2px from the left. |
+| Controls | Unchanged: +, emoji, More, Send (and the thread's Also send row). No formatting row. |
+| States | Empty: placeholder, Send `disabled`. Typing: the card grows upward and the stream stays put. File attached: chips between text and toolbar. Thread: Also send row above the toolbar. |
+
+Verification: `apps/web/e2e/specs/57-composer-outline.spec.ts` checks the outline, no drop shadow, the focus halo, disabled Send when empty and that a multi-line draft with a mention doesn't move the stream, in a channel, a DM, a thread and Agents New run, in dark and light.
