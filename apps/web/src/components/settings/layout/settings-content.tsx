@@ -14,6 +14,11 @@ export function SettingsContent({
     select: (state) => sectionAtPath(state.location.pathname),
   });
   useEnsureTab(section === null ? null : settingsTab(section.id));
+  if (section !== null && "wide" in section) {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+    );
+  }
   return (
     <div className="@container min-w-0 flex-1 overflow-y-auto">
       <div className="@xl:px-18 px-4 @xl:py-14 py-8">

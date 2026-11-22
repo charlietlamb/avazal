@@ -1,0 +1,76 @@
+import { describe, expect, test } from "bun:test";
+import type {
+  Trigger,
+  TriggerId,
+} from "@avazal/schema/ambient/triggers/trigger";
+import { tabCounts, triggerGroups } from "@/triggers/trigger-list";
+
+const trigger = (
+  id: string,
+  scope: Trigger["scope"],
+  name: string,
+  ownerId = "u_1"
+): Trigger => ({
+  id: `trg_${id}` as TriggerId,
+  name,
+  scope,
+  ownerId,
+  when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  agent: null,
+  prompt: "Find it",
+  enabled: true,
+  paused: null,
+  lastRunAt: null,
+});
+
+const TRIGGERS = [
+  trigger("a", "team", "Bugs to Claude Code"),
+  trigger("b", "personal", "Priya's asks", "u_2"),
+  trigger("c", "team", "Feature specs", "u_2"),
+];
+
+const owner = (row: Trigger, fieldId: string) =>
+  fieldId === "owner" ? [{ id: row.ownerId, label: row.ownerId }] : [];
+
+describe("trigger list", () => {
+  test("counts each tab", () => {
+    expect([...tabCounts(TRIGGERS)]).toEqual([
+      ["all", 3],
+      ["team", 2],
+      ["personal", 1],
+    ]);
+  });
+
+  test("groups team before just you and keeps only the open tab", () => {
+    const view = { filters: [], search: "", tab: "all" } as const;
+    expect(
+      triggerGroups(TRIGGERS, view, owner).map(({ rows, scope }) => [
+        scope,
+        rows.length,
+      ])
+    ).toEqual([
+      ["team", 2],
+      ["personal", 1],
+    ]);
+    expect(
+      triggerGroups(TRIGGERS, { ...view, tab: "personal" }, owner).map(
+        ({ scope }) => scope
+      )
+    ).toEqual(["personal"]);
+  });
+
+  test("searches names and applies filters", () => {
+    const groups = triggerGroups(
+      TRIGGERS,
+      {
+        filters: [{ fieldId: "owner", op: { _tag: "Is", values: ["u_2"] } }],
+        search: "spec",
+        tab: "all",
+      },
+      owner
+    );
+    expect(groups.flatMap(({ rows }) => rows.map(({ name }) => name))).toEqual([
+      "Feature specs",
+    ]);
+  });
+});
