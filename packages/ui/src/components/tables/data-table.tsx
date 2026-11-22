@@ -57,17 +57,28 @@ const VARIANTS = {
     cell: "self-stretch not-first:shadow-lane",
     full: "shadow-rule data-bare:shadow-none",
   },
+  rows: {
+    head: "hidden",
+    headCell: "",
+    row: "h-9 gap-0 rounded-none px-0 shadow-rule data-selected:bg-selected",
+    cell: "self-stretch",
+    full: "shadow-rule data-bare:shadow-none",
+  },
 } as const;
 
 /* The outline sits over the content so the opaque sticky header can't hide its top edge. */
-const CONTAINED_FRAME =
-  "relative flex min-h-0 flex-col overflow-clip rounded-lg after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-lg after:shadow-frame";
+const FRAMES: Partial<Record<keyof typeof VARIANTS, string>> = {
+  contained:
+    "relative flex min-h-0 flex-col overflow-clip rounded-lg after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-lg after:shadow-frame",
+  rows: "relative flex min-h-0 flex-col overflow-clip",
+};
 
 export type DataTableVariant = keyof typeof VARIANTS;
 
 const FROZEN = "sticky left-0 z-1";
 
-const GROUP_HEADER = "sticky top-8 z-2 bg-panel";
+const groupHeader = (variant: DataTableVariant) =>
+  cn("sticky z-2 bg-panel", variant === "rows" ? "top-0" : "top-8");
 
 const laneClass = <Row,>(column: DataColumn<Row>) =>
   cn(
@@ -216,7 +227,7 @@ export function DataTable<Row>({
       {blocks.map((block) =>
         block._tag === "Group" ? (
           <tbody className="flex flex-col" key={block.key}>
-            {fullRow("header", block.header, undefined, GROUP_HEADER)}
+            {fullRow("header", block.header, undefined, groupHeader(variant))}
             {bodyRows(block.rows)}
           </tbody>
         ) : (
@@ -229,14 +240,12 @@ export function DataTable<Row>({
       )}
     </table>
   );
-  return variant === "contained" ? (
-    <div
-      className={cn(CONTAINED_FRAME, frameClassName)}
-      data-design={frameDesign}
-    >
+  const frame = FRAMES[variant];
+  return frame === undefined ? (
+    table
+  ) : (
+    <div className={cn(frame, frameClassName)} data-design={frameDesign}>
       {table}
     </div>
-  ) : (
-    table
   );
 }

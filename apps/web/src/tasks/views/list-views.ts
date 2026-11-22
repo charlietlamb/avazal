@@ -11,6 +11,7 @@ import {
 } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import { isComplete } from "@/tasks/filters/filter-parts";
+import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 
 export interface ViewTab {
   readonly id: string;
@@ -111,7 +112,7 @@ export type SlackViewShape = Pick<
 export const slackShapeOf = (view: TaskView): SlackViewShape => ({
   filters: view.filters.filter(isComplete),
   sorts: view.sorts,
-  groupBy: view.groupBy,
+  groupBy: view.groupBy === DUE_WINDOWS ? null : view.groupBy,
   hidden: view.hidden.toSorted(),
 });
 
