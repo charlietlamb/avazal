@@ -11,6 +11,7 @@ import {
 } from "@avazal/auth/repositories/agent-identities";
 import { Database } from "@avazal/db/client";
 import { apikey, chatConversation, chatMessage } from "@avazal/db/schema";
+import { REPOSITORY } from "@avazal/fixtures/story";
 import { scopesToPermissions } from "@avazal/schema/agents/agent-scopes";
 import type { IdentityDraft } from "@avazal/schema/agents/identity";
 import {
@@ -26,7 +27,6 @@ import { and, desc, eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { RUN_SCRIPTS, type RunScript } from "./agent-runs";
 import { asOf, type DemoContext, minutesAgo, ownerMember } from "./context";
-import { REPOSITORY } from "./story";
 
 export const AgentsSeedLive = Layer.mergeAll(
   AgentIdentitiesLive,
@@ -185,7 +185,7 @@ const insertKeys = (context: DemoContext, ledgerId: string | undefined) =>
     const db = yield* Database;
     const keys = [
       {
-        name: "Zapier: invoice alerts",
+        name: "Hookline: invoice alerts",
         scopes: ["chat:read", "chat:write"] as const,
         createdMinutesAgo: 60 * 24 * 21,
         usedMinutesAgo: 95,

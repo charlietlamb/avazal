@@ -6,9 +6,9 @@ import {
   ContactProjection,
   ContactProjectionLive,
 } from "@avazal/contacts/services/contact-projection";
+import { external } from "@avazal/fixtures/story";
 import { Effect, Layer } from "effect";
 import type { DemoContext } from "./context";
-import { external } from "./story";
 
 const PINNED: readonly string[] = [
   external.ana.email,

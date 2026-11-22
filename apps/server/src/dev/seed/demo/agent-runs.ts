@@ -1,9 +1,9 @@
+import { PULLS, pullUrl } from "@avazal/fixtures/story";
 import type {
   RunEvent,
   RunState,
   StepKind,
 } from "@avazal/schema/agents/runs/events";
-import { PULLS, pullUrl } from "./story";
 
 export interface RunScript {
   readonly durationMinutes: number;
@@ -286,46 +286,46 @@ const invoiceV3: RunScript = {
   ],
 };
 
-const stripeUpgrade: RunScript = {
-  slug: "stripe-v18",
-  title: "Upgrade stripe-node to v18",
+const sdkUpgrade: RunScript = {
+  slug: "paylark-v18",
+  title: "Upgrade paylark-node to v18",
   startedMinutesAgo: 320,
   durationMinutes: 11,
   threaded: false,
   events: [
     message(
-      "Upgrade stripe-node to v18 and fix whatever breaks. Lena at Stripe says v16 webhooks get retired next quarter."
+      "Upgrade paylark-node to v18 and fix whatever breaks. Lena at Paylark says v16 webhooks get retired next quarter."
     ),
     working,
     ...step(
       "s1",
       "run",
-      "bun add stripe@18",
-      "installed stripe@18.2.0\n\n1 package installed [1.42s]"
+      "bun add paylark@18",
+      "installed paylark@18.2.0\n\n1 package installed [1.42s]"
     ),
     ...step(
       "s2",
       "run",
       "bunx tsc --noEmit",
-      "src/webhooks/stripe.ts(41,22): error TS2339: Property 'subscription' does not exist on type 'Invoice'.\nsrc/webhooks/stripe.ts(58,9): error TS2554: Expected 2 arguments, but got 3.\nFound 2 errors.",
+      "src/webhooks/paylark.ts(41,22): error TS2339: Property 'subscription' does not exist on type 'Invoice'.\nsrc/webhooks/paylark.ts(58,9): error TS2554: Expected 2 arguments, but got 3.\nFound 2 errors.",
       { failed: true, summary: "2 type errors" }
     ),
     ...step(
       "s3",
       "edit",
-      "src/webhooks/stripe.ts",
+      "src/webhooks/paylark.ts",
       "- const sub = invoice.subscription;\n+ const sub = invoice.parent?.subscription_details?.subscription;"
     ),
     ...step(
       "s4",
       "run",
       "bun test src/webhooks",
-      "src/webhooks/stripe.test.ts:\n✓ verifies the signature [2ms]\n✗ maps invoice.paid to a ledger credit [6ms]\n  error: expected 4900, received undefined\n\n 8 pass\n 3 fail",
+      "src/webhooks/paylark.test.ts:\n✓ verifies the signature [2ms]\n✗ maps invoice.paid to a ledger credit [6ms]\n  error: expected 4900, received undefined\n\n 8 pass\n 3 fail",
       { failed: true, summary: "3 failed" }
     ),
     ...text(
       "t1",
-      "Three webhook tests still fail: the invoice.paid payload moved the line amounts under a new key and the fixtures need regenerating from Stripe. I stopped before guessing at the amounts."
+      "Three webhook tests still fail: the invoice.paid payload moved the line amounts under a new key and the fixtures need regenerating from Paylark. I stopped before guessing at the amounts."
     ),
     state("failed", "bun test src/webhooks: 3 tests failed"),
     usage(0.61),
@@ -376,6 +376,6 @@ export const RUN_SCRIPTS: readonly RunScript[] = [
   harborExport,
   prorationFix,
   invoiceV3,
-  stripeUpgrade,
+  sdkUpgrade,
   flakyTest,
 ];
