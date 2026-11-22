@@ -21,7 +21,8 @@ export const readWorkItemSource = (
     const source = yield* surfaces.tasks(
       member,
       conversationId,
-      toExternalId(row.sourceListId)
+      toExternalId(row.sourceListId),
+      { recent: true }
     );
     const task = source.tasks.find(
       (candidate) => candidate.id === row.sourceRowId
