@@ -30,10 +30,19 @@ const DESIGN_MESSAGE = "Northwind signed page is live";
 const THREAD_REPLY = "Looks good. I'll wire the metrics";
 const REPLY_COUNT = /\d+ replies/;
 const HANDS = /^🙌 \d+$/;
-const LOAD = /^load-10k( \d+)?$/;
+const DELETE_SEED = "Perf delete probe";
+const BULK = /^bulk-1( \d+)?$/;
+const BULK_OTHER = /^bulk-12( \d+)?$/;
+const BULK_THREAD = /^bulk-3( \d+)?$/;
+const DANIEL = /^Daniel/;
+const DANIEL_MESSAGE = "Pushed the export fix";
 const ACTIVITY = /^Activity/;
-const NEWEST = "Bulk message 9999 ";
-const OLDER = "Bulk message 98";
+const NEWEST = "Bulk message 1999 ";
+const OLDEST = "bulk message 0 needs a look";
+const LONG_ROOT = "Bulk message 1800 ";
+const LONG_LAST = "Bulk message 1860 ";
+const MENTION = "needs a look";
+const LONG_REPLIES = /^60 replies/;
 const LAST_MESSAGE = "[data-index]:last-child article:last-of-type";
 const THREAD_PANE = "[aria-label=Thread]";
 
@@ -108,15 +117,15 @@ const forgetCachedHistory = async (page: Page) => {
   );
 };
 
-const loadSeeded = async (page: Page) => {
+const bulkSeeded = async (page: Page) => {
   await open(page, "/chat", CHAT_SIDEBAR);
-  if ((await chatLink(page, LOAD).count()) > 0) {
+  if ((await chatLink(page, BULK).count()) > 0) {
     return null;
   }
   if (!process.env.DATABASE_URL) {
-    return "no DATABASE_URL to seed the 10k message conversation";
+    return "no DATABASE_URL to seed the bulk conversations";
   }
-  execFileSync("bun", ["run", SEED_SCRIPT, "load"], {
+  execFileSync("bun", ["run", SEED_SCRIPT, "bulk"], {
     cwd: ROOT,
     env: process.env,
     stdio: "pipe",
