@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { TriggerId } from "../../ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "../../chat/ids";
+import { MessageAuthor } from "../../chat/messages/message";
 import { ObjectId } from "../../refs/object-id";
 import { RunState } from "./events";
 import { Delivery, HarnessId, Target } from "./harness";
@@ -14,6 +15,7 @@ export const RunSource = Schema.Union(
     threadRootId: ExternalId,
     messageId: Schema.optional(ExternalId),
     agentMemberId: Schema.optional(ExternalId),
+    author: Schema.optional(MessageAuthor),
     label: Schema.String,
   }),
   Schema.TaggedStruct("Object", { id: ObjectId, label: Schema.String })

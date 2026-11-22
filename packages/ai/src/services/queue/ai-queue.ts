@@ -7,7 +7,13 @@ import {
 import { SqsClient } from "@avazal/jobs/sqs-client";
 import { Transient } from "@avazal/schema/providers/errors";
 import { Array as Arr, Config, Context, Effect, Layer } from "effect";
-import { type AiJob, AiLane, encodeAiJob, laneOf } from "../../domain/jobs";
+import {
+  type AiJob,
+  AiLane,
+  encodeAiJob,
+  groupOf,
+  laneOf,
+} from "../../domain/jobs";
 
 export type AiQueueShape = Readonly<Record<AiLane, JobQueueShape>>;
 
@@ -57,7 +63,7 @@ export const AiQueueLive = Layer.unwrapEffect(
 const envelopeOf = (job: AiJob) => {
   const body = encodeAiJob(job);
   return {
-    groupId: job.accountId,
+    groupId: groupOf(job),
     deduplicationId: dedupHash(body),
     body,
   };

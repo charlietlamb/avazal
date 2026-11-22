@@ -3,13 +3,19 @@ import {
   KEY_HARNESSES,
   recogniseKey,
 } from "@avazal/schema/agents/runs/catalog";
-import { KEY_MIN_LENGTH } from "@avazal/schema/agents/runs/credentials-api";
+import {
+  type CredentialView,
+  KEY_MIN_LENGTH,
+} from "@avazal/schema/agents/runs/credentials-api";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
-import { useConnectForm } from "@/agents/use-credential-actions";
+import {
+  type ConnectDefaults,
+  useConnectForm,
+} from "@/agents/use-credential-actions";
 import { AgentLabel, AgentMark } from "@/components/agents/agent-mark";
 
 function KeyHint({
@@ -43,8 +49,18 @@ function KeyHint({
   );
 }
 
-function ConnectForm({ onClose }: { readonly onClose: () => void }) {
-  const { failure, form } = useConnectForm(onClose);
+interface ConnectProps {
+  readonly defaults?: ConnectDefaults;
+  readonly onClose: () => void;
+  readonly onConnected?: (key: CredentialView) => unknown;
+}
+
+function ConnectForm({
+  defaults,
+  onClose,
+  onConnected = onClose,
+}: ConnectProps) {
+  const { failure, form } = useConnectForm(onConnected, defaults);
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const key = useStore(form.store, (state) => state.values.key.trim());
   const harness = useStore(form.store, (state) => state.values.harness);
@@ -139,20 +155,17 @@ function ConnectForm({ onClose }: { readonly onClose: () => void }) {
 }
 
 export function ConnectCredentialDialog({
-  onClose,
   open,
-}: {
-  readonly onClose: () => void;
-  readonly open: boolean;
-}) {
+  ...props
+}: ConnectProps & { readonly open: boolean }) {
   return (
     <DialogFrame
       initialFocus={() => document.getElementById("key")}
-      onClose={onClose}
+      onClose={props.onClose}
       open={open}
       width="form"
     >
-      {open ? <ConnectForm onClose={onClose} /> : null}
+      {open ? <ConnectForm {...props} /> : null}
     </DialogFrame>
   );
 }

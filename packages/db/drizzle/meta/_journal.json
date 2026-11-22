@@ -715,6 +715,13 @@
       "when": 1795364615879,
       "tag": "0101_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795365771978,
+      "tag": "0102_ambient_labels",
+      "breakpoints": true
     }
   ]
 }

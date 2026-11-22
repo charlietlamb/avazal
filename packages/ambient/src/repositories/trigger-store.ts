@@ -8,6 +8,7 @@ import {
 } from "@avazal/db/schema";
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import {
   PauseReason,
   type Trigger,
@@ -66,6 +67,11 @@ export interface TriggerStoreShape {
     organizationId: string,
     id: TriggerId
   ) => Effect.Effect<void>;
+  readonly repoint: (
+    organizationId: string,
+    id: TriggerId,
+    agent: AgentPick
+  ) => Effect.Effect<Option.Option<Trigger>>;
   readonly setEnabled: (
     organizationId: string,
     id: TriggerId,
@@ -147,7 +153,10 @@ const viewOf = (row: TriggerRow, now: Date): Trigger => ({
   lastRunAt: row.lastRunAt,
 });
 
-const lastRunAt = sql<Date | null>`(select max(${agentRun.createdAt}) from ${agentRun} where ${agentRun.organizationId} = ${trigger.organizationId} and ${agentRun.triggerId} = ${trigger.id})`;
+const lastRunAt =
+  sql<Date | null>`(select max(${agentRun.createdAt}) from ${agentRun} where ${agentRun.organizationId} = ${trigger.organizationId} and ${agentRun.triggerId} = ${trigger.id})`.mapWith(
+    agentRun.createdAt
+  );
 
 const resumed = { pausedReason: null, pausedUntil: null, notifiedAt: null };
 
@@ -328,6 +337,10 @@ export const TriggerStoreLive = Layer.effect(
             change(organizationId, id, { ...row, ...resumed })
           ),
           Effect.withSpan("TriggerStore.update")
+        ),
+      repoint: (organizationId, id, { credentialId, targetId }) =>
+        change(organizationId, id, { credentialId, targetId, ...resumed }).pipe(
+          Effect.withSpan("TriggerStore.repoint")
         ),
       setEnabled: (organizationId, id, enabled) =>
         Effect.flatMap(now, (at) =>

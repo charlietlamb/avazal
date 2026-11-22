@@ -1,8 +1,11 @@
+import {
+  threadQuote,
+  withoutImages,
+} from "@avazal/schema/agents/runs/message-quote";
 import type { RunSource } from "@avazal/schema/agents/runs/run";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useQuery } from "@tanstack/react-query";
 import { runKeys } from "@/agents/agents-queries";
-import { threadQuote, withoutImages } from "@/agents/message-quote";
 import { useChatImages } from "@/agents/use-chat-images";
 import { repliesQuery } from "@/chat/data/chat-queries";
 import { speakerOf } from "@/chat/directory/chat-directory";

@@ -1,3 +1,4 @@
+import { pullUrl, REPOSITORY } from "@avazal/fixtures/story";
 import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
@@ -647,7 +648,7 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   await pane.getByRole("button", { name: "Link branch or PR" }).click();
   await page
     .getByRole("textbox", { name: "Search or paste a GitHub link" })
-    .fill("https://github.com/acme/app/tree/dev");
+    .fill(`${REPOSITORY.url}/tree/dev`);
   await page.getByRole("menuitem", { name: "Link dev" }).click();
   await expect(pane.getByText("Waiting for a pull request.")).toBeVisible();
   expect((await page.request.post(`${GITHUB_CONTROL}/control/open`)).ok()).toBe(
@@ -658,7 +659,7 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   });
   await expect(
     pane.getByRole("link", { name: "#7", exact: true })
-  ).toHaveAttribute("href", "https://github.com/acme/app/pull/7");
+  ).toHaveAttribute("href", pullUrl(7));
   expect(
     (await page.request.post(`${GITHUB_CONTROL}/control/merge`)).ok()
   ).toBe(true);

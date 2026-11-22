@@ -1,3 +1,4 @@
+import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import { TRIGGERS_PATH } from "@avazal/schema/ambient/triggers/api";
 import {
   Trigger,
@@ -25,6 +26,9 @@ export const toggleTrigger = (id: TriggerId, enabled: boolean) =>
     `${triggerPath(id)}/enabled`,
     jsonBody("PUT", { enabled })
   );
+
+export const reconnectTrigger = (id: TriggerId, agent: AgentPick) =>
+  requestJson(Trigger, `${triggerPath(id)}/agent`, jsonBody("PUT", agent));
 
 export const removeTrigger = async (id: TriggerId) => {
   await request(triggerPath(id), { method: "DELETE" });

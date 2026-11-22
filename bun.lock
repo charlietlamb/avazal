@@ -194,8 +194,10 @@
       "name": "@avazal/ai",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/ambient": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
+        "@avazal/chat": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
@@ -212,6 +214,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/agents": "workspace:*",
         "@avazal/calendar": "workspace:*",
         "@avazal/fakes": "workspace:*",
         "@avazal/gmail": "workspace:*",
@@ -236,6 +239,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/slack": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",

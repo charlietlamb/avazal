@@ -1,6 +1,6 @@
 # Ambient listening
 
-Status: proposed, 2026-11-22. Nothing here is built. This is the one plan for classifying incoming chat and email and connecting it to the work it's about. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [Final · ambient](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9) and [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1). What happens when an agent runs (the run packet, `report`, `ask`, connections, runs history) is in [`ambient-backend.md`](ambient-backend.md). Ambient never starts a run; only a person, or a trigger a person wrote and switched on, can. The ship plan for triggers is [`triggers.md`](triggers.md).
+Status: in progress. A1 (classification in shadow mode, `ambient_labels`, chat arrivals, the mail questions, `/dev/ambient`) is built; the rest is proposed. This is the one plan for classifying incoming chat and email and connecting it to the work it's about. It supersedes the overlapping parts of `chat-priority.md`, `chat-requests.md` and `chat-outcomes.md`; each replaced section there points here. Designs: Paper "avazal premium", pages [Final · ambient](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-O-9) and [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1). What happens when an agent runs (the run packet, `report`, `ask`, connections, runs history) is in [`ambient-backend.md`](ambient-backend.md). Ambient never starts a run; only a person, or a trigger a person wrote and switched on, can. The ship plan for triggers is [`triggers.md`](triggers.md).
 
 ## Summary
 
@@ -255,7 +255,8 @@ Errors are `Schema.TaggedError`: `LinkNotFound`, `EffectNotUndoable`, `BudgetExc
 | `AmbientClassifier.classify(job)` | `packages/ai/src/services/ambient/` | Shares the attempt-then-fallback step pulled out of `Classifier` |
 | `SameThing.check(a, b, question)` → `Option<Probability>` | `packages/ai/src/services/ambient/` | One `noul` call; `none` on any failure. `jev-memory` in tests |
 | Pure `facts`, `resolve`, `urgentGate`, `budget`, and `explicitLinks`, `structuralLinks`, `candidates`, `decideLink`, `waitingOn` | `packages/ambient/src/domain/` | New package. Domain code is pure and table-tested |
-| `MessageArrivals` port | `packages/chat/src/ports/` | Implemented in `packages/ambient`, read with `Effect.serviceOption` in ingest, so chat-sync never imports AI |
+| `MessageArrivals` port (built) | `packages/chat/src/ports/message-arrivals.ts` | `arrived(arrivals: readonly MessageArrival[])`, `MessageArrival = { organizationId, conversationId, messageId }`. Implemented in `packages/ai/src/services/ambient/message-arrivals.ts` (it enqueues `AmbientClassify` on the AI realtime lane, group = conversation), read with `Effect.serviceOption` in ingest right after `chatStore.apply(..., { live: true })`, so chat-sync never imports AI. Backfill and history never call it |
+| `AmbientLabels` (built: `candidates`, `record`, `exists`, `shadow`) | `packages/ambient/src/services/labels.ts` | `record` writes the label, runs `matchLabel` over the candidates, stores `trigger_matches` and calls `TriggerMatches.onMatch` for chat matches |
 | `BrainLinks` (`connect`, `related`, `unlink`), `Triggers` and `TriggerDispatch` ([`triggers.md`](triggers.md)), `AmbientEffects` (`createTask`, `notify`, `remind`, `undo`), `AmbientVerdicts` | `packages/ambient/src/services/` | Each is a `Context.Tag` with a `*Live` layer. `connect` returns `Effect<readonly Link[], never>` |
 | Repositories (`LinkStore`, `TriggerStore`, `ReceiptStore`) | `packages/ambient/src/repositories/` | Narrow, Drizzle |
 | Handlers | `apps/server/src/routes/ambient/` | Thin |
@@ -276,7 +277,8 @@ Migration order is in `ambient-backend.md`.
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `ambient_labels` | `(source, message_id)` PK, `organization_id`, `type`, `type_p`, `incident_p`, `asks_action_p`, `source`, `model`, `policy_version`, `created_at` | One table for chat and mail. No text. Replaces `chat_triage` from `chat-priority.md`. `mail_classifications` keeps its tab |
+| `ambient_labels` (built, 0102) | `(message_source, conversation_id, message_id)` PK, `organization_id`, `thread_id`, `type`, `type_p`, `incident_p`, `asks_action_p`, `source`, `model`, `policy_version`, `created_at` | One table for chat and mail. No text. Replaces `chat_triage` from `chat-priority.md`. `mail_classifications` keeps its tab |
+| `trigger_matches` (built, 0102) | `(trigger_id, message_source, conversation_id, message_id)` PK, `organization_id`, `thread_id`, `created_at` | One row per match, written before `onMatch`; past matches (T5) read it |
 | `brain_links` | `id`, `organization_id`, `from_key`, `to_key` (`RefKey`), `from_ref`, `to_ref` (jsonb `ObjectRef`), `kind`, `basis`, `confidence`, `policy_version`, `created_at`, `undone_at`, `undone_by`; unique `(organization_id, from_key, to_key, kind)`, indexed on `to_key` | No text. The one link table, readable by Brain v1 later |
 | `triggers` | As [`triggers.md`](triggers.md) → Storage | The one rule table |
 | `ambient_receipts` | `id`, `organization_id`, `run_id`, `step_key`, `effect`, `target_key`, `created_at`, `undone_at`, `undone_by`; unique `(run_id, step_key)` | Undo and Done for you |

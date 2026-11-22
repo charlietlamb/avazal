@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { AmbientClassifier } from "@avazal/ai/services/ambient/ambient-classifier";
 import { Classifier } from "@avazal/ai/services/classification/classify";
 import { DraftReply } from "@avazal/ai/services/drafts/draft-reply";
 import { AiQueue } from "@avazal/ai/services/queue/ai-queue";
@@ -51,6 +52,12 @@ it.effect("ai worker finishes jobs whose key scope was destroyed", () =>
           messageId: "mmsg_one",
         }),
         delivery({
+          _tag: "ClassifyChat",
+          organizationId: "org",
+          conversationId: "chcv_one",
+          messageId: "1700000000.000100",
+        }),
+        delivery({
           _tag: "Draft",
           accountId: "macc_one",
           threadId: "thread",
@@ -77,6 +84,10 @@ it.effect("ai worker finishes jobs whose key scope was destroyed", () =>
                   })
                 ),
                 Layer.succeed(
+                  AmbientClassifier,
+                  AmbientClassifier.of({ classifyAttempt: () => destroyed })
+                ),
+                Layer.succeed(
                   DraftReply,
                   DraftReply.of({ run: () => destroyed })
                 )
@@ -87,6 +98,6 @@ it.effect("ai worker finishes jobs whose key scope was destroyed", () =>
         yield* Effect.yieldNow();
       })
     );
-    expect(yield* Ref.get(outcomes)).toEqual(["Done", "Done"]);
+    expect(yield* Ref.get(outcomes)).toEqual(["Done", "Done", "Done"]);
   })
 );

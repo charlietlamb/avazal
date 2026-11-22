@@ -1,3 +1,4 @@
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
 import { Schema } from "effect";
 
@@ -20,10 +21,21 @@ const DraftJob = Schema.TaggedStruct("Draft", {
 });
 export type DraftJob = typeof DraftJob.Type;
 
-export const AiJob = Schema.Union(ClassifyJob, DraftJob);
+const ClassifyChatJob = Schema.TaggedStruct("ClassifyChat", {
+  organizationId: Schema.String,
+  conversationId: ConversationId,
+  messageId: ExternalId,
+});
+export type ClassifyChatJob = typeof ClassifyChatJob.Type;
+
+export const AiJob = Schema.Union(ClassifyJob, DraftJob, ClassifyChatJob);
 export type AiJob = typeof AiJob.Type;
 
-export const laneOf = (job: AiJob): AiLane => job.lane ?? "realtime";
+export const laneOf = (job: AiJob): AiLane =>
+  job._tag === "ClassifyChat" ? "realtime" : (job.lane ?? "realtime");
+
+export const groupOf = (job: AiJob) =>
+  job._tag === "ClassifyChat" ? job.conversationId : job.accountId;
 
 export const encodeAiJob = Schema.encodeSync(Schema.parseJson(AiJob));
 export const decodeAiJob = Schema.decodeUnknown(Schema.parseJson(AiJob));

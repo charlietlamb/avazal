@@ -16,6 +16,7 @@ import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
 import { AgentPicturesApiLive } from "./agents/pictures";
 import { AgentRunsApiLive } from "./agents/runs";
+import { AmbientApiLive } from "./ambient/labels";
 import { TriggersApiLive } from "./ambient/triggers";
 import {
   AuthenticationLive,
@@ -84,6 +85,7 @@ const GroupsLive = Layer.mergeAll(
   AgentRunsApiLive,
   AgentDecisionsApiLive,
   TriggersApiLive,
+  AmbientApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   WorkspaceFeaturesApiLive,

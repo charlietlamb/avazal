@@ -17,7 +17,8 @@ GMAIL_PORT="${DEMO_GMAIL_PORT:-3042}"
 GMAIL_CONTROL_PORT="${DEMO_GMAIL_CONTROL_PORT:-3043}"
 SLACK_PORT="${DEMO_SLACK_PORT:-3044}"
 SLACK_CONTROL_PORT="${DEMO_SLACK_CONTROL_PORT:-3045}"
-BACKEND=(gmail slack server)
+GITHUB_PORT="${DEMO_GITHUB_PORT:-3046}"
+BACKEND=(gmail slack github server)
 PROCESSES=("${BACKEND[@]}" web)
 CHECKSUM_SKIP="'session', 'verification'"
 export PGOPTIONS="-c client_min_messages=warning"
@@ -66,12 +67,15 @@ spawn() {
 
 start_gmail() { start_gmail_fake "$@"; }
 start_slack() { start_slack_fake "$@"; }
+start_github() { start_github_fake "$@"; }
 
 start_backend() {
   spawn gmail
   spawn slack
+  spawn github
   wait_gmail_fake
   wait_slack_fake
+  wait_github_fake
   spawn server
   wait_server
 }
@@ -92,6 +96,7 @@ load_env() {
   DB_URL="${ADMIN_URL%/*}/$DATABASE"
   stack_env
   stack_slack_env
+  stack_github_env "$STATE"
   export ANTHROPIC_API_URL="$E2E_GMAIL_CONTROL_URL/anthropic"
 }
 
@@ -143,7 +148,7 @@ banner() {
   echo "demo ready"
   echo "  web     $E2E_WEB_URL  (click \"Use test org\" to sign in as charlie@avazal.test)"
   echo "  server  $AUTH_SERVER_URL"
-  echo "  gmail   $E2E_GMAIL_CONTROL_URL  slack  $E2E_SLACK_CONTROL_URL"
+  echo "  gmail   $E2E_GMAIL_CONTROL_URL  slack  $E2E_SLACK_CONTROL_URL  github  $E2E_GITHUB_CONTROL_URL"
   echo "  db      ${ADMIN_URL%/*}/$DATABASE  logs  $STATE"
 }
 
@@ -153,7 +158,7 @@ cmd_up() {
     banner
     return
   fi
-  ports_free "$WEB_PORT" "$SERVER_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" "$SLACK_PORT" "$SLACK_CONTROL_PORT"
+  ports_free "$WEB_PORT" "$SERVER_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" "$SLACK_PORT" "$SLACK_CONTROL_PORT" "$GITHUB_PORT"
   mkdir -p "$STATE"
   cd "$ROOT"
   services_up
