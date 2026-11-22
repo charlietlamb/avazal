@@ -1,44 +1,64 @@
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import type { OutboxUpdate } from "@avazal/schema/mail/sending/outbox";
+import { QueryClient } from "@tanstack/react-query";
+import {
+  forgetResumes,
+  resumeRestored,
+  savedResumes,
+} from "@/data/device-cache/resume-points";
 import { type ActionFailed, makeMailFeed } from "@/mail/data/mail-feed";
+import type { MailScope } from "@/mail/data/mail-queries";
 
-const event = (seq: number, payload: unknown) => ({
+const ACCOUNT = "macc_1";
+
+const event = (seq: number, payload: Record<string, unknown>) => ({
   seq,
-  type: "x",
-  payload,
+  type: String(payload._tag),
+  payload: { accountId: ACCOUNT, ...payload },
   createdAt: new Date(0),
 });
 
-const outboxEvent = (seq: number, outboxId: string) =>
+const changed = (seq: number, threadId: string) =>
+  event(seq, { _tag: "thread.changed", threadId });
+
+const synced = (seq: number, threadId?: string) =>
+  event(seq, { _tag: "message.synced", messageId: `mmsg_${seq}`, threadId });
+
+const sent = (seq: number) =>
   event(seq, {
     _tag: "outbox.updated",
-    accountId: "macc_1",
-    outboxId,
+    outboxId: `mout_${seq}`,
     status: "sent",
     sendAt: "1970-01-01T00:00:05.000Z",
     attempts: 1,
   });
 
-const hint = (seq: number) => JSON.stringify({ accountId: "macc_1", seq });
+const hint = (seq: number) => JSON.stringify({ accountId: ACCOUNT, seq });
 
-const harness = (watching: boolean, page = 2) => {
-  const log = Array.from({ length: 130 }, (_, index) =>
-    index % 5 === 4
-      ? outboxEvent(index + 1, `mout_${index + 1}`)
-      : event(index + 1, { _tag: "message.synced" })
-  );
+const restore = (through: Record<string, number>) =>
+  resumeRestored(new QueryClient(), [
+    { scope: "mail", since: 1, through, hashes: [] },
+  ]);
+
+const tracked = () => savedResumes([]).find(({ scope }) => scope === "mail");
+
+const harness = (log: ReturnType<typeof event>[], page = 500) => {
+  const refreshes: MailScope[] = [];
+  const reads: number[] = [];
   const updates: OutboxUpdate[] = [];
   const failures: ActionFailed[] = [];
-  const fetched: number[] = [];
   const failing = { next: 0 };
-  const feed = makeMailFeed(
-    {
-      failed: (failure) => failures.push(failure),
-      updated: (update) => updates.push(update),
-      watching: () => watching,
+  let heads = 0;
+  const feed = makeMailFeed({
+    fetchHeads: () => {
+      heads += 1;
+      return Promise.resolve({
+        asked: 0,
+        heads: { [ACCOUNT]: log.at(-1)?.seq ?? 0 },
+      });
     },
-    (_accountId, after) => {
-      fetched.push(after);
+    fetchEvents: (_accountId, after) => {
+      reads.push(after);
       if (failing.next > 0) {
         failing.next -= 1;
         return Promise.reject(new Error("502"));
@@ -46,106 +66,166 @@ const harness = (watching: boolean, page = 2) => {
       return Promise.resolve({
         events: log.filter((row) => row.seq > after).slice(0, page),
       });
-    }
-  );
-  const sent = () => updates.map(({ outboxId }) => String(outboxId));
+    },
+    listener: {
+      failed: (failure) => failures.push(failure),
+      updated: (update) => updates.push(update),
+    },
+    refresh: (_olderThan, scope) => refreshes.push(scope),
+  });
   return {
-    feed: feed.hint,
-    resume: feed.resume,
-    fetched,
-    sent,
+    feed,
+    refreshes,
+    reads,
     failing,
     failures,
-    log,
+    heads: () => heads,
+    sends: () => updates.map(({ outboxId }) => String(outboxId)),
   };
 };
 
+const threads = (scope: MailScope | undefined) =>
+  scope === "all" || scope === undefined ? scope : [...scope].sort();
+
+beforeEach(forgetResumes);
+
 describe("makeMailFeed", () => {
-  test("pages through every event up to the hinted seq", async () => {
-    const { feed, fetched, sent } = harness(true);
-    await feed(hint(8));
-    await feed(hint(12));
-    await feed(hint(12));
+  test("a reload with nothing new since the save refetches nothing", async () => {
+    restore({ [ACCOUNT]: 2 });
+    const { feed, refreshes, reads, heads } = harness([
+      changed(1, "mthr_a"),
+      changed(2, "mthr_b"),
+    ]);
+    await feed.open();
 
-    expect(fetched).toEqual([0, 2, 4, 6, 8, 10]);
-    expect(sent()).toEqual(["mout_5", "mout_10"]);
+    expect([heads(), reads, refreshes]).toEqual([1, [], []]);
+    expect(tracked()?.through).toEqual({ [ACCOUNT]: 2 });
   });
 
-  test("looks back over coalesced hints the first time an account speaks", async () => {
-    const { feed, fetched, sent } = harness(true, 500);
-    await feed(hint(107));
+  test("a reload refetches only the threads that changed since the save", async () => {
+    restore({ [ACCOUNT]: 1 });
+    const { feed, refreshes, reads } = harness([
+      changed(1, "mthr_a"),
+      changed(2, "mthr_b"),
+      synced(3, "mthr_c"),
+      sent(4),
+    ]);
+    await feed.open();
 
-    expect(fetched).toEqual([7]);
-    expect(sent().slice(0, 2)).toEqual(["mout_10", "mout_15"]);
+    expect(reads).toEqual([1]);
+    expect(refreshes.map(threads)).toEqual([["mthr_b", "mthr_c"]]);
+    expect(tracked()?.through).toEqual({ [ACCOUNT]: 4 });
   });
 
-  test("retries events a failed fetch missed on the next hint", async () => {
-    const { feed, fetched, sent, failing } = harness(true);
+  test("pages through a long gap before refreshing", async () => {
+    restore({ [ACCOUNT]: 0 });
+    const { feed, refreshes, reads } = harness(
+      [changed(1, "mthr_a"), changed(2, "mthr_b"), changed(3, "mthr_c")],
+      2
+    );
+    await feed.open();
+
+    expect(reads).toEqual([0, 2]);
+    expect(refreshes.map(threads)).toEqual([["mthr_a", "mthr_b", "mthr_c"]]);
+  });
+
+  test("refetches everything when the log no longer reaches back to the save", async () => {
+    restore({ [ACCOUNT]: 1 });
+    const { feed, refreshes } = harness([changed(5, "mthr_a")]);
+    await feed.open();
+
+    expect(refreshes).toEqual(["all"]);
+    expect(tracked()?.through).toEqual({ [ACCOUNT]: 5 });
+  });
+
+  test("refetches everything for a change that does not name its thread", async () => {
+    restore({ [ACCOUNT]: 0 });
+    const { feed, refreshes } = harness([synced(1)]);
+    await feed.open();
+
+    expect(refreshes).toEqual(["all"]);
+  });
+
+  test("refetches everything when a mailbox was added since the save", async () => {
+    restore({ macc_gone: 3 });
+    const { feed, refreshes } = harness([changed(1, "mthr_a")]);
+    await feed.open();
+
+    expect(refreshes).toEqual(["all"]);
+    expect(tracked()?.through).toEqual({ [ACCOUNT]: 1 });
+  });
+
+  test("without a saved position it refetches everything and starts from the head", async () => {
+    const { feed, refreshes, reads } = harness([changed(7, "mthr_a")]);
+    await feed.open();
+
+    expect([refreshes, reads]).toEqual([["all"], []]);
+    expect(tracked()?.through).toEqual({ [ACCOUNT]: 7 });
+  });
+
+  test("a hint refetches only the threads its events touch", async () => {
+    const log = [changed(1, "mthr_a")];
+    const { feed, refreshes, sends } = harness(log);
+    await feed.open();
+    log.push(changed(2, "mthr_b"), sent(3));
+    await feed.hint(hint(3));
+    await feed.hint(hint(3));
+
+    expect(refreshes.map(threads)).toEqual(["all", ["mthr_b"]]);
+    expect(sends()).toEqual(["mout_3"]);
+  });
+
+  test("a change naming no thread refreshes the lists but no thread", async () => {
+    const log = [changed(1, "mthr_a")];
+    const { feed, refreshes } = harness(log);
+    await feed.open();
+    log.push(sent(2));
+    await feed.hint(hint(2));
+
+    expect(refreshes.map(threads)).toEqual(["all", []]);
+  });
+
+  test("a failed read keeps its position so the retry misses nothing", async () => {
+    const log = [changed(1, "mthr_a")];
+    const { feed, refreshes, failing } = harness(log);
+    await feed.open();
+    log.push(changed(2, "mthr_b"));
     failing.next = 1;
-    await expect(feed(hint(10))).rejects.toThrow("502");
-    await feed(hint(11));
+    await expect(feed.hint(hint(2))).rejects.toThrow("502");
+    log.push(changed(3, "mthr_c"));
+    await feed.open();
 
-    expect(fetched).toEqual([0, 0, 2, 4, 6, 8, 10]);
-    expect(sent()).toEqual(["mout_5", "mout_10"]);
-  });
-
-  test("reads hints for one account one at a time", async () => {
-    const { feed, fetched, sent } = harness(true);
-    await Promise.all([feed(hint(4)), feed(hint(4))]);
-
-    expect(fetched).toEqual([0, 2]);
-    expect(sent()).toEqual([]);
+    expect(refreshes.map(threads)).toEqual(["all", ["mthr_b", "mthr_c"]]);
   });
 
   test("hands a rejected thread action to the listener", async () => {
-    const { feed, failures, log } = harness(true, 500);
+    const log = [changed(1, "mthr_a")];
+    const { feed, failures } = harness(log);
+    await feed.open();
     log.push(
-      event(131, {
+      event(2, {
         _tag: "thread.action_failed",
-        accountId: "macc_1",
         threadId: "mthr_1",
         action: "archive",
       })
     );
-    await feed(hint(131));
+    await feed.hint(hint(2));
 
     expect(failures).toEqual([
       { _tag: "thread.action_failed", threadId: "mthr_1", action: "archive" },
     ]);
   });
 
-  test("resume delivers the update a failed catch-up missed", async () => {
-    const { feed, resume, sent, failing } = harness(true);
-    failing.next = 1;
-    await expect(feed(hint(10))).rejects.toThrow("502");
-    await resume();
+  test("reopening after a close catches up from where the feed stopped", async () => {
+    const log = [changed(1, "mthr_a")];
+    const { feed, refreshes, reads } = harness(log);
+    await feed.open();
+    feed.close();
+    log.push(changed(2, "mthr_b"));
+    await feed.open();
 
-    expect(sent().slice(0, 2)).toEqual(["mout_5", "mout_10"]);
-  });
-
-  test("resume reads past a stale cursor until a page comes back empty", async () => {
-    const { feed, resume, fetched, sent } = harness(true);
-    await feed(hint(4));
-    await resume();
-
-    expect(fetched.slice(0, 3)).toEqual([0, 2, 4]);
-    expect(fetched.at(-1)).toBe(130);
-    expect(sent()).toHaveLength(26);
-  });
-
-  test("resume reads nothing while no send is being watched", async () => {
-    const { feed, resume, fetched } = harness(false);
-    await feed(hint(3));
-    await resume();
-
-    expect(fetched).toEqual([]);
-  });
-
-  test("only follows the cursor while no send is being watched", async () => {
-    const { feed, fetched } = harness(false);
-    await feed(hint(3));
-    await feed("not json");
-
-    expect(fetched).toEqual([]);
+    expect(reads).toEqual([1]);
+    expect(refreshes.map(threads)).toEqual(["all", ["mthr_b"]]);
+    expect(tracked()?.through).toEqual({ [ACCOUNT]: 2 });
   });
 });

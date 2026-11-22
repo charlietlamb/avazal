@@ -3,10 +3,12 @@ import { Rejected } from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type {
   ChangePage,
+  FileBody,
   SendRequest,
 } from "@avazal/chat/ports/chat-provider-types";
+import { FIXTURE_IMAGE } from "@avazal/fixtures/fixture-image";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import { Effect, Option, Ref } from "effect";
+import { Effect, Option, Ref, Stream } from "effect";
 import {
   type SandboxState,
   sandboxMessage,
@@ -20,6 +22,16 @@ const empty: ChangePage = { changes: [], next: Option.none() };
 
 const unavailable = Effect.fail(
   new Rejected({ reason: "Not available in the sandbox" })
+);
+
+const fixtureImage = Effect.map(
+  Effect.promise(() => Bun.file(FIXTURE_IMAGE.url).bytes()),
+  (bytes): FileBody => ({
+    bytes: Stream.make(bytes),
+    contentLength: bytes.byteLength,
+    contentRange: null,
+    contentType: FIXTURE_IMAGE.mimeType,
+  })
 );
 
 interface SandboxSessionDeps {
@@ -85,7 +97,8 @@ export const makeSandboxSession =
       listUsergroups: () => Effect.succeed(empty),
       presence: () => Effect.succeed(empty),
       fileInfo: () => Effect.succeed(empty),
-      fileStream: () => unavailable,
+      fileStream: (_fileId, _variant, { mimeType }) =>
+        mimeType?.startsWith("image/") === true ? fixtureImage : unavailable,
       markRead: () => Effect.void,
       react: () => Effect.void,
       unreact: () => Effect.void,

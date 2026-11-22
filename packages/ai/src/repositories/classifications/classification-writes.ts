@@ -28,7 +28,7 @@ export const writeClassification = (db: Db, write: ClassificationWrite) =>
     const { classification } = write;
     await lockAccount(tx, write.accountId);
     const [message] = await tx
-      .select({ id: mailMessage.id })
+      .select({ id: mailMessage.id, threadId: mailMessage.threadId })
       .from(mailMessage)
       .where(eq(mailMessage.id, classification.messageId));
     if (!message) {
@@ -64,6 +64,7 @@ export const writeClassification = (db: Db, write: ClassificationWrite) =>
           _tag: "message.classified" as const,
           accountId: write.accountId,
           messageId: toMailMessageId(classification.messageId),
+          threadId: message.threadId,
         },
       ],
       write.now

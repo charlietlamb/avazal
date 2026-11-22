@@ -37,6 +37,8 @@ import { ChatWorkspacesApiLive } from "./chat/workspaces";
 import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
 import { GithubWorkApiLive } from "./github-work";
+import { LinearApiLive } from "./linear";
+import { LinearConnectionApiLive } from "./linear-connection";
 import { LinksApiLive } from "./links";
 import { AttachmentsApiLive } from "./mail/attachments";
 import { ComposeApiLive } from "./mail/compose";
@@ -52,6 +54,7 @@ import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
+import { LinearWebhooksApiLive } from "./webhooks/linear";
 import { ChatWebhooksApiLive } from "./webhooks/slack";
 import { WorkDevelopmentApiLive } from "./work-development";
 import { WorkDocumentsApiLive } from "./work-documents";
@@ -97,12 +100,15 @@ const GroupsLive = Layer.mergeAll(
   WorkDocumentsApiLive,
   WorkDevelopmentApiLive,
   GithubWorkApiLive,
+  LinearConnectionApiLive,
+  LinearApiLive,
   ChatEventsApiLive,
   NoticesApiLive,
   ChatWriteApiLive,
   RealtimeApiLive,
   ChatWebhooksApiLive,
   GithubWebhooksApiLive,
+  LinearWebhooksApiLive,
   WebhooksApiLive
 );
 

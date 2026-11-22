@@ -46,6 +46,9 @@ describe("device cache entries", () => {
     expect(after.getQueryData(["volatile"])).toBeUndefined();
     expect(after.getQueryData(["chat", "label"])).toBeUndefined();
     expect(after.getQueryState(["chat", "sidebar"])?.isInvalidated).toBe(true);
+    expect(roundTrip(after).map((query) => query.queryKey)).toEqual(
+      roundTrip(before).map((query) => query.queryKey)
+    );
   });
 
   test("restored queries a live feed vouched for stay fresh until it replays", async () => {

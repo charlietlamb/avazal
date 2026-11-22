@@ -202,12 +202,53 @@ Two recordings from 2026-11-21 (Avazal desktop and Capy, both 120fps) were trace
 
 ![Sidebar close and open mid-motion at 10%](motion-audit/after-sidebar-column-10pct.png)
 
+## Round 3: thread open
+
+Charlie's recording from 2026-11-22 (60fps, 252 frames) has one open (frames 146–152) and two closes (76–80, 211–219). It was traced edge by edge, then reproduced in headless Chromium on `/dev/chat` (1440×900, `#design`) by pausing every view-transition animation and seeking it one 60fps frame at a time. The macOS Devbox tier did not run: the workspace refused `bash scripts/cloud/session.sh`.
+
+What read as aggressive, in Charlie's frames:
+
+- **The column jumped the wrong way (146).** With the default Wide width, the message scroller was still its own `layout-centre` group, pinned centre-top. Its new, narrower snapshot was centred inside a group that was still wide, so text jumped right (238px in the repro) and then slid back left for 150ms, landing after the card (151–152). On close (211–219) the wide snapshot was centred in the narrow group, so the first words of every line were cropped at the card's left edge.
+- **The pane ghosted over the card (146–147).** The pane faded in at its final position with 16px of travel while the card's edge was still 300px to its right. For two frames the thread read as a transparent sheet over the channel's text.
+- **Everything happened in two frames.** The card covered 34% of its distance in the first frame and 87% by the fourth (200ms `--ease-out`), and the close used the same 200ms because closing a pane never set the leaving flag.
+- **The new header's controls landed early.** Controls that exist only in the new layout faded in from frame 1 at their final position, mid-card, while the edge was still far away.
+
+What changed:
+
+- `layout-centre` applies only when the Centred reading column is chosen. In Wide, the stream is part of the card's own left-pinned snapshot, so it never moves.
+- A docked pane now slides the full width of its slot, `translateX(100%)` with no fade. The pane's edge and the card's edge share one curve, so they meet as a single seam from the first frame.
+- `animateLayout` sets `data-layout-pace` from which docked panes appear or disappear. A thread opening runs every group at **280ms on `--ease-sheet`**. A thread closing runs at **200ms on `--ease-sheet`**. The sidebar keeps 200ms open and 150ms close on `--ease-out` (the `leave` pace replaces `data-layout-leaving`).
+- Parts that exist only in the new layout fade in over the second half of the motion, when the edge is within a few pixels of rest.
+
+| Frame (ms) | Before card right | Before pane | After card right | After seam (pane − card) |
+|---|---|---|---|---|
+| Open 0 | 1432 | 16px off, 0% | 1432 | 0 |
+| Open 1 (17) | 1271 (−161) | 34% opaque, 296px under the card | 1362 (−70) | 1 |
+| Open 2 (33) | 1145 (−126) | 60% | 1272 (−90) | 3 |
+| Open 3 (50) | 1063 (−82) | 78% | 1158 (−114) | 4 |
+| Open 6 (100) | 972 | 97% | 1006 | 7 |
+| Open, settled | 956 at 167ms | | 956 at 267ms | 8 (the pane gap) |
+| Close 1 (17) | 1117 (+161), text cropped | 56% | 1059 (+103) | 6 |
+| Close, settled | 1432 at 167ms | | 1432 at 183ms | |
+
+The column's left edge sits at 329 on every after frame, open and close. Before, it went 567 → 329 over open and was cut at 306 for the first 67ms of close.
+
+`50-split-panes.spec.ts` freezes the first frame of a thread open and asserts that the pane's edge sits on the card's edge (the old code fails at −296). It also pins the 280ms open and 200ms close.
+
+| Before | After |
+|---|---|
+| ![Thread open before, 33ms](motion-audit/round3-before-thread-open.png) | ![Thread open after, 50ms](motion-audit/round3-after-thread-open.png) |
+| ![Thread close before, 17ms](motion-audit/round3-before-thread-close.png) | ![Thread close after, 17ms](motion-audit/round3-after-thread-close.png) |
+
+Not measured here: the desktop build on WebKit-free Electron, and real-speed frame pacing. This sandbox's headless Chromium delivers only a few `requestAnimationFrame` ticks per transition, so the per-frame numbers come from seeking the paused animations instead.
+
 ## Remaining cleanup
 
 1. **Rebuild the desktop app** (`/update-local`). Charlie's recordings show the build from before the motion work.
 2. **New tab drop is broken on `main`.** "A tab dragged into a New tab moves there and leaves the strip" fails since #485: the New tab stays in the strip.
-3. **Activity tests.** The Activity preview thread and the Activity divider tests in `50-split-panes.spec.ts` fail on `main`.
-4. **Images can't be measured on `/dev/chat`.** Every fixture image is rejected, so tiles cycle through retries and the image-heavy stability check (Phase 3) has nothing to measure. Serve the fixture images, then run the layout-shift harness on conversation switch and image streams.
-5. **Agent composer motion.** `composer-agent-submit.tsx`, `composer-agent-header.tsx`, `agent-chip.ts` and `agent-status-text.tsx` still fade in with tw-animate keyframes. They restart rather than retarget, and three of them have no reduced-motion fallback. Move them to `data-starting-style` transitions.
-6. **Layout-property transitions.** `sidebar-item-button.tsx` transitions `width, height, padding` (a shadcn leftover), and `recipient-chip.tsx` animates `width` on hover. Drop the first; give the second a fixed slot and animate `opacity` only.
-7. **Per-frame sidebar assertion.** The spec checks which groups animate and how long. It still doesn't sample the column every frame for a backwards jump like the one above.
+3. ~~**Activity tests.**~~ ✓ Done. Both tests predated #468, which moved the Notifications list into the inner sidebar and retired the list/preview split. They now open Notifications from the rail, open a thread beside the conversation with the list still showing, and widen the list with the sidebar divider, which survives a reload.
+4. ~~**Images can't be measured on `/dev/chat`.**~~ ✓ Done. `/dev/chat` already drew its images from `/dev/images/fixture.svg`; the rejections came from the e2e stack, whose sandbox chat provider failed every `fileStream` with `Rejected`. It now serves `packages/fixtures/assets/fixture-image.png` (1440×900) for image files, and the `media` chat seed adds `#media-wall`: 30 messages of single images and 2–4 tile grids in three shapes, plus a thread of image replies.
+   - Measured with `55-chat-media-stability.spec.ts`, which samples `scrollTop`, the first visible row and every row and image tile each frame: opening `#media-wall`, switching back from the sidebar, switching from the palette, opening it in a split pane, and opening the image thread. Each flow got 97–124 frames after its first tile appeared, with all tiles loaded (11, 11, 11, 10 and 4). Nothing moved after it first appeared; `scrollTop` changed once, at mount, straight to the bottom. Before the fix the same flows also held still, but with 0 tiles loaded and 590 `chat file failed` warnings. Size reserved from `imageSize` and the `initialRect`/`initialOffset` seeding already hold, so no stream code changed. Without the reserved height the spec fails on the open and thread flows (rows jump by 236px and reply tiles shrink from 260 to 122px).
+5. ~~**Agent composer motion.**~~ ✓ Done. The composer pieces had already stopped animating (#510, #528); the agent status line, status pill and pinned run bar now use `@starting-style` transitions on `--ease-out` with an opacity-only reduced-motion path, and tw-animate is removed.
+6. ~~**Layout-property transitions.**~~ ✓ Done. `sidebar-item-button.tsx` no longer transitions size; the recipient chip's remove button has a fixed slot and fades opacity only.
+7. ~~**Per-frame sidebar assertion.**~~ ✓ Done. "The sidebar glides the card and the centred column one way, frame by frame" pauses close and open with the Centred column, seeks them in 2% steps and asserts the card's and column's left edges move one way, under 40px a step. 10% steps can't carry a 40px bound: `--ease-out` covers about 40% of the card's 293px in the first 10%. Without `layout-centre` the test fails at close frame 0, column 481.5 → 628 (+146.5).

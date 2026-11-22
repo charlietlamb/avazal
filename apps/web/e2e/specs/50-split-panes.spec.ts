@@ -18,6 +18,8 @@ import {
 const RECORDING = Boolean(process.env.PANES_VIDEO);
 const VIEWPORT = { width: 1440, height: 900 };
 const CONVERSATION_URL = /conversation=/;
+const NOTIFICATIONS_TILE = /^Notifications/;
+const DESIGN_ROW = /^design\b/;
 
 test.use({
   storageState: CHAT_STATE,
@@ -216,6 +218,111 @@ const sidebarToggle = (page: Page) =>
     )
     .first();
 
+interface Edges {
+  readonly card: number;
+  readonly column: number;
+}
+
+/* Pauses the next layout transition and seeks it in 2% steps, reading where
+   the main card's left edge and the centred column's left edge are painted. */
+const sidebarFrames = async (page: Page) => {
+  const edges = () =>
+    page.evaluate((): Edges => {
+      const card = document.querySelector('[data-pane-card="main"]');
+      const column = card?.querySelector(".max-w-reading");
+      return {
+        card: card?.getBoundingClientRect().left ?? 0,
+        column: column?.getBoundingClientRect().left ?? 0,
+      };
+    });
+  const before = await edges();
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((update: () => void) => {
+      document.startViewTransition = start;
+      const html = document.documentElement;
+      const card = document.querySelector('[data-pane-card="main"]');
+      const column = card?.querySelector(".max-w-reading");
+      const scroller = column?.parentElement;
+      /* A match-element group can't be read by name, so a column that has its
+         own group gets a readable one; without a group nothing changes. */
+      const grouped =
+        scroller !== null &&
+        scroller !== undefined &&
+        getComputedStyle(scroller).viewTransitionName !== "none";
+      if (grouped) {
+        scroller.style.viewTransitionName = "sidebar-column";
+      }
+      const transition = start(update);
+      transition.finished.finally(() =>
+        scroller?.style.removeProperty("view-transition-name")
+      );
+      transition.ready.then(() => {
+        const at = (element: Element | null | undefined) =>
+          element?.getBoundingClientRect() ?? new DOMRect();
+        const style = (pseudo: string) => getComputedStyle(html, pseudo);
+        const x = (pseudo: string) => new DOMMatrix(style(pseudo).transform).e;
+        const main = "::view-transition-group(pane-main)";
+        const centre = "::view-transition-group(sidebar-column)";
+        const animations = document
+          .getAnimations()
+          .filter((animation) =>
+            (
+              animation.effect as KeyframeEffect | null
+            )?.pseudoElement?.startsWith("::view-transition")
+          );
+        const duration = Number(
+          animations
+            .find(
+              (animation) =>
+                (animation.effect as KeyframeEffect).pseudoElement === main
+            )
+            ?.effect?.getTiming().duration ?? 0
+        );
+        const inCard = at(column).left - at(card).left;
+        const inScroller = at(column).left - at(scroller).left;
+        const columnAt = (cardX: number) =>
+          grouped
+            ? cardX +
+              x(centre) +
+              (Number.parseFloat(style(centre).width) - at(scroller).width) /
+                2 +
+              inScroller
+            : cardX + inCard;
+        const frames: Edges[] = [];
+        for (let step = 0; step <= 50; step++) {
+          for (const animation of animations) {
+            animation.pause();
+            animation.currentTime = (duration * step) / 50;
+          }
+          const cardX = x(main);
+          frames.push({ card: cardX, column: columnAt(cardX) });
+        }
+        html.dataset.sidebarFrames = JSON.stringify(frames);
+        transition.skipTransition();
+      });
+      return transition;
+    }) as typeof document.startViewTransition;
+  });
+  await sidebarToggle(page).click();
+  const sampled = page.locator("html[data-sidebar-frames]");
+  await expect(sampled).toHaveCount(1);
+  const frames = JSON.parse(
+    (await sampled.getAttribute("data-sidebar-frames")) ?? "[]"
+  ) as Edges[];
+  await page.evaluate(
+    () => delete document.documentElement.dataset.sidebarFrames
+  );
+  const after = await edges();
+  for (const edge of ["card", "column"] as const) {
+    expect(
+      Math.abs((frames.at(-1)?.[edge] ?? 0) - after[edge]),
+      edge
+    ).toBeLessThan(2);
+  }
+  return { before, frames };
+};
+
 test("reduced motion makes every layout change instant", async ({ page }) => {
   await openDesign(page);
   expect(await layoutMotion(page, () => sidebarToggle(page).click())).toEqual(
@@ -256,6 +363,40 @@ test.describe("layout motion", () => {
     ).toEqual([]);
   });
 
+  test("the sidebar glides the card and the centred column one way, frame by frame", async ({
+    page,
+  }) => {
+    await page.route("**/v1/chat/preferences", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), conversationWidth: "centred" },
+      });
+    });
+    await openDesign(page);
+    for (const leaving of [true, false]) {
+      const { before, frames } = await sidebarFrames(page);
+      await test.info().attach(leaving ? "close" : "open", {
+        body: JSON.stringify({ before, frames }),
+        contentType: "application/json",
+      });
+      for (const edge of ["card", "column"] as const) {
+        const path = [before[edge], ...frames.map((frame) => frame[edge])];
+        const travel = (path.at(-1) ?? 0) - path[0];
+        expect(Math.sign(travel), `${edge} direction`).toBe(leaving ? -1 : 1);
+        const steps = path.slice(1).map((at, index) => at - path[index]);
+        for (const [index, step] of steps.entries()) {
+          expect(
+            step * Math.sign(travel),
+            `${edge} frame ${index}`
+          ).toBeGreaterThan(-1);
+          expect(Math.abs(step), `${edge} frame ${index}`).toBeLessThan(40);
+        }
+      }
+      await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+    }
+  });
+
   test("a thread slides in from the edge on click and back out on close", async ({
     page,
   }) => {
@@ -265,13 +406,71 @@ test.describe("layout motion", () => {
         .getByRole("link", { name: "3 replies" })
         .click()
     );
-    expect(opened.some((name) => name.includes(" pane-slide-in "))).toBe(true);
+    expect(opened.some((name) => name.endsWith(" pane-slide-in 280"))).toBe(
+      true
+    );
     await expect(threadPane(page)).toContainText(LOOKS_GOOD);
     const closed = await layoutMotion(page, () =>
       threadPane(page).getByRole("button", { name: "Close pane" }).click()
     );
-    expect(closed.some((name) => name.includes(" pane-slide-out "))).toBe(true);
+    expect(closed.some((name) => name.endsWith(" pane-slide-out 200"))).toBe(
+      true
+    );
     await expect(panes(page)).toHaveCount(0);
+  });
+
+  test("the main card and an opening thread share one edge from the first frame", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = ((update: () => void) => {
+        document.startViewTransition = start;
+        const transition = start(update);
+        transition.ready.then(() => {
+          const html = document.documentElement;
+          const box = (pseudo: string) => {
+            const style = getComputedStyle(html, pseudo);
+            return {
+              x: new DOMMatrix(style.transform).e,
+              width: Number.parseFloat(style.width),
+            };
+          };
+          let slide = "";
+          for (const animation of document.getAnimations()) {
+            const pseudo = (animation.effect as KeyframeEffect | null)
+              ?.pseudoElement;
+            if (pseudo?.startsWith("::view-transition")) {
+              animation.pause();
+              animation.currentTime = 1000 / 60;
+              if (
+                (animation as CSSAnimation).animationName === "pane-slide-in"
+              ) {
+                slide = pseudo;
+              }
+            }
+          }
+          const main = box("::view-transition-group(pane-main)");
+          const pane = box(slide.replace("-new(", "-group(")).x + box(slide).x;
+          html.dataset.firstFrame = String(
+            Math.round(pane - (main.x + main.width))
+          );
+          transition.skipTransition();
+        });
+        return transition;
+      }) as typeof document.startViewTransition;
+    });
+    await message(mainCard(page), "Northwind signed page is live")
+      .getByRole("link", { name: "3 replies" })
+      .click();
+    const gap = Number(
+      await page
+        .locator("html[data-first-frame]")
+        .getAttribute("data-first-frame")
+    );
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(24);
   });
 });
 
@@ -689,26 +888,40 @@ test("a thread opens beside the channel it came from and stays where it is dragg
   await page.screenshot({ path: test.info().outputPath("thread-pinned.png") });
 });
 
-test("a thread from the Activity preview opens beside Activity", async ({
-  page,
-}) => {
+const notificationsList = (page: Page) =>
+  chatSidebar(page).getByRole("navigation", {
+    name: "Notifications conversations",
+  });
+
+const openNotifications = async (page: Page) => {
   await openChat(page);
-  const main = mainCard(page);
-  await main
+  await page
+    .getByRole("navigation", { name: "Apps" })
+    .getByRole("link", { name: NOTIFICATIONS_TILE })
+    .click();
+  await chatSidebar(page)
     .getByRole("navigation", { name: "Notifications", exact: true })
     .getByRole("link", { name: "All" })
     .click();
-  await main
-    .getByRole("navigation", { name: "Notifications conversations" })
-    .getByRole("link", { name: "design" })
-    .click();
+  await expect(notificationsList(page)).toBeVisible();
+  await pause(page);
+};
+
+test("a thread from a Notifications conversation opens beside it", async ({
+  page,
+}) => {
+  await openNotifications(page);
+  await notificationsList(page).getByRole("link", { name: DESIGN_ROW }).click();
+  const main = mainCard(page);
   await expect(main).toContainText("Northwind signed page is live");
   await pause(page);
   await openThread(page, main);
-  await expect(
-    main.getByRole("navigation", { name: "Notifications conversations" })
-  ).toBeVisible();
+  await expect(main).toContainText("Northwind signed page is live");
+  await expect(notificationsList(page)).toBeVisible();
   await expect(page).not.toHaveURL(THREAD_URL);
+  await page.screenshot({
+    path: test.info().outputPath("notifications-thread.png"),
+  });
   await pause(page, 1500);
 });
 
@@ -848,17 +1061,13 @@ test("a channel card folds its tab row into a slim header switcher", async ({
   await pause(page, 1500);
 });
 
-test("the Activity list and preview share a divider that remembers its width", async ({
+test("the Notifications list widens with the sidebar divider, which remembers its width", async ({
   page,
 }) => {
-  await openChat(page);
-  const main = mainCard(page);
-  const list = main.getByRole("navigation", {
-    name: "Notifications conversations",
-  });
-  await expect(list).toBeVisible();
+  await openNotifications(page);
+  const list = notificationsList(page);
   const before = (await list.boundingBox())?.width ?? 0;
-  const divider = main.getByRole("separator", { name: "Resize list" });
+  const divider = page.getByRole("separator", { name: "Resize sidebar" });
   const handle = await center(divider);
   await startDrag(page, handle, { x: handle.x + 120, y: handle.y });
   await finishDrag(page);

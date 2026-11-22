@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { fitTabRow, tabRow } from "@/chat/channels/conversation-tabs";
 import { useTabFit } from "@/components/chat/tabs/use-tab-fit";
 import {
@@ -17,16 +16,14 @@ const STEPS: Readonly<Record<string, number>> = {
   ArrowRight: 1,
 };
 
-/* Views that don't fit beside the chips fold into More, keeping the open view in the row. */
+/* Views that don't fit beside the tools fold into More, keeping the open view in the row. */
 export function ViewTabs({
   active,
-  children,
   counts,
   onChange,
   tabs,
 }: {
   readonly active: string;
-  readonly children: ReactNode;
   readonly counts: ReadonlyMap<string, number> | null;
   readonly onChange: (tabId: string) => void;
   readonly tabs: readonly ViewTab[];
@@ -84,12 +81,6 @@ export function ViewTabs({
             tabs={row.overflow}
           />
         )}
-        <span
-          className="flex min-w-0 shrink-0 empty:hidden"
-          ref={measured.trailing}
-        >
-          {children}
-        </span>
       </div>
       <div
         aria-hidden="true"

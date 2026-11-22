@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { refKey } from "./object-ref";
+import { type ObjectRef, refKey } from "./object-ref";
 import { parseRef } from "./parse-ref";
 import { objectUrl, runUrl } from "./parsers/avazal";
 import { gmailMessageUrl } from "./parsers/gmail";
 import { googleEventUrl } from "./parsers/google-calendar";
+import { linearIssueUrl } from "./parsers/linear";
 import {
   slackConversationUrl,
   slackFileUrl,
@@ -199,6 +200,35 @@ describe("Google Drive", () => {
         provider: "google-drive",
         fileId: "1AbC-d_E",
       });
+    }
+  });
+});
+
+describe("Linear", () => {
+  test("reads issue links with or without a slug and keys by workspace", () => {
+    const issue: ObjectRef = {
+      _tag: "LinearIssue",
+      workspace: "acme",
+      identifier: "ENG-123",
+    };
+    for (const url of [
+      "https://linear.app/acme/issue/ENG-123/export-hangs-on-large-csvs",
+      "https://linear.app/acme/issue/eng-123",
+      linearIssueUrl("acme", "ENG-123"),
+    ]) {
+      expect(parseRef(url)).toEqual(issue);
+    }
+    expect(String(refKey(issue))).toBe("LinearIssue:acme:ENG-123");
+  });
+  test("ignores other Linear pages and lookalike hosts", () => {
+    for (const url of [
+      "https://linear.app/acme/project/roadmap-1a2b",
+      "https://linear.app/acme/team/ENG/active",
+      "https://linear.app.evil.com/acme/issue/ENG-1",
+      "http://linear.app/acme/issue/ENG-1",
+      "https://linear.app/acme/issue/ENG-0",
+    ]) {
+      expect(parseRef(url)).toBeNull();
     }
   });
 });

@@ -112,17 +112,32 @@ it.live(Harness)("Classifier", (it) => {
         {
           seq: 1,
           type: "message.synced",
-          payload: { _tag: "message.synced", accountId, messageId },
+          payload: {
+            _tag: "message.synced",
+            accountId,
+            messageId,
+            threadId: "mthr_t1",
+          },
         },
         {
           seq: 2,
           type: "message.ready",
-          payload: { _tag: "message.ready", accountId, messageId },
+          payload: {
+            _tag: "message.ready",
+            accountId,
+            messageId,
+            threadId: "mthr_t1",
+          },
         },
         {
           seq: 3,
           type: "message.classified",
-          payload: { _tag: "message.classified", accountId, messageId },
+          payload: {
+            _tag: "message.classified",
+            accountId,
+            messageId,
+            threadId: "mthr_t1",
+          },
         },
       ]);
       const [call] = jev.calls();
@@ -404,7 +419,12 @@ it.live(Harness)("Classifier", (it) => {
           organizationId,
           seq: 3,
           type: "message.synced",
-          payload: { _tag: "message.synced", accountId, messageId },
+          payload: {
+            _tag: "message.synced",
+            accountId,
+            messageId,
+            threadId: "mthr_t1",
+          },
           createdAt: new Date(0),
         })
       );

@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { whenIdle } from "@/lib/when-idle";
+import { primeMailFeed } from "@/mail/data/mail-feed";
 import {
   composeListQuery,
   composeQuery,
@@ -88,6 +89,9 @@ export const preloadMail = (
   { cause }: { readonly cause: "enter" | "stay" | "preload" }
 ) => {
   const view = mailView(search);
+  if (cause === "enter") {
+    primeMailFeed();
+  }
   prefetchTarget(queryClient, { thread: search.thread });
   prefetchTarget(queryClient, { compose: search.compose });
   const shown = prefetchView(queryClient, view);

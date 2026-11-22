@@ -11,6 +11,25 @@ const still = () =>
   typeof document.startViewTransition !== "function" ||
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const dockedCards = () =>
+  new Set(
+    Array.from(
+      document.querySelectorAll<HTMLElement>("[data-pane-docked]"),
+      (card) => card.dataset.paneCard
+    )
+  );
+
+const pace = (leaving: boolean, before: ReadonlySet<string | undefined>) => {
+  const after = dockedCards();
+  if ([...after].some((id) => !before.has(id))) {
+    return "dock";
+  }
+  if ([...before].some((id) => !after.has(id))) {
+    return "undock";
+  }
+  return leaving ? "leave" : "";
+};
+
 export const interruptLayoutMotion = () => {
   current?.skipTransition();
   return current !== null;
@@ -27,12 +46,13 @@ export const animateLayout = (
   takePlaced();
   const root = document.documentElement;
   root.dataset.layoutMotion = "old";
-  root.toggleAttribute("data-layout-leaving", leaving);
+  const docked = dockedCards();
   const dropped = document.querySelector(DROP_ZONE) !== null;
   let placed: HTMLElement | null = null;
   const transition = document.startViewTransition(() => {
     flushSync(update);
     root.dataset.layoutMotion = "new";
+    root.dataset.layoutPace = pace(leaving, docked);
     const id = takePlaced();
     placed =
       id === null || !dropped
@@ -50,7 +70,7 @@ export const animateLayout = (
     if (current === transition) {
       current = null;
       delete root.dataset.layoutMotion;
-      delete root.dataset.layoutLeaving;
+      delete root.dataset.layoutPace;
     }
   });
 };

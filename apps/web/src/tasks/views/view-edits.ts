@@ -38,13 +38,6 @@ export const toggleCollapsed =
   (key: string | null): ViewEdit =>
   (view) => ({ ...view, collapsed: toggle(view.collapsed, key ?? "") });
 
-export const showColumn =
-  (fieldId: string): ViewEdit =>
-  (view) => ({
-    ...view,
-    hidden: view.hidden.filter((entry) => entry !== fieldId),
-  });
-
 export const addFilter =
   (filter: TaskFilter): ViewEdit =>
   (view) => ({
@@ -53,6 +46,17 @@ export const addFilter =
       ...view.filters.filter((entry) => entry.fieldId !== filter.fieldId),
       filter,
     ],
+  });
+
+export const replaceFilter =
+  (fieldId: string, filter: TaskFilter): ViewEdit =>
+  (view) => ({
+    ...view,
+    filters: view.filters
+      .filter(
+        (entry) => entry.fieldId === fieldId || entry.fieldId !== filter.fieldId
+      )
+      .map((entry) => (entry.fieldId === fieldId ? filter : entry)),
   });
 
 export const removeFilter =

@@ -52,7 +52,7 @@ const draftOf = (
 const MAYA_DRAFT = draftOf(
   "maya",
   [MAYA],
-  new Draft({
+  Draft.make({
     body: `Hi Maya,\n\nWednesday at 2 works for me. I'll send over an invite.\n\n${SIGN_OFF}`,
     gaps: [],
   })
@@ -61,7 +61,7 @@ const MAYA_DRAFT = draftOf(
 const DANIEL_DRAFT = draftOf(
   "daniel",
   [DANIEL],
-  new Draft({
+  Draft.make({
     body: `Hi Daniel,\n\n6 months with an option to extend works for us.\n\nAfter that, the retention fee would be {{gap:1}} per month.\n\n${SIGN_OFF}`,
     gaps: [
       {
@@ -77,14 +77,14 @@ const SARAH_DRAFT: ThreadDraft = {
   ...draftOf(
     "sarah",
     [SARAH],
-    new Draft({
+    Draft.make({
       body: `Hi Sarah,\n\nYes, the import handles CSV. 8 years is fine on our side.\n\n${SIGN_OFF}`,
       gaps: [],
     })
   ),
   status: {
     _tag: "Stale",
-    draft: new Draft({
+    draft: Draft.make({
       body: `Hi Sarah,\n\nYes, the import handles CSV. 8 years is fine on our side.\n\n${SIGN_OFF}`,
       gaps: [],
     }),
@@ -99,7 +99,7 @@ const SARAH_DRAFT: ThreadDraft = {
 const OWEN_DRAFT = draftOf(
   "owen",
   [OWEN],
-  new Draft({
+  Draft.make({
     body: "Hi Owen, just bumping this in case it got buried. Happy to walk the IC through the numbers on a quick call if that's easier.",
     gaps: [],
   })
@@ -108,7 +108,7 @@ const OWEN_DRAFT = draftOf(
 const NINA_DRAFT = draftOf(
   "nina",
   [NINA, OLA],
-  new Draft({
+  Draft.make({
     body: "Hi both, just bumping this in case it got buried. Happy to walk Finance through the per-building numbers on a quick call.",
     gaps: [],
   })

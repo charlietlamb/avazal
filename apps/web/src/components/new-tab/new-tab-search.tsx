@@ -129,8 +129,8 @@ export function NewTabSearch({
         aria-expanded={open}
         aria-label="Search commands"
         autoFocus
-        className="text-message"
-        icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
+        className="text-message placeholder:text-ink-muted"
+        icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-muted" />}
         onPointerDown={show}
         onValueChange={menu.changeQuery}
         placeholder={COMMAND_MENU_PLACEHOLDER}
@@ -139,12 +139,12 @@ export function NewTabSearch({
           open ? <Kbd>esc</Kbd> : menuKeys && <KbdChord keys={menuKeys} />
         }
         value={query}
-        wrapperClassName="h-12 rounded-xl border-0 bg-menu pr-3 pl-4 shadow-(--shadow-control) focus-within:shadow-[inset_0_0_0_1px_var(--color-ring-line)]"
+        wrapperClassName="h-12 rounded-2xl border-0 bg-menu/45 pr-3 pl-4 shadow-[inset_0_1px_0_rgb(255_255_255/14%),inset_0_0_0_1px_rgb(255_255_255/10%),0_16px_48px_rgb(0_0_0/35%)] backdrop-blur-xl backdrop-saturate-160 transition-[background-color] duration-200 focus-within:bg-menu/60"
       />
       {shown ? (
         <div
           className={cn(
-            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-xl bg-menu starting:opacity-0 shadow-palette transition-[scale,opacity] duration-200 ease-out motion-reduce:starting:scale-100",
+            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-2xl bg-menu/85 starting:opacity-0 shadow-palette backdrop-blur-xl backdrop-saturate-160 transition-[scale,opacity] duration-200 ease-out motion-reduce:starting:scale-100",
             !open && "pointer-events-none scale-98 opacity-0"
           )}
           data-design="new-tab-search-results"

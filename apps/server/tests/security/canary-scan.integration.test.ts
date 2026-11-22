@@ -298,7 +298,7 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
           },
           status: {
             _tag: "Ready",
-            draft: new Draft({ body: canary("draftbody"), gaps: [] }),
+            draft: Draft.make({ body: canary("draftbody"), gaps: [] }),
           },
           threadId,
         });

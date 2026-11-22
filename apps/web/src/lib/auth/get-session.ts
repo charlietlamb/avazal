@@ -78,3 +78,9 @@ export const currentSession = () => {
   const remembered = typeof window === "undefined" ? null : rememberedUser();
   return remembered === null ? startSession() : resumeRemembered(remembered);
 };
+
+export const deviceCacheReady = async () => {
+  if (typeof window !== "undefined" && rememberedUser() !== null) {
+    await currentSession();
+  }
+};

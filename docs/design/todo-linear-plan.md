@@ -47,8 +47,8 @@ Ship L1 as the default layout and L2 as the alternative, switched in Display. Li
 
 ## Build order
 
-1. **Toolbar.** `tasks-toolbar.tsx`: labeled Filter button, new Display menu folding in `sort-menu.tsx`, `group-menu.tsx` and `columns-menu.tsx`. `view-chips.tsx` becomes three-part chips. `F` and `⇧D` shortcuts.
-2. **Filter menu.** `filter-menu.tsx`: searchable field list, value submenu with counts from the loaded rows, multi-select for people and choices.
+1. **Toolbar.** Built. `tasks-toolbar.tsx`: labeled Filter and Display buttons; Display (board "L1b · Display menu") holds Grouping, Ordering with a direction toggle, and Properties as toggle pills, replacing `sort-menu.tsx`, `group-menu.tsx` and `columns-menu.tsx` (the table's +N header button is gone). Filters show as three-part chips (`views/chips/`) on their own 40px row under the toolbar with `+`, Clear and Save view; sorts no longer draw a chip, Display shows them. A chip with no values or text yet narrows nothing and isn't saved to Slack. `F` and `⇧D` shortcuts. Value counts from loaded rows are in the Filter menu and the chip's value menu.
+2. **Filter menu.** `filter-menu.tsx`: searchable field list, value submenu with counts from the loaded rows (counts built), multi-select for people and choices.
 3. **List layout.** New `components/tasks/list/` beside `table/`, sharing `use-task-selection`, `use-sheet-keys` and the cell pickers. Group headers reuse `group-header.tsx`. Layout and due grouping stored on the local view (`TaskView`).
 4. **Pane.** `task-pane-fields.tsx` to a chip row; `task-comments.tsx` below the source and documents; composer pinned.
 5. **Dialog.** `new-item-dialog.tsx` restyle, typed dates in `item-pills.tsx`, Create more in `use-create-item.ts`.
