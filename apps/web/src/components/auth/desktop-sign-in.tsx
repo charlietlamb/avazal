@@ -1,9 +1,9 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useState } from "react";
-import { AuthFrame } from "@/components/auth/auth-frame";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { UseTestOrgButton } from "@/components/auth/test-org-button";
+import { LandingFrame } from "@/components/landing/landing-frame";
 import { signInToast } from "@/errors/connect-copy";
 import { presentToast, startGoogleSignIn } from "@/errors/show-error-toast";
 import { useSignInResult } from "@/lib/auth/use-sign-in-result";
@@ -23,16 +23,13 @@ export function DesktopSignIn() {
     []
   );
   return (
-    <AuthFrame
+    <LandingFrame
       body="Use the Google account your team works in."
-      title="Sign in to Avazal"
+      title="Sign in to Avazal."
     >
-      <div className="flex flex-col items-center gap-2.5">
+      <div className="flex flex-col items-start gap-3">
         <GoogleSignInButton
-          className={cn(
-            buttonVariants({ variant: "brand", size: "lg" }),
-            "justify-center"
-          )}
+          className={buttonVariants({ size: "xl" })}
           onClick={() => {
             setWaiting(true);
             startGoogleSignIn();
@@ -40,12 +37,15 @@ export function DesktopSignIn() {
         />
         <p
           aria-live="polite"
-          className={cn("h-4 text-ink-faint text-xs", !waiting && "invisible")}
+          className={cn(
+            "h-5 text-label text-muted-foreground",
+            !waiting && "invisible"
+          )}
         >
           Finish signing in in your browser, then come back here.
         </p>
       </div>
       {import.meta.env.DEV ? <UseTestOrgButton /> : null}
-    </AuthFrame>
+    </LandingFrame>
   );
 }
