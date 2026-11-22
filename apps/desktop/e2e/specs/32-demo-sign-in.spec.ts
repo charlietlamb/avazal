@@ -7,6 +7,7 @@ import { type Desktop, launchDesktop } from "../desktop";
 const DEMO_NAME = "Avazal Demo";
 const TEST_ORG_EMAIL = "charlie@avazal.test";
 const SCENARIO_ITEM = /^demo\.scenario\./;
+const NEXT_MESSAGE = /Next message/;
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 
 let desktop: Desktop;
@@ -36,6 +37,11 @@ const demoPage = async () => {
   await expect.poll(() => desktop.app.windows().some(isDemoPage)).toBe(true);
   return desktop.app.windows().find(isDemoPage) as Page;
 };
+
+const controlsPanel = () =>
+  desktop.app
+    .windows()
+    .find((page) => page.url().includes("/dev/demo?embedded"));
 
 const clickDemoItem = (id: string) =>
   desktop.app.evaluate(({ Menu }, itemId) => {
@@ -141,9 +147,28 @@ test("Show Demo Controls opens an always-on-top window whose Reset resets in pla
   const controls = await demoPage();
   await expect(controls).toHaveTitle("Demo controls");
   await expect(controls.locator("#status")).toHaveText("Running");
-  await expect(controls.getByText("Live triggers are coming")).toBeVisible({
-    timeout: 20_000,
+  await expect.poll(controlsPanel, { timeout: 20_000 }).toBeDefined();
+  const panel = controlsPanel() as Page;
+  await expect(controls.getByText("Live triggers are coming")).toBeHidden();
+  await expect(panel.getByRole("button", { name: NEXT_MESSAGE })).toBeVisible();
+  await expect(panel.getByRole("combobox", { name: "Scenario" })).toBeVisible();
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const each of BrowserWindow.getAllWindows()) {
+      if (each.getTitle() === "Demo controls") {
+        each.setContentSize(320, 640);
+      }
+    }
   });
+  await expect
+    .poll(() =>
+      panel.evaluate(() => [
+        globalThis.innerWidth,
+        document.documentElement.scrollWidth <= globalThis.innerWidth,
+      ])
+    )
+    .toEqual([320, true]);
+  await controls.screenshot({ path: test.info().outputPath("header.png") });
+  await panel.screenshot({ path: test.info().outputPath("panel.png") });
   const onTop = await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()
       .filter((each) => each.getTitle() === "Demo controls")
