@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { linearDelivery } from "@avazal/db/schema";
-import { linearWebhookSecret } from "@avazal/linear/linear-config";
+import { LinearConfig } from "@avazal/linear/linear-config";
 import { LinearConnections } from "@avazal/linear/repositories/linear-connections";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
@@ -21,7 +21,7 @@ export const LinearWebhooksApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const db = yield* Database;
       const connections = yield* LinearConnections;
-      const secret = yield* linearWebhookSecret;
+      const { webhookSecret: secret } = yield* LinearConfig;
       return handlers.handle("events", () =>
         Effect.gen(function* () {
           if (Option.isNone(secret)) {

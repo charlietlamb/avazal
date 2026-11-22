@@ -34,17 +34,16 @@ The flow mirrors GitHub's:
 
 ## Reading
 
-Everything is one GraphQL call to `https://api.linear.app/graphql`, with one shared `IssueFields` fragment so every read returns the same `LinearIssue`.
+Everything is one GraphQL call to `https://api.linear.app/graphql`, with one shared issue selection so every read returns the same `LinearIssue`.
 
 | Read | GraphQL |
 |---|---|
 | Teams | `teams { id key name states labels }` |
 | Views | `customViews { id name team }` |
-| Team issues | `team(id).issues(first: 50, after)` |
+| Team issues | `issues(filter: { team: { id } })` |
 | View issues | `customView(id).issues(first: 50, after)` |
 | My issues | `issues(filter: { assignee: { email: { eqIgnoreCase } } })` |
-| One issue | `issue(id)`. It takes a UUID or an identifier, so `ENG-123` works directly |
-| Many issues (refs) | `issues(filter: { or: [{ team: { key }, number }] })`. `IssueFilter` has no identifier field, and aliased `issue()` calls fail the whole query when one is missing |
+| One or many issues (routes and refs) | `issues(filter: { or: [{ id: { in } }, { team: { key }, number }] }, includeArchived: true)`. `IssueFilter` has no identifier field, and aliased `issue()` calls fail the whole query when one is missing, so a single filtered call serves both |
 
 Pages are 50 issues. Archived issues are excluded unless a ref names one.
 
@@ -88,7 +87,7 @@ Descriptions and comments are Markdown both ways. Rich text from the composer go
 3. Stores the facts (`Linear-Delivery` id, Linear org, type, action, entity id and issue id) in `linear_delivery`, deduplicated on the delivery id. Titles and bodies are never stored.
 4. Answers 200 within Linear's 5-second budget. `OAuthApp revoked` deletes the connection in the same request.
 
-A worker then turns each delivery into the existing realtime hint shape: `linear.changed { issueIds }` to the org's members. Clients invalidate `["linear", …]` and `["ref", "lin", …]`, so there are no new channels.
+In Phase 1 a worker turns each delivery into the existing realtime hint shape: `linear.changed { issueIds }` to the org's members. Clients invalidate `["linear", …]` and `["ref", "lin", …]`, so there are no new channels.
 
 ## Refs and chips
 
@@ -113,9 +112,9 @@ A worker then turns each delivery into the existing realtime hint shape: `linear
 | `/v1/linear/connection` | DELETE | Revokes the token and deletes the connection | ✓ |
 | `/v1/linear/teams` | GET | `LinearTeam[]` with states and labels | ✓ |
 | `/v1/linear/views` | GET | `LinearView[]` | ✓ |
-| `/v1/linear/issues?team=\|view=\|mine=&cursor=` | GET | `LinearIssuePage` | ✓ |
+| `/v1/linear/issues?team=\|view=&cursor=` | GET | `LinearIssuePage`. With neither, the member's own issues | ✓ |
 | `/v1/linear/issues/:key` | GET | `LinearIssue`, by UUID or identifier | ✓ |
-| `/v1/refs/resolve`, `/v1/refs/search` | POST, GET | Linear kind added to `ObjectKinds` | ✓ (resolve) |
+| `/v1/refs/resolve`, `/v1/refs/search` | POST, GET | Linear kind added to `ObjectKinds`; search answers identifier-shaped queries | ✓ |
 | `/webhooks/linear/events` | POST | Verifies, dedupes and stores delivery facts | ✓ |
 | `/v1/linear/issues/:key` | PATCH | `issueUpdate` | Phase 2 |
 | `/v1/linear/issues/:key/comments` | GET, POST | Comment bridge, `commentCreate` | Phase 2 |
@@ -133,13 +132,13 @@ A worker then turns each delivery into the existing realtime hint shape: `linear
 
 - `packages/schema/src/linear/`: `LinearIssue`, `LinearTeam`, `LinearView`, `LinearIssuePage`, `LinearApi`, `LinearWebhooksApi`, plus the `LinearIssue` ref and summary in `refs/`.
 - `packages/linear/`:
-  - `linear-config` (env)
+  - `linear-config` (the `LinearConfig` service, from env in production and pointed at the fake in tests)
   - `graphql/` (queries and wire schemas)
   - `linear-provider` (the `LinearProvider` service: OAuth exchange, refresh, revoke and every read; all calls take a `Redacted` token)
   - `repositories/linear-connections` (sealed tokens, refresh under lock)
   - `repositories/linear-object-kind`
-- `packages/fakes/src/linear/`: a wire-level fake (GraphQL by operation name, plus the OAuth token and revoke endpoints) used by provider tests and by `packages/contract`'s `linear.contract.test.ts`. The contract test needs a token, and skips without `LINEAR_CONTRACT_TOKEN`.
-- `apps/server`: `routes/linear.ts`, `routes/linear-connect-store.ts`, `routes/webhooks/linear.ts` and `linear-delivery.ts`, mirroring the GitHub files.
+- `packages/fakes/src/linear/`: a wire-level fake (GraphQL by operation name, plus the OAuth token and revoke endpoints) used by the provider, connection and API tests. `packages/contract` checks that the fake's replies decode with the provider's schemas (`linear-fake-schemas.test.ts`, hermetic), and compares them with real Linear (`linear.contract.test.ts`, skipped without a personal API key in `LINEAR_CONTRACT_API_KEY`).
+- `apps/server`: `routes/linear.ts`, `routes/linear-connection.ts`, `routes/linear-connect-store.ts`, `routes/webhooks/linear.ts` and `linear-delivery.ts`, mirroring the GitHub files. `connection-actor.ts` and `webhooks/signed-body.ts` are shared with GitHub.
 
 ## Performance budget
 

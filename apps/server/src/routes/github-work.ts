@@ -4,17 +4,14 @@ import { GITHUB_CONNECT_PROVIDER_ID } from "@avazal/auth/connections/github-prov
 import { Database } from "@avazal/db/client";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
-import {
-  HttpApiBuilder,
-  HttpApiError,
-} from "@effect/platform";
+import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
+import { connectionActor, noStoreRedirect, now } from "./connection-actor";
 import {
   githubApiOrigin,
   githubAppConfig,
   verifyGithubInstallation,
 } from "./github-app";
-import { connectionActor, noStoreRedirect, now } from "./connection-actor";
 import { githubCandidates } from "./github-candidates";
 import { githubInstallStore } from "./github-install-store";
 import { workDevelopmentStore } from "./work-development-store";
@@ -114,9 +111,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
           );
           confirm.searchParams.set("state", state);
           confirm.searchParams.set("installation_id", installation_id);
-          return Effect.succeed(
-            noStoreRedirect(confirm.href)
-          );
+          return Effect.succeed(noStoreRedirect(confirm.href));
         })
         .handle(
           "confirm",
@@ -155,7 +150,9 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
               if (result === "conflict") {
                 return yield* new HttpApiError.Conflict();
               }
-              return noStoreRedirect(new URL("/settings/organization", authConfig.url).href);
+              return noStoreRedirect(
+                new URL("/settings/organization", authConfig.url).href
+              );
             }).pipe(Effect.withSpan("GitHubWork.setup"))
         );
     })

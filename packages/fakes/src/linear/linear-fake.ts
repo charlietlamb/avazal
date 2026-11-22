@@ -87,7 +87,9 @@ export const makeLinearFake = (options: LinearFakeOptions = {}) =>
     };
 
     const graphql = async (request: Request) => {
-      const token = request.headers.get("authorization")?.replace("Bearer ", "");
+      const token = request.headers
+        .get("authorization")
+        ?.replace("Bearer ", "");
       if (token === undefined || !access.has(token)) {
         return graphqlError("AUTHENTICATION_ERROR");
       }
@@ -144,7 +146,9 @@ export const makeLinearFake = (options: LinearFakeOptions = {}) =>
           case "POST /oauth/token":
             return await oauthToken(request);
           case "POST /oauth/revoke":
-            access.delete(new URLSearchParams(await request.text()).get("token") ?? "");
+            access.delete(
+              new URLSearchParams(await request.text()).get("token") ?? ""
+            );
             return new Response(null, { status: 200 });
           case "GET /oauth/authorize":
             return authorize(url);

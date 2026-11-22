@@ -8,7 +8,7 @@ import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { connectionActor, noStoreRedirect, now } from "./connection-actor";
 import { linearConnectStore } from "./linear-connect-store";
-import { linearHttpError } from "./linear-http-error";
+import { orLinearHttpError } from "./linear-http-error";
 
 const CONNECT_INTENT_TTL = 10 * 60 * 1000;
 
@@ -43,7 +43,9 @@ export const LinearConnectionApiLive = HttpApiBuilder.group(
             if (!provider.configured) {
               return yield* new HttpApiError.ServiceUnavailable();
             }
-            const expiresAt = new Date((yield* now).getTime() + CONNECT_INTENT_TTL);
+            const expiresAt = new Date(
+              (yield* now).getTime() + CONNECT_INTENT_TTL
+            );
             const state = yield* store.begin(actor, expiresAt);
             const next = Option.flatMap(Option.fromNullable(state), (id) =>
               provider.authorizeUrl(id, redirectUri)
@@ -60,9 +62,12 @@ export const LinearConnectionApiLive = HttpApiBuilder.group(
               return yield* new HttpApiError.Forbidden();
             }
             if (code !== undefined) {
-              yield* connections
-                .connect({ ...actor, code, redirectUri })
-                .pipe(Effect.mapError(linearHttpError));
+              yield* connections.connect({ ...actor, code, redirectUri }).pipe(
+                orLinearHttpError,
+                Effect.catchTag("LinearAlreadyConnected", () =>
+                  Effect.fail(new HttpApiError.Conflict())
+                )
+              );
             }
             return noStoreRedirect(settings);
           }).pipe(Effect.withSpan("LinearConnection.callback"))

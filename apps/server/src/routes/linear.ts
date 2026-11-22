@@ -1,7 +1,9 @@
 import { Database } from "@avazal/db/client";
 import { user } from "@avazal/db/schema";
-import type { LinearError } from "@avazal/linear/linear-errors";
-import { type IssueScope, LinearProvider } from "@avazal/linear/linear-provider";
+import {
+  type IssueScope,
+  LinearProvider,
+} from "@avazal/linear/linear-provider";
 import { LinearConnections } from "@avazal/linear/repositories/linear-connections";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import type { LinearIssuesQuery } from "@avazal/schema/linear/linear-api";
@@ -9,7 +11,7 @@ import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Array as Arr, Effect, type Redacted } from "effect";
-import { linearHttpError } from "./linear-http-error";
+import { orLinearHttpError } from "./linear-http-error";
 
 type Token = Redacted.Redacted<string>;
 
@@ -24,28 +26,19 @@ export const LinearApiLive = HttpApiBuilder.group(
 
       const connected = <A, E>(
         name: string,
-        read: (token: Token, member: Member) => Effect.Effect<A, LinearError | E>
+        read: (token: Token, member: Member) => Effect.Effect<A, E>
       ) =>
         Effect.gen(function* () {
           const member = yield* CurrentMember;
-          const access = yield* connections.access(member.organizationId).pipe(
-            Effect.mapError(linearHttpError),
-            Effect.flatten,
-            Effect.catchTag("NoSuchElementException", () =>
-              Effect.fail(new HttpApiError.NotFound())
-            )
-          );
-          return yield* read(access.token, member).pipe(
-            Effect.catchIf(
-              (error): error is LinearError =>
-                typeof error === "object" &&
-                error !== null &&
-                "_tag" in error &&
-                String(error._tag).startsWith("Linear"),
-              (error) => Effect.fail(linearHttpError(error))
-            )
-          );
-        }).pipe(Effect.withSpan(`Linear.${name}`));
+          const access = yield* connections
+            .access(member.organizationId)
+            .pipe(
+              Effect.flatMap(
+                Effect.orElseFail(() => new HttpApiError.NotFound())
+              )
+            );
+          return yield* read(access.token, member);
+        }).pipe(orLinearHttpError, Effect.withSpan(`Linear.${name}`));
 
       const emailOf = (member: Member) =>
         Effect.promise(() =>
@@ -87,12 +80,16 @@ export const LinearApiLive = HttpApiBuilder.group(
         )
         .handle("issue", ({ path: { key } }) =>
           connected("issue", (token) =>
-            provider.issues(token, { _tag: "Keys", keys: [key] }).pipe(
-              Effect.flatMap(({ issues }) => Arr.head(issues)),
-              Effect.catchTag("NoSuchElementException", () =>
-                Effect.fail(new HttpApiError.NotFound())
+            provider
+              .issues(token, { _tag: "Keys", keys: [key] })
+              .pipe(
+                Effect.flatMap(({ issues }) =>
+                  Effect.orElseFail(
+                    Arr.head(issues),
+                    () => new HttpApiError.NotFound()
+                  )
+                )
               )
-            )
           )
         );
     })

@@ -17,8 +17,8 @@ import {
   Runtime,
 } from "effect";
 import {
-  type LinearError,
   LinearAlreadyConnected,
+  type LinearError,
   LinearUnavailable,
 } from "../linear-errors";
 import { LinearProvider, type LinearTokens } from "../linear-provider";
@@ -171,13 +171,10 @@ export const LinearConnectionsLive = Layer.effect(
     const save = (values: typeof linearConnection.$inferInsert) =>
       Effect.tryPromise({
         try: () =>
-          db
-            .insert(linearConnection)
-            .values(values)
-            .onConflictDoUpdate({
-              target: linearConnection.organizationId,
-              set: values,
-            }),
+          db.insert(linearConnection).values(values).onConflictDoUpdate({
+            target: linearConnection.organizationId,
+            set: values,
+          }),
         catch: (error) => error,
       }).pipe(
         Effect.catchAll((error) =>

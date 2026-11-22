@@ -27,7 +27,12 @@ export const FAKE_LINEAR_USERS = {
     email: "alice@example.com",
     avatarUrl: null,
   },
-  bob: { id: uuid(1, 2), name: "Bob", email: "bob@example.com", avatarUrl: null },
+  bob: {
+    id: uuid(1, 2),
+    name: "Bob",
+    email: "bob@example.com",
+    avatarUrl: null,
+  },
 } satisfies Record<string, FakeLinearUser>;
 
 const STATES = [

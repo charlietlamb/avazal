@@ -23,7 +23,9 @@ export type LinearConnectionStatus = typeof LinearConnectionStatus.Type;
 
 export const LinearCallbackParams = Schema.Struct({
   state: Schema.UUID,
-  code: Schema.optional(Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(512))),
+  code: Schema.optional(
+    Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(512))
+  ),
 });
 
 const Id = Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(64));
@@ -39,7 +41,9 @@ export type LinearIssuesQuery = typeof LinearIssuesQuery.Type;
 const connection = "/v1/linear/connection";
 
 export class LinearConnectionApi extends HttpApiGroup.make("linearConnection")
-  .add(HttpApiEndpoint.get("status", connection).addSuccess(LinearConnectionStatus))
+  .add(
+    HttpApiEndpoint.get("status", connection).addSuccess(LinearConnectionStatus)
+  )
   .add(
     HttpApiEndpoint.post("connect", connection).addSuccess(
       Schema.Struct({ next: Schema.String })
@@ -82,9 +86,7 @@ export class LinearApi extends HttpApiGroup.make("linear")
   .addError(HttpApiError.ServiceUnavailable)
   .middleware(Authentication) {}
 
-export class LinearWebhooksApi extends HttpApiGroup.make(
-  "linearWebhooks"
-).add(
+export class LinearWebhooksApi extends HttpApiGroup.make("linearWebhooks").add(
   HttpApiEndpoint.post("events", "/webhooks/linear/events")
     .addSuccess(HttpApiSchema.Empty(200))
     .addError(HttpApiError.Unauthorized)

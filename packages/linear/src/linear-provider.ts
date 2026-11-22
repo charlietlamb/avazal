@@ -1,10 +1,10 @@
 import {
+  isLinearIdentifier,
   type LinearIssueKey,
   type LinearIssuePage,
   type LinearTeam,
   type LinearView,
   type LinearWorkspace,
-  isLinearIdentifier,
 } from "@avazal/schema/linear/linear";
 import {
   HttpClient,
@@ -21,7 +21,7 @@ import {
   Schema,
 } from "effect";
 import { LINEAR_OPERATIONS, type LinearOperation } from "./graphql/operations";
-import { linearAppConfig, linearOrigins } from "./linear-config";
+import { LinearConfig } from "./linear-config";
 import {
   type LinearError,
   LinearUnauthorized,
@@ -52,7 +52,10 @@ export type IssueScope =
 type Reply<A> = Effect.Effect<A, LinearError>;
 
 export interface LinearProviderShape {
-  readonly authorizeUrl: (state: string, redirectUri: string) => Option.Option<string>;
+  readonly authorizeUrl: (
+    state: string,
+    redirectUri: string
+  ) => Option.Option<string>;
   readonly configured: boolean;
   readonly exchange: (code: string, redirectUri: string) => Reply<LinearTokens>;
   readonly issues: (
@@ -67,10 +70,9 @@ export interface LinearProviderShape {
   readonly workspace: (token: Token) => Reply<LinearWorkspace>;
 }
 
-export class LinearProvider extends Context.Tag("@avazal/linear/LinearProvider")<
-  LinearProvider,
-  LinearProviderShape
->() {}
+export class LinearProvider extends Context.Tag(
+  "@avazal/linear/LinearProvider"
+)<LinearProvider, LinearProviderShape>() {}
 
 const TokenReply = Schema.Struct({
   access_token: Schema.NonEmptyString,
@@ -110,8 +112,7 @@ export const LinearProviderLive = Layer.effect(
   LinearProvider,
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient;
-    const origins = yield* linearOrigins;
-    const app = yield* linearAppConfig;
+    const { apiOrigin, appOrigin, app } = yield* LinearConfig;
 
     const send = (request: HttpClientRequest.HttpClientRequest) =>
       http.execute(request).pipe(
@@ -134,7 +135,7 @@ export const LinearProviderLive = Layer.effect(
       { name, query, data }: LinearOperation<A, I>,
       variables: Readonly<Record<string, unknown>> = {}
     ) =>
-      HttpClientRequest.post(`${origins.api}/graphql`).pipe(
+      HttpClientRequest.post(`${apiOrigin}/graphql`).pipe(
         HttpClientRequest.bearerToken(Redacted.value(token)),
         HttpClientRequest.bodyUnsafeJson({
           query,
@@ -165,21 +166,23 @@ export const LinearProviderLive = Layer.effect(
       Option.match(app, {
         onNone: () => Effect.fail(unavailable("not configured")),
         onSome: ({ clientId, clientSecret }) =>
-          HttpClientRequest.post(`${origins.api}/oauth/token`).pipe(
+          HttpClientRequest.post(`${apiOrigin}/oauth/token`).pipe(
             HttpClientRequest.bodyUrlParams({
               ...params,
               client_id: clientId,
               client_secret: Redacted.value(clientSecret),
             }),
             send,
-            Effect.flatMap(({ status, body }): Reply<typeof TokenReply.Type> => {
-              if (status === 400 || status === 401) {
-                return Effect.fail(new LinearUnauthorized());
+            Effect.flatMap(
+              ({ status, body }): Reply<typeof TokenReply.Type> => {
+                if (status === 400 || status === 401) {
+                  return Effect.fail(new LinearUnauthorized());
+                }
+                return Schema.decodeUnknown(TokenReply)(body).pipe(
+                  Effect.mapError(() => unavailable(`token status ${status}`))
+                );
               }
-              return Schema.decodeUnknown(TokenReply)(body).pipe(
-                Effect.mapError(() => unavailable(`token status ${status}`))
-              );
-            }),
+            ),
             Effect.zipWith(Clock.currentTimeMillis, (reply, now) => ({
               accessToken: Redacted.make(reply.access_token),
               refreshToken: Redacted.make(reply.refresh_token),
@@ -210,7 +213,7 @@ export const LinearProviderLive = Layer.effect(
       configured: Option.isSome(app),
       authorizeUrl: (state, redirectUri) =>
         Option.map(app, ({ clientId }) => {
-          const url = new URL("/oauth/authorize", origins.app);
+          const url = new URL("/oauth/authorize", appOrigin);
           url.search = new URLSearchParams({
             client_id: clientId,
             redirect_uri: redirectUri,
@@ -234,7 +237,7 @@ export const LinearProviderLive = Layer.effect(
           refresh_token: Redacted.value(refreshToken),
         }),
       revoke: (token) =>
-        HttpClientRequest.post(`${origins.api}/oauth/revoke`).pipe(
+        HttpClientRequest.post(`${apiOrigin}/oauth/revoke`).pipe(
           HttpClientRequest.bearerToken(Redacted.value(token)),
           HttpClientRequest.bodyUrlParams({ token: Redacted.value(token) }),
           send,
@@ -273,7 +276,11 @@ export const LinearProviderLive = Layer.effect(
               ({ customView }) => customView.issues
             );
           case "Team":
-            return issuesWhere(token, { team: { id: { eq: scope.teamId } } }, after);
+            return issuesWhere(
+              token,
+              { team: { id: { eq: scope.teamId } } },
+              after
+            );
           case "Assignee":
             return issuesWhere(
               token,

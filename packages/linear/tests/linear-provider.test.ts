@@ -35,7 +35,9 @@ it.layer(LinearTestLayer)("Linear provider against the fake", (it) => {
       );
       const reused = yield* Effect.flip(provider.refresh(tokens.refreshToken));
       expect(reused._tag).toBe("LinearUnauthorized");
-      const spent = yield* Effect.flip(provider.exchange("unknown", "http://cb"));
+      const spent = yield* Effect.flip(
+        provider.exchange("unknown", "http://cb")
+      );
       expect(spent._tag).toBe("LinearUnauthorized");
     })
   );

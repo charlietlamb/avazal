@@ -1,23 +1,28 @@
-import { LinearFake, LinearFakeLive } from "@avazal/fakes/linear/linear-fake";
+import {
+  LinearFake,
+  type LinearFakeOptions,
+  makeLinearFake,
+} from "@avazal/fakes/linear/linear-fake";
 import { FetchHttpClient } from "@effect/platform";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
+import { linearConfigAt } from "../src/linear-config";
 import { LinearProviderLive } from "../src/linear-provider";
 
-export const fakeLinearConfig = (fake: typeof LinearFake.Service) =>
-  ConfigProvider.fromMap(
-    new Map([
-      ["LINEAR_API_ORIGIN", fake.baseUrl],
-      ["LINEAR_APP_ORIGIN", fake.baseUrl],
-      ["LINEAR_CLIENT_ID", fake.clientId],
-      ["LINEAR_CLIENT_SECRET", fake.clientSecret],
-    ])
-  );
-
-export const LinearTestLayer = Layer.unwrapEffect(
-  Effect.map(LinearFake, (fake) =>
-    LinearProviderLive.pipe(
-      Layer.provide(FetchHttpClient.layer),
-      Layer.provide(Layer.setConfigProvider(fakeLinearConfig(fake)))
+export const linearTestLayer = (options: LinearFakeOptions = {}) =>
+  Layer.unwrapEffect(
+    Effect.map(LinearFake, (fake) =>
+      LinearProviderLive.pipe(
+        Layer.provide(FetchHttpClient.layer),
+        Layer.provide(
+          linearConfigAt({
+            origin: fake.baseUrl,
+            clientId: fake.clientId,
+            clientSecret: fake.clientSecret,
+            webhookSecret: "unused",
+          })
+        )
+      )
     )
-  )
-).pipe(Layer.provideMerge(LinearFakeLive));
+  ).pipe(Layer.provideMerge(Layer.scoped(LinearFake, makeLinearFake(options))));
+
+export const LinearTestLayer = linearTestLayer();

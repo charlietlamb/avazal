@@ -13,6 +13,7 @@
     "@avazal/chat": "workspace:*",
     "@avazal/fakes": "workspace:*",
     "@avazal/gmail": "workspace:*",
+    "@avazal/linear": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
     "@avazal/testing": "workspace:*",

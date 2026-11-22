@@ -52,7 +52,9 @@ export const makeLinearObjectKind = Effect.gen(function* () {
     access: LinearAccess,
     refs: readonly KindRef<"LinearIssue">[]
   ) => {
-    const keys = Arr.dedupe(refs.flatMap((ref) => identifierOf(ref, access) ?? []));
+    const keys = Arr.dedupe(
+      refs.flatMap((ref) => identifierOf(ref, access) ?? [])
+    );
     return Effect.forEach(
       Arr.chunksOf(keys, ISSUES_PER_PAGE),
       (chunk) => provider.issues(access.token, { _tag: "Keys", keys: chunk }),

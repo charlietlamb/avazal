@@ -1,18 +1,17 @@
-import type {
-  LinearAlreadyConnected,
-  LinearError,
-} from "@avazal/linear/linear-errors";
+import type { LinearError } from "@avazal/linear/linear-errors";
 import { HttpApiError } from "@effect/platform";
+import { Effect, Predicate } from "effect";
 
-export const linearHttpError = (error: LinearError | LinearAlreadyConnected) => {
-  switch (error._tag) {
-    case "LinearUnauthorized":
-      return new HttpApiError.Forbidden();
-    case "LinearAlreadyConnected":
-      return new HttpApiError.Conflict();
-    case "LinearUnavailable":
-      return new HttpApiError.ServiceUnavailable();
-    default:
-      return error satisfies never;
-  }
-};
+const isLinearError = (error: unknown): error is LinearError =>
+  Predicate.isTagged(error, "LinearUnauthorized") ||
+  Predicate.isTagged(error, "LinearUnavailable");
+
+export const orLinearHttpError = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.mapError(effect, (error) => {
+    if (!isLinearError(error)) {
+      return error as Exclude<E, LinearError>;
+    }
+    return error._tag === "LinearUnauthorized"
+      ? new HttpApiError.Forbidden()
+      : new HttpApiError.ServiceUnavailable();
+  });
