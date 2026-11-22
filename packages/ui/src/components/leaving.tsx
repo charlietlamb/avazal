@@ -20,7 +20,7 @@ export function Leaving({
   return (
     <div
       className={cn(
-        "grid min-w-0 grid-cols-1 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-opacity",
+        "grid min-w-0 grid-cols-1 transition-[grid-template-rows,opacity] duration-reveal ease-out motion-reduce:transition-opacity",
         leaving ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
         className
       )}

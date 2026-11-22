@@ -12,5 +12,6 @@ Read `DESIGN.md` at the repo root before you change any UI. It is the source of 
 - Use tokens from `packages/ui/src/styles/theme.css`. Never raw hex or Tailwind palette colors in app code.
 - Read values from Paper with `get_jsx` and `get_computed_styles`, never from screenshots.
 - Loading states follow the `no-layout-shift` skill.
+- Motion follows `docs/design/motion-spec.md` and the `motion` skill: token durations and curves only, and the four shared primitives.
 - When you add or change a shared component, update `DESIGN.md` in the same change.
 - Preview new states on a dev route (`/dev/sending-health`, `/dev/labels`, `/dev/drafts`, `/dev/mail`) in light and dark before wiring real data.

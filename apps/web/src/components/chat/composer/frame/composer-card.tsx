@@ -7,7 +7,7 @@ export function ComposerCard({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex flex-col rounded-lg bg-raised ring-1 ring-inset transition-[box-shadow] duration-150",
+        "flex flex-col rounded-lg bg-raised ring-1 ring-inset transition-[box-shadow]",
         state.focused ? "ring-edge" : "ring-border",
         className
       )}

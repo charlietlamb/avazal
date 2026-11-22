@@ -13,6 +13,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 - **Status sits next to what it describes.** A pill belongs on the row it is about. Avoid banners for the state of one item.
 - **One primary action per view.** `brand` is used once per view. Everything else is `line` or `quiet`.
 - **Nothing moves unless the user moved it.** Skeletons render the real component tree. See [no-layout-shift](.agents/skills/no-layout-shift/SKILL.md). That skill is the rule, so it is linked here, not copied.
+- **Motion is one system.** Durations and curves are tokens, planes move by fixed rules and keyboard actions never animate: [motion spec](docs/design/motion-spec.md), enforced by `packages/ui/src/styles/motion-tokens.test.ts`. Agents start from the [motion skill](.agents/skills/motion/SKILL.md).
 
 ## Tokens
 
@@ -425,7 +426,7 @@ A fix (`apps/web/src/components/settings/sending-health/health-fix.tsx`) is a 12
 
 ### Disclosure
 
-`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. `DisclosurePanel` animates its height over 200ms `ease-emphasised` (none under reduced motion); carets rotate over 150ms. An `in_progress` task status spins (`SPIN`). Lane toggles such as "1 suppressed" use `DisclosureTrigger` with their own text (`health-item-row.tsx`).
+`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. `DisclosurePanel` animates its height over `reveal` (200ms, none under reduced motion); carets rotate over `enter`. An `in_progress` task status spins (`SPIN`). Lane toggles such as "1 suppressed" use `DisclosureTrigger` with their own text (`health-item-row.tsx`).
 
 ### Progress
 

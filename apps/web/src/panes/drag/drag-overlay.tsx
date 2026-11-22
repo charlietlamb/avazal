@@ -75,7 +75,7 @@ export function DragOverlay({ drag }: { readonly drag: PaneDragState }) {
   return (
     <div aria-hidden className="fixed inset-0 z-50">
       <div
-        className="absolute top-0 left-0 flex items-center justify-center rounded-pane bg-primary/10 px-3 starting:opacity-0 ring-1 ring-primary ring-inset transition-[transform,width,height,opacity] duration-150 ease-out motion-reduce:transition-[opacity]"
+        className="absolute top-0 left-0 flex items-center justify-center rounded-pane bg-primary/10 px-3 starting:opacity-0 ring-1 ring-primary ring-inset transition-[transform,width,height,opacity] duration-enter ease-out motion-reduce:transition-[opacity]"
         data-pane-drop-zone={hit.drop.kind}
         style={{
           viewTransitionName: PLACED_CARD,
