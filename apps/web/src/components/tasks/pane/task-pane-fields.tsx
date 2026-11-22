@@ -20,7 +20,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
     .filter(isSection)
     .toSorted(
       (left, right) =>
-        Number(left.type._tag !== "Ref") - Number(right.type._tag !== "Ref")
+          Number(left.type._tag === "Ref") - Number(right.type._tag === "Ref")
     );
   return (
     <div
