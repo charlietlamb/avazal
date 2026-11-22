@@ -5,6 +5,7 @@ import {
   createStore,
   type ExternalStore,
   useStore,
+  useStoreLater,
 } from "@/lib/storage/external-store";
 import { storedStore } from "@/lib/storage/stored-schema";
 import {
@@ -355,15 +356,13 @@ const itemOf = (href: string) => {
   return isTaskItem(url) ? url.searchParams.get("item") : null;
 };
 
+const itemPaneOf = (state: PaneState) =>
+  panesOf(layoutOf(state))
+    .map((pane) => itemOf(pane.href))
+    .find((item) => item !== null) ?? null;
+
 /* The list item a split pane of this tab shows, as its `item` param. */
-export const useItemPane = () =>
-  useStore(
-    stateStore,
-    (state) =>
-      panesOf(layoutOf(state))
-        .map((pane) => itemOf(pane.href))
-        .find((item) => item !== null) ?? null
-  );
+export const useItemPane = () => useStoreLater(stateStore, itemPaneOf);
 
 const threadOf = (href: string) => {
   const url = new URL(href, "http://pane");

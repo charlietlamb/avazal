@@ -60,7 +60,7 @@ export function OutboxMessage({
           )}
           <div
             className={cn(
-              "flex flex-col [&>*+*]:mt-1",
+              "flex flex-col [&>:where(:not(:first-child))]:mt-1",
               entry.status._tag === "Sending"
                 ? "animate-send-stalled"
                 : "opacity-55",
