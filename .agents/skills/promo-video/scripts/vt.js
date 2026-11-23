@@ -26,6 +26,7 @@
     }
     vt = end;
     for(const a of document.getAnimations()){
+      if(a.timeline && !(a.timeline instanceof DocumentTimeline)) continue;
       if(!a.__vt){ a.__vt=true; a.pause(); a.__t=0; }
       a.__t += ms; a.currentTime = a.__t;
     }
