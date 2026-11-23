@@ -1,6 +1,10 @@
 import type { RemoteMessageHit } from "@avazal/schema/chat/api/search";
 import type { TaskRef } from "@avazal/schema/tasks/tasks";
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
   type SearchLookups,
@@ -8,6 +12,7 @@ import {
 } from "@/chat/search/search-lookups";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { messageSearchQuery } from "@/components/tasks/messages/message-search-query";
+import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { slackMessageRef } from "@/tasks/links/task-message";
 
@@ -18,6 +23,7 @@ export const useMessageSearch = (
   disabled: boolean
 ) => {
   const directory = useChatDirectory();
+  const client = useQueryClient();
   const [input, setInput] = useState("");
   const [debounced, setDebounced] = useState("");
   const q = input.trim();
@@ -48,14 +54,24 @@ export const useMessageSearch = (
     directory
   );
   const select = useMutation({
-    mutationFn: (message: RemoteMessageHit) => {
+    mutationKey: [
+      "todo-message-selection",
+      directory.workspaceId,
+      directory.me,
+    ],
+    mutationFn: async (message: RemoteMessageHit) => {
       const ref = slackMessageRef(message.url);
       if (ref === null) {
-        return Promise.reject(new Error("Couldn’t get a Slack message link"));
+        throw new Error("Couldn’t get a Slack message link");
       }
-      return Promise.resolve(ref);
+      const current = await client.fetchQuery(
+        messageSearchRefQuery(directory.workspaceId, ref.url)
+      );
+      if (current.message === null) {
+        throw new Error("This message is no longer available");
+      }
+      return ref;
     },
-    onSuccess: onSelect,
     meta: INLINE_ERRORS,
   });
   const warning = pages.some(
@@ -83,7 +99,16 @@ export const useMessageSearch = (
         select.reset();
         setInput(value);
       },
-      pick: (message: RemoteMessageHit) => select.mutate(message),
+      pick: (message: RemoteMessageHit) =>
+        select.mutate(message, {
+          onSuccess: onSelect,
+          onError: () =>
+            client.resetQueries({
+              queryKey: messageSearchQuery(directory.workspaceId, debounced)
+                .queryKey,
+              exact: true,
+            }),
+        }),
     },
   };
 };
