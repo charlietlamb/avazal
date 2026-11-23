@@ -22,6 +22,7 @@ import { markRead } from "@/chat/api/chat-write-api";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { cachedConversation } from "@/chat/data/cached-chat";
 import { chatKeys } from "@/chat/data/chat-keys";
+import { invalidateChat } from "@/chat/data/invalidate-chat";
 import {
   cursorAt,
   unreadCount,
@@ -95,6 +96,8 @@ export function useReadMutation(
           return result;
         }),
       scope: readScope,
+      settle: (vars) =>
+        Promise.all(readScope(vars).map((key) => invalidateChat(queryClient, key))),
       patch: ({ body, cursor, unread }) => {
         if (cursor === null) {
           return;
