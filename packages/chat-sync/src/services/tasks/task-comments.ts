@@ -156,6 +156,9 @@ export const TaskCommentsLive = Layer.effect(
         return {
           messages,
           members: yield* reads.members(writer.viewer, memberIdsOf(messages)),
+          ...(thread.continuation === undefined
+            ? {}
+            : { continuation: thread.continuation }),
           nextCursor: thread.nextCursor,
           hasMore: thread.hasMore ?? thread.nextCursor !== null,
         };
