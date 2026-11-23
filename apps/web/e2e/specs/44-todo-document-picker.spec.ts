@@ -143,10 +143,16 @@ test.describe("attached document app tabs", () => {
         document.documentElement.classList.toggle("dark", value === "dark");
         document.documentElement.style.colorScheme = value;
       }, theme);
-      await page.screenshot({ path: info.outputPath(`attached-${theme}.png`) });
+      await page.screenshot({
+        animations: "disabled",
+        path: info.outputPath(`attached-${theme}.png`),
+      });
       await page.getByRole("button", { name: "Attach", exact: true }).click();
       await expect(page.locator(MENU_ITEM).first()).toBeVisible();
-      await page.screenshot({ path: info.outputPath(`picker-${theme}.png`) });
+      await page.screenshot({
+        animations: "disabled",
+        path: info.outputPath(`picker-${theme}.png`),
+      });
       await page.keyboard.press("Escape");
     }
     const todoTab = page
@@ -165,7 +171,10 @@ test.describe("attached document app tabs", () => {
     await expect(
       page.getByText("Picker attachment regression.", { exact: true })
     ).toBeVisible();
-    await page.screenshot({ path: info.outputPath("document-tab.png") });
+    await page.screenshot({
+      animations: "disabled",
+      path: info.outputPath("document-tab.png"),
+    });
     await todoTab.click();
     await page.getByRole("button", { name: "New item" }).first().click();
     await expect(
