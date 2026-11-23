@@ -55,6 +55,7 @@ export const messageNotice = (
     delivery: "native",
     at: message.sentAt,
     ...noticeText({
+      activity: found.activity,
       author: found.author,
       place: found.place,
       preview: previewOf(found.preview),
