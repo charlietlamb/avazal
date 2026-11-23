@@ -8,14 +8,12 @@ import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
-import { repliesQuery } from "@/chat/data/chat-queries";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { MessagePreviewBody } from "@/components/tasks/messages/message-preview-body";
-import { useLinkedMessage } from "@/components/tasks/messages/use-linked-message";
+import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
 
 const HOVER_MS = 400;
 
-/* The card opens only once the message is read, so it never grows in empty. */
 export function MessagePreview({
   children,
   refValue,
@@ -25,12 +23,17 @@ export function MessagePreview({
 }) {
   const [hovered, setHovered] = useState(false);
   const { workspaceId } = useChatDirectory();
-  const { conversation, messageId } = useLinkedMessage(refValue);
-  const thread = useQuery({
-    ...repliesQuery(workspaceId, conversation?.id ?? null, messageId),
-    enabled: hovered,
-  }).data;
-  const ready = hovered && thread !== undefined && conversation !== undefined;
+  const query = useQuery({
+    ...messageSearchRefQuery(workspaceId, refValue.url),
+    enabled: hovered && workspaceId !== null,
+  });
+  const message = query.data?.message;
+  const ready =
+    hovered &&
+    query.fetchStatus === "idle" &&
+    !query.isError &&
+    message !== undefined &&
+    message !== null;
   return (
     <PreviewCard onOpenChange={setHovered} open={ready}>
       <PreviewCardTrigger delay={HOVER_MS} render={children} />
@@ -43,8 +46,8 @@ export function MessagePreview({
           sideOffset={4}
         >
           <MessagePreviewBody
-            channel={conversation.name ?? ""}
-            thread={thread}
+            authors={query.data?.members ?? []}
+            message={message}
           />
         </PreviewCardContent>
       ) : null}
