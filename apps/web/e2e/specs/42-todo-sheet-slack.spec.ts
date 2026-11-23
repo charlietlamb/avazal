@@ -500,6 +500,38 @@ test("the merge preference survives reloading a Slack todo without changing its 
   await expect(rule).not.toBeChecked();
 });
 
+test("completion reconciles the list once after verification", async ({ page }, info) => {
+  await openList(page);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "GET") {
+      requests.push(new URL(request.url()).pathname);
+    }
+  });
+  const todo = row(page, "Ship the sheet");
+  await todo.locator('[data-design="todo-title"] button[data-cell]').click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const complete = pane.locator('[data-design="todo-pane-title"]').getByRole("button", { name: "Mark done" });
+  await expect(complete).toBeEnabled();
+  await expect(pane.getByRole("switch", { name: "Auto-complete on merge" })).toBeEnabled();
+  const opened = [...requests];
+  requests.length = 0;
+  await complete.click();
+  await expect(pane.getByText("Completed", { exact: true })).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await page.waitForTimeout(2000);
+  const counts = {
+    opened,
+    completion: requests,
+    lists: requests.filter((path) => path.endsWith(`/lists/${list.id}`)).length,
+    views: requests.filter((path) => path.endsWith(`/lists/${list.id}/view`)).length,
+    details: requests.filter((path) => /^\/v1\/work\/items\/[^/]+$/.test(path)).length,
+  };
+  console.log("TODO READ COUNTS", JSON.stringify(counts));
+  await info.attach("todo-read-counts", { body: JSON.stringify(counts), contentType: "application/json" });
+  expect(counts.lists).toBe(1);
+  expect(counts.views).toBe(0);
+});
+
 test("completes a Slack todo and undoes it after read-back", async ({
   page,
 }) => {
