@@ -1,3 +1,4 @@
+import type { TaskSource } from "@avazal/schema/tasks/tasks";
 import type { WorkItem } from "@avazal/schema/tasks/work";
 import type {
   WorkCompletion,
@@ -68,7 +69,6 @@ export function useTaskCompletion(work: WorkItem) {
   const query = workDetailQuery(work.id, ref.conversationId);
   const read = useQuery({
     ...query,
-    select: (item) => item.completion,
     refetchInterval: (current) =>
       pending(current.state.data?.completion.operation) ? 1500 : 15_000,
   });
@@ -84,7 +84,7 @@ export function useTaskCompletion(work: WorkItem) {
       requestWorkCompletion(work.id, {
         conversationId: ref.conversationId,
         requestId: crypto.randomUUID(),
-        expectedVersion: read.data?.version ?? 0,
+        expectedVersion: read.data?.completion.version ?? 0,
         desired,
         repair,
       }),
@@ -102,28 +102,24 @@ export function useTaskCompletion(work: WorkItem) {
           : item
       );
     },
-    onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: query.queryKey }),
-        client.invalidateQueries({
-          queryKey: tasksKey({ workspaceId, ...ref }),
-          exact: true,
-        }),
-      ]),
+    onSettled: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
-  const status = read.data;
+  const status = read.data?.completion;
   const verified =
     status?.operation?.state === "verified" ? status.operation.id : undefined;
+  const { conversationId, fileId } = ref;
+  const task = read.data?.task;
   useEffect(() => {
-    if (verified) {
-      client
-        .invalidateQueries({
-          queryKey: tasksKey({ workspaceId, ...ref }),
-          exact: true,
-        })
-        .catch(() => undefined);
+    if (verified && task) {
+      client.setQueryData<TaskSource>(
+        tasksKey({ workspaceId, conversationId, fileId }),
+        (source) => source && {
+          ...source,
+          tasks: source.tasks.map((item) => item.id === task.id ? task : item),
+        }
+      );
     }
-  }, [client, workspaceId, ref, verified]);
+  }, [client, workspaceId, conversationId, fileId, verified, task]);
   const view = status && display(status);
   const desired = view?.desired;
   const failed = write.isError || read.isError;
