@@ -56,6 +56,7 @@ export const contentSecurityPolicy = (devOrigin: string | undefined) =>
     `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${devOrigin ? ` ${devOrigin}` : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
+    "media-src 'self' blob:",
     "font-src 'self' data:",
     `connect-src 'self'${devOrigin ? ` ${devOrigin} ${devOrigin.replace("http", "ws")}` : ""}`,
     "frame-src 'self' blob:",
