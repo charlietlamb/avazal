@@ -13,6 +13,7 @@ import {
   TaskPane,
   type TaskPanePosition,
 } from "@/components/tasks/pane/task-pane";
+import { TaskDeleteConfirmation } from "@/components/tasks/task-delete-confirmation";
 import { TasksContext } from "@/components/tasks/tasks-context";
 import { useTasksTab } from "@/components/tasks/use-tasks-tab";
 import { usePaneId } from "@/panes/pane-context";
@@ -110,13 +111,14 @@ export function TaskItemPane({
       </TasksContext>
     );
   }
-  if (tab.pane === null) {
+  if (tab.pane === null && tab.deletion.target === null) {
     return <UnavailableItem onClose={tab.close} />;
   }
   return (
     <TasksContext value={tab.context}>
       <WithMembers members={tab.context.source.members}>
-        <TaskPane {...tab.pane} />
+        {tab.pane === null ? null : <TaskPane {...tab.pane} />}
+        <TaskDeleteConfirmation deletion={tab.deletion} />
       </WithMembers>
     </TasksContext>
   );

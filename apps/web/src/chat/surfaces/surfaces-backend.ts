@@ -16,6 +16,7 @@ import { connectSlackCanvas } from "@/documents/api/document-sync-api";
 import {
   commentOnTask,
   createTask,
+  deleteTask,
   fetchTaskComments,
   fetchTasks,
   fetchTaskView,
@@ -41,6 +42,7 @@ export const API_SURFACES_BACKEND = {
   connectCanvas: connectSlackCanvas,
   createSurface,
   createTask,
+  deleteTask,
   editBookmark,
   fetchBookmarks,
   fetchCanvas,
