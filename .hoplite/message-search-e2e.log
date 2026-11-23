@@ -1,0 +1,132 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker"
+NOTICE:  database "e2e_17788" does not exist, skipping
+stack ready web=http://127.0.0.1:42297 server=http://127.0.0.1:37391 db=e2e_17788
+
+Running 4 tests using 1 worker
+
+  ✘  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference (16.1s)
+  -  2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:101:1 › debounces, reuses cached results and supports keyboard selection and paste
+  -  3 apps/web/e2e/specs/45-todo-message-picker.spec.ts:167:1 › ignores stale results and allows genuine retry after a search failure
+  -  4 apps/web/e2e/specs/45-todo-message-picker.spec.ts:205:1 › resolves an unimported message in a known channel and exits an untouched editor
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference 
+
+    Error: locator.click: Error: strict mode violation: locator('[data-design="todo-row"]').filter({ hasText: 'Remote message selection' }).locator('[data-design="todo-title"] button') resolved to 3 elements:
+        1) <button type="button" aria-pressed="false" aria-label="Mark done" class="group/check -m-1 flex shrink-0 rounded-full p-1 outline-none focus-visible:[&>span]:ring-2 focus-visible:[&>span]:ring-ring/40">…</button> aka getByRole('row', { name: 'Mark done Remote message' }).getByLabel('Mark done')
+        2) <button type="button" data-cell="Rec0000022:Col0" class="flex h-full min-w-0 flex-1 items-center gap-1.25 text-left text-label leading-4.5 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted">…</button> aka getByRole('button', { name: 'Remote message selection' })
+        3) <button tabindex="-1" type="button" aria-label="Rename" data-design="todo-rename" class="invisible flex size-6 items-center justify-center rounded-item bg-chip text-ink-muted outline-none focus-visible:visible group-hover/row:visible">…</button> aka getByRole('row', { name: 'Mark done Remote message' }).getByLabel('Rename')
+
+    Call log:
+      - waiting for locator('[data-design="todo-row"]').filter({ hasText: 'Remote message selection' }).locator('[data-design="todo-title"] button')
+
+
+      94 |     .filter({ hasText: "Remote message selection" })
+      95 |     .locator('[data-design="todo-title"] button')
+    > 96 |     .click();
+         |      ^
+      97 |   const pane = page.getByRole("complementary", { name: "Item details" });
+      98 |   await expect(pane).toContainText(REMOTE);
+      99 | });
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:96:6
+
+    Error Context: apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/error-context.md
+
+    Error Context: apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference 
+  3 did not run
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[00:22:21.262] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_gdbh81764fav2fmcxkd8
+  organizationId: org_j661emah2t2pd94rqcv5
+seeded chat canonical for charlie@avazal.test: workspace chws_gdbh81764fav2fmcxkd8, 148 board changes in 383ms
+--- gmail.log
+fake gmail http://127.0.0.1:45235 control=41017
+--- slack.log
+fake slack http://127.0.0.1:19170 control=19171
+--- github.log
+--- server.log
+[00:23:02.357] INFO (#4338): chat import mode set
+  mode: all
+  traceId: bfd4d54d32f82a9cc4d72eec9955489f
+  workspaceId: chws_n8mh8estgjbaycazjx2h
+timestamp=2026-11-23T00:23:02.661Z level=INFO fiber=#4369 message="chat search seed finished" job=ChatBackfill accountId=chac_z96d49h16gtdq5tqshqr workspaceId=chws_n8mh8estgjbaycazjx2h calls=1 group=chat:chws_n8mh8estgjbaycazjx2h:search conversations=4
+[00:23:02.661] INFO (#4369): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_z96d49h16gtdq5tqshqr
+  workspaceId: chws_n8mh8estgjbaycazjx2h
+  calls: 1
+  group: chat:chws_n8mh8estgjbaycazjx2h:search
+  conversations: 4
+timestamp=2026-11-23T00:23:03.327Z level=INFO fiber=#4520 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_n8mh8estgjbaycazjx2h group=chat:chws_n8mh8estgjbaycazjx2h:history
+[00:23:03.327] INFO (#4520): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_n8mh8estgjbaycazjx2h
+  group: chat:chws_n8mh8estgjbaycazjx2h:history
+timestamp=2026-11-23T00:23:19.523Z level=INFO fiber=#7384 message="scope keys destroyed" keys=1 accountId=chac_z96d49h16gtdq5tqshqr traceId=a4109de080de7fd57aac5d2c5bcfb53f scope=chat:chws_n8mh8estgjbaycazjx2h
+[00:23:19.523] INFO (#7384): scope keys destroyed
+  keys: 1
+  accountId: chac_z96d49h16gtdq5tqshqr
+  traceId: a4109de080de7fd57aac5d2c5bcfb53f
+  scope: chat:chws_n8mh8estgjbaycazjx2h
+timestamp=2026-11-23T00:23:19.524Z level=INFO fiber=#7384 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_z96d49h16gtdq5tqshqr traceId=a4109de080de7fd57aac5d2c5bcfb53f later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=3
+[00:23:19.524] INFO (#7384): chat data deleted
+  memberships: 3
+  activityDone: 0
+  accountId: chac_z96d49h16gtdq5tqshqr
+  traceId: a4109de080de7fd57aac5d2c5bcfb53f
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 3
+timestamp=2026-11-23T00:23:19.529Z level=ERROR fiber=#7384 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_z96d49h16gtdq5tqshqr traceId=a4109de080de7fd57aac5d2c5bcfb53f
+[00:23:19.529] ERROR (#7384): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_z96d49h16gtdq5tqshqr
+  traceId: a4109de080de7fd57aac5d2c5bcfb53f
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 875 ms
+
+  ➜  Local:   http://127.0.0.1:42297/
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+[Error: aborted] { code: 'ECONNRESET' }
+[DOMException [AbortError]: This operation was aborted]
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[DOMException [AbortError]: This operation was aborted]
+error: script "test:e2e" exited with code 1

@@ -115,16 +115,20 @@ export interface ProviderSearchQuery {
   readonly count: number;
   readonly fromMemberId: ExternalId | null;
   readonly has: SearchHas | null;
+  readonly page?: number;
+  readonly sort?: "relevant" | "newest";
   readonly text: string;
 }
 
 export interface SearchMatch {
   readonly authorId: ExternalId | null;
+  readonly channelName?: string | null;
   readonly content: RichText;
   readonly conversationId: ExternalId;
   readonly messageId: ExternalId;
   readonly sentAt: Date;
   readonly threadRootId: ExternalId | null;
+  readonly url?: string;
 }
 
 export interface SearchMatches {
