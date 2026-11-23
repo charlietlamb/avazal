@@ -25,6 +25,7 @@ import {
 } from "@/chat/api/provider-link-api";
 import { openExternal } from "@/chat/connect/provider-links";
 import { chatKeys } from "@/chat/data/chat-keys";
+import { invalidateChat } from "@/chat/data/invalidate-chat";
 import {
   edited,
   type MessageUpdate,
@@ -87,6 +88,10 @@ export function useMessageMutations(
     optimisticMutation<Vars>(queryClient, {
       run,
       scope: ({ message }) => scopeOf(message),
+      settle: ({ message }) =>
+        Promise.all(
+          scopeOf(message).map((key) => invalidateChat(queryClient, key))
+        ),
       patch: (vars) => {
         const next = update(vars);
         if (next !== null) {
@@ -145,8 +150,8 @@ export function useMessageMutations(
     }) => forwardMessage(message.conversationId, message.id, target, note),
     onSettled: (_data, _error, { target }) =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: messagesKey(target) }),
-        queryClient.invalidateQueries({ queryKey: sidebarKey }),
+        invalidateChat(queryClient, messagesKey(target)),
+        invalidateChat(queryClient, sidebarKey),
       ]),
   });
   const { mutateAsync: runAction } = useMutation({
@@ -160,7 +165,7 @@ export function useMessageMutations(
     onSettled: (_data, _error, { message }) =>
       Promise.all(
         scopeOf(message).map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey })
+          invalidateChat(queryClient, queryKey)
         )
       ),
   });
