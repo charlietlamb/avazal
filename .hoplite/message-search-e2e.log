@@ -1,0 +1,136 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker"
+NOTICE:  database "e2e_26114" does not exist, skipping
+stack ready web=http://127.0.0.1:44231 server=http://127.0.0.1:41771 db=e2e_26114
+
+Running 3 tests using 1 worker
+
+  ✘  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference (2.0m)
+  -  2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:87:1 › debounces, reuses cached results and supports keyboard selection and paste
+  -  3 apps/web/e2e/specs/45-todo-message-picker.spec.ts:153:1 › ignores stale results and allows genuine retry after a search failure
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference 
+
+    Error: expect(received).toContain(expected) // indexOf
+
+    Expected substring: "https://fake.slack.com/archives/C0RANDOM/p1795393109393000"
+    Received string:    "{\"Col0\":{\"_tag\":\"Text\",\"rich\":{\"blocks\":[{\"_tag\":\"Section\",\"inlines\":[{\"_tag\":\"Text\",\"text\":\"Remote message selection\"}]}]}},\"Col1\":{\"_tag\":\"Empty\"},\"Col4\":{\"_tag\":\"Refs\",\"refs\":[{\"kind\":\"message\",\"url\":\"https://fake-workspace.slack.com/archives/C0RANDOM/p1795393109393000\",\"label\":null}]}}"
+
+    Call Log:
+    - Test timeout of 120000ms exceeded
+
+      74 |     const response = await page.request.get(
+      75 |       `/v1/chat/conversations/${fixture.generalId}/lists/${fixture.listId}`
+    > 76 |     );
+         |      ^
+      77 |     const {
+      78 |       tasks,
+      79 |     }: { tasks: { title: string; values: Record<string, unknown> }[] } =
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:76:6
+
+    Error Context: apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/error-context.md
+
+    Error Context: apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference 
+  2 did not run
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[00:17:55.578] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_afm00yxqsk7pcgv49zwz
+  organizationId: org_pwmrpns2w0dpc8jh3jqa
+seeded chat canonical for charlie@avazal.test: workspace chws_afm00yxqsk7pcgv49zwz, 148 board changes in 345ms
+--- gmail.log
+fake gmail http://127.0.0.1:40851 control=37451
+--- slack.log
+fake slack http://127.0.0.1:19170 control=19171
+--- github.log
+--- server.log
+timestamp=2026-11-23T00:18:31.093Z level=INFO fiber=#4625 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_egddvkwv794k5gnqq3dq group=chat:chws_egddvkwv794k5gnqq3dq:history
+[00:18:31.093] INFO (#4625): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_egddvkwv794k5gnqq3dq
+  group: chat:chws_egddvkwv794k5gnqq3dq:history
+timestamp=2026-11-23T00:18:58.824Z level=INFO fiber=#243 message="runtime stats" lagP99Ms=18 lagMaxMs=24 rssMb=556 cpuPercent=38
+[00:18:58.824] INFO (#243): runtime stats
+  lagP99Ms: 18
+  lagMaxMs: 24
+  rssMb: 556
+  cpuPercent: 38
+timestamp=2026-11-23T00:19:59.146Z level=INFO fiber=#243 message="runtime stats" lagP99Ms=10 lagMaxMs=11 rssMb=569 cpuPercent=30
+[00:19:59.146] INFO (#243): runtime stats
+  lagP99Ms: 10
+  lagMaxMs: 11
+  rssMb: 569
+  cpuPercent: 30
+timestamp=2026-11-23T00:20:31.287Z level=INFO fiber=#8046 message="scope keys destroyed" keys=1 accountId=chac_6rdyrx2s72nkq3b5cmjq traceId=842aa863c4812fc5540f3f16aabad8cb scope=chat:chws_egddvkwv794k5gnqq3dq
+[00:20:31.287] INFO (#8046): scope keys destroyed
+  keys: 1
+  accountId: chac_6rdyrx2s72nkq3b5cmjq
+  traceId: 842aa863c4812fc5540f3f16aabad8cb
+  scope: chat:chws_egddvkwv794k5gnqq3dq
+timestamp=2026-11-23T00:20:31.288Z level=INFO fiber=#8046 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_6rdyrx2s72nkq3b5cmjq traceId=842aa863c4812fc5540f3f16aabad8cb later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=3
+[00:20:31.288] INFO (#8046): chat data deleted
+  memberships: 3
+  activityDone: 0
+  accountId: chac_6rdyrx2s72nkq3b5cmjq
+  traceId: 842aa863c4812fc5540f3f16aabad8cb
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 3
+timestamp=2026-11-23T00:20:31.308Z level=ERROR fiber=#8046 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_6rdyrx2s72nkq3b5cmjq traceId=842aa863c4812fc5540f3f16aabad8cb
+[00:20:31.308] ERROR (#8046): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_6rdyrx2s72nkq3b5cmjq
+  traceId: 842aa863c4812fc5540f3f16aabad8cb
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 1193 ms
+
+  ➜  Local:   http://127.0.0.1:44231/
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[DOMException [AbortError]: This operation was aborted]
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+12:18:52 AM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-search-ref-card.tsx
+12:18:52 AM [vite] (ssr) hmr update /src/styles/globals.css
+12:18:52 AM [vite] (client) hmr update /src/styles/globals.css
+12:18:52 AM [vite] (ssr) hmr update /src/styles/globals.css
+12:18:52 AM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-search-ref-card.tsx
+12:18:52 AM [vite] (ssr) hmr update /src/styles/globals.css
+12:18:52 AM [vite] (client) hmr update /src/styles/globals.css
+12:18:52 AM [vite] (ssr) hmr update /src/styles/globals.css
+12:19:24 AM [vite] (client) hmr update /src/styles/globals.css
+12:19:24 AM [vite] (ssr) hmr update /src/styles/globals.css
+12:19:24 AM [vite] (client) hmr update /src/styles/globals.css
+12:19:24 AM [vite] (ssr) hmr update /src/styles/globals.css
+[Error: aborted] { code: 'ECONNRESET' }
