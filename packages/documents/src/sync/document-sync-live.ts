@@ -26,11 +26,7 @@ import { DocumentSync } from "./document-sync";
 import { DocumentWake } from "./document-wake";
 import { dueIn } from "./due-in";
 import { revisionSweep } from "./revision-sweep";
-import {
-  makeSyncRepository,
-  type OperationRow,
-  REFRESH_AFTER_MS,
-} from "./sync-repository";
+import { makeSyncRepository, type OperationRow } from "./sync-repository";
 
 const SWEEP_AGE_MS = 60 * 60 * 1000;
 
@@ -81,7 +77,7 @@ export const DocumentSyncLive = Layer.effect(
             concurrency: 2,
           });
           return yield* databaseCall(() => sync.nextStaleAt()).pipe(
-            Effect.flatMap((at) => dueIn(at, REFRESH_AFTER_MS))
+            Effect.flatMap((at) => dueIn(at))
           );
         }).pipe(Effect.withSpan("DocumentSync.refreshAll")),
       connect: (member: Member, source: DocumentSourceRef) =>

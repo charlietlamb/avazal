@@ -35,7 +35,7 @@ const config = ConfigProvider.fromMap(
 const at = (path: string) => received.filter((entry) => entry.path === path);
 
 describe("ObservabilityLive with AXIOM_TOKEN", () => {
-  test("creates both datasets, then exports redacted traces and logs", async () => {
+  test("exports redacted traces and logs without managing datasets", async () => {
     await Effect.runPromise(
       Effect.fail(new Error("canary-error-message")).pipe(
         Effect.tapError(() => Effect.logError("send failed")),
@@ -53,14 +53,7 @@ describe("ObservabilityLive with AXIOM_TOKEN", () => {
       )
     );
 
-    expect(
-      at("/v2/datasets")
-        .map((entry) => entry.body)
-        .sort()
-    ).toEqual([
-      JSON.stringify({ name: "avazal-prod-logs", kind: "axiom:events:v1" }),
-      JSON.stringify({ name: "avazal-prod-traces", kind: "axiom:events:v1" }),
-    ]);
+    expect(at("/v2/datasets")).toEqual([]);
     const [traces] = at("/v1/traces");
     const [logs] = at("/v1/logs");
     expect(traces?.dataset).toBe("avazal-prod-traces");

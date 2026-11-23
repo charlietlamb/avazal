@@ -721,3 +721,64 @@ test(
     ),
   30_000
 );
+
+test(
+  "a failing source backs off, stays hidden without rechecking, and recovers",
+  () =>
+    runSync(({ member, accessFailure, remote }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const linked = yield* sync.connect(member, source);
+        const hours = (count: number) =>
+          Clock.currentTimeMillis.pipe(
+            Effect.map((now) => new Date(now - count * 60 * 60 * 1000))
+          );
+        const binding = () =>
+          Effect.promise(() =>
+            db
+              .select()
+              .from(documentBinding)
+              .where(eq(documentBinding.documentId, linked.node.id))
+          ).pipe(Effect.map(([row]) => row));
+        yield* Effect.promise(() =>
+          db.update(documentBinding).set({ refreshedAt: new Date(0) })
+        );
+        yield* Ref.set(
+          accessFailure,
+          Option.some(new DocumentStorageFailed({ reason: "Slack failed" }))
+        );
+        yield* sync.refreshAll();
+        const failed = yield* binding();
+        expect(failed?.unavailableAt).not.toBeNull();
+
+        yield* Ref.set(accessFailure, Option.none());
+        expect(yield* docs.list(member)).toEqual([]);
+
+        const backedOff = {
+          unavailableAt: yield* hours(72),
+          refreshedAt: yield* hours(7),
+        };
+        yield* Effect.promise(() => db.update(documentBinding).set(backedOff));
+        yield* sync.refreshAll();
+        expect((yield* binding())?.refreshedAt).toEqual(backedOff.refreshedAt);
+
+        const due = {
+          unavailableAt: yield* hours(8),
+          refreshedAt: yield* hours(7),
+        };
+        yield* Effect.promise(() => db.update(documentBinding).set(due));
+        yield* Ref.set(remote, { title: "Canvas", markdown: "back" });
+        yield* sync.refreshAll();
+        expect((yield* binding())?.unavailableAt).toBeNull();
+        expect((yield* docs.read(member, linked.node.id)).markdown).toBe(
+          "back"
+        );
+        expect((yield* docs.list(member)).map((node) => node.id)).toEqual([
+          linked.node.id,
+        ]);
+      })
+    ),
+  30_000
+);
