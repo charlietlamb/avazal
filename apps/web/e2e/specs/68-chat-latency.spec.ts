@@ -72,6 +72,13 @@ const measure = async (page: Page, { act, action, prepare, target }: Step) => {
     busy: BUSY,
   });
   await takeRenders(page);
+  const requests: string[] = [];
+  const note = (request: import("@playwright/test").Request) => {
+    if (request.method() === "GET" && request.url().includes("/v1/chat/")) {
+      requests.push(new URL(request.url()).pathname);
+    }
+  };
+  page.on("request", note);
   await act(page);
   await page.waitForFunction(() => window.__perfRun?.paintAt != null, null, {
     timeout: STEP_MS,
@@ -83,6 +90,9 @@ const measure = async (page: Page, { act, action, prepare, target }: Step) => {
   const ms = Math.round((run?.paintAt ?? 0) - (run?.inputAt ?? 0));
   const renders = totalRenders(await takeRenders(page));
   console.log(`${action}: ${ms}ms, ${renders} renders`);
+  await page.waitForTimeout(3500);
+  page.off("request", note);
+  console.log(`${action} requests: ${JSON.stringify(requests)}`);
   if (PRODUCTION) {
     expect.soft(ms, `${action} input→paint`).toBeLessThan(PAINT_BUDGET_MS);
   }
