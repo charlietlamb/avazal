@@ -12,20 +12,22 @@ Backend work follows the `effect`, `effect-composition` and `code-standards` ski
 
 ## Designs
 
-Paper file "Avazal board", page **Final · Tasks** (`p-4-2`). Paper is the source of truth. `docs/design/task-queue-spec.md` is the spec, and another thread owns both while it finishes the page. TQ-0 records the board gaps below for that thread. The spec still describes "Tasks · round 3" (T1–T9), so the build reads values from the Final boards through `get_jsx`, never from the round 3 tables.
+Paper file "Avazal board", page **Final · Tasks** (`p-4-2`). Paper is the source of truth. `docs/design/task-queue-spec.md` is the spec: it lists every board by row with its artboard id, and maps each of the board gaps below to the boards that close it. The build reads values from the Final boards through `get_jsx`.
 
 | Row | Boards |
 |---|---|
 | 00 · How tasks work | 00.1 Lifecycle, 00.2 How it fits |
-| 01 · The queue | 01.1 Queue, hovered row; 01.2 Selected, details pane; 01.3 Keyboard, next row; 01.4 Done, with PRs |
-| 02 · Creating a task | 02.1 New task; 02.2 Who can claim (superseded by the decision below, see Board gaps) |
-| 03 · Claiming and leases | 03.1 Claim menu; 03.2 Claimed, lease running; 03.3 Two claims race; 03.4 Lease ran out, late write; 03.5 Release |
-| 04 · Running | 04.1 Run steps; 04.2 PR open, checks running; 04.3 Checks failed, retry; 04.4 Done |
-| 05 · Needs you, blocked and dependencies | 05.1 Needs you; 05.2 Answered inline; 05.3 Blocked, prerequisite failed; 05.4 Dependency chain |
-| 06 · Slack sync | 06.1 Started in Slack; 06.2 Replies both ways; 06.3 Done, posted back |
-| 07 · Schedules | 07.1 Schedules; 07.2 Set up; 07.3 History; 07.4 Paused, key revoked |
-| 09 · Notifications and activity | 09.1 Ask in notifications; 09.2 Done in notifications; 09.3 Lease lost in notifications |
-| 10 · States | 10.1 Loading; 10.2 Empty; 10.3 Error |
+| 01 · The queue | 01.1 Queue, hovered row; 01.2 Selected, details pane; 01.3 Keyboard, next row; 01.4 Done, with PRs; 01.5 Blocked row, hovered; 01.6 Failed group, couldn't start, lease ran out; 01.7 Done, a cancelled task |
+| 02 · Creating a task | 02.1 New task; 02.2 Depends on; 02.3 New task, start with an agent; 02.4 Created, undo |
+| 03 · Claiming and leases | 03.1 Claim menu; 03.2 Claimed, lease running; 03.3 Two claims race; 03.4 Lease ran out, late write; 03.5 Release; 03.6 Holder went offline; 03.7 Moved to a private queue; 03.8 Claim menu, agent unavailable; 03.9 Take over; 03.10–03.11 Your claim ran out (This Mac, person); 03.12 Couldn't start; 03.13 Agent disconnected while holding; 03.14 Lease lapsed, back in Ready; 03.15 Move picker |
+| 04 · Running | 04.1 Run steps; 04.2 PR open, checks running; 04.3 Checks failed, retry; 04.4 Done; 04.5 Run failed, retry or reopen; 04.6 Edit while running; 04.7 Edited, sent to Claude; 04.8 Cancelled, undo; 04.9 Checks, count hidden; 04.10 Status-only failure; 04.11 Can't retry here; 04.12 Retry while checks are queued; 04.13 Accept new GitHub permissions |
+| 05 · Needs you, blocked and dependencies | 05.1 Needs you; 05.2 Answered inline; 05.3 Blocked, prerequisite failed; 05.4 Dependency chain; 05.5 Reopened, dependents unblocked; 05.6 Cycle refused; 05.7 Reopen with running dependents; 05.8 Prerequisite reopened; 05.9 Prerequisite cancelled; 05.10 Hidden prerequisite |
+| 06 · Slack sync | 06.1 Started in Slack; 06.2 Replies both ways; 06.3 Done, posted back; 06.4–06.8 Slack disconnected and paused; 06.9 Edited in Slack; 06.10 Not sent to Slack; 06.11 Already tracked; 06.12 Request deleted in Slack; 06.13 Importing a Slack List; 06.14 Synced with a Slack List; 06.15 Work log from Slack, by surface; 06.16–06.17 Row deleted in Slack (cancelled, kept); 06.18–06.24 List paused; 06.25–06.26 Conversation list tab (synced, not synced); 06.27 Synced with a channel and a list; 06.28 One surface paused; 06.29 Post to Slack |
+| 07 · Schedules | 07.1 Schedules; 07.2 Set up; 07.3 History; 07.4 Paused, key revoked; 07.5 History, skipped, missed, paused; 07.6 Paused, other reasons; 07.7 Time zone, last day of month |
+| 08 · Notifications and activity | 08.1 Ask in notifications; 08.2 Done in notifications; 08.3 Lease lost in notifications; 08.4 Unblocked and failed; 08.5 Coalesced native notice |
+| 09 · States | 09.1 Loading; 09.2 Empty; 09.3 Error; 09.4 Empty queue; 09.5 Search, no matches; 09.6 Done, Older loading; 09.7 Narrowest window, longest titles |
+| 10 · Queues | 10.1 New queue; 10.2 Members; 10.3 Bind a Slack channel; 10.4 Make private, live claims; 10.5 Archive queue; 10.6 Archived queue; 10.7 Bind a Slack List; 10.8 List picker, refusals; 10.9 No lists on a free Slack plan; 10.10 Bind a channel to a list-synced queue; 10.11 Stop syncing one surface |
+| 11 · Mine | 11.1 Mine |
 
 Workflows and `/commands` are on the page "Tasks · later" (L.1–L.4) and are not in v1.
 
@@ -721,10 +723,10 @@ All of it lives in the Agents space (`/agents`), which already has a rail tile, 
 | 07.2 Set up | `TriggerEditor` (TanStack Form over the `schedule` variant of `TriggerDraft`) | `ScheduleWhen` (Repeats + at + time zone), `QueuePill` (shared with New task) |
 | 07.3 History | Trigger History table (`history-query.ts` with `RunsQuery`) | Columns #, Result, Claimed by, Ran; skipped and missed rows |
 | 07.4 Paused, key revoked | `TriggerPausedStatus` + Reconnect (existing connect dialog) | |
-| 09.1–09.3 Notifications | `activity-screen.tsx`, `activity-tabs.tsx`, `list/*` | `task` `ActivityKind` row (agent mark, title, unread dot). Opening it shows `TaskThread` in the main panel |
-| 10.1 Loading | The real table under `SkeletonScope` with placeholder rows at loaded geometry (`skeleton-cells.tsx`) | |
-| 10.2 Empty | `EmptyState` (tasks glyph, "No open tasks"), New task stays | |
-| 10.3 Error | `EmptyState` + "Try again" (`chip`), New task hidden | |
+| 08.1–08.3 Notifications | `activity-screen.tsx`, `activity-tabs.tsx`, `list/*` | `task` `ActivityKind` row (agent mark, title, unread dot). Opening it shows `TaskThread` in the main panel |
+| 09.1 Loading | The real table under `SkeletonScope` with placeholder rows at loaded geometry (`skeleton-cells.tsx`) | |
+| 09.2 Empty | `EmptyState` (tasks glyph, "No open tasks"), New task stays | |
+| 09.3 Error | `EmptyState` + "Try again" (`chip`), New task hidden | |
 
 Data hooks in `apps/web/src/tasks/`: `tasks-api.ts` (the `TasksApi` client), `task-queries.ts` (`tasksQuery`, `taskQuery`, `queuesQuery`), `use-task-command.ts` (one mutation for every command, optimistic through `decide`, rollback on refusal, `requestId` per intent), `use-task-events.ts` (`shareConnection`), `task-notices.ts`, `claim-choices.ts`, `use-undo-toast.ts`.
 
@@ -751,7 +753,7 @@ Data hooks in `apps/web/src/tasks/`: `tasks-api.ts` (the `TasksApi` client), `ta
 |---|---|---|---|---|
 | C1 | Two actors claim the same Ready task at once | Exactly one claim commits (fence f+1). The other gets `AlreadyClaimed { holder, leaseUntil }`, and the UI shows "Devin claimed #806 first" with "Claim #839" (the next Ready task in that queue the viewer can claim) | DB: one conditional `UPDATE` with the row lock | `claims-race.int`: 50 concurrent claims, one winner, 49 `AlreadyClaimed`, one `claimed` event; fuzz `Race(Claim, Claim)`; e2e `72` race |
 | C2 | Claim while the holder renews, at the lease boundary | The two serialise on the row. If renew commits first with `lease_until > now()`, the claim fails. If the lease has already lapsed by the database clock, the renew fails and the claim wins. Never both | DB: guarded statements + `now()` | `claims-race.int` with the `interleave` barrier: renew and claim at `lease_until ± 1ms` both ways |
-| C3 | Lease expires mid-write (holder sends Complete after the lapse, before anyone re-claims) | Rejected `StaleClaim`, a `not_applied` event with the payload, the task stays open and Ready, and the late holder is notified (09.3) | DB guard + Service writes `not_applied` | `transitions.int` "complete after lapse is not applied"; fuzz |
+| C3 | Lease expires mid-write (holder sends Complete after the lapse, before anyone re-claims) | Rejected `StaleClaim`, a `not_applied` event with the payload, the task stays open and Ready, and the late holder is notified (08.3) | DB guard + Service writes `not_applied` | `transitions.int` "complete after lapse is not applied"; fuzz |
 | C4 | The holder's worker crashes | The run lease (60s) lapses, another worker takes the watch and keeps renewing the task lease. If no worker can follow it for 5 min, the task lease lapses, the task goes to Ready and the run is cancelled | Service (watcher + `TaskLeases`) | `task-runs.int`: kill watcher A, advance 61s → B renews; no watcher, advance 5m → `lease_lapsed` |
 | C5 | The renewal loop dies while the stream lives | The watcher's existing `Fiber.await(renewing)` interrupts the stream and releases the run watch. The task heartbeat stops with it, so the outcome is C4 | Service | `task-runs.int` "renew fiber defect interrupts follow" |
 | C6 | Clock skew between workers | No effect: every lease comparison uses `now()` in Postgres through the live `LeaseClock` | DB | `lease.int`: two runtimes whose Effect `Clock` differs by ±10 min share one live `LeaseClock`, and claim and renew outcomes are identical |
@@ -936,7 +938,7 @@ Every case runs on one queue bound to a channel and a list. Its `list.int` cases
 |---|---|
 | Run asks (Needs you) | The run's requester, the only person who can answer (`asks.ts`) |
 | `completed`, `failed`, `start_failed` | Owner and via-person |
-| `lease_lapsed`, `not_applied`, `agent_disconnected` | The lapsed claim's via-person or person holder (09.3) and the owner |
+| `lease_lapsed`, `not_applied`, `agent_disconnected` | The lapsed claim's via-person or person holder (08.3) and the owner |
 | `claimed` by someone other than the owner | Owner |
 | `unblocked` | Each unblocked task's owner |
 | `reopened`, `cancelled`, `prerequisite_reopened` | Owner, and the current holder or via-person |
@@ -1073,12 +1075,12 @@ Each spec runs on the hermetic stack (`bash scripts/cloud/setup.sh && bash scrip
 | `74-tasks-blocked.spec.ts` | 05 | Needs you → answer inline (1–9 keys) → running; **blocked then unblocked** (fail #831 → #833 Blocked → Reopen #831 → complete → #833 Ready, with the unblocked notice); dependency chain; hidden prerequisite redaction |
 | `75-tasks-slack.spec.ts` | 06 | Mention in a bound channel on the Slack fake → task + card; reply in Slack → note and run follow-up; Avazal reply → posted; done → card updated and completion line; source edit → "Use new text"; bot removed → "Slack paused" |
 | `76-schedules.spec.ts` | 07 | List, set up (Repeats, at, time zone, queue, agent, prompt, next run), History with skipped rows, Paused · Key revoked + Reconnect |
-| `77-task-notifications.spec.ts` | 09 | Ask, done and lease lost in Notifications; open from the rail; unread clears |
-| `78-tasks-states.spec.ts` | 10 | **Loading** (delayed route, skeleton geometry equals loaded), **empty**, **error** + Try again |
+| `77-task-notifications.spec.ts` | 08 | Ask, done and lease lost in Notifications; open from the rail; unread clears |
+| `78-tasks-states.spec.ts` | 09 | **Loading** (delayed route, skeleton geometry equals loaded), **empty**, **error** + Try again |
 | `79-tasks-fuzz.spec.ts` | All | Seeded UI fuzz (`FUZZ_SEEDS`) over two contexts: random claims, releases, completes, edits, moves and dependency adds. After each step, both tabs converge and the API's invariant endpoint (dev only) reports none broken |
 | `80-tasks-slack-list.spec.ts` | Slack List | Bind a list on the Slack fake (preview, suggested mapping, "Stays in Slack"), with an adopted legacy item keeping its PR link; tick Done in the fake → task done in Avazal; claim in Avazal → assignee in the fake; the same field changed on both sides → Avazal wins with the override line; a refused untick on an agent-held task is re-ticked; a new row in the fake → a new task; a row deleted → cancelled, with Undo; the list deleted → "Slack paused · Create a new list"; the same queue also bound to a channel: a mention → a row in the fake, a new row → a card, a tick → the card updates, unbinding the list → the channel keeps syncing; the conversation's list tab showing the queue table, and an unbound list's "Sync this list with a queue"; extras read-only in "In Slack" |
 
-**Paper comparison.** Each board gets a `data-design` slug and an entry in `apps/web/e2e/design/artboards.json` keyed by its artboard id (`75O-2`, `88F-2`, … `K63-0`). Cloud sessions can't reach Paper, so TQ-12 runs `design:export` and `design:parity -g tasks-` on Charlie's Mac and commits the exports. In cloud sessions the specs above attach screenshots, and the PR shows them beside the committed Paper exports. The edge-state boards (03.3 race, 03.4 Not applied, 05.3 blocked → 04.4 unblocked, 10.1–10.3) each have a parity entry.
+**Paper comparison.** Each board gets a `data-design` slug and an entry in `apps/web/e2e/design/artboards.json` keyed by its artboard id (`75O-2`, `88F-2`, … `K63-0`). Cloud sessions can't reach Paper, so TQ-12 runs `design:export` and `design:parity -g tasks-` on Charlie's Mac and commits the exports. In cloud sessions the specs above attach screenshots, and the PR shows them beside the committed Paper exports. The edge-state boards (03.3 race, 03.4 Not applied, 05.3 blocked → 04.4 unblocked, 09.1–09.3) each have a parity entry.
 
 ## Steps
 
@@ -1115,7 +1117,7 @@ Files: `packages/tasks/**` (store, `Tasks`, `TaskQueues`, `TaskEffects`, `TaskLe
 - [ ] Services and routes as specified. `TaskSlack`, `TaskInbox` and `TaskNotices` are stubs that do nothing until TQ-7 and TQ-9.
 - [ ] Integration suites `transitions`, `claims`, `dependencies`, `queues`, `undo`, `task-runs`, `task-feed`, and the task fuzz suite at `TASK_FUZZ_RUNS=2000` once in a cloud session, with the seed range recorded in the PR.
 
-### TQ-5 Web: queue, create, claim, states (rows 01, 02, 03.1, 03.3, 10)
+### TQ-5 Web: queue, create, claim, states (rows 01, 02, 03.1, 03.3, 09)
 
 Files: `apps/web/src/tasks/**`, `apps/web/src/components/tasks/queue/**`, `components/tasks/new-task/**`, `components/agents/sidebar/**` (Tasks, Schedules, Queues), `routes/_authed/agents.tsx` search params, the generic table hook in `packages/ui/src/components/tables/`, `/dev/tasks` fixtures. Fixtures can start after TQ-2; wiring needs TQ-4.
 
@@ -1143,7 +1145,7 @@ Files: `packages/ambient/src/services/dispatch/schedule-ticker.ts`, `packages/am
 - [ ] Ticker, `TaskCreator` port, editor variant, History rows.
 - [ ] `schedule-ticker.integration.test.ts`, e2e `76`.
 
-### TQ-9 Notifications and activity (row 09)
+### TQ-9 Notifications and activity (row 08)
 
 Files: `packages/tasks/src/services/task-notices.ts`, the `Notices` producer registration, `ActivityKind` `task` (`packages/schema/src/chat/api/read.ts`), `apps/web/src/components/chat/activity/**`, `run-notices.ts` skipping task runs. Depends on TQ-4. Parallel with TQ-7 and TQ-8.
 
@@ -1216,54 +1218,54 @@ A saved workflow would be a named prompt with typed inputs, invoked as `/name` i
 
 ## Board gaps
 
-For the designer thread. Each needs a board or state on "Final · Tasks":
+For the designer thread. Each needs a board or state on "Final · Tasks". Struck items are drawn, and the spec's "Board gaps coverage" table maps each gap to its boards:
 
-1. **00.1 Lifecycle** shows "/command" as a source. Remove it, and add Cancelled, Failed → Retry → Claimed, and Starting (claimed, run not yet started).
-2. **00.2 How it fits**: "Composer / menu: /task and workflows" should become "Message menu: Create task".
-3. **Sidebar on rows 01–03** still lists **Workflows**. Remove it, as 04.2 onwards already does.
-4. **02.2 Who can claim** and the **"Who can claim" details row** on 01.2, 03.2, 03.4 and 03.5 contradict the queue-membership decision. Replace 02.2 with the New task "Start with" agent pick (optional claim on create) and drop the row.
-5. **03.1 Claim menu**: Devin is locked "by the queue", which can't happen now. Draw the real lock reasons (not connected, key broken, someone else's personal key) as a disabled row with a tooltip, and a private queue's disabled Claim ("Only people in #security can claim").
-6. **Claim on a Blocked row**: Claim is hidden, with the hover tooltip "Waits on #812".
-7. **Take over**: the confirm when an owner claims over a live agent ("Codex has it until 3:40. Take over and stop its run?").
-8. **Late holder's own view**: "Your claim on #828 ran out" with "Claim again", for a person and for This Mac.
-9. **Lease lapsed with no new claimant**: the task back in Ready with "Claude's lease ran out" in the work log and the queue row.
-10. **Couldn't start**: an agent claim whose run failed to start ("Couldn't start · Retry") on the row and in the thread.
-11. **Agent disconnected while holding**: the work-log line "Codex was disconnected" and the task back in Ready.
-12. **Failed group** in the Open tab, and a run-failed task (not checks) with Retry and Reopen.
-13. **Cancelled**: a cancelled task, how the Done tab shows it, and the Undo toast for cancel and create.
-14. **Reopen with running dependents**: the confirm listing the dependents that keep running, and the "prerequisite reopened" marker on a running dependent.
-15. **Prerequisite cancelled**: the blocked card "#831 cancelled" with Reopen #831 and Remove dependency.
-16. **Hidden prerequisite**: "A task in a private queue" in Depends on and in the blocked card. Round 3 had it, Final doesn't.
-17. **Cycle in the Depends on picker**: the looping task disabled with "Loop". Round 3 had it, Final doesn't.
-18. **Edit while running**: inline title and body editing in the task header, and the work-log line "Sent the new description to Claude".
-19. **Move task**: the ⋯ Move… picker, and its refusal when the holder can't follow ("Release and move").
-20. **Queue management**: new queue, public or private, members, bind a Slack channel, a Slack List (gap 32) or both, archive, and the archived queue in the sidebar.
-21. **Make private with live claims**: the confirm listing claims that will be released.
-22. **Slack paused states** in the details pane Slack row and the queue header: bot removed ("Add Avazal to #support"), channel archived, thread or card deleted ("Post to Slack again"), disconnected.
-23. **Slack source edited**: "Tom edited the request in Slack" with "Use new text", and "Deleted in Slack" on the origin link.
-24. **Avazal reply not sent to Slack**: "Not sent to Slack · Retry".
-25. **Already tracked**: the card reply when a tracked thread is mentioned again.
-26. **Schedule History rows** for "Skipped · #797 still open", "Missed" and paused spans, plus paused reasons other than key revoked (queue unavailable, daily limit).
-27. **Schedule editor time zone** ("9:00 · Europe/London") and the monthly last-day wording.
-28. **Notifications**: an unblocked task row, a failed task row, and the "3 tasks are ready" coalesced native notice.
-29. **Mine tab**: the board for the Mine tab.
-30. **States**: per-queue empty ("No open tasks in #work"), search with no matches ("No tasks match"), and the Done "Older" expansion while it loads.
-31. **Quality bar**: narrowest pane, longest title and queue names, and light mode for every board.
-32. **Bind a Slack List**: the dialog from queue settings and from an unbound list tab. List picker (empty on a free Slack plan), preview with the row count, one picker per role with the suggested column, the "Stays in Slack" list, the "Add a Last edited by column" hint, and the refusals (list too large, already synced with another queue, shared with the whole workspace for a private queue, not editable by you).
-33. **Importing**: the queue while a bound list's rows are first read ("Importing 240 rows from Roadmap"), and adopted legacy items keeping their PR chips.
-34. **List-bound queue header and sidebar row**: the list glyph, "Synced with Roadmap · Open in Slack", and the binder's name.
-35. **In Slack section** in the details pane: the unmapped columns read-only (due date, priority, any custom column), "Edit in Slack", and the row link.
-36. **Work-log lines from a list**: "Tom ticked #812 in Slack", "Added in Slack by Tom", a refused edit ("Tom unticked #812 in Slack. It's done by Claude, so it was ticked again"), an overridden edit ("Tom's change in Slack was replaced"), an unattributed edit, and row comments as notes.
-37. **Row deleted in Slack**: the cancelled task with Undo, and a kept task with "Deleted in Slack" and "Add back to Slack".
-38. **List paused states** in the queue header and details pane: list deleted ("Create a new list"), binder lost ("Take over sync"), read-only access, mapping broken ("Fix mapping"), list shared with the workspace, list too large, and disconnected.
-39. **The conversation's list tab**: bound (the queue table inside the conversation) and unbound ("Sync this list with a queue"). Linear's tab is unchanged.
-40. **GitHub permissions and checks variants**: the "Accept new GitHub permissions" row in the GitHub settings card, 04.2 with the count hidden while permissions are pending, 04.3 with a status-only failure ("Open in GitHub"), "Can't retry here · Open in GitHub", and Retry checks disabled while suites are queued.
-41. **Queue bound to both, header and sidebar row**: both glyphs and labels ("#support · Roadmap"), and one surface paused while the other syncs ("Roadmap paused · Take over sync" beside a live #support).
-42. **Binding the second surface**: the note in each bind flow about backfill. Binding a list: "Existing tasks get rows, and new rows are posted to #support". Binding a channel: "Existing tasks won't be posted. New ones will".
-43. **Post to Slack**: ⋯ "Post to Slack" on a task with no thread in a channel-bound queue, and the details pane's empty thread slot.
-44. **Unbind one surface**: the confirm ("Stop syncing with Roadmap? #support keeps syncing").
-45. **Row deleted, thread kept**: the details pane with a live thread and the row marked "Deleted in Slack" with "Add back to Slack", and the cancelled variant with Undo.
-46. **Work-log lines naming the surface**: with two Slack surfaces, "in Slack" is ambiguous, so lines read "Tom ticked #812 in Roadmap" and "Tom replied in #support".
+1. ~~**00.1 Lifecycle** shows "/command" as a source. Remove it, and add Cancelled, Failed → Retry → Claimed, and Starting (claimed, run not yet started).~~ Drawn: 00.1 (`823-2`).
+2. ~~**00.2 How it fits**: "Composer / menu: /task and workflows" should become "Message menu: Create task".~~ Drawn: 00.2 (`85N-2`).
+3. ~~**Sidebar on rows 01–03** still lists **Workflows**. Remove it, as 04.2 onwards already does.~~ Drawn: rows 01–03.
+4. ~~**02.2 Who can claim** and the **"Who can claim" details row** on 01.2, 03.2, 03.4 and 03.5 contradict the queue-membership decision. Replace 02.2 with the New task "Start with" agent pick (optional claim on create) and drop the row.~~ Drawn: 02.2 Depends on (`9Z4-2`), 02.3 (`QH2-0`).
+5. **03.1 Claim menu**: Devin is locked "by the queue", which can't happen now. Draw the real lock reasons (not connected, key broken, someone else's personal key) as a disabled row with a tooltip, and a private queue's disabled Claim ("Only people in #security can claim"). Drawn: the lock reasons on 03.8 (`N70-0`). Not drawn: a private queue's disabled Claim, because non-members can't see a private queue's tasks (decision 9), so there is no row to disable.
+6. ~~**Claim on a Blocked row**: Claim is hidden, with the hover tooltip "Waits on #812".~~ Drawn: 01.5 (`OJO-0`).
+7. ~~**Take over**: the confirm when an owner claims over a live agent ("Codex has it until 3:40. Take over and stop its run?").~~ Drawn: 03.9 (`MUC-0`).
+8. ~~**Late holder's own view**: "Your claim on #828 ran out" with "Claim again", for a person and for This Mac.~~ Drawn: 03.10 (`NKH-0`), 03.11 (`NT6-0`).
+9. ~~**Lease lapsed with no new claimant**: the task back in Ready with "Claude's lease ran out" in the work log and the queue row.~~ Drawn: 03.14 (`RGP-0`), 01.6 (`OVT-0`).
+10. ~~**Couldn't start**: an agent claim whose run failed to start ("Couldn't start · Retry") on the row and in the thread.~~ Drawn: 03.12 (`O53-0`), 01.6 (`OVT-0`).
+11. ~~**Agent disconnected while holding**: the work-log line "Codex was disconnected" and the task back in Ready.~~ Drawn: 03.13 (`OBN-0`).
+12. ~~**Failed group** in the Open tab, and a run-failed task (not checks) with Retry and Reopen.~~ Drawn: 01.6 (`OVT-0`), 04.5 (`RNR-0`).
+13. ~~**Cancelled**: a cancelled task, how the Done tab shows it, and the Undo toast for cancel and create.~~ Drawn: 01.7 (`PW8-0`), 04.8 (`S23-0`), 02.4 (`P7Y-0`).
+14. ~~**Reopen with running dependents**: the confirm listing the dependents that keep running, and the "prerequisite reopened" marker on a running dependent.~~ Drawn: 05.7 (`SRA-0`), 05.8 (`SYJ-0`).
+15. ~~**Prerequisite cancelled**: the blocked card "#831 cancelled" with Reopen #831 and Remove dependency.~~ Drawn: 05.9 (`T69-0`).
+16. ~~**Hidden prerequisite**: "A task in a private queue" in Depends on and in the blocked card. Round 3 had it, Final doesn't.~~ Drawn: 05.10 (`TD2-0`).
+17. ~~**Cycle in the Depends on picker**: the looping task disabled with "Loop". Round 3 had it, Final doesn't.~~ Drawn: 05.6 (`ME6-0`).
+18. ~~**Edit while running**: inline title and body editing in the task header, and the work-log line "Sent the new description to Claude".~~ Drawn: 04.6 (`S90-0`), 04.7 (`RUB-0`).
+19. ~~**Move task**: the ⋯ Move… picker, and its refusal when the holder can't follow ("Release and move").~~ Drawn: 03.15 (`SJ5-0`).
+20. ~~**Queue management**: new queue, public or private, members, bind a Slack channel, a Slack List (gap 32) or both, archive, and the archived queue in the sidebar.~~ Drawn: row 10, 10.1–10.7.
+21. ~~**Make private with live claims**: the confirm listing claims that will be released.~~ Drawn: 10.4 (`X73-0`).
+22. ~~**Slack paused states** in the details pane Slack row and the queue header: bot removed ("Add Avazal to #support"), channel archived, thread or card deleted ("Post to Slack again"), disconnected.~~ Drawn: 06.5–06.8.
+23. ~~**Slack source edited**: "Tom edited the request in Slack" with "Use new text", and "Deleted in Slack" on the origin link.~~ Drawn: 06.9 (`UEF-0`), 06.12 (`YU5-0`).
+24. ~~**Avazal reply not sent to Slack**: "Not sent to Slack · Retry".~~ Drawn: 06.10 (`ULJ-0`).
+25. ~~**Already tracked**: the card reply when a tracked thread is mentioned again.~~ Drawn: 06.11 (`USN-0`).
+26. ~~**Schedule History rows** for "Skipped · #797 still open", "Missed" and paused spans, plus paused reasons other than key revoked (queue unavailable, daily limit).~~ Drawn: 07.5 (`V0T-0`), 07.6 (`V85-0`).
+27. ~~**Schedule editor time zone** ("9:00 · Europe/London") and the monthly last-day wording.~~ Drawn: 07.7 (`VFJ-0`).
+28. ~~**Notifications**: an unblocked task row, a failed task row, and the "3 tasks are ready" coalesced native notice.~~ Drawn: 08.4 (`VLJ-0`), 08.5 (`VRV-0`).
+29. ~~**Mine tab**: the board for the Mine tab.~~ Drawn: 11.1 (`PK3-0`).
+30. ~~**States**: per-queue empty ("No open tasks in #work"), search with no matches ("No tasks match"), and the Done "Older" expansion while it loads.~~ Drawn: 09.4–09.6.
+31. **Quality bar**: narrowest pane, longest title and queue names, and light mode for every board. Drawn: the narrowest window with the longest title and queue name on 09.7 (`NARROW_ID`). Light mode stays Later.
+32. ~~**Bind a Slack List**: the dialog from queue settings and from an unbound list tab. List picker (empty on a free Slack plan), preview with the row count, one picker per role with the suggested column, the "Stays in Slack" list, the "Add a Last edited by column" hint, and the refusals (list too large, already synced with another queue, shared with the whole workspace for a private queue, not editable by you).~~ Drawn: 10.7–10.9, 06.26.
+33. ~~**Importing**: the queue while a bound list's rows are first read ("Importing 240 rows from Roadmap"), and adopted legacy items keeping their PR chips.~~ Drawn: 06.13 (`13QL-0`).
+34. ~~**List-bound queue header and sidebar row**: the list glyph, "Synced with Roadmap · Open in Slack", and the binder's name.~~ Drawn: 06.14 (`10WI-0`).
+35. ~~**In Slack section** in the details pane: the unmapped columns read-only (due date, priority, any custom column), "Edit in Slack", and the row link.~~ Drawn: 06.14 (`10WI-0`).
+36. ~~**Work-log lines from a list**: "Tom ticked #812 in Slack", "Added in Slack by Tom", a refused edit ("Tom unticked #812 in Slack. It's done by Claude, so it was ticked again"), an overridden edit ("Tom's change in Slack was replaced"), an unattributed edit, and row comments as notes.~~ Drawn: 06.15 (`132R-0`).
+37. ~~**Row deleted in Slack**: the cancelled task with Undo, and a kept task with "Deleted in Slack" and "Add back to Slack".~~ Drawn: 06.16 (`11GA-0`), 06.17 (`13H7-0`).
+38. ~~**List paused states** in the queue header and details pane: list deleted ("Create a new list"), binder lost ("Take over sync"), read-only access, mapping broken ("Fix mapping"), list shared with the workspace, list too large, and disconnected.~~ Drawn: 06.18–06.24.
+39. ~~**The conversation's list tab**: bound (the queue table inside the conversation) and unbound ("Sync this list with a queue"). Linear's tab is unchanged.~~ Drawn: 06.25 (`14H9-0`), 06.26 (`14RX-0`).
+40. ~~**GitHub permissions and checks variants**: the "Accept new GitHub permissions" row in the GitHub settings card, 04.2 with the count hidden while permissions are pending, 04.3 with a status-only failure ("Open in GitHub"), "Can't retry here · Open in GitHub", and Retry checks disabled while suites are queued.~~ Drawn: 04.9–04.13.
+41. ~~**Queue bound to both, header and sidebar row**: both glyphs and labels ("#support · Roadmap"), and one surface paused while the other syncs ("Roadmap paused · Take over sync" beside a live #support).~~ Drawn: 06.27 (`13Z2-0`), 06.28 (`147J-0`).
+42. ~~**Binding the second surface**: the note in each bind flow about backfill. Binding a list: "Existing tasks get rows, and new rows are posted to #support". Binding a channel: "Existing tasks won't be posted. New ones will".~~ Drawn: 10.7 (`ZNV-0`), 10.10 (`157L-0`).
+43. ~~**Post to Slack**: ⋯ "Post to Slack" on a task with no thread in a channel-bound queue, and the details pane's empty thread slot.~~ Drawn: 06.29 (`14XW-0`).
+44. ~~**Unbind one surface**: the confirm ("Stop syncing with Roadmap? #support keeps syncing").~~ Drawn: 10.11 (`15M0-0`).
+45. ~~**Row deleted, thread kept**: the details pane with a live thread and the row marked "Deleted in Slack" with "Add back to Slack", and the cancelled variant with Undo.~~ Drawn: 06.17 (`13H7-0`), 06.16 (`11GA-0`).
+46. ~~**Work-log lines naming the surface**: with two Slack surfaces, "in Slack" is ambiguous, so lines read "Tom ticked #812 in Roadmap" and "Tom replied in #support".~~ Drawn: 06.15 (`132R-0`).
 
 ## Open product decisions
 
